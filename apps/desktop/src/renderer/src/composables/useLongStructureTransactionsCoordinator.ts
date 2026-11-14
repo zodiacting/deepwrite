@@ -4,8 +4,8 @@ import { computed } from "vue";
 import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
-import { previewLongWorkspaceOperations } from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts";
+import { previewLongWorkspaceOperations } from "@maomaoxiezuo/contracts/renderer";
 import {
   isLongMigrationEvidenceCategoryId,
   type LongStructureMutationCompletion
@@ -105,7 +105,14 @@ export function useLongStructureTransactionsCoordinator(
           completion,
           {},
           mutationLease.target.index
+        ),
+      {
+        blockUi: !(
+          batch.documentWrites.length === 0 &&
+          batch.operations.length > 0 &&
+          batch.operations.every(({ type }) => type.endsWith(".reorder"))
         )
+      }
     );
   }
 

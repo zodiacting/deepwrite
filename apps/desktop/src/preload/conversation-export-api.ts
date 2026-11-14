@@ -9,7 +9,7 @@ import {
   ConversationExportCanceledSchema,
   createEnvelope,
   type ConversationExportApi
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 function identity() {
   const id = browserId("cmd_conversation_export");

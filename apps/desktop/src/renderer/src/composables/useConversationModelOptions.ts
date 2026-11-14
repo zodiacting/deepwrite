@@ -2,12 +2,10 @@ import { createScopedTranslator } from "../i18n";
 import { computed } from "vue";
 import {
   BUILT_IN_REASONING_LEVELS,
-  isDeepWriteSiteOfficialModel,
   type BuiltInReasoningLevel,
   type ModelConfig,
   type ThinkingLevel
-} from "@deepwrite/contracts/renderer";
-import { MODEL_PROVIDER_OPTIONS } from "../components/modelProviderPresets";
+} from "@maomaoxiezuo/contracts/renderer";
 import type { AgentApprovalMode } from "../types/conversation";
 import type { IconName } from "../types/workspace";
 import { isWorkspaceWebSearchAvailable } from "./agent-conversation/web-search";
@@ -16,33 +14,15 @@ const t = createScopedTranslator("workspace.conversationModelOptions");
 
 const MODEL_GROUPS = [
   {
-    provider: "official",
+    provider: "cloud",
     get providerLabel() {
-      return t("officialSite");
-    }
-  },
-  {
-    provider: "custom",
-    get providerLabel() {
-      return t("customModels");
-    }
-  },
-  {
-    provider: "free",
-    get providerLabel() {
-      return t("freeModels");
+      return t("cloudModels");
     }
   }
 ] as const;
 
 function modelGroup(model: ModelConfig): string {
-  if (
-    isDeepWriteSiteOfficialModel(model) ||
-    model.managedBy === "deepwrite-official"
-  ) {
-    return "official";
-  }
-  return model.managedBy === "deepwrite-free" ? "free" : "custom";
+  return model.managedBy === "maomao-writing" ? "cloud" : "";
 }
 
 export function useConversationModelOptions(options: {
@@ -52,7 +32,11 @@ export function useConversationModelOptions(options: {
   approvalMode: AgentApprovalMode;
 }) {
   const selectedModel = computed(() =>
-    options.models.find((model) => model.id === options.selectedModelId)
+    options.models.find(
+      (model) =>
+        model.id === options.selectedModelId &&
+        model.managedBy === "maomao-writing"
+    )
   );
   const webSearchAvailable = computed(() =>
     isWorkspaceWebSearchAvailable(selectedModel.value)
@@ -118,19 +102,13 @@ export function useConversationModelOptions(options: {
   const modelOptions = computed(() =>
     MODEL_GROUPS.flatMap((group) =>
       options.models
+        .filter((model) => model.managedBy === "maomao-writing")
         .filter((model) => modelGroup(model) === group.provider)
         .map((model) => ({
           value: model.id,
           label: model.label,
-          ...(group.provider === "custom"
-            ? {
-                provider: `custom:${model.provider}`,
-                providerLabel:
-                  MODEL_PROVIDER_OPTIONS.find(
-                    (option) => option.value === model.provider
-                  )?.label ?? model.provider
-              }
-            : group)
+          ...group,
+          group: { key: group.provider, label: group.providerLabel }
         }))
     )
   );

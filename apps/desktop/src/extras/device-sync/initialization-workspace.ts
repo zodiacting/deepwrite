@@ -8,7 +8,7 @@ import {
   type SyncInitializationWorkspacePort,
   type SyncMetadata,
   type SyncMetadataStore
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { writeSyncJson } from "./atomic-json";
 
 /** Main owns sync metadata; Core owns project files and registry transactions. */

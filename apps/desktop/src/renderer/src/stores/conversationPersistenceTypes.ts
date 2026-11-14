@@ -1,4 +1,4 @@
-import type { ConversationHistoryApi } from "@deepwrite/contracts/renderer";
+import type { ConversationHistoryApi } from "@maomaoxiezuo/contracts/renderer";
 export interface ConversationPersistenceAdapter {
   history?: ConversationHistoryApi;
   onBeforeClose?(handler: () => Promise<void>): () => void;

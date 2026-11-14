@@ -3,7 +3,7 @@ import {
   type LongBookDecompositionJob,
   type DecompositionReadingCard,
   type DecompositionRegistry
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { DecompositionRecordsReader } from "./records-reader";
 
 export async function readDecompositionCards(

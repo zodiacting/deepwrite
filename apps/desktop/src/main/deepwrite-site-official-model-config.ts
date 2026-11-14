@@ -9,10 +9,10 @@ import {
   type ModelSettings,
   type ModelSettingsInput,
   type RemoteModelListItem
-} from "@deepwrite/contracts";
-import { DEEPWRITE_PUBLIC_DATA_API_BASE_URL } from "./deepwrite-public-data-config";
+} from "@maomaoxiezuo/contracts";
+import { MAOMAOXIEZUO_PUBLIC_DATA_API_BASE_URL } from "./deepwrite-public-data-config";
 
-export const DEEPWRITE_SITE_OFFICIAL_MODEL_ID =
+export const MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID =
   "deepwrite-site-official-deepseek-v4-flash";
 
 export interface DeepWriteSiteOfficialRemoteCatalog {
@@ -76,7 +76,7 @@ function gatewayRootUrl(rawBaseUrl: string): URL {
 
 export function deepWriteSiteOfficialGatewayBaseUrl(
   api: "openai-completions" | "google-generative-ai",
-  rawBaseUrl = DEEPWRITE_PUBLIC_DATA_API_BASE_URL
+  rawBaseUrl = MAOMAOXIEZUO_PUBLIC_DATA_API_BASE_URL
 ): string {
   const root = gatewayRootUrl(rawBaseUrl);
   const version = api === "google-generative-ai" ? "v1beta" : "v1";
@@ -186,7 +186,7 @@ function createDeepWriteSiteOfficialModel(
 export function createDeepWriteSiteOfficialModels(
   apiKey: string,
   catalog: DeepWriteSiteOfficialRemoteCatalog,
-  baseUrl = DEEPWRITE_PUBLIC_DATA_API_BASE_URL
+  baseUrl = MAOMAOXIEZUO_PUBLIC_DATA_API_BASE_URL
 ): ModelConfigInput[] {
   const googleById = new Map(
     catalog.googleModels.map((model) => [model.id, model])
@@ -224,7 +224,7 @@ export function saveDeepWriteSiteOfficialModelInput(
   settings: ModelSettings,
   apiKey: string,
   catalog: DeepWriteSiteOfficialRemoteCatalog,
-  baseUrl = DEEPWRITE_PUBLIC_DATA_API_BASE_URL
+  baseUrl = MAOMAOXIEZUO_PUBLIC_DATA_API_BASE_URL
 ): ModelSettingsInput {
   const previousEnabledById = new Map(
     settings.models

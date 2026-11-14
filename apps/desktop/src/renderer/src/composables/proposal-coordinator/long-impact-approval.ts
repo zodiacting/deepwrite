@@ -3,8 +3,8 @@ import { t } from "../../i18n";
 import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
-import { longWorkspaceOperationsRequireImpactConfirmation } from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts";
+import { longWorkspaceOperationsRequireImpactConfirmation } from "@maomaoxiezuo/contracts/renderer";
 import type { AgentEditProposal } from "../../types/conversation";
 import type { LongWorkspaceRendererApi } from "../../types/longWorkspace";
 import type { AgentConversationController } from "../useAgentConversation";

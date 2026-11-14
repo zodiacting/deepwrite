@@ -1,4 +1,4 @@
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   createEnvelope,
   CommandEnvelopeSchema,
@@ -8,14 +8,13 @@ import {
   type CommandResult,
   type WorkspaceRuntimeContext,
   type LibraryManagementRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentTeamConfigStore } from "./agent-team-config-store";
-import type { LibraryAgentConfigStore } from "./library-agent-config-store";
 
 export async function prepareLibraryManagementRunContext(
   workspace: WorkspaceRuntimeContext | undefined,
-  teams: Pick<AgentTeamConfigStore, "list">,
-  profiles: Pick<LibraryAgentConfigStore, "resolve">,
+  teams: Pick<AgentTeamConfigStore, "list"> &
+    Partial<Pick<AgentTeamConfigStore, "cloudOnly">>,
   request: (command: CommandEnvelope) => Promise<CommandResult>
 ): Promise<LibraryManagementRuntimeContext | undefined> {
   const scope = workspace?.longWorkspace
@@ -29,12 +28,12 @@ export async function prepareLibraryManagementRunContext(
   const settings = (await teams.list()).builtinSubagents;
   const managers = [];
   for (const domain of ["skill", "material"] as const) {
-    if (settings[domain].enabled)
+    if (settings[domain].enabled && !(teams.cloudOnly && domain === "skill")) {
       managers.push({
         domain,
-        description: settings[domain].description,
-        profile: await profiles.resolve(domain)
+        description: settings[domain].description
       });
+    }
   }
   if (!managers.length) return undefined;
   const result = await request(

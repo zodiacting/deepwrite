@@ -4,7 +4,7 @@ import {
   longWorldbuildingContentPath,
   longWorldbuildingFileId,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { useLongStructureDeleteConfirmation } from "./useLongStructureDeleteConfirmation";

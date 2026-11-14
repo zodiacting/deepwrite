@@ -1,4 +1,4 @@
-import type { LongWorkspaceRoot } from "@deepwrite/contracts";
+import type { LongWorkspaceRoot } from "@maomaoxiezuo/contracts";
 
 /**
  * Single source of truth for how the unified long-form tools address content.

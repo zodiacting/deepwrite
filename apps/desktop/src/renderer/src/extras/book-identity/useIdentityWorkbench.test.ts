@@ -5,7 +5,7 @@ import {
   BookIdentityRecordSchema,
   type ImageModelSettings,
   type ModelConfig
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { useIdentityWorkbench } from "./useIdentityWorkbench";
 
 // These tests exercise setup state without mounting the page or loading books.
@@ -40,7 +40,7 @@ beforeEach(() => {
   vi.mocked(onMounted).mockClear();
   vi.stubGlobal("localStorage", { getItem: () => null });
   vi.stubGlobal("window", {
-    deepwrite: { events: { subscribe: () => vi.fn() } }
+    maomaoxiezuo: { events: { subscribe: () => vi.fn() } }
   });
 });
 
@@ -61,7 +61,7 @@ async function loadImageProfile(
       }
     ]
   };
-  Object.assign(window.deepwrite!, {
+  Object.assign(window.maomaoxiezuo!, {
     imageModels: { getSettings: async () => imageSettings }
   });
   vi.spyOn(workbench.books, "load").mockResolvedValue();
@@ -96,7 +96,7 @@ async function coverHarness() {
     description: "封面测试",
     systemPrompt: "测试设计方法"
   });
-  Object.assign(window.deepwrite!, {
+  Object.assign(window.maomaoxiezuo!, {
     bookIdentity: { get: async () => record }
   });
   workbench.book.value = book;

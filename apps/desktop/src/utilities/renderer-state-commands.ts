@@ -6,7 +6,7 @@ import {
   RendererStateMigrationResultSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { RendererStateStore } from "./renderer-state-store";
 
 export async function handleRendererStateCommand(

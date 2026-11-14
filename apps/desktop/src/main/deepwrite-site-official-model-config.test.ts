@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { ModelConfig, ModelSettings } from "@deepwrite/contracts";
+import type { ModelConfig, ModelSettings } from "@maomaoxiezuo/contracts";
 import {
-  DEEPWRITE_SITE_OFFICIAL_MODEL_ID,
+  MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID,
   clearDeepWriteSiteOfficialModelInput,
   createDeepWriteSiteOfficialModels,
   deepWriteSiteOfficialGatewayBaseUrl,
@@ -45,7 +45,7 @@ describe("DeepWrite site official model config", () => {
 
     expect(configured).toEqual([
       expect.objectContaining({
-        id: DEEPWRITE_SITE_OFFICIAL_MODEL_ID,
+        id: MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID,
         label: "DeepSeek-V4-Flash",
         provider: "deepseek",
         modelId: "deepseek-v4-flash",
@@ -142,7 +142,7 @@ describe("DeepWrite site official model config", () => {
   it("adds or replaces every discovered site model after the user supplies a key", () => {
     const custom = model("custom");
     const previous = {
-      ...model(DEEPWRITE_SITE_OFFICIAL_MODEL_ID),
+      ...model(MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID),
       label: "stale"
     };
     const input = saveDeepWriteSiteOfficialModelInput(
@@ -157,7 +157,7 @@ describe("DeepWrite site official model config", () => {
 
     expect(input.models.map((candidate) => candidate.id)).toEqual([
       custom.id,
-      DEEPWRITE_SITE_OFFICIAL_MODEL_ID,
+      MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID,
       "deepwrite-site-official-gemini-3.7-flash"
     ]);
     expect(input.defaultModelId).toBe(custom.id);
@@ -175,7 +175,7 @@ describe("DeepWrite site official model config", () => {
   it("preserves model visibility across refreshes and changes the selectable default", () => {
     const custom = model("custom");
     const site = {
-      ...model(DEEPWRITE_SITE_OFFICIAL_MODEL_ID),
+      ...model(MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID),
       enabled: false
     };
     const refreshed = saveDeepWriteSiteOfficialModelInput(
@@ -185,7 +185,7 @@ describe("DeepWrite site official model config", () => {
       "https://gateway.example.test"
     );
     expect(refreshed.models[1]).toMatchObject({
-      id: DEEPWRITE_SITE_OFFICIAL_MODEL_ID,
+      id: MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID,
       enabled: false
     });
 
@@ -197,7 +197,7 @@ describe("DeepWrite site official model config", () => {
         })),
         custom.id
       ),
-      DEEPWRITE_SITE_OFFICIAL_MODEL_ID,
+      MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID,
       true
     );
     expect(enabled.models[1]).toMatchObject({ enabled: true });
@@ -205,7 +205,7 @@ describe("DeepWrite site official model config", () => {
 
   it("removes the model and chooses another default without exposing keys", () => {
     const custom = model("custom");
-    const site = model(DEEPWRITE_SITE_OFFICIAL_MODEL_ID);
+    const site = model(MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID);
     const input = clearDeepWriteSiteOfficialModelInput(
       settings([site, custom], site.id)
     );

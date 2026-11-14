@@ -3,7 +3,7 @@ import {
   LongBookSchema,
   LongProjectManifestSchema,
   LongWorkspaceIndexSnapshotSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { TextDecoder } from "node:util";
 import { resolveProjectTransactionConflicts } from "../project-transaction/resolve-conflicts";
 import { stripLegacyLongVersionMetadata } from "../long-version-metadata";

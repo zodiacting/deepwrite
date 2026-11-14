@@ -2,7 +2,7 @@ import { shortBookConversationKey } from "./bookConversationKey";
 import {
   type AgentTeamRunMode,
   type ThinkingLevel
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentApprovalMode } from "../types/conversation";
 import type { WorkspaceDocument } from "../types/workspace";
 
@@ -39,7 +39,7 @@ export function agentRunScopeForDocument(document: WorkspaceDocument): string {
     document.libraryId &&
     (document.domain === "skill" || document.domain === "material")
   ) {
-    return `library:${document.domain}:${document.libraryId}`;
+    return `library:${document.domain}`;
   }
   return document.workspaceId ? `book:${document.workspaceId}` : "general";
 }
@@ -51,7 +51,7 @@ export function agentConversationKeyForDocument(
     document.libraryId &&
     (document.domain === "skill" || document.domain === "material")
   ) {
-    return `library:${document.domain}:${document.libraryId}`;
+    return `library:${document.domain}`;
   }
   return document.workspaceId
     ? shortBookConversationKey(document.workspaceId)
@@ -119,7 +119,7 @@ function parseAgentRunPreference(
   return {
     temperature: value.temperature,
     approvalMode: value.approvalMode,
-    agentTeamMode: value.agentTeamMode === "team" ? "team" : "normal"
+    agentTeamMode: value.agentTeamMode === "normal" ? "normal" : "team"
   };
 }
 

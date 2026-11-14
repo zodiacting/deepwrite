@@ -7,7 +7,7 @@ import {
   type CommandResult,
   type LongWorkspaceIndexSnapshot,
   type LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { piStrictToolSampling } from "../pi-tool-schema";
 import type { LongAgentToolDetails, LongCommandExecutor } from "./index";
 
@@ -34,8 +34,13 @@ export function preflightLongMutationProposal(
       invalid_reference: "引用关系无效",
       impact_mismatch: "关联影响已经变化",
       invalid_order: "排序范围或顺序不完整",
+      recorded_chapter_order: "已写入连续性账本的章节位置固定",
+      historical_continuity_readonly: "历史章节的连续性文件为只读",
       invalid_document_write: "文档写入目标无效",
-      invalid_result: "操作后的结构不满足长篇约束"
+      invalid_result: "操作后的结构不满足长篇约束",
+      document_changed: "文档在读取后已有改动",
+      restore_conflict: "撤销时相关内容已有改动",
+      restore_unavailable: "还原记录已不存在"
     };
     return textResult(
       [
@@ -112,13 +117,14 @@ export function stableEntityId(prefix: string, seed: string): string {
   return `${prefix}_${stableHash(seed).slice(0, STABLE_ENTITY_ID_HEX_LENGTH)}`;
 }
 
-function allEntityIds(index: LongWorkspaceIndexSnapshot): Set<string> {
+export function allEntityIds(index: LongWorkspaceIndexSnapshot): Set<string> {
   return new Set([
     ...index.worldbuilding.map(({ id }) => id),
     ...index.worldbuilding.flatMap((category) =>
       category.format === "list" ? category.items.map(({ id }) => id) : []
     ),
     ...index.characters.map(({ id }) => id),
+    ...index.characterTypes.map(({ id }) => id),
     ...index.plot.volumes.map(({ id }) => id),
     ...index.plot.arcs.map(({ id }) => id),
     ...index.plot.chapterCards.map(({ id }) => id),

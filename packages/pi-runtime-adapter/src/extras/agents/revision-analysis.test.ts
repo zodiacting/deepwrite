@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_REVISION_METHOD,
   type ExtrasAgentResolvedTaskOf
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { resolveTaskAgent, runFauxExtras } from "../extras.test-support";
 
 const task: ExtrasAgentResolvedTaskOf<"revision-analysis"> = {

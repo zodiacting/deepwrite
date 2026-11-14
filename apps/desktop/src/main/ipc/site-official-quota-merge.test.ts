@@ -4,7 +4,7 @@ import {
   createEnvelope,
   type ModelSettings,
   type CommandEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   handleModelCommands,
   type ModelCommandContext

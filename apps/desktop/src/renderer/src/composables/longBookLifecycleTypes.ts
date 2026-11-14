@@ -10,7 +10,7 @@ import type {
   LongChooseLegacySyncSourceResult,
   LongOpenBookResult,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { Ref } from "vue";
 import type { ConversationDisposalOptions } from "./book-removal-runtime";
 import type {

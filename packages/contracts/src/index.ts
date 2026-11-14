@@ -9,13 +9,21 @@ export * from "./voice";
 export * from "./app-alert";
 export * from "./agent-team";
 export * from "./agent-team-catalog";
+export * from "./agent-team-book-binding";
+export * from "./agent-team-management";
+export * from "./agent-team-import";
 export * from "./catalog";
 export * from "./chat-assistant";
 export * from "./cloud-backup";
+export * from "./cloud-skills";
 export * from "./envelope";
 export * from "./extras-agent";
+export * from "./external-control";
 export * from "./expert-draft";
 export * from "./general-settings";
+export * from "./prompt-locale";
+export * from "./agent-prompts";
+export * from "./more-features-settings";
 export * from "./storage-settings";
 export * from "./body-text-format";
 export * from "./library-agent";
@@ -23,6 +31,7 @@ export * from "./long-agent-settings";
 export * from "./long-agent-team";
 export * from "./long-book-analysis";
 export * from "./long-book-decomposition";
+export * from "./long-book-transformation";
 export * from "./short-book-analysis";
 export * from "./short-book-analysis-commands";
 export * from "./short-book-analysis-budget";
@@ -34,17 +43,20 @@ export * from "./long-manuscript-export";
 export * from "./long-workspace";
 export * from "./long-workspace-api";
 export * from "./long-workspace-commands";
+export * from "./long-workspace-restore";
 export * from "./long-project-recovery";
 export * from "./long-worldbuilding-markdown";
 export * from "./long-workspace-operations";
 export * from "./marketplace";
 export * from "./material-markdown";
+export * from "./material-context-policy";
 export * from "./material-markdown-edit";
 export * from "./material-metadata";
 export * from "./material-query";
 export * from "./material-stages";
 export * from "./models";
 export * from "./model-usage";
+export * from "./model-provider-errors";
 export * from "./preload-api";
 export * from "./renderer-state";
 export * from "./session";
@@ -69,6 +81,7 @@ export { LibraryManagementScopeSchema } from "./library-management-scope";
 
 export * from "./device-sync";
 export * from "./device-sync-commands";
+export * from "./device-sync-conversation-commands";
 
 export * from "./conversation-history";
 
@@ -86,5 +99,14 @@ export { compareVersions } from "./update-version";
 export * from "./window-frame";
 
 export * from "./book-identity";
+export * from "./long-material-pack";
+export * from "./library-package";
 export * from "./image-models";
 export * from "./https-base-url";
+export * from "./cloud-web-search";
+
+export * from "./cloud-agent-teams";
+
+export * from "./library-organization";
+
+export * from "./library-structure";

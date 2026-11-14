@@ -154,7 +154,7 @@ if (electronFlag === "--electron") {
     resolve: {
       alias: [
         {
-          find: "@deepwrite/contracts/renderer",
+          find: "@maomaoxiezuo/contracts/renderer",
           replacement: resolve(root, "packages/contracts/src/renderer.ts")
         }
       ]

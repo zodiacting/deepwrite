@@ -54,10 +54,10 @@ describe("disableNodeHttpProxyEnv", () => {
     expect(
       envWithoutNodeHttpProxy({
         HTTPS_PROXY: "http://127.0.0.1:17891",
-        DEEPWRITE_HOME: "/tmp/deepwrite-example"
+        MAOMAOXIEZUO_HOME: "/tmp/deepwrite-example"
       })
     ).toEqual({
-      DEEPWRITE_HOME: "/tmp/deepwrite-example"
+      MAOMAOXIEZUO_HOME: "/tmp/deepwrite-example"
     });
   });
 });

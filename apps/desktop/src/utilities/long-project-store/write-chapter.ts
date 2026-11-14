@@ -4,7 +4,7 @@ import {
   LongWorkspaceIndexSnapshotSchema,
   LongWriteChapterInputSchema,
   type LongWriteChapterResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { loadIndexedFile } from "./cache";
 import { assertMutableChapterDocument } from "./integrity";
 import {

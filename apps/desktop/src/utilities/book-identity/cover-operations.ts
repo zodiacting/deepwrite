@@ -9,7 +9,7 @@ import {
   type CoverLayout,
   type BookIdentityField,
   type ChatAssistantProjectRef
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { findCandidate } from "./records";
 import { decodeBase64, identityFile, imageMime, readBytes } from "./io";
 import { BookIdentityStore } from "./store";

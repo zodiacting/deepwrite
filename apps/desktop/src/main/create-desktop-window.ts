@@ -1,7 +1,7 @@
 import { installWindowFrame, usesCustomWindowFrame } from "./window-frame";
-import { BrowserWindow, shell } from "electron";
+import { app, BrowserWindow, screen, shell } from "electron";
 import { join } from "node:path";
-import type { AppearanceSettings } from "@deepwrite/contracts";
+import type { AppearanceSettings } from "@maomaoxiezuo/contracts";
 import {
   applyNativeAppearanceChrome,
   resolveNativeBackgroundColor
@@ -9,6 +9,7 @@ import {
 import { loadWindowRenderer } from "./window-renderer";
 import { installTextContextMenu } from "./text-context-menu";
 import { guardWindowStartup } from "./window-startup";
+import { resolveStartupWindowSize } from "./startup-window-size";
 import type { StartupLog } from "./startup-log";
 
 function isSafeExternalUrl(rawUrl: string): boolean {
@@ -34,17 +35,21 @@ export function createDesktopWindow(
   startup: { log: StartupLog; fail: (error: unknown) => void }
 ): BrowserWindow {
   const isDarwin = process.platform === "darwin";
+  const appIconPath = app.isPackaged
+    ? join(__dirname, "../renderer/app-icon.png")
+    : join(__dirname, "../../build/icon.png");
+  if (isDarwin) app.dock?.setIcon(appIconPath);
   const window = new BrowserWindow({
-    width: 1200,
-    height: 800,
+    ...resolveStartupWindowSize(
+      appearance.startupWindowSize,
+      screen.getPrimaryDisplay().workAreaSize
+    ),
     center: true,
-    minWidth: 1120,
-    minHeight: 700,
     show: false,
     ...(usesCustomWindowFrame() ? { frame: false } : {}),
     backgroundColor: resolveNativeBackgroundColor(appearance),
-    title: "DeepWrite",
-    icon: join(__dirname, "../renderer/app-icon.png"),
+    title: "毛毛写作",
+    icon: appIconPath,
     ...(isDarwin
       ? {
           titleBarStyle: "hiddenInset" as const,
@@ -57,6 +62,8 @@ export function createDesktopWindow(
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true,
+      // Inactive smoke windows still need timers and transition frames.
+      backgroundThrottling: process.env.MAOMAOXIEZUO_SMOKE !== "1",
       webviewTag: true
     }
   });
@@ -118,14 +125,23 @@ export function createDesktopWindow(
   const loading = guardWindowStartup(window, {
     log: startup.log,
     onFailure: startup.fail,
-    show: process.env.DEEPWRITE_SMOKE !== "1"
+    show: process.env.MAOMAOXIEZUO_SMOKE !== "1"
   });
 
   void loadWindowRenderer(
     window,
     join(__dirname, "../renderer/index.html"),
+    app.isPackaged,
     process.env.ELECTRON_RENDERER_URL
-  ).catch(loading.fail);
+  )
+    .then((rendererSource) => {
+      if (!rendererSource) return;
+      startup.log.write("renderer.loaded", {
+        rendererSource,
+        appVersion: app.getVersion()
+      });
+    })
+    .catch(loading.fail);
 
   return window;
 }

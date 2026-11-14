@@ -6,8 +6,8 @@ import {
   type ModelConfigInput,
   type ModelSettings,
   type SiteOfficialQuota
-} from "@deepwrite/contracts";
-import { isDeepWriteSiteOfficialModel } from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts";
+import { isDeepWriteSiteOfficialModel } from "@maomaoxiezuo/contracts/renderer";
 import { uiMessage } from "../ui-feedback";
 import AppIcon from "./AppIcon.vue";
 import SiteOfficialQuotaMergeDialog from "./SiteOfficialQuotaMergeDialog.vue";
@@ -34,7 +34,7 @@ const emit = defineEmits<{
 }>();
 
 const quotaMerge = useSiteOfficialQuotaMerge({
-  api: () => window.deepwrite,
+  api: () => window.maomaoxiezuo,
   settingsStore: useSettingsStore(),
   notifications: uiMessage
 });
@@ -137,7 +137,7 @@ function quotaSummary(): string {
           {{ t("officialSiteModelsAndKey") }}
         </h2>
         <p>
-          {{ t("connectToTheDeepWriteApiGatewayUsingAModelKey") }}
+          {{ t("connectToTheMaomaoxiezuoDesktopApiGatewayUsingAModelKey") }}
         </p>
       </div>
       <div class="site-models-header-actions">

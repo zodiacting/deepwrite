@@ -16,7 +16,7 @@ import {
   APPEARANCE_CUSTOM_FONT_MAX_FILE_BYTES,
   APPEARANCE_CUSTOM_FONT_MAX_TOTAL_BYTES,
   type AppearanceFontInstallResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { AppearanceFontStore } from "./appearance-font-store";
 
 const temporaryRoots: string[] = [];

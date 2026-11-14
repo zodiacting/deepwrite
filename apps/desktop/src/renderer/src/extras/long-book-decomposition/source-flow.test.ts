@@ -1,10 +1,35 @@
 import { expect, it, vi } from "vitest";
 import {
   LongBookAnalysisSourceSchema,
-  type DeepWriteApi
-} from "@deepwrite/contracts/renderer";
+  type MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts/renderer";
 import { useLongBookDecomposition } from "./useLongBookDecomposition";
 import { reactive } from "vue";
+
+it("运行结束后的检查失败显示跨进程错误消息，不把错误对象转成字符串", async () => {
+  const failure = {
+    code: "decomposition.command_failed",
+    message: "完成记录超过大小限制。"
+  };
+  const job = { id: "ldjob_ui", phase: "done", units: {} } as NonNullable<
+    ReturnType<typeof useLongBookDecomposition>["job"]["value"]
+  >;
+  const getJob = vi.fn().mockRejectedValue(failure);
+  const controller = useLongBookDecomposition({
+    api: () =>
+      ({
+        longBookDecomposition: {
+          control: vi.fn(async () => job),
+          getJob
+        }
+      }) as unknown as MaomaoxiezuoApi
+  });
+  controller.job.value = job;
+  await controller.run();
+  expect(getJob).toHaveBeenCalledTimes(1);
+  expect(controller.error.value).toBe(failure.message);
+  controller.dispose();
+});
 
 it("保存中与未确认不能建任务；确认使用持久化版本，后续章节编辑使确认失效", async () => {
   const source = LongBookAnalysisSourceSchema.parse({
@@ -43,7 +68,7 @@ it("保存中与未确认不能建任务；确认使用持久化版本，后续�
       sources: { save, confirm, list: vi.fn(async () => ({ sources: [] })) }
     },
     longBookDecomposition: { createJob }
-  } as unknown as DeepWriteApi;
+  } as unknown as MaomaoxiezuoApi;
   const controller = useLongBookDecomposition({ api: () => api });
   controller.source.value = source;
   const request = {
@@ -95,9 +120,9 @@ it("名册和方案的响应式草稿在跨进程前转换为可复制的数据"
       ({
         longBookDecomposition: { saveRegistry },
         extrasAgents: { profiles: { save } }
-      }) as unknown as DeepWriteApi
+      }) as unknown as MaomaoxiezuoApi
   });
-  controller.job.value = { id: "ldjob_ui" } as NonNullable<
+  controller.job.value = { id: "ldjob_ui", units: {} } as NonNullable<
     typeof controller.job.value
   >;
   controller.registry.value = { version: 1 } as NonNullable<

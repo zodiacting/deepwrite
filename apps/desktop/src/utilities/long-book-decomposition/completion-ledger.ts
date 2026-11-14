@@ -1,7 +1,8 @@
 import {
+  DECOMPOSITION_RECEIPT_MAX_BYTES,
   DecompositionReceiptSchema,
   type LongBookDecompositionJob
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceService } from "../long-workspace-service";
 import {
   applyChapterDecisions,
@@ -56,9 +57,20 @@ export async function commitDecompositionLedger(
         decompositionSha(JSON.stringify(object))
       ])
     );
+    // Only ledger-derived changes need recovery overrides; the other refs
+    // already live in job.json and their receipts.
     const postCommitRefs = Object.fromEntries(
       Object.entries(job.units)
-        .filter(([, unit]) => unit.status === "done" && unit.outputRefs.length)
+        .filter(
+          ([, unit]) =>
+            unit.status === "done" &&
+            unit.outputRefs.some(
+              (ref) =>
+                !ref.fileId &&
+                objects.has(ref.resourceId) &&
+                objects.get(ref.resourceId) !== ref.sha256
+            )
+        )
         .map(([id, unit]) => [
           id,
           unit.outputRefs.map((ref) =>
@@ -103,7 +115,7 @@ export async function commitDecompositionLedger(
         const disk = await readSecureTextFile(
           opened.projectDirectory,
           file.path,
-          4 * 1024 * 1024
+          DECOMPOSITION_RECEIPT_MAX_BYTES
         );
         const receipt = DecompositionReceiptSchema.parse(
           JSON.parse(disk.content)

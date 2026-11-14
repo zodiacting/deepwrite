@@ -4,8 +4,11 @@ import type {
   CatalogIndexSnapshot,
   CreateLongBookInput,
   WorkspaceAgentSettings
-} from "@deepwrite/contracts";
-import type { CreateCreativeBookPayload } from "../components/WorkspaceDialogLayer.types";
+} from "@maomaoxiezuo/contracts";
+import type {
+  BookAgentTeamChoice,
+  CreateCreativeBookPayload
+} from "../components/WorkspaceDialogLayer.types";
 import type { CreateShortOrScriptBookInput } from "./useShortBookLifecycleCoordinator";
 import { uiMessage } from "../ui-feedback";
 export interface CreativeBookCreationOptions {
@@ -14,7 +17,7 @@ export interface CreativeBookCreationOptions {
   settings: Ref<WorkspaceAgentSettings[]>;
   catalog: Ref<CatalogIndexSnapshot | null>;
   createShort(input: CreateShortOrScriptBookInput): Promise<void>;
-  createLong(input: CreateLongBookInput): Promise<void>;
+  createLong(input: CreateLongBookInput & BookAgentTeamChoice): Promise<void>;
   openSettings(category: string): Promise<void>;
 }
 export function useCreativeBookCreation(options: CreativeBookCreationOptions) {
@@ -23,7 +26,7 @@ export function useCreativeBookCreation(options: CreativeBookCreationOptions) {
     if (!options.pending()) options.open.value = false;
   }
   function openCreateBookDialog(fromTemplate = false) {
-    if (!window.deepwrite) {
+    if (!window.maomaoxiezuo) {
       uiMessage.warning(
         t(
           "workspace.creativeBookCreation.theBrowserPreviewCannotSaveProjectsCreateProjectsIn"

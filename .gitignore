@@ -2,6 +2,8 @@ node_modules/
 .pnpm-store/
 out/
 release/
+release-assets/
+build-artifacts-local/
 dist/
 coverage/
 *.log

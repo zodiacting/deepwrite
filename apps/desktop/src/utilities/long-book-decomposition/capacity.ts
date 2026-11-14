@@ -3,7 +3,7 @@ import {
   splitDecompositionChronicles,
   type LongBookDecompositionJob,
   type DecompositionRegistry
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { FolderCatalogStore } from "../folder-catalog-store";
 import { decompositionResourceId } from "./identity";
 

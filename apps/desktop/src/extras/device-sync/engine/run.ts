@@ -15,7 +15,7 @@ import {
   type SyncResolution,
   type SyncServiceOptions,
   type SyncMetadata
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { connectedSyncRemote, loadSyncMetadata } from "./connection";
 import { indexSyncCandidates, readSyncCandidates } from "./candidates";
 import { planSyncItem } from "./plan-item";
@@ -37,7 +37,7 @@ export async function runSync(
   direction: SyncDirection,
   signal: AbortSignal,
   adoption?: SyncAdoption
-): Promise<void> {
+): Promise<{ works: { key: string; title: string }[] }> {
   let metadata = await loadSyncMetadata(options);
   const config = metadata.config;
   if (!config?.spaceId) throw new Error("请先连接并选择同步空间。");
@@ -49,6 +49,10 @@ export async function runSync(
   };
   await options.workspace.recover();
   const snapshot = await options.workspace.list();
+  // Conversations follow the works this device held when the run started.
+  const works = snapshot.items
+    .filter((item) => item.kind === "book" || item.kind === "long-book")
+    .map((item) => ({ key: syncKey(item), title: item.title }));
   state.progress = {
     ...state.progress,
     phase: "checking",
@@ -129,7 +133,7 @@ export async function runSync(
       total: keys.length,
       ...syncProgressTitle("confirmFirst")
     };
-    return;
+    return { works: [] };
   }
   metadata = { ...metadata, firstSyncConfirmed: true };
   await options.metadata.write(metadata);
@@ -169,7 +173,7 @@ export async function runSync(
       continue;
     }
     if (selected && !selected.has(key)) continue;
-    if (!adoption && baseline) remote.reuseItems([baseline.item]);
+    if (!adoption && baseline) await remote.reuseItems([baseline.item]);
     state.progress = {
       phase: "transferring",
       completed,
@@ -315,4 +319,5 @@ export async function runSync(
       { uploaded, downloaded, issues: state.issues.length }
     )
   };
+  return { works };
 }

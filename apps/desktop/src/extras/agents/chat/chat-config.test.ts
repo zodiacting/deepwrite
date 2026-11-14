@@ -8,7 +8,7 @@ import {
   createDefaultCreativePlotStages,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ExtrasAgentConfigStore } from "../config-store";
 import { resolveExtrasTask } from "../task-resolver";
 import type { ChatRuntimeSources } from "./runtime-snapshot";

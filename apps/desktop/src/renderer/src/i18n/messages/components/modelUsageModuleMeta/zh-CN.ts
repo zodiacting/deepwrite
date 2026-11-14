@@ -19,6 +19,8 @@ export default {
   combinedFullTextShortStoryAnalysis: "短篇全文联合分析",
   novelAnalysis: "长篇拆书",
   novelAnalysisWorkflow: "长篇拆书分析流程",
+  longBookTransformation: "长篇改编与精编",
+  longBookTransformationWorkflow: "剧本改编与长篇精编",
   subagent: "子智能体",
   subagentGenerationAndExecution: "子智能体生成与执行",
   chatAssistant: "聊天助手",

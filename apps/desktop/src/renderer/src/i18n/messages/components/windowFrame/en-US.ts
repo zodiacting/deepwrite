@@ -1,4 +1,5 @@
 export default {
+  brandName: "毛毛写作",
   windowActionFailedTryAgain: "Window action failed. Try again.",
   applicationMenu: "Application menu",
   file: "File",

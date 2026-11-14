@@ -19,7 +19,7 @@ import {
   type SyncMetadata,
   type SyncMetadataStore,
   type SyncSecretSealer
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { createInitializationWorkspace } from "./initialization-workspace";
 import { connect, device, MemoryDav } from "./engine/sync-test-support";
 import {

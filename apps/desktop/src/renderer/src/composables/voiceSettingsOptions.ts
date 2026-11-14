@@ -1,5 +1,5 @@
 import { createScopedTranslator } from "../i18n";
-import type { VoiceProfileId } from "@deepwrite/contracts";
+import type { VoiceProfileId } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace.voiceSettingsOptions");
 

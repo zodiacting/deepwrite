@@ -1,3 +1,5 @@
+import { join } from "node:path";
+import { withConfigurationLock } from "./configuration-lock";
 import {
   ModelConfigInputSchema,
   ModelSettingsInputSchema,
@@ -8,7 +10,7 @@ import {
   type OfficialModelBalance,
   type ModelSettings,
   type ModelSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   DeepWriteFreeModelCatalogStore,
   type DeepWriteFreeModelCatalog
@@ -43,6 +45,8 @@ import {
   resolveDraftModel,
   resolveSavedModel
 } from "./model-config-runtime";
+import { synchronizeMaomaoWritingModels } from "./maomao-writing-models";
+import type { MaomaoWritingModelService } from "./services/maomaoWritingModelService";
 
 interface FreeModelCatalogReader {
   initialize(): Promise<void>;
@@ -61,6 +65,10 @@ export interface ModelConfigStoreOptions {
   appVersion?: string;
   freeModelCatalog?: FreeModelCatalogReader;
   officialModelCatalog?: OfficialModelCatalogReader;
+  writingModelCatalog?: Pick<
+    MaomaoWritingModelService,
+    "getCatalog" | "resolveRuntime"
+  >;
 }
 
 interface CatalogRefreshOptions {
@@ -69,21 +77,30 @@ interface CatalogRefreshOptions {
 }
 
 function publicSettings(state: ModelConfigSnapshot): ModelSettings {
-  return toPublicSettings(
-    state.settings,
-    state.secrets,
-    state.freeCatalog,
-    state.officialCatalog
-  );
+  return {
+    ...toPublicSettings(
+      state.settings,
+      state.secrets,
+      state.freeCatalog,
+      state.officialCatalog
+    ),
+    ...(state.maomaoWritingMessage
+      ? { maomaoWritingMessage: state.maomaoWritingMessage }
+      : {})
+  };
 }
 
 export class ModelConfigStore {
   private readonly persistence: ModelConfigPersistence;
+  private readonly settingsPath: string;
   private readonly freeModelCatalog: FreeModelCatalogReader;
   private readonly officialModelCatalog: OfficialModelCatalogReader;
   private writeChain: Promise<void> = Promise.resolve();
+  private readonly writingModelCatalog: ModelConfigStoreOptions["writingModelCatalog"];
 
   constructor(userDataPath: string, options: ModelConfigStoreOptions = {}) {
+    this.writingModelCatalog = options.writingModelCatalog;
+    this.settingsPath = join(userDataPath, "config", "models.json");
     this.persistence = new ModelConfigPersistence(userDataPath);
     this.freeModelCatalog =
       options.freeModelCatalog ??
@@ -164,6 +181,7 @@ export class ModelConfigStore {
 
   async save(rawInput: ModelSettingsInput): Promise<ModelSettings> {
     const input = ModelSettingsInputSchema.parse(rawInput);
+    this.assertCloudWritingModels(input.models);
     return publicSettings(
       await this.update({}, (state) => editModelSettings(input, state))
     );
@@ -181,14 +199,32 @@ export class ModelConfigStore {
   async resolve(
     modelId?: string
   ): Promise<AgentProviderRuntimeConfig | undefined> {
-    return resolveSavedModel(await this.update(), modelId);
+    const state = await this.update();
+    const model = state.settings.models.find(
+      (entry) => entry.id === (modelId || state.settings.defaultModelId)
+    );
+    if (model?.provider === "maomao" && this.writingModelCatalog)
+      return this.writingModelCatalog.resolveRuntime(model);
+    return resolveSavedModel(state, modelId);
   }
 
   async resolveDraft(
     rawModel: ModelConfigInput
   ): Promise<AgentProviderRuntimeConfig> {
     const model = ModelConfigInputSchema.parse(rawModel);
+    this.assertCloudWritingModels([model]);
+    if (model.provider === "maomao" && this.writingModelCatalog)
+      return this.writingModelCatalog.resolveRuntime(model);
     return resolveDraftModel(model, await this.update());
+  }
+
+  private assertCloudWritingModels(models: readonly ModelConfigInput[]): void {
+    if (
+      this.writingModelCatalog &&
+      models.some((model) => model.managedBy !== "maomao-writing")
+    ) {
+      throw new Error("当前仅支持服务器启用的云端 writing 模型。");
+    }
   }
 
   async resolveDraftApiKey(input: {
@@ -217,23 +253,48 @@ export class ModelConfigStore {
           ? this.officialModelCatalog.refreshCatalog()
           : this.officialModelCatalog.getCatalog()
       ]);
-      const stored = await this.persistence.read();
-      const prepared: ModelConfigSnapshot = {
-        ...stored,
-        freeCatalog,
-        officialCatalog,
-        secrets: withDeepWriteFreeApiKeys(freeCatalog, stored.secrets)
-      };
-      const requested = mutate ? mutate(prepared) : prepared;
-      const [settings, secrets] = synchronizeState(
-        requested.settings,
-        requested.secrets,
-        freeCatalog,
-        officialCatalog
-      );
-      // Every mutation and catalog refresh uses the same atomic commit.
-      await this.persistence.write({ settings, secrets });
-      return { settings, secrets, freeCatalog, officialCatalog };
+      return withConfigurationLock(this.settingsPath, async () => {
+        const stored = await this.persistence.read();
+        const prepared: ModelConfigSnapshot = {
+          ...stored,
+          freeCatalog,
+          officialCatalog,
+          secrets: withDeepWriteFreeApiKeys(freeCatalog, stored.secrets)
+        };
+        const requested = mutate ? mutate(prepared) : prepared;
+        const [synchronizedSettings, secrets] = synchronizeState(
+          requested.settings,
+          requested.secrets,
+          freeCatalog,
+          officialCatalog
+        );
+        let settings = synchronizedSettings;
+        let maomaoWritingMessage = "";
+        if (this.writingModelCatalog) {
+          const catalog = await this.writingModelCatalog
+            .getCatalog()
+            .catch(() => ({
+              models: [],
+              defaultModelId: "",
+              message: "云端 writing 模型暂时无法同步，请稍后重新打开设置重试。"
+            }));
+          maomaoWritingMessage = catalog.message;
+          settings = synchronizeMaomaoWritingModels(
+            settings,
+            catalog,
+            requested.settings.defaultModelId
+          );
+        }
+        // Every mutation and catalog refresh uses the same atomic commit.
+        await this.persistence.write({ settings, secrets });
+        return {
+          settings,
+          secrets,
+          freeCatalog,
+          officialCatalog,
+          maomaoWritingMessage
+        };
+      });
     });
     // Failed operations must not poison later saves, and may not publish state.
     this.writeChain = operation.then(

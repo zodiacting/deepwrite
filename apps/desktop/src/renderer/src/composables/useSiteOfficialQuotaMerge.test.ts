@@ -1,10 +1,10 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ModelSettings,
   SiteOfficialQuota
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useSiteOfficialQuotaMerge } from "./useSiteOfficialQuotaMerge";
 import { useSiteOfficialModelSettings } from "./useSiteOfficialModelSettings";
@@ -61,7 +61,7 @@ function setup() {
     info: vi.fn()
   };
   const context = {
-    api: () => ({ models }) as unknown as DeepWriteApi,
+    api: () => ({ models }) as unknown as MaomaoxiezuoApi,
     settingsStore: store,
     notifications
   };

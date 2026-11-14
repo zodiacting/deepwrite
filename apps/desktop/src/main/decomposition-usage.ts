@@ -1,4 +1,4 @@
-import type { DecompositionUsage } from "@deepwrite/contracts";
+import type { DecompositionUsage } from "@maomaoxiezuo/contracts";
 
 /**
  * Usage of decomposition runs as Main observes it, per task, until the next

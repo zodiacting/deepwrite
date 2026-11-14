@@ -6,7 +6,7 @@ import {
   LONG_WORKSPACE_INDEX_PATH,
   LongProjectManifestSchema,
   LongWorkspaceIndexSnapshotSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { WriteClawLongArchiveSource } from "../write-claw-long-archive";
 import {
   appendMigrationEvidenceCategories,

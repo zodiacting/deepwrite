@@ -5,13 +5,14 @@ import {
   type VoiceTranscribeInput,
   type VoiceTranscribeResult,
   type VoiceUsageRecord
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { electronRemoteFetch } from "../electron-remote-fetch";
 import { inspectVoiceAudio } from "./voice-audio";
 import { VoicePersistence, type VoiceSecureStorage } from "./voice-persistence";
 import { recognizeVoice, type VoiceFetcher } from "./voice-provider";
 
 export interface VoiceServiceOptions {
+  usageDataPath?: string;
   secureStorage?: VoiceSecureStorage;
   fetcher?: VoiceFetcher;
   now?: () => number;
@@ -50,7 +51,8 @@ export class VoiceService {
   constructor(userDataPath: string, options: VoiceServiceOptions = {}) {
     this.persistence = new VoicePersistence(
       userDataPath,
-      options.secureStorage ?? safeStorage
+      options.secureStorage ?? safeStorage,
+      options.usageDataPath
     );
     this.fetcher = options.fetcher ?? electronRemoteFetch;
     this.now = options.now ?? Date.now;

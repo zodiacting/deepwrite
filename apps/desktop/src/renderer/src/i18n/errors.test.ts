@@ -1,10 +1,88 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { formatError, getErrorCode, getErrorPayload } from "./errors";
+import {
+  formatError,
+  formatModelProviderError,
+  getErrorCode,
+  getErrorDetail,
+  getErrorPayload
+} from "./errors";
 import { setAppLanguage } from "./index";
 
 afterEach(() => setAppLanguage("zh-CN", "zh-CN"));
 
 describe("structured application errors", () => {
+  it("explains content restrictions while preserving raw provider diagnostics", () => {
+    const raw = "Provider stopped with: PROHIBITED_CONTENT";
+    const error = { code: "pi_agent.provider_error", message: raw };
+    expect(formatError(error, "fallback")).toContain("内容限制");
+    expect(formatError(error, "fallback")).toContain("会话历史和作品上下文");
+    expect(formatError(error, "fallback")).toContain("反代服务");
+    expect(formatError(error, "fallback")).toContain("PROHIBITED_CONTENT");
+    expect(getErrorDetail(error)).toContain("内容限制");
+    expect(getErrorPayload(error)?.message).toBe(raw);
+    setAppLanguage("en-US", "zh-CN");
+    expect(formatError(error, "fallback")).toContain("content restriction");
+    expect(formatModelProviderError(raw)).toContain("PROHIBITED_CONTENT");
+    expect(formatModelProviderError("503 Service Unavailable")).toBe(
+      "503 Service Unavailable"
+    );
+    expect(
+      formatError(new Error("Gateway failed", { cause: error }), "fallback")
+    ).toContain("content restriction");
+  });
+
+  it("localizes the authoritative prompt budget without exposing diagnostic text", () => {
+    const error = {
+      code: "session.prompt_budget_exceeded",
+      message: "fixture diagnostic",
+      details: {
+        inputTokens: 60_000,
+        maxInputTokens: 57_600,
+        budgetTokens: 64_000
+      }
+    };
+    expect(formatError(error, "fallback")).toContain("预留 10% 余量");
+    setAppLanguage("en-US", "zh-CN");
+    expect(formatError(error, "fallback")).toContain("10% reserve");
+    expect(formatError(error, "fallback")).toContain("64,000-token");
+    expect(formatError(error, "fallback")).not.toContain(error.message);
+    expect(
+      formatError(
+        { ...error, details: { ...error.details, inputTokens: Infinity } },
+        "fallback"
+      )
+    ).toBe("fallback");
+  });
+
+  it("shows actionable local storage causes without revealing raw diagnostic content", () => {
+    const error = {
+      code: "renderer_state.command_failed",
+      message: "fixture private manuscript",
+      details: {
+        storageCode: "permission_denied",
+        nativeCode: "EACCES",
+        phase: "database-open"
+      }
+    };
+    expect(formatError(error, "智能体请求受理失败。")).toContain(
+      "用户数据目录无法写入"
+    );
+    expect(formatError(error, "fallback")).toContain(
+      "permission_denied/EACCES"
+    );
+    expect(formatError(error, "fallback")).not.toContain(
+      "fixture private manuscript"
+    );
+    setAppLanguage("en-US", "zh-CN");
+    expect(formatError(error, "fallback")).toContain("not writable");
+    expect(
+      formatError(
+        { ...error, details: { storageCode: "migration_duplicate_message" } },
+        "fallback"
+      )
+    ).toContain("migration_duplicate_message");
+  });
+
   it("localizes by stable code while preserving diagnostics and data", () => {
     const error = {
       code: "catalog.conflict",

@@ -1,5 +1,5 @@
 import type { ChatMessage } from "../../types/conversation";
-import type { ConversationHistoryChange } from "@deepwrite/contracts";
+import type { ConversationHistoryChange } from "@maomaoxiezuo/contracts";
 import type { MessageMutation } from "./message-mutations";
 import { clonePersistenceValue } from "./persistence-changes";
 

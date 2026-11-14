@@ -6,7 +6,7 @@ import type {
   LongBookAnalysisResult,
   LongBookAnalysisSegment,
   ThinkingLevel
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import type { PresetRunStatus } from "../analysis-ui/preset-runner";
 import type {
   LongBookAnalysisProcessEntry,

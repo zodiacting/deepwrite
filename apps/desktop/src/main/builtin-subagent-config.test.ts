@@ -8,7 +8,7 @@ import {
   DEFAULT_AGENT_TEAM_SETTINGS,
   BuiltinSubagentSettingsSchema,
   defaultBuiltinSubagentSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 describe("independent built-in subagent settings", () => {
   it("migrates version four and preserves built-ins across team operations and reload", async () => {

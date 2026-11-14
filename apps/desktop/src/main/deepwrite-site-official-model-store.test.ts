@@ -13,7 +13,7 @@ vi.mock("electron", () => ({
 
 const { ModelConfigStore } = await import("./model-config-store");
 const {
-  DEEPWRITE_SITE_OFFICIAL_MODEL_ID,
+  MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID,
   clearDeepWriteSiteOfficialModelInput,
   saveDeepWriteSiteOfficialModelInput
 } = await import("./deepwrite-site-official-model-config");
@@ -78,7 +78,7 @@ describe("DeepWrite site official model storage", () => {
     expect(saved.models).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          id: DEEPWRITE_SITE_OFFICIAL_MODEL_ID,
+          id: MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID,
           hasApiKey: true
         }),
         expect.objectContaining({
@@ -91,7 +91,7 @@ describe("DeepWrite site official model storage", () => {
     expect(saved.models[0]).not.toHaveProperty("apiKey");
     expect(saved.models[1]).not.toHaveProperty("apiKey");
     await expect(
-      store.resolve(DEEPWRITE_SITE_OFFICIAL_MODEL_ID)
+      store.resolve(MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID)
     ).resolves.toMatchObject({
       apiKey: plaintextKey,
       baseUrl: "https://gateway.example.test/v1"
@@ -119,7 +119,7 @@ describe("DeepWrite site official model storage", () => {
     );
     expect(cleared.models).toEqual([]);
     await expect(
-      store.resolve(DEEPWRITE_SITE_OFFICIAL_MODEL_ID)
+      store.resolve(MAOMAOXIEZUO_SITE_OFFICIAL_MODEL_ID)
     ).rejects.toThrow("所选模型不存在");
   });
 });

@@ -1,5 +1,6 @@
 import {
   LongApplyOperationsResultSchema,
+  LongRestoreOperationsResultSchema,
   LongApplyLegacySyncResultSchema,
   LongCommitChapterResultSchema,
   LongDeleteLedgerCommitResultSchema,
@@ -20,7 +21,7 @@ import {
   LongWriteAgentsMdResultSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceService } from "./long-workspace-service";
 import { resolveLongWorkspaceConflicts } from "./long-workspace-recovery";
 export async function handleLongCoreCommand(
@@ -225,6 +226,15 @@ export async function handleLongCoreCommand(
       requestId: command.id,
       payload: LongApplyOperationsResultSchema.parse(
         await service.applyOperations(command.payload)
+      )
+    };
+  }
+  if (command.type === "long.restoreOperations") {
+    return {
+      status: "accepted",
+      requestId: command.id,
+      payload: LongRestoreOperationsResultSchema.parse(
+        await service.restoreOperations(command.payload)
       )
     };
   }

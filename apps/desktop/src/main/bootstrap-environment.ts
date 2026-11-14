@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import { resolveDeepWriteAppMode } from "./app-run-mode";
 
 interface ApplicationPaths {
@@ -29,8 +29,8 @@ export function createBootstrapEnvironment(
     configuredMode: string | undefined
   ): string => {
     const userDataPath = application.getPath("userData");
-    environment.DEEPWRITE_USER_DATA_PATH = userDataPath;
-    environment.DEEPWRITE_APP_MODE = resolveDeepWriteAppMode(configuredMode);
+    environment.MAOMAOXIEZUO_USER_DATA_PATH = userDataPath;
+    environment.MAOMAOXIEZUO_APP_MODE = resolveDeepWriteAppMode(configuredMode);
 
     const currentLegacyRoot = join(
       application.getPath("home"),
@@ -40,7 +40,7 @@ export function createBootstrapEnvironment(
       ".data"
     );
     const configuredProjectRoot =
-      environment.DEEPWRITE_LEGACY_PROJECT_DATA_ROOT?.trim();
+      environment.MAOMAOXIEZUO_LEGACY_PROJECT_DATA_ROOT?.trim();
     const repositoryCandidates = [
       ...(configuredProjectRoot ? [resolve(configuredProjectRoot)] : []),
       join(
@@ -61,13 +61,14 @@ export function createBootstrapEnvironment(
       ...(exists(repositoryFallback) ? [repositoryFallback] : [])
     ].filter((root, index, roots) => roots.indexOf(root) === index);
     if (legacyDataRoots.length > 0) {
-      environment.DEEPWRITE_LEGACY_DATA_ROOT = legacyDataRoots[0];
-      environment.DEEPWRITE_LEGACY_DATA_ROOTS = JSON.stringify(legacyDataRoots);
+      environment.MAOMAOXIEZUO_LEGACY_DATA_ROOT = legacyDataRoots[0];
+      environment.MAOMAOXIEZUO_LEGACY_DATA_ROOTS =
+        JSON.stringify(legacyDataRoots);
     } else {
-      delete environment.DEEPWRITE_LEGACY_DATA_ROOT;
-      delete environment.DEEPWRITE_LEGACY_DATA_ROOTS;
+      delete environment.MAOMAOXIEZUO_LEGACY_DATA_ROOT;
+      delete environment.MAOMAOXIEZUO_LEGACY_DATA_ROOTS;
     }
-    environment.DEEPWRITE_MAIN_INSTANCE_ID = instanceId;
+    environment.MAOMAOXIEZUO_MAIN_INSTANCE_ID = instanceId;
     return userDataPath;
   };
 }

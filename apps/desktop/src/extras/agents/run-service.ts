@@ -1,23 +1,23 @@
 import {
   chatAssistantProjectKey,
   type ImageModelCapability
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { BookIdentityRunRegistration } from "../book-identity/run-registration";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   CommandEnvelopeSchema,
   EXTRAS_AGENT_USAGE_MODULES,
   SessionPromptAcceptedPayloadSchema,
   assertExtrasAgentBudget,
+  conversationPromptBudgetError,
   createEnvelope,
-  isDeepSeekWebSearchCompatible,
   type AgentProviderRuntimeConfig,
   type AgentRuntimeRef,
   type CommandEnvelope,
   type CommandResult,
   type ExtrasAgentRunSpec,
   type ExtrasAgentTask
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   withCompactionUsageConfig,
   type ContextCompactionRun
@@ -32,6 +32,7 @@ import type { ExtrasAgentConfigStore } from "./config-store";
 import type { ExtrasTaskResolution } from "./task-resolver";
 import { resolveExtrasTask } from "./task-resolver";
 import { decompositionModelCapacity } from "./long-book-decomposition/model-capacity";
+import type { TransformationRunScope } from "../../main/transformation-run-scope";
 
 type ExtrasAgentRunCommand = Extract<
   CommandEnvelope,
@@ -40,6 +41,7 @@ type ExtrasAgentRunCommand = Extract<
 
 /** The subset of Main's run registry an extras run needs. */
 export interface ExtrasAgentActiveRun {
+  transformation?: TransformationRunScope;
   sessionId: string;
   correlationId: string;
   runtime: AgentRuntimeRef;
@@ -56,6 +58,14 @@ export interface ExtrasAgentActiveRun {
 }
 
 export interface ExtrasAgentRunDependencies {
+  resolveTransformation?(
+    task: Extract<ExtrasAgentTask, { agentId: "long-book-transformation" }>,
+    capacity: {
+      contextWindow?: number | undefined;
+      maxTokens?: number | undefined;
+    }
+  ): Promise<ExtrasTaskResolution>;
+  cancelTransformation?(resolution: ExtrasTaskResolution): Promise<void>;
   evaluationMode?: boolean;
   imageCapability?(): Promise<ImageModelCapability | undefined>;
   configStore(): ExtrasAgentConfigStore;
@@ -66,10 +76,18 @@ export interface ExtrasAgentRunDependencies {
     resolution: ExtrasTaskResolution,
     code?: string
   ): Promise<void>;
+  resolveLongMaterialGuide?(
+    task: Extract<ExtrasAgentTask, { agentId: "long-material-guide" }>,
+    capacity: {
+      contextWindow?: number | undefined;
+      maxTokens?: number | undefined;
+    }
+  ): Promise<ExtrasTaskResolution>;
   chatSources: ChatRuntimeSources;
   resolveModel(
     modelId: string | undefined
   ): Promise<AgentProviderRuntimeConfig | undefined>;
+  /** Search settings for one run; undefined while search is off or unconfigured. */
   /** Compaction settings for conversations and durable decomposition tasks. */
   resolveContextCompaction(
     runModelId: string | undefined
@@ -100,19 +118,6 @@ function rejected(
     requestId: command.id,
     error: { code, message }
   };
-}
-
-function assertWebSearchSupported(
-  task: ExtrasAgentTask,
-  runtimeConfig: AgentProviderRuntimeConfig | undefined
-): void {
-  const requested =
-    "webSearchEnabled" in task.input && task.input.webSearchEnabled === true;
-  if (requested && !isDeepSeekWebSearchCompatible(runtimeConfig)) {
-    throw new Error(
-      "智能搜索仅支持 Provider 为 DeepSeek，且 API 类型为 OpenAI Responses 或 Anthropic Messages 的模型。"
-    );
-  }
 }
 
 /**
@@ -171,23 +176,56 @@ export async function runExtrasAgent(
   let startFailureCode: string | undefined;
   try {
     const runtimeConfig = await deps.resolveModel(command.payload.modelId);
-    assertWebSearchSupported(task, runtimeConfig);
+    const guideCapacity =
+      task.agentId === "long-material-guide" ||
+      task.agentId === "long-book-transformation"
+        ? runtimeConfig
+          ? await decompositionModelCapacity(
+              deps.requestAgent,
+              command,
+              runtimeConfig,
+              "guide"
+            )
+          : deps.evaluationMode
+            ? { contextWindow: 128_000, maxTokens: 8192 }
+            : undefined
+        : undefined;
+    if (
+      (task.agentId === "long-material-guide" ||
+        task.agentId === "long-book-transformation") &&
+      !guideCapacity
+    )
+      throw new Error("请选择可用模型。");
     resolution =
-      task.agentId === "long-book-decomposition" && deps.resolveDecomposition
-        ? await deps.resolveDecomposition(task)
-        : await resolveExtrasTask(
-            deps.configStore(),
-            deps.chatSources,
-            task,
-            task.agentId === "book-cover-design"
-              ? await deps.imageCapability?.()
-              : undefined
-          );
+      task.agentId === "long-book-transformation" &&
+      deps.resolveTransformation &&
+      guideCapacity
+        ? await deps.resolveTransformation(task, guideCapacity)
+        : task.agentId === "long-book-decomposition" &&
+            deps.resolveDecomposition
+          ? await deps.resolveDecomposition(task)
+          : task.agentId === "long-material-guide" &&
+              deps.resolveLongMaterialGuide &&
+              guideCapacity
+            ? await deps.resolveLongMaterialGuide(task, guideCapacity)
+            : await resolveExtrasTask(
+                deps.configStore(),
+                deps.chatSources,
+                task,
+                task.agentId === "book-cover-design"
+                  ? await deps.imageCapability?.()
+                  : undefined
+              );
     if (
       resolution.task.agentId === "long-book-decomposition" &&
       command.payload.modelId !== resolution.task.input.modelId
     )
       throw new Error("运行模型必须与任务快照一致。");
+    if (
+      resolution.transformationModelId &&
+      command.payload.modelId !== resolution.transformationModelId
+    )
+      throw new Error("运行模型必须与改编任务快照一致。");
     const budgetModel =
       resolution.task.agentId === "long-book-decomposition"
         ? runtimeConfig
@@ -200,10 +238,13 @@ export async function runExtrasAgent(
           : deps.evaluationMode
             ? { contextWindow: 128_000, maxTokens: 8192 }
             : undefined
-        : (runtimeConfig ??
-          (deps.evaluationMode && resolution.bookIdentity
-            ? { contextWindow: 128_000, maxTokens: 8192 }
-            : undefined));
+        : resolution.task.agentId === "long-material-guide" ||
+            resolution.task.agentId === "long-book-transformation"
+          ? guideCapacity
+          : (runtimeConfig ??
+            (deps.evaluationMode && resolution.bookIdentity
+              ? { contextWindow: 128_000, maxTokens: 8192 }
+              : undefined));
     assertExtrasAgentBudget(resolution.task, budgetModel);
     if (resolution.bookIdentity && runtimeConfig)
       resolution.bookIdentity.model = {
@@ -226,6 +267,18 @@ export async function runExtrasAgent(
         : undefined;
     if (compaction && task.agentId === "long-book-decomposition")
       compaction.contextCompactionSettings.enabled = true;
+    if (conversation) {
+      const promptError = conversationPromptBudgetError(
+        conversation,
+        compaction?.contextCompactionSettings.budgetTokens
+      );
+      if (promptError)
+        return {
+          status: "rejected",
+          requestId: command.id,
+          error: promptError
+        };
+    }
     const spec: ExtrasAgentRunSpec = {
       sessionId,
       ...(runtimeConfig ? { runtimeConfig } : {}),
@@ -281,6 +334,9 @@ export async function runExtrasAgent(
         ...(resolution.bookIdentity
           ? { bookIdentity: resolution.bookIdentity }
           : {}),
+        ...(resolution.transformation
+          ? { transformation: resolution.transformation }
+          : {}),
         ...(resolution.decompositionJobId
           ? {
               decompositionJobId: resolution.decompositionJobId,
@@ -299,6 +355,8 @@ export async function runExtrasAgent(
       error instanceof Error ? error.message : "启动智能体失败。"
     );
   } finally {
+    if (!acceptedRun && resolution?.transformation)
+      await deps.cancelTransformation?.(resolution);
     if (!acceptedRun && resolution?.decompositionJobId)
       await deps.cancelDecomposition?.(resolution, startFailureCode);
     deps.pendingUsageContexts.delete(correlationId);

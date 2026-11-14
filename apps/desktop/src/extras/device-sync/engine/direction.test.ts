@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { syncKey } from "@deepwrite/contracts";
+import { syncKey } from "@maomaoxiezuo/contracts";
 import { MemoryDav, connect, device, item } from "./sync-test-support";
 import { syncPresentation } from "../../../renderer/src/extras/device-sync/presentation";
 

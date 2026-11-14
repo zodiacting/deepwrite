@@ -1,4 +1,4 @@
-import type { BodyTextFormat } from "@deepwrite/contracts";
+import type { BodyTextFormat } from "@maomaoxiezuo/contracts";
 
 const isBlank = (line: string): boolean => !line.trim();
 const isList = (line: string): boolean =>

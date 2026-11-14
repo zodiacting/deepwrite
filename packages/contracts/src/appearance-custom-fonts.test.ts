@@ -54,7 +54,7 @@ describe("appearance custom font contracts", () => {
       `DeepWriteCustom_${"a".repeat(64)}`
     );
     expect(appearanceCustomFontSourceUrl(fontId)).toBe(
-      `deepwrite-font://asset/${fontId}`
+      `maomaoxiezuo-font://asset/${fontId}`
     );
     expect(resolveAppearanceUiFontStack(fontId)).toContain("DeepWriteCustom_");
     expect(resolveAppearanceEditorFontStack(fontId)).toContain(

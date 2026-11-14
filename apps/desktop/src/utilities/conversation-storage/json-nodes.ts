@@ -1,7 +1,7 @@
 import type {
   ConversationHistoryChange,
   ConversationHistoryJson
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { Statements } from "./schema";
 import { TextChunks, takeUtf8, type TextSize } from "./text-chunks";
 

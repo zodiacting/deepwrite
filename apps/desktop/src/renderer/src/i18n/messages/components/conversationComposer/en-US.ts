@@ -3,6 +3,7 @@ export default {
   noMatchingContent: "No matching content",
   thisAgentHasNoAvailableSkills: "This agent has no available skills",
   thisAgentHasNoAvailableMaterials: "This agent has no available materials",
+  thisTeamHasNoEnabledMembers: "This team has no enabled members",
   select: "Select",
   insert: "Insert",
   referencedManuscriptSelections: "Referenced manuscript selections",
@@ -23,5 +24,14 @@ export default {
   selectManuscriptEditingPermission: "Select manuscript editing permission",
   voiceInput: "Voice input",
   sendMessage: "Send message",
-  stopGeneration: "Stop generation"
+  stopGeneration: "Stop generation",
+  reviewBlocksSend: "{count} edit proposal(s) need review before you can send.",
+  queueMessage: "Queue",
+  queuedMessages: "Queued messages",
+  withdrawQueued: "Move back to input",
+  steerNow: "Add to this reply now",
+  sendQueuedNow: "Send now",
+  imageNeedsNextTurn: "Images go in the next turn",
+  reviewFirst: "Review changes first",
+  withdrawTooManyAttachments: "Too many attachments to move back."
 };

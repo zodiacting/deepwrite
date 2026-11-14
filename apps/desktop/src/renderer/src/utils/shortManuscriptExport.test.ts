@@ -3,7 +3,7 @@ import {
   createCatalogDraftDirectory,
   createDefaultBookPlotStages,
   type ShortBook
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { EditorDraftState, WorkspaceDocument } from "../types/workspace";
 import {
   createShortManuscriptClipboardText,

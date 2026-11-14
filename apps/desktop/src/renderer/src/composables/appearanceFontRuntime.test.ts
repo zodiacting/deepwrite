@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type {
   AppearanceCustomFont,
   AppearanceCustomFontId
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   AppearanceFontRuntime,
   type AppearanceFontRuntimeDependencies
@@ -44,7 +44,7 @@ describe("AppearanceFontRuntime", () => {
 
     expect(harness.dependencies.createFontFace).toHaveBeenCalledWith(
       `DeepWriteCustom_${"a".repeat(64)}`,
-      `url("deepwrite-font://asset/${customFont.id}") format("truetype")`
+      `url("maomaoxiezuo-font://asset/${customFont.id}") format("truetype")`
     );
     expect(harness.dependencies.addFontFace).toHaveBeenCalledWith(harness.face);
     expect(harness.runtime.isRegistered(customFont.id)).toBe(true);

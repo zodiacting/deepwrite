@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createEnvelope, type CommandResult } from "@deepwrite/contracts";
+import { createEnvelope, type CommandResult } from "@maomaoxiezuo/contracts";
 import { UtilityCommandTimeoutError } from "../supervisor";
 import type { IpcCommandContext } from "./command-types";
 import { handleLongWorkspaceCommands } from "./long-workspace-commands";

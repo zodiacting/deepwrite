@@ -1,3 +1,4 @@
+import type { FollowUpQueueController } from "./follow-up-queue";
 import type { ConversationPersistenceChanges } from "./persistence-changes";
 import { type Ref } from "vue";
 import type {
@@ -6,7 +7,7 @@ import type {
   AgentUserInputRequestedPayload,
   AgentTeamRunMode,
   ExtrasChatTask,
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   LongWorkspaceRuntimeContext,
   ModelConfig,
   ModelSettings,
@@ -14,7 +15,7 @@ import type {
   ThinkingLevel,
   UserPromptAttachment,
   WorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   AgentApprovalMode,
   AgentEditProposal,
@@ -30,8 +31,9 @@ export interface ConversationStorage {
   removeItem?(key: string): void;
 }
 export interface UseAgentConversationOptions {
-  api: () => DeepWriteApi | undefined;
+  api: () => MaomaoxiezuoApi | undefined;
   autoApproveCrossStageOperations?: () => boolean;
+  contextCompactionBudgetTokens?: () => number;
   initialMessages?: ChatMessage[];
   idleTimeoutMs?: number;
   initialPersistenceSnapshot?: unknown;
@@ -148,6 +150,7 @@ export interface PendingSubagentTextDelta {
   chunks: string[];
 }
 export interface AgentConversationController {
+  activeRunId: Readonly<Ref<string | null>>;
   messages: Ref<ChatMessage[]>;
   draft: Ref<string>;
   sessionId: Ref<string>;
@@ -169,6 +172,8 @@ export interface AgentConversationController {
   canSendAttachments: Readonly<Ref<boolean>>;
   canRewriteHistory: Readonly<Ref<boolean>>;
   canStop: Readonly<Ref<boolean>>;
+  /** Messages typed while the agent works: follow-ups and mid-run steers. */
+  followUps: FollowUpQueueController;
   acceptsRunEvent(sessionId: string, runId: string): boolean;
   approvalModeForRun(
     sessionId: string,
@@ -203,7 +208,10 @@ export interface AgentConversationController {
     workspaceDocuments?: WorkspaceDocument[],
     attachments?: WorkspaceContextAttachments
   ): Promise<boolean>;
-  sendAssistantMessage(task: ExtrasChatTask): Promise<void>;
+  sendAssistantMessage(
+    task: ExtrasChatTask,
+    attachments?: UserPromptAttachment[]
+  ): Promise<void>;
   sendLongMessage(
     context: LongWorkspaceRuntimeContext,
     attachments?: Pick<
@@ -238,6 +246,8 @@ export interface AgentConversationController {
   selectThinkingLevel(level: ThinkingLevel): void;
   selectWebSearchEnabled(enabled: boolean): void;
   selectTemperature(temperature: number): void;
+  overrideNextApprovalMode(mode: AgentApprovalMode | null): void;
+  overrideNextAgentTeamMode(mode: AgentTeamRunMode | null): void;
   selectApprovalMode(mode: AgentApprovalMode): void;
   selectAgentTeamMode(mode: AgentTeamRunMode): void;
   useSuggestion(value: string): void;

@@ -1,49 +1,67 @@
 import { createScopedTranslator } from "../i18n";
+import { isLongChapterContinuityReadOnly } from "@maomaoxiezuo/contracts/renderer";
 
 import type {
   LongBookSummary,
   LongWorkspaceIndexSnapshot,
   LongChapterCardId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   LongWorkspaceSelection,
   LongWorkspaceSelectionFile
 } from "./longWorkspace";
-import { indexedVolume, indexedChapterCard } from "./longIndexedChapter";
+import {
+  indexedVolume,
+  indexedChapterCard,
+  type LongChapterLookup
+} from "./longIndexedChapter";
 
 const t = createScopedTranslator("workspace.selection");
 
 /**
  * Keeps chapter authoring and continuity review as two distinct entry points.
- * Evidence stays read-only; continuity outputs are editable until committed;
+ * Evidence stays read-only; the latest recorded checkpoint remains editable;
  * the internal commit JSON is never part of the visible selection.
  */
 export function createLongContinuitySelection(
   summary: LongBookSummary,
   workspaceIndex: LongWorkspaceIndexSnapshot,
-  chapterCardId: LongChapterCardId
+  chapterCardId: LongChapterCardId,
+  lookup?: LongChapterLookup
 ): LongWorkspaceSelection | undefined {
-  const chapter = indexedChapterCard(summary, workspaceIndex, chapterCardId);
-  const volume = chapter
-    ? indexedVolume(summary, workspaceIndex, chapter.volumeId)
-    : undefined;
-  const entry = workspaceIndex.chapters.find(
-    (candidate) => candidate.chapterCardId === chapterCardId
+  const chapter = indexedChapterCard(
+    summary,
+    workspaceIndex,
+    chapterCardId,
+    lookup
   );
+  const volume = chapter
+    ? indexedVolume(summary, workspaceIndex, chapter.volumeId, lookup)
+    : undefined;
+  const entry = lookup
+    ? lookup.entries.get(chapterCardId)
+    : workspaceIndex.chapters.find(
+        (candidate) => candidate.chapterCardId === chapterCardId
+      );
   if (!chapter || !volume || !entry) {
     return undefined;
   }
   const committed = entry.commitId !== null;
+  const readOnly = isLongChapterContinuityReadOnly(workspaceIndex, entry);
   const commit = committed
-    ? workspaceIndex.ledger.commits.find(({ id }) => id === entry.commitId)
+    ? lookup
+      ? lookup.commits.get(entry.commitId!)
+      : workspaceIndex.ledger.commits.find(({ id }) => id === entry.commitId)
     : undefined;
   const importCheckpoint = commit?.mode === "import_checkpoint";
   if (!committed && entry.bodyStatus !== "written") {
     return undefined;
   }
-  const characterNameById = new Map(
-    summary.navigation.characters.map(({ id, name }) => [id, name] as const)
-  );
+  const characterNameById =
+    lookup?.characterNames ??
+    new Map(
+      summary.navigation.characters.map(({ id, name }) => [id, name] as const)
+    );
   const characterContinuityFiles = [...(entry.characterContinuity ?? [])]
     .sort((left, right) =>
       (
@@ -63,7 +81,7 @@ export function createLongContinuitySelection(
             return t("namedCurrentState", { name: name });
           },
           file: character.currentState,
-          readOnly: committed
+          readOnly
         },
         {
           role: "history",
@@ -71,7 +89,7 @@ export function createLongContinuitySelection(
             return t("namedHistory", { name: name });
           },
           file: character.history,
-          readOnly: committed
+          readOnly
         }
       ];
     });
@@ -107,7 +125,7 @@ export function createLongContinuitySelection(
                 return t("worldRevelations");
               },
               file: entry.worldReveals,
-              readOnly: committed
+              readOnly
             }
           ]
         : []),
@@ -119,7 +137,7 @@ export function createLongContinuitySelection(
                 return t("foreshadowingChanges");
               },
               file: entry.foreshadowingChanges,
-              readOnly: committed
+              readOnly
             }
           ]
         : []),
@@ -132,7 +150,7 @@ export function createLongContinuitySelection(
                 return t("chapterEndState");
               },
               file: entry.characterState,
-              readOnly: committed
+              readOnly
             },
             {
               role: "handoff" as const,
@@ -140,7 +158,7 @@ export function createLongContinuitySelection(
                 return t("handoff");
               },
               file: entry.handoff,
-              readOnly: committed
+              readOnly
             }
           ])
     ],

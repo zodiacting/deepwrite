@@ -7,7 +7,7 @@ import type {
   MaterialKind,
   MaterialStageId,
   SkillKind
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import PopupSelect, {
   type PopupSelectOption
 } from "../../components/PopupSelect.vue";

@@ -5,7 +5,7 @@ import type {
   ModelConfig,
   ModelConfigInput,
   ModelSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import AppIcon from "./AppIcon.vue";
 import { freeModelStatus, isFreeModelAvailable } from "./freeModelPresentation";
 import { toModelInput } from "./modelSettingsDraft";

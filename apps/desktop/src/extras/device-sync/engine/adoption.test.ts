@@ -3,7 +3,7 @@ import {
   dispatchSyncRequest,
   syncRequestSchema,
   type SyncAdoptionSide
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { MemoryDav, connect, device, item } from "./sync-test-support";
 
 const key = "book:book_example";

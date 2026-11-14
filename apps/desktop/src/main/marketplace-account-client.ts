@@ -6,11 +6,11 @@ import {
   type MarketplaceRegisterInput,
   type MarketplaceSession,
   type MarketplaceUser
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { net, safeStorage } from "electron";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { DEEPWRITE_PUBLIC_DATA_API_BASE_URL } from "./deepwrite-public-data-config";
+import { MAOMAOXIEZUO_PUBLIC_DATA_API_BASE_URL } from "./deepwrite-public-data-config";
 import { requestMarketplace } from "./marketplace-request";
 
 import {
@@ -22,7 +22,7 @@ import {
   type MarketplaceEmailCodeInput,
   type MarketplaceEmailCodeResult,
   type MarketplaceEmailLoginInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   MarketplaceClientOptions,
   MarketplaceFetcher,
@@ -52,7 +52,10 @@ export class MarketplaceAccountClient {
 
   constructor(userDataPath: string, options: MarketplaceClientOptions = {}) {
     this.baseUrl = normalizeBaseUrl(
-      options.baseUrl ?? DEEPWRITE_PUBLIC_DATA_API_BASE_URL
+      options.baseUrl ??
+        (import.meta.env.MAIN_VITE_MAOMAOXIEZUO_MARKETPLACE_API_BASE_URL?.trim() ||
+          process.env.MAIN_VITE_MAOMAOXIEZUO_MARKETPLACE_API_BASE_URL?.trim() ||
+          MAOMAOXIEZUO_PUBLIC_DATA_API_BASE_URL)
     );
     this.fetcher = options.fetcher ?? ((input, init) => net.fetch(input, init));
     this.storage = options.secureStorage ?? safeStorage;

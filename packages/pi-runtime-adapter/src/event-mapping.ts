@@ -3,7 +3,7 @@ import type {
   AgentRuntimeRef,
   AgentUsage,
   AgentUsageObservationStatus
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentEvent, AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
 import type { AgentTurnAttempt } from "./agent-turn-retry";
@@ -348,6 +348,16 @@ export function toRuntimeEvents(
       }
     } else if (
       isLibraryAgentToolDetails(details) &&
+      details.kind === "library-structure-mutation"
+    ) {
+      events.push({
+        type: "library.structure_proposal",
+        runId: input.runId,
+        sessionId: input.sessionId,
+        payload: { toolCallId: event.toolCallId, plan: details.plan, runtime }
+      });
+    } else if (
+      isLibraryAgentToolDetails(details) &&
       (details.kind === "library-entry-mutation" ||
         details.kind === "library-overview-mutation")
     ) {
@@ -370,6 +380,9 @@ export function toRuntimeEvents(
                   ? {}
                   : { baseProjectRevision: details.baseProjectRevision }),
                 summary: details.summary,
+                ...(input.libraryManagement
+                  ? { managementScope: input.libraryManagement.scope }
+                  : {}),
                 runtime
               }
             : details.operation === "create"
@@ -389,6 +402,9 @@ export function toRuntimeEvents(
                     ? {}
                     : { baseProjectRevision: details.baseProjectRevision }),
                   summary: details.summary,
+                  ...(input.libraryManagement
+                    ? { managementScope: input.libraryManagement.scope }
+                    : {}),
                   runtime
                 }
               : {
@@ -406,6 +422,9 @@ export function toRuntimeEvents(
                     ? {}
                     : { baseProjectRevision: details.baseProjectRevision }),
                   summary: details.summary,
+                  ...(input.libraryManagement
+                    ? { managementScope: input.libraryManagement.scope }
+                    : {}),
                   runtime
                 }
       });
@@ -634,6 +653,8 @@ export function summarizeToolResult(result: unknown): string {
         .map((item) => item.text)
         .join("\n");
       if (text) {
+        if (text.startsWith("【技能：云端技能 · "))
+          return `${text.split("\n", 1)[0]}\n已载入云端技能。`;
         return text.slice(0, 4_000);
       }
     }

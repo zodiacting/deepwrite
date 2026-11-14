@@ -3,7 +3,7 @@ import {
   createEnvelope,
   type CommandEnvelope,
   type ChatAssistantProjectRef
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { FolderCatalogStore } from "../folder-catalog-store";
 import type { LongWorkspaceService } from "../long-workspace-service";
 import type { UtilityRuntimeOptions } from "../runtime";

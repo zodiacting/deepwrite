@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../../i18n";
-import { CHAT_ASSISTANT_PROJECT_PROMPT_MAX_LENGTH } from "@deepwrite/contracts/renderer";
+import { CHAT_ASSISTANT_PROJECT_PROMPT_MAX_LENGTH } from "@maomaoxiezuo/contracts/renderer";
 import PopupSelect from "../../components/PopupSelect.vue";
 import type { ChatAssistantModeFeature } from "./useChatAssistantMode";
 import { useChatAssistantProjectConfig } from "./useChatAssistantProjectConfig";

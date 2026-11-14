@@ -3,7 +3,7 @@ import {
   type LongWorkspaceFileReference,
   type LongWorkspaceIndexSnapshot,
   type LongWorkspaceOperation
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongFileChangeInput } from "./proposals";
 import type { LongCreateKind } from "./entity-registry";
 import type { LongDocumentTarget } from "./target";

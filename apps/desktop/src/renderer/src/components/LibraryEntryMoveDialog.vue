@@ -8,7 +8,7 @@ import {
   ref,
   watch
 } from "vue";
-import type { MaterialStageId } from "@deepwrite/contracts";
+import type { MaterialStageId } from "@maomaoxiezuo/contracts";
 import PopupSelect from "./PopupSelect.vue";
 
 const t = createScopedTranslator("components.libraryEntryMoveDialog");

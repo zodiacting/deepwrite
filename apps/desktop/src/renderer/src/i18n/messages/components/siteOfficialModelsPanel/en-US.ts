@@ -5,10 +5,10 @@ export default {
   addAModelKeyToViewQuotaProgress: "Add a model key to view quota progress.",
   theCurrentKeyHasUnlimitedQuota: "The current key has unlimited quota.",
   valueOfQuotaUsed: "{arg0}% of quota used",
-  deepWriteOfficialSite: "DeepWrite official site",
+  deepWriteOfficialSite: "毛毛写作 official site",
   officialSiteModelsAndKey: "Official site models and key",
-  connectToTheDeepWriteApiGatewayUsingAModelKey:
-    "Connect to the DeepWriteApi gateway using a model key issued by the official site. Models appear in settings and selectors after you configure and save a key.",
+  connectToTheMaomaoxiezuoDesktopApiGatewayUsingAModelKey:
+    "Connect to the MaomaoxiezuoDesktopApi gateway using a model key issued by the official site. Models appear in settings and selectors after you configure and save a key.",
   openSiteStoreInBrowser: "Open site store in browser",
   siteStore: "Site store",
   refreshing: "Refreshing…",

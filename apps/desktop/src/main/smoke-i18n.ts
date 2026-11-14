@@ -8,7 +8,7 @@ import {
 } from "./smoke-i18n-renderer";
 
 export async function runI18nSmoke(window: BrowserWindow) {
-  if (process.env.DEEPWRITE_SMOKE !== "1")
+  if (process.env.MAOMAOXIEZUO_SMOKE !== "1")
     throw new Error("Language smoke requires the isolated smoke profile.");
   window.setSize(1040, 780);
   window.showInactive();

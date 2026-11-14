@@ -4,7 +4,7 @@ import { computed } from "vue";
 import type {
   ContextCompactionSettings,
   ModelSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import PopupSelect from "./PopupSelect.vue";
 
 const t = createScopedTranslator("components.contextCompactionSettingsCard");

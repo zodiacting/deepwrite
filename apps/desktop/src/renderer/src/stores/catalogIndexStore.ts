@@ -1,4 +1,4 @@
-import type { CatalogIndexSnapshot } from "@deepwrite/contracts";
+import type { CatalogIndexSnapshot } from "@maomaoxiezuo/contracts";
 import { defineStore } from "pinia";
 import { computed, onScopeDispose, ref, shallowRef } from "vue";
 import {

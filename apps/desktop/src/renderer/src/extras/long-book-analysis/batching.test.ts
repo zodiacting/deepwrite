@@ -3,7 +3,7 @@ import type {
   LongBookAnalysisChapter,
   LongBookAnalysisNote,
   ModelConfig
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   buildAnalysisSegments,
   estimateAnalysisTokens,

@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import { computed, ref } from "vue";
-import type { ChatRoleplayProfile } from "@deepwrite/contracts";
+import type { ChatRoleplayProfile } from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../../ui-feedback";
 import { listChatRoles, saveChatRole } from "./chatAssistantProfiles";
 const SELECTION_KEY = "deepwrite:chat-assistant-roleplay:v1";
@@ -28,7 +28,7 @@ export function useChatAssistantRoleplays() {
     return true;
   }
   async function refresh(): Promise<void> {
-    if (!window.deepwrite) return;
+    if (!window.maomaoxiezuo) return;
     try {
       roleplays.value = await listChatRoles();
     } catch {

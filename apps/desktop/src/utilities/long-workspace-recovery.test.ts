@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createEnvelope, CommandEnvelopeSchema } from "@deepwrite/contracts";
+import { createEnvelope, CommandEnvelopeSchema } from "@maomaoxiezuo/contracts";
 import { LongWorkspaceService } from "./long-workspace-service";
 import { handleLongCoreCommand } from "./long-core-commands";
 import { stageRecovery } from "./project-recovery.test-support";

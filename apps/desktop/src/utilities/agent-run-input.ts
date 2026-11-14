@@ -1,13 +1,15 @@
 import type {
   AgentPromptCommandPayload,
-  CommandResult
-} from "@deepwrite/contracts";
+  CommandResult,
+  CommandEnvelope
+} from "@maomaoxiezuo/contracts";
 import type {
   AgentRunInput,
   LongCommandExecutor,
   LibraryManagementCommandExecutor,
-  MaterialCommandExecutor
-} from "@deepwrite/pi-runtime-adapter";
+  MaterialCommandExecutor,
+  TeamManagementCommandExecutor
+} from "@maomaoxiezuo/pi-runtime-adapter";
 import type { UtilityCommandHandlerContext } from "./runtime";
 
 function abortedError(): Error {
@@ -21,9 +23,18 @@ export function createCoreCommandExecutor(
   context: UtilityCommandHandlerContext
 ): (
   command:
+    | Extract<
+        CommandEnvelope,
+        {
+          type:
+            | "catalog.readLibraryAgentLibrary"
+            | "catalog.previewLibraryStructure";
+        }
+      >
     | Parameters<LongCommandExecutor>[0]
     | Parameters<MaterialCommandExecutor>[0]
-    | Parameters<LibraryManagementCommandExecutor>[0],
+    | Parameters<LibraryManagementCommandExecutor>[0]
+    | Parameters<TeamManagementCommandExecutor>[0],
   signal?: AbortSignal
 ) => Promise<CommandResult> {
   return (command, signal) => {
@@ -84,8 +95,12 @@ export function createAgentRunInput(
     ...(payload.attachments?.length
       ? { attachments: payload.attachments }
       : {}),
+    ...(payload.promptLocale ? { promptLocale: payload.promptLocale } : {}),
     ...(payload.writeApprovalMode
       ? { writeApprovalMode: payload.writeApprovalMode }
+      : {}),
+    ...(payload.proposalSettlements
+      ? { proposalSettlements: payload.proposalSettlements }
       : {}),
     ...(payload.autoApproveCrossStageOperations !== undefined
       ? {
@@ -125,8 +140,21 @@ export function createAgentRunInput(
           libraryManagementCommandExecutor: createCoreCommandExecutor(context)
         }
       : {}),
+    ...(payload.teamManagement && context
+      ? {
+          teamManagement: payload.teamManagement,
+          teamManagementCommandExecutor: createCoreCommandExecutor(context)
+        }
+      : {}),
     ...(payload.libraryAgentProfile
-      ? { libraryAgentProfile: payload.libraryAgentProfile }
+      ? {
+          libraryAgentProfile: payload.libraryAgentProfile,
+          ...(context
+            ? {
+                libraryAgentCommandExecutor: createCoreCommandExecutor(context)
+              }
+            : {})
+        }
       : {}),
     ...(payload.workspaceContext
       ? { workspaceContext: payload.workspaceContext }

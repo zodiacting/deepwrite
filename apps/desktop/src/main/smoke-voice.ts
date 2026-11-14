@@ -1,8 +1,9 @@
 import type { BrowserWindow } from "electron";
-import type { DeepWriteApi, VoiceSettings } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi, VoiceSettings } from "@maomaoxiezuo/contracts";
 
 export async function voiceSmokeInRenderer() {
-  const api = (globalThis as unknown as { deepwrite: DeepWriteApi }).deepwrite;
+  const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
+    .maomaoxiezuo;
   const ensure = (condition: unknown, message: string) => {
     if (!condition) throw new Error(`Voice smoke: ${message}`);
   };

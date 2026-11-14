@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SystemEventEnvelope } from "@deepwrite/contracts";
+import type { SystemEventEnvelope } from "@maomaoxiezuo/contracts";
 import {
   restoreDecompositionUsage,
   takeDecompositionUsage

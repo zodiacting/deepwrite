@@ -13,7 +13,7 @@ import type {
   LongWorkspaceRuntimeContext,
   LongWorldbuildingFileChange,
   WorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { createLongToolContext } from "./context";
 import {
   buildLoadSkillTool,
@@ -141,4 +141,4 @@ export type { LongWorkspaceToolSharedState } from "./proposal-overlay";
 export type {
   LongReadDocumentResult,
   LongSearchResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";

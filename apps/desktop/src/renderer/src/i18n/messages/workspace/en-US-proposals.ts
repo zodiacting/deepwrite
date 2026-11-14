@@ -57,6 +57,9 @@ export default {
       "Failed to load the agent edit coordinator."
   },
   longWorkspaceProposals: {
+    thisProposalDeletesItemsOrUnlinksRelatedRecordsReview:
+      "This proposal deletes items or unlinks related records. Review it and confirm manually.",
+
     foreshadowingChanges: "Foreshadowing changes",
     currentCharacterState: "Current character state",
     characterHistory: "Character history",
@@ -97,8 +100,8 @@ export default {
     refreshTheNovelWorkspaceManually: "Refresh the novel workspace manually.",
     thePreSaveCheckForAutomaticNovelFileSaving:
       "The pre-save check for automatic novel file saving failed.",
-    thisProposalDeletesItemsOrUnlinksRelatedRecordsReview:
-      "This proposal deletes items or unlinks related records. Review it and confirm manually.",
+    impactKeptChangingDuringAutomaticSave:
+      "Related impacts kept changing during the automatic save. Saving stopped; retry it.",
     thePreSaveCheckForAutomaticNovelProposalSaving:
       "The pre-save check for automatic novel proposal saving failed.",
     cannotGenerateAUniqueEventIdForTheManual:
@@ -433,7 +436,11 @@ export default {
     theLocalMarkdownFileWasUpdatedElsewhereTheAgent:
       "The local Markdown file was updated elsewhere. The agent edits were not saved. Generate new edits based on the latest manuscript.",
     couldNotSaveTheAgentEditsTheOriginalText:
-      "Could not save the agent edits. The original text is unchanged."
+      "Could not save the agent edits. The original text is unchanged.",
+    userEditedAgentTarget:
+      "You edited “{title}” after the agent read it. This change is paused; keep yours or overwrite it in the conversation.",
+    waitingForYourSaveToFinish:
+      "Waiting for your save to finish before saving automatically…"
   },
   plotStructureLane: {
     theTargetProjectIsNoLongerAvailableThePlot:

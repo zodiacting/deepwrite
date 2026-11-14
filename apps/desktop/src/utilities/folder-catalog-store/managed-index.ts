@@ -2,7 +2,7 @@ import type {
   DecompositionReceipt,
   MaterialLibraryProjectManifest,
   MaterialStageId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const stages: Record<MaterialStageId, string> = {
   character: "人物",

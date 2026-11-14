@@ -18,8 +18,8 @@ import type {
   SkillLibrary,
   SkillLibraryGroup,
   UpdateLibraryGroupInput
-} from "@deepwrite/contracts";
-import { MATERIAL_KINDS, SKILL_KINDS } from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
+import { MATERIAL_KINDS, SKILL_KINDS } from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
 import PopupSelect from "./PopupSelect.vue";
 
@@ -120,6 +120,7 @@ const rows = computed(() =>
           ...props.materials
             .filter(
               (library) =>
+                !library.isUnbound &&
                 (library.materialKind === kind ||
                   library.materialKind === "mixed") &&
                 !unavailableLibraryIds.value.has(library.id) &&
@@ -143,6 +144,7 @@ const rows = computed(() =>
           ...props.skills
             .filter(
               (library) =>
+                !library.isUnbound &&
                 library.skillKind === kind &&
                 !unavailableLibraryIds.value.has(library.id) &&
                 !selectedInAnotherRow(kind, library.id)
@@ -168,7 +170,7 @@ function defaultLibraryName(kind: string): string {
 async function resolveMemberSelections(
   kinds: readonly string[]
 ): Promise<Record<string, string> | null> {
-  const api = window.deepwrite;
+  const api = window.maomaoxiezuo;
   if (!api) {
     uiMessage.error(t("theDesktopBridgeIsNotReadyTryAgainShortly"));
     return null;

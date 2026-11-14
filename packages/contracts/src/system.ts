@@ -1,11 +1,29 @@
+import { TransformationCommandSchemas } from "./long-book-transformation/commands";
+import {
+  CatalogPreviewLibraryStructureCommandEnvelopeSchema,
+  CatalogApplyLibraryStructureCommandEnvelopeSchema,
+  LibraryStructureProposalEventEnvelopeSchema,
+  type LibraryStructureProposalEventEnvelope
+} from "./library-structure";
+import { CatalogCreateUnboundEntryCommandEnvelopeSchema } from "./library-organization";
+import { CatalogReorderLibraryCommandEnvelopeSchema } from "./library-organization";
+import { CatalogReadLibraryAgentLibraryCommandEnvelopeSchema } from "./library-agent";
 import {
   BookIdentityCommandSchemas,
   BookIdentityUpdatedEventEnvelopeSchema,
   type BookIdentityUpdatedEventEnvelope
 } from "./book-identity/commands";
 import { ImageModelCommandSchemas } from "./image-models/commands";
+import { LibraryPackageCommandSchemas } from "./library-package/commands";
 import {
+  LongMaterialCommandSchemas,
+  LongMaterialProgressEventEnvelopeSchema,
+  type LongMaterialProgressEventEnvelope
+} from "./long-material-pack/commands";
+import {
+  DecompositionJobSettledEventSchema,
   DecompositionTargetUpdatedEventSchema,
+  type DecompositionJobSettledEvent,
   type DecompositionTargetUpdatedEvent
 } from "./long-book-decomposition/events";
 import { ErrorPayloadSchema, type ErrorPayload } from "./error-payload";
@@ -16,7 +34,17 @@ import { StorageSettingsCommandSchemas } from "./storage-settings";
 import { ConversationExportCommandEnvelopeSchemas } from "./conversation-export";
 import { SiteOfficialModelCommandSchemas } from "./site-official-models";
 import { DeviceSyncWorkspaceCommandEnvelopeSchema } from "./device-sync-commands";
+import {
+  DeviceSyncConversationCommandEnvelopeSchema,
+  DeviceSyncConversationLeaseEventEnvelopeSchema,
+  DeviceSyncConversationLeaseResultCommandEnvelopeSchema,
+  DeviceSyncConversationsChangedEventEnvelopeSchema
+} from "./device-sync-conversation-commands";
 import { AgentTeamsSaveBuiltinsCommandEnvelopeSchema } from "./builtin-subagents";
+import {
+  AgentTeamPromptSavedEventEnvelopeSchema,
+  TeamManagementCommandSchemas
+} from "./agent-team-management";
 import { CatalogQueryLibraryManagementCommandEnvelopeSchema } from "./library-management";
 import { z } from "zod";
 import {
@@ -95,7 +123,11 @@ import {
   type SubagentAuthoringDraftUpdatedEventEnvelope,
   type LibraryEditorMutationEventEnvelope,
   type WorkspaceEditorMutationEventEnvelope,
-  type WorkspaceStageSelectionEventEnvelope
+  type WorkspaceStageSelectionEventEnvelope,
+  AgentSteerCommandEnvelopeSchema,
+  AgentSteeringDeliveredEventEnvelopeSchema,
+  SessionSteerCommandEnvelopeSchema,
+  type AgentSteeringDeliveredEventEnvelope
 } from "./session";
 import {
   AgentTeamsCreateCommandEnvelopeSchema,
@@ -104,6 +136,7 @@ import {
   AgentTeamsInstallPackageCommandEnvelopeSchema,
   AgentTeamsListCommandEnvelopeSchema,
   AgentTeamsRenameCommandEnvelopeSchema,
+  AgentTeamsSetBookBindingCommandEnvelopeSchema,
   AgentTeamsSetEnabledCommandEnvelopeSchema,
   AgentTeamsSaveCommandEnvelopeSchema
 } from "./agent-team-catalog";
@@ -165,8 +198,6 @@ import {
   CatalogMoveDraftSectionCommandEnvelopeSchema,
   CatalogDeleteProjectCommandEnvelopeSchema,
   CatalogDuplicateProjectCommandEnvelopeSchema,
-  CatalogImportLegacyLibraryAtPathCommandEnvelopeSchema,
-  CatalogImportLegacyLibraryCommandEnvelopeSchema,
   CatalogOpenProjectAtPathCommandEnvelopeSchema,
   CatalogOpenProjectCommandEnvelopeSchema,
   CatalogLoadDraftRecoveryCommandEnvelopeSchema,
@@ -197,6 +228,7 @@ import {
 } from "./appearance";
 import {
   GeneralSettingsListCommandEnvelopeSchema,
+  GeneralSettingsOpenNotificationSettingsCommandEnvelopeSchema,
   GeneralSettingsSaveCommandEnvelopeSchema
 } from "./general-settings";
 import { ExportShortManuscriptCommandEnvelopeSchema } from "./short-manuscript-export";
@@ -211,6 +243,11 @@ import {
   RendererStateFlushRequestedEventEnvelopeSchema
 } from "./renderer-state";
 import { LongWorkspaceCommandSchemas } from "./long-workspace-commands";
+import { ExternalControlSettingsCommandSchemas } from "./external-control/commands";
+import {
+  ExternalControlWindowRequestEventEnvelopeSchema,
+  ExternalControlWindowResponseCommandEnvelopeSchema
+} from "./external-control/run-tools";
 
 export const IPC_COMMAND_CHANNEL = "deepwrite:command";
 export const IPC_EVENT_CHANNEL = "deepwrite:event";
@@ -241,13 +278,24 @@ export const SystemHealthCommandEnvelopeSchema = EnvelopeBaseSchema.extend({
 });
 
 export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
+  ExternalControlWindowResponseCommandEnvelopeSchema,
+  ...ExternalControlSettingsCommandSchemas,
   ...StorageSettingsCommandSchemas,
   ...VoiceCommandSchemas,
   ...BookIdentityCommandSchemas,
+  ...LongMaterialCommandSchemas,
+  ...TransformationCommandSchemas,
+  ...LibraryPackageCommandSchemas,
   ...ImageModelCommandSchemas,
   ...BookTemplateCommandSchemas,
   DeviceSyncWorkspaceCommandEnvelopeSchema,
+  DeviceSyncConversationCommandEnvelopeSchema,
+  DeviceSyncConversationLeaseResultCommandEnvelopeSchema,
   CatalogQueryMaterialsCommandEnvelopeSchema,
+  CatalogPreviewLibraryStructureCommandEnvelopeSchema,
+  CatalogApplyLibraryStructureCommandEnvelopeSchema,
+  CatalogCreateUnboundEntryCommandEnvelopeSchema,
+  CatalogReorderLibraryCommandEnvelopeSchema,
   SystemHealthCommandEnvelopeSchema,
   ...RendererStateCommandEnvelopeSchemas,
   ...ConversationExportCommandEnvelopeSchemas,
@@ -263,13 +311,11 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   CatalogUpdateLibraryCommandEnvelopeSchema,
   CatalogCreateLibraryGroupCommandEnvelopeSchema,
   CatalogOpenProjectCommandEnvelopeSchema,
-  CatalogImportLegacyLibraryCommandEnvelopeSchema,
   CatalogCreateShortBookAtPathCommandEnvelopeSchema,
   CatalogCreateScriptBookAtPathCommandEnvelopeSchema,
   CatalogCreateLibraryAtPathCommandEnvelopeSchema,
   CatalogCreateLibraryGroupAtPathCommandEnvelopeSchema,
   CatalogOpenProjectAtPathCommandEnvelopeSchema,
-  CatalogImportLegacyLibraryAtPathCommandEnvelopeSchema,
   CatalogUpdateBookCommandEnvelopeSchema,
   CatalogMutateCharacterStructureCommandEnvelopeSchema,
   CatalogMutatePlotStructureCommandEnvelopeSchema,
@@ -295,6 +341,7 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   SessionPromptCommandEnvelopeSchema,
   SessionAbortCommandEnvelopeSchema,
   SessionUserInputResponseCommandEnvelopeSchema,
+  SessionSteerCommandEnvelopeSchema,
   ModelsListCommandEnvelopeSchema,
   ModelsQueryOfficialBalanceCommandEnvelopeSchema,
   ModelsRefreshFreeCommandEnvelopeSchema,
@@ -327,12 +374,15 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   LongBookAnalysisLoadSourceCommandEnvelopeSchema,
   LongBookAnalysisDeleteSourceCommandEnvelopeSchema,
   AgentTeamsSaveBuiltinsCommandEnvelopeSchema,
+  ...TeamManagementCommandSchemas,
   CatalogQueryLibraryManagementCommandEnvelopeSchema,
+  CatalogReadLibraryAgentLibraryCommandEnvelopeSchema,
   AgentTeamsListCommandEnvelopeSchema,
   AgentTeamsCreateCommandEnvelopeSchema,
   AgentTeamsRenameCommandEnvelopeSchema,
   AgentTeamsDeleteCommandEnvelopeSchema,
   AgentTeamsSetEnabledCommandEnvelopeSchema,
+  AgentTeamsSetBookBindingCommandEnvelopeSchema,
   AgentTeamsSaveCommandEnvelopeSchema,
   AgentTeamsExportPackageCommandEnvelopeSchema,
   AgentTeamsInstallPackageCommandEnvelopeSchema,
@@ -345,11 +395,13 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   AppearanceFontsRemoveCommandEnvelopeSchema,
   GeneralSettingsListCommandEnvelopeSchema,
   GeneralSettingsSaveCommandEnvelopeSchema,
+  GeneralSettingsOpenNotificationSettingsCommandEnvelopeSchema,
   ExportLongManuscriptCommandEnvelopeSchema,
   ExportShortManuscriptCommandEnvelopeSchema,
   AgentPromptCommandEnvelopeSchema,
   AgentAbortCommandEnvelopeSchema,
   AgentUserInputResponseCommandEnvelopeSchema,
+  AgentSteerCommandEnvelopeSchema,
   AgentModelTestCommandEnvelopeSchema,
   AgentModelCapacityCommandEnvelopeSchema
 ]);
@@ -397,11 +449,28 @@ export const SystemWorkerRestartingEventEnvelopeSchema =
     })
   });
 
+/**
+ * The system refused the confirmation shown when task notifications are
+ * switched on, so the Renderer can say why nothing appeared and, where the
+ * platform has a settings page for it, offer to open that page.
+ */
+export const SystemNotificationBlockedEventEnvelopeSchema =
+  EnvelopeBaseSchema.extend({
+    type: z.literal("system.notification_blocked"),
+    payload: z.object({ canOpenSettings: z.boolean() })
+  });
+
 export const SystemEventEnvelopeSchema = z.discriminatedUnion("type", [
+  ExternalControlWindowRequestEventEnvelopeSchema,
+  AgentTeamPromptSavedEventEnvelopeSchema,
   BookIdentityUpdatedEventEnvelopeSchema,
+  LongMaterialProgressEventEnvelopeSchema,
   RendererStateFlushRequestedEventEnvelopeSchema,
+  DeviceSyncConversationLeaseEventEnvelopeSchema,
+  DeviceSyncConversationsChangedEventEnvelopeSchema,
   SystemReadyEventEnvelopeSchema,
   SystemWorkerRestartingEventEnvelopeSchema,
+  SystemNotificationBlockedEventEnvelopeSchema,
   SystemWorkerRestartedEventEnvelopeSchema,
   AgentEvaluationSnapshotEventEnvelopeSchema,
   AgentTurnStartedEventEnvelopeSchema,
@@ -415,6 +484,7 @@ export const SystemEventEnvelopeSchema = z.discriminatedUnion("type", [
   AgentToolRequestedEventEnvelopeSchema,
   AgentToolCompletedEventEnvelopeSchema,
   AgentUserInputRequestedEventEnvelopeSchema,
+  AgentSteeringDeliveredEventEnvelopeSchema,
   SubagentPlannedEventEnvelopeSchema,
   SubagentStartedEventEnvelopeSchema,
   SubagentActivityEventEnvelopeSchema,
@@ -422,6 +492,7 @@ export const SystemEventEnvelopeSchema = z.discriminatedUnion("type", [
   SubagentDrawUpdatedEventEnvelopeSchema,
   ExtrasAgentOutputUpdatedEventEnvelopeSchema,
   DecompositionTargetUpdatedEventSchema,
+  DecompositionJobSettledEventSchema,
   SubagentAuthoringDraftUpdatedEventEnvelopeSchema,
   LongMutationProposalEventEnvelopeSchema,
   LongWorldbuildingFileProposalEventEnvelopeSchema,
@@ -429,6 +500,7 @@ export const SystemEventEnvelopeSchema = z.discriminatedUnion("type", [
   LongContinuityFileProposalEventEnvelopeSchema,
   LongChapterWriteProposalEventEnvelopeSchema,
   LongLedgerCommitProposalEventEnvelopeSchema,
+  LibraryStructureProposalEventEnvelopeSchema,
   LibraryEditorMutationEventEnvelopeSchema,
   WorkspaceEditorMutationEventEnvelopeSchema,
   WorkspaceStageSelectionEventEnvelopeSchema,
@@ -448,13 +520,24 @@ export type SystemWorkerRestartingEventEnvelope = Envelope<
   { worker: UtilityWorkerName; reason: string; detectedAt: string },
   "system.worker_restarting"
 >;
+export type SystemNotificationBlockedEventEnvelope = Envelope<
+  { canOpenSettings: boolean },
+  "system.notification_blocked"
+>;
 export type SystemEventEnvelope =
+  | z.infer<typeof ExternalControlWindowRequestEventEnvelopeSchema>
+  | z.infer<typeof AgentTeamPromptSavedEventEnvelopeSchema>
   | BookIdentityUpdatedEventEnvelope
+  | LongMaterialProgressEventEnvelope
   | DecompositionTargetUpdatedEvent
+  | DecompositionJobSettledEvent
   | ExtrasAgentOutputUpdatedEventEnvelope
   | z.infer<typeof RendererStateFlushRequestedEventEnvelopeSchema>
+  | z.infer<typeof DeviceSyncConversationLeaseEventEnvelopeSchema>
+  | z.infer<typeof DeviceSyncConversationsChangedEventEnvelopeSchema>
   | SystemReadyEventEnvelope
   | SystemWorkerRestartingEventEnvelope
+  | SystemNotificationBlockedEventEnvelope
   | SystemWorkerRestartedEventEnvelope
   | AgentEvaluationSnapshotEventEnvelope
   | AgentTurnStartedEventEnvelope
@@ -468,6 +551,7 @@ export type SystemEventEnvelope =
   | AgentToolRequestedEventEnvelope
   | AgentToolCompletedEventEnvelope
   | AgentUserInputRequestedEventEnvelope
+  | AgentSteeringDeliveredEventEnvelope
   | SubagentPlannedEventEnvelope
   | SubagentStartedEventEnvelope
   | SubagentActivityEventEnvelope
@@ -480,6 +564,7 @@ export type SystemEventEnvelope =
   | LongContinuityFileProposalEventEnvelope
   | LongChapterWriteProposalEventEnvelope
   | LongLedgerCommitProposalEventEnvelope
+  | LibraryStructureProposalEventEnvelope
   | LibraryEditorMutationEventEnvelope
   | WorkspaceEditorMutationEventEnvelope
   | WorkspaceStageSelectionEventEnvelope

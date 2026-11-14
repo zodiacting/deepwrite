@@ -1,4 +1,4 @@
-import type { CatalogDraftRecovery } from "@deepwrite/contracts";
+import type { CatalogDraftRecovery } from "@maomaoxiezuo/contracts";
 import type { EditorDraftState } from "../types/workspace";
 
 const MIN_DATE_TIMESTAMP = -8_640_000_000_000_000;

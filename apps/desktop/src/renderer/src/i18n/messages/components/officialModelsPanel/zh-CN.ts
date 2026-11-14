@@ -2,7 +2,7 @@ export default {
   enterAnOfficialToken: "请输入官方令牌。",
   fullPrice: "原价",
   value10OfListPrice: "{arg0} 折",
-  deepWriteLegacyOfficialManagedAccess: "DeepWrite 旧官方小站托管接入",
+  deepWriteLegacyOfficialManagedAccess: "毛毛写作 旧官方小站托管接入",
   legacyOfficialModelsAndToken: "旧官方小站模型与令牌",
   legacyOfficialModelsConnectDirectlyToChineseModelProviders:
     "旧官方小站模型来源于国内模型厂商直连，随着软件整体调用量越多，价格会逐渐降低，目前和官方价格一致。",

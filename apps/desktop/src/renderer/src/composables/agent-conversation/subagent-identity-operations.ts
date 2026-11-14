@@ -1,4 +1,4 @@
-import type { AgentRuntimeRef } from "@deepwrite/contracts";
+import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
 import type { AgentSubagentRun, ChatMessage } from "../../types/conversation";
 import type { SubagentEventPayload } from "./types";
 export interface SubagentIdentityOperations {

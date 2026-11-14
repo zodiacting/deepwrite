@@ -4,8 +4,8 @@ import type {
   AgentContextCompactionPayload,
   ContextCompactionRequest,
   ConversationCheckpoint
-} from "@deepwrite/contracts";
-import { ConversationCheckpointSchema } from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts";
+import { ConversationCheckpointSchema } from "@maomaoxiezuo/contracts/renderer";
 import type {
   ChatContextCompaction,
   ChatMessage

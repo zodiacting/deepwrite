@@ -2,7 +2,7 @@ import {
   BookTitleDesignProfileSchema,
   BookSynopsisDesignProfileSchema,
   BookCoverDesignProfileSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import titlePrompt from "./prompts/book-identity/title.txt?raw";
 import fanqieShortTitlePrompt from "./prompts/book-identity/fanqie-short-title.txt?raw";
 import synopsisPrompt from "./prompts/book-identity/synopsis.txt?raw";
@@ -10,10 +10,11 @@ import coverPrompt from "./prompts/book-identity/cover.txt?raw";
 import {
   DEFAULT_REVISION_METHOD,
   DEFAULT_DECOMPOSITION_PROFILE,
+  DEFAULT_TRANSFORMATION_PROFILE,
   DEFAULT_STYLE_COMPARISON_METHOD,
   type ExtrasAgentId,
   type ExtrasAgentProfile
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { chatNormal, chatProject, chatRoleplay } from "./chat/profile-catalogs";
 import longCharacterPrompt from "./prompts/long-book-analysis/character.txt?raw";
 import longPlotStructurePrompt from "./prompts/long-book-analysis/plot-structure.txt?raw";
@@ -21,6 +22,7 @@ import longStylePrompt from "./prompts/long-book-analysis/style.txt?raw";
 import shortPlotStructurePrompt from "./prompts/short-book-analysis/plot-structure.txt?raw";
 import shortCharacterPrompt from "./prompts/short-book-analysis/character.txt?raw";
 import shortStylePrompt from "./prompts/short-book-analysis/style.txt?raw";
+import longMaterialGuidePrompt from "./prompts/long-material-guide/default.txt?raw";
 
 export type StoredExtrasAgentProfile<A extends ExtrasAgentId> = Omit<
   ExtrasAgentProfile<A>,
@@ -222,6 +224,23 @@ export const EXTRAS_AGENT_PROFILE_CATALOGS: {
     agentId: "long-book-decomposition",
     defaults: [DEFAULT_DECOMPOSITION_PROFILE],
     missingProfileMessage: "拆解方案已不存在，请刷新后重试。"
+  },
+  "long-book-transformation": {
+    agentId: "long-book-transformation",
+    defaults: [DEFAULT_TRANSFORMATION_PROFILE],
+    missingProfileMessage: "改编方案已不存在，请刷新后重试。"
+  },
+  "long-material-guide": {
+    agentId: "long-material-guide",
+    defaults: [
+      {
+        id: "default",
+        name: "通用仿写",
+        description: "从长篇的素材中归纳仿写指南、人设功能位、爽点与开篇写法。",
+        systemPrompt: longMaterialGuidePrompt.trim()
+      }
+    ],
+    missingProfileMessage: "仿写增强档案已不存在，请刷新后重试。"
   },
   "style-comparison": styleComparison,
   "chat-normal": chatNormal,

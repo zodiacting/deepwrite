@@ -87,7 +87,11 @@ describe("loss-aware context pruning and summarization", () => {
         thinkingLevel: "off",
         streamFn: (_model, context) => {
           const prompt = textOf(
-            (context.messages[0] as ReturnType<typeof user>).content
+            (
+              context.messages.find(
+                (message) => message.role === "user"
+              ) as ReturnType<typeof user>
+            ).content
           );
           prompts.push(prompt);
           return response();
@@ -100,7 +104,7 @@ describe("loss-aware context pruning and summarization", () => {
       undefined,
       {
         task: "short-plot",
-        maxTokens: 300,
+        targetTokens: 300,
         signal: new AbortController().signal,
         state: new ConversationContextState(),
         onUsage: () => {}
@@ -127,7 +131,7 @@ describe("loss-aware context pruning and summarization", () => {
     };
     const request = {
       task: "short-draft" as const,
-      maxTokens: 500,
+      targetTokens: 500,
       signal: new AbortController().signal,
       state: new ConversationContextState(),
       onUsage: () => {}
@@ -158,7 +162,7 @@ describe("loss-aware context pruning and summarization", () => {
       undefined,
       {
         task: "general",
-        maxTokens: 300,
+        targetTokens: 300,
         signal: controller.signal,
         state: new ConversationContextState(),
         onUsage: () => {}

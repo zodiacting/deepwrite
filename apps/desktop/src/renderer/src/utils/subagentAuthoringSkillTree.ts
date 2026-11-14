@@ -4,7 +4,7 @@ import {
   type SkillKind,
   type SkillLibrary,
   type SkillStageId
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 /** One selectable skill entry, flattened out of its library. */
 export interface SubagentAuthoringSkillOption {

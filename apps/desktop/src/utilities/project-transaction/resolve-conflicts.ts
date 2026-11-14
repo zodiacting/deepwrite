@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { TextDecoder } from "node:util";
-import { randomHex8 } from "@deepwrite/shared";
+import { randomHex8 } from "@maomaoxiezuo/shared";
 import { commitProjectTransactionLocked } from "./commit";
 import {
   readRegularFileOptional,

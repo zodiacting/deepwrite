@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createDefaultVoiceSettings } from "@deepwrite/contracts";
+import { createDefaultVoiceSettings } from "@maomaoxiezuo/contracts";
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("../../preload/invoke", () => ({
   invokeCommand: invoke,

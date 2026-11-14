@@ -3,7 +3,7 @@ import {
   IPC_EVENT_CHANNEL,
   SystemEventEnvelopeSchema,
   type SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { windowFrame } from "./window-frame-api";
 
 export const desktopEvents = {

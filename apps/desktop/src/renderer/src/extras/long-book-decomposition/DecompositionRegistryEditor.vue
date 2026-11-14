@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import type {
   DecompositionRegistry,
   DecompositionRegistryData,
   LongBookDecompositionProfile
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import PopupSelect from "../../components/PopupSelect.vue";
 import { createScopedTranslator } from "../../i18n";
 const t = createScopedTranslator("extras.longBookDecomposition");

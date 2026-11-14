@@ -3,7 +3,7 @@ import { createScopedTranslator } from "../../i18n";
 import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { nextTick } from "vue";
 import { longDeletionDescription } from "../../utils/longDeletionImpact";
 import { longImpactConfirmationDescription } from "../../utils/longImpactConfirmation";

@@ -11,7 +11,7 @@ import {
   type LongWorldbuildingCategory,
   type LongWorldbuildingDirectorySnapshot,
   type LongWorldbuildingFocusSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceSelection } from "../types/longWorkspace";
 
 const t = createScopedTranslator("workspace");

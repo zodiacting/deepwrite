@@ -1,6 +1,6 @@
 import { computed } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_SHORT_AGENT_WELCOME_SHORTCUTS } from "@deepwrite/contracts/renderer";
+import { DEFAULT_SHORT_AGENT_WELCOME_SHORTCUTS } from "@maomaoxiezuo/contracts/renderer";
 import { resolveAgentWelcome } from "../data/agentWelcome";
 import { EMPTY_WORKSPACE_DOCUMENT } from "../data/emptyWorkspaceDocument";
 import { buildWindowFrameMenus } from "../composables/buildWindowFrameMenus";

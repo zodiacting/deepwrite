@@ -2,7 +2,7 @@ import type {
   LinkedMaterialIdsByKind,
   LinkedSkillIdsByKind,
   ShortBookGenre
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { openLegacyZipArchive } from "./legacy-zip";
 
 const MAX_IMPORTED_CONTENT_BYTES = 128 * 1024 * 1024;

@@ -1,15 +1,16 @@
 import type { BrowserWindow } from "electron";
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 
 /** Runs the "更多功能" chat agents through Preload, Main and the Agent Utility. */
 async function extrasChatSmokeInRenderer() {
-  const api = (globalThis as unknown as { deepwrite: DeepWriteApi }).deepwrite;
+  const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
+    .maomaoxiezuo;
   const ensure = (condition: unknown, reason: string) => {
     if (!condition) throw new Error(`Extras chat smoke: ${reason}`);
   };
 
   async function turn(
-    request: Parameters<DeepWriteApi["extrasAgents"]["run"]>[0]
+    request: Parameters<MaomaoxiezuoApi["extrasAgents"]["run"]>[0]
   ) {
     const events: Array<{ type: string; payload: Record<string, unknown> }> =
       [];

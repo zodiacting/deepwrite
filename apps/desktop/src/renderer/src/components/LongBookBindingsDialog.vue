@@ -17,9 +17,10 @@ import type {
   MaterialLibrary,
   SkillKind,
   SkillLibrary
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import AppIcon from "./AppIcon.vue";
 import PopupSelect from "./PopupSelect.vue";
+import BookCloudSkillBindings from "./BookCloudSkillBindings.vue";
 import {
   LONG_MATERIAL_BINDING_KINDS,
   LONG_SKILL_BINDING_KINDS
@@ -81,12 +82,6 @@ const materialCandidates = reactive<Record<MaterialKind, string>>({
   draft: "",
   other: ""
 });
-const skillCandidates = reactive<Record<SkillKind, string>>({
-  general: "",
-  plot: "",
-  style: "",
-  other: ""
-});
 const dialog = ref<HTMLElement | null>(null);
 
 const title = computed(() =>
@@ -124,31 +119,6 @@ function materialOptions(kind: MaterialKind): Array<{
   ];
 }
 
-function skillOptions(kind: SkillKind): Array<{
-  value: string;
-  label: string;
-}> {
-  const selected = new Set(selectedSkills[kind]);
-  return [
-    {
-      value: "",
-      label: t("addASkillLibrary")
-    },
-    ...props.skills
-      .filter(
-        (library) => library.skillKind === kind && !selected.has(library.id)
-      )
-      .map((library) => ({
-        value: library.id,
-        label: library.isBuiltin
-          ? t("valueOfficial", {
-              arg0: library.title
-            })
-          : library.title
-      }))
-  ];
-}
-
 function reset(): void {
   for (const { id } of materialKinds) {
     selectedMaterials[id] = [...props.linkedMaterialIdsByKind[id]];
@@ -156,7 +126,6 @@ function reset(): void {
   }
   for (const { id } of skillKinds) {
     selectedSkills[id] = [...props.linkedSkillIdsByKind[id]];
-    skillCandidates[id] = "";
   }
 }
 
@@ -179,31 +148,11 @@ function addMaterial(kind: MaterialKind, value: unknown): void {
   selectedMaterials[kind] = [...selectedMaterials[kind], id];
 }
 
-function addSkill(kind: SkillKind, value: unknown): void {
-  const id = String(value ?? "").trim();
-  skillCandidates[kind] = "";
-  if (!id || selectedSkills[kind].includes(id)) return;
-  selectedSkills[kind] = [...selectedSkills[kind], id];
-}
-
 function materialLabel(id: string): string {
   return (
     props.materials.find((candidate) => candidate.id === id)?.title ??
     t("valueMissingFromCatalog", { arg0: id })
   );
-}
-
-function skillLabel(id: string): string {
-  const library = props.skills.find((candidate) => candidate.id === id);
-  if (!library)
-    return t("valueMissingFromCatalog", {
-      arg0: id
-    });
-  return library.isBuiltin
-    ? t("valueOfficial", {
-        arg0: library.title
-      })
-    : library.title;
 }
 
 function requestClose(): void {
@@ -266,16 +215,20 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
           class="dialog-content create-short-book-form"
           @submit.prevent="submit"
         >
+          <BookCloudSkillBindings
+            v-if="mode === 'skill'"
+            :model-value="selectedSkillLinks()"
+            :disabled="submitting"
+            @update:model-value="Object.assign(selectedSkills, $event)"
+          />
           <section
+            v-else
             class="create-short-binding-panel"
             :aria-labelledby="`long-binding-heading-${mode}`"
           >
             <div class="create-short-binding-heading">
               <span class="create-short-binding-icon">
-                <AppIcon
-                  :name="mode === 'skill' ? 'library' : 'archive'"
-                  :size="17"
-                />
+                <AppIcon name="archive" :size="17" />
               </span>
               <div>
                 <h3 :id="`long-binding-heading-${mode}`">{{ heading }}</h3>
@@ -342,64 +295,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
               </div>
             </div>
 
-            <div v-else class="create-short-kind-grid">
-              <div
-                v-for="kind in skillKinds"
-                :key="kind.id"
-                class="create-short-kind-field long-binding-kind-field"
-              >
-                <span>
-                  <strong>{{ kind.label }}</strong>
-                  <small>{{ kind.description }}</small>
-                </span>
-                <div
-                  v-if="selectedSkills[kind.id].length"
-                  class="long-binding-chips"
-                >
-                  <span
-                    v-for="id in selectedSkills[kind.id]"
-                    :key="id"
-                    class="long-binding-chip"
-                  >
-                    {{ skillLabel(id) }}
-                    <button
-                      type="button"
-                      :aria-label="
-                        t('unlinkValueValue', {
-                          arg0: kind.label,
-                          arg1: skillLabel(id)
-                        })
-                      "
-                      :disabled="submitting"
-                      @click="
-                        selectedSkills[kind.id] = selectedSkills[
-                          kind.id
-                        ].filter((candidate) => candidate !== id)
-                      "
-                    >
-                      ×
-                    </button>
-                  </span>
-                </div>
-                <small v-else class="long-binding-empty">{{
-                  t("notLinked")
-                }}</small>
-                <PopupSelect
-                  :model-value="skillCandidates[kind.id]"
-                  :options="skillOptions(kind.id)"
-                  :accessible-label="
-                    t('addValue', {
-                      arg0: kind.label
-                    })
-                  "
-                  size="large"
-                  :disabled="submitting || skillOptions(kind.id).length <= 1"
-                  :menu-min-width="260"
-                  :menu-z-index="230"
-                  @update:model-value="addSkill(kind.id, $event)"
-                />
-              </div>
-            </div>
             <p class="create-short-stable-hint">
               {{
                 t("existingLinksToLibrariesTemporarilyMissingFromTheCatalog")

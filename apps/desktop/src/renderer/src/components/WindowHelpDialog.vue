@@ -27,7 +27,7 @@ onBeforeUnmount(() => {
       >
         <div class="dialog-header">
           <h2 id="window-help-title">
-            {{ t("aboutDeepWrite") }}
+            {{ t("aboutMaomaoxiezuoDesktop") }}
           </h2>
         </div>
         <div class="dialog-content">

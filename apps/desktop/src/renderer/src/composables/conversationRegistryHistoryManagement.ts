@@ -1,10 +1,10 @@
 import { createScopedTranslator } from "../i18n";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import type {
   ConversationHistoryApi,
   ConversationHistoryBatch,
   ConversationHistorySession
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { loadConversationHistoryRecord } from "../utils/conversationHistoryRecordLoader";
 import { listConversationHistoryIndex } from "../utils/conversationHistoryIndex";
 import { invalidateConversationHistoryCursor } from "../utils/conversationHistoryWriter";

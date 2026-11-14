@@ -1,4 +1,5 @@
-import type { SystemEventEnvelope } from "@deepwrite/contracts";
+import type { SystemEventEnvelope } from "@maomaoxiezuo/contracts";
+import { subscribeNotificationBlockedToast } from "./notificationBlockedToast";
 import type { SystemEventCenter } from "./systemEventCenter";
 
 type EventOf<Type extends SystemEventEnvelope["type"]> = Extract<
@@ -42,8 +43,12 @@ export interface WorkspaceSystemEventRouteDependencies {
   ): void;
   handleLongWorkspaceProposal(event: SystemEventEnvelope): Promise<unknown>;
   stageAgentEditProposal(event: EventOf<"workspace.editor_mutation">): void;
+  stageLibraryStructureProposal?(
+    event: EventOf<"library.structure_proposal">
+  ): void;
   stageLibraryEditProposal(event: EventOf<"library.editor_mutation">): void;
   navigateToWorkspaceStage(event: EventOf<"workspace.stage_selection">): void;
+  refreshAfterExternalChange?(): Promise<unknown>;
   allConversations(): readonly WorkspaceEventConversation[];
   scheduleQueuedAgentEdits(
     predicate: (queued: QueuedAgentEditRun) => boolean
@@ -95,6 +100,9 @@ export function registerWorkspaceSystemEventRoutes(
     center.subscribe("workspace.editor_mutation", (event) => {
       dependencies.stageAgentEditProposal(event);
     }),
+    center.subscribe("library.structure_proposal", (event) => {
+      dependencies.stageLibraryStructureProposal?.(event);
+    }),
     center.subscribe("library.editor_mutation", (event) => {
       dependencies.stageLibraryEditProposal(event);
     }),
@@ -117,7 +125,9 @@ export function registerWorkspaceSystemEventRoutes(
             queued.runId === event.payload.runId
         );
       }
-    })
+    }),
+    // Independent of the routes above: it only shows a toast.
+    subscribeNotificationBlockedToast(center)
   ];
   let disposed = false;
 

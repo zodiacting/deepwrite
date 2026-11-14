@@ -1,11 +1,11 @@
 import { computed, ref, type ShallowRef } from "vue";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   LongBookAnalysisPreset,
   LongBookAnalysisResult,
   LongBookAnalysisSource,
   ModelConfig
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   localizedNullableTextRef,
   localizedTextRef
@@ -29,7 +29,7 @@ import {
  * immediately so an invalid range or model fails before the batch starts.
  */
 export function createLongPresetRunner(options: {
-  api: () => DeepWriteApi;
+  api: () => MaomaoxiezuoApi;
   models: ShallowRef<readonly ModelConfig[]>;
   source: LongBookAnalysisSource;
   preset: LongBookAnalysisPreset;

@@ -19,7 +19,7 @@ export async function startCurrentConversationExport(options: {
     uiMessage.info(t("finishOrCancelTheCurrentExportFirst"));
     return;
   }
-  const api = window.deepwrite?.conversationExport;
+  const api = window.maomaoxiezuo?.conversationExport;
   if (!api) return;
   const controller = [...options.store.controllers.values()].find(
     (item) => item.sessionId.value === options.sessionId

@@ -1,4 +1,4 @@
-import type { ConversationHistoryApi } from "@deepwrite/contracts";
+import type { ConversationHistoryApi } from "@maomaoxiezuo/contracts";
 import { loadConversationHistoryRecord } from "../utils/conversationHistoryRecordLoader";
 import { listConversationHistoryIndex } from "../utils/conversationHistoryIndex";
 import type { UseAgentConversationOptions } from "./useAgentConversation";

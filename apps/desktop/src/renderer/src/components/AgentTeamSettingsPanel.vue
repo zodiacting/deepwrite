@@ -17,7 +17,7 @@ import {
   type SkillLibrary,
   type SubagentAuthoringDraft,
   type SubagentAuthoringRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, ref, watch } from "vue";
 import { uiMessage } from "../ui-feedback";
 import AgentTeamParallelSwitch from "./AgentTeamParallelSwitch.vue";
@@ -195,6 +195,16 @@ function syncDraft(force = false): void {
     !force &&
     syncedWorkspaceType === activeWorkspaceType.value &&
     signature === baselineSignature.value
+  ) {
+    return;
+  }
+  // A change from outside must not wipe unsaved edits; discarding picks it up.
+  if (
+    !force &&
+    syncedWorkspaceType === activeWorkspaceType.value &&
+    dirty.value &&
+    signature !==
+      agentTeamDraftSignature(draftParallelSubagents.value, draftTeams.value)
   ) {
     return;
   }

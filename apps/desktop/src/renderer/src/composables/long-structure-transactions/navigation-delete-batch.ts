@@ -2,7 +2,7 @@ import { createScopedTranslator } from "../../i18n";
 import type {
   LongWorkspaceIndexSnapshot,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace");
 

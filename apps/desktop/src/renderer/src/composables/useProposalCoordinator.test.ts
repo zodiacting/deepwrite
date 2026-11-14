@@ -3,7 +3,6 @@ import appSource from "../WorkspaceShell.vue?raw";
 import catalogProjectionSource from "./useCatalogWorkspaceProjectionCoordinator.ts?raw";
 import lazySource from "./useLazyProposalCoordinator.ts?raw";
 import longImpactApprovalSource from "./proposal-coordinator/long-impact-approval.ts?raw";
-import plotStructureLaneSource from "./proposal-coordinator/plot-structure-lane.ts?raw";
 import worldbuildingLaneSource from "./proposal-coordinator/long-worldbuilding-lane.ts?raw";
 import queueSource from "./proposal-coordinator/queue.ts?raw";
 import source from "./useProposalCoordinator.ts?raw";
@@ -84,7 +83,7 @@ describe("useProposalCoordinator extraction boundary", () => {
 
   it("uses an explicit typed context and injected runtime services", () => {
     expect(source).toContain("export interface ProposalCoordinatorContext");
-    expect(source).toContain("api(): DeepWriteApi | undefined");
+    expect(source).toContain("api(): MaomaoxiezuoApi | undefined");
     expect(source).toContain("notifications: ProposalCoordinatorNotifications");
     expect(source).toContain(
       "snapshot: ShallowRef<CatalogIndexSnapshot | null>"
@@ -94,7 +93,7 @@ describe("useProposalCoordinator extraction boundary", () => {
       "active: ComputedRef<AgentConversationController>"
     );
     expect(source).toContain("const currentApi = api()");
-    expect(source).not.toContain("window.deepwrite");
+    expect(source).not.toContain("window.maomaoxiezuo");
     expect(source).not.toContain("@ts-nocheck");
     expect(source).not.toMatch(/\[key:\s*string\]\s*:\s*any/u);
     expect(source).not.toContain("Record<string, any>");
@@ -165,9 +164,7 @@ describe("useProposalCoordinator extraction boundary", () => {
     expect(source).toContain("async function acceptLongDraftProposal(");
     expect(longImpactApprovalSource).toContain("await api.previewOperations(");
     expect(source).toContain("await api.applyOperations(");
-    expect(longImpactApprovalSource).toContain(
-      "longWorkspaceOperationsRequireImpactConfirmation"
-    );
+    expect(source).toContain("captureRestorePoint: true");
     expect(longImpactApprovalSource).toContain("input.removeQueued(");
     expect(source).toContain("removeQueued: removeQueuedAgentEdit");
     expect(source).toContain("async function acceptLibraryCreationProposal(");
@@ -179,12 +176,6 @@ describe("useProposalCoordinator extraction boundary", () => {
     expect(source).toContain("createPlotStructureProposalLane({");
     expect(source).toContain("plotStructureProposalLane.stage(");
     expect(source).toContain("plotStructureProposalLane.accept(");
-    expect(plotStructureLaneSource).toContain(
-      "await api.catalog.mutatePlotStructure({"
-    );
-    expect(plotStructureLaneSource).toContain(
-      "await api.catalog.saveDocument({"
-    );
     expect(source).toContain("async function acceptLongPlotDesignProposal(");
     expect(source).toContain("async function acceptLongCharacterFileProposal(");
     expect(worldbuildingLaneSource).toContain(

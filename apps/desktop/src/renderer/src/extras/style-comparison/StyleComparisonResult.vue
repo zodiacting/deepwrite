@@ -4,7 +4,7 @@ import { computed } from "vue";
 import type {
   StyleComparisonResult,
   StyleComparisonDimension
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import AppIcon from "../../components/AppIcon.vue";
 import { uiMessage } from "../../ui-feedback";
 import { similarityLabel } from "./result";

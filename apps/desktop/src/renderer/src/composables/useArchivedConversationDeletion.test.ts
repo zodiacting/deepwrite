@@ -1,7 +1,7 @@
 import type {
   ConversationHistoryApi,
   ConversationHistoryPurgeQuery
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uiMessage } from "../ui-feedback";

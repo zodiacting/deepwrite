@@ -3,7 +3,7 @@ import type {
   ConversationHistoryBatch,
   ConversationHistoryStage,
   ConversationHistoryStageResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { JsonNodes, ValueRef } from "./json-nodes";
 import type { Statements } from "./schema";
 import { ConversationStorageError } from "./errors";

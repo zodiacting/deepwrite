@@ -5,7 +5,7 @@ import type {
   MaterialLibraryGroup,
   SkillLibrary,
   SkillLibraryGroup
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   useBookLibrarySelection,
   type BookLibrarySelectionProps
@@ -14,7 +14,7 @@ import { bookTemplateReferenceError } from "../utils/bookTemplateReferences";
 import {
   loadBookTemplateDraftSchema,
   createDefaultCreativePlotStages
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 function properties(): BookLibrarySelectionProps {
   return {
     workspaceType: "short",

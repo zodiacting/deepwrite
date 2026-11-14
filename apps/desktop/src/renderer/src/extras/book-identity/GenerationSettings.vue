@@ -4,7 +4,7 @@ import type {
   BookIdentityField,
   CoverAspectRatio,
   CoverTitleRendering
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import PresetManagerShell from "../analysis-ui/PresetManagerShell.vue";
 import IdentityFieldTabs from "./IdentityFieldTabs.vue";
 import PopupSelect from "../../components/PopupSelect.vue";

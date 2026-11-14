@@ -4,8 +4,8 @@ import { ref, type Ref } from "vue";
 import type {
   AgentUserInputAnswer,
   AgentUserInputRequestedPayload,
-  DeepWriteApi
-} from "@deepwrite/contracts";
+  MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace.userInput");
 
@@ -31,7 +31,7 @@ function cloneAnswersForIpc(
 }
 
 export function createAgentUserInputController(options: {
-  api(): DeepWriteApi | undefined;
+  api(): MaomaoxiezuoApi | undefined;
   onResume(runId: string): void;
   onError(message: string): void;
 }): AgentUserInputController {

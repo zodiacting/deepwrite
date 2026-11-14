@@ -31,7 +31,7 @@ describe("appearance font protocol", () => {
 
     expect(registerSchemesAsPrivileged).toHaveBeenCalledWith([
       {
-        scheme: "deepwrite-font",
+        scheme: "maomaoxiezuo-font",
         privileges: {
           standard: true,
           secure: true,
@@ -69,7 +69,7 @@ describe("appearance font protocol", () => {
     const handler = createAppearanceFontProtocolHandler({ resolveFontAsset });
 
     const result = await handler(
-      new Request(`deepwrite-font://asset/${fontId}`)
+      new Request(`maomaoxiezuo-font://asset/${fontId}`)
     );
     expect(result.status).toBe(200);
     expect(result.headers.get("Content-Type")).toBe("font/ttf");
@@ -94,12 +94,12 @@ describe("appearance font protocol", () => {
     });
     const firstResponses = await Promise.all(
       Array.from({ length: 8 }, () =>
-        handler(new Request(`deepwrite-font://asset/${fontId}`))
+        handler(new Request(`maomaoxiezuo-font://asset/${fontId}`))
       )
     );
     let ninthSettled = false;
     const ninthResponse = handler(
-      new Request(`deepwrite-font://asset/${fontId}`)
+      new Request(`maomaoxiezuo-font://asset/${fontId}`)
     ).then((result) => {
       ninthSettled = true;
       return result;
@@ -142,7 +142,7 @@ describe("appearance font protocol", () => {
       openAsset
     );
     const pending = handler(
-      new Request(`deepwrite-font://asset/${fontId}`, {
+      new Request(`maomaoxiezuo-font://asset/${fontId}`, {
         signal: controller.signal
       })
     );
@@ -161,7 +161,7 @@ describe("appearance font protocol", () => {
     nextController.abort();
     await expect(
       handler(
-        new Request(`deepwrite-font://asset/${fontId}`, {
+        new Request(`maomaoxiezuo-font://asset/${fontId}`, {
           signal: nextController.signal
         })
       )
@@ -171,17 +171,17 @@ describe("appearance font protocol", () => {
   it.each([
     [
       "non-GET",
-      new Request(`deepwrite-font://asset/${fontId}`, { method: "POST" }),
+      new Request(`maomaoxiezuo-font://asset/${fontId}`, { method: "POST" }),
       405
     ],
-    ["wrong host", new Request(`deepwrite-font://other/${fontId}`), 400],
-    ["query", new Request(`deepwrite-font://asset/${fontId}?raw=1`), 400],
+    ["wrong host", new Request(`maomaoxiezuo-font://other/${fontId}`), 400],
+    ["query", new Request(`maomaoxiezuo-font://asset/${fontId}?raw=1`), 400],
     [
       "traversal",
-      new Request("deepwrite-font://asset/%2e%2e%2fcatalog.json"),
+      new Request("maomaoxiezuo-font://asset/%2e%2e%2fcatalog.json"),
       400
     ],
-    ["malformed id", new Request("deepwrite-font://asset/font_short"), 400]
+    ["malformed id", new Request("maomaoxiezuo-font://asset/font_short"), 400]
   ])("rejects %s requests", async (_label, request, expectedStatus) => {
     const resolveFontAsset = vi.fn();
     const result = await createAppearanceFontProtocolHandler({
@@ -194,7 +194,7 @@ describe("appearance font protocol", () => {
   it("returns a path-free not-found response for absent and failed assets", async () => {
     const absent = await createAppearanceFontProtocolHandler({
       resolveFontAsset: vi.fn(async () => null)
-    })(new Request(`deepwrite-font://asset/${fontId}`));
+    })(new Request(`maomaoxiezuo-font://asset/${fontId}`));
     expect(absent.status).toBe(404);
     expect(await absent.text()).toBe("");
 
@@ -202,7 +202,7 @@ describe("appearance font protocol", () => {
       resolveFontAsset: vi.fn(async () => {
         throw new Error("/private/secret/font.ttf");
       })
-    })(new Request(`deepwrite-font://asset/${fontId}`));
+    })(new Request(`maomaoxiezuo-font://asset/${fontId}`));
     expect(failed.status).toBe(404);
     expect(await failed.text()).not.toContain("secret");
   });

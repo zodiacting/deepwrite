@@ -1,11 +1,18 @@
+import { CloudAgentTeamReferences } from "./cloud-agent-team-references";
+import type { CloudTeamCatalogSource } from "./services/maomaoCloudTeamCatalog";
+import { withConfigurationLock } from "./configuration-lock";
 import {
   BuiltinSubagentSettingsSchema,
   type BuiltinSubagentSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { join } from "node:path";
+import { applyActiveTeamPrompt } from "./agent-team-prompt-management";
+import type { AgentTeamPromptChange } from "@maomaoxiezuo/contracts";
 import {
   AGENT_TEAM_PROFILE_NAME_MAX_LENGTH,
+  AgentTeamBookBindingInputSchema,
   AgentTeamCatalogSnapshotSchema,
+  AgentTeamMarketplaceSourceSchema,
   AgentTeamProfileSchema,
   AgentTeamProfileCreateInputSchema,
   AgentTeamProfileRenameInputSchema,
@@ -13,9 +20,17 @@ import {
   AgentTeamProfileSetEnabledInputSchema,
   AgentTeamProfileTargetInputSchema,
   LongAgentIdSchema,
+  SHORT_AGENT_SUBAGENT_MAX_COUNT,
   ScriptWorkspaceAgentIdSchema,
   ShortWorkspaceAgentIdSchema,
+  activeAgentTeamMembers,
+  activeAgentTeams,
+  activeAgentTeamsParallel,
+  withoutAgentTeamBindings,
+  type AgentTeamBookBindingInput,
+  type AgentTeamBookBindings,
   type AgentTeamCatalogSnapshot,
+  type AgentTeamMarketplaceSource,
   type AgentTeamProfile,
   type AgentTeamProfileCreateInput,
   type AgentTeamProfileRenameInput,
@@ -26,7 +41,7 @@ import {
   type ShortAgentSubagentDefinition,
   type WorkspaceAgentId,
   withAgentTeamEnabled
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   AGENT_TEAM_CATALOG_DISK_VERSION,
   atomicWriteAgentTeamJson,
@@ -38,6 +53,11 @@ import {
   tryMigrateStandaloneCatalog,
   type AgentTeamDiskCatalog
 } from "./agent-team-config-migration";
+import {
+  readAgentTeamBookBindings,
+  withAgentTeamBookBinding,
+  writeAgentTeamBookBindings
+} from "./agent-team-book-binding-file";
 
 function cloneSnapshot(
   snapshot: AgentTeamCatalogSnapshot
@@ -47,17 +67,38 @@ function cloneSnapshot(
 
 export class AgentTeamConfigStore {
   private readonly settingsPath: string;
+  private readonly bookBindingsPath: string;
   private readonly legacyShortPath: string;
   private readonly legacyScriptPath: string;
   private readonly legacyLongPath: string;
   private writeChain: Promise<void> = Promise.resolve();
 
-  constructor(userDataPath: string) {
+  private readonly cloudReferences?: CloudAgentTeamReferences;
+
+  get cloudOnly(): boolean {
+    return Boolean(this.cloudReferences);
+  }
+
+  assertLocallyEditable(): void {
+    if (this.cloudOnly)
+      throw new Error(
+        "智能体团队仅从云端读取，请在云端管理；不支持本地安装、下载、导出或修改提示词。"
+      );
+  }
+
+  constructor(userDataPath: string, cloud?: CloudTeamCatalogSource) {
     const configRoot = join(userDataPath, "config");
     this.settingsPath = join(configRoot, "agent-team-profiles.json");
+    this.bookBindingsPath = join(configRoot, "agent-team-book-bindings.json");
     this.legacyShortPath = join(configRoot, "agent-teams.json");
     this.legacyScriptPath = join(configRoot, "agent-teams-script.json");
     this.legacyLongPath = join(configRoot, "long-agent-teams.json");
+    if (cloud)
+      this.cloudReferences = new CloudAgentTeamReferences(
+        cloud,
+        this.settingsPath,
+        [this.legacyShortPath, this.legacyScriptPath, this.legacyLongPath]
+      );
   }
 
   private async readLegacyFiles(): Promise<AgentTeamCatalogSnapshot> {
@@ -69,6 +110,7 @@ export class AgentTeamConfigStore {
   }
 
   private async readSnapshot(): Promise<AgentTeamCatalogSnapshot> {
+    if (this.cloudReferences) return this.cloudReferences.list();
     const raw = await readAgentTeamJson(this.settingsPath);
     if (raw === undefined) {
       const snapshot = await this.readLegacyFiles();
@@ -97,19 +139,38 @@ export class AgentTeamConfigStore {
   private async writeSnapshot(
     snapshot: AgentTeamCatalogSnapshot
   ): Promise<void> {
+    if (this.cloudReferences)
+      return this.cloudReferences.save(snapshot.enabledTeamIds);
+    // Bindings have their own file so the profiles file stays readable by
+    // older versions, whose schema is strict.
+    const { bookBindings: _bookBindings, ...profiles } =
+      cloneSnapshot(snapshot);
     await atomicWriteAgentTeamJson(this.settingsPath, {
       version: AGENT_TEAM_CATALOG_DISK_VERSION,
-      ...cloneSnapshot(snapshot)
+      ...profiles
     } satisfies AgentTeamDiskCatalog);
+  }
+
+  private withBookBindings(
+    snapshot: AgentTeamCatalogSnapshot,
+    bookBindings: AgentTeamBookBindings
+  ): AgentTeamCatalogSnapshot {
+    return cloneSnapshot(
+      Object.keys(bookBindings).length > 0
+        ? { ...snapshot, bookBindings }
+        : snapshot
+    );
   }
 
   private async queue<Result>(
     operation: () => Promise<Result>
   ): Promise<Result> {
     let result: Result | undefined;
-    const pending = this.writeChain.then(async () => {
-      result = await operation();
-    });
+    const pending = this.writeChain.then(() =>
+      withConfigurationLock(this.settingsPath, async () => {
+        result = await operation();
+      })
+    );
     this.writeChain = pending.then(
       () => undefined,
       () => undefined
@@ -126,17 +187,57 @@ export class AgentTeamConfigStore {
       operation(snapshot);
       const parsed = AgentTeamCatalogSnapshotSchema.parse(snapshot);
       await this.writeSnapshot(parsed);
-      return cloneSnapshot(parsed);
+      return this.withBookBindings(
+        parsed,
+        await readAgentTeamBookBindings(this.bookBindingsPath)
+      );
+    });
+  }
+
+  private async updateBookBindings(
+    update: (
+      bindings: AgentTeamBookBindings,
+      snapshot: AgentTeamCatalogSnapshot
+    ) => AgentTeamBookBindings
+  ): Promise<AgentTeamCatalogSnapshot> {
+    return this.queue(async () => {
+      const snapshot = await this.readSnapshot();
+      const next = update(
+        await readAgentTeamBookBindings(this.bookBindingsPath),
+        snapshot
+      );
+      await writeAgentTeamBookBindings(this.bookBindingsPath, next);
+      return this.withBookBindings(snapshot, next);
     });
   }
 
   async list(): Promise<AgentTeamCatalogSnapshot> {
-    return this.queue(async () => cloneSnapshot(await this.readSnapshot()));
+    return this.queue(async () =>
+      this.withBookBindings(
+        await this.readSnapshot(),
+        await readAgentTeamBookBindings(this.bookBindingsPath)
+      )
+    );
+  }
+
+  async applyActivePrompt(
+    input: AgentTeamPromptChange
+  ): Promise<AgentTeamCatalogSnapshot> {
+    this.assertLocallyEditable();
+    return this.queue(async () => {
+      const snapshot = await this.readSnapshot();
+      const bindings = await readAgentTeamBookBindings(this.bookBindingsPath);
+      applyActiveTeamPrompt(snapshot, bindings, input);
+      const parsed = AgentTeamCatalogSnapshotSchema.parse(snapshot);
+      await this.writeSnapshot(parsed);
+      return this.withBookBindings(parsed, bindings);
+    });
   }
 
   async create(
     rawInput: AgentTeamProfileCreateInput
   ): Promise<AgentTeamCatalogSnapshot> {
+    this.assertLocallyEditable();
     const input = AgentTeamProfileCreateInputSchema.parse(rawInput);
     return this.mutate((snapshot) => {
       this.assertUniqueName(snapshot, input.name);
@@ -149,6 +250,7 @@ export class AgentTeamConfigStore {
   async rename(
     rawInput: AgentTeamProfileRenameInput
   ): Promise<AgentTeamCatalogSnapshot> {
+    this.assertLocallyEditable();
     const input = AgentTeamProfileRenameInputSchema.parse(rawInput);
     return this.mutate((snapshot) => {
       this.requireTeam(snapshot, input.teamId).name = input.name;
@@ -159,8 +261,9 @@ export class AgentTeamConfigStore {
   async delete(
     rawInput: AgentTeamProfileTargetInput
   ): Promise<AgentTeamCatalogSnapshot> {
+    this.assertLocallyEditable();
     const input = AgentTeamProfileTargetInputSchema.parse(rawInput);
-    return this.mutate((snapshot) => {
+    await this.mutate((snapshot) => {
       const team = this.requireTeam(snapshot, input.teamId);
       if (snapshot.enabledTeamIds[team.workspaceType] === team.id) {
         throw new Error("已启用的团队不能删除，请先关闭该团队。");
@@ -171,6 +274,9 @@ export class AgentTeamConfigStore {
         (candidate) => candidate.id !== team.id
       );
     });
+    return this.updateBookBindings((bindings) =>
+      withoutAgentTeamBindings(bindings, input.teamId)
+    );
   }
 
   async setEnabled(
@@ -186,9 +292,39 @@ export class AgentTeamConfigStore {
     });
   }
 
+  async setBookBinding(
+    rawInput: AgentTeamBookBindingInput
+  ): Promise<AgentTeamCatalogSnapshot> {
+    const input = AgentTeamBookBindingInputSchema.parse(rawInput);
+    return this.updateBookBindings((bindings, snapshot) => {
+      for (const teamId of input.teamIds) {
+        if (
+          this.requireTeam(snapshot, teamId).workspaceType !==
+          input.workspaceType
+        ) {
+          throw new Error("绑定的团队与作品的写作类型不一致。");
+        }
+      }
+      return withAgentTeamBookBinding(bindings, input.bookId, input.teamIds);
+    });
+  }
+
+  /** Forgets a permanently deleted book; a no-op for books never bound. */
+  async removeBookBinding(bookId: string): Promise<void> {
+    await this.queue(async () => {
+      const bindings = await readAgentTeamBookBindings(this.bookBindingsPath);
+      if (!bindings[bookId]) return;
+      await writeAgentTeamBookBindings(
+        this.bookBindingsPath,
+        withAgentTeamBookBinding(bindings, bookId, [])
+      );
+    });
+  }
+
   async save(
     rawInput: AgentTeamProfileSaveInput
   ): Promise<AgentTeamCatalogSnapshot> {
+    this.assertLocallyEditable();
     const input = AgentTeamProfileSaveInputSchema.parse(rawInput);
     return this.mutate((snapshot) => {
       const team = this.requireTeam(snapshot, input.teamId);
@@ -202,6 +338,7 @@ export class AgentTeamConfigStore {
   async saveBuiltins(
     rawInput: BuiltinSubagentSettings
   ): Promise<AgentTeamCatalogSnapshot> {
+    this.assertLocallyEditable();
     const input = BuiltinSubagentSettingsSchema.parse(rawInput);
     return this.mutate((snapshot) => {
       snapshot.builtinSubagents = input;
@@ -212,14 +349,27 @@ export class AgentTeamConfigStore {
     rawInput: AgentTeamProfileTargetInput
   ): Promise<AgentTeamProfile> {
     const input = AgentTeamProfileTargetInputSchema.parse(rawInput);
-    return structuredClone(this.requireTeam(await this.list(), input.teamId));
+    // The plaza origin is local bookkeeping; packages stay readable by older versions.
+    const { marketplaceSource: _source, ...team } = this.requireTeam(
+      await this.list(),
+      input.teamId
+    );
+    return structuredClone(team);
   }
 
-  async installProfile(rawProfile: AgentTeamProfile): Promise<{
+  /** Installs a copy under a new id; `rawProfile.id` is not reused. */
+  async installProfile(
+    rawProfile: AgentTeamProfile,
+    rawMarketplaceSource?: AgentTeamMarketplaceSource
+  ): Promise<{
     catalog: AgentTeamCatalogSnapshot;
     team: AgentTeamProfile;
   }> {
+    this.assertLocallyEditable();
     const profile = AgentTeamProfileSchema.parse(rawProfile);
+    const marketplaceSource =
+      rawMarketplaceSource &&
+      AgentTeamMarketplaceSourceSchema.parse(rawMarketplaceSource);
     let installedId = "";
     const catalog = await this.mutate((snapshot) => {
       const installed = createAgentTeamProfile(
@@ -227,6 +377,7 @@ export class AgentTeamConfigStore {
         this.availableImportedName(snapshot, profile.name),
         profile.settings
       );
+      if (marketplaceSource) installed.marketplaceSource = marketplaceSource;
       installedId = installed.id;
       snapshot.teams.push(installed);
     });
@@ -238,34 +389,39 @@ export class AgentTeamConfigStore {
 
   async resolve(
     workspaceType: AgentTeamWorkspaceType,
-    rawParentAgentId: WorkspaceAgentId | "long"
+    rawParentAgentId: WorkspaceAgentId | "long",
+    bookId?: string
   ): Promise<ShortAgentSubagentDefinition[]> {
-    const snapshot = await this.list();
-    const enabledId = snapshot.enabledTeamIds[workspaceType];
-    if (!enabledId) return [];
-    const team = this.requireTeam(snapshot, enabledId);
+    const active = activeAgentTeams(await this.list(), workspaceType, bookId);
+    if (active.source === "enabled" && active.teams.length === 0) return [];
     const parentAgentId =
       workspaceType === "long"
         ? LongAgentIdSchema.parse(rawParentAgentId)
         : workspaceType === "script"
           ? ScriptWorkspaceAgentIdSchema.parse(rawParentAgentId)
           : ShortWorkspaceAgentIdSchema.parse(rawParentAgentId);
-    return (
-      team.settings.teams
-        .find((candidate) => candidate.parentAgentId === parentAgentId)
-        ?.subagents.filter((definition) => definition.enabled)
-        .map((definition) => ({ ...definition })) ?? []
-    );
+    const members = activeAgentTeamMembers(active, parentAgentId);
+    if (active.source === "bound" && members.length === 0) {
+      throw new Error(
+        "本作品绑定的智能体团队已失效或没有当前智能体可用的成员，请在作品菜单的“团队绑定”中调整。"
+      );
+    }
+    if (members.length > SHORT_AGENT_SUBAGENT_MAX_COUNT) {
+      throw new Error(
+        `本作品绑定的团队合计 ${members.length} 个成员，超过单次运行 ${SHORT_AGENT_SUBAGENT_MAX_COUNT} 个的上限，请减少绑定的团队或关闭部分成员。`
+      );
+    }
+    return members;
   }
 
-  /** Team-wide parallel switch of the enabled team for this writing type. */
+  /** Team-wide parallel switch of the teams active for this book. */
   async parallelSubagentsEnabled(
-    workspaceType: AgentTeamWorkspaceType
+    workspaceType: AgentTeamWorkspaceType,
+    bookId?: string
   ): Promise<boolean> {
-    const snapshot = await this.list();
-    const enabledId = snapshot.enabledTeamIds[workspaceType];
-    if (!enabledId) return false;
-    return this.requireTeam(snapshot, enabledId).settings.parallelSubagents;
+    return activeAgentTeamsParallel(
+      activeAgentTeams(await this.list(), workspaceType, bookId)
+    );
   }
 
   private requireTeam(

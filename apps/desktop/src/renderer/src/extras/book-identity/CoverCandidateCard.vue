@@ -4,7 +4,7 @@ import type {
   BookCoverCandidate,
   ChatAssistantProjectRef,
   CoverImageRef
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import PopupSelect from "../../components/PopupSelect.vue";
 import IdentityAdoptButton from "./IdentityAdoptButton.vue";
 import { coverUrl, identityT as t } from "./book-identity-utils";

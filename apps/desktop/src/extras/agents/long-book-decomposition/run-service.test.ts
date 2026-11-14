@@ -6,7 +6,7 @@ import {
   type AgentProviderRuntimeConfig,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   runExtrasAgent,
   type ExtrasAgentRunDependencies

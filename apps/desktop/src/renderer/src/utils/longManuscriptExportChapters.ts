@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import type { LongWorkspaceIndexSnapshot } from "@deepwrite/contracts";
+import type { LongWorkspaceIndexSnapshot } from "@maomaoxiezuo/contracts";
 
 export interface LongManuscriptExportChapterOption {
   readonly id: string;

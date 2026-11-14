@@ -18,7 +18,7 @@ const t = createScopedTranslator("components.voiceSettingsPanel");
 
 const props = defineProps<{ runtimeAvailable: boolean }>();
 const configuration = useVoiceSettings({
-  api: () => window.deepwrite?.voice,
+  api: () => window.maomaoxiezuo?.voice,
   notifications: uiMessage
 });
 const {

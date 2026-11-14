@@ -3,7 +3,7 @@ import {
   syncPathSchema,
   type SyncConfig,
   type SyncTransport
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { parseDavNames } from "./webdav-directory";
 import { davError } from "./webdav-errors";
 import { WebDavHttpClient, type DavFetch } from "./webdav-http";

@@ -1,13 +1,13 @@
 import type {
   LongWorkspaceFileReference,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   createEmptyLongMarkdownFileReference,
   longCharacterCurrentStateFileId,
   longCharacterFilePath,
   longCharacterHistoryFileId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   LONG_DOCUMENT_LABELS,
   type LongCharacterDocumentKey

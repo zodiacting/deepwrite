@@ -2,7 +2,7 @@ import {
   createDefaultCreativePlotStages,
   CreativePlotStagesSchema,
   type CreativePlotStage
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { FolderCatalogRegistry } from "./registry-types";
 
 /** Repair older imports while keeping index reads free of project writes. */

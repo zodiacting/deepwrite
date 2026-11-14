@@ -11,7 +11,7 @@ import {
   type AgentRuntimeRef,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { createUsageModelSnapshot } from "../usage-observation";
 import { safeErrorDetails } from "./errors";
 import type { IpcCommandContext } from "./command-types";
@@ -220,7 +220,7 @@ async function dispatchModelCommand(
       const result = await ctx.supervisor.requestCommand(
         "agent",
         internalCommand,
-        20_000
+        runtimeConfig.managedBy === "maomao-writing" ? 130_000 : 20_000
       );
       if (result.status === "accepted") {
         const payload = ModelConnectionTestResultSchema.parse(result.payload);

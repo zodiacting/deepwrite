@@ -2,7 +2,7 @@ import {
   LongWorkspaceOperationSchema,
   type LongWorkspaceIndexSnapshot,
   type LongWorkspaceOperation
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 /** Entity metadata edits preserve all character files and references. */
 export function characterMetadataOperations(

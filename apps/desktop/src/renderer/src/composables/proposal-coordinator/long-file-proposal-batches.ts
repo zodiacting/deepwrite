@@ -3,7 +3,7 @@ import {
   type LongDocumentWriteProposal,
   type LongWorkspaceOperationBatch,
   type SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 type LongWorldbuildingFileProposalEvent = Extract<
   SystemEventEnvelope,

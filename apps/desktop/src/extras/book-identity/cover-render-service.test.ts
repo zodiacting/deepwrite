@@ -4,10 +4,11 @@ import {
   BookSchema,
   createCatalogDraftDirectory,
   createDefaultCreativePlotStages,
+  imageModelCapability,
   type ChatAssistantProjectRef,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { CoverRenderService } from "./cover-render-service";
 import { deferred } from "../../main/voice/voice-test-support";
 import { IMAGE_PNG } from "../../main/image/image-test-support";
@@ -155,6 +156,9 @@ function titleSnapshot(
 
 function imageService() {
   return {
+    capability: vi
+      .fn<ImageService["capability"]>()
+      .mockResolvedValue(undefined),
     render: vi.fn<ImageService["render"]>().mockResolvedValue({
       images: [
         {
@@ -201,7 +205,7 @@ describe("CoverRenderService", () => {
               payload: fixture().record
             }
     );
-    const images = { render: vi.fn(), cancel: vi.fn() };
+    const images = imageService();
     const service = new CoverRenderService(core, images);
     const operation = service.render(input, 7);
     const rejected = expect(operation).rejects.toThrow("已取消");
@@ -242,7 +246,7 @@ describe("CoverRenderService", () => {
             : current.record
       })
     );
-    const images = { render: vi.fn(), cancel: vi.fn() };
+    const images = imageService();
     await expect(
       new CoverRenderService(core, images).render(input, 7)
     ).rejects.toThrow("240 张");
@@ -356,6 +360,28 @@ describe("CoverRenderService", () => {
     expect(images.render).not.toHaveBeenCalled();
   });
 
+  it("uses MiniMax's final prompt limit and compact lettering instructions", async () => {
+    const current = fixture();
+    current.round.request.titleRendering = "model";
+    current.candidate.prompt = "景".repeat(650);
+    current.candidate.typography = "字".repeat(120);
+    const core = renderCore(current, titleSnapshot(book, "名".repeat(120)));
+    const images = imageService();
+    images.capability.mockResolvedValue(imageModelCapability("minimax-image"));
+    const service = new CoverRenderService(core, images);
+    await service.render(input, 7);
+    const prompt = images.render.mock.calls[0]![0].prompt;
+    expect(prompt).toContain(JSON.stringify("名".repeat(120)));
+    expect(prompt.length).toBeLessThanOrEqual(1500);
+
+    current.candidate.prompt = "景".repeat(1500);
+    images.render.mockClear();
+    await expect(
+      service.render({ ...input, requestId: "next" }, 7)
+    ).rejects.toThrow("超过 1500 字符");
+    expect(images.render).not.toHaveBeenCalled();
+  });
+
   it("cancels during the current-title read before any paid request", async () => {
     const current = fixture();
     current.round.request.titleRendering = "model";
@@ -389,5 +415,37 @@ describe("CoverRenderService", () => {
     });
     await rejected;
     expect(images.render).not.toHaveBeenCalled();
+  });
+
+  it("does not persist an image when cancellation wins the render race", async () => {
+    const current = fixture();
+    const response = deferred<Awaited<ReturnType<ImageService["render"]>>>();
+    const images = imageService();
+    images.render.mockReturnValue(response.promise);
+    const core = renderCore(current, undefined);
+    const service = new CoverRenderService(core, images);
+    const operation = service.render(input, 7);
+    await vi.waitFor(() => expect(images.render).toHaveBeenCalled());
+    expect(service.cancel(input.requestId, 7)).toBe(true);
+    response.resolve({
+      images: [
+        {
+          png: IMAGE_PNG,
+          thumbnail: Buffer.from([255, 216, 255, 217]),
+          previewDataUrl: "data:image/jpeg;base64,/9j/2Q==",
+          width: 600,
+          height: 800
+        }
+      ],
+      imageProfile: {
+        id: "img_test",
+        presetId: "openai-compatible",
+        model: "invalid-test-image-model"
+      }
+    });
+    await expect(operation).rejects.toThrow("已取消");
+    expect(core.mock.calls.map(([command]) => command.type)).not.toContain(
+      "bookIdentity.writeCoverAsset"
+    );
   });
 });

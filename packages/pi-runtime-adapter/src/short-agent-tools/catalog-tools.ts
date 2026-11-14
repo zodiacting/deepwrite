@@ -4,12 +4,9 @@ import {
 } from "../material-catalog";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { Type } from "typebox";
-import { SHORT_MATERIAL_KINDS } from "@deepwrite/contracts";
+import { isCloudSkillId, SHORT_MATERIAL_KINDS } from "@maomaoxiezuo/contracts";
 import {
-  LOAD_SKILL_NAME_PARAMETER,
-  LOAD_SKILL_TOOL_DESCRIPTION,
-  formatLoadSkillToolResult,
-  resolveAttachedSkill,
+  buildAttachedSkillTool,
   type LoadSkillCandidate
 } from "../resolve-attached-skill";
 import { defineTool, literalUnion } from "./schema";
@@ -54,23 +51,11 @@ export function buildLoadSkillTool(
   input: BuildWritingWorkspaceToolsInput
 ): AgentTool {
   const allowedKinds = input.profile.readAccess.skill;
-  return defineTool({
-    name: "load_skill",
-    label: "加载技能",
-    description: LOAD_SKILL_TOOL_DESCRIPTION,
-    parameters: Type.Object({
-      name: Type.String(LOAD_SKILL_NAME_PARAMETER)
-    }),
-    execute: async (_toolCallId, params) => {
-      const name = String(params.name ?? "");
-      const attached = input.attachedSkills ?? [];
-      const isReadable = (item: LoadSkillCandidate): boolean =>
-        item.kind !== undefined &&
-        (allowedKinds as readonly string[]).includes(item.kind);
-      const result = resolveAttachedSkill(name, attached, isReadable);
-      return textResult(
-        formatLoadSkillToolResult(name, result, attached.filter(isReadable))
-      );
-    }
-  });
+  return buildAttachedSkillTool(
+    input.attachedSkills ?? [],
+    (item: LoadSkillCandidate) =>
+      isCloudSkillId(item.id) ||
+      (item.kind !== undefined &&
+        (allowedKinds as readonly string[]).includes(item.kind))
+  );
 }

@@ -1,9 +1,10 @@
 export default {
   shortStoryOrScreenplay: "普通书籍或剧本",
-  openADeepWriteShortStoryOrScreenplayProjectFolder:
-    "打开 DeepWrite 短篇或剧本项目文件夹",
+  openAMaomaoxiezuoDesktopShortStoryOrScreenplayProjectFolder:
+    "打开 MaomaoxiezuoDesktop 短篇或剧本项目文件夹",
   novel: "长篇作品",
-  openADeepWriteNovelProjectFolder: "打开 DeepWrite 长篇作品文件夹",
+  openAMaomaoxiezuoDesktopNovelProjectFolder:
+    "打开 MaomaoxiezuoDesktop 长篇作品文件夹",
   importForContinuationTXTChapters: "续写导入（TXT 章节）",
   createANovelFromAChapterFolderAndSeal:
     "从章节文件夹新建长篇，并封存除最后一章外的历史正文",

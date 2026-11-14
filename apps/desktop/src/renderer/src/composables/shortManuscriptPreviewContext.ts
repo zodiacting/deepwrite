@@ -1,4 +1,4 @@
-import type { Book } from "@deepwrite/contracts";
+import type { Book } from "@maomaoxiezuo/contracts";
 import type { InjectionKey, Ref } from "vue";
 import type { EditorDraftState, WorkspaceDocument } from "../types/workspace";
 

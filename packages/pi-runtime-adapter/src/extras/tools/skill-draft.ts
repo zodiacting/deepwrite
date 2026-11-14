@@ -4,7 +4,7 @@ import {
   RevisionAnalysisResultSchema,
   RevisionAnalysisSkillDraftSchema,
   type RevisionAnalysisResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { piStrictToolSampling } from "../../pi-tool-schema";
 import { extrasOutputResult, type ExtrasOutputTarget } from "../output";
 

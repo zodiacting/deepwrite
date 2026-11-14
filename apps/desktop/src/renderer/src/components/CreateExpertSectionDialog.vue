@@ -8,7 +8,7 @@ import {
   ref,
   watch
 } from "vue";
-import { DraftSectionTitleSchema } from "@deepwrite/contracts";
+import { DraftSectionTitleSchema } from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
 import AppIcon from "./AppIcon.vue";
 

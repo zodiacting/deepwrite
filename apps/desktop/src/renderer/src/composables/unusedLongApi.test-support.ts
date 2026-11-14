@@ -1,6 +1,6 @@
 import { vi } from "vitest";
-import type { DeepWriteApi } from "@deepwrite/contracts";
-export function createUnusedLongApi(): DeepWriteApi["long"] {
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
+export function createUnusedLongApi(): MaomaoxiezuoApi["long"] {
   return {
     resolveConflicts: vi.fn(async () => {
       throw new Error("Long workspace is not used by conversation tests.");
@@ -51,6 +51,9 @@ export function createUnusedLongApi(): DeepWriteApi["long"] {
       throw new Error("Long workspace is not used by conversation tests.");
     }),
     applyOperations: vi.fn(async () => {
+      throw new Error("Long workspace is not used by conversation tests.");
+    }),
+    restoreOperations: vi.fn(async () => {
       throw new Error("Long workspace is not used by conversation tests.");
     }),
     writeChapter: vi.fn(async () => {

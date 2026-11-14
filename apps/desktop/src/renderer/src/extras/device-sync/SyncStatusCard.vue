@@ -2,7 +2,7 @@
 import { createScopedTranslator, locale } from "../../i18n";
 import { computed } from "vue";
 import { Translation as I18nT } from "vue-i18n";
-import type { SyncRequest, SyncStatus } from "@deepwrite/contracts/renderer";
+import type { SyncRequest, SyncStatus } from "@maomaoxiezuo/contracts/renderer";
 import { syncPresentation } from "./presentation";
 import SyncAdoptionButtons from "./SyncAdoptionButtons.vue";
 import SyncProgressPanel from "./SyncProgressPanel.vue";

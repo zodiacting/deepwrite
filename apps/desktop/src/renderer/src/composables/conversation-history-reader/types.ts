@@ -1,7 +1,7 @@
 import type {
   ConversationHistoryApi,
   ConversationHistoryDetailResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export type HistoryReadApi = Pick<
   ConversationHistoryApi,

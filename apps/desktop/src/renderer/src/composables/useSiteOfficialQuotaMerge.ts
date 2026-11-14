@@ -1,15 +1,15 @@
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
 import { computed, ref } from "vue";
-import type { DeepWriteApi } from "@deepwrite/contracts";
-import { isDeepWriteSiteOfficialModel } from "@deepwrite/contracts/renderer";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
+import { isDeepWriteSiteOfficialModel } from "@maomaoxiezuo/contracts/renderer";
 import type { useSettingsStore } from "../stores/settingsStore";
 import { beginSiteOfficialQuotaRequest } from "./siteOfficialQuotaRequests";
 
 const t = createScopedTranslator("workspace.siteOfficialQuotaMerge");
 
 interface QuotaMergeContext {
-  api(): DeepWriteApi | undefined;
+  api(): MaomaoxiezuoApi | undefined;
   settingsStore: ReturnType<typeof useSettingsStore>;
   notifications: {
     warning(message: string): void;

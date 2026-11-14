@@ -8,9 +8,9 @@ import {
   writeFile
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { ModelUsageDashboard } from "@deepwrite/contracts";
+import type { ModelUsageDashboard } from "@maomaoxiezuo/contracts";
 import {
-  DEEPWRITE_PUBLIC_DATA_API_CONFIGURED,
+  MAOMAOXIEZUO_PUBLIC_DATA_API_CONFIGURED,
   deepWritePublicDataHeaders,
   deepWriteSoftwareTokenUsageUrl
 } from "./deepwrite-public-data-config";
@@ -221,7 +221,7 @@ export class SoftwareTokenUsageReporter {
       "usage",
       "software-token-report-v1.json"
     );
-    this.enabled = options.enabled ?? DEEPWRITE_PUBLIC_DATA_API_CONFIGURED;
+    this.enabled = options.enabled ?? MAOMAOXIEZUO_PUBLIC_DATA_API_CONFIGURED;
     this.fetcher = options.fetcher ?? fetch;
     this.now = options.now ?? Date.now;
     this.createId = options.createId ?? randomUUID;

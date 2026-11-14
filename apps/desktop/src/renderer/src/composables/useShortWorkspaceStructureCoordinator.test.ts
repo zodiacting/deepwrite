@@ -1,4 +1,4 @@
-import type { Book, DeepWriteApi } from "@deepwrite/contracts";
+import type { Book, MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 import { ref, shallowRef, type Ref } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import type {
@@ -197,7 +197,7 @@ function createHarness(options: HarnessOptions = {}) {
     mutateCharacterStructure: vi.fn(
       async (
         _input: Parameters<
-          DeepWriteApi["catalog"]["mutateCharacterStructure"]
+          MaomaoxiezuoApi["catalog"]["mutateCharacterStructure"]
         >[0]
       ) => books.get("book-1")!
     ),
@@ -221,7 +221,7 @@ function createHarness(options: HarnessOptions = {}) {
   };
 
   const coordinator = useShortWorkspaceStructureCoordinator({
-    api: () => apiMocks as unknown as DeepWriteApi["catalog"],
+    api: () => apiMocks as unknown as MaomaoxiezuoApi["catalog"],
     state: {
       documents,
       drafts,

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CatalogSnapshotSchema,
   type CatalogReadDocumentResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { WorkspaceDocument } from "../types/workspace";
 import {
   applyCatalogDocumentResult,

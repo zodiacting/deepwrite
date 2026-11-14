@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type {
   ConversationHistoryPurgeQuery,
   ConversationHistoryPurgeResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { Statements } from "./schema";
 import type { JsonNodes, ValueRef } from "./json-nodes";
 import type { MessageRecords } from "./message-records";

@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEnvelope } from "@deepwrite/contracts";
+import { createEnvelope } from "@maomaoxiezuo/contracts";
 import { bootUtility } from "./runtime";
 
 class FakeParentPort extends EventEmitter {

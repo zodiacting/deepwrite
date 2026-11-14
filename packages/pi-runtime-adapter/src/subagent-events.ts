@@ -1,4 +1,4 @@
-import type { AgentRuntimeRef } from "@deepwrite/contracts";
+import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
 import { toRuntimeEvents } from "./event-mapping";
 import type { AgentRunEventSource, AgentRuntimeEvent } from "./runtime-types";
 import type { SubagentToolProgress } from "./subagent-runtime";

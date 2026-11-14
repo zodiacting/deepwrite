@@ -2,7 +2,7 @@ import {
   DEFAULT_SCRIPT_WORKSPACE_AGENT_PROFILES,
   createShortWorkspaceContentRevision,
   type ScriptWorkspaceSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 import {
   describe,

@@ -24,10 +24,36 @@ import {
   longStoryPlotFilePath,
   longWorldbuildingContentPath,
   longWorldbuildingFileId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { LongWorkspaceService } from "./long-workspace-service";
 
 describe("LongWorkspaceService", () => {
+  it("persists cloud skill IDs through long-book creation, rebinding and reopening", async () => {
+    const root = await realpath(
+      await mkdtemp(join(tmpdir(), "maomao-cloud-book-"))
+    );
+    const userDataPath = join(root, "user-data");
+    const service = new LongWorkspaceService({ userDataPath });
+    const created = await service.create(root, {
+      title: "云端绑定",
+      genre: "科幻",
+      linkedSkillIdsByKind: { general: ["cloud:story-method"] }
+    });
+    expect(created.book.linkedSkillIdsByKind.general).toEqual([
+      "cloud:story-method"
+    ]);
+    await service.updateBindings({
+      bookId: created.book.id,
+      linkedMaterialIdsByKind: {},
+      linkedSkillIdsByKind: { style: ["cloud:style-method"] }
+    });
+    const restarted = new LongWorkspaceService({ userDataPath });
+    const opened = await restarted.open({ bookId: created.book.id });
+    expect(opened.book.linkedSkillIdsByKind.style).toEqual([
+      "cloud:style-method"
+    ]);
+    expect(opened.book.linkedSkillIdsByKind.general).toEqual([]);
+  });
   it("renames a long book and refreshes its catalog summary", async () => {
     const root = await realpath(
       await mkdtemp(join(tmpdir(), "deepwrite-long-rename-service-"))
@@ -339,7 +365,7 @@ describe("LongWorkspaceService", () => {
       title: "旧章卡自动迁移",
       genre: "悬疑"
     });
-    const projectDirectory = join(root, created.book.id);
+    const projectDirectory = join(root, "旧章卡自动迁移");
     const indexPath = join(projectDirectory, "long", "index.json");
     const rawIndex = JSON.parse(await readFile(indexPath, "utf8")) as {
       plot: { chapterCards: Array<Record<string, unknown>> };

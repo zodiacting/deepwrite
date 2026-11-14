@@ -1,6 +1,6 @@
 import { computed, ref } from "vue";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import type { LongWorkspaceRuntimeContext } from "@deepwrite/contracts";
+import type { LongWorkspaceRuntimeContext } from "@maomaoxiezuo/contracts";
 import { initializeTestTranslations } from "../../../../test-utils/rendererI18n";
 import type { ChatMessage } from "../../types/conversation";
 import type { AgentConversationContext } from "./context";

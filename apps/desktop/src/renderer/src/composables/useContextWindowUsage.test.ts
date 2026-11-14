@@ -1,6 +1,6 @@
 import { effectScope, isProxy, nextTick, ref } from "vue";
 import { describe, expect, it, vi } from "vitest";
-import type { ModelConfig, ModelConfigInput } from "@deepwrite/contracts";
+import type { ModelConfig, ModelConfigInput } from "@maomaoxiezuo/contracts";
 import { useContextWindowUsage } from "./useContextWindowUsage";
 
 function model(id: string, contextWindow?: number): ModelConfig {

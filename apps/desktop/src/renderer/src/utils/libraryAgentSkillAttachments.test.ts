@@ -3,7 +3,7 @@ import {
   DEFAULT_MATERIAL_LIBRARY_AGENT_SKILLS,
   DEFAULT_SKILL_LIBRARY_AGENT_SKILLS,
   type LibraryAgentSkill
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { buildLibraryAgentSkillAttachments } from "./libraryAgentSkillAttachments";
 
 function skills(

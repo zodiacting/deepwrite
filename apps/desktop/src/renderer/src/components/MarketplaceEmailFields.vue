@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { MarketplaceEmailSchema } from "@deepwrite/contracts/renderer";
+import { MarketplaceEmailSchema } from "@maomaoxiezuo/contracts/renderer";
 import { uiMessage } from "../ui-feedback";
 import { marketplaceAccountError } from "../utils/marketplaceAccountError";
 
@@ -42,7 +42,7 @@ function changeEmail(event: Event): void {
   code.value = "";
 }
 async function send(): Promise<void> {
-  const api = window.deepwrite?.marketplace;
+  const api = window.maomaoxiezuo?.marketplace;
   if (!api || props.disabled || sending.value || remaining.value > 0) return;
   const parsed = MarketplaceEmailSchema.safeParse(email.value);
   if (!parsed.success) {

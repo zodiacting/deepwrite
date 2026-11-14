@@ -4,7 +4,7 @@ import {
   IMAGE_MODEL_PRESETS,
   imageModelCapability,
   type ImagePresetId
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import PopupSelect from "./PopupSelect.vue";
 import { createScopedTranslator } from "../i18n";
 import type { ImageModelSettingsController } from "../composables/useImageModelSettings";

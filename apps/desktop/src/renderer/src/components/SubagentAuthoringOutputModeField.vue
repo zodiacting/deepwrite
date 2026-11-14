@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SubagentAuthoringOutputMode } from "@deepwrite/contracts/renderer";
+import type { SubagentAuthoringOutputMode } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 
 const t = createScopedTranslator("components.subagentAuthoringOutputModeField");

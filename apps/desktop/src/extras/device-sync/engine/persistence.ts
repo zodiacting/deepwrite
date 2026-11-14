@@ -1,5 +1,5 @@
 import { syncDisplayText } from "../../../localization/sync-display-text";
-import type { SyncDisplayText } from "@deepwrite/contracts";
+import type { SyncDisplayText } from "@maomaoxiezuo/contracts";
 import {
   clockIncludes,
   compactSyncMetadata,
@@ -9,7 +9,7 @@ import {
   type SyncItem,
   type SyncIssue,
   type SyncServiceOptions
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { SyncRemote } from "./remote";
 
 export async function publishSync(

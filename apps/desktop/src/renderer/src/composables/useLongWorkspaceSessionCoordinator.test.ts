@@ -1,224 +1,26 @@
 import {
-  type LongBookSummary,
+  createLongWorkspaceNavigationSnapshot,
   type LongFileId,
-  type LongListBooksResult,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
-import { createPinia, setActivePinia, storeToRefs } from "pinia";
+} from "@maomaoxiezuo/contracts";
+import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useLongWorkspaceStore } from "../stores/longWorkspaceStore";
-import type {
-  LongWorkspaceRendererApi,
-  LongWorkspaceSelection
-} from "../types/longWorkspace";
 import {
   isLongWorkspaceEditorPort,
-  useLongWorkspaceSessionCoordinator,
   type LongWorkspaceEditorPort
 } from "./useLongWorkspaceSessionCoordinator";
-
-const NOW = "2026-08-14T08:00:00.000Z";
-
-interface Deferred<Value> {
-  promise: Promise<Value>;
-  resolve(value: Value): void;
-  reject(reason: unknown): void;
-}
-
-function deferred<Value>(): Deferred<Value> {
-  let resolve!: (value: Value) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<Value>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise;
-    reject = rejectPromise;
-  });
-  return { promise, resolve, reject };
-}
-
-async function flushMicrotasks(): Promise<void> {
-  for (let index = 0; index < 4; index += 1) {
-    await Promise.resolve();
-  }
-}
-
-function index(bookId: string, sequence = 1): LongWorkspaceIndexSnapshot {
-  const stableBookId = bookId.startsWith("longbook_")
-    ? bookId
-    : `longbook_${bookId.replace(/[^A-Za-z0-9._:-]/g, "_")}`;
-  return {
-    schemaVersion: 1,
-    bookId: stableBookId,
-    updatedAt: `2026-08-14T08:00:0${sequence}.000Z`,
-    worldbuilding: [],
-    characterTypes: [{ id: "protagonist", title: "主角", order: 1 }],
-    characters: [],
-    characterFiles: [],
-    plot: {
-      volumes: [
-        {
-          id: "volume_one",
-          title: "第一卷",
-          order: 1,
-          summary: ""
-        }
-      ],
-      arcs: [],
-      chapterCards: [],
-      storyEvents: [],
-      storyPlots: [],
-      eventConnections: [],
-      narrativePlacements: [],
-      foreshadowing: []
-    },
-    chapters: [],
-    ledger: { committedThroughChapterId: null, commits: [] }
-  } as unknown as LongWorkspaceIndexSnapshot;
-}
-
-function summary(bookId: string, sequence = 1): LongBookSummary {
-  return {
-    schemaVersion: 1,
-    kind: "deepwrite.long-book",
-    id: bookId,
-    title: `长篇 ${bookId}`,
-    bookType: "long",
-    genre: "测试",
-    status: "editing",
-    linkedMaterialIdsByKind: {
-      character: [],
-      gimmick: [],
-      plot: [],
-      draft: [],
-      other: []
-    },
-    linkedSkillIdsByKind: { general: [], plot: [], style: [], other: [] },
-    createdAt: NOW,
-    updatedAt: `2026-08-14T08:00:0${sequence}.000Z`,
-    navigation: {
-      schemaVersion: 1,
-      bookId,
-      updatedAt: `2026-08-14T08:00:0${sequence}.000Z`,
-      worldbuilding: [],
-      characterTypes: [],
-      characters: [],
-      volumes: [],
-      arcs: [],
-      chapterCards: [],
-      counts: {
-        worldbuildingCategories: 0,
-        characters: 0,
-        arcs: 0,
-        volumes: 0,
-        chapterCards: 0,
-        storyEvents: 0,
-        storyPlots: 0,
-        foreshadowingThreads: 0,
-        committedChapters: 0
-      },
-      committedThroughChapterId: null
-    }
-  };
-}
-
-function listResult(
-  books: readonly LongBookSummary[],
-  diagnostics: LongListBooksResult["diagnostics"] = []
-): LongListBooksResult {
-  return {
-    updatedAt: NOW,
-    books: [...books],
-    diagnostics
-  };
-}
-
-function selection(
-  key: string,
-  files: LongWorkspaceSelection["files"] = [],
-  preferredFileId?: LongFileId
-): LongWorkspaceSelection {
-  return {
-    key,
-    root: "worldbuilding",
-    title: key,
-    breadcrumbs: [key],
-    files,
-    preferredRole: "content",
-    ...(preferredFileId ? { preferredFileId } : {})
-  };
-}
-
-function editorPort(overrides: Partial<LongWorkspaceEditorPort> = {}) {
-  return {
-    saveAllChanges: vi.fn(async () => true),
-    selectBookLineVolume: vi.fn(),
-    focusFile: vi.fn(async () => true),
-    focusTarget: vi.fn(async () => true),
-    locateEditorReference: vi.fn(async () => true),
-    captureNavigationSelection: vi.fn(() => ({})),
-    captureForeshadowingFocus: vi.fn(() => ({
-      threadId: null,
-      beatId: null
-    })),
-    ensureDocumentsLoaded: vi.fn(async () => true),
-    ...overrides
-  } satisfies LongWorkspaceEditorPort;
-}
-
-function createHarness(apiOverrides: Record<string, unknown> = {}) {
-  const store = useLongWorkspaceStore();
-  const refs = storeToRefs(store);
-  const api = {
-    list: vi.fn(async () => listResult([])),
-    open: vi.fn(),
-    getWorkspaceIndex: vi.fn(),
-    ...apiOverrides
-  };
-  const notifications = {
-    error: vi.fn(),
-    info: vi.fn(),
-    success: vi.fn(),
-    warning: vi.fn()
-  };
-  const prepareOpenDependencies = vi.fn(async () => undefined);
-  const activateProposalBook = vi.fn();
-  const synchronizeSelectedResourceForLayout = vi.fn();
-  const selectFallbackAfterClear = vi.fn(async () => undefined);
-  const coordinator = useLongWorkspaceSessionCoordinator({
-    store,
-    state: {
-      longBooks: refs.longBooks,
-      activeBookId: refs.activeBookId,
-      activeBookSummary: refs.activeBookSummary,
-      workspaceIndex: refs.workspaceIndex,
-      selection: refs.selection,
-      fileContext: refs.fileContext,
-      refreshStatus: refs.refreshStatus,
-      activeRefreshStatus: refs.activeRefreshStatus
-    },
-    api: () => api as unknown as LongWorkspaceRendererApi,
-    isWorkspaceActive: () => false,
-    prepareOpenDependencies,
-    activateProposalBook,
-    synchronizeSelectedResourceForLayout,
-    selectFallbackAfterClear,
-    notifications,
-    scheduler: {
-      setTimeout: (task, delayMs) => setTimeout(task, delayMs),
-      clearTimeout: (handle) => clearTimeout(handle)
-    }
-  });
-  return {
-    activateProposalBook,
-    api,
-    coordinator,
-    notifications,
-    prepareOpenDependencies,
-    refs,
-    selectFallbackAfterClear,
-    store,
-    synchronizeSelectedResourceForLayout
-  };
-}
+import {
+  NOW,
+  createHarness,
+  deferred,
+  editorPort,
+  flushMicrotasks,
+  index,
+  listResult,
+  savedResult,
+  selection,
+  summary
+} from "./useLongWorkspaceSessionCoordinator.test-support";
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -230,6 +32,108 @@ afterEach(() => {
 });
 
 describe("long workspace session coordinator", () => {
+  it.each(["response", "index", "metadata", "version"])(
+    "preserves the current workspace when the refreshed %s does not match",
+    async (mismatch) => {
+      const freshIndex = index("longbook_a", 2);
+      const { navigation: _navigation, ...metadata } = summary("longbook_a", 2);
+      const result = {
+        bookId: "longbook_a",
+        workspaceIndex: freshIndex,
+        metadata
+      };
+      if (mismatch === "response") result.bookId = "longbook_b";
+      if (mismatch === "index") result.workspaceIndex.bookId = "longbook_b";
+      if (mismatch === "metadata") result.metadata.id = "longbook_b";
+      if (mismatch === "version") result.metadata.updatedAt = NOW;
+      const harness = createHarness({
+        getWorkspaceIndex: vi.fn(async () => result)
+      });
+      const currentSummary = summary("longbook_a");
+      const currentIndex = index("longbook_a");
+      harness.store.publishBook(currentSummary, currentIndex);
+
+      await expect(
+        harness.coordinator.refreshActiveWorkspace("longbook_a")
+      ).resolves.toBe(false);
+
+      expect(harness.refs.activeBookSummary.value).toBe(currentSummary);
+      expect(harness.refs.workspaceIndex.value).toBe(currentIndex);
+      expect(harness.notifications.error).toHaveBeenCalledOnce();
+    }
+  );
+
+  it.each(["refreshOnWindowFocus", "refreshAfterBackgroundWrite"] as const)(
+    "%s publishes authoritative metadata together with the refreshed directory",
+    async (refresh) => {
+      const freshIndex = index("longbook_a", 2);
+      const { navigation: _navigation, ...metadata } = {
+        ...summary("longbook_a", 2),
+        title: "外部更新的作品名称",
+        linkedSkillIdsByKind: {
+          general: ["skill_current"],
+          plot: [],
+          style: [],
+          other: []
+        }
+      };
+      const harness = createHarness({
+        getWorkspaceIndex: vi.fn(async () => ({
+          bookId: "longbook_a",
+          workspaceIndex: freshIndex,
+          metadata
+        }))
+      });
+      harness.store.publishBook(summary("longbook_a"), index("longbook_a"));
+
+      await harness.coordinator[refresh]("longbook_a");
+
+      expect(harness.refs.activeBookSummary.value).toEqual({
+        ...metadata,
+        navigation: createLongWorkspaceNavigationSnapshot(freshIndex)
+      });
+      expect(harness.refs.activeRefreshStatus.value).toBeNull();
+      expect(harness.notifications.error).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([false, true])(
+    "opens with authoritative metadata from the index response (listed: %s)",
+    async (listed) => {
+      const freshIndex = index("longbook_a", 2);
+      const freshSummary = {
+        ...summary("longbook_a", 2),
+        title: "外部更新的作品名称",
+        navigation: createLongWorkspaceNavigationSnapshot(freshIndex),
+        linkedSkillIdsByKind: {
+          general: ["skill_current"],
+          plot: [],
+          style: [],
+          other: []
+        }
+      };
+      const { navigation: _navigation, ...metadata } = freshSummary;
+      const harness = createHarness({
+        getWorkspaceIndex: vi.fn(async () => ({
+          bookId: "longbook_a",
+          workspaceIndex: freshIndex,
+          metadata
+        }))
+      });
+      if (listed)
+        harness.store.publishBookList(listResult([summary("longbook_a")]));
+
+      await harness.coordinator.openBook("longbook_a");
+
+      expect(harness.refs.activeBookSummary.value).toEqual(freshSummary);
+      expect(harness.refs.workspaceIndex.value?.updatedAt).toBe(
+        freshSummary.updatedAt
+      );
+      expect(harness.notifications.error).not.toHaveBeenCalled();
+      expect(harness.api.open).not.toHaveBeenCalled();
+    }
+  );
+
   it("rejects incomplete editor instances instead of calling a missing save method", async () => {
     const harness = createHarness();
     harness.store.publishBook(summary("longbook_a"), index("longbook_a"));
@@ -248,12 +152,12 @@ describe("long workspace session coordinator", () => {
   });
 
   it("saves before switching and publishes the requested selection before open settles", async () => {
-    const pendingOpen = deferred<{
-      book: { workspaceIndex: LongWorkspaceIndexSnapshot };
-      summary: LongBookSummary;
+    const pendingIndex = deferred<{
+      bookId: string;
+      workspaceIndex: LongWorkspaceIndexSnapshot;
     }>();
     const harness = createHarness({
-      open: vi.fn(() => pendingOpen.promise)
+      getWorkspaceIndex: vi.fn(() => pendingIndex.promise)
     });
     harness.store.publishBookList(
       listResult([summary("longbook_a"), summary("longbook_b")])
@@ -265,7 +169,7 @@ describe("long workspace session coordinator", () => {
     const requestedSelection = selection("worldbuilding:book-b");
 
     await harness.coordinator.openBook("longbook_b", requestedSelection);
-    expect(harness.api.open).not.toHaveBeenCalled();
+    expect(harness.api.getWorkspaceIndex).not.toHaveBeenCalled();
     expect(harness.refs.activeBookId.value).toBe("longbook_a");
 
     saveAllChanges.mockResolvedValue(true);
@@ -278,15 +182,16 @@ describe("long workspace session coordinator", () => {
     expect(harness.refs.selection.value).toBe(requestedSelection);
     expect(harness.activateProposalBook).toHaveBeenCalledWith("longbook_b");
 
-    pendingOpen.resolve({
-      book: { workspaceIndex: index("longbook_b", 2) },
-      summary: summary("longbook_b", 2)
+    pendingIndex.resolve({
+      bookId: "longbook_b",
+      workspaceIndex: index("longbook_b", 2)
     });
     await opening;
     expect(harness.refs.workspaceIndex.value?.updatedAt).toBe(
       "2026-08-14T08:00:02.000Z"
     );
     expect(harness.prepareOpenDependencies).toHaveBeenCalledOnce();
+    expect(harness.api.open).not.toHaveBeenCalled();
   });
 
   it("publishes only the latest refresh request and synchronizes layout", async () => {
@@ -448,6 +353,109 @@ describe("long workspace session coordinator", () => {
     });
     await refreshing;
     expect(harness.refs.activeRefreshStatus.value).toBeNull();
+  });
+
+  it("background writes publish current metadata without locking or saving the active editor", async () => {
+    const response = deferred<{
+      bookId: string;
+      workspaceIndex: LongWorkspaceIndexSnapshot;
+    }>();
+    const harness = createHarness({
+      getWorkspaceIndex: vi.fn(() => response.promise)
+    });
+    const editor = editorPort();
+    harness.coordinator.editor.value = editor;
+    harness.store.publishBook(summary("longbook_a", 1), index("longbook_a", 1));
+    const syncing =
+      harness.coordinator.refreshAfterBackgroundWrite("longbook_a");
+    await flushMicrotasks();
+    expect(harness.refs.activeRefreshStatus.value).toBeNull();
+    expect(editor.saveAllChanges).not.toHaveBeenCalled();
+    response.resolve({
+      bookId: "longbook_a",
+      workspaceIndex: index("longbook_a", 2)
+    });
+    await expect(syncing).resolves.toBe(true);
+    expect(
+      harness.refs.longBooks.value.find(({ id }) => id === "longbook_a")
+        ?.updatedAt
+    ).toBe(index("longbook_a", 2).updatedAt);
+    expect(harness.refs.activeRefreshStatus.value).toBeNull();
+  });
+
+  it("keeps the editor writable while refreshing after a document save", async () => {
+    const pendingRefresh = deferred<{
+      bookId: string;
+      workspaceIndex: LongWorkspaceIndexSnapshot;
+    }>();
+    const harness = createHarness({
+      getWorkspaceIndex: vi.fn(() => pendingRefresh.promise)
+    });
+    harness.store.publishBook(summary("longbook_a", 1), index("longbook_a", 1));
+
+    const refreshing = harness.coordinator.handleDocumentSaved(
+      savedResult("longbook_a")
+    );
+    await flushMicrotasks();
+    expect(harness.api.getWorkspaceIndex).toHaveBeenCalledOnce();
+    expect(harness.refs.activeRefreshStatus.value).toBeNull();
+
+    pendingRefresh.resolve({
+      bookId: "longbook_a",
+      workspaceIndex: index("longbook_a", 2)
+    });
+    await refreshing;
+    expect(harness.refs.activeRefreshStatus.value).toBeNull();
+    expect(harness.refs.workspaceIndex.value?.updatedAt).toBe(
+      "2026-08-14T08:00:02.000Z"
+    );
+  });
+
+  it("coalesces saves that land during a refresh into one trailing read", async () => {
+    const first = deferred<{
+      bookId: string;
+      workspaceIndex: LongWorkspaceIndexSnapshot;
+    }>();
+    const harness = createHarness({
+      getWorkspaceIndex: vi
+        .fn()
+        .mockImplementationOnce(() => first.promise)
+        .mockResolvedValueOnce({
+          bookId: "longbook_a",
+          workspaceIndex: index("longbook_a", 3)
+        })
+    });
+    harness.store.publishBook(summary("longbook_a", 1), index("longbook_a", 1));
+
+    const initial = harness.coordinator.handleDocumentSaved(
+      savedResult("longbook_a")
+    );
+    const second = harness.coordinator.handleDocumentSaved(
+      savedResult("longbook_a")
+    );
+    const third = harness.coordinator.handleDocumentSaved(
+      savedResult("longbook_a")
+    );
+    await flushMicrotasks();
+    expect(harness.api.getWorkspaceIndex).toHaveBeenCalledOnce();
+
+    first.resolve({
+      bookId: "longbook_a",
+      workspaceIndex: index("longbook_a", 2)
+    });
+    await Promise.all([initial, second, third]);
+    expect(harness.api.getWorkspaceIndex).toHaveBeenCalledTimes(2);
+    expect(harness.refs.workspaceIndex.value?.updatedAt).toBe(
+      "2026-08-14T08:00:03.000Z"
+    );
+    expect(harness.refs.activeRefreshStatus.value).toBeNull();
+
+    harness.api.getWorkspaceIndex.mockResolvedValueOnce({
+      bookId: "longbook_a",
+      workspaceIndex: index("longbook_a", 4)
+    });
+    await harness.coordinator.handleDocumentSaved(savedResult("longbook_a"));
+    expect(harness.api.getWorkspaceIndex).toHaveBeenCalledTimes(3);
   });
 
   it("invalidates and clears the active session before selecting a fallback", async () => {

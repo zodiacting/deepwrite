@@ -1,5 +1,5 @@
 import { ref } from "vue";
-import type { SystemEventEnvelope } from "@deepwrite/contracts";
+import type { SystemEventEnvelope } from "@maomaoxiezuo/contracts";
 import type {
   LongWorkspaceProposalController,
   LongWorkspaceProposalEvent,

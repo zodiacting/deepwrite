@@ -2,7 +2,7 @@ import type {
   CatalogSnapshot,
   LongBookAnalysisPreset,
   ModelConfig
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { describe, expect, it } from "vitest";
 import {
   analysisOutputTypeLabel,

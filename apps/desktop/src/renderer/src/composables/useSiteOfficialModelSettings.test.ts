@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DeepWriteApi, ModelSettings } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi, ModelSettings } from "@maomaoxiezuo/contracts";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useSiteOfficialModelSettings } from "./useSiteOfficialModelSettings";
 
@@ -31,7 +31,7 @@ function setup() {
     warning: vi.fn()
   };
   const coordinator = useSiteOfficialModelSettings({
-    api: () => ({ models }) as unknown as DeepWriteApi,
+    api: () => ({ models }) as unknown as MaomaoxiezuoApi,
     settingsStore: store,
     notifications,
     applyLoadedModelSettings: (value) => {

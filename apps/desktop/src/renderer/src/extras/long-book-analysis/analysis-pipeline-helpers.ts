@@ -1,6 +1,6 @@
 import { formatError } from "../../i18n/errors";
-import type { LongBookAnalysisNote } from "@deepwrite/contracts/renderer";
-import { createId } from "@deepwrite/shared";
+import type { LongBookAnalysisNote } from "@maomaoxiezuo/contracts/renderer";
+import { createId } from "@maomaoxiezuo/shared";
 
 export function analysisErrorMessage(error: unknown, fallback: string): string {
   return formatError(error, fallback) || fallback;

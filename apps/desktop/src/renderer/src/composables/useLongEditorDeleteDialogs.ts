@@ -12,7 +12,7 @@ import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceIndexSnapshot,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   LongStructureMutationCompletion,
   LongWorkspaceSelection

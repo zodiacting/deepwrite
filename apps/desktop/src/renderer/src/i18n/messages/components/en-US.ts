@@ -1,3 +1,4 @@
+import officialModelsPanel from "./officialModelsPanel/en-US";
 import imageModelSettings from "./imageModelSettings/en-US";
 import metadataEditMessages from "./metadataEditMessages/en-US";
 import catalogLabels from "./catalogLabels/en-US";
@@ -7,6 +8,7 @@ import agentEditProposalCard from "./agentEditProposalCard/en-US";
 import agentEditProposalDiff from "./agentEditProposalDiff/en-US";
 import agentTeamCatalogDialogs from "./agentTeamCatalogDialogs/en-US";
 import agentTeamCatalogFeature from "./agentTeamCatalogFeature/en-US";
+import agentTeamBindingGuide from "./agentTeamBindingGuide/en-US";
 import agentTeamCatalogList from "./agentTeamCatalogList/en-US";
 import agentTeamModeSelect from "./agentTeamModeSelect/en-US";
 import agentTeamParallelSwitch from "./agentTeamParallelSwitch/en-US";
@@ -23,8 +25,8 @@ import appearanceFontSettings from "./appearanceFontSettings/en-US";
 import appearanceThemeSettings from "./appearanceThemeSettings/en-US";
 import approvalDiscardButton from "./approvalDiscardButton/en-US";
 import approvalDiscardPresentation from "./approvalDiscardPresentation/en-US";
-import authorSupportDialog from "./authorSupportDialog/en-US";
 import bodyTextSettingsPanel from "./bodyTextSettingsPanel/en-US";
+import bookAgentTeamBindings from "./bookAgentTeamBindings/en-US";
 import bookLibraryBindings from "./bookLibraryBindings/en-US";
 import bookResourceDialog from "./bookResourceDialog/en-US";
 import bookTemplateEditor from "./bookTemplateEditor/en-US";
@@ -44,6 +46,7 @@ import contextWindowIndicator from "./contextWindowIndicator/en-US";
 import conversationActivityLabel from "./conversationActivityLabel/en-US";
 import conversationComposer from "./conversationComposer/en-US";
 import conversationContextCompactionNotice from "./conversationContextCompactionNotice/en-US";
+import conversationFileChanges from "./conversationFileChanges/en-US";
 import conversationHistoryDeleteDialog from "./conversationHistoryDeleteDialog/en-US";
 import conversationHistoryMenu from "./conversationHistoryMenu/en-US";
 import conversationMessageItem from "./conversationMessageItem/en-US";
@@ -75,6 +78,7 @@ import exportLongManuscriptChapterList from "./exportLongManuscriptChapterList/e
 import exportLongManuscriptDialog from "./exportLongManuscriptDialog/en-US";
 import exportShortManuscriptDialog from "./exportShortManuscriptDialog/en-US";
 import externalSkillImportDialog from "./externalSkillImportDialog/en-US";
+import importLibraryPackageDialog from "./importLibraryPackageDialog/en-US";
 import foreshadowingFilterBar from "./foreshadowingFilterBar/en-US";
 import freeModelPresentation from "./freeModelPresentation/en-US";
 import freeModelsPanel from "./freeModelsPanel/en-US";
@@ -94,6 +98,7 @@ import longBookBindingsDialog from "./longBookBindingsDialog/en-US";
 import longBookRemovalDialog from "./longBookRemovalDialog/en-US";
 import longBookRenameDialog from "./longBookRenameDialog/en-US";
 import longCharacterNavigation from "./longCharacterNavigation/en-US";
+import longChapterPlotBinding from "./longChapterPlotBinding/en-US";
 import longContinuationImportDialog from "./longContinuationImportDialog/en-US";
 import longContinuityLedgerNavigation from "./longContinuityLedgerNavigation/en-US";
 import longContinuityProjectionPanel from "./longContinuityProjectionPanel/en-US";
@@ -132,7 +137,6 @@ import modelSettingsDraft from "./modelSettingsDraft/en-US";
 import modelSettingsFeature from "./modelSettingsFeature/en-US";
 import modelUsageModuleMeta from "./modelUsageModuleMeta/en-US";
 import modelUsagePanel from "./modelUsagePanel/en-US";
-import officialModelsPanel from "./officialModelsPanel/en-US";
 import plotStructureDialog from "./plotStructureDialog/en-US";
 import popupSelect from "./popupSelect/en-US";
 import previewOutlinePopover from "./previewOutlinePopover/en-US";
@@ -140,6 +144,7 @@ import rightEditorPane from "./rightEditorPane/en-US";
 import saveConflictDialog from "./saveConflictDialog/en-US";
 import scriptAgentSettingsPanel from "./scriptAgentSettingsPanel/en-US";
 import settingsPage from "./settingsPage/en-US";
+import moreFeaturesSettings from "./moreFeaturesSettings/en-US";
 import shortAgentSettingsPanel from "./shortAgentSettingsPanel/en-US";
 import sidebarMoreFeatures from "./sidebarMoreFeatures/en-US";
 import sidebarProfileMenu from "./sidebarProfileMenu/en-US";
@@ -184,6 +189,7 @@ import writingContextPanel from "./writingContextPanel/en-US";
 import writingWorkspaceModule from "./writingWorkspaceModule/en-US";
 
 export default {
+  officialModelsPanel,
   imageModelSettings,
   metadataEditMessages,
   catalogLabels,
@@ -193,6 +199,7 @@ export default {
   agentEditProposalDiff,
   agentTeamCatalogDialogs,
   agentTeamCatalogFeature,
+  agentTeamBindingGuide,
   agentTeamCatalogList,
   agentTeamModeSelect,
   agentTeamParallelSwitch,
@@ -209,8 +216,8 @@ export default {
   appearanceThemeSettings,
   approvalDiscardButton,
   approvalDiscardPresentation,
-  authorSupportDialog,
   bodyTextSettingsPanel,
+  bookAgentTeamBindings,
   bookLibraryBindings,
   bookResourceDialog,
   bookTemplateEditor,
@@ -230,6 +237,7 @@ export default {
   conversationActivityLabel,
   conversationComposer,
   conversationContextCompactionNotice,
+  conversationFileChanges,
   conversationHistoryDeleteDialog,
   conversationHistoryMenu,
   conversationMessageItem,
@@ -261,6 +269,7 @@ export default {
   exportLongManuscriptDialog,
   exportShortManuscriptDialog,
   externalSkillImportDialog,
+  importLibraryPackageDialog,
   foreshadowingFilterBar,
   freeModelPresentation,
   freeModelsPanel,
@@ -280,6 +289,7 @@ export default {
   longBookRemovalDialog,
   longBookRenameDialog,
   longCharacterNavigation,
+  longChapterPlotBinding,
   longContinuationImportDialog,
   longContinuityLedgerNavigation,
   longContinuityProjectionPanel,
@@ -318,7 +328,6 @@ export default {
   modelSettingsFeature,
   modelUsageModuleMeta,
   modelUsagePanel,
-  officialModelsPanel,
   plotStructureDialog,
   popupSelect,
   previewOutlinePopover,
@@ -326,6 +335,7 @@ export default {
   saveConflictDialog,
   scriptAgentSettingsPanel,
   settingsPage,
+  moreFeaturesSettings,
   shortAgentSettingsPanel,
   sidebarMoreFeatures,
   sidebarProfileMenu,

@@ -1,4 +1,4 @@
-import type { AgentRuntimeRef } from "@deepwrite/contracts";
+import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
 import type {
   AgentRetryMetadata,
   AgentSubagentRun

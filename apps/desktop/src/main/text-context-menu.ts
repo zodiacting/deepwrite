@@ -15,8 +15,8 @@ import {
   type TextContextMenuAction,
   type TextContextMenuContext,
   type TextContextMenuEvent
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   buildTextMenuItems,
   fallbackTextContext

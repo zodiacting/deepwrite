@@ -1,15 +1,17 @@
 import {
   type BodyTextFormatChange,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type GeneralPermissionMode,
   type GeneralSettings,
+  type MoreFeaturesSettings,
   type TextViewMode,
   type WorkspacePaneLayout
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   createDefaultGeneralSettings,
+  MoreFeaturesSettingsSchema,
   maxTextAttachmentCharactersForBudget
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import type { Ref } from "vue";
 import { locale, setAppLanguage, createScopedTranslator } from "../i18n";
 import { takeInitialGeneralSettings } from "../i18n/bootstrap";
@@ -18,7 +20,7 @@ import { saveGeneralPreferences } from "../utils/generalPreferences";
 const t = createScopedTranslator("foundation");
 
 type GeneralSettingsApi = Pick<
-  DeepWriteApi["generalSettings"],
+  MaomaoxiezuoApi["generalSettings"],
   "list" | "save"
 >;
 
@@ -75,6 +77,13 @@ export function useGeneralSettingsCoordinator(
   let saveRequestedWhileLoading = false;
   let localPatch: Partial<GeneralSettings> = {};
   let bodyTextPatch: Partial<GeneralSettings["bodyTextFormats"]> = {};
+  let savedMoreFeatures = options.settings.value.moreFeatures;
+  let savedExternalControlEnabled =
+    options.settings.value.externalControlEnabled;
+  let savedTaskNotification = options.settings.value.taskNotification;
+  let moreFeaturesRevision = 0;
+  let savedMoreFeaturesRevision = 0;
+  let saveRevision = 0;
 
   function applyLanguage(language: GeneralSettings["language"]): void {
     setAppLanguage(language, options.browserLanguage());
@@ -90,18 +99,86 @@ export function useGeneralSettingsCoordinator(
     const api = options.api();
     if (!api || disposed) return;
     const snapshot = { ...options.settings.value };
+    const featureRevision = moreFeaturesRevision;
+    const revision = ++saveRevision;
     const operation = saveChain
       .catch(() => undefined)
       .then(async () => {
-        await api.save(snapshot);
+        const saved = await api.save(snapshot);
+        savedTaskNotification = saved.settings.taskNotification;
+        savedExternalControlEnabled = saved.settings.externalControlEnabled;
+        savedMoreFeatures = saved.settings.moreFeatures;
+        savedMoreFeaturesRevision = featureRevision;
+        if (featureRevision > 0 && revision === saveRevision) {
+          applyLocalPatch({ moreFeatures: savedMoreFeatures });
+        }
         saveFailed = false;
+        if (revision === saveRevision) {
+          applyLocalPatch({
+            taskNotification: savedTaskNotification,
+            externalControlEnabled: savedExternalControlEnabled
+          });
+        }
       });
-    saveChain = operation.catch((error: unknown) => {
+    saveChain = operation.catch(async (error: unknown) => {
       saveFailed = true;
+      const notificationSaveFailed =
+        snapshot.taskNotification !== savedTaskNotification;
+      const externalControlSaveFailed =
+        snapshot.externalControlEnabled !== savedExternalControlEnabled;
+      if (notificationSaveFailed && revision === saveRevision) {
+        // Main applies this switch only after saving. Re-read its authority,
+        // falling back to the last acknowledged value if reading also fails.
+        try {
+          savedTaskNotification = (await api.list()).settings.taskNotification;
+        } catch {
+          // The last successful load/save remains the best known state.
+        }
+        if (revision === saveRevision) {
+          applyLocalPatch({ taskNotification: savedTaskNotification });
+        }
+      }
+      if (externalControlSaveFailed && revision === saveRevision) {
+        try {
+          savedExternalControlEnabled = (await api.list()).settings
+            .externalControlEnabled;
+        } catch {
+          // Keep the last successfully loaded value when Main cannot be read.
+        }
+        if (revision === saveRevision) {
+          applyLocalPatch({
+            externalControlEnabled: savedExternalControlEnabled
+          });
+        }
+      }
+      const restoredMoreFeatures =
+        revision === saveRevision &&
+        featureRevision > savedMoreFeaturesRevision;
+      if (restoredMoreFeatures) {
+        applyLocalPatch({ moreFeatures: savedMoreFeatures });
+        savedMoreFeaturesRevision = featureRevision;
+      }
       options.notifications.warning(
         error instanceof Error
-          ? t("saveFailedDetail", { message: error.message })
-          : t("saveFailed")
+          ? t(
+              restoredMoreFeatures
+                ? "moreFeaturesSaveFailedDetail"
+                : externalControlSaveFailed
+                  ? "externalControlSaveFailedDetail"
+                  : notificationSaveFailed
+                    ? "taskNotificationSaveFailedDetail"
+                    : "saveFailedDetail",
+              { message: error.message }
+            )
+          : t(
+              restoredMoreFeatures
+                ? "moreFeaturesSaveFailed"
+                : externalControlSaveFailed
+                  ? "externalControlSaveFailed"
+                  : notificationSaveFailed
+                    ? "taskNotificationSaveFailed"
+                    : "saveFailed"
+            )
       );
     });
   }
@@ -138,6 +215,9 @@ export function useGeneralSettingsCoordinator(
       const settings = shouldPersistLegacyAutoSave
         ? { ...snapshot.settings, autoSave: true }
         : snapshot.settings;
+      savedMoreFeatures = settings.moreFeatures;
+      savedTaskNotification = settings.taskNotification;
+      savedExternalControlEnabled = settings.externalControlEnabled;
       if (disposed) {
         loading = false;
         return;
@@ -212,6 +292,16 @@ export function useGeneralSettingsCoordinator(
     queueSave();
   }
 
+  function updateTaskNotification(enabled: boolean): void {
+    applyLocalPatch({ taskNotification: enabled });
+    queueSave();
+  }
+
+  function updateExternalControlEnabled(enabled: boolean): void {
+    applyLocalPatch({ externalControlEnabled: enabled });
+    queueSave();
+  }
+
   function updateUseNetworkProxy(enabled: boolean): void {
     applyLocalPatch({ useNetworkProxy: enabled });
     queueSave();
@@ -255,6 +345,14 @@ export function useGeneralSettingsCoordinator(
     queueSave();
   }
 
+  function updateMoreFeatures(moreFeatures: MoreFeaturesSettings): void {
+    moreFeaturesRevision += 1;
+    applyLocalPatch({
+      moreFeatures: MoreFeaturesSettingsSchema.parse(moreFeatures)
+    });
+    queueSave();
+  }
+
   async function drain(input: { strict?: boolean } = {}): Promise<void> {
     if (input.strict && loading) {
       throw new Error(t("settingsStillLoading"));
@@ -281,16 +379,24 @@ export function useGeneralSettingsCoordinator(
     dispose,
     drain,
     load,
+    /** Plain on/off preferences: one binding keeps new switches out of the shell. */
+    generalSwitchEvents: {
+      updateShowInMenuBar,
+      updateTaskNotification,
+      updateExternalControlEnabled
+    },
     updateAutoApproveCrossStageOperations,
     updateAutoSave,
     updateDefaultTextViewMode,
     updateBodyTextFormat,
+    updateMoreFeatures,
     updateLanguage,
     updatePermissionMode,
     updateShowContextUsage,
     updateTextAttachmentMaxCharacters,
     updateContextCompaction,
     updateShowInMenuBar,
+    updateTaskNotification,
     updateUseNetworkProxy,
     updateWorkspacePaneLayout
   };

@@ -6,7 +6,7 @@ import {
   createEnvelope,
   type ExtrasAgentTask,
   type ImageModelCapability
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ExtrasAgentConfigStore } from "./config-store";
 import {
   buildProjectBookSnapshot,

@@ -5,7 +5,7 @@ import {
   createShortWorkspaceContentRevision,
   isProvisionalExpertDraftSectionId,
   parseCatalogDraftDocumentId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentEditProposal } from "../../types/conversation";
 import type { AgentConversationController } from "../useAgentConversation";
 import type { ProposalLaneContext } from "./types";

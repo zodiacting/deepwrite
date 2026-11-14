@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useConversationSyncLease } from "./extras/device-sync/useConversationSyncLease";
 import { createDecompositionWorkspaceBridge } from "./composables/decompositionWorkspaceBridge";
+import { createTransformationWorkspaceBridge } from "./composables/transformationWorkspaceBridge";
 import { formatError } from "./i18n/errors";
 import { createScopedTranslator } from "./i18n";
 import { useWorkspaceWindowMenus } from "./composables/useWorkspaceWindowMenus";
@@ -15,8 +17,8 @@ import {
   watch
 } from "vue";
 import { storeToRefs } from "pinia";
-import type { GeneralPermissionMode } from "@deepwrite/contracts";
-import { createShortWorkspaceContentRevision } from "@deepwrite/contracts";
+import type { GeneralPermissionMode } from "@maomaoxiezuo/contracts";
+import { createShortWorkspaceContentRevision } from "@maomaoxiezuo/contracts";
 import type {
   BookTransferAction,
   BookTransferDialogMode
@@ -75,6 +77,13 @@ import { useWorkspaceDialogModuleCoordinator } from "./composables/useWorkspaceD
 import { useWorkspaceFeatureHostCoordinator } from "./composables/useWorkspaceFeatureHostCoordinator";
 import { useChatAssistant } from "./features/chat-assistant/useChatAssistant";
 import { uiMessage } from "./ui-feedback";
+import { externalTeamAvailable } from "./extras/external-control/team-availability";
+import {
+  longBookTransformationLaunchJobId,
+  longBookTransformationRunning
+} from "./extras/long-book-transformation/activity";
+import { useExternalControlBridge } from "./extras/external-control/useExternalControlBridge";
+import { prepareLibraryProjects } from "./composables/libraryProjectPreparation";
 import { resourceSections } from "./data/demoWorkspace";
 import { EMPTY_WORKSPACE_DOCUMENT } from "./data/emptyWorkspaceDocument";
 import {
@@ -143,9 +152,9 @@ const {
   handleResizeKeydown,
   disposeLayout
 } = layoutStore;
-// Keep the workspace unselected on launch. A resource ID is set only after the
-// user explicitly opens a book or another resource from the tree.
+// Nothing is selected on launch; only an explicit open from the tree sets this.
 const selectedResourceId = ref("");
+const leftSidebar = ref<InstanceType<typeof LeftSidebar> | null>(null);
 const activeCreationResourceId = ref("");
 // Catalog documents are immutable snapshots replaced as a unit. Avoid creating
 // deep reactive proxies for every document body in a potentially large library.
@@ -155,7 +164,7 @@ const documents = shallowRef<WorkspaceDocument[]>([
 const editorDrafts = shallowRef<Record<string, EditorDraftState>>({});
 const draftRecoveryPersistence = useDraftRecoveryPersistence({
   drafts: editorDrafts,
-  api: () => window.deepwrite?.catalog,
+  api: () => window.maomaoxiezuo?.catalog,
   warning: (message) => uiMessage.warning(message)
 });
 const nextDraftRecoveryTimestamp = draftRecoveryPersistence.nextTimestamp;
@@ -190,16 +199,16 @@ const {
   disposeAnalysisFeatures,
   longBookAnalysisRunning,
   shortBookAnalysisRunning
-} = useBookAnalysisFeatures(() => window.deepwrite);
+} = useBookAnalysisFeatures(() => window.maomaoxiezuo);
 const subagentAuthoringFeature = useLazySubagentAuthoringController({
-  api: () => window.deepwrite
+  api: () => window.maomaoxiezuo
 });
 // The catalog can contain all manuscript and library bodies. It is never
 // mutated in place, so deep observation only adds proxy/allocation overhead.
 const catalogIndexStore = useCatalogIndexStore();
 const catalogDocumentLoader = useCatalogDocumentLoader({
   catalogIndex: catalogIndexStore,
-  reader: () => window.deepwrite?.catalog,
+  reader: () => window.maomaoxiezuo?.catalog,
   documents
 });
 const documentById = catalogDocumentLoader.documentsById;
@@ -209,7 +218,7 @@ const {
   snapshotLoading: catalogLoading
 } = storeToRefs(catalogIndexStore);
 const catalogWorkspaceProjection = useCatalogWorkspaceProjectionCoordinator({
-  api: () => window.deepwrite?.catalog,
+  api: () => window.maomaoxiezuo?.catalog,
   index: {
     snapshot: catalogSnapshot,
     projection: catalogProjection,
@@ -262,7 +271,7 @@ const {
   overwriteSaveConflictOnDisk,
   dispose: disposeCatalogDocumentPersistence
 } = useCatalogDocumentPersistence({
-  api: () => window.deepwrite?.catalog,
+  api: () => window.maomaoxiezuo?.catalog,
   documents,
   drafts: editorDrafts,
   acceptingWorkspaceIds: acceptingAgentEditWorkspaceIds,
@@ -276,8 +285,6 @@ const {
   scheduleAutoSave: (documentId) => scheduleEditorAutoSave(documentId),
   notifications: uiMessage
 });
-let documentHasAgentRunWriteBarrier = (_document: WorkspaceDocument): boolean =>
-  false;
 const {
   apply: applyDocument,
   cancel: cancelEditorAutoSave,
@@ -296,12 +303,19 @@ const {
   isConflicted: () => saveConflict.value !== null,
   isWriteBlocked: (document) =>
     savingDocumentIds.value.size > 0 ||
-    documentHasAgentRunWriteBarrier(document) ||
     acceptingAgentEditDocumentIds.value.has(document.id) ||
     (document.workspaceId !== undefined &&
       acceptingAgentEditWorkspaceIds.value.has(document.workspaceId)),
   onIdle: async () => {
     await retryPendingBookReconciliations();
+    // Editing stays open during runs: automatic agent edits that waited for
+    // the user's saves resume once the save lane is quiet.
+    if (
+      allConversations().some(
+        ({ hasPendingEditReview }) => hasPendingEditReview.value
+      )
+    )
+      scheduleQueuedAgentEdits((queued) => queued.automatic);
   },
   onUnexpectedError: (error) =>
     uiMessage.error(formatError(error, t("couldNotSaveEditorDraft")))
@@ -314,18 +328,19 @@ const {
   updateAutoSave: updateEditorAutoSave,
   updateDefaultTextViewMode,
   updateBodyTextFormat,
+  updateMoreFeatures,
   updateLanguage: updateAppLanguage,
   updatePermissionMode,
   updateShowContextUsage,
   updateTextAttachmentMaxCharacters,
   updateContextCompaction,
-  updateShowInMenuBar,
+  generalSwitchEvents,
   updateUseNetworkProxy,
   updateWorkspacePaneLayout
 } = useGeneralSettingsCoordinator({
   settings: generalSettings,
   autoSaveEnabled: editorAutoSaveEnabled,
-  api: () => window.deepwrite?.generalSettings,
+  api: () => window.maomaoxiezuo?.generalSettings,
   publishLoaded: (settings) => settingsStore.markLoaded("general", settings),
   legacyAutoSave: legacyGeneralPreferences.autoSave,
   storage: window.localStorage,
@@ -386,7 +401,9 @@ const {
 } = storeToRefs(longWorkspaceStore);
 const {
   libraryProjectDialog,
+  openLibraryCreation,
   externalLibraryImport,
+  libraryPackage,
   libraryGroupDialog,
   libraryRemovalDialog,
   libraryEntryClipboardDomain,
@@ -403,7 +420,8 @@ const {
   confirmLibraryRemoval,
   handleResourceNodeAction
 } = useCatalogLibraryTransactionsCoordinator({
-  api: () => window.deepwrite?.catalog,
+  api: () => window.maomaoxiezuo?.catalog,
+  libraryPackageApi: () => window.maomaoxiezuo?.libraryPackage,
   snapshot: catalogSnapshot,
   documents,
   drafts: editorDrafts,
@@ -444,7 +462,7 @@ const {
 const conversations = conversationControllers.value;
 const conversationScopes = conversationScopesByKey.value;
 const conversationPersistenceAdapter = createConversationPersistenceAdapter(
-  window.deepwrite?.conversationPersistence,
+  window.maomaoxiezuo?.conversationPersistence,
   {
     storage: window.localStorage,
     beforeClose: async () => {
@@ -453,7 +471,7 @@ const conversationPersistenceAdapter = createConversationPersistenceAdapter(
       await appearance.flush();
       await draftRecoveryPersistence.flush({ strict: true });
       // The Main store serializes this read after any pending directory write.
-      await window.deepwrite?.workspaceDirectory.list();
+      await window.maomaoxiezuo?.workspaceDirectory.list();
     }
   }
 );
@@ -464,9 +482,11 @@ const conversationRuntimeRegistry = useConversationRuntimeRegistryCoordinator({
   permissionMode: () => generalSettings.value.permissionMode,
   createController: (hooks) =>
     useAgentConversation({
-      api: () => window.deepwrite,
+      api: () => window.maomaoxiezuo,
       autoApproveCrossStageOperations: () =>
         generalSettings.value.autoApproveCrossStageOperations,
+      contextCompactionBudgetTokens: () =>
+        generalSettings.value.contextCompaction.budgetTokens,
       onContextWarning: (message) => uiMessage.warning(message),
       ...hooks
     }),
@@ -508,7 +528,7 @@ const {
 });
 
 const featureHost = useWorkspaceFeatureHostCoordinator({
-  api: () => window.deepwrite,
+  api: () => window.maomaoxiezuo,
   view: {
     current: currentView,
     settingsInitialCategory,
@@ -545,7 +565,6 @@ const featureHost = useWorkspaceFeatureHostCoordinator({
     loadSyncLongBooks: () => loadLongBookList(),
     refreshSyncLongBook: (id) => refreshActiveLongWorkspace(id),
     loadModelSettings: () => loadModelSettings(),
-    loadOfficialModels: () => loadOfficialModels(),
     loadShortAndScriptAgentSettings: () => loadShortAndScriptAgentSettings(),
     ensureLongAgentSettingsLoaded: () => ensureLongAgentSettingsLoaded(),
     loadWorkspaceAgentSettings: () => loadWorkspaceAgentSettings(),
@@ -602,10 +621,8 @@ const {
   buildLongLibraryAttachmentsForProfile,
   filterLongReadableAttachmentsForProfile,
   longCatalogContextDocuments,
-  agentRunScopeHasWriteBarrier,
-  documentHasWriteBarrier
+  agentRunScopeHasWriteBarrier
 } = longWorkspacePresentation;
-documentHasAgentRunWriteBarrier = documentHasWriteBarrier;
 const {
   workspaceProposals: longWorkspaceProposals,
   activeConversationProposalItems: activeLongConversationProposalItems,
@@ -654,6 +671,7 @@ const {
   saveActiveEditorBeforeLeaving: saveActiveLongEditorBeforeLeaving,
   openBook: openLongBook,
   refreshActiveWorkspace: refreshActiveLongWorkspace,
+  refreshAfterBackgroundWrite: refreshLongWorkspaceAfterBackgroundWrite,
   selectWorkspaceFile: selectLongWorkspaceFile,
   selectCharacterTab: selectLongCharacterTab,
   selectPlotPointTab: selectLongPlotPointTab,
@@ -757,6 +775,7 @@ const {
   liveWorkspaceDocuments,
   locateEditorSelectionReference,
   openIdentityBook,
+  openExternalTarget,
   promptDocumentForResourceId,
   removeEditorSelectionReference,
   resourceIdForDocumentId,
@@ -897,9 +916,9 @@ const {
     }
   },
   manuscript: {
-    available: () => Boolean(window.deepwrite),
+    available: () => Boolean(window.maomaoxiezuo),
     exportLong(input) {
-      const desktop = window.deepwrite;
+      const desktop = window.maomaoxiezuo;
       if (!desktop) {
         throw new Error(
           t("theDesktopRuntimeDisconnectedTheNovelCannotBeExported")
@@ -1026,7 +1045,7 @@ const {
   confirmRemoveExpertSection,
   dispose: disposeShortWorkspaceStructure
 } = useShortWorkspaceStructureCoordinatorWithContext({
-  api: () => window.deepwrite?.catalog,
+  api: () => window.maomaoxiezuo?.catalog,
   state: {
     documents,
     drafts: editorDrafts,
@@ -1102,7 +1121,7 @@ const shortBookLifecycle = useLazyShortBookLifecycleCoordinator({
     selectedDraftFileKinds
   },
   catalog: {
-    api: () => window.deepwrite?.catalog,
+    api: () => window.maomaoxiezuo?.catalog,
     book: catalogBook,
     refresh: loadCatalogSnapshot,
     refreshWorkspaceDirectory: featureHost.loadWorkspaceDirectory,
@@ -1227,7 +1246,7 @@ const shortBookLifecycle = useLazyShortBookLifecycleCoordinator({
     }
   },
   manuscript: {
-    api: () => window.deepwrite?.manuscript,
+    api: () => window.maomaoxiezuo?.manuscript,
     ensureDocumentsLoaded: ensureCatalogDocumentsLoaded
   },
   clipboard: {
@@ -1370,6 +1389,9 @@ const workspaceDialogModule = useWorkspaceDialogModuleCoordinator({
     removalDialog: libraryRemovalDialog,
     projectDialog: libraryProjectDialog,
     externalLibraryImportDialog: externalLibraryImport.dialog,
+    packageImportDialog: libraryPackage.importDialog,
+    packageChoosing: libraryPackage.choosing,
+    packageImporting: libraryPackage.importing,
     entryMove: pendingLibraryEntryMove,
     groupDialog: libraryGroupDialog,
     activeGroup: activeLibraryGroup
@@ -1396,18 +1418,7 @@ const {
   loadAppAlerts,
   closeStartupAlert,
   loadModelUsage,
-  loadOfficialModels,
-  loadSiteOfficialModels,
-  saveOfficialToken,
-  clearOfficialToken,
-  saveSiteOfficialToken,
-  clearSiteOfficialToken,
-  refreshSiteOfficialModels,
-  setSiteOfficialModelEnabled,
-  setOfficialModelEnabled,
   saveModelSettings,
-  refreshFreeModels,
-  setFreeModelEnabled,
   testModel,
   loadShortAndScriptAgentSettings,
   loadLongAgentSettings,
@@ -1427,7 +1438,7 @@ const {
   saveLibraryAgentSettings,
   resetLibraryAgentSettings
 } = useSettingsFeatureCoordinator({
-  api: () => window.deepwrite,
+  api: () => window.maomaoxiezuo,
   settingsStore,
   notifications: uiMessage,
   onModelsLoaded(settings) {
@@ -1437,6 +1448,11 @@ const {
 });
 
 conversationForKey("general");
+useConversationSyncLease({
+  api: () => window.maomaoxiezuo?.deviceSync,
+  store: conversationStore,
+  registry: conversationRuntimeRegistry
+});
 
 const chatAssistant = useChatAssistant({
   ensureModelSettingsLoaded: loadModelSettings,
@@ -1507,7 +1523,7 @@ const {
   showConversation: featureHost.showConversation,
   notifications: uiMessage
 });
-const hasDesktopRuntime = computed(() => Boolean(window.deepwrite));
+const hasDesktopRuntime = computed(() => Boolean(window.maomaoxiezuo));
 const proposalEditQueueBridge = {
   hasQueued: (): boolean => false
 };
@@ -1605,39 +1621,37 @@ const currentAgentActivityView = useCurrentAgentActivityView({
   longSelection: activeLongSelection,
   longRoot: activeLongRoot
 });
+const activityContext = computed(() => ({
+  documents: documents.value,
+  resourceTree: resourceTreeLookup.value,
+  workspaceAgents: workspaceAgentSettings.value,
+  longAgents: longAgentSettings.value,
+  libraryAgents: libraryAgentSettings.value,
+  longBooks: longBooks.value
+}));
 const agentActivity = useAgentActivityCoordinator({
   controllers: conversationControllers,
   scopesByKey: conversationScopesByKey,
   registryRevision: controllerRegistryRevision,
   currentView: currentAgentActivityView,
   resolveDescriptor: (conversationKey) =>
-    resolveAgentActivityDescriptor(conversationKey, {
-      documents: documents.value,
-      resourceTree: resourceTreeLookup.value,
-      workspaceAgents: workspaceAgentSettings.value,
-      longAgents: longAgentSettings.value,
-      libraryAgents: libraryAgentSettings.value,
-      longBooks: longBooks.value
-    }),
+    resolveAgentActivityDescriptor(conversationKey, activityContext.value),
   async navigate(item) {
-    const node = resolveAgentActivityNavigationNode(item, {
-      documents: documents.value,
-      resourceTree: resourceTreeLookup.value,
-      workspaceAgents: workspaceAgentSettings.value,
-      longAgents: longAgentSettings.value,
-      libraryAgents: libraryAgentSettings.value,
-      longBooks: longBooks.value
-    });
+    const node = resolveAgentActivityNavigationNode(
+      item,
+      activityContext.value
+    );
     if (!node) return "missing";
+    leftSidebar.value?.preferCenteredReveal();
     await selectResource(node);
-    if (item.chapterCardId) {
-      await selectLongChapterCardTab(item.chapterCardId);
-    }
-    return selectedResourceId.value === node.id ||
+    if (item.chapterCardId) await selectLongChapterCardTab(item.chapterCardId);
+    const navigated =
+      selectedResourceId.value === node.id ||
       (item.chapterCardId !== undefined &&
-        activeLongSelection.value?.chapterCardId === item.chapterCardId)
-      ? "navigated"
-      : "blocked";
+        activeLongSelection.value?.chapterCardId === item.chapterCardId);
+    if (navigated) await leftSidebar.value?.revealSelection();
+    else leftSidebar.value?.preferCenteredReveal(false);
+    return navigated ? "navigated" : "blocked";
   },
   notifications: uiMessage
 });
@@ -1653,7 +1667,6 @@ const catalogManuscriptFormatting = useCatalogManuscriptFormatting({
     targets.some(
       (document) =>
         document.readOnly ||
-        documentHasAgentRunWriteBarrier(document) ||
         acceptingAgentEditDocumentIds.value.has(document.id) ||
         (document.workspaceId !== undefined &&
           acceptingAgentEditWorkspaceIds.value.has(document.workspaceId))
@@ -1687,35 +1700,16 @@ const writingEditorViewModel = computed(() => ({
   deleteSectionLabel: editorDeleteSectionLabel.value,
   entrySearchItems: activeEditorEntrySearchItems.value
 }));
-async function prepareLibraryProjectsForDuplicate(
-  libraryIds: ReadonlySet<string>
+function prepareLibraryProjectsForDuplicate(
+  libraryIds: ReadonlySet<string>,
+  operation: "duplicate" | "export" = "duplicate"
 ): Promise<boolean> {
-  await drainEditorSaves();
-  const scopedDocuments = documents.value.filter(
-    (document) => document.libraryId && libraryIds.has(document.libraryId)
+  return prepareLibraryProjects(
+    { documents, editorDrafts, saveConflict },
+    { drainEditorSaves, cancelEditorAutoSave, persistEditorDocument },
+    libraryIds,
+    operation
   );
-  if (
-    saveConflict.value &&
-    scopedDocuments.some(({ id }) => id === saveConflict.value?.documentId)
-  ) {
-    uiMessage.warning(t("resolveTheLibrarySSaveConflictsFirst"));
-    return false;
-  }
-  for (const document of scopedDocuments) {
-    if (document.readOnly) continue;
-    const draft = editorDrafts.value[document.id];
-    if (!draft?.dirty) continue;
-    cancelEditorAutoSave(document.id);
-    const saved = await persistEditorDocument(
-      { id: document.id, title: draft.title, content: draft.content },
-      false
-    );
-    if (!saved) {
-      uiMessage.warning(t("someLibraryDraftsCannotBeSavedSafelyCopyingWas"));
-      return false;
-    }
-  }
-  return true;
 }
 
 function selectEditorSection(sectionId: string): void {
@@ -1764,7 +1758,7 @@ async function handleResourceAction(
     (payload.action === "choose-open-book" ||
       payload.action === "choose-import-book")
   ) {
-    if (!window.deepwrite) {
+    if (!window.maomaoxiezuo) {
       uiMessage.warning(t("browserPreviewsCannotOpenLocalWorksUseTheDesktop"));
       return;
     }
@@ -1820,19 +1814,10 @@ async function handleResourceAction(
   }
 
   if (
-    payload.action === "create" &&
+    (payload.action === "create" || payload.action === "create-entry") &&
     (payload.domain === "material" || payload.domain === "skill")
   ) {
-    if (!window.deepwrite) {
-      uiMessage.warning(
-        t("browserPreviewsCannotCreateLocalLibrariesUseTheDesktop")
-      );
-      return;
-    }
-    libraryProjectDialog.value = {
-      operation: "create-library",
-      domain: payload.domain
-    };
+    openLibraryCreation(payload.domain, payload.action === "create-entry");
     return;
   }
 
@@ -1840,7 +1825,7 @@ async function handleResourceAction(
     payload.action === "create-group" &&
     (payload.domain === "material" || payload.domain === "skill")
   ) {
-    if (!window.deepwrite) {
+    if (!window.maomaoxiezuo) {
       uiMessage.warning(
         t("browserPreviewsCannotCreateLocalGroupsUseTheDesktop")
       );
@@ -1851,25 +1836,10 @@ async function handleResourceAction(
   }
 
   if (
-    payload.action === "import-legacy-library" &&
+    payload.action === "import-library-package" &&
     (payload.domain === "material" || payload.domain === "skill")
   ) {
-    const { importLegacyLibraryAction } =
-      await import("./composables/catalogProjectActions");
-    await importLegacyLibraryAction(payload.domain, {
-      api: window.deepwrite,
-      pending: catalogMutationPending,
-      refresh: refreshImportedCatalog,
-      selectLibrary: (id) => {
-        const target = documents.value.find(
-          (document) => document.libraryId === id
-        );
-        if (target) {
-          selectedResourceId.value = target.id;
-          revealTextPane();
-        }
-      }
-    });
+    libraryPackage.openImport(payload.domain);
     return;
   }
 
@@ -1885,7 +1855,7 @@ async function handleResourceAction(
     await openCatalogProjectAction(
       payload.domain === "creation" ? "book" : payload.domain,
       {
-        api: window.deepwrite,
+        api: window.maomaoxiezuo,
         pending: catalogMutationPending,
         refresh: refreshImportedCatalog,
         select: async (opened) => {
@@ -2119,12 +2089,27 @@ const navigateToApprovalTarget = approvalNavigation.navigateToTarget;
 const decompositionWorkspace = createDecompositionWorkspaceBridge({
   loadCatalog: loadCatalogSnapshot,
   loadBooks: () => loadLongBookList({ force: true }),
-  refreshBook: refreshActiveLongWorkspace,
+  refreshBook: refreshLongWorkspaceAfterBackgroundWrite,
   activeBookId: activeLongBookId,
   navigate: navigateToApprovalTarget,
   find: findResourceNodeWhere,
-  select: selectResource
+  select: selectResource,
+  documentForResourceId,
+  unavailable: () => uiMessage.warning(t("theTargetEntryNoLongerExists"))
 });
+const transformationWorkspace = createTransformationWorkspaceBridge({
+  loadCatalog: loadCatalogSnapshot,
+  loadLongBooks: () => loadLongBookList({ force: true }),
+  find: findResourceNodeWhere,
+  select: selectResource,
+  documentForResourceId,
+  unavailable: () => uiMessage.warning(t("theTargetEntryNoLongerExists"))
+});
+
+function openLongBookTransformation(jobId: string): void {
+  longBookTransformationLaunchJobId.value = jobId;
+  void featureHost.openWorkspaceDialog("long-book-transformation");
+}
 
 async function prepareEditorEntrySearch(): Promise<void> {
   await ensureCatalogDocumentsLoaded(
@@ -2153,6 +2138,25 @@ async function locateAcceptedEditProposal(input: {
     uiMessage.warning(t("theTargetFileOrItsParentEntryNoLonger"));
   }
 }
+
+useExternalControlBridge({
+  api: () => window.maomaoxiezuo,
+  open: openExternalTarget,
+  conversation: () =>
+    isLongWorkspaceActive.value
+      ? activeLongConversation.value
+      : activeConversation.value,
+  conversationsRestored: conversationRuntimeRegistry.drain,
+  teamAvailable: (target) =>
+    externalTeamAvailable(
+      settingsStore,
+      target,
+      activeLongAgentProfile.value?.id
+    ),
+  sendReady: () =>
+    !isLongWorkspaceActive.value || activeLongWorkspaceContextReady.value,
+  send: () => (isLongWorkspaceActive.value ? sendLongMessage() : sendMessage())
+});
 
 function setAgentEditDocumentAccepting(
   documentId: string,
@@ -2199,6 +2203,7 @@ const {
   discardAgentEdit,
   scheduleQueuedAgentEdits,
   stageAgentEditProposal,
+  stageLibraryStructureProposal,
   stageLibraryEditProposal,
   stageLongCharacterEditProposal,
   stageLongDraftEditProposal,
@@ -2206,7 +2211,7 @@ const {
   stageLongWorldbuildingEditProposal,
   dispose: disposeProposalCoordinator
 } = useLazyProposalCoordinator({
-  api: () => window.deepwrite,
+  api: () => window.maomaoxiezuo,
   notifications: uiMessage,
   catalog: {
     snapshot: catalogSnapshot,
@@ -2214,6 +2219,8 @@ const {
     catalogBook,
     findCatalogLibrary,
     loadSnapshot: loadCatalogSnapshot,
+    ensureDocumentLoaded: (document) =>
+      ensureCatalogDocumentLoaded(document, { notify: false }),
     applyAcceptedDocumentLocally: applyAcceptedAgentDocumentLocally,
     applyCreatedLibraryEntry,
     applySavedLibraryEntry,
@@ -2279,20 +2286,25 @@ function startWorkspaceSystemEvents(): () => void {
     handleLongWorkspaceProposal: (event) =>
       longWorkspaceProposals.handleEvent(event),
     stageAgentEditProposal,
+    stageLibraryStructureProposal,
     stageLibraryEditProposal,
     navigateToWorkspaceStage,
+    refreshAfterExternalChange: () =>
+      loadLongBookList().finally(workspaceLifecycle.requestFocusRefresh),
     allConversations,
     scheduleQueuedAgentEdits,
     onAsyncError(error) {
       console.error(
-        "DeepWrite long workspace proposal event could not be handled:",
+        "毛毛写作 long workspace proposal event could not be handled:",
         error
       );
     }
   });
-  const removeNativeListener = window.deepwrite?.events.subscribe((event) => {
-    systemEventCenter.publish(event);
-  });
+  const removeNativeListener = window.maomaoxiezuo?.events.subscribe(
+    (event) => {
+      systemEventCenter.publish(event);
+    }
+  );
   let stopped = false;
 
   return () => {
@@ -2331,7 +2343,7 @@ const handleGlobalKeydown = useWorkspaceWindowMenus({
 });
 
 async function refreshWorkspaceOnWindowFocus(): Promise<void> {
-  if (!window.deepwrite) return;
+  if (!window.maomaoxiezuo) return;
   const refreshCatalog = async (): Promise<void> => {
     if (await loadCatalogSnapshot()) {
       await retryPendingBookReconciliations({
@@ -2365,7 +2377,7 @@ watch(
 const workspaceLifecycle = useWorkspaceLifecycleCoordinator({
   windowTarget: window,
   activeFeature,
-  desktopAvailable: () => Boolean(window.deepwrite),
+  desktopAvailable: () => Boolean(window.maomaoxiezuo),
   handleKeydown: handleGlobalKeydown,
   reconcileLayout: reconcilePaneWidths,
   draftRecovery: draftRecoveryPersistence,
@@ -2401,7 +2413,7 @@ const workspaceLifecycle = useWorkspaceLifecycleCoordinator({
     disposeLongWorkspaceSession,
     disposeCatalogDocumentPersistence,
     () => catalogDocumentLoader.dispose(),
-    () => catalogIndexStore.dispose()
+    () => catalogIndexStore.clear()
   ],
   cleanup: [
     disposeGeneralSettings,
@@ -2414,13 +2426,13 @@ const workspaceLifecycle = useWorkspaceLifecycleCoordinator({
     () => subagentAuthoringFeature.dispose()
   ],
   onError(error, operation) {
-    console.error(`DeepWrite workspace lifecycle ${operation} failed:`, error);
+    console.error(`毛毛写作 workspace lifecycle ${operation} failed:`, error);
   }
 });
 
 onMounted(() => {
   void workspaceLifecycle.start().catch((error: unknown) => {
-    console.error("DeepWrite workspace startup failed:", error);
+    console.error("毛毛写作 workspace startup failed:", error);
   });
 });
 
@@ -2447,31 +2459,21 @@ onBeforeUnmount(() => {
     @update-show-context-usage="updateShowContextUsage"
     @update-text-attachment-max-characters="updateTextAttachmentMaxCharacters"
     @update-context-compaction="updateContextCompaction"
-    @update-show-in-menu-bar="updateShowInMenuBar"
+    v-on="generalSwitchEvents"
     @update-use-network-proxy="updateUseNetworkProxy"
     @update-workspace-pane-layout="updateWorkspacePaneLayout"
     @update-default-text-view-mode="updateDefaultTextViewMode"
     @update-body-text-format="updateBodyTextFormat"
+    @update-more-features="updateMoreFeatures"
     @save-workspace-agents="saveWorkspaceAgentSettings"
     @retry-long-agents="loadLongAgentSettings"
     @save-long-agents="saveLongAgentSettings"
     @save-library-agents="saveLibraryAgentSettings"
     @reset-library-agent="resetLibraryAgentSettings"
     @load-model-usage="loadModelUsage"
-    @load-models="loadModelSettings"
+    @load-models="loadModelSettings(true)"
     @save-models="saveModelSettings"
     @test-model="testModel"
-    @load-official-models="loadOfficialModels"
-    @load-site-official-models="loadSiteOfficialModels"
-    @save-official-token="saveOfficialToken"
-    @clear-official-token="clearOfficialToken"
-    @save-site-official-token="saveSiteOfficialToken"
-    @clear-site-official-token="clearSiteOfficialToken"
-    @refresh-site-official-models="refreshSiteOfficialModels"
-    @set-site-official-model-enabled="setSiteOfficialModelEnabled"
-    @set-official-model-enabled="setOfficialModelEnabled"
-    @refresh-free-models="refreshFreeModels"
-    @set-free-model-enabled="setFreeModelEnabled"
   />
   <div
     v-else
@@ -2489,10 +2491,13 @@ onBeforeUnmount(() => {
   >
     <LeftSidebar
       v-if="!leftCollapsed"
+      ref="leftSidebar"
       :sections="resourceTreeSections"
       :selected-id="selectedResourceId"
+      :more-features-settings="generalSettings.moreFeatures"
       :long-book-analysis-running="longBookAnalysisRunning"
       :long-book-decomposition-running="longBookDecompositionRunning"
+      :long-book-transformation-running="longBookTransformationRunning"
       :revision-analysis-running="revisionAnalysisRunning"
       :short-book-analysis-running="shortBookAnalysisRunning"
       :library-entry-clipboard-domain="libraryEntryClipboardDomain"
@@ -2546,14 +2551,22 @@ onBeforeUnmount(() => {
       @reset-workspace-directory="featureHost.resetWorkspaceDirectory"
       @save-models="saveModelSettings"
       @test-model="testModel"
-      @open-official-models="featureHost.openOfficialModelsSettings"
       @refresh-catalog="loadCatalogSnapshot"
       @open-identity-book="openIdentityBook"
       @open-image-settings="featureHost.openSettings('image-models')"
       @create-identity-book="featureHost.showConversation"
       @open-decomposition-ref="decompositionWorkspace.openRef"
       @open-decomposition-target="decompositionWorkspace.openTarget"
+      @open-transformation="openLongBookTransformation"
+      @open-transformation-target="transformationWorkspace.openTarget"
+      @open-material-group="decompositionWorkspace.openGroup"
+      @open-material-entry="decompositionWorkspace.openEntry"
+      @open-long-book="decompositionWorkspace.openLongBook"
+      @open-material-pack="featureHost.openMaterialPack"
       @marketplace-session-change="featureHost.applyMarketplaceSession"
+      @agent-team-catalog-change="
+        settingsStore.markLoaded('agentTeams', $event)
+      "
     />
 
     <LongWorkspaceModule
@@ -2599,6 +2612,7 @@ onBeforeUnmount(() => {
       @review-edit="reviewLongAgentEdit"
       @locate-edit-proposal="locateAcceptedEditProposal"
       @approve-long-proposal="approveLongProposal"
+      @discard-edit-proposal="discardAgentEdit"
       @reject-long-proposal="rejectLongProposal"
       @retry-long-proposal-preview="retryLongProposalPreview"
       @locate-long-proposal="locateAcceptedLongProposal"
@@ -2758,6 +2772,10 @@ onBeforeUnmount(() => {
     @rename-library="renameCatalogLibrary"
     @rename-library-entry="renameCatalogLibraryEntry"
     @remove-library-entry="removeCatalogLibraryEntry"
+    @close-library-package-import="libraryPackage.closeImport"
+    @choose-library-package-source="libraryPackage.chooseSource"
+    @restart-library-package-import="libraryPackage.restartImport"
+    @submit-library-package-import="libraryPackage.submitImport"
     @close-external-library-import="externalLibraryImport.close"
     @choose-external-library-import="externalLibraryImport.chooseSource"
     @submit-external-library-import="externalLibraryImport.submit"

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { SystemEventEnvelope } from "@deepwrite/contracts";
+import type { SystemEventEnvelope } from "@maomaoxiezuo/contracts";
 import {
   createSystemEventCenter,
   type SystemEventListener

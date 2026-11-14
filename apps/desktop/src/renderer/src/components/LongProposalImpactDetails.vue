@@ -6,7 +6,7 @@ import type {
   LongWorkspaceIndexSnapshot,
   LongWorkspaceLedgerRecordEdit,
   LongWorkspaceRelationshipChange
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceProposalItem } from "../composables/useLongWorkspaceProposals";
 import { longCharacterFiles } from "../utils/longCharacterFiles";
 import { longWorldbuildingFiles } from "../utils/longWorldbuildingFiles";

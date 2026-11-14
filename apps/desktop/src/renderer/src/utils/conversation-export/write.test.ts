@@ -1,6 +1,6 @@
 import { reactive, ref } from "vue";
 import { describe, expect, it, vi } from "vitest";
-import type { ConversationExportApi } from "@deepwrite/contracts/renderer";
+import type { ConversationExportApi } from "@maomaoxiezuo/contracts/renderer";
 import type { AgentConversationController } from "../../composables/useAgentConversation";
 import { captureCurrentConversation } from "./capture";
 import { conversationJsonChunks } from "./json-chunks";

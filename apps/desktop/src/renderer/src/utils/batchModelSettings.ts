@@ -1,5 +1,5 @@
 import { createScopedTranslator } from "../i18n";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   cloneDraftModel,
   type DraftModel

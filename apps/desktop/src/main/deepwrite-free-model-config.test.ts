@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  DEEPWRITE_FREE_MODEL_REFRESH_INTERVAL_MS,
+  MAOMAOXIEZUO_FREE_MODEL_REFRESH_INTERVAL_MS,
   DeepWriteFreeModelCatalogStore,
   parseDeepWriteFreeModelManifest
 } from "./deepwrite-free-model-config";
@@ -79,7 +79,7 @@ describe("DeepWriteFreeModelCatalogStore", () => {
     expect(requests).toBe(1);
 
     modelId = "vendor/writer-v2";
-    now += DEEPWRITE_FREE_MODEL_REFRESH_INTERVAL_MS - 1;
+    now += MAOMAOXIEZUO_FREE_MODEL_REFRESH_INTERVAL_MS - 1;
     expect((await store.getCatalog()).models[0]?.modelId).toBe(
       "vendor/writer-v1"
     );

@@ -1,4 +1,4 @@
-import type { LongWorkspaceIndexSnapshot } from "@deepwrite/contracts";
+import type { LongWorkspaceIndexSnapshot } from "@maomaoxiezuo/contracts";
 import {
   LONG_BOOK_LINE_ID,
   LONG_CHARACTER_OVERVIEW_ID,

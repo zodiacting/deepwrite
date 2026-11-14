@@ -233,6 +233,8 @@ describe("App performance boundaries", () => {
     expect(cleanup.indexOf("disposeLongStructureTransactions")).toBeLessThan(
       cleanup.indexOf("disposeLongWorkspaceSession")
     );
+    expect(cleanup).toContain("() => catalogIndexStore.clear()");
+    expect(cleanup).not.toContain("() => catalogIndexStore.dispose()");
   });
 
   it("keeps large immutable catalog data shallow and reuses one projection", () => {
@@ -319,7 +321,7 @@ describe("App performance boundaries", () => {
 
   it("loads only Catalog metadata initially and fetches stamped bodies on demand", () => {
     expect(catalogProjectionSource).toContain("api.index()");
-    expect(source).toContain("reader: () => window.deepwrite?.catalog");
+    expect(source).toContain("reader: () => window.maomaoxiezuo?.catalog");
     expect(catalogLoaderSource).toContain(
       "reader.readDocument(request.descriptor.input)"
     );

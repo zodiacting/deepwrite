@@ -6,7 +6,7 @@ import {
   longChapterWorldRevealsFileId,
   type LongWorkspaceFileReference,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   createChange,
   newLongFile,

@@ -1,7 +1,7 @@
 import type {
   ChatAssistantProjectRef,
-  DeepWriteApi
-} from "@deepwrite/contracts";
+  MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts";
 import type { createIdentitySmokeUi } from "./smoke-book-identity-ui";
 import type {
   checkIdentityAdoption,
@@ -15,7 +15,8 @@ export async function checkIdentityAdoptionVariants(
   checkAdoption: typeof checkIdentityAdoption,
   book: ChatAssistantProjectRef
 ) {
-  const api = (globalThis as unknown as { deepwrite: DeepWriteApi }).deepwrite;
+  const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
+    .maomaoxiezuo;
   const { pause, until } = makeUi();
   document
     .querySelectorAll<HTMLButtonElement>(".identity-tabs button")[0]!

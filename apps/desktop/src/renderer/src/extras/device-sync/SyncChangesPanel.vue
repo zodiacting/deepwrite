@@ -4,7 +4,7 @@ import { computed, ref } from "vue";
 import type {
   SyncAdoptionSide,
   SyncStatus
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { syncPresentation } from "./presentation";
 import SyncAdoptionButtons from "./SyncAdoptionButtons.vue";
 

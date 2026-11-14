@@ -9,7 +9,7 @@ import type { LongBookAnalysisProcessEntry } from "../long-book-analysis/analysi
 import { analysisThinkingOptions } from "../long-book-analysis/task-options";
 import { summarizeCloudBackupPreview } from "../cloud-backup/cloudBackupPreviewSummary";
 import { presetLabel } from "./preset-labels";
-import type { LongBookAnalysisPreset } from "@deepwrite/contracts/renderer";
+import type { LongBookAnalysisPreset } from "@maomaoxiezuo/contracts/renderer";
 import { projectTypeLabels } from "../../features/chat-assistant/chatAssistantProjectOptions";
 import { formatError } from "../../i18n/errors";
 

@@ -4,7 +4,7 @@ import {
   createEnvelope,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   disposeConversationExports,
   handleConversationExportCommands

@@ -1,12 +1,13 @@
 import { resolveBookIdentityTask } from "./book-identity-resolution";
-import type { ImageModelCapability } from "@deepwrite/contracts";
+import type { TransformationRunScope } from "../../main/transformation-run-scope";
+import type { ImageModelCapability } from "@maomaoxiezuo/contracts";
 import type { BookIdentityRunRegistration } from "../book-identity/run-registration";
 import {
   CHAT_PROJECT_DEFAULT_PROFILE_ID,
   ExtrasAgentResolvedTaskSchema,
   type ExtrasAgentResolvedTask,
   type ExtrasAgentTask
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   buildChatProjectRuntimeSnapshot,
   buildChatRuntimeSnapshot,
@@ -15,6 +16,8 @@ import {
 import type { ExtrasAgentConfigStore } from "./config-store";
 
 export interface ExtrasTaskResolution {
+  transformation?: TransformationRunScope;
+  transformationModelId?: string;
   task: ExtrasAgentResolvedTask;
   /** Long-form book the run may read through Main's Core query bridge. */
   resourceId?: string;
@@ -80,6 +83,10 @@ export async function resolveExtrasTask(
           : {})
       };
     }
+    case "long-book-transformation":
+      throw new Error("改编任务的版本与证据必须由 Main 从 Core 读取。");
+    case "long-material-guide":
+      throw new Error("仿写增强的证据须由 Main 从 Core 读取。");
     default:
       return {
         task: ExtrasAgentResolvedTaskSchema.parse({

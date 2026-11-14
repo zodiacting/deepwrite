@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   parseMaterialMarkdown,
   parseSkillMarkdown
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { analysisResultEntry } from "./analysis-result-content";
 
 describe.each(["material", "skill"] as const)(

@@ -1,9 +1,11 @@
 import { useLazyRevisionAnalysis } from "./useLazyRevisionAnalysis";
 import { useLazyLongBookDecomposition } from "./useLazyLongBookDecomposition";
-import type { DeepWriteApi, ModelConfig } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi, ModelConfig } from "@maomaoxiezuo/contracts";
 import { useLazyLongBookAnalysisController } from "./useLazyFeatureControllers";
 import { useLazyShortBookAnalysisController } from "./useLazyShortBookAnalysis";
-export function useBookAnalysisFeatures(api: () => DeepWriteApi | undefined) {
+export function useBookAnalysisFeatures(
+  api: () => MaomaoxiezuoApi | undefined
+) {
   const longBookAnalysisFeature = useLazyLongBookAnalysisController({ api });
   const longBookDecompositionFeature = useLazyLongBookDecomposition(api);
   const shortBookAnalysisFeature = useLazyShortBookAnalysisController({ api });

@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as contracts from "@deepwrite/contracts";
+import * as contracts from "@maomaoxiezuo/contracts";
 import { ConversationDatabase } from "./conversation-storage/database";
 import { JsonNodes } from "./conversation-storage/json-nodes";
 import { createConversationHistoryWrite } from "../renderer/src/utils/conversationHistoryWriter";

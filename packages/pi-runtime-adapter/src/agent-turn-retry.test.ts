@@ -25,7 +25,7 @@ const model: Model<"openai-completions"> = {
   name: "Retry Test Model",
   api: "openai-completions",
   provider: "custom",
-  baseUrl: "http://127.0.0.1/v1",
+  baseUrl: "https://provider.example.test/v1",
   reasoning: false,
   input: ["text"],
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
@@ -80,6 +80,64 @@ function responseStream(message: AssistantMessage) {
 }
 
 describe("agent turn retry coordinator", () => {
+  it.each([
+    "Provider stopped with: PROHIBITED_CONTENT",
+    "503 Provider returned error: Provider stopped with: PROHIBITED_CONTENT",
+    "502 gateway error: Provider stopped with: SAFETY"
+  ])(
+    "does not retry content restrictions, including gateway wrappers: %s",
+    async (errorMessage) => {
+      let calls = 0;
+      const failure = assistantMessage("error", [], errorMessage);
+      const agent = new Agent({
+        initialState: { model, systemPrompt: "test", thinkingLevel: "off" },
+        streamFn: () => {
+          calls++;
+          return responseStream(failure);
+        }
+      });
+      const retries: AgentTurnRetrySchedule[] = [];
+      const failures: AssistantMessage[] = [];
+      let observations = 0;
+      let overflowChecks = 0;
+      await runAgentWithTurnRetries({
+        agent,
+        initialPrompt: { role: "user", content: "fixture task", timestamp: 1 },
+        runId: "run_content_block",
+        retryPolicy: { delaysMs: [0, 0], sleep: async () => {} },
+        // A caller's broad classifier must not override a content restriction.
+        classifyFailure: () => "503 upstream error",
+        contextOverflow: {
+          matches: () => {
+            overflowChecks++;
+            return true;
+          },
+          recover: async () => true
+        },
+        onRetryScheduled: (schedule) => {
+          retries.push(schedule);
+        },
+        onAssistantMessageEnded: () => {
+          observations++;
+        },
+        onEvent: (event) => {
+          if (
+            event.type === "message_end" &&
+            event.message.role === "assistant"
+          )
+            failures.push(event.message);
+        }
+      });
+      expect(calls).toBe(1);
+      expect(retries).toEqual([]);
+      expect(observations).toBe(1);
+      expect(overflowChecks).toBe(0);
+      expect(failures).toEqual([failure]);
+      expect(agent.state.messages.at(-1)).toBe(failure);
+      expect(failure.errorMessage).toBe(errorMessage);
+    }
+  );
+
   it("applies bounded +/-20% jitter", () => {
     expect(jitterAgentTurnRetryDelay(10_000, () => 0)).toBe(8_000);
     expect(jitterAgentTurnRetryDelay(10_000, () => 0.5)).toBe(10_000);
@@ -199,8 +257,13 @@ describe("agent turn retry coordinator", () => {
     ]);
     expect(
       contexts.map((context) => context.messages.map((message) => message.role))
-    ).toEqual([["user"], ["user"], ["user"]]);
+    ).toEqual([
+      ["system", "user"],
+      ["system", "user"],
+      ["system", "user"]
+    ]);
     expect(agent.state.messages.map((message) => message.role)).toEqual([
+      "system",
       "user",
       "assistant"
     ]);
@@ -279,9 +342,9 @@ describe("agent turn retry coordinator", () => {
 
     expect(toolExecutions).toBe(1);
     expect(requestRoles).toEqual([
-      ["user"],
-      ["user", "assistant", "toolResult"],
-      ["user", "assistant", "toolResult"]
+      ["system", "user"],
+      ["system", "user", "assistant", "toolResult"],
+      ["system", "user", "assistant", "toolResult"]
     ]);
     expect(attempts).toEqual([
       { turnId: "run_tool_retry:turn:1", attempt: 1, maxAttempts: 2 },
@@ -336,7 +399,7 @@ describe("agent turn retry coordinator", () => {
     expect(retries).toHaveLength(5);
     expect(retries.at(-1)).toMatchObject({ failedAttempt: 5, nextAttempt: 6 });
     expect(failures).toHaveLength(1);
-    expect(agent.state.messages).toHaveLength(2);
+    expect(agent.state.messages).toHaveLength(3);
     expect(agent.state.messages.at(-1)).toMatchObject({
       role: "assistant",
       stopReason: "error"

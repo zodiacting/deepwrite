@@ -3,12 +3,12 @@ import { createApp, h, nextTick } from "vue";
 import { createPinia } from "pinia";
 import {
   createEnvelope,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ExtrasAgentRunRequest,
   type ModelConfig,
   type StyleComparisonResult,
   type SystemEventEnvelope
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import StyleComparisonPage from "../../src/renderer/src/extras/style-comparison/StyleComparisonPage.vue";
 import { thinkingLabel } from "../../src/renderer/src/components/modelSettingsDraft";
 import { useStyleComparisonStore } from "../../src/renderer/src/extras/style-comparison/store";
@@ -92,7 +92,7 @@ const api = {
       return () => listeners.delete(listener);
     }
   }
-} as unknown as DeepWriteApi;
+} as unknown as MaomaoxiezuoApi;
 Object.assign(window, { deepwrite: api });
 const pinia = createPinia();
 createApp({

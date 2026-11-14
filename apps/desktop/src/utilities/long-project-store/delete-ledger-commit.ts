@@ -6,7 +6,7 @@ import {
   LongWorkspaceIndexSnapshotSchema,
   longLedgerCommitChapterIds,
   type LongDeleteLedgerCommitResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { deriveLongForeshadowingStatus } from "./continuity";
 import {
   commitLongProjectTransaction,

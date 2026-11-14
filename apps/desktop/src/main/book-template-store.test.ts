@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { BookTemplateDraftSchema } from "@deepwrite/contracts";
+import { BookTemplateDraftSchema } from "@maomaoxiezuo/contracts";
 import { BookTemplateStore } from "./book-template-store";
 const roots: string[] = [];
 async function setup() {

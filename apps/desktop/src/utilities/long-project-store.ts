@@ -1,6 +1,6 @@
 import { resolveLongProjectConflicts } from "./long-project-store/resolve-conflicts";
 import { transactManagedLongProject } from "./long-project-store/managed-transaction";
-import type { LongWorkspaceOperationBatch } from "@deepwrite/contracts";
+import type { LongWorkspaceOperationBatch } from "@maomaoxiezuo/contracts";
 import { commitChapter } from "./long-project-store/commit-chapter";
 import { deleteLedgerCommit } from "./long-project-store/delete-ledger-commit";
 import { deriveLongForeshadowingStatus } from "./long-project-store/continuity";
@@ -21,10 +21,12 @@ import {
   previewContinuationImport
 } from "./long-project-store/imports";
 import { createBook, duplicateBook } from "./long-project-store/lifecycle";
+import { findLongProjectDirectory } from "./long-project-store/project-folder";
 import {
   applyWorkspaceOperations,
   previewWorkspaceOperations
 } from "./long-project-store/operations";
+import { restoreWorkspaceOperations } from "./long-project-store/restore-operations";
 import { search } from "./long-project-store/search-api";
 import { createLongProjectStoreContext } from "./long-project-store/store-context";
 import type {
@@ -60,6 +62,11 @@ export class LongProjectStore {
 
   async createBook(parentDirectory: string, input: CreateLongBookInput) {
     return await createBook(this.context, parentDirectory, input);
+  }
+
+  /** Locates a book by id in either an id-named or title-named folder. */
+  async findBookDirectory(parentDirectory: string, bookId: string) {
+    return await findLongProjectDirectory(parentDirectory, bookId);
   }
 
   async transactManaged<T>(
@@ -180,6 +187,17 @@ export class LongProjectStore {
       this.context,
       projectDirectory,
       input
+    );
+  }
+
+  async restoreWorkspaceOperations(
+    projectDirectory: string,
+    restorePointId: string
+  ) {
+    return await restoreWorkspaceOperations(
+      this.context,
+      projectDirectory,
+      restorePointId
     );
   }
 

@@ -4,7 +4,7 @@ import {
   conversationHistoryJsonBytes,
   type ConversationHistoryChange,
   type ConversationHistoryJson
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 const INLINE_BYTES = 128 * 1024;
 

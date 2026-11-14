@@ -1,7 +1,7 @@
 import {
   normalizeDecompositionRegistry,
   type DecompositionSaveRegistryInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { DecompositionService } from "./service";
 import { readDecompositionRegistry, readDecompositionCards } from "./query";
 import {

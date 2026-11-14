@@ -12,7 +12,7 @@ function deepseekResponsesModel() {
   return {
     id: "deepseek-writer",
     label: "DeepSeek Writer",
-    provider: "deepseek",
+    provider: "maomao",
     modelId: "deepseek-reasoner",
     api: "openai-responses" as const,
     baseUrl: "https://api.example.test/v1",
@@ -62,7 +62,7 @@ describe("agent conversation controller: workspace web search", () => {
       runId: "run_workspace_web_search",
       acceptedAt: new Date().toISOString(),
       runtime: {
-        provider: "deepseek",
+        provider: "maomao",
         model: "deepseek-reasoner",
         mode: "provider"
       }
@@ -122,9 +122,7 @@ describe("agent conversation controller: workspace web search", () => {
 
     controller.selectModel("openai-writer");
     expect(controller.webSearchEnabled.value).toBe(false);
-    expect(warning).toHaveBeenCalledWith(
-      "联网已关闭：仅 DeepSeek 的 Responses 或 Anthropic API 模型支持此功能"
-    );
+    expect(warning).toHaveBeenCalledWith("联网已关闭：当前模型不支持联网搜索");
     controller.dispose();
   });
 });

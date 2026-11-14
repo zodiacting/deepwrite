@@ -25,12 +25,24 @@ export {
 export type * from "./app-alert";
 export type * from "./agent-team";
 export type * from "./agent-team-catalog";
+export type * from "./agent-team-book-binding";
+export type * from "./agent-team-management";
 export type * from "./catalog";
 export type * from "./chat-assistant";
 export type * from "./cloud-backup";
+export type * from "./cloud-skills";
+export { cloudSkillIdFromReference } from "./cloud-skills";
 export type * from "./envelope";
 export type * from "./expert-draft";
 export type * from "./general-settings";
+export type {
+  ExternalControlOverview,
+  ExternalAgentRun,
+  ExternalWindowRequest,
+  ExternalWindowResponse,
+  ExternalWindowTarget
+} from "./external-control";
+export type * from "./more-features-settings";
 export type * from "./storage-settings";
 export {
   StorageLocationSchema,
@@ -44,6 +56,9 @@ export type * from "./long-agent-settings";
 export type * from "./long-agent-team";
 export type * from "./long-book-analysis";
 export type * from "./long-book-decomposition";
+export type * from "./long-book-transformation";
+export { DEFAULT_TRANSFORMATION_PROFILE } from "./long-book-transformation/job";
+export { TransformationPlanSchema } from "./long-book-transformation/content";
 export {
   DEFAULT_DECOMPOSITION_PROFILE,
   LongBookDecompositionProfileSchema
@@ -53,11 +68,15 @@ export {
   decompositionInputBudget
 } from "./long-book-decomposition/chunking";
 export { estimateDecomposition } from "./long-book-decomposition/estimate";
+export { DecompositionCommandRecoverySchema } from "./long-book-decomposition/commands";
 export {
   decompositionUsageLimit,
   decompositionUsageTotal
 } from "./long-book-decomposition/usage";
-export { readyDecompositionUnitIds } from "./long-book-decomposition/job";
+export {
+  decompositionTaskUnitIds,
+  readyDecompositionUnitIds
+} from "./long-book-decomposition/job";
 export { decompositionAssetProse } from "./long-book-decomposition/records";
 export type * from "./short-book-analysis";
 export {
@@ -75,6 +94,25 @@ export {
   StyleComparisonResultSchema,
   StyleComparisonRuntimeContextSchema
 } from "./style-comparison";
+export {
+  latestCommittedContinuityChapter,
+  isLongChapterContinuityReadOnly
+} from "./long-workspace/latest-continuity";
+export type * from "./long-material-pack";
+export type * from "./library-package";
+export {
+  assignLibraryPackageGroup,
+  libraryPackageKinds,
+  nextLibraryPackageTitle,
+  resolveLibraryPackageStage
+} from "./library-package/resolve";
+export {
+  DEFAULT_LONG_MATERIAL_PACK_OPTIONS,
+  LONG_MATERIAL_DEFAULT_SAMPLE_CHAPTERS,
+  LONG_MATERIAL_GUIDE_MIN_CONTEXT_WINDOW,
+  LONG_MATERIAL_SAMPLE_CHAPTER_LIMIT,
+  LONG_MATERIAL_SECTIONS
+} from "./long-material-pack/constants";
 export type * from "./extras-agent";
 // Use the defining modules: the extras-agent barrel also evaluates its tasks.
 export { ExtrasAgentSettingsInputSchema } from "./extras-agent/profiles";
@@ -94,6 +132,10 @@ export type * from "./material-query";
 export { MATERIAL_STAGE_KINDS } from "./material-stages";
 export type * from "./models";
 export type * from "./model-usage";
+export {
+  getModelContentBlockReason,
+  isModelQuotaExhausted
+} from "./model-provider-errors";
 export type * from "./preload-api";
 export type * from "./renderer-state";
 export type * from "./session";
@@ -123,6 +165,10 @@ export {
   resolveMaterialMetadata
 } from "./material-markdown";
 export { updateMaterialMarkdownMetadata } from "./material-markdown-edit";
+export {
+  isOnDemandMaterial,
+  MATERIAL_ON_DEMAND_MARKER
+} from "./material-context-policy";
 export { isDeepWriteSiteOfficialModel } from "./models";
 export {
   APPEARANCE_CUSTOM_FONT_DISPLAY_NAME_MAX_LENGTH,
@@ -167,6 +213,7 @@ export {
   SUBAGENT_DRAW_EVALUATOR_PROMPT_MAX_LENGTH,
   SUBAGENT_DRAW_MAX_COUNT,
   SUBAGENT_DRAW_MIN_COUNT,
+  SUBAGENT_DRAW_VARIANT_MAX_LENGTH,
   activeSubagentDraw,
   WorkspaceAgentTeamSettingsInputSchema
 } from "./agent-team";
@@ -180,6 +227,12 @@ export {
   AgentTeamProfileTargetInputSchema,
   withAgentTeamEnabled
 } from "./agent-team-catalog";
+export {
+  activeAgentTeamMembers,
+  activeAgentTeams,
+  activeAgentTeamsParallel,
+  agentTeamBoundBookCount
+} from "./agent-team-book-binding";
 export {
   CATALOG_LIBRARY_ENTRY_MAX_CHARACTERS,
   CATALOG_LIBRARY_OVERVIEW_MAX_CHARACTERS,
@@ -213,6 +266,11 @@ export {
   createDefaultGeneralSettings,
   maxTextAttachmentCharactersForBudget
 } from "./general-settings";
+export {
+  MORE_FEATURE_IDS,
+  MoreFeaturesSettingsSchema,
+  createDefaultMoreFeaturesSettings
+} from "./more-features-settings";
 export {
   DEFAULT_LIBRARY_AGENT_PROFILES,
   DEFAULT_LIBRARY_AGENT_SETTINGS,
@@ -270,6 +328,9 @@ export { LongWorkspaceRuntimeContextSchema } from "./long-workspace-runtime/cont
 export {
   LongWorkspaceImpactConfirmationSchema,
   LongWorkspaceOperationBatchSchema,
+  createLongChapterPrimaryArcOperation,
+  longRecordedChapterIds,
+  longVolumeChapterOrderMovesRecordedChapters,
   applyLongWorkspaceOperations,
   previewLongWorkspaceOperations
 } from "./long-workspace-operations";
@@ -328,6 +389,10 @@ export {
   isDeepSeekWebSearchCompatible
 } from "./models";
 export {
+  isCloudWebSearchAvailable,
+  isMaomaoWebSearchCompatible
+} from "./cloud-web-search";
+export {
   DEFAULT_SCRIPT_AGENT_WELCOME_SHORTCUTS,
   DEFAULT_SCRIPT_WORKSPACE_AGENT_PROFILES,
   DEFAULT_SCRIPT_WORKSPACE_AGENT_SETTINGS,
@@ -365,6 +430,7 @@ export {
   SUBAGENT_DRAW_QUESTION_ID,
   SUBAGENT_DRAW_REJECT_OPTION_ID
 } from "./session/user-input";
+export { SESSION_STEER_MAX_PER_RUN } from "./session/steering";
 export {
   PROMPT_ATTACHMENT_MAX_ITEMS,
   PROMPT_IMAGE_ATTACHMENTS_MAX_BYTES,
@@ -413,7 +479,6 @@ export type * from "./builtin-subagents";
 export type * from "./library-management";
 export type * from "./library-management-scope";
 export {
-  BUILTIN_SUBAGENT_NAMES,
   BuiltinSubagentSettingsSchema,
   defaultBuiltinSubagentSettings
 } from "./builtin-subagents";
@@ -428,6 +493,11 @@ export {
   syncJoinCodeSchema
 } from "./device-sync/connection-schemas";
 export { syncVersionPreview, resolveSyncVersion } from "./device-sync/preview";
+export { conversationSyncRemoteSchema } from "./device-sync/conversation/schemas";
+export {
+  bookConversationLogicalKey,
+  conversationHistoryKeyFor
+} from "./renderer-state-key";
 
 export type * from "./conversation-history";
 export {
@@ -462,9 +532,26 @@ export {
   SESSION_CONVERSATION_HISTORY_MAX_MESSAGE_LENGTH,
   SESSION_CONVERSATION_HISTORY_MAX_CONTENT_LENGTH
 } from "./session/history-limits";
+export { SESSION_PROMPT_MAX_MESSAGE_LENGTH } from "./session/prompt-limits";
+export {
+  conversationPromptTokenLimit,
+  conversationPromptBudgetError,
+  estimateConversationPromptTokens
+} from "./session/prompt-budget";
+export {
+  PROPOSAL_SETTLEMENT_MAX_ITEMS,
+  PROPOSAL_SETTLEMENT_TEXT_MAX_LENGTH,
+  PROPOSAL_SETTLEMENT_TITLE_MAX_LENGTH
+} from "./session/proposal-settlements";
 
 export * from "./book-identity";
 export * from "./image-models";
 export * from "./https-base-url";
 export { ChatAssistantProjectRefSchema } from "./chat-assistant-base";
 export { ExtrasAgentTaskSchema } from "./extras-agent/tasks";
+
+export * from "./cloud-agent-teams";
+
+export * from "./library-organization";
+
+export * from "./library-structure";

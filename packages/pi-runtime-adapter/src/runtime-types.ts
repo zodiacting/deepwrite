@@ -1,8 +1,12 @@
+import type { LibraryAgentCommandExecutor } from "./library-agent-tools/domain-tools";
 import type {
+  TeamManagementRuntimeContext,
+  AgentTeamPromptReview,
   LibraryManagementRuntimeContext,
   LibraryManagementScope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LibraryManagementCommandExecutor } from "./library-management-runtime";
+import type { TeamManagementCommandExecutor } from "./team-management-runtime";
 import type {
   AgentContextCompactionPayload,
   AgentEvaluationSnapshot,
@@ -15,6 +19,8 @@ import type {
   SubagentDrawUpdatedPayload,
   SubagentPlannedTask,
   AgentWriteApprovalMode,
+  PromptLocale,
+  ProposalSettlements,
   ContextCompactionRequest,
   ContextCompactionRunSettings,
   ConversationCheckpoint,
@@ -22,6 +28,7 @@ import type {
   AgentUserInputQuestion,
   AgentUserInputSource,
   SessionUserInputResponsePayload,
+  SteeringAttachmentSummary,
   LibraryAgentProfile,
   LongAgentProfile,
   ScriptWorkspaceAgentProfile,
@@ -32,7 +39,7 @@ import type {
   ThinkingLevel as ConfiguredThinkingLevel,
   UserPromptAttachment,
   WorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentTurnRetryPolicyOptions } from "./agent-turn-retry";
 import type { LongCommandExecutor } from "./long-agent-tools";
 import type { MaterialCommandExecutor } from "./material-query-runtime";
@@ -52,6 +59,10 @@ export interface AgentRunInput {
   attachments?: UserPromptAttachment[];
   webSearchEnabled?: boolean;
   writeApprovalMode?: AgentWriteApprovalMode;
+  /** Main-resolved system prompt language; absent means Chinese. */
+  promptLocale?: PromptLocale;
+  /** Outcomes of earlier proposals, rendered into this turn's user message. */
+  proposalSettlements?: ProposalSettlements;
   autoApproveCrossStageOperations?: boolean;
   thinkingLevel?: ConfiguredThinkingLevel;
   temperature?: number;
@@ -64,8 +75,11 @@ export interface AgentRunInput {
   /** The enabled team runs independent delegated tasks concurrently. */
   parallelSubagents?: boolean;
   libraryAgentProfile?: LibraryAgentProfile;
+  libraryAgentCommandExecutor?: LibraryAgentCommandExecutor;
   libraryManagement?: LibraryManagementRuntimeContext;
   libraryManagementCommandExecutor?: LibraryManagementCommandExecutor;
+  teamManagement?: TeamManagementRuntimeContext;
+  teamManagementCommandExecutor?: TeamManagementCommandExecutor;
   workspaceContext?: WorkspaceRuntimeContext;
   /**
    * Narrow Agent Utility -> Core query bridge for the active long-form book.
@@ -88,6 +102,7 @@ export interface AgentUserInputRequest {
   questions: AgentUserInputQuestion[];
   /** Candidates of a `subagent_draw` request. */
   draw?: AgentUserInputDraw;
+  promptReview?: AgentTeamPromptReview;
 }
 
 export type AgentUserInputRequester = (
@@ -249,6 +264,20 @@ export type AgentRuntimeEvent =
         source: AgentUserInputSource;
         questions: AgentUserInputQuestion[];
         draw?: AgentUserInputDraw;
+        promptReview?: AgentTeamPromptReview;
+        runtime: AgentRuntimeRef;
+      };
+    }
+  | {
+      type: "agent.steering_delivered";
+      runId: string;
+      sessionId: string;
+      payload: {
+        messageId: string;
+        steerId: string;
+        content: string;
+        attachments?: SteeringAttachmentSummary[];
+        deliveredAt: string;
         runtime: AgentRuntimeRef;
       };
     }
@@ -321,7 +350,7 @@ export type AgentRuntimeEvent =
       payload: {
         toolCallId: string;
         workspaceId: string;
-        stageId: import("@deepwrite/contracts").ShortWorkspaceStageId;
+        stageId: import("@maomaoxiezuo/contracts").ShortWorkspaceStageId;
         text: string;
         mutationTarget?:
           | {
@@ -384,7 +413,7 @@ export type AgentRuntimeEvent =
       payload: {
         toolCallId: string;
         workspaceId: string;
-        stageId: import("@deepwrite/contracts").ShortWorkspaceStageId;
+        stageId: import("@maomaoxiezuo/contracts").ShortWorkspaceStageId;
         runtime: AgentRuntimeRef;
       };
     }
@@ -395,8 +424,8 @@ export type AgentRuntimeEvent =
       payload: {
         toolCallId: string;
         bookId: string;
-        agentId: import("@deepwrite/contracts").LongAgentId;
-        batch: import("@deepwrite/contracts").LongWorkspaceOperationBatch;
+        agentId: import("@maomaoxiezuo/contracts").LongAgentId;
+        batch: import("@maomaoxiezuo/contracts").LongWorkspaceOperationBatch;
         summary: string;
         runtime: AgentRuntimeRef;
       };
@@ -408,10 +437,10 @@ export type AgentRuntimeEvent =
       payload: {
         toolCallId: string;
         bookId: string;
-        agentId: import("@deepwrite/contracts").LongAgentId;
-        batch: import("@deepwrite/contracts").LongWorkspaceOperationBatch;
+        agentId: import("@maomaoxiezuo/contracts").LongAgentId;
+        batch: import("@maomaoxiezuo/contracts").LongWorkspaceOperationBatch;
         summary: string;
-        files: import("@deepwrite/contracts").LongWorldbuildingFileChange[];
+        files: import("@maomaoxiezuo/contracts").LongWorldbuildingFileChange[];
         runtime: AgentRuntimeRef;
       };
     }
@@ -422,10 +451,10 @@ export type AgentRuntimeEvent =
       payload: {
         toolCallId: string;
         bookId: string;
-        agentId: import("@deepwrite/contracts").LongAgentId;
-        batch: import("@deepwrite/contracts").LongWorkspaceOperationBatch;
+        agentId: import("@maomaoxiezuo/contracts").LongAgentId;
+        batch: import("@maomaoxiezuo/contracts").LongWorkspaceOperationBatch;
         summary: string;
-        files: import("@deepwrite/contracts").LongCharacterFileChange[];
+        files: import("@maomaoxiezuo/contracts").LongCharacterFileChange[];
         runtime: AgentRuntimeRef;
       };
     }
@@ -436,10 +465,10 @@ export type AgentRuntimeEvent =
       payload: {
         toolCallId: string;
         bookId: string;
-        agentId: import("@deepwrite/contracts").LongAgentId;
-        batch: import("@deepwrite/contracts").LongWorkspaceOperationBatch;
+        agentId: import("@maomaoxiezuo/contracts").LongAgentId;
+        batch: import("@maomaoxiezuo/contracts").LongWorkspaceOperationBatch;
         summary: string;
-        files: import("@deepwrite/contracts").LongContinuityFileChange[];
+        files: import("@maomaoxiezuo/contracts").LongContinuityFileChange[];
         runtime: AgentRuntimeRef;
       };
     }
@@ -450,9 +479,9 @@ export type AgentRuntimeEvent =
       payload: {
         toolCallId: string;
         bookId: string;
-        agentId: import("@deepwrite/contracts").LongAgentId;
-        batch: import("@deepwrite/contracts").LongWorkspaceOperationBatch;
-        file: import("@deepwrite/contracts").LongChapterBodyChange;
+        agentId: import("@maomaoxiezuo/contracts").LongAgentId;
+        batch: import("@maomaoxiezuo/contracts").LongWorkspaceOperationBatch;
+        file: import("@maomaoxiezuo/contracts").LongChapterBodyChange;
         summary: string;
         runtime: AgentRuntimeRef;
       };
@@ -464,9 +493,19 @@ export type AgentRuntimeEvent =
       payload: {
         toolCallId: string;
         bookId: string;
-        agentId: import("@deepwrite/contracts").LongAgentId;
-        input: import("@deepwrite/contracts").LongCommitChapterInput;
+        agentId: import("@maomaoxiezuo/contracts").LongAgentId;
+        input: import("@maomaoxiezuo/contracts").LongCommitChapterInput;
         summary: string;
+        runtime: AgentRuntimeRef;
+      };
+    }
+  | {
+      type: "library.structure_proposal";
+      runId: string;
+      sessionId: string;
+      payload: {
+        toolCallId: string;
+        plan: import("@maomaoxiezuo/contracts").LibraryStructurePlan;
         runtime: AgentRuntimeRef;
       };
     }
@@ -528,11 +567,11 @@ export type AgentRuntimeEvent =
       runId: string;
       sessionId: string;
       payload: {
-        agentId: import("@deepwrite/contracts").ExtrasAgentId;
+        agentId: import("@maomaoxiezuo/contracts").ExtrasAgentId;
         jobId: string;
         /** Absent when the output was parsed from the final message. */
         toolCallId?: string;
-        output: import("@deepwrite/contracts").ExtrasAgentOutput;
+        output: import("@maomaoxiezuo/contracts").ExtrasAgentOutput;
         runtime: AgentRuntimeRef;
       };
     }
@@ -542,7 +581,7 @@ export type AgentRuntimeEvent =
       sessionId: string;
       payload: {
         toolCallId: string;
-        draft: import("@deepwrite/contracts").SubagentAuthoringDraft;
+        draft: import("@maomaoxiezuo/contracts").SubagentAuthoringDraft;
         runtime: AgentRuntimeRef;
       };
     }

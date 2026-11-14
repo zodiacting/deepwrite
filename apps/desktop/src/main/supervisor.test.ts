@@ -5,7 +5,7 @@ import {
   type CommandEnvelope,
   type UtilityInternalCommandTarget,
   type UtilityWorkerName
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const electronMocks = vi.hoisted(() => ({
   fork: vi.fn()

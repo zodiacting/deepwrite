@@ -3,7 +3,7 @@ export default {
   fullPrice: "Full price",
   value10OfListPrice: "{arg0}/10 of list price",
   deepWriteLegacyOfficialManagedAccess:
-    "DeepWrite legacy official managed access",
+    "毛毛写作 legacy official managed access",
   legacyOfficialModelsAndToken: "Legacy official models and token",
   legacyOfficialModelsConnectDirectlyToChineseModelProviders:
     "Legacy official models connect directly to Chinese model providers. Prices decrease as total app usage grows; current prices match provider rates.",

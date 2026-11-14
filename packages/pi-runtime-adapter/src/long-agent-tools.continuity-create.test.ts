@@ -1,7 +1,7 @@
 import {
   longChapterWorldRevealsFileId,
   longLedgerCommitFileId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   describe,
   documentExecutor,

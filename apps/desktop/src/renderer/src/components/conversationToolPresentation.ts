@@ -1,4 +1,5 @@
 import { createScopedTranslator } from "../i18n";
+import { remoteEditProposals } from "./conversationRemoteCards";
 import type {
   AgentEditProposal,
   AgentToolTrace,
@@ -7,7 +8,6 @@ import type {
 import type { LongWorkspaceProposalItem } from "../composables/useLongWorkspaceProposals";
 import { agentProposalSupportsDiscard } from "../utils/acceptedEditDiscard";
 
-import { visibleCompaction } from "./conversationCompactionPresentation";
 import { isWriteTool } from "./conversationToolStatus";
 import {
   processingItems,
@@ -66,6 +66,8 @@ export type ApprovalCardItem =
       toolCallIds: string[];
       canDiscard: boolean;
       proposal: AgentEditProposal;
+      /** Made and reviewed on this other device; shown read-only. */
+      remoteDevice?: string;
     }
   | {
       id: string;
@@ -126,7 +128,20 @@ export function approvalItemsForMessage(
     toolCallIds: [item.event.payload.toolCallId],
     item
   }));
-  return [...editItems, ...longItems].sort(compareApprovalCards);
+  const remoteItems: ApprovalCardItem[] = remoteEditProposals(message).map(
+    (proposal) => ({
+      id: `remote:${proposal.id}`,
+      type: "edit-proposal",
+      createdAt: proposal.createdAt,
+      toolCallIds: [],
+      canDiscard: false,
+      proposal,
+      remoteDevice: message.remote!.device
+    })
+  );
+  return [...editItems, ...longItems, ...remoteItems].sort(
+    compareApprovalCards
+  );
 }
 
 export function liveTimelineItems(
@@ -239,21 +254,6 @@ function hasResponseSteps(message: ChatMessage): boolean {
 
 export function visibleResponse(message: ChatMessage): string {
   if (message.status === "streaming" && hasResponseSteps(message)) return "";
-  if (!message.contextCompactions?.some(visibleCompaction))
-    return message.content;
-  const finalStep = [...(message.processingSteps ?? [])]
-    .reverse()
-    .find((step) => step.type === "response");
-  if (
-    processingItems(message).some(
-      (item) =>
-        item.type === "response" &&
-        (item.id === finalStep?.id ||
-          item.id === `${message.id}_final_response`)
-    )
-  ) {
-    return "";
-  }
   return message.content;
 }
 
@@ -327,6 +327,10 @@ export function processingLabel(message: ChatMessage, now: number): string {
   ) {
     return t("modelQueuedWaitedValueS", { arg0: seconds });
   }
+  return processedForSeconds(seconds);
+}
+
+function processedForSeconds(seconds: number): string {
   if (seconds < 60) {
     return t("processedForValueSeconds", { arg0: seconds });
   }
@@ -334,4 +338,15 @@ export function processingLabel(message: ChatMessage, now: number): string {
     arg0: Math.floor(seconds / 60),
     arg1: seconds % 60
   });
+}
+
+/** The label of one finished part of a reply, timed on its own. */
+export function processingSpanLabel(
+  startedAt: string,
+  endedAt?: string
+): string {
+  const start = Date.parse(startedAt);
+  const end = endedAt ? Date.parse(endedAt) : Number.NaN;
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return t("processed");
+  return processedForSeconds(Math.max(1, Math.ceil((end - start) / 1_000)));
 }

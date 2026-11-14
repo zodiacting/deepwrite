@@ -2,7 +2,7 @@ import type {
   LongFileId,
   LongWorkspaceFileReference,
   LongWorldbuildingCategory
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 /**
  * Returns every Markdown file owned by the worldbuilding index.

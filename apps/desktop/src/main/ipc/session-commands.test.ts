@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CommandEnvelopeSchema, createEnvelope } from "@deepwrite/contracts";
+import { CommandEnvelopeSchema, createEnvelope } from "@maomaoxiezuo/contracts";
 import type { IpcCommandContext } from "./command-types";
 import { handleSessionCommands } from "./session-commands";
 
@@ -56,7 +56,7 @@ describe("session user-input commands", () => {
 });
 
 describe("session prompt web search", () => {
-  it("rejects workspace web search for an incompatible model", async () => {
+  it("rejects workspace web search for a model without either search route", async () => {
     const command = CommandEnvelopeSchema.parse(
       createEnvelope(
         "session.prompt",
@@ -94,7 +94,7 @@ describe("session prompt web search", () => {
     await expect(handleSessionCommands(ctx, command)).resolves.toMatchObject({
       status: "rejected",
       error: {
-        message: expect.stringMatching(/智能搜索仅支持/u)
+        message: expect.stringMatching(/当前模型不支持联网搜索/u)
       }
     });
   });

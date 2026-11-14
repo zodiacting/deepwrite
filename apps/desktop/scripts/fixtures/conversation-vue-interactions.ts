@@ -5,7 +5,7 @@ import {
   createEnvelope,
   type TextContextMenuEvent,
   type TextContextMenuCommand
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { applyAppearanceThemeToDocument } from "../../src/renderer/src/composables/appearanceThemeRuntime";
 import { installNativeTextContextMenu } from "../../src/renderer/src/composables/nativeTextContextMenu";
 const frame = () => new Promise(requestAnimationFrame);

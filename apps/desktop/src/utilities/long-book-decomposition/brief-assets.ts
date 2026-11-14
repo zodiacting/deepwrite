@@ -1,4 +1,4 @@
-import { decompositionAssetProse } from "@deepwrite/contracts";
+import { decompositionAssetProse } from "@maomaoxiezuo/contracts";
 import type { BriefContext } from "./briefs";
 import {
   chapterDigestSections,

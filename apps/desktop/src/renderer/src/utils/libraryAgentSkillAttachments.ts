@@ -3,8 +3,8 @@ import {
   ATTACHED_CONTEXT_MAX_CONTENT_LENGTH,
   ATTACHED_CONTEXT_MAX_ITEMS,
   type LibraryAgentSkill
-} from "@deepwrite/contracts";
-import type { WorkspaceRuntimeContext } from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
+import type { WorkspaceRuntimeContext } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace.libraryAgentSkillAttachments");
 

@@ -4,10 +4,10 @@ import {
   CATALOG_PROJECT_MAX_CONTENT_ITEMS,
   type CatalogIndexSnapshot,
   type CatalogLibrary,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ExternalLibrarySelectionResult,
   type ExternalLibrarySourceKind
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ref, type Ref, type ShallowRef } from "vue";
 import type { WorkspaceDocument } from "../types/workspace";
 
@@ -31,7 +31,7 @@ interface ExternalLibraryImportNotifications {
 }
 
 interface ExternalLibraryImportContext {
-  api(): DeepWriteApi["catalog"] | undefined;
+  api(): MaomaoxiezuoApi["catalog"] | undefined;
   snapshot: Readonly<Ref<CatalogIndexSnapshot | null>>;
   documents: ShallowRef<WorkspaceDocument[]>;
   mutationPending: Ref<boolean>;

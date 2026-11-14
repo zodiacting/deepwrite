@@ -4,7 +4,7 @@ import {
   getDefaultLongAgentProfile,
   type Book,
   type LongBookSummary
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   buildLongWorkspaceTools,
   type LongCommandExecutor

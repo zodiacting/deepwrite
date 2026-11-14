@@ -3,7 +3,7 @@ import type {
   CreateShortBookInput,
   CreativePlotStage,
   WorkspaceAgentSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 type ShortOrScriptBookInput =
   | ({ workspaceType: "short" } & CreateShortBookInput)

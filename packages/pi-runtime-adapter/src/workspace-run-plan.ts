@@ -4,13 +4,17 @@ import {
   fauxThinking
 } from "@earendil-works/pi-ai";
 import type { AgentTurnRetryPolicyOptions } from "./agent-turn-retry";
+import { assertConversationPromptBudget } from "@maomaoxiezuo/contracts";
 import { conversationAgentKey } from "./conversation-agent-rebuild";
 import { buildLocalThinking, buildLocalWritingResponse } from "./faux-local";
 import type { AgentRunPlan } from "./kernel/run-plan";
 import { libraryManagementParentPrompt } from "./library-management-runtime";
+import { teamManagementParentPrompt } from "./team-management-runtime";
 import { resolvePortableToolSchemaProfile } from "./portable-tool-schema";
+import { buildLongRuntimeToolBoundary } from "./prompts-long";
 import {
   buildEffectiveSystemPrompt,
+  buildFollowUpRawUserMessageContent,
   buildLongFollowUpTurnUserMessageContent,
   buildRawUserMessage,
   buildRuntimeUserMessageContent,
@@ -22,7 +26,8 @@ import type { AgentToolExecutionHooks } from "./subagent-runtime";
 import { workspaceContextPolicy } from "./workspace-context-policy";
 
 export interface WorkspaceRunPlanOptions {
-  basePrompt: string;
+  /** Overrides the localized ground rules; normally omitted. */
+  basePrompt?: string;
   toolExecutionHooks: AgentToolExecutionHooks;
   retryPolicy?: AgentTurnRetryPolicyOptions;
   subagentTimeoutMs?: number;
@@ -47,6 +52,11 @@ export function planWorkspaceRun(
     eventSource: input,
     agentKey: conversationAgentKey(input),
     portableToolSchemaProfile,
+    assertModelBudget: () =>
+      assertConversationPromptBudget(
+        { message: input.prompt, attachments: input.attachments },
+        input.contextCompactionSettings?.budgetTokens
+      ),
     fauxResponses: (thinkingLevel) => [
       fauxAssistantMessage(
         thinkingLevel === "off"
@@ -57,14 +67,8 @@ export function planWorkspaceRun(
             ]
       )
     ],
-    build: (context) => ({
-      systemPrompt: [
-        buildEffectiveSystemPrompt(options.basePrompt, input),
-        libraryManagementParentPrompt(input)
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
-      tools: buildRunTools(input, {
+    build: (context) => {
+      const tools = buildRunTools(input, {
         model: context.model,
         thinkingLevel: context.thinkingLevel,
         streamFn: context.spawnStreamFn,
@@ -79,8 +83,21 @@ export function planWorkspaceRun(
           : { subagentTimeoutMs: options.subagentTimeoutMs }),
         getParentMessages: context.getParentMessages,
         onContextCompacted: context.onContextCompacted
-      })
-    }),
+      });
+      return {
+        systemPrompt: [
+          buildEffectiveSystemPrompt(options.basePrompt, input),
+          libraryManagementParentPrompt(input),
+          teamManagementParentPrompt(input),
+          input.longAgentProfile && input.workspaceContext?.longWorkspace
+            ? buildLongRuntimeToolBoundary(tools, input.promptLocale)
+            : ""
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+        tools
+      };
+    },
     ...(contextPolicy ? { contextPolicy } : {}),
     rawUserMessageContent: () => buildRawUserMessage(input).content,
     // Plot-design and draft turns also receive their latest structure
@@ -95,6 +112,6 @@ export function planWorkspaceRun(
                 input.longAgentProfile?.id
               ) && input.workspaceContext?.longWorkspace
             ? buildLongFollowUpTurnUserMessageContent(input)
-            : buildRawUserMessage(input).content
+            : buildFollowUpRawUserMessageContent(input)
   };
 }

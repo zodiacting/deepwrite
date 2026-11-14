@@ -4,7 +4,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type {
   LongWorkspaceIndexSnapshot,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongStructureMutationCompletion } from "../types/longWorkspace";
 import type {
   LongWorldbuildingSyncCompletion,

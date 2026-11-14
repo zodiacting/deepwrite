@@ -11,7 +11,7 @@ import {
   type CreativePlotStage,
   type ShortWorkspaceAgentSettings,
   type ShortWorkspaceAgentSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, ref, watch } from "vue";
 import { uiMessage } from "../ui-feedback";
 import WorkspaceAgentProfileForm from "./WorkspaceAgentProfileForm.vue";

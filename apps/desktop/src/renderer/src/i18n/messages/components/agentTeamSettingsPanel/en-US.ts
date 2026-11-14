@@ -8,8 +8,8 @@ export default {
   shortStory: "Short story",
   subagentsUseThePrimaryAgentSModelByDefault:
     "Subagents use the primary agent's model by default, or a separately configured model. They inherit its tools and approval policy, except skill loading. They do not inherit its prompt, conversation, or skill library, cannot create further subagents, and cannot bypass approval. Each run follows its own system prompt, supplemented only by the available tool list and the response length limit for handoff. Your system prompt determines whether it edits documents with tools or reports conclusions to the primary agent.",
-  thisEnvironmentSupportsViewingOnlyUseTheDeepWriteDesktop:
-    "This environment supports viewing only. Use the DeepWrite desktop app to save settings.",
+  thisEnvironmentSupportsViewingOnlyUseTheMaomaoxiezuoDesktopDesktop:
+    "This environment supports viewing only. Use the MaomaoxiezuoDesktop desktop app to save settings.",
   writingType: "Writing type",
   novel: "Novel",
   loadingAgentTeamSettings: "Loading agent team settings…",

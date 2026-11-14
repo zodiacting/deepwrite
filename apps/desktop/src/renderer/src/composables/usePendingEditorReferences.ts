@@ -1,6 +1,6 @@
 import { createScopedTranslator } from "../i18n";
 import { ref } from "vue";
-import { PROMPT_ATTACHMENT_MAX_ITEMS } from "@deepwrite/contracts";
+import { PROMPT_ATTACHMENT_MAX_ITEMS } from "@maomaoxiezuo/contracts";
 import type { EditorTextReference } from "../types/conversation";
 
 const t = createScopedTranslator("workspace.pendingEditorReferences");

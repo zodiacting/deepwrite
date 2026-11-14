@@ -15,7 +15,7 @@ import {
   DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS,
   type AgentTeamCatalogSnapshot,
   type AgentTeamProfile
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { AgentTeamConfigStore } from "./agent-team-config-store";
 
 const roots = new Set<string>();

@@ -10,8 +10,8 @@ import {
   type BookPlotStage,
   type CreativePlotStage,
   type MutatePlotStructureInput
-} from "@deepwrite/contracts";
-import { createCatalogId, randomHex8 } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createCatalogId, randomHex8 } from "@maomaoxiezuo/shared";
 import { rename } from "node:fs/promises";
 import { join } from "node:path";
 import { assertBaseRevision, assertProjectRevision } from "./assertions";

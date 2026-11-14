@@ -1,7 +1,7 @@
 import type {
   ConversationHistoryBatch,
   ConversationHistoryRecord
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { Statements } from "./schema";
 import type { JsonNodes, ValueRef } from "./json-nodes";
 import type { StagedMessages } from "./staging";

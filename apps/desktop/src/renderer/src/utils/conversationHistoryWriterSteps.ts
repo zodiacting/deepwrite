@@ -1,4 +1,4 @@
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   conversationHistoryJsonBytes,
   type ConversationHistoryBatch,
@@ -7,7 +7,7 @@ import {
   type ConversationHistoryRecord,
   type ConversationHistorySessionQuery,
   type ConversationHistoryStage
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { conversationRecordChanges } from "./conversationHistoryUpload";
 
 const INLINE_BYTES = 128 * 1024;

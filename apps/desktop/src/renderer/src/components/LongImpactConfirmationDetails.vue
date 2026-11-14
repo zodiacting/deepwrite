@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
 import { computed } from "vue";
-import type { LongWorkspaceImpactConfirmation } from "@deepwrite/contracts";
+import type { LongWorkspaceImpactConfirmation } from "@maomaoxiezuo/contracts";
 import { longImpactConfirmationLines } from "../utils/longImpactConfirmation";
 
 const t = createScopedTranslator("components.longImpactConfirmationDetails");

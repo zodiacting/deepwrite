@@ -1,5 +1,5 @@
-import { createId } from "@deepwrite/shared";
-import type { RevisionChange } from "@deepwrite/contracts/renderer";
+import { createId } from "@maomaoxiezuo/shared";
+import type { RevisionChange } from "@maomaoxiezuo/contracts/renderer";
 import {
   buildMyersOperations,
   type DiffOperation

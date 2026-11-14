@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
-import type { WorkspacePaneLayout } from "@deepwrite/contracts";
+import type { WorkspacePaneLayout } from "@maomaoxiezuo/contracts";
 import AppIcon from "./AppIcon.vue";
 import LongWorkspacePanePlaceholder from "./LongWorkspacePanePlaceholder.vue";
 

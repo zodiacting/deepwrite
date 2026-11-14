@@ -1,7 +1,7 @@
 import type {
   AppLanguage,
   BodyTextFormats,
-  AgentTeamCatalogSnapshot,
+  AgentTeamCatalogView,
   CatalogSnapshot,
   ContextCompactionSettings,
   CreativePlotStage,
@@ -11,14 +11,13 @@ import type {
   ModelConfig,
   MarketplaceSession,
   ModelSettings,
+  MoreFeaturesSettings,
   ModelUsageDashboard,
-  OfficialModelBalance,
-  SiteOfficialQuota,
   SkillLibrary,
   TextViewMode,
   WorkspacePaneLayout,
   WorkspaceAgentSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongBookAnalysisController } from "../extras/long-book-analysis/useLongBookAnalysis";
 import type { SubagentAuthoringController } from "../composables/useSubagentAuthoring";
 
@@ -35,10 +34,13 @@ export interface SettingsFeatureModule {
   textAttachmentMaxCharacters: number;
   contextCompaction: ContextCompactionSettings;
   showInMenuBar: boolean;
+  taskNotification: boolean;
+  externalControlEnabled?: boolean;
   useNetworkProxy: boolean;
   workspacePaneLayout: WorkspacePaneLayout;
   defaultTextViewMode: TextViewMode;
   bodyTextFormats: BodyTextFormats;
+  moreFeaturesSettings: MoreFeaturesSettings;
   workspaceAgentSettings: readonly WorkspaceAgentSettings[];
   creativePlotStages: readonly CreativePlotStage[];
   longAgentSettings: LongAgentSettings | null;
@@ -55,25 +57,17 @@ export interface SettingsFeatureModule {
   modelSettings: ModelSettings | null;
   modelLoading: boolean;
   modelSaving: boolean;
-  freeModelsRefreshing: boolean;
-  freeModelsSaving: boolean;
-  siteOfficialModelsRefreshing: boolean;
-  siteOfficialModelsSaving: boolean;
-  siteOfficialQuota: SiteOfficialQuota | null;
   modelError: string | null;
   modelTestMessage: string | null;
   testingModelId: string | null;
-  officialModelUsageDashboard: ModelUsageDashboard | null;
-  officialModelBalance: OfficialModelBalance | null;
-  officialModelsLoading: boolean;
-  officialModelsSaving: boolean;
   runtimeAvailable: boolean;
 }
 
 export interface AgentTeamFeatureModule {
   kind: "agent-team";
+  installing?: boolean;
   navigationEpoch: number;
-  catalog: AgentTeamCatalogSnapshot | null;
+  catalog: AgentTeamCatalogView | null;
   models: readonly ModelConfig[];
   skills: readonly SkillLibrary[];
   preferredModelId: string | null;
@@ -127,6 +121,12 @@ export type WorkspaceFeatureModule =
       catalogSnapshot: CatalogSnapshot | null;
     }
   | {
+      kind: "long-book-transformation";
+      models: readonly ModelConfig[];
+      preferredModelId: string | null;
+      initialJobId: string | null;
+    }
+  | {
       kind: "revision-analysis";
       controller:
         | import("../extras/revision-analysis/useRevisionAnalysis").RevisionAnalysisController
@@ -146,7 +146,7 @@ export type WorkspaceFeatureModule =
   | AgentTeamFeatureModule
   | DirectoryFeatureModule
   | {
-      kind: "style-comparison" | "book-identity";
+      kind: "style-comparison" | "book-identity" | "long-material-pack";
       models: readonly ModelConfig[];
       preferredModelId: string | null;
     }

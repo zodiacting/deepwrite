@@ -2,7 +2,7 @@ import {
   type CatalogInstallMarketplaceSkillContentResult,
   type CatalogSnapshot,
   type MarketplaceInstallPackage
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export type MarketplaceFetcher = (
   input: string,
@@ -22,6 +22,7 @@ export interface StoredMarketplaceSession {
 }
 
 export interface MarketplaceClientOptions {
+  cloudOnly?: boolean;
   baseUrl?: string;
   fetcher?: MarketplaceFetcher;
   secureStorage?: SecureStorageLike;

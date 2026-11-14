@@ -1,4 +1,4 @@
-import type { WorkspaceDirectorySettings } from "@deepwrite/contracts";
+import type { WorkspaceDirectorySettings } from "@maomaoxiezuo/contracts";
 import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, it, vi } from "vitest";
 import { useSettingsStore } from "../stores/settingsStore";

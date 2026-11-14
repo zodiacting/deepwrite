@@ -3,7 +3,7 @@ import { syncText } from "./displayText";
 import { createScopedTranslator, locale } from "../../i18n";
 import { ref } from "vue";
 import QRCode from "qrcode/lib/browser.js";
-import type { SyncHistory } from "@deepwrite/contracts/renderer";
+import type { SyncHistory } from "@maomaoxiezuo/contracts/renderer";
 import AppIcon from "../../components/AppIcon.vue";
 import { useDeviceSync } from "./useDeviceSync";
 import SyncConnectionForm from "./SyncConnectionForm.vue";
@@ -20,8 +20,15 @@ const props = defineProps<{
   prepareSync(): Promise<boolean>;
   refreshSync(): Promise<void>;
 }>();
-const { status, pending, initialLoading, loadInitialStatus, run } =
-  useDeviceSync(props.refreshSync, props.prepareSync);
+const {
+  status,
+  pending,
+  initialLoading,
+  loadInitialStatus,
+  run,
+  scope,
+  conversationScope
+} = useDeviceSync(props.refreshSync, props.prepareSync);
 const tab = ref("overview");
 const qr = ref("");
 const restoring = ref<Omit<SyncHistory, "item"> | null>(null);
@@ -75,19 +82,6 @@ async function connectPhone() {
   } catch {
     uiMessage.error(t("deviceSync.connectionCodeFailed"));
   }
-}
-async function toggle(keys: string[], included: boolean) {
-  const config = status.value?.config;
-  if (!config) return;
-  const excluded = new Set(config.excludedKeys);
-  for (const key of keys) {
-    if (included) excluded.delete(key);
-    else excluded.add(key);
-  }
-  await run({
-    operation: "configure",
-    config: { ...config, excludedKeys: [...excluded] }
-  });
 }
 async function restore() {
   const entry = restoring.value;
@@ -208,10 +202,12 @@ async function restore() {
       />
       <SyncContentPanel
         v-if="tab === 'content'"
-        :items="status.items"
-        :pending="pending"
-        @toggle="(key, included) => toggle([key], included)"
-        @toggle-many="toggle"
+        :status="status"
+        :items="scope.items.value"
+        :conversation-items="conversationScope.items.value"
+        @toggle="(key, included) => scope.toggle([key], included)"
+        @toggle-many="scope.toggle"
+        @toggle-conversations="conversationScope.toggle"
       />
       <section v-if="tab === 'devices'" class="sync-card">
         <h2>{{ t("deviceSync.connectedDevices") }}</h2>

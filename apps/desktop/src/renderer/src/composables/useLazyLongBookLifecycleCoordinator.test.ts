@@ -1,4 +1,4 @@
-import type { LongBookSummary } from "@deepwrite/contracts";
+import type { LongBookSummary } from "@maomaoxiezuo/contracts";
 import { computed, ref, shallowRef } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import lazySource from "./useLazyLongBookLifecycleCoordinator.ts?raw";

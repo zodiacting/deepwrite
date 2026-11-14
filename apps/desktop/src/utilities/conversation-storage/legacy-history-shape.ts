@@ -1,4 +1,4 @@
-import { ConversationHistoryIdSchema } from "@deepwrite/contracts";
+import { ConversationHistoryIdSchema } from "@maomaoxiezuo/contracts";
 import type { JsonNodes, ValueRef } from "./json-nodes";
 
 /** Validate only the ownership layout before moving any references out of a legacy key. */

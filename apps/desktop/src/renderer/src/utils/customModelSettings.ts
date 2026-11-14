@@ -2,7 +2,7 @@ import {
   isDeepWriteSiteOfficialModel,
   type ModelConfigInput,
   type ModelSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export function mergeCustomModelSettings(
   existingModels: readonly ModelConfigInput[],

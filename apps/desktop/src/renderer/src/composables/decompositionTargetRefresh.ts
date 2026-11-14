@@ -1,4 +1,4 @@
-import type { DecompositionTargetUpdatedEvent } from "@deepwrite/contracts/renderer";
+import type { DecompositionTargetUpdatedEvent } from "@maomaoxiezuo/contracts/renderer";
 
 /** Coalesces durable write notifications so chapter checkpoints do not flood IPC. */
 export function createDecompositionTargetRefresh(ports: {

@@ -1,5 +1,5 @@
 export default {
-  deepWriteFreeModels: "DeepWrite 免费模型",
+  deepWriteFreeModels: "毛毛写作 免费模型",
   freeModels: "免费模型",
   chooseWhichFreeModelsAppearInModelSettingsAnd:
     "选择要在模型配置和各模型选择器中显示的免费模型。需要更新目录时请点击“刷新列表”，新加入的模型默认关闭。",

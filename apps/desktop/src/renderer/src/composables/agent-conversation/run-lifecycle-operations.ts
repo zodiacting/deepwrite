@@ -1,5 +1,5 @@
 import { type IdleTimeoutScope } from "./idle-timeout";
-import type { AgentRuntimeRef } from "@deepwrite/contracts";
+import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
 import type { ChatMessage } from "../../types/conversation";
 export interface RunLifecycleOperations {
   clearIdleTimer(): void;

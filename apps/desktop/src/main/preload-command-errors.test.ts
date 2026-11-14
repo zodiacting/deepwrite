@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ipcRenderer } from "electron";
-import { createEnvelope } from "@deepwrite/contracts";
+import { createEnvelope } from "@maomaoxiezuo/contracts";
 import { invokeCommand } from "../preload/invoke";
 
 vi.mock("electron", () => ({ ipcRenderer: { invoke: vi.fn() } }));

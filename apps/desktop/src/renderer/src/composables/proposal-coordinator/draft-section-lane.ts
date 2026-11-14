@@ -4,7 +4,7 @@ import {
   catalogDraftBodyDocumentId,
   catalogDraftCharacterStateDocumentId,
   createShortWorkspaceContentRevision
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentEditProposal } from "../../types/conversation";
 import { captureWorkspaceDocumentBaselines } from "../../utils/catalogSaveReconciliation";
 import { draftCharacterStateTitle } from "../../utils/draftFileTitles";

@@ -1,5 +1,5 @@
 import { LongBookAnalysisSourceStore } from "../extras/agents/sources/long-book-source-store";
-import type { CommandEnvelope, CommandResult } from "@deepwrite/contracts";
+import type { CommandEnvelope, CommandResult } from "@maomaoxiezuo/contracts";
 
 const queues = new Map<string, Promise<unknown>>();
 export function runLongBookAnalysisSourceOperation<T>(

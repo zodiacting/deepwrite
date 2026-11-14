@@ -19,12 +19,13 @@ import {
   type LongWorkspaceRoot,
   type LongWriteDocumentResult,
   type TextViewMode
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { LONG_EDITOR_LIST_MIN_WIDTH } from "../utils/longEditorPanePreferences";
 import { longDeletionDescription } from "../utils/longDeletionImpact";
 import { longImpactConfirmationDescription } from "../utils/longImpactConfirmation";
 import { countNonWhitespaceCharacters } from "../utils/boundedTextHistory";
 import { handleHorizontalOverflowWheel } from "../utils/horizontalOverflow";
+import { revealTextareaOffset } from "../utils/textareaMirror";
 import { resolveEditorTextReferenceRange } from "../utils/editorTextReferences";
 import type { EditorTextReference } from "../types/conversation";
 import {
@@ -41,6 +42,7 @@ import { useBodyTextFormatting } from "../composables/useBodyTextFormatting";
 import { longBodyTextKind } from "../utils/bodyTextTarget";
 import EditorSearchHighlight from "./EditorSearchHighlight.vue";
 import LongCharacterNavigation from "./LongCharacterNavigation.vue";
+import LongChapterPlotBinding from "./LongChapterPlotBinding.vue";
 import LongContinuityLedgerNavigation from "./LongContinuityLedgerNavigation.vue";
 import LongEditorFooterMeta from "./LongEditorFooterMeta.vue";
 import LongEditorDeleteDialogs from "./LongEditorDeleteDialogs.vue";
@@ -63,7 +65,7 @@ import {
   type LongVolumeOutlineDraft
 } from "../composables/useLongEditorDocumentSession";
 import { useEditorComposition } from "../composables/useEditorComposition";
-import { useLongEditorFindReplace } from "../composables/useLongEditorFindReplace";
+import { useEditorFindReplace } from "../composables/useEditorFindReplace";
 import { useLongEditorEntrySearch } from "../composables/useLongEditorEntrySearch";
 import { useLongEditorHistory } from "../composables/useLongEditorHistory";
 import { useLongEditorPaneResize } from "../composables/useLongEditorPaneResize";
@@ -78,6 +80,9 @@ import {
   type LongStructureTitleTarget
 } from "../composables/useLongEditorStructureSelection";
 import { useTextViewMode } from "../composables/useTextViewMode";
+import { useLongEntryReorder } from "../composables/useLongEntryReorder";
+import { vLongPressReorder } from "../directives/longPressReorder";
+import { orderLongChapterNavigationItems } from "../utils/orderLongChapterNavigationItems";
 
 const t = createScopedTranslator("components.longWorkspaceEditor");
 
@@ -177,7 +182,6 @@ const pendingWorldbuildingDeleteId = ref<string | null>(null);
 const editorInput = ref<HTMLTextAreaElement | null>(null);
 const editorComposition = useEditorComposition();
 const documentPreview = ref<HTMLElement | null>(null);
-const editorToolsElement = ref<HTMLElement>();
 const { resetToDefault, setViewMode, viewMode } = useTextViewMode({
   defaultMode: () => props.defaultViewMode
 });
@@ -370,6 +374,19 @@ const currentChapterCard = computed(
       ({ id }) => id === props.selection?.chapterCardId
     ) ?? null
 );
+const showChapterPlotBinding = computed(
+  () =>
+    Boolean(currentChapterCard.value && props.workspaceIndex) &&
+    (currentIsChapterCardWorkspace.value || props.selection?.root === "draft")
+);
+const chapterPlotBinding = ref<InstanceType<
+  typeof LongChapterPlotBinding
+> | null>(null);
+
+function editChapterPlotBinding(chapterCardId: LongChapterCardId): void {
+  chapterPlotBinding.value?.edit(chapterCardId);
+}
+
 const currentNavigationDeleteTarget =
   computed<LongNavigationDeleteTarget | null>(() => {
     const index = props.workspaceIndex;
@@ -1026,8 +1043,41 @@ const {
   stateKey
 });
 
+const { binding: entryReorder, preview: previewEntryOrder } =
+  useLongEntryReorder({
+    props,
+    readOnly: currentReadOnly,
+    worldbuildingItems: currentWorldbuildingItems,
+    volumes: orderedBookLineVolumes,
+    storyPlots: currentStoryPlots,
+    mutate: (batch, completion) => emit("mutation", batch, completion)
+  });
+const entryNavigation = computed(() => ({
+  worldbuilding: previewEntryOrder(
+    "worldbuilding",
+    currentWorldbuildingItems.value
+  ),
+  character: previewEntryOrder(
+    "character",
+    currentCharacterNavigationItems.value
+  ),
+  volume: previewEntryOrder("volume", orderedBookLineVolumes.value).map(
+    (volume, index) => ({ ...volume, order: index + 1 })
+  ),
+  plotPoint: previewEntryOrder(
+    "plotPoint",
+    props.selection?.plotPointTabs ?? []
+  ),
+  chapter: previewEntryOrder(
+    "chapter",
+    orderLongChapterNavigationItems(props.selection?.chapterCardTabs ?? [])
+  ).map((chapter, index) => ({ ...chapter, narrativeOrder: index + 1 })),
+  storyPlot: previewEntryOrder("storyPlot", currentStoryPlots.value)
+}));
+
 const {
   workspaceSavePending,
+  manualSaving,
   currentState,
   isDocumentSwitchPending,
   displayDocumentState,
@@ -1134,12 +1184,7 @@ watch(
   { flush: "post" }
 );
 
-const historyHost = {
-  updateVisibleContent,
-  scrollEditorToRange: (input: HTMLTextAreaElement, start: number): void => {
-    findApi.scrollEditorToRange(input, start);
-  }
-};
+const historyHost = { updateVisibleContent };
 
 const {
   canUndo,
@@ -1169,8 +1214,7 @@ const {
   characterCount,
   stateKey,
   updateVisibleContent: (content) => historyHost.updateVisibleContent(content),
-  scrollEditorToRange: (input, start) =>
-    historyHost.scrollEditorToRange(input, start),
+  scrollEditorToRange: (input, start) => revealTextareaOffset(input, start),
   clearRecoveryRecordForKey,
   scheduleRecoveryWrite
 });
@@ -1199,21 +1243,6 @@ const {
   }
 });
 
-const findApi = useLongEditorFindReplace({
-  currentVisibleContent,
-  currentReadOnly,
-  canUseTextTools,
-  viewMode,
-  editorInput,
-  editorToolsElement,
-  updateVisibleContent: (content) => historyHost.updateVisibleContent(content),
-  updateVisibleCharacterCount,
-  recordProgrammaticChange,
-  undo,
-  redo,
-  closeStoryPlotActionMenu,
-  storyPlotActionMenuId
-});
 const {
   findPanelElement,
   findInput,
@@ -1225,14 +1254,28 @@ const {
   searchMatches,
   searchResultLabel,
   closeFindPanel,
+  dismissFindPanel,
   toggleFindPanel,
   findMatch,
   handleFindInput,
   replaceCurrentMatch,
   replaceAllMatches,
-  handleEditorKeydown,
-  handleWindowPointerDown
-} = findApi;
+  handleEditorKeydown
+} = useEditorFindReplace({
+  content: () => currentVisibleContent.value,
+  readOnly: () => currentReadOnly.value,
+  canOpen: () => canUseTextTools.value,
+  editorInput: () => editorInput.value,
+  showEditor: () => setViewMode("edit"),
+  replaceContent: (nextContent, selectionAfter) => {
+    const delta = recordProgrammaticChange(nextContent, selectionAfter);
+    historyHost.updateVisibleContent(nextContent);
+    updateVisibleCharacterCount(nextContent, delta);
+  },
+  undo,
+  redo,
+  isComposing: () => editorComposition.isComposing.value
+});
 const entrySearchScope = computed<LongWorkspaceRoot>(
   () => props.selection?.root ?? "worldbuilding"
 );
@@ -1348,12 +1391,13 @@ async function locateEditorReference(
   );
   input.focus();
   input.setSelectionRange(range.start, range.end, "forward");
-  findApi.scrollEditorToRange(input, range.start);
+  revealTextareaOffset(input, range.start);
   return true;
 }
 
 defineExpose({
   saveAllChanges,
+  hasUnsavedEdits: () => hasUnsavedChanges.value,
   selectBookLineVolume,
   focusFile,
   focusTarget,
@@ -1430,17 +1474,12 @@ watch(
 );
 
 watch(
-  () =>
-    [
-      props.bookId,
-      currentSelectionFile.value?.file.id,
-      activeWorldbuildingItemId.value,
-      activeBookLineVolumeId.value,
-      activeBookLineContentTab.value,
-      props.selection?.plotPointId,
-      activePlotPointTab.value,
-      props.selection?.chapterCardId
-    ] as const,
+  // Saving replaces selection metadata without changing the active document.
+  // Match the short editor's stable identity while honoring read-only changes.
+  [
+    activeEditorScrollMemoryKey,
+    () => Boolean(currentSelectionFile.value?.readOnly)
+  ],
   () => {
     resetToDefault(Boolean(currentSelectionFile.value?.readOnly));
     closeFindPanel();
@@ -1473,21 +1512,43 @@ watch(
   { immediate: true, flush: "sync" }
 );
 
+function closeStoryPlotActionMenuOnOutsidePointer(event: PointerEvent): void {
+  if (!storyPlotActionMenuId.value) return;
+  const target = event.target;
+  if (
+    target instanceof Element &&
+    target.closest(".long-story-plot-card-actions")
+  ) {
+    return;
+  }
+  closeStoryPlotActionMenu();
+}
+
 onMounted(() => {
-  window.addEventListener("pointerdown", handleWindowPointerDown, true);
+  window.addEventListener(
+    "pointerdown",
+    closeStoryPlotActionMenuOnOutsidePointer,
+    true
+  );
   void restoreCurrentEditorScroll();
 });
 onBeforeUnmount(() => {
   editorComposition.reset();
   rememberCurrentEditorScroll();
-  window.removeEventListener("pointerdown", handleWindowPointerDown, true);
+  window.removeEventListener(
+    "pointerdown",
+    closeStoryPlotActionMenuOnOutsidePointer,
+    true
+  );
 });
 </script>
 
 <template>
   <section
+    v-long-press-reorder="entryReorder"
     class="long-workspace-editor"
     :class="{
+      'has-chapter-binding': showChapterPlotBinding,
       'has-navigation-tabs':
         currentUsesTopCharacterTabs ||
         currentUsesTopPlotTabs ||
@@ -1505,7 +1566,7 @@ onBeforeUnmount(() => {
           })
         "
         :title="selection.title"
-        :items="currentCharacterNavigationItems"
+        :items="entryNavigation.character"
         :active-character-id="selection.characterId ?? null"
         :pending-character-id="pendingCharacterId"
         :locked="locked"
@@ -1522,6 +1583,8 @@ onBeforeUnmount(() => {
       >
         <div
           class="section-tabs-scroll"
+          data-long-reorder-group="volume"
+          data-long-reorder-axis="horizontal"
           role="tablist"
           @wheel="handleHorizontalOverflowWheel"
         >
@@ -1537,7 +1600,7 @@ onBeforeUnmount(() => {
             {{ t("overallOutline") }}
           </button>
           <button
-            v-for="volume in orderedBookLineVolumes"
+            v-for="volume in entryNavigation.volume"
             :key="volume.id"
             class="section-tab"
             :class="{ 'is-active': activeBookLineVolumeId === volume.id }"
@@ -1545,6 +1608,7 @@ onBeforeUnmount(() => {
             role="tab"
             :aria-selected="activeBookLineVolumeId === volume.id"
             :title="volume.title"
+            :data-long-reorder-item="volume.id"
             @click="selectBookLineVolume(volume.id)"
           >
             {{ volume.title }}
@@ -1588,11 +1652,13 @@ onBeforeUnmount(() => {
       >
         <div
           class="section-tabs-scroll"
+          data-long-reorder-group="plotPoint"
+          data-long-reorder-axis="horizontal"
           role="tablist"
           @wheel="handleHorizontalOverflowWheel"
         >
           <button
-            v-for="plotPoint in selection.plotPointTabs"
+            v-for="plotPoint in entryNavigation.plotPoint"
             :key="plotPoint.id"
             class="section-tab"
             :class="{ 'is-active': selection.plotPointId === plotPoint.id }"
@@ -1600,6 +1666,7 @@ onBeforeUnmount(() => {
             role="tab"
             :aria-selected="selection.plotPointId === plotPoint.id"
             :title="plotPoint.label"
+            :data-long-reorder-item="plotPoint.id"
             @click="emit('selectPlotPoint', plotPoint.id)"
           >
             {{ plotPoint.label }}
@@ -1637,7 +1704,7 @@ onBeforeUnmount(() => {
             arg0: selection.breadcrumbs[3] ?? t('currentVolume')
           })
         "
-        :items="selection.chapterCardTabs ?? []"
+        :items="entryNavigation.chapter"
         :active-chapter-id="selection.chapterCardId ?? null"
         :locked="locked"
         :committed="currentChapterCardCommitted"
@@ -1650,7 +1717,7 @@ onBeforeUnmount(() => {
       <LongWorldbuildingNavigation
         v-if="currentUsesTopWorldbuildingTabs"
         mode="top-tabs"
-        :items="currentWorldbuildingItems"
+        :items="entryNavigation.worldbuilding"
         :active-item-id="activeWorldbuildingItemId"
         :pending-item-id="pendingWorldbuildingItemId"
         :pending-overview="pendingWorldbuildingOverview"
@@ -1816,7 +1883,6 @@ onBeforeUnmount(() => {
         />
         <div
           v-if="!currentIsForeshadowingView && !currentIsPlotPointStoryline"
-          ref="editorToolsElement"
           class="long-editor-text-tools"
           role="group"
           :aria-label="t('textActions')"
@@ -1863,7 +1929,7 @@ onBeforeUnmount(() => {
             @update:entry-search-query="entrySearchQuery = $event"
             @find-input="handleFindInput"
             @find-match="findMatch"
-            @close="closeFindPanel"
+            @close="dismissFindPanel"
             @replace-current="replaceCurrentMatch"
             @replace-all="replaceAllMatches"
             @entry-search-input="handleEntrySearchInput"
@@ -1878,6 +1944,19 @@ onBeforeUnmount(() => {
           @toggle-right="emit('toggleRight')"
         />
       </div>
+
+      <LongChapterPlotBinding
+        v-if="showChapterPlotBinding && workspaceIndex && currentChapterCard"
+        :key="`${bookId}:${currentChapterCard.id}`"
+        ref="chapterPlotBinding"
+        :book-id="bookId"
+        :chapter-card-id="currentChapterCard.id"
+        :snapshot="workspaceIndex"
+        :locked="locked"
+        :show-trigger="!currentUsesRightChapterCardList"
+        @preview-mutation="forwardPreviewMutation"
+        @mutation="forwardForeshadowingMutation"
+      />
 
       <div
         ref="longEditorDocumentElement"
@@ -1942,7 +2021,7 @@ onBeforeUnmount(() => {
             :style="storyPlotListGridStyle"
           >
             <LongPlotStoryListPane
-              :plots="currentStoryPlots"
+              :plots="entryNavigation.storyPlot"
               :active-story-plot-id="activeStoryPlotId"
               :pending-story-plot-id="pendingStoryPlotId"
               :action-menu-id="storyPlotActionMenuId"
@@ -2033,7 +2112,6 @@ onBeforeUnmount(() => {
                   </div>
                   <span class="long-toolbar-separator" />
                   <div
-                    ref="editorToolsElement"
                     class="long-editor-text-tools"
                     role="group"
                     :aria-label="t('textActions')"
@@ -2078,7 +2156,7 @@ onBeforeUnmount(() => {
                       @update:entry-search-query="entrySearchQuery = $event"
                       @find-input="handleFindInput"
                       @find-match="findMatch"
-                      @close="closeFindPanel"
+                      @close="dismissFindPanel"
                       @replace-current="replaceCurrentMatch"
                       @replace-all="replaceAllMatches"
                       @entry-search-input="handleEntrySearchInput"
@@ -2401,7 +2479,7 @@ onBeforeUnmount(() => {
         <LongWorldbuildingNavigation
           v-if="currentUsesRightWorldbuildingList"
           mode="right-list"
-          :items="currentWorldbuildingItems"
+          :items="entryNavigation.worldbuilding"
           :active-item-id="activeWorldbuildingItemId"
           :pending-item-id="pendingWorldbuildingItemId"
           :pending-overview="pendingWorldbuildingOverview"
@@ -2421,7 +2499,7 @@ onBeforeUnmount(() => {
             })
           "
           :title="selection.title"
-          :items="currentCharacterNavigationItems"
+          :items="entryNavigation.character"
           :active-character-id="selection.characterId ?? null"
           :pending-character-id="pendingCharacterId"
           :locked="locked"
@@ -2459,7 +2537,11 @@ onBeforeUnmount(() => {
               </button>
             </div>
           </header>
-          <div class="long-story-plot-list" role="list">
+          <div
+            class="long-story-plot-list"
+            role="list"
+            data-long-reorder-group="volume"
+          >
             <article
               class="long-story-plot-card"
               :class="{ 'is-active': activeBookLineVolumeId === null }"
@@ -2478,7 +2560,7 @@ onBeforeUnmount(() => {
               </button>
             </article>
             <article
-              v-for="volume in orderedBookLineVolumes"
+              v-for="volume in entryNavigation.volume"
               :key="volume.id"
               class="long-story-plot-card"
               :class="{ 'is-active': activeBookLineVolumeId === volume.id }"
@@ -2489,6 +2571,7 @@ onBeforeUnmount(() => {
                 type="button"
                 :aria-pressed="activeBookLineVolumeId === volume.id"
                 :title="volume.title"
+                :data-long-reorder-item="volume.id"
                 @click="selectBookLineVolume(volume.id)"
               >
                 <span class="long-story-plot-card-order">{{
@@ -2531,9 +2614,13 @@ onBeforeUnmount(() => {
               </button>
             </div>
           </header>
-          <div class="long-story-plot-list" role="list">
+          <div
+            class="long-story-plot-list"
+            role="list"
+            data-long-reorder-group="plotPoint"
+          >
             <article
-              v-for="(plotPoint, index) in selection.plotPointTabs"
+              v-for="(plotPoint, index) in entryNavigation.plotPoint"
               :key="plotPoint.id"
               class="long-story-plot-card"
               :class="{ 'is-active': selection.plotPointId === plotPoint.id }"
@@ -2544,6 +2631,7 @@ onBeforeUnmount(() => {
                 type="button"
                 :aria-pressed="selection.plotPointId === plotPoint.id"
                 :title="plotPoint.label"
+                :data-long-reorder-item="plotPoint.id"
                 @click="emit('selectPlotPoint', plotPoint.id)"
               >
                 <span class="long-story-plot-card-order">{{ index + 1 }}</span>
@@ -2558,12 +2646,13 @@ onBeforeUnmount(() => {
           v-if="currentUsesRightChapterCardList"
           mode="right-list"
           :label="t('chapterCards')"
-          :items="selection.chapterCardTabs ?? []"
+          :items="entryNavigation.chapter"
           :active-chapter-id="selection.chapterCardId ?? null"
           :locked="locked"
           :committed="currentChapterCardCommitted"
           @select-chapter="emit('selectChapterCard', $event)"
           @create-chapter="emit('createChapterCard')"
+          @edit-chapter="editChapterPlotBinding"
           @delete-chapter="openChapterCardDelete"
           @reorder-chapter="reorderChapterCard"
         />
@@ -2598,11 +2687,12 @@ onBeforeUnmount(() => {
         </span>
         <span class="long-footer-spacer" />
         <button
-          v-if="!currentIsForeshadowingView"
+          v-if="!autoSaveEnabled && !currentIsForeshadowingView"
           class="long-editor-save-button"
           type="button"
           :disabled="
             currentReadOnly ||
+            manualSaving ||
             !currentDirty ||
             isDocumentContentBusy ||
             currentSaving ||
@@ -2612,7 +2702,7 @@ onBeforeUnmount(() => {
           @click="saveCurrentDocument"
         >
           <AppIcon name="save" :size="14" />
-          {{ currentSaving ? t("saving") : t("saveNow") }}
+          {{ manualSaving ? t("saving") : t("saveNow") }}
         </button>
       </footer>
     </template>
@@ -2671,6 +2761,18 @@ onBeforeUnmount(() => {
 .long-workspace-editor.has-navigation-tabs {
   grid-template-rows:
     minmax(42px, auto) minmax(40px, auto)
+    minmax(0, 1fr) minmax(36px, auto);
+}
+
+.long-workspace-editor.has-chapter-binding {
+  grid-template-rows:
+    minmax(40px, auto) auto
+    minmax(0, 1fr) minmax(36px, auto);
+}
+
+.long-workspace-editor.has-navigation-tabs.has-chapter-binding {
+  grid-template-rows:
+    minmax(42px, auto) minmax(40px, auto) auto
     minmax(0, 1fr) minmax(36px, auto);
 }
 
@@ -2902,7 +3004,7 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--text-primary);
   font-family: var(--editor-font);
-  font-size: 1.07143rem;
+  font-size: var(--editor-font-size, 15px);
   line-height: 1.95;
   letter-spacing: 0.025em;
 }

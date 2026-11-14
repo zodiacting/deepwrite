@@ -4,7 +4,7 @@ import type {
   LongBookSummary,
   LongWorkspaceIndexSnapshot,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   LongTreeItemAction,
   ResourceTreeNode

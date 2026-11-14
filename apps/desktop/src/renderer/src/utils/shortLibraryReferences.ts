@@ -5,7 +5,7 @@ import {
   type CatalogIndexSnapshot,
   type MaterialKind,
   type SkillKind
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   MATERIAL_KIND_LABELS,
   MATERIAL_STAGE_KINDS,
@@ -96,7 +96,6 @@ export function creationMaterialReferences(
             value: MATERIAL_KIND_LABELS[entryKind]
           })
         });
-        if (references.length >= ATTACHED_CONTEXT_MAX_ITEMS) return references;
       }
     }
   }

@@ -1,5 +1,5 @@
 import { t } from "../../i18n";
-import type { AgentRuntimeRef } from "@deepwrite/contracts";
+import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
 import { discardPendingAssistantMessage } from "./message-identity";
 import type { AgentConversationState } from "./context";
 import { isActiveSubagentRun } from "../../types/conversation";

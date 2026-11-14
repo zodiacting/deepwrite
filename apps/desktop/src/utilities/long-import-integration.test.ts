@@ -153,9 +153,14 @@ async function fixture() {
 
 afterEach(async () => {
   await Promise.all(
-    temporaryRoots
-      .splice(0)
-      .map((root) => rm(root, { recursive: true, force: true }))
+    temporaryRoots.splice(0).map((root) =>
+      rm(root, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 100
+      })
+    )
   );
 });
 
@@ -271,6 +276,21 @@ describe("long import store integration", () => {
     ).rejects.toThrow(/已存在/u);
     expect(await readFile(sentinelPath, "utf8")).toBe("用户原文件");
     expect(await readdir(parentDirectory)).toEqual([plan.manifest.id]);
+  });
+
+  it("names the imported folder by title and refuses the same book again", async () => {
+    const { parentDirectory, sourcePath } = await fixture();
+    const store = new LongProjectStore({ now: () => FIXED_NOW });
+
+    const imported = await store.importWriteClawBook(
+      parentDirectory,
+      sourcePath
+    );
+    expect(imported.projectDirectory).toBe(join(parentDirectory, "迁移长篇"));
+    await expect(
+      store.importWriteClawBook(parentDirectory, sourcePath)
+    ).rejects.toThrow(/已存在/u);
+    expect(await readdir(parentDirectory)).toEqual(["迁移长篇"]);
   });
 
   it("rejects a symbolic-link Write Claw source before creating a project", async () => {

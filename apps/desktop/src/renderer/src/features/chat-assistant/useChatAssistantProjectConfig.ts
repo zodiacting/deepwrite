@@ -4,8 +4,8 @@ import { computed, ref } from "vue";
 import {
   CHAT_ASSISTANT_PROJECT_PROMPT_MAX_LENGTH,
   chatAssistantProjectKey
-} from "@deepwrite/contracts/renderer";
-import type { ChatAssistantProjectRef } from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts/renderer";
+import type { ChatAssistantProjectRef } from "@maomaoxiezuo/contracts";
 import type {
   PopupSelectOption,
   PopupSelectValue

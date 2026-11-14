@@ -49,7 +49,7 @@ function memoryApi(initial: Record<string, unknown>) {
     }),
     migrateHistory: vi.fn(
       async (
-        input: import("@deepwrite/contracts").RendererStateHistoryMigration
+        input: import("@maomaoxiezuo/contracts").RendererStateHistoryMigration
       ) => {
         const current = values.get(input.key);
         if (

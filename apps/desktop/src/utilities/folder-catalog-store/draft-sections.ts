@@ -24,7 +24,7 @@ import {
   type MoveDraftSectionInput,
   type MoveDraftSectionResult,
   type SaveDocumentResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { assertBaseRevision } from "./assertions";
 import { assertTextByteLength } from "./paths-io";
 import {

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_LONG_AGENT_SETTINGS,
   type LongAgentSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   LONG_AGENT_SETTINGS_DISK_VERSION,
   LongAgentConfigStore

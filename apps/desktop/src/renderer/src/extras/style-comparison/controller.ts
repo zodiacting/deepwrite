@@ -2,21 +2,21 @@ import { formatError } from "../../i18n/errors";
 import { localizedMessage } from "../analysis-ui/localized-text";
 import { createScopedTranslator } from "../../i18n";
 import { computed, ref } from "vue";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ModelConfig,
   StyleComparisonProfile,
   ThinkingLevel,
   SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   STYLE_COMPARISON_METHOD_LIMIT,
   StyleComparisonInputSchema,
   StyleComparisonRuntimeContextSchema,
   assertExtrasAgentBudget,
   type StyleComparisonResult
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   startExtrasAgentTask,
   type ExtrasAgentTaskHandle
@@ -36,7 +36,8 @@ type Status =
   | "completed"
   | "error";
 interface Options {
-  api(): Pick<DeepWriteApi, "extrasAgents" | "session" | "events"> | undefined;
+  api():
+    Pick<MaomaoxiezuoApi, "extrasAgents" | "session" | "events"> | undefined;
   /** The saved comparison method; `systemPrompt` is the editable text. */
   method: ReturnType<typeof createPromptProfile>;
   notifyError(message: string): void;

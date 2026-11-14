@@ -9,7 +9,7 @@ import {
   type MaterialKind,
   type SkillKind,
   type WorkspaceRuntimeContext
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("workspace");
 

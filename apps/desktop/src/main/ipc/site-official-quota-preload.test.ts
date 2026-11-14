@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CommandEnvelopeSchema } from "@deepwrite/contracts";
+import { CommandEnvelopeSchema } from "@maomaoxiezuo/contracts";
 import { mergeSiteOfficialQuota } from "../../preload/site-official-models-api";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));

@@ -3,15 +3,19 @@ import {
   addDecompositionUsage,
   decompositionUsageLimit,
   decompositionUsageTotal,
+  isModelQuotaExhausted,
   type DecompositionControlInput,
   type DecompositionUsage,
   type LongBookDecompositionJob
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { prepareDecompositionTarget } from "./target-service";
 import { copyReusedDecompositionRecords } from "./reuse";
 import { resolveDecompositionConflict } from "./conflicts";
 import type { DecompositionService } from "./service";
 import { requeueDecompositionUnit } from "./unit-retry";
+import { readDecompositionCards } from "./query-records";
+import { replanDecompositionRegistry } from "./workflow";
+import { settleDecompositionRegistryMerge } from "./submission-staging";
 
 const tokens = (value: number) => value.toLocaleString("zh-CN");
 
@@ -44,11 +48,13 @@ export async function controlDecompositionJob(
   }
   if (input.action === "stop") {
     job.status = "stopped";
+    if (input.error) job.lastError = input.error;
     delete job.activeAttemptId;
     for (const unit of Object.values(job.units))
       if (["running", "writing"].includes(unit.status)) {
         unit.status = "pending";
         delete unit.attemptId;
+        delete unit.runId;
       }
   } else if (input.action === "resume") {
     for (const [id, unit] of Object.entries(job.units))
@@ -63,7 +69,23 @@ export async function controlDecompositionJob(
           () => service.state.save(job)
         );
     await service.recover(job, true);
+    if (job.phase === "registry")
+      replanDecompositionRegistry(
+        job,
+        await readDecompositionCards(job, service.reader)
+      );
+    // The user starts a new retry allowance for unfinished units only.
+    // Keep their revision and partial receipts so saved work is reused.
+    for (const unit of Object.values(job.units))
+      if (unit.phase === job.phase && unit.status === "failed") {
+        unit.status = "pending";
+        unit.attempts = 0;
+        delete unit.attemptId;
+        delete unit.runId;
+        delete unit.lastError;
+      }
     job.status = "idle";
+    if (isModelQuotaExhausted(job.lastError)) delete job.lastError;
     // Continuing after a usage pause is the user's go-ahead for more.
     const used = decompositionUsageTotal(job.usage);
     if (used > decompositionUsageLimit(job)) {
@@ -92,20 +114,24 @@ export async function controlDecompositionJob(
   } else if (input.action === "finish-package") {
     if (!input.attemptId || job.activeAttemptId !== input.attemptId)
       throw new Error("旧工作包不能结束当前运行。");
+    const quota = input.failed && isModelQuotaExhausted(input.error);
     for (const unit of Object.values(job.units))
       if (
         unit.attemptId === input.attemptId &&
         ["running", "writing"].includes(unit.status)
       ) {
-        unit.attempts++;
-        unit.status = unit.attempts >= 3 ? "failed" : "pending";
+        if (!quota) unit.attempts++;
+        unit.status = !quota && unit.attempts >= 3 ? "failed" : "pending";
         unit.lastError = (input.error ?? "工作包未提交此单元。").slice(0, 2000);
+        delete unit.attemptId;
+        delete unit.runId;
       }
-    job.status = Object.values(job.units).some(
-      ({ status }) => status === "failed"
-    )
-      ? "failed"
-      : "idle";
+    job.status = quota
+      ? "stopped"
+      : Object.values(job.units).some(({ status }) => status === "failed")
+        ? "failed"
+        : "idle";
+    if (quota) job.lastError = input.error;
     delete job.activeAttemptId;
     pauseOverUsage(job);
   } else if (input.action === "skip" || input.action === "retry") {
@@ -142,6 +168,9 @@ export async function controlDecompositionJob(
       () => service.state.save(job)
     );
   } else return service.advance(job);
+  // Parts saved in earlier packages may leave a merge Core can finish alone.
+  if (job.phase === "registry" && job.status !== "running")
+    await settleDecompositionRegistryMerge(service, job).catch(() => false);
   await service.state.save(job);
   return job;
 }

@@ -3,7 +3,7 @@ import { createPinia } from "pinia";
 import {
   createDefaultAppearanceSettings,
   type ConversationExportApi
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import ConversationHistoryMenu from "../../src/renderer/src/components/ConversationHistoryMenu.vue";
 import ConversationSaveStatus from "../../src/renderer/src/components/ConversationSaveStatus.vue";
 import { useConversationStore } from "../../src/renderer/src/stores/conversationStore";
@@ -138,7 +138,7 @@ const item = (sessionId: string, current = false): ConversationHistoryItem => ({
     };
     Object.defineProperty(window, "deepwrite", {
       configurable: true,
-      value: { ...window.deepwrite, conversationExport }
+      value: { ...window.maomaoxiezuo, conversationExport }
     });
     store.controllers = new Map([["probe-owner", controller]]);
     const key = conversationHistoryPersistenceKey("probe-owner");

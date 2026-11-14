@@ -3,7 +3,7 @@ import {
   DEFAULT_SHORT_WORKSPACE_AGENT_SETTINGS,
   createDefaultCreativePlotStages,
   type WorkspaceAgentSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
 import { withShortBookDefaultPlotStages } from "./shortBookDefaultPlotStages";
 

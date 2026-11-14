@@ -3,12 +3,15 @@ import {
   LONG_WORKSPACE_INDEX_PATH,
   LongProjectManifestSchema,
   LongWorkspaceOperationBatchSchema,
+  LongWorkspaceOperationError,
   applyLongWorkspaceOperations,
+  longWorkspaceOperationsRequireImpactConfirmation,
   previewLongWorkspaceOperations,
+  type LongDocumentWriteProposal,
   type LongWorkspaceFileReference,
   type LongWorkspaceImpactPreview,
   type LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ProjectTransactionFileOperation } from "../project-transaction";
 import { loadIndexedFile } from "./cache";
 import {
@@ -27,6 +30,7 @@ import {
   requireIndexedFileReference,
   updateChapterBodyStatus
 } from "./paths";
+import { readRestoreBaseline, saveRestorePoint } from "./restore-points";
 import type { LongProjectStoreContext } from "./store-context";
 import {
   MANIFEST_PATH,
@@ -50,6 +54,11 @@ export async function previewWorkspaceOperations(
       loaded,
       requestedBatch
     );
+    for (const proposal of batch.documentWrites) {
+      if (proposal.mode !== "create") {
+        assertDirectlyMutableDocument(loaded.index, proposal.fileId);
+      }
+    }
     return previewLongWorkspaceOperations(loaded.index, batch);
   });
 }
@@ -131,6 +140,7 @@ export async function applyWorkspaceOperations(
         throw new Error(`长篇文档提案目标不存在或不可写：${proposal.fileId}`);
       }
       const current = await loadIndexedFile(loaded, proposal.fileId);
+      assertDocumentBaseUnchanged(proposal, current.disk.content);
       const content =
         proposal.mode === "append"
           ? `${current.disk.content}${proposal.content}`
@@ -140,7 +150,11 @@ export async function applyWorkspaceOperations(
       updateChapterBodyStatus(nextIndex, nextFile.id, content);
       fileOperations.push({
         path: current.reference.path,
-        content
+        content,
+        // The checked text must still be on disk when the transaction commits.
+        ...(proposal.expectedSha256 === undefined
+          ? {}
+          : { expectedSha256: current.disk.sha256 })
       });
     }
 
@@ -161,6 +175,18 @@ export async function applyWorkspaceOperations(
         updatedAt: nextIndex.updatedAt
       }
     });
+    const restoreBaseline =
+      input.captureRestorePoint &&
+      longWorkspaceOperationsRequireImpactConfirmation(
+        batch.operations,
+        operationResult
+      )
+        ? await readRestoreBaseline(
+            loaded.projectDirectory,
+            loaded.index,
+            fileOperations
+          )
+        : undefined;
     await commitLongProjectTransaction({
       projectRoot: loaded.projectDirectory,
       operations: [
@@ -171,15 +197,49 @@ export async function applyWorkspaceOperations(
       maxFileBytes: MAX_LEDGER_RECORD_BYTES
     });
     const next = await loadProject(ctx, loaded.projectDirectory);
+    // The batch is already saved; a failed snapshot only loses the undo.
+    const restorePoint = restoreBaseline
+      ? await saveRestorePoint(
+          loaded.projectDirectory,
+          next.index.bookId,
+          nextIndex.updatedAt,
+          restoreBaseline,
+          next.index
+        ).catch(() => undefined)
+      : undefined;
     return {
       book: next.book,
       summary: next.summary,
       operationResult: {
         ...operationResult,
         snapshot: next.index
-      }
+      },
+      ...(restorePoint ? { restorePoint } : {})
     };
   });
+}
+
+/**
+ * Editing stays open while agents run, so a write carries the hash of the
+ * text the agent edited. Comparing decoded text keeps a BOM or other byte
+ * detail from turning into a false conflict.
+ */
+function assertDocumentBaseUnchanged(
+  proposal: LongDocumentWriteProposal,
+  diskContent: string
+): void {
+  if (proposal.mode === "create" || proposal.expectedSha256 === undefined) {
+    return;
+  }
+  const actualSha256 = createHash("sha256")
+    .update(diskContent, "utf8")
+    .digest("hex");
+  if (actualSha256 === proposal.expectedSha256) return;
+  throw new LongWorkspaceOperationError(
+    "document_changed",
+    "文档在智能体读取后已被修改，未覆盖当前内容。",
+    { fileId: proposal.fileId, actualSha256 }
+  );
 }
 
 export async function materializeWorldbuildingConversionBatch(

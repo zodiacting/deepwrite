@@ -7,9 +7,11 @@ import {
   confirmLongBookAnalysisSource
 } from "./long-book-analysis-api";
 import { extrasAgentApi } from "./extras-agent-api";
+import { longBookTransformation } from "./long-book-transformation-api";
 import { shortBookAnalysisApi } from "./short-book-analysis-api";
 import { longBookDecompositionApi } from "./long-book-decomposition-api";
 export const analysisApis = {
+  longBookTransformation,
   extrasAgents: extrasAgentApi,
   shortBookAnalysis: shortBookAnalysisApi,
   longBookDecomposition: longBookDecompositionApi,

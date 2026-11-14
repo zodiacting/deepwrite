@@ -7,7 +7,7 @@ import {
   type SyncedModelChange,
   type SyncModelConfig,
   type SyncModelEntry
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { toDiskModel, type DiskModelConfig } from "./free-model-settings-state";
 import type {
   DiskModelSecrets,
@@ -62,7 +62,7 @@ export function applySyncedModelChanges(
   for (const change of changes) {
     const index = models.findIndex((model) => model.id === change.id);
     const current = models[index];
-    if (current?.managedBy) throw new Error("这个模型由 DeepWrite 托管。");
+    if (current?.managedBy) throw new Error("这个模型由毛毛写作托管。");
     if (
       change.expected !== undefined &&
       !syncEqual(toSyncedEntry(current, secrets), change.expected)

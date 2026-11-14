@@ -1,4 +1,4 @@
-import type { AppLanguage } from "@deepwrite/contracts";
+import type { AppLanguage } from "@maomaoxiezuo/contracts";
 
 export type AppLocale = Exclude<AppLanguage, "auto">;
 

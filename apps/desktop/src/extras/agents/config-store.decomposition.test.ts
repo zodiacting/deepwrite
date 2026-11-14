@@ -5,7 +5,7 @@ import { afterEach, expect, it } from "vitest";
 import {
   DEFAULT_DECOMPOSITION_PROFILE,
   ExtrasAgentSettingsInputSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ExtrasAgentConfigStore } from "./config-store";
 
 const roots: string[] = [];

@@ -2,7 +2,7 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type {
   AgentUserInputQuestion,
   ShortWorkspaceStageId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { askOutsideSubagentWriteLock } from "../subagent-write-lock";
 import {
   textResult,

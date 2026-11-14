@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CloudBackupChange } from "@deepwrite/contracts";
+import type { CloudBackupChange } from "@maomaoxiezuo/contracts";
 import { summarizeCloudBackupPreview } from "./cloudBackupPreviewSummary";
 
 function change(

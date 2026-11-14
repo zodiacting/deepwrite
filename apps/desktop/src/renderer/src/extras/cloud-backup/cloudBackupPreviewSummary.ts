@@ -1,5 +1,5 @@
 import { createScopedTranslator } from "../../i18n";
-import type { CloudBackupChange } from "@deepwrite/contracts";
+import type { CloudBackupChange } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("extras.cloudBackup");
 

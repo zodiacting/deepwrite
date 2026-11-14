@@ -1,7 +1,7 @@
 import type {
   LongWorkspaceIndexSnapshot,
   LongWorkspaceOperation
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   LONG_DELETABLE_KINDS,
   LONG_ENTITY_KIND_LABELS,

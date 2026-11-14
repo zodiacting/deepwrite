@@ -2,18 +2,18 @@ import { createScopedTranslator } from "../../i18n";
 import { ref, shallowRef } from "vue";
 import {
   LongBookAnalysisSourceSchema,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type LongBookAnalysisChapter,
   type LongBookAnalysisSavedSourceSummary,
   type LongBookAnalysisSource,
   type LongBookAnalysisSourceKind
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("extras.longBookAnalysis");
 
 /** The imported novel and the saved-source list of the long analysis page. */
 export function createLongAnalysisSources(options: {
-  api: () => DeepWriteApi;
+  api: () => MaomaoxiezuoApi;
   isBusy: () => boolean;
   isDisposed: () => boolean;
   /** Called before the source changes, so unfinished tasks are dropped. */

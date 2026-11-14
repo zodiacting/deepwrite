@@ -3,7 +3,7 @@ import {
   PROMPT_TEXT_ATTACHMENT_DEFAULT_CONTENT_LENGTH,
   PromptTextAttachmentSchema,
   type UserPromptAttachment
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { EditorTextReference } from "../types/conversation";
 
 export interface EditorTextReferenceDocument {

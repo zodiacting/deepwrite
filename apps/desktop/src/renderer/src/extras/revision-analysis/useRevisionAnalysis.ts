@@ -3,12 +3,12 @@ import { computed, ref, shallowRef, watch } from "vue";
 import {
   RevisionAnalysisInputSchema,
   REVISION_TEXT_LIMIT,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type RevisionAnalysisProfile,
   type ModelConfig,
   type RevisionChange,
   type ThinkingLevel
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { selectableModels } from "../../utils/selectableModelSettings";
 import { compareRevisionParagraphs } from "./paragraph-diff";
 import { createPromptProfile } from "../agent-runtime/promptProfile";
@@ -21,7 +21,7 @@ import { createRevisionSkillSave } from "./skill-save";
 const t = createScopedTranslator("extras.revisionAnalysis");
 export type RevisionAnalysisController = ReturnType<typeof useRevisionAnalysis>;
 export function useRevisionAnalysis(options: {
-  api: () => DeepWriteApi | undefined;
+  api: () => MaomaoxiezuoApi | undefined;
 }) {
   const api = () => {
     const current = options.api();
@@ -130,6 +130,7 @@ export function useRevisionAnalysis(options: {
       changes.value = [];
       comparedText.value = "";
       skillSave.savedKey.value = "";
+      skillSave.savedEntry.value = null;
     },
     setConfiguredModels(next: readonly ModelConfig[], defaultModelId?: string) {
       const available = selectableModels(next);

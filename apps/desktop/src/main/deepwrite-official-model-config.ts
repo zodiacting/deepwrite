@@ -6,21 +6,21 @@ import {
   OfficialModelBalanceSchema,
   type OfficialModelBalance,
   type ModelConfigInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   deepWritePublicDataHeaders,
   deepWritePublicDataUrl
 } from "./deepwrite-public-data-config";
 
-export const DEEPWRITE_OFFICIAL_MODEL_CONFIG_URL = deepWritePublicDataUrl(
+export const MAOMAOXIEZUO_OFFICIAL_MODEL_CONFIG_URL = deepWritePublicDataUrl(
   "MODELDEEPWRITE.json"
 );
-export const DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID = "deepwrite-official-token";
+export const MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID = "deepwrite-official-token";
 
 const OFFICIAL_PROVIDER = "deepseek-official";
 const OFFICIAL_API = "openai-completions" as const;
-export const DEEPWRITE_OFFICIAL_MODEL_BASE_URL = "https://www.moxing.pro";
-export const DEEPWRITE_OFFICIAL_BALANCE_URL = `${DEEPWRITE_OFFICIAL_MODEL_BASE_URL}/v1/account/balance`;
+export const MAOMAOXIEZUO_OFFICIAL_MODEL_BASE_URL = "https://www.moxing.pro";
+export const MAOMAOXIEZUO_OFFICIAL_BALANCE_URL = `${MAOMAOXIEZUO_OFFICIAL_MODEL_BASE_URL}/v1/account/balance`;
 const REMOTE_REQUEST_TIMEOUT_MS = 10_000;
 const MAX_REMOTE_CONFIG_BYTES = 1_000_000;
 
@@ -116,7 +116,7 @@ function parseOfficialModel(raw: unknown): {
     throw new Error("远程官方模型 API 地址无效。");
   }
   if (
-    endpoint.origin !== DEEPWRITE_OFFICIAL_MODEL_BASE_URL ||
+    endpoint.origin !== MAOMAOXIEZUO_OFFICIAL_MODEL_BASE_URL ||
     endpoint.username ||
     endpoint.password ||
     endpoint.search ||
@@ -130,7 +130,7 @@ function parseOfficialModel(raw: unknown): {
       ...model,
       provider: OFFICIAL_PROVIDER,
       api: OFFICIAL_API,
-      baseUrl: `${DEEPWRITE_OFFICIAL_MODEL_BASE_URL}${endpoint.pathname.replace(/\/+$/u, "")}`,
+      baseUrl: `${MAOMAOXIEZUO_OFFICIAL_MODEL_BASE_URL}${endpoint.pathname.replace(/\/+$/u, "")}`,
       managedBy: "deepwrite-official"
     },
     sort:
@@ -157,7 +157,7 @@ function parseBalanceConfig(
     throw new Error("官方模型余额接口地址无效。");
   }
   if (
-    endpoint.origin !== DEEPWRITE_OFFICIAL_MODEL_BASE_URL ||
+    endpoint.origin !== MAOMAOXIEZUO_OFFICIAL_MODEL_BASE_URL ||
     endpoint.username ||
     endpoint.password ||
     endpoint.search ||
@@ -169,7 +169,7 @@ function parseBalanceConfig(
     throw new Error("官方模型余额接口地址不在受信任范围内。");
   }
   return {
-    url: DEEPWRITE_OFFICIAL_BALANCE_URL,
+    url: MAOMAOXIEZUO_OFFICIAL_BALANCE_URL,
     key
   };
 }
@@ -253,7 +253,8 @@ export class DeepWriteOfficialModelCatalogStore {
     );
     this.fetcher = options.fetcher ?? globalThis.fetch.bind(globalThis);
     this.now = options.now ?? Date.now;
-    this.configUrl = options.configUrl ?? DEEPWRITE_OFFICIAL_MODEL_CONFIG_URL;
+    this.configUrl =
+      options.configUrl ?? MAOMAOXIEZUO_OFFICIAL_MODEL_CONFIG_URL;
     this.cacheLoad = this.loadCache();
   }
 

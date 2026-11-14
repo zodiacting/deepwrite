@@ -1,9 +1,9 @@
 import {
   createDefaultGeneralSettings,
-  type DeepWriteApi
-} from "@deepwrite/contracts";
+  type MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts";
 
-export function createGeneralSettingsTestApi(): DeepWriteApi["generalSettings"] {
+export function createGeneralSettingsTestApi(): MaomaoxiezuoApi["generalSettings"] {
   return {
     async list() {
       return {
@@ -18,6 +18,7 @@ export function createGeneralSettingsTestApi(): DeepWriteApi["generalSettings"] 
     },
     async save(settings) {
       return { persisted: true, settings };
-    }
+    },
+    async openNotificationSettings() {}
   };
 }

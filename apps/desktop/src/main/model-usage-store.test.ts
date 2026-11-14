@@ -14,7 +14,7 @@ import type {
   AgentUsage,
   ModelConfig,
   ModelUsageRecord
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ModelUsageStore, createModelUsageSnapshot } from "./model-usage-store";
 
 const temporaryRoots = new Set<string>();
@@ -81,7 +81,12 @@ function localDate(
 afterEach(async () => {
   await Promise.all(
     [...temporaryRoots].map((root) =>
-      rm(root, { recursive: true, force: true })
+      rm(root, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 100
+      })
     )
   );
   temporaryRoots.clear();
@@ -117,8 +122,11 @@ describe("ModelUsageStore", () => {
     expect(ledger.recentRecords).toEqual([usageRecord]);
     expect(ledger.rollups).toEqual([]);
     expect(registry).not.toContain("apiKey");
-    expect((await stat(store.ledgerPath)).mode & 0o777).toBe(0o600);
-    expect((await stat(store.registryPath)).mode & 0o777).toBe(0o600);
+    // Windows modes do not represent POSIX owner/group access bits.
+    if (process.platform !== "win32") {
+      expect((await stat(store.ledgerPath)).mode & 0o777).toBe(0o600);
+      expect((await stat(store.registryPath)).mode & 0o777).toBe(0o600);
+    }
     await expect(access(legacyDirectory)).rejects.toMatchObject({
       code: "ENOENT"
     });
@@ -207,20 +215,24 @@ describe("ModelUsageStore", () => {
     ]);
   });
 
-  it("filters shared official quota usage by managed model ownership", async () => {
+  it("retains retired official-site usage as historical after restart", async () => {
     const root = await makeTemporaryRoot();
     const officialModel = model({
       id: "deepwrite-official-test",
       provider: "deepseek-official",
-      modelId: "deepseek-official-test",
-      managedBy: "deepwrite-official"
+      modelId: "deepseek-official-test"
     });
     const customModel = model({ id: "custom-test", modelId: "custom-test" });
     const store = new ModelUsageStore(root);
 
-    await store.syncConfiguredModels([officialModel, customModel]);
+    await store.syncConfiguredModels([customModel]);
     await store.record(
-      record("official-event", localDate(2026, 6, 1), officialModel)
+      record("official-event", localDate(2026, 6, 1), officialModel, {
+        model: {
+          ...createModelUsageSnapshot(officialModel),
+          managedBy: "deepwrite-official"
+        }
+      })
     );
     await store.record(
       record("custom-event", localDate(2026, 6, 2), customModel, {
@@ -234,9 +246,12 @@ describe("ModelUsageStore", () => {
       })
     );
 
-    const dashboard = await store.query({ managedBy: "deepwrite-official" });
+    const dashboard = await new ModelUsageStore(root).query({
+      managedBy: "deepwrite-official"
+    });
     expect(dashboard.totals.totalTokens).toBe(DEFAULT_USAGE.totalTokens);
     expect(dashboard.models).toHaveLength(1);
+    expect(dashboard.models[0]?.status).toBe("historical");
     expect(dashboard.models[0]?.model).toMatchObject({
       configId: "deepwrite-official-test",
       managedBy: "deepwrite-official"

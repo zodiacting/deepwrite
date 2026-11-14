@@ -6,7 +6,7 @@ import {
   type CatalogQueryMaterialsCommand,
   type CommandResult,
   type MaterialCatalogContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentRunInput } from "./runtime-types";
 import { materialIndexLine, type MaterialQuery } from "./material-catalog";
 

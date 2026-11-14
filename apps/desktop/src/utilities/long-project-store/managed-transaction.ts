@@ -2,7 +2,7 @@ import {
   LONG_WORKSPACE_INDEX_PATH,
   LongWorkspaceIndexSnapshotSchema,
   LongProjectManifestSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   commitProjectTransaction,
   type ProjectTransactionFileOperation

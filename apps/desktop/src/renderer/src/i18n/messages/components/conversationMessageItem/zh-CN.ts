@@ -5,9 +5,11 @@ export default {
   messageAttachments: "本条消息的附件",
   truncated: "已截断",
   generationStopped: "已停止生成",
-  approvalCardsForThisTurn: "本轮审批卡片",
+  couldNotCompleteGenerationTryAgain: "本轮未完成，请重试。",
+  approvalCardsForThisTurn: "本轮修改",
   editAndResend: "修改并重新发送",
   copied: "已复制",
   copyReply: "复制回复",
-  copyMessage: "复制消息"
+  copyMessage: "复制消息",
+  fromDevice: "来自{device}"
 };

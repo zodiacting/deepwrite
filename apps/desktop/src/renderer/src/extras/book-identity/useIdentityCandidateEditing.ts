@@ -10,7 +10,7 @@ import type {
   BookIdentityExportCoverInput,
   BookIdentityField,
   ChatAssistantProjectRef
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import type { BookIdentityController } from "./useBookIdentity";
 import { identityT as t } from "./book-identity-utils";
 import { uiMessage } from "../../ui-feedback";

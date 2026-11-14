@@ -5,7 +5,7 @@ import {
   WRITING_CONTEXT_MAX_CHARACTERS,
   writingContextCharacterCount,
   type WorkspaceType
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { uiMessage } from "../ui-feedback";
 
 const t = createScopedTranslator("components.writingContextPanel");

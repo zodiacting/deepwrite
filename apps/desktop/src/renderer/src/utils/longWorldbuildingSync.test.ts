@@ -15,7 +15,7 @@ import {
   longWorldbuildingOverviewFileId,
   previewLongWorkspaceOperations,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   buildLongWorldbuildingSyncBatch,
   filterPreservedWorldbuildingCategoryIds,

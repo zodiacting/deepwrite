@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../../i18n";
-import { computed, ref, useId } from "vue";
-import type { SyncStatus } from "@deepwrite/contracts/renderer";
+import { computed, nextTick, ref, useId } from "vue";
 import AppIcon from "../../components/AppIcon.vue";
+import type { SyncScopeRow } from "./presentation";
 
 const t = createScopedTranslator("extras");
 
 const props = defineProps<{
   title: string;
-  items: SyncStatus["items"];
-  pending: boolean;
+  items: SyncScopeRow[];
   note?: string | undefined;
+  /** Status lines shown under the note. */
+  messages?: string[] | undefined;
 }>();
 const emit = defineEmits<{
   toggle: [key: string, included: boolean];
@@ -21,29 +22,42 @@ const listId = useId();
 const included = computed(
   () => props.items.filter((item) => item.included).length
 );
+const selectable = computed(() => props.items.filter((item) => !item.disabled));
 const allIncluded = computed(
-  () => props.items.length > 0 && included.value === props.items.length
+  () =>
+    selectable.value.length > 0 &&
+    selectable.value.every((item) => item.included)
 );
-const partlyIncluded = computed(
-  () => included.value > 0 && included.value < props.items.length
-);
-function itemStatus(item: SyncStatus["items"][number]): string {
+const partlyIncluded = computed(() => included.value > 0 && !allIncluded.value);
+function itemStatus(item: SyncScopeRow): string {
+  if (item.detail) return item.detail;
   if (!item.included) return t("deviceSync.syncPaused");
   if (item.dirty && item.remoteDirty) return t("deviceSync.bothChanged");
   if (item.dirty) return t("deviceSync.awaitingUpload");
   if (item.remoteDirty) return t("deviceSync.awaitingDownload");
   return t("deviceSync.synced");
 }
+// A native checkbox flips itself on click. Report the request, then pin the DOM back to
+// the data once the parent has updated it, so a rejected change never stays on screen.
 function changeItem(key: string, event: Event) {
-  if (event.target instanceof HTMLInputElement)
-    emit("toggle", key, event.target.checked);
+  const input = event.target as HTMLInputElement;
+  emit("toggle", key, input.checked);
+  void nextTick(() => {
+    input.checked =
+      props.items.find((item) => item.key === key)?.included ?? false;
+  });
 }
-function changeAll() {
+function changeAll(event: Event) {
+  const input = event.target as HTMLInputElement;
   const target = !allIncluded.value;
-  const keys = props.items
+  const keys = selectable.value
     .filter((item) => item.included !== target)
     .map((item) => item.key);
   if (keys.length) emit("toggleMany", keys, target);
+  void nextTick(() => {
+    input.checked = allIncluded.value;
+    input.indeterminate = partlyIncluded.value;
+  });
 }
 </script>
 
@@ -81,7 +95,7 @@ function changeAll() {
           type="checkbox"
           :checked="allIncluded"
           :indeterminate="partlyIncluded"
-          :disabled="pending || !items.length"
+          :disabled="!selectable.length"
           :aria-label="t('deviceSync.selectAllGroup', { category: title })"
           @change="changeAll"
         />
@@ -90,7 +104,19 @@ function changeAll() {
     </header>
     <div v-show="expanded" :id="listId" class="sync-content-body">
       <p v-if="note" class="sync-content-note">{{ note }}</p>
-      <label v-for="item in items" :key="item.key" class="sync-list-row">
+      <p
+        v-for="message in messages ?? []"
+        :key="message"
+        class="sync-content-note"
+      >
+        {{ message }}
+      </p>
+      <label
+        v-for="item in items"
+        :key="item.key"
+        class="sync-list-row"
+        :class="{ 'is-disabled': item.disabled }"
+      >
         <span>
           {{ item.title }}
           <small>{{ itemStatus(item) }}</small>
@@ -98,7 +124,7 @@ function changeAll() {
         <input
           type="checkbox"
           :checked="item.included"
-          :disabled="pending"
+          :disabled="item.disabled"
           :aria-label="t('deviceSync.syncItem', { title: item.title })"
           @change="changeItem(item.key, $event)"
         />
@@ -200,6 +226,10 @@ function changeAll() {
 }
 .sync-content-group input:disabled {
   cursor: default;
+}
+.sync-content-group .sync-list-row.is-disabled {
+  cursor: default;
+  color: var(--text-tertiary);
 }
 .sync-content-group .sync-content-empty,
 .sync-content-group .sync-content-note {

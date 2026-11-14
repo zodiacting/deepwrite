@@ -1,8 +1,8 @@
 import type {
   UtilityHealthPayload,
   UtilityWorkerName
-} from "@deepwrite/contracts";
-import { nowIso } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { nowIso } from "@maomaoxiezuo/shared";
 
 interface UtilityLifecycleOptions {
   mode: string | undefined;

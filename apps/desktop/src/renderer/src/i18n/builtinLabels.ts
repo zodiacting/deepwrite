@@ -1,4 +1,4 @@
-import { BUILTIN_AGENT_METADATA } from "@deepwrite/contracts/renderer";
+import { BUILTIN_AGENT_METADATA } from "@maomaoxiezuo/contracts/renderer";
 import { t } from "./index";
 
 export type BuiltinAgentKind =

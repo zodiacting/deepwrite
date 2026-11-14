@@ -1,7 +1,7 @@
 import type {
   MarketplaceSession,
   WorkspaceDirectorySettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { createPinia, setActivePinia } from "pinia";
 import { ref, shallowRef } from "vue";
 import { describe, expect, it, vi } from "vitest";
@@ -63,6 +63,9 @@ interface HarnessOverrides {
   loadDirectory?: () => Promise<WorkspaceDirectorySettings>;
   chooseDirectory?: () => Promise<WorkspaceDirectorySettings | null>;
   loadMarketplaceSession?: () => Promise<MarketplaceSession>;
+  loadCloudAuthStatus?: NonNullable<
+    WorkspaceFeatureHostApi["maomaoAuth"]
+  >["getStatus"];
   loaderOverrides?: Partial<WorkspaceFeatureHostCoordinatorOptions["loaders"]>;
 }
 
@@ -100,6 +103,9 @@ function createHarness(overrides: HarnessOverrides = {}) {
     overrides.chooseDirectory ?? (async () => ({ path: "/workspace-b" }))
   );
   const api: WorkspaceFeatureHostApi = {
+    ...(overrides.loadCloudAuthStatus
+      ? { maomaoAuth: { getStatus: vi.fn(overrides.loadCloudAuthStatus) } }
+      : {}),
     marketplace: { session: marketplaceSession },
     workspaceDirectory: {
       list: listDirectory,
@@ -109,7 +115,6 @@ function createHarness(overrides: HarnessOverrides = {}) {
   let runtimeAvailable = overrides.runtimeAvailable ?? true;
   const loaders = {
     loadModelSettings: vi.fn(async () => undefined),
-    loadOfficialModels: vi.fn(async () => undefined),
     loadShortAndScriptAgentSettings: vi.fn(async () => undefined),
     ensureLongAgentSettingsLoaded: vi.fn(async () => undefined),
     loadWorkspaceAgentSettings: vi.fn(async () => undefined),
@@ -213,6 +218,7 @@ describe("useWorkspaceFeatureHostCoordinator", () => {
     const featureKinds = [
       "directory",
       "style-comparison",
+      "long-book-transformation",
       "revision-analysis",
       "agent-team",
       "marketplace",
@@ -251,6 +257,16 @@ describe("useWorkspaceFeatureHostCoordinator", () => {
     expect(blocked.workspaceMainView.value).toBe("conversation");
   });
 
+  it("opens long-book transformation through the save guard and loads models", async () => {
+    const harness = createHarness();
+    await harness.coordinator.openWorkspaceDialog("long-book-transformation");
+    expect(harness.saveBeforeLeaving).toHaveBeenCalledOnce();
+    expect(harness.loaders.loadModelSettings).toHaveBeenCalledOnce();
+    expect(harness.coordinator.workspaceFeatureModule.value?.kind).toBe(
+      "long-book-transformation"
+    );
+  });
+
   it("routes new conversations using the current long-book identity", () => {
     const harness = createHarness();
 
@@ -285,6 +301,20 @@ describe("useWorkspaceFeatureHostCoordinator", () => {
         (loader) => vi.mocked(loader).mock.calls.length === 0
       )
     ).toBe(true);
+  });
+
+  it("opens cloud skills through the editor save guard", async () => {
+    const harness = createHarness();
+    await harness.coordinator.openMarketplace();
+    expect(harness.coordinator.workspaceFeatureModule.value).toMatchObject({
+      kind: "marketplace",
+      catalogSnapshot: null
+    });
+    expect(harness.marketplaceSession).not.toHaveBeenCalled();
+    harness.workspaceMainView.value = "directory";
+    harness.saveBeforeLeaving.mockResolvedValue(false);
+    await harness.coordinator.openMarketplace();
+    expect(harness.workspaceMainView.value).toBe("directory");
   });
 
   it("does not let a late analysis or team load replace a newer page", async () => {
@@ -375,20 +405,18 @@ describe("useWorkspaceFeatureHostCoordinator", () => {
     expect(harness.loaders.loadModelSettings).toHaveBeenCalledTimes(2);
   });
 
-  it("preserves normal and official settings loading boundaries", async () => {
+  it("loads shared settings data for every settings category", async () => {
     const harness = createHarness();
 
     await harness.coordinator.openSettings("general");
     expect(harness.currentView.value).toBe("settings");
     expect(harness.loaders.loadModelSettings).toHaveBeenCalledOnce();
-    expect(harness.loaders.loadOfficialModels).not.toHaveBeenCalled();
     expect(harness.loaders.loadWorkspaceAgentSettings).toHaveBeenCalledOnce();
     expect(harness.loaders.loadLibraryAgentSettings).toHaveBeenCalledOnce();
 
     harness.coordinator.closeSettings();
     await harness.coordinator.openSettings("official-models");
-    expect(harness.loaders.loadOfficialModels).toHaveBeenCalledOnce();
-    expect(harness.loaders.loadModelSettings).toHaveBeenCalledOnce();
+    expect(harness.loaders.loadModelSettings).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the current page usable when a settings chunk cannot load", async () => {
@@ -426,7 +454,6 @@ describe("useWorkspaceFeatureHostCoordinator", () => {
 
     expect(harness.currentView.value).toBe("workspace");
     expect(harness.workspaceMainView.value).toBe("cloud-backup");
-    expect(harness.loaders.loadOfficialModels).not.toHaveBeenCalled();
   });
 
   it("contains rejecting background loaders without changing the selected page", async () => {
@@ -488,68 +515,74 @@ describe("useWorkspaceFeatureHostCoordinator", () => {
     await firstChoice;
   });
 
-  it("projects the known marketplace session into the feature module", async () => {
+  it("loads the Maomao account name without contacting the upstream marketplace", async () => {
     const harness = createHarness({
-      loadMarketplaceSession: async () => signedInSession("Plaza User")
+      loadCloudAuthStatus: async () => ({
+        success: true,
+        data: {
+          authenticated: true,
+          user: {
+            id: "cloud-user",
+            username: "writer",
+            displayName: "Cloud Writer"
+          },
+          baseUrl: "https://example.test"
+        }
+      })
     });
-
-    harness.workspaceMainView.value = "marketplace";
-    expect(harness.coordinator.workspaceFeatureModule.value).toMatchObject({
-      kind: "marketplace",
-      session: null
-    });
-
+    await harness.coordinator.openMarketplace();
     await harness.coordinator.loadMarketplaceSession();
-    expect(harness.coordinator.workspaceFeatureModule.value).toMatchObject({
-      kind: "marketplace",
-      session: signedInSession("Plaza User")
-    });
-
-    harness.coordinator.applyMarketplaceSession(signedOutSession());
-    expect(harness.coordinator.workspaceFeatureModule.value).toMatchObject({
-      kind: "marketplace",
-      session: signedOutSession()
-    });
+    expect(harness.coordinator.marketplaceDisplayName.value).toBe(
+      "Cloud Writer"
+    );
+    expect(harness.coordinator.workspaceFeatureModule.value?.kind).toBe(
+      "marketplace"
+    );
+    expect(harness.marketplaceSession).not.toHaveBeenCalled();
   });
 
-  it("lets page session events supersede startup discovery and ignores results after dispose", async () => {
-    const startupSession = deferred<MarketplaceSession>();
-    const harness = createHarness({
-      loadMarketplaceSession: () => startupSession.promise
-    });
-
-    const startupLoad = harness.coordinator.loadMarketplaceSession();
-    harness.coordinator.applyMarketplaceSession(signedInSession("Page User"));
-    startupSession.resolve(signedInSession("Startup User"));
-    await startupLoad;
-    expect(harness.coordinator.marketplaceDisplayName.value).toBe("Page User");
-
-    const disposedSession = deferred<MarketplaceSession>();
-    const disposed = createHarness({
-      loadMarketplaceSession: () => disposedSession.promise
-    });
-    const disposedLoad = disposed.coordinator.loadMarketplaceSession();
-    disposed.coordinator.dispose();
-    disposedSession.resolve(signedInSession("Late User"));
-    await disposedLoad;
-    expect(disposed.coordinator.marketplaceDisplayName.value).toBeUndefined();
-  });
-
-  it("keeps startup marketplace failures silent and disables work after dispose", async () => {
-    const harness = createHarness({
-      loadMarketplaceSession: async () => {
-        throw new Error("Marketplace unavailable");
+  it("does not fall back to upstream discovery when cloud auth is absent or fails", async () => {
+    const absent = createHarness();
+    await absent.coordinator.loadMarketplaceSession();
+    expect(absent.marketplaceSession).not.toHaveBeenCalled();
+    const failed = createHarness({
+      loadCloudAuthStatus: async () => {
+        throw new Error("Cloud unavailable");
       }
     });
-
     await expect(
-      harness.coordinator.loadMarketplaceSession()
+      failed.coordinator.loadMarketplaceSession()
     ).resolves.toBeUndefined();
+    expect(failed.marketplaceSession).not.toHaveBeenCalled();
+    expect(failed.errors).toEqual([]);
+  });
+
+  it("ignores late cloud account results after dispose", async () => {
+    const pending =
+      deferred<
+        Awaited<
+          ReturnType<
+            NonNullable<WorkspaceFeatureHostApi["maomaoAuth"]>["getStatus"]
+          >
+        >
+      >();
+    const harness = createHarness({
+      loadCloudAuthStatus: () => pending.promise
+    });
+    const loading = harness.coordinator.loadMarketplaceSession();
     harness.coordinator.dispose();
+    pending.resolve({
+      success: true,
+      data: {
+        authenticated: true,
+        user: { id: "cloud-user", username: "late" }
+      }
+    });
+    await loading;
     await harness.coordinator.openCloudBackup();
     harness.coordinator.applyMarketplaceSession(signedInSession("Late User"));
     expect(harness.workspaceMainView.value).toBe("conversation");
     expect(harness.coordinator.marketplaceDisplayName.value).toBeUndefined();
-    expect(harness.errors).toEqual([]);
+    expect(harness.marketplaceSession).not.toHaveBeenCalled();
   });
 });

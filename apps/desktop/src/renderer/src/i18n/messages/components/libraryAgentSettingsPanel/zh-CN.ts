@@ -2,12 +2,12 @@ export default {
   skillLibrary: "技能库",
   skillLibraryAgent: "技能库管理智能体",
   configureTheSkillLibraryAgentSSystemPromptAnd:
-    "配置技能库管理智能体的系统提示词，以及可按需加载的方法技能（名称、描述与正文）。",
+    "配置管理全部技能库的智能体系统提示词，以及可按需加载的方法技能（名称、描述与正文）。",
   saveSkillLibrarySettings: "保存技能库配置",
   materialLibrary: "素材库",
   materialLibraryAgent: "素材库管理智能体",
   configureTheMaterialLibraryAgentSSystemPromptAnd:
-    "配置素材库管理智能体的系统提示词，以及可按需加载的方法技能（名称、描述与正文）。",
+    "配置管理全部素材库的智能体系统提示词，以及可按需加载的方法技能（名称、描述与正文）。",
   saveMaterialLibrarySettings: "保存素材库配置",
   systemPrompt: "系统提示词",
   roleAndWorkflow: "职责与工作流程",
@@ -22,8 +22,8 @@ export default {
   untitled: "未命名",
   duplicateSkillNameValue: "技能名称「{arg0}」重复",
   valueNeedsASystemPrompt: "{arg0}的系统提示词不能为空",
-  thisEnvironmentSupportsViewingOnlyUseTheDeepWriteDesktop:
-    "当前环境仅支持查看；保存和恢复默认设置需要使用 DeepWrite 桌面端。",
+  thisEnvironmentSupportsViewingOnlyUseTheMaomaoxiezuoDesktopDesktop:
+    "当前环境仅支持查看；保存和恢复默认设置需要使用 MaomaoxiezuoDesktop 桌面端。",
   unsaved: "未保存",
   loading: "正在加载",
   settings: "配置…",

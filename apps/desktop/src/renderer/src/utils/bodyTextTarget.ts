@@ -1,4 +1,4 @@
-import type { BodyTextKind } from "@deepwrite/contracts";
+import type { BodyTextKind } from "@maomaoxiezuo/contracts";
 import type { WorkspaceDocument } from "../types/workspace";
 
 export function catalogBodyTextKind(

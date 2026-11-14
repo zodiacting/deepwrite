@@ -4,12 +4,12 @@ import {
   createEnvelope,
   type ModelConfig,
   type ModelSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { IpcCommandContext } from "./command-types";
 import { handleModelCommands } from "./model-commands";
 
 vi.mock("../deepwrite-public-data-config", () => ({
-  DEEPWRITE_PUBLIC_DATA_API_BASE_URL: "https://gateway.example.test"
+  MAOMAOXIEZUO_PUBLIC_DATA_API_BASE_URL: "https://gateway.example.test"
 }));
 
 afterEach(() => {

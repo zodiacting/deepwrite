@@ -2,7 +2,7 @@ import { createScopedTranslator } from "../../i18n";
 import type {
   ConversationExportApi,
   ConversationExportFinished
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import type { AgentConversationController } from "../../composables/useAgentConversation";
 import { captureCurrentConversation } from "./capture";
 import { conversationJsonChunks } from "./json-chunks";

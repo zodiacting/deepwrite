@@ -1,4 +1,4 @@
-import type { LongBookSummary } from "@deepwrite/contracts";
+import type { LongBookSummary } from "@maomaoxiezuo/contracts";
 import { lstat, realpath } from "node:fs/promises";
 import { resolve } from "node:path";
 export interface LongProjectRegistration {

@@ -16,7 +16,7 @@ function stubProfiles(initial: Record<string, unknown[]>) {
     }
   );
   vi.stubGlobal("window", {
-    deepwrite: {
+    maomaoxiezuo: {
       extrasAgents: {
         profiles: {
           list: async (agentId: string) => ({

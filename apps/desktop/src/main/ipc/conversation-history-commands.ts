@@ -3,7 +3,7 @@ import {
   ConversationHistoryResultSchemas,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { UtilityCommandTimeoutError } from "../supervisor";
 import { safeErrorDetails } from "./errors";
 import type { IpcCommandContext } from "./command-types";

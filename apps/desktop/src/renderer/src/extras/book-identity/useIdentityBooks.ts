@@ -5,7 +5,7 @@ import {
   chatAssistantProjectKey,
   ChatAssistantProjectRefSchema,
   type ChatAssistantProjectRef
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { formatError } from "../../i18n/errors";
 import { uiMessage } from "../../ui-feedback";
 import { identityT as t } from "./book-identity-utils";

@@ -4,7 +4,7 @@ import {
   createEnvelope,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { IpcCommandContext } from "./command-types";
 import { handleSessionCommands } from "./session-commands";
 import {
@@ -12,7 +12,7 @@ import {
   releaseConversationRuns
 } from "./conversation-operation-guard";
 import { releaseDrainedAgentRun } from "./agent-run-drain";
-import { AgentRunDrainedEventEnvelopeSchema } from "@deepwrite/contracts";
+import { AgentRunDrainedEventEnvelopeSchema } from "@maomaoxiezuo/contracts";
 
 const runtime = {
   mode: "local-faux" as const,

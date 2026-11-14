@@ -4,7 +4,7 @@ import { computed } from "vue";
 import type {
   CloudBackupChange,
   CloudBackupPreview
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   CLOUD_BACKUP_CHANGE_LABELS,
   summarizeCloudBackupPreview

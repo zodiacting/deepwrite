@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect, it, vi } from "vitest";
-import { type SyncTransport, syncErrorMessage } from "@deepwrite/contracts";
+import { type SyncTransport, syncErrorMessage } from "@maomaoxiezuo/contracts";
 import { SyncRemote } from "./remote";
 
 function fixture() {

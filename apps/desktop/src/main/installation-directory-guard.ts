@@ -1,4 +1,5 @@
 import { realpath } from "node:fs/promises";
+import { realpathSync } from "node:fs";
 import {
   basename,
   dirname,
@@ -28,7 +29,52 @@ function contains(parent: string, child: string): boolean {
 }
 
 async function canonical(path: string): Promise<string> {
-  return realpath(path).catch(() => resolve(path));
+  const missing: string[] = [];
+  let ancestor = resolve(path);
+  for (;;) {
+    try {
+      return resolve(await realpath(ancestor), ...missing.toReversed());
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      const parent = dirname(ancestor);
+      if (parent === ancestor) throw error;
+      missing.push(basename(ancestor));
+      ancestor = parent;
+    }
+  }
+}
+
+function canonicalSync(path: string): string {
+  const missing: string[] = [];
+  let ancestor = resolve(path);
+  for (;;) {
+    try {
+      return resolve(realpathSync.native(ancestor), ...missing.toReversed());
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      const parent = dirname(ancestor);
+      if (parent === ancestor) throw error;
+      missing.push(basename(ancestor));
+      ancestor = parent;
+    }
+  }
+}
+
+function overlapMessage(label: string): string {
+  return `${label}不能与应用安装目录相同、位于安装目录的任意层级子目录内，也不能包含安装目录，请选择独立文件夹。`;
+}
+
+/** Synchronous counterpart for profile bootstrap before Electron readiness. */
+export function assertOutsideInstallationDirectorySync(
+  target: string,
+  installDirectory: string,
+  label: string
+): void {
+  const installation = canonicalSync(installDirectory);
+  const resolved = canonicalSync(target);
+  if (contains(installation, resolved) || contains(resolved, installation)) {
+    throw new Error(overlapMessage(label));
+  }
 }
 
 /**
@@ -53,8 +99,6 @@ export async function assertOutsideInstallationDirectory(
   label: string
 ): Promise<void> {
   if (await overlapsInstallationDirectory(target, installDirectory)) {
-    throw new Error(
-      `${label}不能与应用安装目录相同、位于安装目录的任意层级子目录内，也不能包含安装目录，请选择独立文件夹。`
-    );
+    throw new Error(overlapMessage(label));
   }
 }

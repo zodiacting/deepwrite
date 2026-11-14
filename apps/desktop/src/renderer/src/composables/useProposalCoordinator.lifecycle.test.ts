@@ -4,7 +4,7 @@ import type {
   CatalogIndexSnapshot,
   CatalogLibrary,
   LongWorkspaceImpactConfirmation
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentEditProposal } from "../types/conversation";
 import type { AgentConversationController } from "./useAgentConversation";
 import {
@@ -179,7 +179,11 @@ function createAutomaticLongDeleteFixture() {
       ({
         bookId,
         summary: { id: bookId },
-        operationResult: {}
+        operationResult: {},
+        restorePoint: {
+          id: "restore_abc12345",
+          createdAt: "2026-11-07T00:00:00.000Z"
+        }
       }) as never
   );
   let proposal: AgentEditProposal = {
@@ -291,7 +295,7 @@ function createAutomaticLongDeleteFixture() {
   } as unknown as ProposalCoordinatorContext;
 
   vi.stubGlobal("window", {
-    deepwrite: { long: { previewOperations, applyOperations } }
+    maomaoxiezuo: { long: { previewOperations, applyOperations } }
   });
   return {
     coordinator: useProposalCoordinator(context),
@@ -359,7 +363,7 @@ describe("useProposalCoordinator lifecycle", () => {
     expect(fixture.coordinator.hasQueuedAgentEdits()).toBe(false);
   });
 
-  it("removes an automatic destructive reservation until the user confirms", async () => {
+  it("holds an automatic deletion, then keeps its restore point after user approval", async () => {
     const fixture = createAutomaticLongDeleteFixture();
     try {
       fixture.coordinator.resumeRecoveredAutomaticAgentEdits();
@@ -367,15 +371,11 @@ describe("useProposalCoordinator lifecycle", () => {
 
       expect(fixture.previewOperations).toHaveBeenCalledTimes(1);
       expect(fixture.applyOperations).not.toHaveBeenCalled();
-      expect(fixture.coordinator.hasQueuedAgentEdits()).toBe(false);
       expect(fixture.proposal()).toMatchObject({
         status: "pending",
-        approvalMode: "request-approval",
-        longPlotDesignTarget: { expectedImpact: expect.any(Object) }
+        approvalMode: "request-approval"
       });
-
       fixture.coordinator.resumeRecoveredAutomaticAgentEdits();
-      fixture.coordinator.scheduleQueuedAgentEdits(() => true);
       await fixture.coordinator.drain();
       expect(fixture.applyOperations).not.toHaveBeenCalled();
 
@@ -385,9 +385,16 @@ describe("useProposalCoordinator lifecycle", () => {
         decision: "accept"
       });
       await fixture.coordinator.drain();
-
       expect(fixture.applyOperations).toHaveBeenCalledTimes(1);
-      expect(fixture.proposal().status).toBe("accepted");
+      expect(fixture.applyOperations).toHaveBeenCalledWith(
+        expect.objectContaining({ captureRestorePoint: true })
+      );
+      expect(fixture.coordinator.hasQueuedAgentEdits()).toBe(false);
+      expect(fixture.proposal()).toMatchObject({
+        status: "accepted",
+        approvalMode: "request-approval",
+        discardSnapshot: { longRestorePointId: "restore_abc12345" }
+      });
     } finally {
       await fixture.coordinator.dispose();
       vi.unstubAllGlobals();

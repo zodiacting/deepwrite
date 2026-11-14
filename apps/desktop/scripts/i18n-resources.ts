@@ -15,6 +15,8 @@ export function i18nResourcesPlugin(messagesDirectory: string): Plugin {
   let catalogPromise: Promise<MessageTree> | undefined;
   let development = false;
   let invalidateClient: (() => void) | undefined;
+  let invalidateDevelopmentModule: (() => void) | undefined;
+  let watchDevelopmentFiles: ((paths: string[]) => void) | undefined;
   const watchedPaths = new Set<string>();
 
   async function readModule(path: string): Promise<MessageTree> {
@@ -90,8 +92,26 @@ export function i18nResourcesPlugin(messagesDirectory: string): Plugin {
     throw new Error(`No static message export in ${path}`);
   }
 
-  const catalog = () =>
-    (catalogPromise ??= readModule(resolve(messagesDirectory, "index.ts")));
+  function catalog(): Promise<MessageTree> {
+    if (!catalogPromise) {
+      watchedPaths.clear();
+      const pending = readModule(resolve(messagesDirectory, "index.ts"));
+      const retryable = pending.catch((error: unknown) => {
+        if (catalogPromise === retryable) catalogPromise = undefined;
+        throw error;
+      });
+      catalogPromise = retryable;
+    }
+    return catalogPromise;
+  }
+
+  function invalidateCatalog(path: string): void {
+    if (!watchedPaths.has(resolve(path))) return;
+    catalogPromise = undefined;
+    watchedPaths.clear();
+    invalidateDevelopmentModule?.();
+    invalidateClient?.();
+  }
   return {
     name: "deepwrite-locale-resources",
     configResolved(config) {
@@ -99,6 +119,14 @@ export function i18nResourcesPlugin(messagesDirectory: string): Plugin {
     },
     configureServer(server) {
       invalidateClient = () => server.ws.send({ type: "full-reload" });
+      invalidateDevelopmentModule = () => {
+        const module =
+          server.environments.client.moduleGraph.getModuleById(resolvedId);
+        if (module) {
+          server.environments.client.moduleGraph.invalidateModule(module);
+        }
+      };
+      watchDevelopmentFiles = (paths) => server.watcher.add(paths);
       server.middlewares.use((request, response, next) => {
         const locale = locales.find(
           (language) => request.url === `/@deepwrite-locales/${language}.json`
@@ -121,7 +149,8 @@ export function i18nResourcesPlugin(messagesDirectory: string): Plugin {
     async load(id) {
       if (id !== resolvedId) return;
       const messages = await catalog();
-      for (const path of watchedPaths) this.addWatchFile(path);
+      if (development) watchDevelopmentFiles?.([...watchedPaths]);
+      else for (const path of watchedPaths) this.addWatchFile(path);
       const entries = locales.map((language) => {
         const url = development
           ? JSON.stringify(`/@deepwrite-locales/${language}.json`)
@@ -134,9 +163,7 @@ export function i18nResourcesPlugin(messagesDirectory: string): Plugin {
       return `export default { ${entries.join(",")} };`;
     },
     watchChange(path) {
-      if (!watchedPaths.has(path)) return;
-      catalogPromise = undefined;
-      invalidateClient?.();
+      invalidateCatalog(path);
     }
   };
 }

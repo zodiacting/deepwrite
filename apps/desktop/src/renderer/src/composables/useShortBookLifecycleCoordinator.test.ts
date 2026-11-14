@@ -2,8 +2,8 @@ import {
   createCatalogDraftDirectory,
   createDefaultBookPlotStages,
   type Book,
-  type DeepWriteApi
-} from "@deepwrite/contracts";
+  type MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts";
 import { ref, shallowRef } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import type {
@@ -253,7 +253,7 @@ function createHarness(options: HarnessOptions = {}) {
       selectedDraftFileKinds
     },
     catalog: {
-      api: () => apiMocks as unknown as DeepWriteApi["catalog"],
+      api: () => apiMocks as unknown as MaomaoxiezuoApi["catalog"],
       book: (bookId) => books.get(bookId),
       refresh,
       refreshWorkspaceDirectory,
@@ -274,7 +274,7 @@ function createHarness(options: HarnessOptions = {}) {
     },
     legacy,
     manuscript: {
-      api: () => manuscriptApi as unknown as DeepWriteApi["manuscript"],
+      api: () => manuscriptApi as unknown as MaomaoxiezuoApi["manuscript"],
       ensureDocumentsLoaded
     },
     clipboard: { writeText: writeClipboardText },

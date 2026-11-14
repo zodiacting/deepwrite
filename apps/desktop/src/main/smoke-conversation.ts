@@ -1,15 +1,15 @@
 import type { BrowserWindow } from "electron";
-import type { ConversationHistoryApi } from "@deepwrite/contracts";
+import type { ConversationHistoryApi } from "@maomaoxiezuo/contracts";
 
 /** Serialized into the hidden smoke Renderer so every call crosses the real Preload/Main/Core boundary. */
 async function conversationSmokeInRenderer() {
   const api = (
     globalThis as unknown as {
-      deepwrite: {
+      maomaoxiezuo: {
         conversationPersistence: { history: ConversationHistoryApi };
       };
     }
-  ).deepwrite.conversationPersistence.history;
+  ).maomaoxiezuo.conversationPersistence.history;
   const identity = {
     key: "conversation-history:packaged-fixture",
     sessionId: "packaged-session"

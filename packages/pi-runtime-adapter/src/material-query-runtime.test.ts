@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   type CatalogQueryMaterialsCommand,
   type MaterialCatalogContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { createMaterialQueryRunner } from "./material-query-runtime";
 import {
   buildRuntimeUserPrompt,

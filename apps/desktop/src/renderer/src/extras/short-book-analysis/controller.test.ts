@@ -1,12 +1,12 @@
 import { afterEach, it, expect, vi } from "vitest";
 import { effectScope } from "vue";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ExtrasAgentRunRequest,
   ModelConfig,
   ShortBookAnalysisPreset,
   ShortBookAnalysisSource
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   createExtrasAgentsFake,
   outputEvent,
@@ -53,7 +53,7 @@ const flush = async () => {
 
 function analysisFixture(presets: ShortBookAnalysisPreset[] = [preset]) {
   const scope = effectScope();
-  const createLibraryEntry = vi.fn(async () => ({}));
+  const createLibraryEntry = vi.fn(async () => ({ id: "saved-entry" }));
   const fake = createExtrasAgentsFake({ "short-book-analysis": presets });
   const abort = vi.fn(async () => ({}));
   const remove = vi.fn(async (id: string) => id);
@@ -62,7 +62,7 @@ function analysisFixture(presets: ShortBookAnalysisPreset[] = [preset]) {
     extrasAgents: fake.extrasAgents,
     session: { abort },
     shortBookAnalysis: { sources: { delete: remove } }
-  } as unknown as DeepWriteApi;
+  } as unknown as MaomaoxiezuoApi;
   const c = scope.run(() => useShortBookAnalysis({ api: () => api }))!;
   c.setConfiguredModels([model]);
   return {
@@ -113,7 +113,7 @@ it("removes drafts without deleting saved sources and allows loading them again"
         list: async () => ({ sources: summaries })
       }
     }
-  } as unknown as DeepWriteApi;
+  } as unknown as MaomaoxiezuoApi;
   const c = scope.run(() => useShortBookAnalysis({ api: () => api }))!;
   try {
     c.drafts.value = sources;
@@ -302,6 +302,10 @@ it("runs several presets in parallel and saves each result to its own library", 
       baseProjectRevision: 7
     });
     expect(c.batch.unsavedCount.value).toBe(1);
+    expect(c.batch.results.value[0]?.savedEntry).toEqual({
+      libraryId: "library",
+      entryId: "saved-entry"
+    });
 
     c.toggleBook("book-9");
     expect(c.batch.items.value).toEqual([]);
@@ -313,6 +317,10 @@ it("runs several presets in parallel and saves each result to its own library", 
       expect.objectContaining({ domain: "skill", stageId: "outline" })
     );
     expect(c.batch.unsavedCount.value).toBe(0);
+    expect(c.batch.results.value[1]?.savedEntry).toEqual({
+      libraryId: "skills",
+      entryId: "saved-entry"
+    });
   } finally {
     f.dispose();
   }
@@ -355,7 +363,7 @@ it("saves and resets presets through the unified extras agent profiles", async (
   const fake = createExtrasAgentsFake({ "short-book-analysis": [preset] });
   const api = {
     extrasAgents: fake.extrasAgents
-  } as unknown as DeepWriteApi;
+  } as unknown as MaomaoxiezuoApi;
   const c = scope.run(() => useShortBookAnalysis({ api: () => api }))!;
   try {
     await c.loadPresets();
@@ -364,6 +372,7 @@ it("saves and resets presets through the unified extras agent profiles", async (
     await c.savePresets([...c.presets.value, custom]);
     expect(fake.save).toHaveBeenCalledWith({
       agentId: "short-book-analysis",
+      baseProfiles: [preset],
       profiles: [preset, custom]
     });
     expect(c.presets.value.map((item) => item.id)).toEqual([
@@ -389,7 +398,7 @@ it("selects an imported single book immediately but leaves multiple-book selecti
         load: async () => book(2)
       }
     }
-  } as unknown as DeepWriteApi;
+  } as unknown as MaomaoxiezuoApi;
   const c = scope.run(() => useShortBookAnalysis({ api: () => api }))!;
   try {
     c.presets.value = [single, preset];

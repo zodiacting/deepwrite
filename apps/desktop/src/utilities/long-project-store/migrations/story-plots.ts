@@ -5,8 +5,8 @@ import {
   longStoryPlotBodyFileId,
   type LongProjectManifest,
   type LongWorkspaceFileReference
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   commitLongProjectTransaction,
   serializeJson,

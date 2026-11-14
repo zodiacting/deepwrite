@@ -14,6 +14,7 @@ export type IconName =
   | "directory"
   | "download"
   | "edit"
+  | "external"
   | "file"
   | "folder"
   | "globe"
@@ -61,12 +62,13 @@ import type {
   WorkspaceAgentId,
   ShortWorkspaceStageId,
   SkillKind
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceSelection } from "./longWorkspace";
 
 export type ResourceDomain = "creation" | "skill" | "material";
 
 export type ResourceSectionAction =
+  | "create-entry"
   | "create"
   | "create-from-template"
   | "choose-open-book"
@@ -77,7 +79,7 @@ export type ResourceSectionAction =
   | "refresh-long-books"
   | "import-portable-long-book"
   | "import-continuation-long-book"
-  | "import-legacy-library"
+  | "import-library-package"
   | "import-external-library";
 
 export interface ResourceSectionActionPayload {
@@ -86,10 +88,15 @@ export interface ResourceSectionActionPayload {
 }
 
 export type CatalogResourceNodeAction =
+  | "organize-entries"
+  | "reorder-library"
+  | "library-move-up"
+  | "library-move-down"
   | "create-entry"
   | "import-external-skills"
   | "rename-library"
   | "duplicate-library"
+  | "export-library"
   | "rename-entry"
   | "copy-entry"
   | "paste-entry"
@@ -98,11 +105,17 @@ export type CatalogResourceNodeAction =
   | "delete-library"
   | "edit-group-bindings"
   | "duplicate-group"
-  | "dissolve-group";
+  | "export-group"
+  | "dissolve-group"
+  | "delete-group";
 
 export interface CatalogResourceNodeActionPayload {
   domain: "skill" | "material";
   action: CatalogResourceNodeAction;
+  anchorId?: string;
+  position?: "before" | "after";
+  orderGroupId?: string;
+  organizationOperation?: import("@maomaoxiezuo/contracts").LibraryStructureOperation;
   node: ResourceTreeNode;
 }
 
@@ -112,7 +125,7 @@ export interface CatalogLibraryEntryDragPayload {
   entryId: string;
   targetLibraryId: string;
   beforeEntryId?: string;
-  targetStageId?: import("@deepwrite/contracts").MaterialStageId;
+  targetStageId?: import("@maomaoxiezuo/contracts").MaterialStageId;
 }
 
 export interface CreationBookDragPayload {
@@ -152,6 +165,8 @@ export type BookResourceDialogMode =
   | "bind-material";
 
 export interface ResourceTreeNode {
+  canMoveLibraryUp?: boolean;
+  canMoveLibraryDown?: boolean;
   id: string;
   label: string;
   icon?: IconName;
@@ -281,6 +296,8 @@ export type DialogMode =
   | "directory"
   | "long-book-analysis"
   | "long-book-decomposition"
+  | "long-book-transformation"
+  | "long-material-pack"
   | "revision-analysis"
   | "short-book-analysis"
   | "style-comparison"

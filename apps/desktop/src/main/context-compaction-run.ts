@@ -2,7 +2,7 @@ import type {
   AgentProviderRuntimeConfig,
   ContextCompactionRunSettings,
   GeneralSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export interface ContextCompactionRun {
   contextCompactionSettings: ContextCompactionRunSettings;

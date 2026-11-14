@@ -1,15 +1,18 @@
 import { createScopedTranslator } from "../i18n";
+import { activeAgentTeams } from "@maomaoxiezuo/contracts/renderer";
 import type {
-  AgentTeamCatalogSnapshot,
-  AgentTeamWorkspaceType
-} from "@deepwrite/contracts";
+  AgentTeamCatalogView,
+  AgentTeamWorkspaceType,
+  AgentTeamMemberView
+} from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace.agentTeamModeAvailability");
 
 export interface AgentTeamModeAvailabilityInput {
-  catalog: AgentTeamCatalogSnapshot | null;
+  catalog: AgentTeamCatalogView | null;
   workspaceType: AgentTeamWorkspaceType;
   parentAgentId: string;
+  bookId?: string | undefined;
   loaded: boolean;
   loading: boolean;
   loadError: string | null;
@@ -20,41 +23,21 @@ export interface AgentTeamModeAvailability {
   description: string;
 }
 
-function enabledMemberCount(
-  catalog: AgentTeamCatalogSnapshot,
+/**
+ * Members the main agent can delegate to: the enabled subagents of the teams
+ * the book is bound to, or of the enabled team when it has no binding.
+ */
+export function enabledTeamMembers(
+  catalog: AgentTeamCatalogView,
   workspaceType: AgentTeamWorkspaceType,
-  parentAgentId: string
-): number {
-  const enabledTeamId = catalog.enabledTeamIds[workspaceType];
-  if (!enabledTeamId) return 0;
-
-  if (workspaceType === "short") {
-    const profile = catalog.teams.find(
-      (team) => team.id === enabledTeamId && team.workspaceType === "short"
-    );
-    return (
-      profile?.settings.teams
-        .find((team) => team.parentAgentId === parentAgentId)
-        ?.subagents.filter((member) => member.enabled).length ?? 0
-    );
-  }
-  if (workspaceType === "script") {
-    const profile = catalog.teams.find(
-      (team) => team.id === enabledTeamId && team.workspaceType === "script"
-    );
-    return (
-      profile?.settings.teams
-        .find((team) => team.parentAgentId === parentAgentId)
-        ?.subagents.filter((member) => member.enabled).length ?? 0
-    );
-  }
-  const profile = catalog.teams.find(
-    (team) => team.id === enabledTeamId && team.workspaceType === "long"
-  );
-  return (
-    profile?.settings.teams
-      .find((team) => team.parentAgentId === parentAgentId)
-      ?.subagents.filter((member) => member.enabled).length ?? 0
+  parentAgentId: string,
+  bookId?: string
+): readonly AgentTeamMemberView[] {
+  return activeAgentTeams(catalog, workspaceType, bookId).teams.flatMap(
+    (team) =>
+      team.settings.teams
+        .find((group) => group.parentAgentId === parentAgentId)
+        ?.subagents.filter((member) => member.enabled) ?? []
   );
 }
 
@@ -79,16 +62,33 @@ export function resolveAgentTeamModeAvailability(
       description: t("agentTeamConfigurationHasNotLoadedYet")
     };
   }
+  const active = activeAgentTeams(
+    input.catalog,
+    input.workspaceType,
+    input.bookId
+  );
+  const bound = active.source === "bound";
   if (
-    enabledMemberCount(
+    enabledTeamMembers(
       input.catalog,
       input.workspaceType,
-      input.parentAgentId
-    ) === 0
+      input.parentAgentId,
+      input.bookId
+    ).length === 0
   ) {
     return {
       available: false,
-      description: t("thisAgentHasNoEnabledTeamWithAvailableMembers")
+      description: bound
+        ? t("theTeamsBoundToThisBookHaveNoAvailableMembers")
+        : t("thisAgentHasNoEnabledTeamWithAvailableMembers")
+    };
+  }
+  if (bound) {
+    return {
+      available: true,
+      description: t("useTheTeamsBoundToThisBook", {
+        names: active.teams.map((team) => team.name).join("、")
+      })
     };
   }
   return {

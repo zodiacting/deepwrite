@@ -19,7 +19,7 @@ import type {
   SubagentAgentMode,
   SubagentDrawRef,
   SubagentDrawUpdatedPayload
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentUserInputRequester } from "./runtime-types";
 import type {
   AgentTurnAttempt,
@@ -32,10 +32,9 @@ export type RuntimeSubagentDefinition = Omit<
   "id" | "agentMode"
 > & {
   id: string;
-  /** Absent means `standard`; library managers are always `standard`. */
+  /** Absent means `standard`. */
   agentMode?: SubagentAgentMode;
   contextMode?: "isolated" | "parent-snapshot";
-  toolSource?: "writing" | "library-management";
 };
 export interface AgentToolExecutionHooks {
   beforeToolCall?: (
@@ -67,6 +66,13 @@ export type SubagentProjectedActivity =
       isError: boolean;
     };
 
+/** How many draws one task runs, and in auto-count mode what each is for. */
+export interface SubagentDrawPlan {
+  count: number;
+  /** One parent-written requirement per draw; absent in fixed mode. */
+  variants?: string[];
+}
+
 /** One validated entry of a `spawn_subagent` task list. */
 export interface SubagentTaskRequest {
   index: number;
@@ -75,8 +81,10 @@ export interface SubagentTaskRequest {
   task: string;
   libraryId?: string;
   dependsOn: string[];
-  /** Library managers own their tools and never run beside another task. */
+  /** Built-in managers own their tools and never run beside another task. */
   exclusive?: boolean;
+  /** Present when the task runs as a draw; otherwise one ordinary run. */
+  draw?: SubagentDrawPlan;
 }
 
 export type SubagentTaskStatus = "completed" | "error" | "aborted" | "skipped";
@@ -190,10 +198,10 @@ export interface BuildSpawnSubagentToolInput {
   streamFn: StreamFn;
   definitions: readonly RuntimeSubagentDefinition[];
   getParentMessages?: () => readonly AgentMessage[];
-  /** Runtime-owned requirements appended after the editable child role prompt. */
-  systemPromptRequirements?: string;
-  /** Read-only variant for `pure-read` children, without any write rules. */
-  pureReadSystemPromptRequirements?: string;
+  /** Runtime-owned requirements; factories resolve the live view at child startup. */
+  systemPromptRequirements?: string | (() => string);
+  /** Read-only variant, also resolved at child startup, without any write rules. */
+  pureReadSystemPromptRequirements?: string | (() => string);
   /** Material directory for ordinary team members, never library managers. */
   materialContext?: string;
   /**

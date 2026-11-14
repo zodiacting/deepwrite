@@ -1,4 +1,4 @@
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   CommandEnvelopeSchema,
   MaterialQueryResultSchema,
@@ -11,7 +11,7 @@ import {
   type ShortWorkspaceAgentProfile,
   type ScriptWorkspaceAgentProfile,
   type WorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 interface MaterialRunInput {
   workspaceContext?: WorkspaceRuntimeContext | undefined;
@@ -83,7 +83,7 @@ export async function prepareMaterialRunContext(
   for (const entry of listed.entries) {
     const result = await query("read", entry.id);
     if (result.status !== "ok" || result.content === undefined) continue;
-    const marker = "\n\n[DeepWrite：素材超过附件容量，内容已截断。]";
+    const marker = "\n\n[毛毛写作：素材超过附件容量，内容已截断。]";
     const content =
       result.content.length > 100_000
         ? result.content.slice(0, 100_000 - marker.length) + marker

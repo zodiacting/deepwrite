@@ -7,7 +7,7 @@ import {
   type CommandEnvelope,
   type CommandResult,
   type ConversationExportBeginResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { IpcCommandContext } from "./command-types";
 
 type ExportContext = Pick<

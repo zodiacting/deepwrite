@@ -1,5 +1,5 @@
 import { BrowserWindow, nativeTheme } from "electron";
-import type { AppearanceSettings } from "@deepwrite/contracts";
+import type { AppearanceSettings } from "@maomaoxiezuo/contracts";
 
 export type NativeColorScheme = "light" | "dark";
 

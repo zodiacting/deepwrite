@@ -2,7 +2,7 @@ import type {
   DecompositionQuery,
   DecompositionReadingCard,
   LongBookAnalysisChapter
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export function sampleDecompositionPassages(
   chapters: LongBookAnalysisChapter[],

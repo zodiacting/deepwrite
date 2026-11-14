@@ -5,14 +5,15 @@ import resourceListSource from "./SidebarResourceList.vue?raw";
 import source from "./TreeSection.vue?raw";
 
 describe("TreeSection resource actions", () => {
-  it("offers legacy library import from the skill and material add menus", () => {
-    expect(source).toContain('id: "import-legacy-library"');
-    expect(source).toContain("importLegacyValue");
-    expect(source).toContain('icon: "archive"');
+  it("offers package import from the skill and material add menus", () => {
+    expect(source).toContain('id: "import-library-package"');
+    expect(source).toContain("importMaterialPackage");
+    expect(source).toContain("importSkillPackage");
+    expect(source).not.toContain("import-legacy-library");
     expect(source).toContain('id: "import-external-library"');
     expect(source).toContain("importValueFromFilesOrFolders");
     expect(source.indexOf('id: "import-external-library"')).toBeGreaterThan(
-      source.indexOf('id: "import-legacy-library"')
+      source.indexOf('id: "import-library-package"')
     );
   });
 
@@ -26,7 +27,7 @@ describe("TreeSection resource actions", () => {
     expect(source).toContain('id: "choose-import-book"');
     expect(source).toContain("importExistingWork");
     expect(source).not.toContain('label: "打开已存在长篇"');
-    expect(source).not.toContain('label: "导入 DeepWrite 长篇工程"');
+    expect(source).not.toContain('label: "导入 毛毛写作 长篇工程"');
     expect(source).not.toContain('label: "迁移 Write Claw 长篇"');
     expect(source).not.toContain('label: "导入旧版书籍"');
   });

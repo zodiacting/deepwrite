@@ -1,4 +1,4 @@
-import type { CoverLayout } from "@deepwrite/contracts/renderer";
+import type { CoverLayout } from "@maomaoxiezuo/contracts/renderer";
 export interface CoverTextBlock {
   text: string;
   x: number;

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   VoiceProfileId,
   VoiceTranscribeInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { VoiceService } from "./voice-service";
 import type { VoiceFetcher } from "./voice-provider";
 import {
@@ -108,10 +108,11 @@ describe("VoiceService", () => {
         totalTokens: 14
       });
       await expect(service.getUsage()).resolves.toEqual([result.usage]);
-      expect((await readdir(join(root, "config"))).sort()).toEqual([
-        "voice-usage.json",
-        "voice.json"
-      ]);
+      expect(
+        (await readdir(join(root, "config")))
+          .filter((name) => name !== ".locks")
+          .sort()
+      ).toEqual(["voice-usage.json", "voice.json"]);
     }
   );
 

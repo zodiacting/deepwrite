@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, type ComputedRef, type Ref } from "vue";
 import type {
   LongFileId,
   LongWorkspaceFileReference
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
 import { isEditableLongFile } from "../types/longWorkspace";
 

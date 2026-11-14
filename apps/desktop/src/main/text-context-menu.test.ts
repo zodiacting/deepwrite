@@ -10,7 +10,7 @@ import {
 import {
   createEnvelope,
   TEXT_CONTEXT_MENU_COMMAND_CHANNEL
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { setNativeLanguage } from "./native-i18n";
 import { installTextContextMenu } from "./text-context-menu";
 

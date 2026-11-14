@@ -3,9 +3,9 @@ import {
   type Book,
   type CatalogLibrary,
   type CatalogLibraryEntry,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type SaveDocumentResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ref, shallowRef } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import type { EditorDraftState, WorkspaceDocument } from "../types/workspace";
@@ -111,7 +111,7 @@ function manyResult(
 
 function createHarness(
   options: {
-    saveDocument?: DeepWriteApi["catalog"]["saveDocument"];
+    saveDocument?: MaomaoxiezuoApi["catalog"]["saveDocument"];
     ensureOne?: (
       document: string | WorkspaceDocument
     ) => Promise<CatalogDocumentLoadResult>;
@@ -139,7 +139,7 @@ function createHarness(
   );
   const catalogApi = {
     saveDocument
-  } as unknown as DeepWriteApi["catalog"];
+  } as unknown as MaomaoxiezuoApi["catalog"];
   const ensureOne = vi.fn(
     options.ensureOne ??
       (async (target: string | WorkspaceDocument) => {
@@ -978,7 +978,7 @@ describe("catalog document persistence", () => {
     });
     const catalogApi = {
       saveLibraryEntry
-    } as unknown as DeepWriteApi["catalog"];
+    } as unknown as MaomaoxiezuoApi["catalog"];
     const persistence = useCatalogDocumentPersistence({
       api: () => catalogApi,
       documents,

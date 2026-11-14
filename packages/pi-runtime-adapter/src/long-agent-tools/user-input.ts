@@ -1,5 +1,5 @@
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
-import type { AgentUserInputQuestion } from "@deepwrite/contracts";
+import type { AgentUserInputQuestion } from "@maomaoxiezuo/contracts";
 import { askOutsideSubagentWriteLock } from "../subagent-write-lock";
 import { textResult } from "./shared";
 import {

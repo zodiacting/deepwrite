@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CoverLayoutSchema } from "@deepwrite/contracts/renderer";
+import { CoverLayoutSchema } from "@maomaoxiezuo/contracts/renderer";
 import { coverTextBlocks, type CoverTextBlock } from "./cover-compose";
 
 const templates = [

@@ -2,11 +2,13 @@ import { createScopedTranslator } from "../../i18n";
 import {
   MATERIAL_KINDS,
   SKILL_KINDS,
+  cloudSkillIdFromReference,
   resolveMaterialMetadata,
+  isOnDemandMaterial,
   type CatalogSnapshot,
   type MaterialKind,
   type SkillKind
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { MATERIAL_STAGE_KINDS } from "../../data/catalogWorkspace";
 import {
   attachmentTitle,
@@ -82,7 +84,11 @@ export function collectMaterialCandidates(
       }
       for (const entry of library.entries) {
         const entryKind = MATERIAL_STAGE_KINDS[entry.stageId];
-        if (entryKind !== selectedKind || !entry.body.trim()) {
+        if (
+          entryKind !== selectedKind ||
+          !entry.body.trim() ||
+          isOnDemandMaterial(entry.body)
+        ) {
           continue;
         }
         const baseId = `material:${library.id}:${entry.id}`;
@@ -120,6 +126,8 @@ export function collectSkillCandidates(
 
   for (const selectedKind of SKILL_KINDS) {
     for (const libraryId of book.linkedSkillIdsByKind[selectedKind]) {
+      // Cloud packages are resolved through Main, never through local libraries.
+      if (cloudSkillIdFromReference(libraryId)) continue;
       const previousKind = seenLibraryKinds.get(libraryId);
       if (previousKind) {
         diagnostics.push({

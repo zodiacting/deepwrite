@@ -6,6 +6,11 @@ import {
 import { EnvelopeBaseSchema } from "./envelope";
 import { ContextCompactionSettingsSchema } from "./session/context-compaction-state";
 import { createDefaultContextCompactionSettings } from "./session/context-compaction-defaults";
+import { conversationPromptTokenLimit } from "./session/prompt-budget";
+import {
+  createDefaultMoreFeaturesSettings,
+  MoreFeaturesSettingsSchema
+} from "./more-features-settings";
 import {
   PROMPT_TEXT_ATTACHMENT_DEFAULT_CONTENT_LENGTH,
   PROMPT_TEXT_ATTACHMENT_MAX_CONTENT_LENGTH,
@@ -18,7 +23,7 @@ export function maxTextAttachmentCharactersForBudget(
 ): number {
   return Math.min(
     PROMPT_TEXT_ATTACHMENTS_MAX_CONTENT_LENGTH,
-    Math.floor(budgetTokens * 0.9)
+    conversationPromptTokenLimit(budgetTokens)
   );
 }
 
@@ -47,6 +52,9 @@ export const GeneralSettingsSchema = z
     autoSave: z.boolean(),
     language: AppLanguageSchema,
     showInMenuBar: z.boolean(),
+    /** Show a system notification when an agent run or a task settles. */
+    taskNotification: z.boolean().default(false),
+    externalControlEnabled: z.boolean().default(false),
     showContextUsage: z.boolean().default(true),
     textAttachmentMaxCharacters: z
       .number()
@@ -60,7 +68,12 @@ export const GeneralSettingsSchema = z
     useNetworkProxy: z.boolean().default(false),
     workspacePaneLayout: WorkspacePaneLayoutSchema.default("agent-editor"),
     defaultTextViewMode: TextViewModeSchema.default("edit"),
-    bodyTextFormats: BodyTextFormatsSchema.default(createDefaultBodyTextFormats)
+    bodyTextFormats: BodyTextFormatsSchema.default(
+      createDefaultBodyTextFormats
+    ),
+    moreFeatures: MoreFeaturesSettingsSchema.default(
+      createDefaultMoreFeaturesSettings
+    )
   })
   .transform((settings) => ({
     ...settings,
@@ -88,13 +101,16 @@ export function createDefaultGeneralSettings(): GeneralSettings {
     autoSave: true,
     language: "auto",
     showInMenuBar: true,
+    taskNotification: false,
+    externalControlEnabled: false,
     showContextUsage: true,
     textAttachmentMaxCharacters: PROMPT_TEXT_ATTACHMENT_DEFAULT_CONTENT_LENGTH,
     contextCompaction: createDefaultContextCompactionSettings(),
     useNetworkProxy: false,
     workspacePaneLayout: "agent-editor",
     defaultTextViewMode: "edit",
-    bodyTextFormats: createDefaultBodyTextFormats()
+    bodyTextFormats: createDefaultBodyTextFormats(),
+    moreFeatures: createDefaultMoreFeaturesSettings()
   };
 }
 
@@ -108,4 +124,15 @@ export const GeneralSettingsSaveCommandEnvelopeSchema =
   EnvelopeBaseSchema.extend({
     type: z.literal("generalSettings.save"),
     payload: GeneralSettingsSchema
+  });
+
+export const OpenNotificationSettingsResultSchema = z
+  .object({ opened: z.literal(true) })
+  .strict();
+
+/** Main alone decides the destination, so no URL crosses this boundary. */
+export const GeneralSettingsOpenNotificationSettingsCommandEnvelopeSchema =
+  EnvelopeBaseSchema.extend({
+    type: z.literal("generalSettings.openNotificationSettings"),
+    payload: z.object({}).strict()
   });

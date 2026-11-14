@@ -2,7 +2,7 @@ import type {
   BookIdentityField,
   BookIdentityRound,
   ChatAssistantProjectRef
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 /** Created by Main from the resolved task, never supplied by Agent. */
 export interface BookIdentityRunRegistration {

@@ -1,5 +1,5 @@
 export default {
-  deepWriteFreeModels: "DeepWrite free models",
+  deepWriteFreeModels: "毛毛写作 free models",
   freeModels: "Free models",
   chooseWhichFreeModelsAppearInModelSettingsAnd:
     "Choose which free models appear in model settings and selectors. Refresh the list to update the catalog. Newly added models are disabled by default.",

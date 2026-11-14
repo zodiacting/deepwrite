@@ -1,4 +1,4 @@
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 import {
   listLongBooks,
   createLongBook,
@@ -23,13 +23,14 @@ import {
   writeLongAgentsMd,
   previewLongOperations,
   applyLongOperations,
+  restoreLongOperations,
   writeLongChapter,
   commitLongChapter,
   deleteLongLedgerCommit,
   searchLongDocuments
 } from "./long-document-api";
 import { resolveLongConflicts } from "./long-recovery-api";
-export const long: DeepWriteApi["long"] = {
+export const long: MaomaoxiezuoApi["long"] = {
   resolveConflicts: resolveLongConflicts,
   list: listLongBooks,
   create: createLongBook,
@@ -51,6 +52,7 @@ export const long: DeepWriteApi["long"] = {
   writeAgentsMd: writeLongAgentsMd,
   previewOperations: previewLongOperations,
   applyOperations: applyLongOperations,
+  restoreOperations: restoreLongOperations,
   writeChapter: writeLongChapter,
   commitChapter: commitLongChapter,
   deleteLedgerCommit: deleteLongLedgerCommit,

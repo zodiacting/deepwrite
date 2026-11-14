@@ -6,7 +6,7 @@ import {
   createEnvelope,
   type ModelSettings,
   type SiteOfficialQuotaMergeInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 
 export async function saveSiteOfficialModelToken(

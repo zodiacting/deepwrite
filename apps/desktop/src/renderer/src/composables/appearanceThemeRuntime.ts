@@ -8,7 +8,7 @@ import {
   type AppearanceEditorFontSelection,
   type AppearanceThemeConfig,
   type AppearanceUiFontSelection
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("workspace.appearanceThemeRuntime");
 
@@ -43,6 +43,15 @@ export const themePresets: ThemePreset[] = [
     },
     light: { accent: "#257F8B", background: "#F4FAFA", foreground: "#193135" },
     dark: { accent: "#5CC3CF", background: "#102124", foreground: "#E5F3F4" }
+  },
+  {
+    id: "eye-care",
+    get label() {
+      return t("eyeCare");
+    },
+    // 豆沙绿底配低饱和墨绿字；深色版避开纯黑纯白，降低长时间阅读的刺眼感。
+    light: { accent: "#2E7048", background: "#CCE8CF", foreground: "#233428" },
+    dark: { accent: "#6FBF88", background: "#1B2620", foreground: "#D5E3D7" }
   }
 ];
 
@@ -92,6 +101,11 @@ export function sanitizeAppearanceTheme(
       candidate.uiFontSize,
       fallback.uiFontSize,
       FONT_SIZE_LIMITS.uiFontSize
+    ),
+    editorFontSize: sanitizeFontSize(
+      candidate.editorFontSize,
+      fallback.editorFontSize,
+      FONT_SIZE_LIMITS.editorFontSize
     ),
     codeFontSize: sanitizeFontSize(
       candidate.codeFontSize,
@@ -206,6 +220,7 @@ export function applyAppearanceThemeToDocument(input: {
     mix(theme.background, theme.foreground, scheme === "dark" ? 0.52 : 0.5)
   );
   root.style.setProperty("--ui-font-size", `${theme.uiFontSize}px`);
+  root.style.setProperty("--editor-font-size", `${theme.editorFontSize}px`);
   root.style.setProperty("--code-font-size", `${theme.codeFontSize}px`);
   root.style.setProperty(
     "--ui-font",

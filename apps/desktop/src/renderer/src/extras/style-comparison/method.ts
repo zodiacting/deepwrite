@@ -1,4 +1,4 @@
-import { loadDefaultStyleComparisonMethod } from "@deepwrite/contracts/renderer";
+import { loadDefaultStyleComparisonMethod } from "@maomaoxiezuo/contracts/renderer";
 
 // The lazy feature waits for its prompt before creating a controller.
 export const DEFAULT_STYLE_COMPARISON_METHOD =

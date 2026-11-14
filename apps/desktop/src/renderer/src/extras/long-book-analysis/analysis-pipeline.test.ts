@@ -4,13 +4,13 @@ import {
 } from "../analysis-ui/localized-text";
 import { ref, shallowRef } from "vue";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ExtrasAgentRunRequest,
   LongBookAnalysisPreset,
   LongBookAnalysisSource,
   ModelConfig,
   SystemEventEnvelope
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { describe, expect, it, vi } from "vitest";
 import {
   createExtrasAgentsFake,
@@ -41,7 +41,7 @@ function fixture() {
   const api = {
     session: { abort },
     extrasAgents: fake.extrasAgents
-  } as unknown as DeepWriteApi;
+  } as unknown as MaomaoxiezuoApi;
   const model = {
     id: "model-1",
     contextWindow: 100_000,

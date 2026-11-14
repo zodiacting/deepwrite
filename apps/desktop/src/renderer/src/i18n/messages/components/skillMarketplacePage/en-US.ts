@@ -1,4 +1,6 @@
 export default {
+  cloudOnly:
+    "Skills are managed by MAOMAO cloud and require an online connection.",
   skillGroup: "Skill group",
   skillLibrary: "Skill library",
   singleSkill: "Single skill",
@@ -25,7 +27,7 @@ export default {
   publishSkill: "Publish skill",
   publishSkillLibrary: "Publish skill library",
   publishSkillGroup: "Publish skill group",
-  valueValueValueSkills: "{arg0} · {arg1} · {arg2} skills",
+  valueValueValueSkills: "{arg0} · {arg2} skills",
   valueSkillLibrariesValueSkills: "{arg0} skill libraries · {arg1} skills",
   couldNotRestoreMarketplaceSession: "Could not restore marketplace session.",
   signedOutOfTheMarketplace: "Signed out of the marketplace",
@@ -74,17 +76,17 @@ export default {
   contentMarkedAsDeletedTheServerWillRetainIt:
     "Content marked as deleted. The server will retain it for 10 days before cleanup.",
   couldNotDeletePublishedContent: "Could not delete published content.",
-  skillMarketplace: "Skill marketplace",
+  skillMarketplace: "Upstream skill marketplace",
   moreFeatures: "More features",
-  discoverInstallAndPublishDeepWriteWritingSkills:
-    "Discover, install, and publish DeepWrite writing skills.",
+  discoverInstallAndPublishMaomaoxiezuoDesktopWritingSkills:
+    "Browse DeepWrite upstream writing skills with a separate marketplace account.",
   signOut: "Sign out",
   unencryptedConnection: "Unencrypted connection",
   theMarketplaceCurrentlyUsesHTTPUsernamesPasswordsAndSession:
     "The marketplace currently uses HTTP. Usernames, passwords, and session tokens could be intercepted in transit. Use a trusted network.",
   desktopCapabilitiesAreUnavailable: "Desktop capabilities are unavailable",
-  openTheSkillMarketplaceInTheDeepWriteDesktopApp:
-    "Open the skill marketplace in the DeepWrite desktop app.",
+  openTheSkillMarketplaceInTheMaomaoxiezuoDesktopDesktopApp:
+    "Open the skill marketplace in the MaomaoxiezuoDesktop desktop app.",
   restoringSignIn: "Restoring sign-in…",
   skillMarketplacePage: "Skill marketplace page",
   marketplace: "Marketplace",
@@ -193,7 +195,7 @@ export default {
   totalPerPageMessage: "Total: {arg0} · Per page: {arg1}",
   pageMessage: "Page {arg0} / {arg1}",
   vUpdatedMessage: "v{arg0} · {arg1} · Updated {arg2}",
-  skillsMessage: "{arg0} · {arg1} · Skills: {arg2}",
+  skillsMessage: "{arg0} · Skills: {arg2}",
   versionIsInstalledNewRemoteVersionsAreMessage:
     "Version {arg0} is installed. New remote versions are installed as separate copies.",
   skillsMessageDetail: "Skills: {arg0}",

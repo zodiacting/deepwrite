@@ -1,4 +1,4 @@
-import { LongFileIdSchema } from "@deepwrite/contracts";
+import { LongFileIdSchema } from "@maomaoxiezuo/contracts";
 import {
   boundedNonnegativeInteger,
   boundedPositiveInteger,

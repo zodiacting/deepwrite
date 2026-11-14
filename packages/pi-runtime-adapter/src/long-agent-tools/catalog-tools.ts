@@ -4,7 +4,7 @@ import {
 } from "../material-catalog";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { StringEnum, Type } from "@earendil-works/pi-ai";
-import { MATERIAL_KINDS } from "@deepwrite/contracts";
+import { isCloudSkillId, MATERIAL_KINDS } from "@maomaoxiezuo/contracts";
 import {
   LOAD_SKILL_NAME_PARAMETER,
   LOAD_SKILL_TOOL_DESCRIPTION,
@@ -61,8 +61,9 @@ export function buildLoadSkillTool(
       const name = String(params.name ?? "");
       const attached = input.attachedSkills ?? [];
       const isReadable = (item: LoadSkillCandidate): boolean =>
-        item.kind !== undefined &&
-        (allowedKinds as readonly string[]).includes(item.kind);
+        isCloudSkillId(item.id) ||
+        (item.kind !== undefined &&
+          (allowedKinds as readonly string[]).includes(item.kind));
       const result = resolveAttachedSkill(name, attached, isReadable);
       return textResult(
         formatLoadSkillToolResult(name, result, attached.filter(isReadable))

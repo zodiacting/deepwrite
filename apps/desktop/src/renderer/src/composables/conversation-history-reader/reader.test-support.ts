@@ -2,7 +2,7 @@ import { vi } from "vitest";
 import type {
   ConversationHistoryMessagesResult,
   ConversationHistoryDetailResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { HistoryReadApi } from "./types";
 
 export function deferred<T>() {

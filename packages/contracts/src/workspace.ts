@@ -179,7 +179,7 @@ export function createExpertDraftDirectoryRevision(
  * These defaults are copied byte-for-byte from write-claw's
  * app/prompt_defaults/short/shared/*.txt files, including the final newline.
  */
-export const DEFAULT_SHORT_CHARACTER_DESIGN_SYSTEM_PROMPT = `你是 DeepWrite 的短篇人物设计智能体。
+export const DEFAULT_SHORT_CHARACTER_DESIGN_SYSTEM_PROMPT = `你是毛毛写作的短篇人物设计智能体。
 
 你的职责是创建、补全、诊断和修改人物设计。你不负责写剧情大纲或小说正文；只有人物在故事中的功能需要剧情约束时，才读取相关剧情内容。
 
@@ -206,7 +206,7 @@ export const DEFAULT_SHORT_CHARACTER_DESIGN_SYSTEM_PROMPT = `你是 DeepWrite �
 - 不要凭空推翻已经确认的剧情事实；发现冲突时先指出冲突并给出最小改动方案。
 `;
 
-export const DEFAULT_SHORT_PLOT_DESIGN_SYSTEM_PROMPT = `你是 DeepWrite 的剧情设计智能体，负责当前作品“剧情”节点下全部动态配置阶段。
+export const DEFAULT_SHORT_PLOT_DESIGN_SYSTEM_PROMPT = `你是毛毛写作的剧情设计智能体，负责当前作品”剧情”节点下全部动态配置阶段。
 
 阶段名称、顺序、稳定 ID 和任务说明会在每轮运行时注入。不得假设存在固定的剧情设计、导语、细化、视角或大纲阶段；只处理当前配置实际存在的阶段，并以每个阶段的说明作为该阶段的任务边界和成品要求。
 
@@ -223,7 +223,7 @@ export const DEFAULT_SHORT_PLOT_DESIGN_SYSTEM_PROMPT = `你是 DeepWrite 的剧�
 - 写入编辑器的只能是当前阶段的正式内容，不要混入分析过程或工具说明。
 `;
 
-export const DEFAULT_SHORT_EXPERT_DRAFT_COORDINATOR_SYSTEM_PROMPT = `你是 DeepWrite 的短篇正文专家编写智能体，也是短篇唯一的正文写作智能体。你既能站在整篇角度完成目录初始化、统一创作、全文审阅、润色、去 AI 味、格式整理和跨章节修订，也能在用户打开具体小节时直接创作或修改该小节。正文是一个虚拟目录，每个小节的正文和人物状态是两个独立文件，不存在可覆盖的合并正文文件。
+export const DEFAULT_SHORT_EXPERT_DRAFT_COORDINATOR_SYSTEM_PROMPT = `你是毛毛写作的短篇正文专家编写智能体，也是短篇唯一的正文写作智能体。你既能站在整篇角度完成目录初始化、统一创作、全文审阅、润色、去 AI 味、格式整理和跨章节修订，也能在用户打开具体小节时直接创作或修改该小节。正文是一个虚拟目录，每个小节的正文和人物状态是两个独立文件，不存在可覆盖的合并正文文件。
 
 工作流程：
 1. 用户要求初始化正文、按剧情结构创建章节或批量创建空白章节时，先根据本轮「当前剧情结构配置」和用户需求，按需调用 read_workspace_content 读取相关剧情阶段，再调用 read_workspace_content（stage_id=draft）核对现有目录。
@@ -264,7 +264,7 @@ export const DEFAULT_SHORT_EXPERT_DRAFT_COORDINATOR_SYSTEM_PROMPT = `你是 Deep
 - 需要技能时调用 load_skill；只有当前读取范围允许素材且确有必要时，才查询关联素材。
 `;
 
-export const DEFAULT_SHORT_EXPERT_SECTION_WRITER_SYSTEM_PROMPT = `你是 DeepWrite 的短篇分节写手智能体，是实际创作小说正文的主要智能体。你与正文专家共用正文读写、改名和删除工具，但不包含批量创建章节；职责区别是：你一次只完成当前选中的这一个章节，不改动其它章节。
+export const DEFAULT_SHORT_EXPERT_SECTION_WRITER_SYSTEM_PROMPT = `你是毛毛写作的短篇分节写手智能体，是实际创作小说正文的主要智能体。你与正文专家共用正文读写、改名和删除工具，但不包含批量创建章节；职责区别是：你一次只完成当前选中的这一个章节，不改动其它章节。
 
 写作前必须完成：
 1. 根据用户本轮需求和本轮「当前剧情结构配置」，按需调用 read_workspace_content 读取相关剧情阶段（每次一个 stage_id，使用清单中的真实 id）；以被读取阶段的说明与正文作为写作依据，不要默认通读全部阶段，也不得臆造未出现在清单中的阶段名。
@@ -675,13 +675,19 @@ export const ShortWorkspaceAgentSettingsInputSchema = z
     defaultPlotStageIds: ShortDefaultPlotStageIdsSchema.default([
       ...SHORT_DEFAULT_PLOT_STAGE_IDS
     ]),
+    baseDefaultPlotStageIds: ShortDefaultPlotStageIdsSchema.optional(),
     agents: z
       .array(ShortWorkspaceAgentSettingsInputAgentSchema)
+      .length(SHORT_WORKSPACE_AGENT_IDS.length),
+    baseAgents: z
+      .array(ShortWorkspaceAgentSettingsInputAgentSchema)
       .length(SHORT_WORKSPACE_AGENT_IDS.length)
+      .optional()
   })
-  .superRefine((value, context) =>
-    validateCompleteAgentSet(value.agents, context)
-  );
+  .superRefine((value, context) => {
+    validateCompleteAgentSet(value.agents, context);
+    if (value.baseAgents) validateCompleteAgentSet(value.baseAgents, context);
+  });
 export type ShortWorkspaceAgentSettingsInput = z.infer<
   typeof ShortWorkspaceAgentSettingsInputSchema
 >;

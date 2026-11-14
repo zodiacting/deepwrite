@@ -6,7 +6,7 @@ import {
   type ScriptWorkspaceSnapshot,
   type ShortWorkspaceSnapshot,
   type ShortWorkspaceStageId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   buildLoadSkillTool,
   buildQueryLinkedMaterialEntriesTool

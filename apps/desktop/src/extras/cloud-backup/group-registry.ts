@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { CloudBackupItemKind } from "@deepwrite/contracts";
+import type { CloudBackupItemKind } from "@maomaoxiezuo/contracts";
 
 interface RegistryProject {
   id: string;

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { syncKey, type SyncItem } from "@deepwrite/contracts";
+import { syncKey, type SyncItem } from "@maomaoxiezuo/contracts";
 import { MemoryDav, connect, device, item } from "./sync-test-support";
 
 const library: SyncItem = {

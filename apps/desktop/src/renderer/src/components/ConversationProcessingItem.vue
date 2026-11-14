@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createScopedTranslator, locale } from "../i18n";
 import type { AgentToolTrace } from "../types/conversation";
-import type { LongWorkspaceIndexSnapshot } from "@deepwrite/contracts";
+import type { LongWorkspaceIndexSnapshot } from "@maomaoxiezuo/contracts";
 import type { ProcessingDisplayItem } from "./conversationToolPresentation";
 import {
   formatToolPayload,
@@ -29,7 +29,7 @@ const props = withDefaults(
   defineProps<{
     item: Exclude<
       ProcessingDisplayItem,
-      { type: "subagent" | "work-group" | "compaction" }
+      { type: "subagent" | "work-group" | "compaction" | "user_note" }
     >;
     streaming: boolean;
     messageStatus?: "streaming" | "completed" | "stopped" | "error" | undefined;
@@ -171,6 +171,7 @@ function detailId(id: string): string {
     :message-status="messageStatus"
     :allow-live-edit-review="allowLiveEditReview"
     :discardable="item.canDiscard"
+    :remote-device="item.remoteDevice"
     @review="emit('reviewEdit', $event)"
     @locate="emit('locateEditProposal', $event)"
     @discard="emit('discardEditProposal', $event)"

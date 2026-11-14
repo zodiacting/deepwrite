@@ -16,7 +16,7 @@ import {
   type LongWorkspaceRoot,
   type MaterialKind,
   type SkillKind
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, ref, watch } from "vue";
 import { uiMessage } from "../ui-feedback";
 

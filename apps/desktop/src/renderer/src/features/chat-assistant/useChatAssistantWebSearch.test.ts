@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
-import type { ModelConfig } from "@deepwrite/contracts/renderer";
+import type { ModelConfig } from "@maomaoxiezuo/contracts/renderer";
 import {
   CHAT_ASSISTANT_WEB_SEARCH_STORAGE_KEY,
   useChatAssistantWebSearch
@@ -37,7 +37,7 @@ function storage(initial?: string) {
 describe("chat assistant web search preference", () => {
   it("restores an enabled preference for a compatible model", () => {
     const selectedModel = ref<ModelConfig | undefined>(
-      model("deepseek", "openai-responses")
+      model("maomao", "openai-responses")
     );
     const persisted = storage("true");
     const feature = useChatAssistantWebSearch({
@@ -49,9 +49,23 @@ describe("chat assistant web search preference", () => {
     expect(feature.enabled.value).toBe(true);
   });
 
+  it("retains the existing provider-native DeepSeek search option", () => {
+    const selectedModel = ref<ModelConfig | undefined>(
+      model("deepseek", "openai-responses")
+    );
+    const feature = useChatAssistantWebSearch({
+      selectedModel,
+      storage: storage()
+    });
+
+    expect(feature.available.value).toBe(true);
+    expect(feature.setEnabled(true)).toBe(true);
+    expect(feature.enabled.value).toBe(true);
+  });
+
   it("auto-disables and persists when the selected model becomes incompatible", async () => {
     const selectedModel = ref<ModelConfig | undefined>(
-      model("deepseek", "anthropic-messages")
+      model("maomao", "openai-completions")
     );
     const persisted = storage("true");
     const onAutomaticallyDisabled = vi.fn();
@@ -61,7 +75,7 @@ describe("chat assistant web search preference", () => {
       onAutomaticallyDisabled
     });
 
-    selectedModel.value = model("deepseek", "openai-completions");
+    selectedModel.value = model("custom", "openai-completions");
     await Promise.resolve();
 
     expect(feature.available.value).toBe(false);

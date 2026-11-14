@@ -13,10 +13,19 @@ import {
 } from "../book-identity/profiles";
 import { z } from "zod";
 import {
+  TransformationTaskInputSchema,
+  TransformationResolvedInputSchema,
+  TransformationProfileSchema
+} from "../long-book-transformation/job";
+import {
   DecompositionTaskInputSchema,
   DecompositionResolvedInputSchema
 } from "../long-book-decomposition/job";
 import { LongBookDecompositionProfileSchema } from "../long-book-decomposition/profile";
+import {
+  LongMaterialGuideResolvedInputSchema,
+  LongMaterialGuideTaskInputSchema
+} from "../long-material-pack/guide";
 import { LongBookAnalysisRuntimeContextSchema } from "../long-book-analysis";
 import { LongBookAnalysisPresetSchema } from "../long-book-analysis-presets";
 import {
@@ -27,6 +36,7 @@ import {
 import { RevisionAnalysisRuntimeContextSchema } from "../revision-analysis";
 import { UserPromptAttachmentsSchema } from "../session/attachments";
 import { SessionConversationHistorySchema } from "../session/commands";
+import { SESSION_PROMPT_MAX_MESSAGE_LENGTH } from "../session/prompt-limits";
 import {
   ContextCompactionRequestSchema,
   ContextCompactionRunSettingsSchema,
@@ -53,6 +63,7 @@ import {
   type ExtrasAgentId
 } from "./ids";
 import {
+  LongMaterialGuideProfileSchema,
   RevisionAnalysisProfileSchema,
   StyleComparisonProfileSchema
 } from "./profiles";
@@ -94,6 +105,8 @@ export const ExtrasAgentTaskSchema = z.discriminatedUnion("agentId", [
     EXTRAS_AGENT_INPUT_SCHEMAS["style-comparison"]
   ),
   taskVariant("long-book-decomposition", DecompositionTaskInputSchema),
+  taskVariant("long-book-transformation", TransformationTaskInputSchema),
+  taskVariant("long-material-guide", LongMaterialGuideTaskInputSchema),
   taskVariant("chat-normal", ChatNormalTaskInputSchema),
   // A project chat names its project's profile; Main falls back to the
   // built-in prompt when the project has none yet.
@@ -169,6 +182,16 @@ export const ExtrasAgentResolvedTaskSchema = z.discriminatedUnion("agentId", [
     DecompositionResolvedInputSchema
   ),
   resolvedVariant(
+    "long-book-transformation",
+    TransformationProfileSchema,
+    TransformationResolvedInputSchema
+  ),
+  resolvedVariant(
+    "long-material-guide",
+    LongMaterialGuideProfileSchema,
+    LongMaterialGuideResolvedInputSchema
+  ),
+  resolvedVariant(
     "chat-normal",
     ChatNormalProfileSchema,
     ChatNormalRuntimeInputSchema
@@ -193,7 +216,7 @@ export type ExtrasAgentResolvedTaskOf<
 
 /** The turn a conversation agent answers, with the history before it. */
 export const ExtrasAgentConversationSchema = z.object({
-  message: z.string().trim().min(1).max(20_000),
+  message: z.string().trim().min(1).max(SESSION_PROMPT_MAX_MESSAGE_LENGTH),
   history: SessionConversationHistorySchema.optional(),
   /** Discards the cached conversation and rebuilds it from `history`. */
   historyMode: z.literal("replace").optional(),

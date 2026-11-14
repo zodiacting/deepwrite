@@ -30,7 +30,7 @@ import {
   type MarketplaceSkillDetail,
   type MarketplaceSkillKind,
   type MarketplaceUpdateInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 import { MarketplaceAccountClient } from "./marketplace-account-client";
 import type { MarketplaceClientOptions } from "./marketplace-client-options";
@@ -51,6 +51,7 @@ import {
 export type { MarketplaceClientOptions } from "./marketplace-client-options";
 export { MarketplaceClientError } from "./marketplace-response";
 export class MarketplaceClient extends MarketplaceAccountClient {
+  private readonly cloudOnly: boolean;
   private readonly loadCatalogSnapshot:
     (() => Promise<CatalogSnapshot>) | undefined;
   private readonly installCatalogPackage:
@@ -59,6 +60,7 @@ export class MarketplaceClient extends MarketplaceAccountClient {
     super(userDataPath, options);
     this.loadCatalogSnapshot = options.loadCatalogSnapshot;
     this.installCatalogPackage = options.installPackage;
+    this.cloudOnly = options.cloudOnly ?? true;
   }
   async list(
     filter: MarketplaceListFilter = {}
@@ -201,6 +203,8 @@ export class MarketplaceClient extends MarketplaceAccountClient {
   async install(
     input: MarketplaceInstallInput
   ): Promise<MarketplaceInstallResult> {
+    if (this.cloudOnly)
+      throw new Error("技能仅从毛毛云端读取，不支持下载或安装到本地。");
     const parsed = MarketplaceInstallInputSchema.parse(input);
     if (!this.installCatalogPackage) {
       throw new MarketplaceClientError(

@@ -1,9 +1,9 @@
-import type { DeepWriteApi } from "@deepwrite/contracts/renderer";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts/renderer";
 export function createBookAnalysisTestApi(): Pick<
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   "extrasAgents" | "shortBookAnalysis" | "longBookAnalysis"
 > &
-  Pick<DeepWriteApi, "longBookDecomposition"> {
+  Pick<MaomaoxiezuoApi, "longBookDecomposition"> {
   const unused = (): never => {
     throw new Error("Extras agents are not used by conversation tests.");
   };

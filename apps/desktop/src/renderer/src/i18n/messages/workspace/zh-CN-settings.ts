@@ -54,10 +54,10 @@ export default {
     failedToUpdateTeamStatus: "更新团队启用状态失败。",
     agentTeamSaved: "智能体团队已保存。",
     failedToSaveAgentTeamSettings: "保存智能体团队设置失败。",
-    agentTeamArchiveDownloaded: "智能体团队压缩包已下载。",
+    agentTeamArchiveDownloaded: "智能体团队文件已下载。",
     failedToDownloadAgentTeam: "下载智能体团队失败。",
-    agentTeamInstalled: "智能体团队“{teamName}”已安装。",
-    failedToInstallAgentTeam: "安装智能体团队失败。",
+    agentTeamInstalled: "智能体团队“{teamName}”已导入。",
+    failedToInstallAgentTeam: "导入智能体团队失败。",
     failedToLoadLibraryAgentSettings: "加载资料库智能体设置失败。",
     libraryAgentSettingsSavedChangesApplyToTheNext:
       "资料库智能体设置已保存，下一轮对话立即生效。",
@@ -77,7 +77,7 @@ export default {
       "工作目录已恢复默认位置；现有项目保持原位置不变"
   },
   modelProviderGroups: {
-    deepwriteFreeModels: "DeepWrite 免费模型",
+    deepwriteFreeModels: "毛毛写作 免费模型",
     legacyOfficialSiteModels: "旧官方小站模型"
   },
   modelSettingsCoordinator: {
@@ -109,6 +109,7 @@ export default {
   appearanceThemeRuntime: {
     warmPaper: "暖纸",
     seaMist: "海雾",
+    eyeCare: "护眼",
     invalidThemeFileFormat: "主题文件格式无效"
   },
   storageSettings: {
@@ -129,7 +130,7 @@ export default {
     nestedLocation:
       "新位置不能位于当前用户数据目录内，也不能包含当前目录，请选择独立文件夹。",
     targetNotEmpty:
-      "所选位置中的 DeepWriteData 文件夹已有文件。为避免覆盖，请选择其他位置。",
+      "所选位置中的 MaomaoxiezuoData 文件夹已有文件。为避免覆盖，请选择其他位置。",
     notWritable: "没有所选位置的写入权限，请选择其他文件夹。",
     saveFailed: "当前对话尚未保存完成，已取消迁移，请稍后重试。",
     openFailed: "无法打开存储目录，请检查目录是否存在且可访问。"
@@ -159,7 +160,7 @@ export default {
       "请先填写 Provider 和模型 ID，再测试连接。"
   },
   appearanceFontRuntime: {
-    deepwrite: "DeepWrite 深度写作"
+    maomaoxiezuo: "毛毛写作"
   },
   voiceSettings: {
     systemDefaultMicrophone: "系统默认麦克风",
@@ -197,7 +198,7 @@ export default {
   builtinSubagentSettings: {
     enterACallingDescriptionOfUpToCharacters:
       "请输入调用描述，长度不超过 1,000 字。",
-    builtInManagementSubagentSettingsSaved: "已保存内置管理子智能体设置",
+    builtInManagementSubagentSettingsSaved: "已保存内置管理工具设置",
     failedToSavePleaseTryAgain: "保存失败，请重试。"
   },
   remoteModelListing: {
@@ -218,7 +219,7 @@ export default {
   },
   voiceInput: {
     microphoneAccessIsDisabledAllowDeepwriteToUseThe:
-      "麦克风权限未开启，请在系统设置中允许 DeepWrite 使用麦克风。",
+      "麦克风权限未开启,请在系统设置中允许毛毛写作使用麦克风。",
     theSelectedMicrophoneWasNotFoundSelectAnotherIn:
       "找不到所选麦克风，请在语音模型配置中重新选择。",
     theMicrophoneIsUnavailableCheckWhetherItIsDisconnected:
@@ -246,7 +247,7 @@ export default {
     localSimulation: "本地模拟",
     legacyOfficialSite: "旧官方小站",
     newOfficialSite: "新官方小站",
-    deepwriteFree: "DeepWrite 免费",
+    deepwriteFree: "毛毛写作 免费",
     subagent: "子智能体",
     connectionTest: "连接测试",
     mainAgent: "主智能体",

@@ -2,7 +2,7 @@ import type {
   ConversationHistoryArchiveListQuery,
   ConversationHistoryArchiveListResult,
   ConversationHistorySession
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { Statements } from "./schema";
 
 /** A stable global cursor keeps archived lists bounded across every conversation scope. */

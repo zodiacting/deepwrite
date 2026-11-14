@@ -1,7 +1,9 @@
-import type { LongBookDecompositionJob } from "@deepwrite/contracts";
+import type { LongBookDecompositionJob } from "@maomaoxiezuo/contracts";
 import type { DecompositionService } from "./service";
 import { decompositionErrorMessage } from "./error-message";
 import { currentDecompositionRefs } from "./content-guard";
+import { mapDecompositionReads } from "./read-cache";
+import { decompositionUnitIsRecordOnly } from "./record-store";
 
 export async function recoverDecompositionJob(
   service: DecompositionService,
@@ -10,7 +12,7 @@ export async function recoverDecompositionJob(
 ) {
   return service.reader.snapshot(async () => {
     const before = JSON.stringify(job);
-    await service.source(job);
+    await service.assertSource(job);
     if (job.target) {
       const completion = await service.state.completion(job.id);
       const committed =
@@ -38,6 +40,23 @@ export async function recoverDecompositionJob(
         await service.state.save(job);
         return job;
       }
+      if (job.target.kind === "long") {
+        const durableRevision = receipts.reduce(
+          (revision, receipt) =>
+            Math.max(revision, ...receipt.refs.map((ref) => ref.revision)),
+          job.target.baseRevision
+        );
+        job.target.baseRevision = durableRevision;
+      } else {
+        for (const receipt of receipts)
+          for (const ref of receipt.refs) {
+            const current = job.target.baseRevisions[ref.projectId] ?? 0;
+            job.target.baseRevisions[ref.projectId] = Math.max(
+              current,
+              ref.revision
+            );
+          }
+      }
       const received = new Set(receipts.map(({ unitId }) => unitId));
       const projects =
         job.target.kind === "long"
@@ -46,9 +65,10 @@ export async function recoverDecompositionJob(
       for (const [id, unit] of Object.entries(job.units)) {
         const awaitingReuse =
           job.reusedFromJobId &&
-          unit.outputRefs.some(
-            ({ projectId }) => !projects.includes(projectId)
-          );
+          (!unit.receiptIds.length ||
+            unit.outputRefs.some(
+              ({ projectId }) => !projects.includes(projectId)
+            ));
         if (unit.status === "done" && !received.has(id) && !awaitingReuse) {
           unit.status = "conflict";
           unit.lastError =
@@ -59,9 +79,9 @@ export async function recoverDecompositionJob(
       const current = new Set(
         currentDecompositionRefs(receipts.flatMap(({ refs }) => refs))
       );
-      for (const receipt of receipts) {
+      await mapDecompositionReads(receipts, async (receipt) => {
         const unit = job.units[receipt.unitId];
-        if (!unit || receipt.inputRevision !== unit.inputRevision) continue;
+        if (!unit || receipt.inputRevision !== unit.inputRevision) return;
         try {
           if (
             receipt.refs.some(({ projectId }) => !projects.includes(projectId))
@@ -73,13 +93,18 @@ export async function recoverDecompositionJob(
           unit.status = "conflict";
           unit.outputRefs = receipt.refs;
           unit.lastError = decompositionErrorMessage(error, "真实内容冲突。");
-          continue;
+          return;
         }
         unit.status = "done";
         delete unit.lastError;
         unit.outputRefs = receipt.refs;
+        if (
+          unit.requiredReceiptIds &&
+          decompositionUnitIsRecordOnly(job, receipt.unitId)
+        )
+          unit.requiredReceiptIds = [receipt.id];
         unit.receiptIds = unit.requiredReceiptIds ?? [receipt.id];
-      }
+      });
     }
     if (recoverInFlight && job.status === "running") {
       for (const unit of Object.values(job.units))

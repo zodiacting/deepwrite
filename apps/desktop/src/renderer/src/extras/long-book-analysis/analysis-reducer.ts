@@ -6,7 +6,7 @@ import { createScopedTranslator } from "../../i18n";
 import type {
   LongBookAnalysisNote,
   LongBookAnalysisResult
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   estimateAnalysisTokens,
   groupAnalysisNotes,

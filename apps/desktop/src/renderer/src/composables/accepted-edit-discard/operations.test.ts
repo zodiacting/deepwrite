@@ -1,6 +1,6 @@
 import { ref } from "vue";
 import { describe, expect, it, vi } from "vitest";
-import { createShortWorkspaceContentRevision } from "@deepwrite/contracts";
+import { createShortWorkspaceContentRevision } from "@maomaoxiezuo/contracts";
 import type { AgentEditProposal } from "../../types/conversation";
 import { AcceptedEditDiscardConflictError } from "../../utils/acceptedEditDiscard";
 import type { ProposalCoordinatorContext } from "../proposal-coordinator/types";

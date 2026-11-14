@@ -1,6 +1,6 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { StringEnum, Type } from "@earendil-works/pi-ai";
-import type { ChatAssistantRuntimeSnapshot } from "@deepwrite/contracts";
+import type { ChatAssistantRuntimeSnapshot } from "@maomaoxiezuo/contracts";
 import {
   defineTool,
   jsonResult,

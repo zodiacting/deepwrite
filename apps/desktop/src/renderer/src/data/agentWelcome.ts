@@ -9,11 +9,11 @@ import type {
   ShortAgentWelcomeShortcuts,
   ShortWorkspaceAgentId,
   WorkspaceAgentId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   DEFAULT_SCRIPT_AGENT_WELCOME_SHORTCUTS,
   DEFAULT_SHORT_AGENT_WELCOME_SHORTCUTS
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace");
 

@@ -1,7 +1,7 @@
-import type { DeepWriteApi } from "@deepwrite/contracts/renderer";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts/renderer";
 import { useLazyModelFeature } from "./useLazyModelFeature";
 export function useLazyLongBookDecomposition(
-  api: () => DeepWriteApi | undefined
+  api: () => MaomaoxiezuoApi | undefined
 ) {
   return useLazyModelFeature("Long book decomposition", async () => {
     const module = await (

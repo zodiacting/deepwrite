@@ -1,6 +1,6 @@
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { syncItemSchema, sameSyncContent } from "@deepwrite/contracts";
+import { syncItemSchema, sameSyncContent } from "@maomaoxiezuo/contracts";
 import {
   makeTemporaryRoot,
   join,

@@ -1,4 +1,4 @@
-import type { CommandEnvelope } from "@deepwrite/contracts";
+import type { CommandEnvelope } from "@maomaoxiezuo/contracts";
 
 export const CATALOG_INTERACTIVE_COMMAND_TIMEOUT_MS = 60_000;
 

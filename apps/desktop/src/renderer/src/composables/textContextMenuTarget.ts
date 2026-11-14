@@ -1,4 +1,4 @@
-import type { TextContextMenuContext } from "@deepwrite/contracts";
+import type { TextContextMenuContext } from "@maomaoxiezuo/contracts";
 
 const TEXT_INPUT_TYPES = new Set([
   "text",

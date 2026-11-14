@@ -1,4 +1,4 @@
-import { syncPathSchema } from "@deepwrite/contracts";
+import { syncPathSchema } from "@maomaoxiezuo/contracts";
 
 function decodeXml(value: string): string {
   return value.replace(

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   ConversationHistoryBatch,
   ConversationHistoryJson
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ConversationDatabase } from "./database";
 import { JsonNodes } from "./json-nodes";
 
@@ -452,5 +452,5 @@ describe("ConversationDatabase durability and isolation", () => {
     expect(full(database, "message-999", 3)).toMatchObject({
       editProposals: []
     });
-  }, 20_000);
+  });
 });

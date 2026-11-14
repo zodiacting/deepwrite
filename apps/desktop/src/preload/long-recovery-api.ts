@@ -4,7 +4,7 @@ import {
   createEnvelope,
   type LongResolveConflictsInput,
   type LongResolveConflictsResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 
 export async function resolveLongConflicts(

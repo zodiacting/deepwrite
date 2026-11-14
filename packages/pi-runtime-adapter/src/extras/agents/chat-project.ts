@@ -1,4 +1,4 @@
-import { chatAssistantProjectKey } from "@deepwrite/contracts";
+import { chatAssistantProjectKey } from "@maomaoxiezuo/contracts";
 import type { ExtrasConversationAgentDefinition } from "../definition";
 import { buildNormalTools } from "../tools/chat-normal-tools";
 import {

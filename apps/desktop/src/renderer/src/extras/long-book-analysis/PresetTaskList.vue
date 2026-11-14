@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from "vue";
-import type { LongBookAnalysisPreset } from "@deepwrite/contracts/renderer";
+import type { LongBookAnalysisPreset } from "@maomaoxiezuo/contracts/renderer";
 import AppIcon from "../../components/AppIcon.vue";
 import { createScopedTranslator } from "../../i18n";
 import { presetLabel } from "../analysis-ui/preset-labels";

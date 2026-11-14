@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { PROMPT_ATTACHMENT_MAX_ITEMS } from "@deepwrite/contracts";
+import { PROMPT_ATTACHMENT_MAX_ITEMS } from "@maomaoxiezuo/contracts";
 import type { EditorTextReference } from "../types/conversation";
 import { usePendingEditorReferences } from "./usePendingEditorReferences";
 

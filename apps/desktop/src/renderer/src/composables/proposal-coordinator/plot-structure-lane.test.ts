@@ -1,16 +1,14 @@
 import {
   createEnvelope,
   type Book,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type WorkspaceEditorMutationEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { AgentEditProposal } from "../../types/conversation";
 import type { AgentConversationController } from "../useAgentConversation";
-import {
-  createPlotStructureProposalLane,
-  plotStructureCreationStageId
-} from "./plot-structure-lane";
+import { createPlotStructureProposalLane } from "./plot-structure-lane";
+import { plotStructureCreationStageId } from "./plot-structure-persistence";
 
 const NOW = "2026-08-30T00:00:00.000Z";
 const BOOK_ID = "book-plot-direct";
@@ -171,7 +169,7 @@ function createHarness(initialBook: Book, workspaceAccepting = false) {
   let refreshEnabled = true;
   const mutatePlotStructure = vi.fn(
     async (
-      request: Parameters<DeepWriteApi["catalog"]["mutatePlotStructure"]>[0]
+      request: Parameters<MaomaoxiezuoApi["catalog"]["mutatePlotStructure"]>[0]
     ) => {
       const mutation = request.mutation;
       if (mutation.type === "create") {
@@ -214,7 +212,9 @@ function createHarness(initialBook: Book, workspaceAccepting = false) {
     }
   );
   const saveDocument = vi.fn(
-    async (request: Parameters<DeepWriteApi["catalog"]["saveDocument"]>[0]) => {
+    async (
+      request: Parameters<MaomaoxiezuoApi["catalog"]["saveDocument"]>[0]
+    ) => {
       const existing = persistedBook.documents.find(
         ({ id }) => id === request.documentId
       );
@@ -243,7 +243,7 @@ function createHarness(initialBook: Book, workspaceAccepting = false) {
   );
   const api = {
     catalog: { mutatePlotStructure, saveDocument }
-  } as unknown as DeepWriteApi;
+  } as unknown as MaomaoxiezuoApi;
   const notifications = {
     error: vi.fn(),
     info: vi.fn(),
@@ -262,6 +262,13 @@ function createHarness(initialBook: Book, workspaceAccepting = false) {
     api: () => api,
     catalogBook: () => book,
     loadCatalogSnapshot,
+    documents: () =>
+      book.documents.map((document) => ({
+        id: document.id,
+        workspaceId: book.id,
+        catalogDocumentId: document.id
+      })),
+    applyAcceptedDocumentLocally: vi.fn(),
     isCatalogConflict: () => false,
     isWorkspaceAccepting: () => accepting,
     setWorkspaceAccepting,

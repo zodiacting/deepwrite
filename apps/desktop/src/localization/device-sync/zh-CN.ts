@@ -39,6 +39,7 @@ export default {
   referencedResource:
     "此资料仍被 {sources} 引用，请先解除引用，或将引用方一并确认同步删除。",
   remoteInvalid: "网盘中的作品未通过完整性校验，本次未改动该作品。",
+  remoteReadFailed: "读取网盘作品失败：{reason}",
   localInvalid: "此作品目录不可读或结构不兼容，本次不参与同步。",
   beforeRestore: "恢复历史前的版本",
   beforeSync: "同步前的版本",
@@ -46,5 +47,11 @@ export default {
   receivedRemote: "从网盘取回修改",
   preparedUpload: "已准备上传本机修改",
   uploaded: "本机修改已同步到网盘",
-  legacyHistory: "同步历史记录"
+  legacyHistory: "同步历史记录",
+  syncingConversations: "正在同步对话：{title}",
+  conversationsBusy: "作品的对话正在使用，稍后再同步。",
+  conversationsChanged: "部分对话已在本机变化，下次同步时再合并。",
+  conversationsFailed: "对话未能同步，请稍后重试。",
+  conversationsUnreadable: "有设备的对话记录无法读取，已跳过。",
+  conversationsWorkMissing: "作品不在本机，暂不同步对话。"
 } as const;

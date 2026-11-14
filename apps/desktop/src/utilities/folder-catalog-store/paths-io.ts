@@ -13,8 +13,8 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   CatalogProjectContentPathSchema,
   createShortWorkspaceContentRevision
-} from "@deepwrite/contracts";
-import { randomHex8 } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { randomHex8 } from "@maomaoxiezuo/shared";
 import { FolderCatalogConflictError } from "./types";
 
 export function sanitizeFileName(

@@ -1,10 +1,11 @@
-import { chatAssistantProjectKey } from "@deepwrite/contracts";
+import { chatAssistantProjectKey } from "@maomaoxiezuo/contracts";
+import type { TransformationRunScope } from "./transformation-run-scope";
 import type { BookIdentityRunRegistration } from "../extras/book-identity/run-registration";
 import type {
   CommandEnvelope,
   MaterialReadScope,
   LibraryManagementScope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   UtilityInternalCommandAuthorizationContext,
   UtilityInternalCommandAuthorizationResult
@@ -20,10 +21,16 @@ export const AGENT_CORE_QUERY_COMMANDS = [
   ...AGENT_CORE_LONG_QUERY_COMMANDS,
   "catalog.queryMaterials",
   "catalog.queryLibraryManagement",
+  "catalog.previewLibraryStructure",
+  "catalog.readLibraryAgentLibrary",
+  "agentTeams.listActivePrompts",
+  "agentTeams.readActivePrompt",
+  "agentTeams.applyActivePrompt",
   "longBookDecomposition.query",
   "longBookDecomposition.submitUnit",
   "longBookDecomposition.planTopic",
-  "bookIdentity.submitRound"
+  "bookIdentity.submitRound",
+  "longBookTransformation.submitUnit"
 ] as const;
 
 const LONG_QUERY_COMMAND_TYPES = new Set<string>(
@@ -31,15 +38,20 @@ const LONG_QUERY_COMMAND_TYPES = new Set<string>(
 );
 
 export interface MainInternalCommandActiveRun {
+  transformation?: TransformationRunScope;
   sessionId: string;
   /** Present only for a long-form run accepted from Main's session.prompt. */
   resourceId?: string;
+  /** Resources this run can change through external-control tools. */
+  externalResourceIds?: string[];
   /** Main->Agent transport request that created the accepted run. */
   promptRequestId?: string;
   accepted: boolean;
   bookIdentity?: BookIdentityRunRegistration;
   materialScope?: MaterialReadScope;
   libraryManagementScope?: LibraryManagementScope;
+  libraryAgentScope?: { domain: "material" | "skill" };
+  teamManagementScope?: LibraryManagementScope;
   decompositionJobId?: string;
   decompositionOutputVersion?: number;
   decompositionAttemptId?: string;
@@ -70,6 +82,59 @@ export function authorizeMainInternalCommand(
       "main.invalid_bridge_route",
       "Only Agent-to-Core internal commands are authorized."
     );
+  }
+  if (message.command.type === "longBookTransformation.submitUnit") {
+    const command = message.command;
+    const run = command.context.runId
+      ? activeRuns.get(command.context.runId)
+      : undefined;
+    const scope = run?.transformation;
+    if (
+      !run?.accepted ||
+      !scope ||
+      !run.promptRequestId ||
+      message.parentRequestId !== run.promptRequestId ||
+      command.context.sessionId !== run.sessionId ||
+      command.context.resourceId !== scope.jobId ||
+      command.payload.jobId !== scope.jobId ||
+      command.payload.unitId !== scope.unitId ||
+      command.payload.attemptId !== scope.attemptId ||
+      command.payload.inputRevision !== scope.inputRevision ||
+      command.payload.planVersion !== scope.planVersion
+    ) {
+      return denied(
+        "main.transformation_not_authorized",
+        "改编提交必须属于 Main 接受的当前任务、单元、方案版本与尝试。"
+      );
+    }
+    return true;
+  }
+  if (
+    message.command.type === "agentTeams.listActivePrompts" ||
+    message.command.type === "agentTeams.readActivePrompt" ||
+    message.command.type === "agentTeams.applyActivePrompt"
+  ) {
+    const command = message.command;
+    const run = command.context.runId
+      ? activeRuns.get(command.context.runId)
+      : undefined;
+    const scope = run?.teamManagementScope;
+    if (
+      !run?.accepted ||
+      !scope ||
+      !run.promptRequestId ||
+      message.parentRequestId !== run.promptRequestId ||
+      command.context.sessionId !== run.sessionId ||
+      command.context.resourceId !== scope.bookId ||
+      command.payload.scope.bookId !== scope.bookId ||
+      command.payload.scope.bookType !== scope.bookType
+    ) {
+      return denied(
+        "main.team_management_not_authorized",
+        "团队提示词管理必须属于 Main 接受的当前作品与运行。"
+      );
+    }
+    return true;
   }
   if (message.command.type === "bookIdentity.submitRound") {
     const command = message.command;
@@ -148,6 +213,29 @@ export function authorizeMainInternalCommand(
         "main.decomposition_topic_out_of_scope",
         "专题登记不能跨工作包或阶段。"
       );
+    return true;
+  }
+  if (
+    message.command.type === "catalog.readLibraryAgentLibrary" ||
+    message.command.type === "catalog.previewLibraryStructure"
+  ) {
+    const command = message.command;
+    const run = command.context.runId
+      ? activeRuns.get(command.context.runId)
+      : undefined;
+    if (
+      !run?.accepted ||
+      !run.libraryAgentScope ||
+      !run.promptRequestId ||
+      message.parentRequestId !== run.promptRequestId ||
+      command.context.sessionId !== run.sessionId ||
+      command.payload.domain !== run.libraryAgentScope.domain
+    ) {
+      return denied(
+        "main.library_agent_not_authorized",
+        "Library queries require the accepted domain, session and prompt."
+      );
+    }
     return true;
   }
   if (message.command.type === "catalog.queryLibraryManagement") {

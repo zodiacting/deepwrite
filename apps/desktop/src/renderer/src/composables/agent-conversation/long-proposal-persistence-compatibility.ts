@@ -1,4 +1,4 @@
-import { LongWorkspaceImpactConfirmationSchema } from "@deepwrite/contracts";
+import { LongWorkspaceImpactConfirmationSchema } from "@maomaoxiezuo/contracts";
 
 const LEGACY_IMPACT_SUMMARY_KEYS = [
   "createdEntityIds",

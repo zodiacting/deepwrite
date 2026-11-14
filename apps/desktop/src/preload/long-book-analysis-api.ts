@@ -7,14 +7,14 @@ import {
   LongBookAnalysisSourceKindSchema,
   LongBookAnalysisSourceSchema,
   createEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   SaveLongBookSourceInputSchema,
   ConfirmLongBookSourceInputSchema,
   DecompositionSourceConfirmationSchema,
   type SaveLongBookSourceInput,
   type ConfirmLongBookSourceInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 export async function chooseLongBookAnalysisSource(
   rawKind: LongBookAnalysisSourceKind

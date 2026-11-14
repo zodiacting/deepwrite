@@ -1,4 +1,6 @@
 export default {
+  cloudManaged:
+    "Team configurations are managed in the cloud and require an online connection.",
   shortStory: "Short story",
   screenplay: "Screenplay",
   novel: "Novel",

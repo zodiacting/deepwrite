@@ -1,11 +1,11 @@
 import type {
   LongBookSummary,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   LONG_BOOK_LINE_FILE_ID,
   LongWorkspaceIndexSnapshotSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, ref } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import facadeSource from "./useLazyLongStructureTransactionsCoordinator.ts?raw";

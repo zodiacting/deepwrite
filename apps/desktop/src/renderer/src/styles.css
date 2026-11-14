@@ -1,9 +1,11 @@
 @import "./styles/right-editor.css";
+@import "./styles/long-entry-reorder.css";
 @import "./styles/left-nav.css";
 @import "./styles/conversation-history.css";
 @import "./styles/agent-activity.css";
 @import "./styles/conversation-turn-navigator.css";
 @import "./styles/context-window-indicator.css";
+@import "./styles/conversation-file-changes.css";
 
 :root {
   color: var(--text-primary, #202226);
@@ -1350,13 +1352,6 @@ html[data-platform="darwin"] .conversation-header {
 }
 
 .edit-proposal-list {
-  display: grid;
-  gap: 12px;
-  width: 100%;
-  margin: 14px 0 20px;
-}
-
-.approval-card-stack {
   display: grid;
   gap: 12px;
   width: 100%;
@@ -3001,36 +2996,6 @@ html[data-theme="dark"]
 
 .profile-dialog {
   width: min(430px, calc(100vw - 48px));
-}
-
-.contact-author-description {
-  margin-bottom: 13px;
-}
-
-.author-contact-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
-  padding: 14px 15px;
-  border: 1px solid var(--theme-line, #dededb);
-  border-radius: 10px;
-  background: var(--surface-muted, #f5f5f3);
-}
-
-.author-contact-card span {
-  color: var(--text-secondary, #777b80);
-  font-size: 0.785714rem;
-}
-
-.author-contact-card strong {
-  color: var(--text-primary, #292c30);
-  font-family: var(--code-font);
-  font-size: 1rem;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  text-align: right;
-  user-select: all;
 }
 
 .update-dialog {

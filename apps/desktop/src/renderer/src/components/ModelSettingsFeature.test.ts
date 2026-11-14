@@ -37,7 +37,7 @@ function providerLabel(provider: string): string | undefined {
     ?.label;
 }
 
-describe("ModelSettingsFeature DeepWrite free models", () => {
+describe("ModelSettingsFeature managed models", () => {
   it("does not expose the managed free provider through the add-model editor", () => {
     expect(providerLabel("deepwrite-free")).toBeUndefined();
     expect(source).not.toContain('accessible-label="选择 DeepWrite 免费模型"');
@@ -45,9 +45,9 @@ describe("ModelSettingsFeature DeepWrite free models", () => {
     expect(source).not.toContain('emit("refreshFreeModels")');
   });
 
-  it("renders managed free models as read-only cards with default and test actions", () => {
-    expect(featureSource).toContain("deepWriteFreeModels");
-    expect(featureSource).toContain('v-if="!row.model.managedBy"');
+  it("renders cloud models as read-only cards with default and test actions", () => {
+    expect(featureSource).toContain('cloudText("writingModels")');
+    expect(featureSource).not.toContain("deepWriteFreeModels");
     expect(featureSource).toContain("setDefaultModel(row.model.id)");
     expect(featureSource).toContain("testDraftModel(row.model)");
   });
@@ -69,12 +69,9 @@ describe("ModelSettingsFeature DeepWrite free models", () => {
     );
   });
 
-  it("scrolls the model editor into view after opening it", () => {
-    expect(source).toContain('ref="modelConfigScrollArea"');
-    expect(source).toContain(
-      '?.scrollIntoView({ block: "nearest", behavior: "auto" })'
-    );
-    expect(draftSource.match(/actions\.editorOpened\(\);/g)).toHaveLength(2);
+  it("keeps the retired model editor out of the active settings page", () => {
+    expect(featureSource).not.toContain("<ModelEditorPanel");
+    expect(featureSource).not.toContain('@click="createModel"');
   });
 });
 
@@ -170,25 +167,22 @@ describe("ModelSettingsFeature provider presets", () => {
   });
 });
 
-describe("ModelSettingsFeature official models", () => {
-  it("keeps official models selectable but hides edit and delete actions", () => {
-    expect(source).toContain("legacyOfficialModels");
-    expect(source).toContain("officialSiteModels");
-    expect(source).toContain('v-if="!row.model.managedBy"');
+describe("ModelSettingsFeature cloud models", () => {
+  it("keeps cloud models selectable but hides edit and delete actions", () => {
+    expect(source).toContain('model.managedBy === "maomao-writing"');
+    expect(featureSource).not.toContain('@click="openEditor');
+    expect(featureSource).not.toContain('@click="removeModel');
     expect(source).toContain("requestModelId: model.requestModelId");
     expect(source).toContain(
       "supportsDeveloperRole: model.supportsDeveloperRole"
     );
   });
 
-  it("shows the official model price notice in place of the configuration note", () => {
-    expect(source).toContain('class="dialog-description model-price-notice"');
-    expect(source).toContain('v-for="(message, index) in modelAlertMessages"');
-    expect(source).toContain("{{ message }}");
-    expect(source).toContain("@click=\"emit('openOfficialModels')\"");
-    expect(source).toContain("configureOfficialModels");
-    expect(source).not.toContain("官方模型已经上线！直连厂商！");
-    expect(source).not.toContain("配置会同时用于连接测试与实际对话");
+  it("does not expose retired model notices or a custom-model create action", () => {
+    expect(featureSource).not.toContain("model-price-notice");
+    expect(featureSource).not.toContain("modelAlertMessages");
+    expect(featureSource).not.toContain('@click="createModel"');
+    expect(featureSource).not.toContain('{{ t("addModel") }}');
   });
 });
 
@@ -198,7 +192,7 @@ describe("ModelSettingsFeature remote model ids", () => {
     expectSourceToContain(source, "fetchAvailableModels");
     expect(source).toContain("fetchingLabel");
     expect(source).toContain('@click="fetchRemoteModels"');
-    expect(source).toContain("window.deepwrite.models.listRemote({");
+    expect(source).toContain("window.maomaoxiezuo.models.listRemote({");
     expect(source).toContain("selectModelMode");
     expect(source).toContain("enterAnotherModelID");
     expect(source).toContain("canSelectRemoteModel");
@@ -234,7 +228,7 @@ describe("ModelSettingsFeature model draft lifecycle", () => {
     const body = source.slice(start, end);
     expect(body).toContain("draftDefaultModelId.value = modelId;");
     expect(body).toContain("submitModelSettings();");
-    expect(source).toContain(':disabled="modelSaving || Boolean(modelEditor)"');
+    expect(featureSource).toContain(':disabled="modelSaving"');
   });
 
   it("hydrates saved models when the dialog mounts already active", () => {
@@ -243,8 +237,9 @@ describe("ModelSettingsFeature model draft lifecycle", () => {
     );
   });
 
-  it("filters managed models and free-provider options in custom scope", () => {
-    expect(source).toContain('props.modelScope === "all" || !model.managedBy');
+  it("includes cloud writing models and filters other managed models in custom scope", () => {
+    expect(source).toContain('model.managedBy === "maomao-writing"');
+    expect(source).toContain('model.managedBy === "maomao-writing"');
     expect(providerLabel("deepwrite-free")).toBeUndefined();
     expectSourceToContain(source, "noCustomModelsConfigured");
   });
@@ -264,7 +259,6 @@ describe("ModelSettingsFeature custom providers", () => {
     expect(editorLogicSource).toContain("applyCustomProvider");
     expect(editorLogicSource).toContain("mergeProviderSelectOptions");
     expect(source).toContain("knownUserProviders");
-    expect(source).toContain("collectUserProviderIds");
     expect(editorSource.indexOf("newProvider")).toBeGreaterThan(
       editorSource.indexOf("selectProvider")
     );
@@ -272,21 +266,17 @@ describe("ModelSettingsFeature custom providers", () => {
 });
 
 describe("ModelSettingsFeature advanced capacity", () => {
-  it("places advanced configuration before delete on custom models only", () => {
-    const advancedIndex = featureSource.indexOf("advancedSettings");
-    const deleteIndex = featureSource.indexOf("removeModel(row.model.id)");
-    expect(advancedIndex).toBeGreaterThan(-1);
-    expect(deleteIndex).toBeGreaterThan(advancedIndex);
-    expect(featureSource).toContain('@click="openAdvancedConfig(row.model)"');
-    expect(featureSource).toContain("<ModelAdvancedConfigDialog");
-    expect(source).toContain('v-if="!row.model.managedBy"');
+  it("keeps cloud capacity managed by the server", () => {
+    expect(featureSource).not.toContain('@click="openAdvancedConfig');
+    expect(featureSource).not.toContain("<ModelAdvancedConfigDialog");
+    expect(featureSource).not.toContain('@click="removeModel');
   });
 
   it("opens a dialog for context window and max output tokens", () => {
     expect(advancedConfigSource).toContain("contextLength");
     expect(advancedConfigSource).toContain("maximumOutputLength");
     expect(advancedConfigSource).toContain(
-      "window.deepwrite.models.resolveCapacity"
+      "window.maomaoxiezuo.models.resolveCapacity"
     );
     expect(advancedConfigSource).toContain("hasCapacity(model)");
     expect(advancedConfigSource).toContain("contextWindow: undefined");

@@ -1,4 +1,4 @@
-import type { ConversationHistoryApi } from "@deepwrite/contracts";
+import type { ConversationHistoryApi } from "@maomaoxiezuo/contracts";
 import { computed, shallowRef, type Ref } from "vue";
 import { createScopedTranslator } from "../i18n";
 import { formatError } from "../i18n/errors";

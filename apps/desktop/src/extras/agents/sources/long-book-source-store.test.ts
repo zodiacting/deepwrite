@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { LongBookAnalysisSource } from "@deepwrite/contracts";
+import type { LongBookAnalysisSource } from "@maomaoxiezuo/contracts";
 import {
   LONG_BOOK_ANALYSIS_SOURCE_DIRECTORY,
   LongBookAnalysisSourceStore

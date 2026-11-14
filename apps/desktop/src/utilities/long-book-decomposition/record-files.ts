@@ -1,7 +1,7 @@
 import type {
   LongWorkspaceFileReference,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export function decompositionLongFiles(
   index: LongWorkspaceIndexSnapshot

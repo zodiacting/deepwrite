@@ -19,7 +19,7 @@ describe("SiteOfficialModelsPanel", () => {
     expect(source).toContain('autocomplete="new-password"');
     expect(source).toContain('emit("saveToken", apiKey)');
     expect(source).toContain("relatedModelsJoinTheListAfterYouSaveA");
-    expect(source).not.toContain("MAIN_VITE_DEEPWRITE_GATEWAY_API_KEY");
+    expect(source).not.toContain("MAIN_VITE_MAOMAOXIEZUO_GATEWAY_API_KEY");
   });
 
   it("never renders the saved key and supports testing or removing the model", () => {

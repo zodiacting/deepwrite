@@ -7,7 +7,7 @@ import {
   longChapterContinuityFilePath,
   type LongWorkspaceIndexSnapshot,
   type LongBookAnalysisChapter
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { decompositionResourceId } from "./identity";
 import type { ProjectTransactionFileOperation } from "../project-transaction";
 

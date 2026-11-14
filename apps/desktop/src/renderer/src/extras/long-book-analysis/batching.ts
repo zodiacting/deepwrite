@@ -5,7 +5,7 @@ import {
   type LongBookAnalysisNote,
   type LongBookAnalysisSegment,
   type ModelConfig
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("extras.longBookAnalysis");
 

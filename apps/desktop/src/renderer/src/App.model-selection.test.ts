@@ -19,7 +19,7 @@ describe("App agent model selection", () => {
     expect(registryPortSource).toContain("storeToRefs(store)");
     expect(source).toContain("createConversationPersistenceAdapter(");
     expect(source).toMatch(
-      /createConversationPersistenceAdapter\(\s*window\.deepwrite\?\.conversationPersistence,\s*\{\s*storage: window\.localStorage,/u
+      /createConversationPersistenceAdapter\(\s*window\.maomaoxiezuo\?\.conversationPersistence,\s*\{\s*storage: window\.localStorage,/u
     );
     const body = functionBody(
       runtimeRegistrySource,

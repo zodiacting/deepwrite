@@ -1,9 +1,10 @@
+import { cloudSkillIdFromReference } from "@maomaoxiezuo/contracts";
 import type {
   Book,
   CatalogSnapshot,
   CreateScriptBookInput,
   CreateShortBookInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   CATALOG_PROJECT_DOMAINS,
   FolderCatalogConflictError,
@@ -43,6 +44,7 @@ export function assertBookLibraryReferences(
   }
   for (const [kind, skillIds] of Object.entries(book.linkedSkillIdsByKind)) {
     for (const skillId of skillIds) {
+      if (cloudSkillIdFromReference(skillId)) continue;
       const skill = skills.get(skillId);
       if (!skill) {
         throw new Error(
@@ -168,17 +170,6 @@ export function parseUnregisterDomain(
     value !== "skill-group"
   ) {
     throw new Error("project domain is invalid.");
-  }
-  return value;
-}
-
-export function parseDeletableProjectDomain(
-  value: unknown
-): "book" | FolderCatalogLibraryDomain {
-  if (value !== "book" && value !== "material" && value !== "skill") {
-    throw new Error(
-      "deletable project domain must be book, material, or skill."
-    );
   }
   return value;
 }

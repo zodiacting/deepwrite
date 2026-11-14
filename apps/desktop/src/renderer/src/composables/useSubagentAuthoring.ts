@@ -5,8 +5,8 @@ import {
   type SubagentAuthoringDraft,
   type SubagentAuthoringRuntimeContext,
   type SystemEventEnvelope
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 import { computed, ref, type Ref } from "vue";
 
 const t = createScopedTranslator("workspace.subagentAuthoring");

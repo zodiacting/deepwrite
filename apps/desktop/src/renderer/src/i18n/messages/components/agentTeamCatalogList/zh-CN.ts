@@ -1,6 +1,9 @@
 export default {
+  cloudEmpty: "请在云端为毛毛写作启用团队。",
+  cloudManaged: "团队配置由云端统一管理，联网读取后使用。",
   agentTeams: "智能体团队",
-  installTeam: "安装团队",
+  installTeam: "导入团队",
+  importFileTypes: "选择 JSON 配置文件或 ZIP 团队包",
   newTeam: "新建团队",
   loadingAgentTeams: "正在加载智能体团队…",
   agentTeamsHaveNotLoaded: "智能体团队未加载",
@@ -15,7 +18,8 @@ export default {
   screenplay: "剧本",
   novel: "长篇",
   noTeamsYet: "这里还没有团队",
-  createATeamOrInstallADownloadedOne: "新建一个团队，或安装已下载的团队包。",
+  createATeamOrInstallADownloadedOne:
+    "新建一个团队，或导入 JSON 配置文件、ZIP 团队包。",
   subagentsMessage: "{arg0} 个子智能体",
   parallelOn: "并行已开启",
   parallelOff: "并行已关闭",
@@ -27,5 +31,6 @@ export default {
   download: "下载",
   rename: "重命名",
   deleteTeam: "删除团队",
-  disableThisTeamFirst: "请先关闭该团队"
+  disableThisTeamFirst: "请先关闭该团队",
+  boundToBooks: "绑定 {arg0} 部作品"
 };

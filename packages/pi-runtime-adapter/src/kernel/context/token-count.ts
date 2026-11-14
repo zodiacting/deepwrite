@@ -3,7 +3,7 @@ import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
 import {
   ESTIMATED_IMAGE_TOKENS,
   estimateTextTokens
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 type ContentBlock = { type: string; text?: string };
 

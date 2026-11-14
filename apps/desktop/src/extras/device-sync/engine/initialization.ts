@@ -11,7 +11,7 @@ import {
   type SyncMetadata,
   type SyncRevision,
   type SyncServiceOptions
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { connectedSyncRemote, loadSyncMetadata } from "./connection";
 import type { SyncRunState } from "./run";
 

@@ -2,7 +2,7 @@ import {
   LongBookDecompositionJobSchema,
   type DecompositionSubmissionData,
   type LongBookDecompositionJob
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { LongBookAnalysisSourceStore } from "../../extras/agents/sources/long-book-source-store";
 import {
   planDecompositionTarget,
@@ -52,6 +52,9 @@ export async function createDecompositionJob(
         reused.set(id, (await service.reader.record(reusable, id)).data);
         job.units[id] = {
           ...structuredClone(unit),
+          // Receipts authorize writes by this task, never by its source task.
+          receiptIds: [],
+          requiredReceiptIds: undefined,
           runId: undefined,
           attemptId: undefined
         };

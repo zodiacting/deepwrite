@@ -2,7 +2,7 @@ import { createScopedTranslator } from "../i18n";
 import {
   createShortWorkspaceContentRevision,
   type WorkspaceEditorMutationPayload
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentEditProposal } from "../types/conversation";
 
 const t = createScopedTranslator("workspace.agentEditReview");

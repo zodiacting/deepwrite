@@ -4,7 +4,7 @@ import type {
   LongArcId,
   LongCharacterId,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongStructureLease } from "./lease";
 import type { LongStructureSync } from "./sync";
 import { booleanMutationCompletion } from "./types";

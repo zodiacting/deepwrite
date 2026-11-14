@@ -15,7 +15,7 @@ describe("App general settings integration", () => {
   it("loads and persists general settings through the desktop runtime", () => {
     expect(source).toContain("loadGeneralSettings,");
     expect(lifecycleSource).toContain("options.loadGeneralSettings()");
-    expect(source).toContain("window.deepwrite?.generalSettings");
+    expect(source).toContain("window.maomaoxiezuo?.generalSettings");
     expect(source).toContain("useGeneralSettingsCoordinator({");
     expect(coordinatorSource).toContain("await api.save(snapshot);");
   });
@@ -55,7 +55,7 @@ describe("App general settings integration", () => {
       "function updateUseNetworkProxy(enabled: boolean)"
     );
     expect(source).toContain('@update-language="updateAppLanguage"');
-    expect(source).toContain('@update-show-in-menu-bar="updateShowInMenuBar"');
+    expect(source).toContain('v-on="generalSwitchEvents"');
     expect(source).toContain(
       '@update-use-network-proxy="updateUseNetworkProxy"'
     );

@@ -1,3 +1,4 @@
+import { withConfigurationLock } from "./configuration-lock";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
@@ -6,28 +7,34 @@ import {
   createDefaultGeneralSettings,
   type GeneralSettings,
   type GeneralSettingsSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 interface DiskGeneralSettings extends Omit<
   GeneralSettings,
   | "permissionMode"
   | "autoApproveCrossStageOperations"
+  | "taskNotification"
+  | "externalControlEnabled"
   | "defaultTextViewMode"
   | "bodyTextFormats"
   | "showContextUsage"
   | "textAttachmentMaxCharacters"
   | "contextCompaction"
   | "useNetworkProxy"
+  | "moreFeatures"
 > {
   version: 1 | 2;
   permissionMode: GeneralSettings["permissionMode"] | "full-access";
   autoApproveCrossStageOperations?: boolean;
+  taskNotification?: boolean;
+  externalControlEnabled?: boolean;
   bodyTextFormats?: GeneralSettings["bodyTextFormats"];
   defaultTextViewMode?: GeneralSettings["defaultTextViewMode"];
   showContextUsage?: boolean;
   textAttachmentMaxCharacters?: number;
   contextCompaction?: GeneralSettings["contextCompaction"];
   useNetworkProxy?: boolean;
+  moreFeatures?: GeneralSettings["moreFeatures"];
 }
 
 function isNodeError(error: unknown, code: string): boolean {
@@ -53,7 +60,9 @@ export class GeneralSettingsStore {
   }
 
   async list(): Promise<GeneralSettingsSnapshot> {
-    const operation = this.writeChain.then(() => this.readSettings());
+    const operation = this.writeChain.then(() =>
+      withConfigurationLock(this.settingsPath, () => this.readSettings())
+    );
     this.writeChain = operation.then(
       () => undefined,
       () => undefined
@@ -90,13 +99,16 @@ export class GeneralSettingsStore {
         autoSave: candidate.autoSave,
         language: candidate.language,
         showInMenuBar: candidate.showInMenuBar,
+        taskNotification: candidate.taskNotification,
+        externalControlEnabled: candidate.externalControlEnabled,
         showContextUsage: candidate.showContextUsage,
         textAttachmentMaxCharacters: candidate.textAttachmentMaxCharacters,
         contextCompaction: candidate.contextCompaction,
         useNetworkProxy: candidate.useNetworkProxy,
         workspacePaneLayout: candidate.workspacePaneLayout,
         defaultTextViewMode: candidate.defaultTextViewMode,
-        bodyTextFormats: candidate.bodyTextFormats
+        bodyTextFormats: candidate.bodyTextFormats,
+        moreFeatures: candidate.moreFeatures
       });
       if (!parsed.success) {
         return GeneralSettingsSnapshotSchema.parse({
@@ -129,17 +141,19 @@ export class GeneralSettingsStore {
   async save(rawInput: GeneralSettings): Promise<GeneralSettingsSnapshot> {
     const settings = GeneralSettingsSchema.parse(rawInput);
     let saved: GeneralSettingsSnapshot | undefined;
-    const operation = this.writeChain.then(async () => {
-      const disk: DiskGeneralSettings = {
-        version: 2,
-        ...settings
-      };
-      await atomicWriteJson(this.settingsPath, disk);
-      saved = GeneralSettingsSnapshotSchema.parse({
-        persisted: true,
-        settings
-      });
-    });
+    const operation = this.writeChain.then(() =>
+      withConfigurationLock(this.settingsPath, async () => {
+        const disk: DiskGeneralSettings = {
+          version: 2,
+          ...settings
+        };
+        await atomicWriteJson(this.settingsPath, disk);
+        saved = GeneralSettingsSnapshotSchema.parse({
+          persisted: true,
+          settings
+        });
+      })
+    );
     this.writeChain = operation.then(
       () => undefined,
       () => undefined

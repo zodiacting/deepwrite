@@ -2,7 +2,7 @@ import type {
   LongBookSummary,
   LongChapterCardId,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { Ref } from "vue";
 import type {
   LongChapterCardCreateTarget,

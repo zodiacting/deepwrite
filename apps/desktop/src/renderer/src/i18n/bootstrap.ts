@@ -1,10 +1,10 @@
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   GeneralSettingsSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { setAppLanguage, locale } from "./index";
 
-type SettingsApi = Pick<DeepWriteApi["generalSettings"], "list">;
+type SettingsApi = Pick<MaomaoxiezuoApi["generalSettings"], "list">;
 let initialSnapshot: GeneralSettingsSnapshot | undefined;
 
 /** Resolve persisted language before mounting any visible application UI. */

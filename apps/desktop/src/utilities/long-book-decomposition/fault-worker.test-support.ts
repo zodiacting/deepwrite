@@ -3,7 +3,7 @@ import { join } from "node:path";
 import {
   LongBookDecompositionJobSchema,
   DecompositionSubmitInputSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { LongWorkspaceService } from "../long-workspace-service";
 import { FolderCatalogStore } from "../folder-catalog-store";
 import { DecompositionService } from "./service";

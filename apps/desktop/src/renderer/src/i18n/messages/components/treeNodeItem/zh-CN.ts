@@ -27,8 +27,10 @@ export default {
   deleteCharacterEntry: "删除人物条目",
   manageStructure: "结构管理",
   duplicate: "复制",
+  export: "导出",
   skillLibraryLinks: "技能库绑定",
   materialLibraryLinks: "素材库绑定",
+  agentTeamLinks: "团队绑定",
   exportManuscript: "导出正文",
   remove: "移除",
   newEntry: "新建条目",
@@ -36,6 +38,7 @@ export default {
   paste: "粘贴",
   editGroup: "编辑分组",
   ungroup: "解散分组",
+  deleteGroup: "删除分组",
   deleteEntryFile: "删除条目文件",
   deleteMessage: "删除{arg0}"
 };

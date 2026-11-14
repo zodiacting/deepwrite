@@ -21,7 +21,7 @@ import {
   type ScriptWorkspaceAgentProfile,
   type ScriptWorkspaceSnapshot,
   type ShortWorkspaceSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   buildEffectiveSystemPrompt,
   buildAgentEvaluationSnapshot,

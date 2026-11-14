@@ -1,10 +1,11 @@
+import { editableAgentProfileBaseline } from "../../utils/agentSettingsBaseline";
 import { localizedMessage } from "../analysis-ui/localized-text";
 import { presetLabel } from "../analysis-ui/preset-labels";
 import { createScopedTranslator } from "../../i18n";
 import { ref, shallowRef, watch, type ComputedRef, type Ref } from "vue";
 import {
   ExtrasAgentSettingsInputSchema,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type LongBookAnalysisChapter,
   type LongBookAnalysisPreset,
   type LongBookAnalysisResult,
@@ -14,7 +15,7 @@ import {
   type ModelConfig,
   type SystemEventEnvelope,
   type ThinkingLevel
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   PRESET_BATCH_MAX_PRESETS,
   createPresetBatch,
@@ -75,6 +76,7 @@ export interface LongBookAnalysisController {
   loadPresets(): Promise<void>;
   savePresets(presets: readonly LongBookAnalysisPreset[]): Promise<void>;
   resetPresets(presetId?: string): Promise<void>;
+  loadPresetDefaults(): Promise<LongBookAnalysisPreset[]>;
   loadSavedSources(): Promise<void>;
   loadSavedSource(sourceId: string): Promise<boolean>;
   deleteSavedSource(sourceId: string): Promise<void>;
@@ -98,7 +100,7 @@ function clone<T>(value: T): T {
 }
 
 export function useLongBookAnalysis(options: {
-  api: () => DeepWriteApi | undefined;
+  api: () => MaomaoxiezuoApi | undefined;
 }): LongBookAnalysisController {
   const presets = ref<LongBookAnalysisPreset[]>([]);
   const presetsLoading = ref(false);
@@ -111,7 +113,7 @@ export function useLongBookAnalysis(options: {
   >({ label: (preset) => presetLabel(preset) });
   let disposed = false;
 
-  function api(): DeepWriteApi {
+  function api(): MaomaoxiezuoApi {
     const current = options.api();
     if (!current) throw new Error(t("novelAnalysisUnavailable"));
     return current;
@@ -173,7 +175,8 @@ export function useLongBookAnalysis(options: {
   ): Promise<void> {
     const input = ExtrasAgentSettingsInputSchema.parse({
       agentId: "long-book-analysis",
-      profiles: nextPresets.map(({ builtin: _builtin, ...preset }) => preset)
+      profiles: nextPresets.map(({ builtin: _builtin, ...preset }) => preset),
+      baseProfiles: editableAgentProfileBaseline(presets.value)
     });
     if (input.agentId !== "long-book-analysis") return;
     batch.settle();
@@ -235,13 +238,13 @@ export function useLongBookAnalysis(options: {
   ): Promise<void> {
     const entry = batch.results.value.find((item) => item.id === id);
     if (!entry) throw new Error(t("noResultToSave"));
-    await persistAnalysisResult(
+    const saved = await persistAnalysisResult(
       api(),
       entry.preset.output,
       entry.result,
       input
     );
-    batch.markSaved(id);
+    batch.markSaved(id, { libraryId: input.libraryId, entryId: saved.id });
   }
 
   return {
@@ -258,6 +261,14 @@ export function useLongBookAnalysis(options: {
     loadPresets,
     savePresets,
     resetPresets,
+    loadPresetDefaults: async () =>
+      (
+        await api().extrasAgents.profiles.reset(
+          "long-book-analysis",
+          undefined,
+          true
+        )
+      ).profiles,
     start,
     async stop() {
       if (!batch.isBusy.value) return false;

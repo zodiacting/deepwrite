@@ -1,3 +1,7 @@
+import {
+  countPendingEditReviews,
+  createAcceptingWatchdog
+} from "./agent-conversation/pending-review";
 import { createPersistenceJournal } from "./agent-conversation/persistence-journal";
 import { createHistoryLoader } from "./agent-conversation/history-loading";
 import { createHistoryManagement } from "./agent-conversation/history-management";
@@ -11,6 +15,7 @@ import { bindConversationOperations } from "./agent-conversation/bind-operations
 import { createConversationHistory } from "./agent-conversation/conversation-history";
 import { watchConversationPersistence } from "./agent-conversation/persistence-watch";
 import { createAgentUserInputController } from "./agent-conversation/user-input";
+import { createFollowUpQueue } from "./agent-conversation/follow-up-queue";
 import type {
   AgentConversationController,
   UseAgentConversationOptions
@@ -57,13 +62,8 @@ export function useAgentConversation(
       ctx.historyOperationPending.value ||
       ctx.activeRunId.value !== null
   );
-  ctx.hasPendingEditReview = computed(() =>
-    ctx.messages.value.some((message) =>
-      message.editProposals?.some(
-        (proposal) =>
-          proposal.status === "pending" || proposal.status === "accepting"
-      )
-    )
+  ctx.hasPendingEditReview = computed(
+    () => countPendingEditReviews(ctx.messages.value) > 0
   );
   ctx.canSend = computed(
     () =>
@@ -93,6 +93,8 @@ export function useAgentConversation(
       ctx.activeRunId.value !== null &&
       !ctx.stopping.value
   );
+  ctx.followUps = createFollowUpQueue(ctx);
+  const stopAcceptingWatchdog = createAcceptingWatchdog(ctx);
   ctx.history = createConversationHistory({
     ...ctx,
     createdAt: ctx.currentCreatedAt,
@@ -143,6 +145,7 @@ export function useAgentConversation(
       })
   });
   return {
+    activeRunId: ctx.activeRunId,
     messages: ctx.messages,
     draft: ctx.draft,
     sessionId: ctx.sessionId,
@@ -164,6 +167,7 @@ export function useAgentConversation(
     canSendAttachments: ctx.canSendAttachments,
     canRewriteHistory: ctx.canRewriteHistory,
     canStop: ctx.canStop,
+    followUps: ctx.followUps,
     acceptsRunEvent: ctx.acceptsRunEvent,
     approvalModeForRun: ctx.approvalModeForRun,
     markToolConflict: ctx.markToolConflict,
@@ -192,6 +196,12 @@ export function useAgentConversation(
     selectWebSearchEnabled: ctx.selectWebSearchEnabled,
     selectTemperature: ctx.selectTemperature,
     selectApprovalMode: ctx.selectApprovalMode,
+    overrideNextApprovalMode(mode) {
+      ctx.nextApprovalMode = mode;
+    },
+    overrideNextAgentTeamMode(mode) {
+      ctx.nextAgentTeamMode = mode;
+    },
     selectAgentTeamMode: ctx.selectAgentTeamMode,
     capturePersistenceSnapshot: ctx.capturePersistenceSnapshot,
     capturePersistenceChanges() {
@@ -209,6 +219,15 @@ export function useAgentConversation(
       ctx.draft.value = value;
     },
     dispose(disposeOptions): void {
+      // Unsent follow-ups go back into the saved draft rather than vanish.
+      const queuedTexts = ctx.followUps.takeTexts();
+      ctx.followUps.stop();
+      stopAcceptingWatchdog();
+      if (queuedTexts.length && !disposeOptions?.clearPersistence) {
+        ctx.draft.value = [...queuedTexts, ctx.draft.value]
+          .filter((text) => text.trim())
+          .join("\n");
+      }
       ctx.persistenceNotificationsEnabled = false;
       ctx.stopPersistenceWatch();
       // Disposing invalidates the run ownership below. Settle presentation

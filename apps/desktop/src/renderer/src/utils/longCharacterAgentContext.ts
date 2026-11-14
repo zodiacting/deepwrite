@@ -9,7 +9,7 @@ import {
   type LongReadDocumentInput,
   type LongReadDocumentResult,
   type LongWorkspaceFileReference
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   LongWorkspaceFileRole,
   LongWorkspaceSelection

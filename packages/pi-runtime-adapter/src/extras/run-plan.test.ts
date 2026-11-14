@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ExtrasAgentResolvedTask } from "@deepwrite/contracts";
+import type { ExtrasAgentResolvedTask } from "@maomaoxiezuo/contracts";
 import type { AgentRuntimeEvent } from "../runtime-types";
 import { chatRoleplayTask } from "./agents/chat.test-support";
 import { planExtrasRun } from "./run-plan";

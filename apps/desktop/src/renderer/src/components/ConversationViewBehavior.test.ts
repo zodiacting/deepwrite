@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ModelConfig } from "@deepwrite/contracts/renderer";
+import type { ModelConfig } from "@maomaoxiezuo/contracts/renderer";
 import { useConversationModelOptions } from "../composables/useConversationModelOptions";
 import conversationSource from "./AgentConversation.vue?raw";
 import composerSource from "./ConversationComposer.vue?raw";
@@ -85,11 +85,9 @@ describe("conversation view behavior", () => {
     expect(useConversationModelOptions(options).modelOptions.value).toEqual([]);
     const models = (
       [
-        { id: "free", managedBy: "deepwrite-free" },
-        { id: "custom-first", provider: "openai" },
-        { id: "deepwrite-site-official-example", provider: "deepwrite-site" },
-        { id: "custom-second", provider: "provider-b" },
-        { id: "legacy-official", managedBy: "deepwrite-official" }
+        { id: "cloud-first", managedBy: "maomao-writing" },
+        { id: "local-custom", provider: "openai" },
+        { id: "cloud-second", managedBy: "maomao-writing" }
       ] as const
     ).map((model): ModelConfig => ({
       label: model.id,
@@ -106,21 +104,15 @@ describe("conversation view behavior", () => {
     }));
     const result = useConversationModelOptions({ ...options, models });
     expect(
-      result.modelOptions.value.map(({ value, providerLabel }) => [
-        value,
-        providerLabel
-      ])
+      result.modelOptions.value.map(({ value, group }) => [value, group.label])
     ).toEqual([
-      ["deepwrite-site-official-example", "官方小站"],
-      ["legacy-official", "官方小站"],
-      ["custom-first", "OpenAI"],
-      ["custom-second", "provider-b"],
-      ["free", "免费模型"]
+      ["cloud-first", "云端模型"],
+      ["cloud-second", "云端模型"]
     ]);
     expect(composerSource).toContain(':model-options="modelOptions"');
     expect(modelConfigSource).toContain("selectModel");
     expect(`${modelOptionsSource}\n${composerSource}`).not.toContain(
-      '{ value: "", label: "DeepWrite Faux" }'
+      '{ value: "", label: "毛毛写作 Faux" }'
     );
   });
 

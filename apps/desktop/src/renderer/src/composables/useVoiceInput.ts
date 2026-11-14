@@ -4,7 +4,7 @@ import type {
   VoiceApi,
   VoiceProfileId,
   VoiceTranscribeResult
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { uiMessage } from "../ui-feedback";
 import type { RecordedVoice } from "../utils/voiceAudio";
 import {
@@ -60,7 +60,7 @@ export function useVoiceInput(
   const active = computed(() => state.value !== "idle");
   const canRetry = computed(() => state.value === "error" && !!recorded);
   const api = (): VoiceApi => {
-    const voiceApi = dependencies.api ?? window.deepwrite?.voice;
+    const voiceApi = dependencies.api ?? window.maomaoxiezuo?.voice;
     if (!voiceApi)
       throw new Error(t("voiceInputIsOnlyAvailableInTheDesktopApp"));
     return voiceApi;

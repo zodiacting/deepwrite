@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { catalogBodyTextKind, longBodyTextKind } from "./bodyTextTarget";
 import { formatBodyText } from "./bodyTextFormat";
 import { renderMarkdown } from "./renderMarkdown";
-import type { BodyTextFormat } from "@deepwrite/contracts";
+import type { BodyTextFormat } from "@maomaoxiezuo/contracts";
 import type { WorkspaceDocument } from "../types/workspace";
 
 const formats: BodyTextFormat[] = [

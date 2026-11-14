@@ -5,7 +5,7 @@ import type {
   LongWorkspaceOperationBatch,
   LongWorkspaceRoot,
   LongBookSummary
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceProposalItem } from "../composables/useLongWorkspaceProposals";
 import type { AgentEditProposal } from "../types/conversation";
 import {

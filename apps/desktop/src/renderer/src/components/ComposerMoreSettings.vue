@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import AppIcon from "./AppIcon.vue";
 
 const t = createScopedTranslator("components.composerMoreSettings");

@@ -5,7 +5,7 @@ import {
   BookIdentityRecordSchema,
   type BookIdentityRecord,
   type ChatAssistantProjectRef
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   AssetTransaction,
   cleanOrphanAssets,

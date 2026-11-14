@@ -4,7 +4,7 @@ import type {
   CatalogReadDocumentInput,
   CatalogReadDocumentResult,
   CatalogSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { WorkspaceDocument } from "../types/workspace";
 
 const t = createScopedTranslator("workspace.catalogDocumentContent");

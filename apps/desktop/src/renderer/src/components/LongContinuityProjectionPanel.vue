@@ -5,7 +5,7 @@ import type {
   LongContinuityDomain,
   LongContinuityFact,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
 import AppIcon from "./AppIcon.vue";
 

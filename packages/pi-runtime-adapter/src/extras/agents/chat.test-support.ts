@@ -5,7 +5,7 @@ import {
   type ChatAssistantProjectRuntimeSnapshot,
   type ChatAssistantRuntimeSnapshot,
   type ExtrasAgentResolvedTaskOf
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export const NOW = "2026-08-17T08:00:00.000Z";
 export { CHAT_ASSISTANT_ROLEPLAY_PROMPT_SUFFIX };

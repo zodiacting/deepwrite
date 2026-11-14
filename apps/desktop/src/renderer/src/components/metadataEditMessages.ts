@@ -1,4 +1,4 @@
-import type { updateMaterialMarkdownMetadata } from "@deepwrite/contracts/renderer";
+import type { updateMaterialMarkdownMetadata } from "@maomaoxiezuo/contracts/renderer";
 type MaterialMetadataEditResult = ReturnType<
   typeof updateMaterialMarkdownMetadata
 >;

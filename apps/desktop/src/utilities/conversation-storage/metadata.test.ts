@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   ConversationHistoryBatchSchema,
   ConversationHistoryStageSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ConversationDatabase } from "./database";
 
 const databases: ConversationDatabase[] = [];

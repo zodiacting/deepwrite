@@ -6,7 +6,7 @@ import {
   type SyncIssue,
   type SyncItem,
   type SyncMetadata
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { SyncCandidate } from "./plan-item";
 
 export function syncItemDirection(

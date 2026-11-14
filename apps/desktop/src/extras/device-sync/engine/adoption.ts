@@ -4,7 +4,7 @@ import {
   type SyncAdoptionSide,
   type SyncItem,
   type SyncMetadata
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { latestSyncCandidates, type planSyncItem } from "./plan-item";
 
 /** A side choice replaces the whole selected item, using freshly verified versions. */

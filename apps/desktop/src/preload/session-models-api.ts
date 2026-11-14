@@ -17,7 +17,7 @@ import {
   SessionPromptAcceptedPayloadSchema,
   SessionPromptCommandPayloadSchema,
   createEnvelope,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ModelCapacityResult,
   type ModelConfigInput,
   type ModelConnectionTestResult,
@@ -33,9 +33,10 @@ import {
   type SessionUserInputResponsePayload,
   type SessionPromptAcceptedPayload,
   type SessionPromptCommandPayload
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 import { browserId, invokeCommand } from "./invoke";
+import { steer } from "./session-steer-api";
 
 export async function prompt(
   rawPayload: SessionPromptCommandPayload
@@ -265,13 +266,14 @@ export async function queryModelUsage(
   );
 }
 
-export const session: DeepWriteApi["session"] = {
+export const session: MaomaoxiezuoApi["session"] = {
   prompt,
   abort,
-  submitUserInput
+  submitUserInput,
+  steer
 };
 
-export const models: DeepWriteApi["models"] = {
+export const models: MaomaoxiezuoApi["models"] = {
   list: listModels,
   refreshFree: refreshFreeModels,
   setFreeModelEnabled,
@@ -287,6 +289,6 @@ export const models: DeepWriteApi["models"] = {
   listRemote: listRemoteModels
 };
 
-export const modelUsage: DeepWriteApi["modelUsage"] = {
+export const modelUsage: MaomaoxiezuoApi["modelUsage"] = {
   query: queryModelUsage
 };

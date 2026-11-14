@@ -1,1 +1,1 @@
-export { compareVersions } from "@deepwrite/contracts";
+export { compareVersions } from "@maomaoxiezuo/contracts";

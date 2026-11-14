@@ -4,7 +4,7 @@ import { basename, join, relative, resolve, sep } from "node:path";
 import type {
   CloudBackupItem,
   CloudBackupItemKind
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const SKIP_NAMES = new Set([".DS_Store", "Thumbs.db"]);
 

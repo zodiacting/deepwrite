@@ -1,4 +1,4 @@
-import type { SubagentAuthoringRuntimeContext } from "@deepwrite/contracts";
+import type { SubagentAuthoringRuntimeContext } from "@maomaoxiezuo/contracts";
 import type { WorkspaceFeatureModule } from "./WorkspaceFeatureModules.types";
 
 export interface WorkspaceFeatureAuthoringInput {

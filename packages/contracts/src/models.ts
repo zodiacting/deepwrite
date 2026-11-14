@@ -15,6 +15,37 @@ import {
 } from "./model-configuration";
 export * from "./model-configuration";
 
+const PublicWritingModelSchema = z.object({
+  value: z.string().min(1).max(240),
+  label: z.string().min(1).max(120),
+  providerName: z.string().optional(),
+  capabilities: z
+    .object({
+      llm: z
+        .object({ reasoningEffortOptions: z.array(z.string()).optional() })
+        .optional()
+    })
+    .optional(),
+  writing: z
+    .object({
+      contextWindow: z.number().int().positive(),
+      maxTokens: z.number().int().positive(),
+      inputPrice: z.number().nonnegative(),
+      outputPrice: z.number().nonnegative(),
+      supportsStreaming: z.boolean(),
+      supportsTools: z.boolean(),
+      protocol: z.enum(["chat-completions", "responses"]),
+      systemRole: z.enum(["system", "developer"]),
+      isDefault: z.boolean(),
+      tags: z.array(z.string()).default([])
+    })
+    .optional()
+});
+
+export const MaomaoWritingModelsSchema = z.object({
+  llm: z.array(PublicWritingModelSchema).max(2000)
+});
+
 export const ModelSettingsSchema = z
   .object({
     models: z.array(ModelConfigSchema).max(100),
@@ -35,7 +66,8 @@ export const ModelSettingsSchema = z
       .array(z.string().max(120))
       .max(50)
       .optional(),
-    deepwriteOfficialTokenConfigured: z.boolean().optional()
+    deepwriteOfficialTokenConfigured: z.boolean().optional(),
+    maomaoWritingMessage: z.string().max(500).optional()
   })
   .superRefine((value, context) => {
     if (
@@ -220,7 +252,9 @@ export type RemoteModelListInput = z.infer<typeof RemoteModelListInputSchema>;
 export const RemoteModelListItemSchema = z.object({
   id: z.string().trim().min(1).max(240),
   label: z.string().trim().min(1).max(240).optional(),
+  description: z.string().trim().max(500).optional(),
   provider: z.string().trim().min(1).max(120).optional(),
+  api: ModelApiSchema.optional(),
   requestModelId: z.string().trim().min(1).max(240).optional(),
   supportsDeveloperRole: z.boolean().optional(),
   toolSchemaProfile: ToolSchemaProfileSchema.optional(),

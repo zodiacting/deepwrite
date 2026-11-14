@@ -6,7 +6,7 @@ import {
   LONG_AGENTS_MD_PATH,
   LONG_WORKSPACE_INDEX_PATH,
   LongProjectRelativePathSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { LONG_PORTABLE_BUNDLE_MAX_BYTES } from "../long-portable-bundle";
 import {
   commitProjectTransaction,
@@ -150,6 +150,26 @@ export async function secureTextFileMetadataMatches(
   const target = resolve(projectDirectory, relativePath);
   assertContained(projectDirectory, target);
   await validateParentDirectories(projectDirectory, dirname(target));
+  return noFollowFileMetadataMatches(
+    target,
+    maxBytes,
+    cached,
+    projectDirectory
+  );
+}
+
+export type NoFollowFileMetadata = Pick<
+  SecureTextFile,
+  "identity" | "size" | "mtimeNs" | "ctimeNs"
+>;
+
+/** Rechecks file identity and safety without rereading unchanged bytes. */
+export async function noFollowFileMetadataMatches(
+  target: string,
+  maxBytes: number,
+  cached: NoFollowFileMetadata,
+  containingRoot: string
+): Promise<boolean> {
   let handle: Awaited<ReturnType<typeof open>>;
   try {
     handle = await open(target, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
@@ -165,12 +185,16 @@ export async function secureTextFileMetadataMatches(
       return false;
     }
     const canonical = await realpath(target);
-    assertContained(projectDirectory, canonical);
+    assertContained(containingRoot, canonical);
     const pathInfo = await lstat(target, { bigint: true });
     if (
       pathInfo.isSymbolicLink() ||
       pathInfo.dev !== info.dev ||
-      pathInfo.ino !== info.ino
+      pathInfo.ino !== info.ino ||
+      pathInfo.nlink !== info.nlink ||
+      pathInfo.size !== info.size ||
+      pathInfo.mtimeNs !== info.mtimeNs ||
+      pathInfo.ctimeNs !== info.ctimeNs
     ) {
       return false;
     }
@@ -215,14 +239,13 @@ export async function readNoFollowFile(
     if (info.size > BigInt(maxBytes)) {
       throw new Error(`${label}超过大小限制。`);
     }
+    const pathInfo = await lstat(path, { bigint: true });
+    if (pathInfo.isSymbolicLink()) {
+      throw new Error(`${label}不能是符号链接。`);
+    }
     const canonical = await realpath(path);
     if (containingRoot) assertContained(containingRoot, canonical);
-    const pathInfo = await lstat(path, { bigint: true });
-    if (
-      pathInfo.isSymbolicLink() ||
-      pathInfo.dev !== info.dev ||
-      pathInfo.ino !== info.ino
-    ) {
+    if (pathInfo.dev !== info.dev || pathInfo.ino !== info.ino) {
       throw new Error(`${label}在读取期间发生替换。`);
     }
     const bytes = await handle.readFile();

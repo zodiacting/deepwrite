@@ -1,7 +1,7 @@
 import type {
   AgentProviderRuntimeConfig,
   ThinkingLevel
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export interface RequestedModelRunSettings {
   thinkingLevel?: ThinkingLevel | undefined;

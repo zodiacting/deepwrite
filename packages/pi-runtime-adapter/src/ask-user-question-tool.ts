@@ -1,6 +1,6 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { Type } from "@earendil-works/pi-ai";
-import { AgentUserInputQuestionsSchema } from "@deepwrite/contracts";
+import { AgentUserInputQuestionsSchema } from "@maomaoxiezuo/contracts";
 import { piStrictToolSampling } from "./pi-tool-schema";
 import type { AgentUserInputRequester } from "./runtime-types";
 const strictObject: typeof Type.Object = (properties, options) =>

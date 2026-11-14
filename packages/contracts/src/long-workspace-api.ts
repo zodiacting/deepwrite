@@ -11,6 +11,7 @@ import {
 import {
   LongBookIdSchema,
   LongBookSchema,
+  LongBookMetadataSchema,
   LongBookSummarySchema,
   LongLinkedResourceStageScopesSchema,
   LongChapterCardIdSchema,
@@ -27,6 +28,7 @@ import {
   LONG_DOCUMENT_PAGE_MAX_CHARACTERS
 } from "./long-workspace-limits";
 import { LongBookGenreSchema } from "./long-book-genres";
+import { LongRestorePointSchema } from "./long-workspace-restore";
 export * from "./long-workspace-limits";
 export * from "./long-book-genres";
 export * from "./long-workspace-runtime/worldbuilding";
@@ -636,7 +638,9 @@ export const LongWriteDocumentInputSchema = z
   .object({
     bookId: LongBookIdSchema,
     fileId: LongFileIdSchema,
-    content: z.string().max(16 * 1024 * 1024)
+    content: z.string().max(16 * 1024 * 1024),
+    /** Refuses the write if the file changed after this index timestamp. */
+    expectedUpdatedAt: z.string().datetime().optional()
   })
   .strict();
 export type LongWriteDocumentInput = z.infer<
@@ -714,7 +718,9 @@ export type LongWriteAgentsMdResult = z.infer<
 export const LongWorkspaceIndexResultSchema = z
   .object({
     bookId: LongBookIdSchema,
-    workspaceIndex: LongWorkspaceIndexSnapshotSchema
+    workspaceIndex: LongWorkspaceIndexSnapshotSchema,
+    /** Metadata has no navigation tree; clients derive it from the index. */
+    metadata: LongBookMetadataSchema.optional()
   })
   .strict();
 export type LongWorkspaceIndexResult = z.infer<
@@ -744,7 +750,9 @@ export type LongPreviewOperationsResult = z.infer<
 export const LongApplyOperationsInputSchema = z
   .object({
     bookId: LongBookIdSchema,
-    batch: LongWorkspaceOperationBatchSchema
+    batch: LongWorkspaceOperationBatchSchema,
+    /** Keep an undo snapshot when the batch deletes or rewrites records. */
+    captureRestorePoint: z.boolean().optional()
   })
   .strict();
 export type LongApplyOperationsInput = z.infer<
@@ -755,7 +763,8 @@ export const LongApplyOperationsResultSchema = z
   .object({
     bookId: LongBookIdSchema,
     operationResult: LongWorkspaceOperationResultSchema,
-    summary: LongBookSummarySchema
+    summary: LongBookSummarySchema,
+    restorePoint: LongRestorePointSchema.optional()
   })
   .strict();
 export type LongApplyOperationsResult = z.infer<

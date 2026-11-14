@@ -1,7 +1,7 @@
 import type {
   AgentProviderRuntimeConfig,
   ThinkingLevel
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const runtimeMocks = vi.hoisted(() => {

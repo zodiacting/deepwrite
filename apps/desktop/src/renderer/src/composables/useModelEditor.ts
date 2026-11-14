@@ -9,7 +9,7 @@ import {
   type ReasoningLevel,
   type ThinkingLevelOptions,
   type ToolSchemaProfile
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
 import {
   applyProviderPresetDefaults,

@@ -1,10 +1,10 @@
 import { createScopedTranslator } from "../../i18n";
-import type { DeepWriteApi, WorkspaceType } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi, WorkspaceType } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace");
 
 export async function loadWritingContextForPrompt(
-  catalog: DeepWriteApi["catalog"],
+  catalog: MaomaoxiezuoApi["catalog"],
   bookId: string,
   workspaceType: WorkspaceType,
   warn?: (message: string) => void

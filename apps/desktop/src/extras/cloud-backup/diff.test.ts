@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { countChanges, diffBackupItems } from "./diff";
-import type { CloudBackupItem } from "@deepwrite/contracts";
+import type { CloudBackupItem } from "@maomaoxiezuo/contracts";
 
 function item(id: string, hash: string, title = id): CloudBackupItem {
   return { kind: "book", id, title, hash, sizeBytes: 10 };

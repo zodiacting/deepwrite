@@ -1,13 +1,13 @@
 import { vi } from "vitest";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ExtrasAgentId,
   ExtrasAgentOutput,
   ExtrasAgentRunRequest,
   ExtrasAgentSettings,
   SessionPromptAcceptedPayload,
   SystemEventEnvelope
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 type StoredProfile = { id: string; name: string } & Record<string, unknown>;
 
@@ -58,7 +58,7 @@ export function createExtrasAgentsFake(
         return settings(agentId);
       })
     }
-  } as unknown as DeepWriteApi["extrasAgents"];
+  } as unknown as MaomaoxiezuoApi["extrasAgents"];
   return { extrasAgents, run, save };
 }
 

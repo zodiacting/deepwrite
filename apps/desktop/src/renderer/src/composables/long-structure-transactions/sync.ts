@@ -4,8 +4,8 @@ import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceIndexSnapshot,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
-import { longWorkspaceOperationsRequireImpactConfirmation } from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts";
+import { longWorkspaceOperationsRequireImpactConfirmation } from "@maomaoxiezuo/contracts/renderer";
 import {
   replaceLongBookSummary,
   type LongStructureMutationCompletion,

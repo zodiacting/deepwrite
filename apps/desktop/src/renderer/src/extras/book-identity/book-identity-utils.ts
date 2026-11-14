@@ -2,7 +2,7 @@ import type {
   BookIdentityCandidate,
   BookIdentityField,
   ChatAssistantProjectRef
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../../i18n";
 export const identityT = createScopedTranslator("extras.bookIdentity");
 export const fields: BookIdentityField[] = ["title", "synopsis", "cover"];
@@ -27,12 +27,12 @@ export function coverUrl(
   file: string,
   revision?: number
 ) {
-  const url = `deepwrite-cover://asset/${book.projectType}/${encodeURIComponent(book.projectId)}/${file.split("/").map(encodeURIComponent).join("/")}`;
+  const url = `maomaoxiezuo-cover://asset/${book.projectType}/${encodeURIComponent(book.projectId)}/${file.split("/").map(encodeURIComponent).join("/")}`;
   return revision === undefined ? url : `${url}?revision=${revision}`;
 }
 
 export function identityApi() {
-  const api = window.deepwrite;
+  const api = window.maomaoxiezuo;
   if (!api) throw new Error(identityT("failed"));
   return api;
 }

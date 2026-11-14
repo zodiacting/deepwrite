@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LongBookAnalysisChapter } from "@deepwrite/contracts/renderer";
+import type { LongBookAnalysisChapter } from "@maomaoxiezuo/contracts/renderer";
 import {
   mergeAnalysisChapter,
   moveAnalysisChapter,

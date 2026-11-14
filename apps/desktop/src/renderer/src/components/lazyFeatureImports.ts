@@ -1,6 +1,6 @@
 // Dependency preload manifests are loaded with optional features, never during workspace startup.
-export const loadAuthorSupportDialog = () =>
-  import("./AuthorSupportDialog.vue");
+export const loadBookAgentTeamDialog = () =>
+  import("./BookAgentTeamDialog.vue");
 export const loadAgentTeamSettingsPanel = () =>
   import("./AgentTeamCatalogFeature.vue");
 export const loadShortBookAnalysisPage = async () =>
@@ -11,7 +11,7 @@ export const loadLongWorkspaceModule = () =>
   import("./LongWorkspaceModule.vue");
 export const loadSettingsPage = () => import("./SettingsPage.vue");
 export const loadSkillMarketplacePage = () =>
-  import("./SkillMarketplacePage.vue");
+  import("./MaomaoCloudSkillsPage.vue");
 export const loadCloudBackupPage = () =>
   import("../extras/cloud-backup/CloudBackupPage.vue");
 export const loadZhuqueDetectionPage = () =>
@@ -52,6 +52,8 @@ export const loadExportShortManuscriptDialog = () =>
   import("./ExportShortManuscriptDialog.vue");
 export const loadExternalSkillImportDialog = () =>
   import("./ExternalSkillImportDialog.vue");
+export const loadImportLibraryPackageDialog = () =>
+  import("./ImportLibraryPackageDialog.vue");
 export const loadLibraryEntryMoveDialog = () =>
   import("./LibraryEntryMoveDialog.vue");
 export const loadLibraryGroupDialog = () => import("./LibraryGroupDialog.vue");
@@ -85,6 +87,10 @@ export const loadRevisionAnalysisPage = async () =>
 export const loadWindowMenuBar = () => import("./WindowMenuBar.vue");
 export const loadLongBookDecompositionPage = async () =>
   (await import("../extras/long-book-decomposition/loader")).loadPage();
+export const loadLongBookTransformationPage = async () =>
+  (await import("../extras/long-book-transformation/loader")).loadPage();
 
 export const loadBookIdentityPage = () =>
   import("../extras/book-identity/BookIdentityPage.vue");
+export const loadLongMaterialPackPage = () =>
+  import("../extras/long-material-pack/LongMaterialPackPage.vue");

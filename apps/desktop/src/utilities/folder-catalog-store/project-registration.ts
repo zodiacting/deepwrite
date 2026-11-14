@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import type { CreativePlotStage } from "@deepwrite/contracts";
+import type { CreativePlotStage } from "@maomaoxiezuo/contracts";
 import type { FolderCatalogRegistry, RegistryProject } from "./registry-types";
 import {
   mergeCreativePlotStageDefinitions,

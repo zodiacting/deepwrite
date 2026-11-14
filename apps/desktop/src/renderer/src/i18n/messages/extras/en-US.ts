@@ -1,9 +1,13 @@
 import bookIdentity from "./book-identity/en-US";
+import externalControl from "./external-control/en-US";
 import deviceSyncService from "../../../../../localization/device-sync/en-US";
 import longBookDecomposition from "./long-book-decomposition/en-US";
+import longMaterialPack from "./long-material-pack/en-US";
 export default {
   bookIdentity,
+  externalControl,
   longBookDecomposition,
+  longMaterialPack,
   deviceSyncService,
   agentRuntime: {
     stopFailed: "Could not stop. Please try again.",
@@ -13,6 +17,17 @@ export default {
     methodLoading: "The method has not loaded yet. Please try again shortly."
   },
   analysisUi: {
+    goToSavedEntry: "View saved entry",
+    discardPresetTitle: "Discard unsaved changes?",
+    discardPresetDescription:
+      "Your rules have unsaved changes. Leaving will discard them.",
+    continuePresetEditing: "Continue editing",
+    discardPresetChanges: "Discard changes",
+    resetPresetsTitle: "Restore all default rules?",
+    resetPresetsDescription:
+      "This replaces every rule in the current draft. Changes take effect after saving.",
+    confirmResetPresets: "Restore defaults",
+
     modelSettings: "Model settings",
     modelField: "Model",
     closeModelSettings: "Close model settings",
@@ -109,17 +124,17 @@ export default {
     syncFailed: "Sync failed.",
     cloudBackup: "Cloud backup",
     cloudBackupDescription:
-      "Back up your local writing space, skills, and materials to the cloud, or use another computer's key to sync its backup. No sign-in required.",
+      "Back up your local writing space, skills, and materials to the cloud, or use another computer's key to sync its backup. Sign in with your Skill Plaza or Team Plaza account.",
     refreshing: "Refreshing…",
     refreshStatus: "Refresh status",
     desktopUnavailable: "Desktop features are unavailable",
-    openDesktop: "Open cloud backup in the DeepWrite desktop app.",
+    openDesktop: "Open cloud backup in the MaomaoxiezuoDesktop desktop app.",
     cloudNotConfigured: "Cloud backup is not configured",
     configureEnvironment:
-      "Add the OSS settings to the local `.env` file and restart the app.",
+      "Cloud backup is unavailable. Try again later or contact the administrator.",
     localBackupKey: "Local backup key",
     backupKeyDescription:
-      "Share this key with another computer to preview and sync this backup. Anyone with the key can read its cloud data.",
+      "Share this key with another computer to preview and sync this backup. Signed-in users with this key can read and overwrite its backup. Keep it private.",
     copied: "Copied",
     copyKey: "Copy key",
     usage: "Usage",
@@ -254,7 +269,18 @@ export default {
       "Manage your writing space, skills, materials, and model settings. Select all or collapse each category. Turning an item off only pauses sync on this device; nothing is deleted. Include any skill and material libraries linked to your works.",
     modelConfig: "Model settings",
     modelConfigNote:
-      "Custom models sync with their name, endpoint, parameters, and API key. The key is stored with the model in your own cloud drive, kept encrypted on this device, and shown masked. DeepWrite-managed models are not synced.",
+      "Custom models sync with their name, endpoint, parameters, and API key. The key is stored with the model in your own cloud drive, kept encrypted on this device, and shown masked. MaomaoxiezuoDesktop-managed models are not synced.",
+    conversations: "Conversations",
+    conversationsNote:
+      "Syncs the agent conversation history of each work in your writing space, including thinking, tool and proposal summaries. Off by default. Attachment text and images are not synced, and proposals awaiting review on another device are read-only here. The work itself must be included in sync.",
+    conversationsNoRemoteDevice:
+      "Conversations sync once another device runs a version that supports it and turns it on.",
+    conversationsLastRun:
+      "Last conversation sync: {uploaded} uploaded, {downloaded} downloaded",
+    conversationWorkPaused: "Work not included in sync",
+    conversationLocalSessions: "{count} on this device",
+    conversationRemoteSessions: "{count} on other devices, about {size}",
+    conversationNone: "No conversations yet",
     selectAll: "Select all",
     selectAllGroup: "Select all in {category}",
     expandGroup: "Expand {category}",
@@ -383,7 +409,9 @@ export default {
     restoredLocally:
       "Restored to this device. It will upload on your next manual sync.",
     syncIncompleteRetry: "Sync did not finish. Please try again.",
-    readStatusFailed: "Could not read sync status."
+    readStatusFailed: "Could not read sync status.",
+    scopeSaveFailed:
+      "The sync scope could not be saved and was restored to the previous setting. {reason}"
   },
   longBookAnalysis: {
     previousCompletedResult: "Last completed result",

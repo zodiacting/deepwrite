@@ -1,4 +1,4 @@
-import type { ConversationPersistenceApi } from "@deepwrite/contracts";
+import type { ConversationPersistenceApi } from "@maomaoxiezuo/contracts";
 import {
   mergeAgentConversationPersistenceSnapshots,
   isCompletePersistenceSnapshot

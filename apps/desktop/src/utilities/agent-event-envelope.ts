@@ -1,7 +1,10 @@
 import { longProposalEventEnvelope } from "./long-proposal-event-envelope";
-import { createEnvelope, type SystemEventEnvelope } from "@deepwrite/contracts";
-import type { AgentRuntimeEvent } from "@deepwrite/pi-runtime-adapter";
-import { createId } from "@deepwrite/shared";
+import {
+  createEnvelope,
+  type SystemEventEnvelope
+} from "@maomaoxiezuo/contracts";
+import type { AgentRuntimeEvent } from "@maomaoxiezuo/pi-runtime-adapter";
+import { createId } from "@maomaoxiezuo/shared";
 export function toEventEnvelope(
   event: AgentRuntimeEvent,
   correlationId: string
@@ -254,6 +257,9 @@ export function toEventEnvelope(
         source: event.payload.source,
         questions: event.payload.questions,
         ...(event.payload.draw ? { draw: event.payload.draw } : {}),
+        ...(event.payload.promptReview
+          ? { promptReview: event.payload.promptReview }
+          : {}),
         runtime: event.payload.runtime
       },
       { id: createId("evt"), context }
@@ -291,6 +297,13 @@ export function toEventEnvelope(
   )
     return longProposalEventEnvelope(event, correlationId);
 
+  if (event.type === "library.structure_proposal") {
+    return createEnvelope(
+      "library.structure_proposal",
+      { sessionId: event.sessionId, runId: event.runId, ...event.payload },
+      { id: createId("evt"), context }
+    );
+  }
   if (event.type === "library.editor_mutation") {
     return createEnvelope(
       "library.editor_mutation",
@@ -314,6 +327,14 @@ export function toEventEnvelope(
         stageId: event.payload.stageId,
         runtime: event.payload.runtime
       },
+      { id: createId("evt"), context }
+    );
+  }
+
+  if (event.type === "agent.steering_delivered") {
+    return createEnvelope(
+      "agent.steering_delivered",
+      { sessionId: event.sessionId, runId: event.runId, ...event.payload },
       { id: createId("evt"), context }
     );
   }

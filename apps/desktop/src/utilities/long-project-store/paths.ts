@@ -9,7 +9,7 @@ import {
   longWorldbuildingOverviewContentPath,
   type LongWorkspaceFileReference,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   BOOK_LINE_PATH,
   type IndexedFileDescriptor,

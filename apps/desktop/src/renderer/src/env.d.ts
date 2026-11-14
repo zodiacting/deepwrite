@@ -1,10 +1,10 @@
 /// <reference types="vite/client" />
 
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 
 declare global {
   interface Window {
-    deepwrite?: DeepWriteApi;
+    maomaoxiezuo?: MaomaoxiezuoApi;
   }
 }
 

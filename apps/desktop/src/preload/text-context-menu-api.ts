@@ -5,7 +5,7 @@ import {
   TextContextMenuCommandSchema,
   TextContextMenuEventSchema,
   type TextContextMenuApi
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export const textContextMenu: TextContextMenuApi = {
   subscribe(listener) {

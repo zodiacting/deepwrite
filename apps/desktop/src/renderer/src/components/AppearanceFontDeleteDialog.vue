@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import type { AppearanceCustomFont } from "@deepwrite/contracts/renderer";
+import type { AppearanceCustomFont } from "@maomaoxiezuo/contracts/renderer";
 import AppIcon from "./AppIcon.vue";
 
 const t = createScopedTranslator("components.appearanceFontDeleteDialog");
@@ -63,7 +63,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
           </div>
         </header>
         <p id="font-delete-description">
-          {{ t("theFontCopySavedByDeepWriteWillBeDeleted") }}
+          {{ t("theFontCopySavedByMaomaoxiezuoDesktopWillBeDeleted") }}
         </p>
         <footer>
           <button type="button" :disabled="busy" @click="close">

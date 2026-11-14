@@ -1,4 +1,4 @@
-import type { LongWorkspaceIndexSnapshot } from "@deepwrite/contracts";
+import type { LongWorkspaceIndexSnapshot } from "@maomaoxiezuo/contracts";
 import { orderedLongChapterCards } from "./chapter-ordering";
 import { longEntityKindForId } from "./entity-registry";
 import {

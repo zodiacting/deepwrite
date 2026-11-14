@@ -1,4 +1,4 @@
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 export {
   compactConversationText,
   historyItemFor

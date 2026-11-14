@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type {
   ConversationHistoryMergeScopesQuery,
   ConversationHistoryMergeScopesResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { Statements } from "./schema";
 import type { JsonNodes, ValueRef } from "./json-nodes";
 import { ConversationStorageError } from "./errors";

@@ -4,7 +4,7 @@ import {
   BookIdentityReadCandidateResultSchema,
   type BookIdentityCandidate,
   type ChatAssistantProjectRef
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { referencedAssets } from "./assets";
 import { findCandidate, candidateSummary } from "./records";
 import { identityFile, imageMime, readBytes } from "./io";

@@ -14,8 +14,8 @@ import {
   type LongWorkspaceOperation,
   type LongWorkspaceOperationBatch,
   type LongWorldbuildingCategory
-} from "@deepwrite/contracts";
-import { createId as createSharedId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId as createSharedId } from "@maomaoxiezuo/shared";
 import { isLongMigrationEvidenceCategoryId } from "../types/longWorkspace";
 import { longWorldbuildingFiles } from "./longWorldbuildingFiles";
 

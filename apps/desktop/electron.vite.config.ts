@@ -2,42 +2,41 @@ import { i18nResourcesPlugin } from "./scripts/i18n-resources";
 import { resolve } from "node:path";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "electron-vite";
-import { dependencies } from "./package.json";
 import { keepDevServerUntilElectronExits } from "./scripts/dev-server-lifecycle";
 
 const workspaceRoot = resolve(__dirname, "../..");
 const appRoot = resolve(__dirname);
 
 const aliases = {
-  "@deepwrite/contracts": resolve(
+  "@maomaoxiezuo/contracts": resolve(
     workspaceRoot,
     "packages/contracts/src/index.ts"
   ),
-  "@deepwrite/pi-runtime-adapter": resolve(
+  "@maomaoxiezuo/pi-runtime-adapter": resolve(
     workspaceRoot,
     "packages/pi-runtime-adapter/src/index.ts"
   ),
-  "@deepwrite/shared": resolve(workspaceRoot, "packages/shared/src/index.ts")
+  "@maomaoxiezuo/shared": resolve(workspaceRoot, "packages/shared/src/index.ts")
 };
 
 const rendererAliases = [
   {
-    find: /^@deepwrite\/contracts$/,
+    find: /^@maomaoxiezuo\/contracts$/,
     replacement: resolve(workspaceRoot, "packages/contracts/src/renderer.ts")
   },
   {
-    find: /^@deepwrite\/contracts\/system$/,
+    find: /^@maomaoxiezuo\/contracts\/system$/,
     replacement: resolve(workspaceRoot, "packages/contracts/src/system.ts")
   },
   {
-    find: "@deepwrite/pi-runtime-adapter",
+    find: "@maomaoxiezuo/pi-runtime-adapter",
     replacement: resolve(
       workspaceRoot,
       "packages/pi-runtime-adapter/src/index.ts"
     )
   },
   {
-    find: "@deepwrite/shared",
+    find: "@maomaoxiezuo/shared",
     replacement: resolve(workspaceRoot, "packages/shared/src/index.ts")
   }
 ];
@@ -47,10 +46,16 @@ export default defineConfig({
     envDir: workspaceRoot,
     resolve: { alias: aliases },
     build: {
+      // beforeBuild skips node_modules; ship runtime dependencies in the bundles.
+      externalizeDeps: false,
       rollupOptions: {
-        external: ["electron", ...Object.keys(dependencies)],
+        external: ["electron"],
         input: {
           index: resolve(appRoot, "src/main/index.ts"),
+          "extras/external-control/bridge-entry": resolve(
+            appRoot,
+            "src/extras/external-control/bridge-entry.ts"
+          ),
           "utilities/conversation-storage/worker-entry": resolve(
             appRoot,
             "src/utilities/conversation-storage/worker-entry.ts"
@@ -78,8 +83,9 @@ export default defineConfig({
   preload: {
     resolve: { alias: aliases },
     build: {
+      externalizeDeps: false,
       rollupOptions: {
-        external: ["electron", ...Object.keys(dependencies)],
+        external: ["electron"],
         input: { index: resolve(appRoot, "src/preload/index.ts") },
         output: { format: "cjs", entryFileNames: "[name].js" }
       }

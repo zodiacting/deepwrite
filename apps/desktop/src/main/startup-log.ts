@@ -12,6 +12,8 @@ export interface StartupLogDetails {
   reason?: string;
   exitCode?: number;
   processType?: string;
+  rendererSource?: "local" | "development";
+  appVersion?: string;
 }
 
 /** Never persist exception messages/stacks: they can contain credentials or manuscript text. */
@@ -56,6 +58,18 @@ export function createStartupLog(directory: string) {
             : {}),
           ...(Number.isSafeInteger(details.exitCode)
             ? { exitCode: details.exitCode }
+            : {}),
+          ...(details.rendererSource === "local" ||
+          details.rendererSource === "development"
+            ? { rendererSource: details.rendererSource }
+            : {}),
+          ...(typeof details.appVersion === "string" &&
+          details.appVersion.length <= 64 &&
+          details.appVersion === details.appVersion.trim() &&
+          /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(
+            details.appVersion
+          )
+            ? { appVersion: details.appVersion }
             : {})
         };
         appendFileSync(path, `${JSON.stringify(entry)}\n`, {

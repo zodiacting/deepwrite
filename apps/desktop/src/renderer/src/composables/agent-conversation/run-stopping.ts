@@ -1,9 +1,9 @@
 import { t } from "../../i18n";
 import type { Ref } from "vue";
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 
 interface StopContext {
-  api(): DeepWriteApi | undefined;
+  api(): MaomaoxiezuoApi | undefined;
   epoch(): number;
   sessionId: Ref<string>;
   activeRunId: Ref<string | null>;

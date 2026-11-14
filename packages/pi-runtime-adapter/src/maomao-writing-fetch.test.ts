@@ -1,0 +1,224 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { AgentProviderRuntimeConfig } from "@maomaoxiezuo/contracts";
+import { buildProviderRuntime } from "./provider-runtime";
+import { createMaomaoWritingFetch } from "./maomao-writing-fetch";
+
+const config: AgentProviderRuntimeConfig = {
+  id: "maomao-writing-test",
+  label: "Test writing model",
+  provider: "maomao",
+  modelId: "openai-compatible:test-line::writer",
+  api: "openai-completions",
+  baseUrl: "https://cloud.example.test",
+  reasoning: false,
+  defaultThinkingLevel: "off",
+  thinkingLevelOptions: ["low", "medium", "high"],
+  temperatureOptions: [0.1, 0.7, 1],
+  contextWindow: 8192,
+  maxTokens: 1024,
+  apiKey: "invalid-test-account-token",
+  cloudAuthHeaders: {
+    "x-organization-id": "test-org",
+    "x-team-id": "test-team"
+  }
+};
+afterEach(() => vi.unstubAllGlobals());
+
+describe("Maomao writing transport through Pi", () => {
+  it.each(["gemini-3.1-pro", "deepseek-v4-pro"])(
+    "keeps cloud route metadata and completions controls for %s",
+    (family) => {
+      const cloudConfig = {
+        ...config,
+        modelId: `openai-compatible:test-line::${family}`,
+        requestModelId: family,
+        reasoning: true
+      };
+      const { model } = buildProviderRuntime(cloudConfig);
+      expect(model).toMatchObject({
+        id: family,
+        provider: "maomao",
+        api: config.api,
+        baseUrl: config.baseUrl,
+        contextWindow: config.contextWindow,
+        maxTokens: config.maxTokens,
+        compat: {
+          supportsStore: false,
+          maxTokensField: "max_tokens",
+          supportsReasoningEffort: true
+        }
+      });
+      expect(model.compat).not.toHaveProperty("requiresToolResultName");
+      if (family.startsWith("deepseek")) {
+        expect(model.compat).toMatchObject({
+          requiresReasoningContentOnAssistantMessages: true,
+          thinkingFormat: "deepseek"
+        });
+      }
+    }
+  );
+
+  it.each(["openai-completions", "openai-responses"] as const)(
+    "parses %s SSE through the writing gateway without a Main-process token provider",
+    async (api) => {
+      const fetcher = vi.fn<typeof fetch>(async (input, init) => {
+        expect(String(input)).toBe(
+          "https://cloud.example.test/api/desktop/writing/llm"
+        );
+        const headers = new Headers(init?.headers);
+        expect(headers.get("authorization")).toBe(
+          "Bearer invalid-test-account-token"
+        );
+        expect(headers.get("x-team-id")).toBe("test-team");
+        const body = JSON.parse(String(init?.body));
+        expect(body).toMatchObject({
+          action: "writing_generate",
+          requestKind: "agent",
+          requestBody: { model: config.modelId, stream: true }
+        });
+        expect(body.requestBody.tools).toHaveLength(1);
+        expect(body).not.toHaveProperty("apiKey");
+        if (api === "openai-completions") {
+          expect(body.requestBody.messages).toBeDefined();
+          const chunks = [
+            {
+              id: "test",
+              choices: [
+                {
+                  index: 0,
+                  delta: { role: "assistant", content: "OK" },
+                  finish_reason: null
+                }
+              ]
+            },
+            {
+              id: "test",
+              choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+              usage: { prompt_tokens: 3, completion_tokens: 1, total_tokens: 4 }
+            }
+          ];
+          return new Response(
+            chunks
+              .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
+              .join("") + "data: [DONE]\n\n",
+            { headers: { "content-type": "text/event-stream" } }
+          );
+        }
+        expect(body.requestBody.input).toBeDefined();
+        const item = {
+          type: "message",
+          id: "msg-test",
+          role: "assistant",
+          status: "completed",
+          content: [{ type: "output_text", text: "OK", annotations: [] }]
+        };
+        const chunks = [
+          {
+            type: "response.created",
+            response: { id: "resp-test", status: "in_progress" }
+          },
+          {
+            type: "response.output_item.added",
+            output_index: 0,
+            item: { ...item, content: [] }
+          },
+          {
+            type: "response.content_part.added",
+            output_index: 0,
+            content_index: 0,
+            part: { type: "output_text", text: "", annotations: [] }
+          },
+          {
+            type: "response.output_text.delta",
+            item_id: "msg-test",
+            output_index: 0,
+            content_index: 0,
+            delta: "OK"
+          },
+          { type: "response.output_item.done", output_index: 0, item },
+          {
+            type: "response.completed",
+            response: {
+              id: "resp-test",
+              status: "completed",
+              output: [item],
+              usage: { input_tokens: 3, output_tokens: 1, total_tokens: 4 }
+            }
+          }
+        ];
+        return new Response(
+          chunks
+            .map(
+              (chunk) =>
+                `event: ${chunk.type}\ndata: ${JSON.stringify(chunk)}\n\n`
+            )
+            .join(""),
+          { headers: { "content-type": "text/event-stream" } }
+        );
+      });
+      vi.stubGlobal("fetch", fetcher);
+      const runtime = buildProviderRuntime({ ...config, api });
+      const stream = await runtime.streamFn(runtime.model, {
+        messages: [
+          {
+            role: "system",
+            content: "Test assistant",
+            timestamp: Date.now(),
+            toolsAdded: [
+              {
+                name: "lookup",
+                description: "Lookup",
+                parameters: { type: "object", properties: {} }
+              }
+            ]
+          },
+          { role: "user", content: "Reply OK", timestamp: Date.now() }
+        ]
+      });
+      const result = await stream.result();
+      expect(result, result.errorMessage).toMatchObject({ stopReason: "stop" });
+      expect(result.content).toHaveLength(1);
+      expect(result.content).toMatchObject([{ type: "text", text: "OK" }]);
+      expect(result.usage.totalTokens).toBe(4);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it("rejects absent credentials and unexpected destinations before sending", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    const send = createMaomaoWritingFetch(config, "", fetcher);
+    await expect(
+      send("https://cloud.example.test/chat/completions", {
+        method: "POST",
+        body: "{}"
+      })
+    ).rejects.toThrow("登录");
+    await expect(
+      send("https://other.example.test/chat/completions", {
+        method: "POST",
+        body: "{}"
+      })
+    ).rejects.toThrow("端点");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("forwards cancellation to the cloud request", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const fetcher = vi.fn<typeof fetch>(async (_input, init) => {
+      expect(init?.signal?.aborted).toBe(true);
+      throw new DOMException("Aborted", "AbortError");
+    });
+    await expect(
+      createMaomaoWritingFetch(
+        config,
+        config.apiKey,
+        fetcher
+      )("https://cloud.example.test/chat/completions", {
+        method: "POST",
+        body: "{}",
+        signal: controller.signal
+      })
+    ).rejects.toThrow("Aborted");
+  });
+});

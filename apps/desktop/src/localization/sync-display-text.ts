@@ -1,4 +1,4 @@
-import type { SyncDisplayText } from "@deepwrite/contracts";
+import type { SyncDisplayText } from "@maomaoxiezuo/contracts";
 import chinese from "./device-sync/zh-CN";
 
 /** The fallback preserves older clients and diagnostic logs; UI uses the descriptor. */

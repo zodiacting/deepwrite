@@ -91,8 +91,13 @@ export function useLazyProposalCoordinator(
       enqueueVoid((loaded) => loaded.scheduleQueuedAgentEdits(...args));
     };
   const stageAgentEditProposal: ProposalCoordinator["stageAgentEditProposal"] =
+    (...args) =>
+      enqueue((loaded) => loaded.stageAgentEditProposal(...args)).catch(
+        reportFailure
+      );
+  const stageLibraryStructureProposal: ProposalCoordinator["stageLibraryStructureProposal"] =
     (...args) => {
-      enqueueVoid((loaded) => loaded.stageAgentEditProposal(...args));
+      enqueueVoid((loaded) => loaded.stageLibraryStructureProposal(...args));
     };
   const stageLibraryEditProposal: ProposalCoordinator["stageLibraryEditProposal"] =
     (...args) => {
@@ -150,6 +155,7 @@ export function useLazyProposalCoordinator(
     discardAgentEdit,
     scheduleQueuedAgentEdits,
     stageAgentEditProposal,
+    stageLibraryStructureProposal,
     stageLibraryEditProposal,
     stageLongCharacterEditProposal,
     stageLongDraftEditProposal,

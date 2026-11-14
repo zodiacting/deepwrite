@@ -1,18 +1,19 @@
 import { acquireConversationOperation } from "./conversation-operation-guard";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import { resolveAgentTeamRuntime } from "../agent-team-run-mode";
 import { prepareLibraryManagementRunContext } from "../library-management-run-context";
+import { prepareTeamManagementRunContext } from "../team-management-run-context";
 import { prepareMaterialRunContext } from "../material-run-context";
+import { prepareMaomaoCloudSkillContext } from "../maomao-cloud-skill-context";
 import {
   CommandEnvelopeSchema,
-  SessionAbortAcceptedPayloadSchema,
-  SessionUserInputResponseAcceptedPayloadSchema,
   SessionPromptAcceptedPayloadSchema,
   createEnvelope,
-  isDeepSeekWebSearchCompatible,
+  conversationPromptBudgetError,
+  isCloudWebSearchAvailable,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   resolveContextCompactionRun,
   withCompactionUsageConfig
@@ -20,8 +21,10 @@ import {
 import { resolveModelRunSettings } from "../model-run-settings";
 import { createUsageRunContext } from "../usage-observation";
 import { usageModuleForPrompt } from "../usage-module";
+import { nativeLocale } from "../native-i18n";
 import { safeErrorDetails } from "./errors";
 import type { IpcCommandContext } from "./command-types";
+import { handleSessionRunControlCommands } from "./session-run-control-commands";
 
 export async function handleSessionCommands(
   ctx: Pick<
@@ -39,102 +42,8 @@ export async function handleSessionCommands(
   >,
   command: CommandEnvelope
 ): Promise<CommandResult | undefined> {
-  if (command.type === "session.user_input_response") {
-    try {
-      // activeRuns is a Main-side event-stream mirror and can briefly lag the
-      // Agent utility that owns the pending question. Forward the response to
-      // that authoritative owner; it validates sessionId, runId, requestId and
-      // every answer before resolving the waiting tool call.
-      const internalCommand = CommandEnvelopeSchema.parse(
-        createEnvelope("agent.user_input_response", command.payload, {
-          id: command.id,
-          context: command.context
-        })
-      );
-      const result = await ctx.supervisor.requestCommand(
-        "agent",
-        internalCommand,
-        10_000
-      );
-      if (result.status !== "accepted") return result;
-      const accepted = SessionUserInputResponseAcceptedPayloadSchema.parse(
-        result.payload
-      );
-      if (
-        accepted.sessionId !== command.payload.sessionId ||
-        accepted.runId !== command.payload.runId ||
-        accepted.requestId !== command.payload.requestId
-      ) {
-        return {
-          status: "rejected",
-          requestId: command.id,
-          error: {
-            code: "ipc.invalid_agent_user_input_result",
-            message: "Agent user-input result does not match the request."
-          }
-        };
-      }
-      return { status: "accepted", requestId: command.id, payload: accepted };
-    } catch (error: unknown) {
-      return {
-        status: "rejected",
-        requestId: command.id,
-        error: {
-          code: "ipc.agent_user_input_failed",
-          message:
-            error instanceof Error ? error.message : "提交用户回答失败。",
-          details: safeErrorDetails(error)
-        }
-      };
-    }
-  }
-
-  if (command.type === "session.abort") {
-    try {
-      const internalCommand = CommandEnvelopeSchema.parse(
-        createEnvelope("agent.abort", command.payload, {
-          id: command.id,
-          context: command.context
-        })
-      );
-      const result = await ctx.supervisor.requestCommand(
-        "agent",
-        internalCommand,
-        10_000
-      );
-      if (result.status === "accepted") {
-        const accepted = SessionAbortAcceptedPayloadSchema.parse(
-          result.payload
-        );
-        if (
-          accepted.sessionId !== command.payload.sessionId ||
-          accepted.runId !== command.payload.runId
-        ) {
-          return {
-            status: "rejected",
-            requestId: command.id,
-            error: {
-              code: "ipc.invalid_agent_abort_result",
-              message: "Agent abort result does not match the requested run."
-            }
-          };
-        }
-        return { status: "accepted", requestId: command.id, payload: accepted };
-      }
-      return result;
-    } catch (error: unknown) {
-      return {
-        status: "rejected",
-        requestId: command.id,
-        error: {
-          code: "ipc.agent_abort_failed",
-          message:
-            error instanceof Error ? error.message : "Agent abort failed.",
-          details: safeErrorDetails(error)
-        }
-      };
-    }
-  }
+  const runControl = await handleSessionRunControlCommands(ctx, command);
+  if (runControl) return runControl;
 
   if (command.type === "session.prompt") {
     const ownerId = createId("prompt");
@@ -158,12 +67,13 @@ export async function handleSessionCommands(
       const runtimeConfig = await ctx
         .requireModelConfigStore()
         .resolve(command.payload.modelId);
-      if (command.payload.webSearchEnabled === true) {
-        if (!runtimeConfig || !isDeepSeekWebSearchCompatible(runtimeConfig)) {
-          throw new Error(
-            "智能搜索仅支持 Provider 为 DeepSeek，且 API 类型为 OpenAI Responses 或 Anthropic Messages 的模型。"
-          );
-        }
+      if (
+        command.payload.webSearchEnabled === true &&
+        (!runtimeConfig || !isCloudWebSearchAvailable(runtimeConfig))
+      ) {
+        throw new Error(
+          "当前模型不支持联网搜索；请使用毛毛云端模型，或符合条件的 DeepSeek 模型。"
+        );
       }
       const shortWorkspace = command.payload.workspaceContext?.shortWorkspace;
       const scriptWorkspace = command.payload.workspaceContext?.scriptWorkspace;
@@ -188,29 +98,39 @@ export async function handleSessionCommands(
           agentProfile
             ? {
                 workspaceType: creativeWorkspaceType,
-                parentAgentId: agentProfile.id
+                parentAgentId: agentProfile.id,
+                ...(creativeWorkspace ? { bookId: creativeWorkspace.id } : {})
               }
             : longAgentProfile
-              ? { workspaceType: "long", parentAgentId: longAgentProfile.id }
+              ? {
+                  workspaceType: "long",
+                  parentAgentId: longAgentProfile.id,
+                  ...(longWorkspace ? { bookId: longWorkspace.bookId } : {})
+                }
               : undefined,
           {
-            resolveDefinitions: (workspaceType, parentAgentId) =>
+            resolveDefinitions: (workspaceType, parentAgentId, bookId) =>
               ctx
                 .requireAgentTeamConfigStore()
-                .resolve(workspaceType, parentAgentId),
+                .resolve(workspaceType, parentAgentId, bookId),
             resolveModel: (modelId) =>
               ctx.requireModelConfigStore().resolve(modelId),
-            resolveParallelSubagents: (workspaceType) =>
+            resolveParallelSubagents: (workspaceType, bookId) =>
               ctx
                 .requireAgentTeamConfigStore()
-                .parallelSubagentsEnabled(workspaceType)
+                .parallelSubagentsEnabled(workspaceType, bookId)
           }
         );
-      const libraryAgentProfile = libraryWorkspace
+      let libraryAgentProfile = libraryWorkspace
         ? await ctx
             .requireLibraryAgentConfigStore()
             .resolve(libraryWorkspace.domain)
         : undefined;
+      if (libraryAgentProfile && ctx.requireAgentTeamConfigStore().cloudOnly)
+        libraryAgentProfile = {
+          ...libraryAgentProfile,
+          readAccess: { ...libraryAgentProfile.readAccess, skills: [] }
+        };
       const { thinkingLevel, temperature } = resolveModelRunSettings(
         runtimeConfig,
         {
@@ -229,6 +149,16 @@ export async function handleSessionCommands(
         (modelId) => ctx.requireModelConfigStore().resolve(modelId),
         runtimeConfig?.id
       );
+      const promptError = conversationPromptBudgetError(
+        command.payload,
+        compaction.contextCompactionSettings.budgetTokens
+      );
+      if (promptError)
+        return {
+          status: "rejected",
+          requestId: command.id,
+          error: promptError
+        };
       const usageContext = createUsageRunContext(
         usageModuleForPrompt(command.payload),
         runtimeConfig,
@@ -238,27 +168,33 @@ export async function handleSessionCommands(
       const libraryManagement = await prepareLibraryManagementRunContext(
         command.payload.workspaceContext,
         ctx.requireAgentTeamConfigStore(),
-        ctx.requireLibraryAgentConfigStore(),
         (query) => ctx.supervisor.requestCommand("core", query, 60_000)
+      );
+      const teamManagement = await prepareTeamManagementRunContext(
+        command.payload.workspaceContext,
+        ctx.requireAgentTeamConfigStore()
       );
       const materialWorkspaceContext = await prepareMaterialRunContext(
         {
           workspaceContext: command.payload.workspaceContext,
           ...(agentProfile ? { agentProfile } : {}),
           ...(longAgentProfile ? { longAgentProfile } : {}),
-          snapshotMode: process.env.DEEPWRITE_MATERIAL_SNAPSHOT_MODE === "1"
+          snapshotMode: process.env.MAOMAOXIEZUO_MATERIAL_SNAPSHOT_MODE === "1"
         },
         (query) => ctx.supervisor.requestCommand("core", query, 60_000)
+      );
+      const workspaceContext = await prepareMaomaoCloudSkillContext(
+        materialWorkspaceContext || command.payload.workspaceContext
       );
       const internalCommand = CommandEnvelopeSchema.parse(
         createEnvelope(
           "agent.prompt",
           {
             ...promptPayload,
+            promptLocale: nativeLocale(),
             ...(libraryManagement ? { libraryManagement } : {}),
-            ...(materialWorkspaceContext
-              ? { workspaceContext: materialWorkspaceContext }
-              : {}),
+            ...(teamManagement ? { teamManagement } : {}),
+            ...(workspaceContext ? { workspaceContext } : {}),
             ...(thinkingLevel ? { thinkingLevel } : {}),
             ...(temperature !== undefined ? { temperature } : {}),
             ...(runtimeConfig ? { runtimeConfig } : {}),
@@ -318,10 +254,33 @@ export async function handleSessionCommands(
         if (!ctx.terminalRuns.has(accepted.runId)) {
           ctx.activeRuns.set(accepted.runId, {
             sessionId: accepted.sessionId,
+            externalResourceIds: [
+              ...(creativeWorkspace ? [creativeWorkspace.id] : []),
+              ...(longWorkspace ? [longWorkspace.bookId] : []),
+              ...(libraryWorkspace
+                ? [
+                    `library-domain:${libraryWorkspace.domain}`,
+                    ...(
+                      libraryWorkspace.readableLibraries ?? [libraryWorkspace]
+                    )
+                      .filter((library) => !library.readOnly)
+                      .map((library) => library.libraryId)
+                  ]
+                : []),
+              ...(libraryManagement?.libraries
+                .filter((library) => !library.readOnly)
+                .map((library) => library.libraryId) ?? [])
+            ],
             correlationId: command.context.correlationId,
             runtime: accepted.runtime,
             accepted: true,
+            ...(libraryWorkspace
+              ? { libraryAgentScope: { domain: libraryWorkspace.domain } }
+              : {}),
             promptRequestId: internalCommand.id,
+            ...(teamManagement
+              ? { teamManagementScope: teamManagement.scope }
+              : {}),
             ...(libraryManagement
               ? { libraryManagementScope: libraryManagement.scope }
               : {}),

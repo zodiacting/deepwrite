@@ -1,5 +1,5 @@
 import { createScopedTranslator } from "../i18n";
-import type { DeepWriteApi } from "@deepwrite/contracts/renderer";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts/renderer";
 import { ref, watch, type Ref } from "vue";
 
 const t = createScopedTranslator("workspace.writingContextCoordinator");
@@ -16,7 +16,7 @@ export interface WritingContextNotifications {
 
 export interface WritingContextCoordinatorOptions {
   bookId: Readonly<Ref<string | null>>;
-  api: () => DeepWriteApi["catalog"] | undefined;
+  api: () => MaomaoxiezuoApi["catalog"] | undefined;
   notifications: WritingContextNotifications;
 }
 

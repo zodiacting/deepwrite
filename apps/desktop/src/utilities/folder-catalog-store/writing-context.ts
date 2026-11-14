@@ -7,7 +7,7 @@ import {
   WRITING_CONTEXT_PATH,
   writingContextCharacterCount,
   type WorkspaceType
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   assertContained,
   atomicWriteText,

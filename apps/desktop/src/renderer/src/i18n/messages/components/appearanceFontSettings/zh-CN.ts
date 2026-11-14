@@ -26,7 +26,7 @@ export default {
   selectManuscriptFont: "选择正文字体",
   localFonts: "本地字体",
   uploadTTFOrOTFFilesToSaveFontsIn:
-    "上传 TTF 或 OTF 文件，字体会保存到 DeepWrite 本机目录",
+    "上传 TTF 或 OTF 文件，字体会保存到 MaomaoxiezuoDesktop 本机目录",
   importing: "正在导入…",
   uploadFont: "上传字体"
 };

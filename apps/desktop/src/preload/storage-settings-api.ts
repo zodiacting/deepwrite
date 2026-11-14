@@ -6,7 +6,7 @@ import {
   WorkspaceDirectorySettingsSchema,
   createEnvelope,
   type StorageSettingsApi
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 
 export const storageSettings: StorageSettingsApi = {

@@ -3,8 +3,8 @@ import {
   CommandResultSchema,
   IPC_COMMAND_CHANNEL,
   type CommandEnvelope
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 
 export function browserId(prefix: string): string {
   return createId(prefix);

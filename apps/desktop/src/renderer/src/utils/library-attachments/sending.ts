@@ -1,4 +1,4 @@
-import type { LinkedMaterialIdsByKind } from "@deepwrite/contracts/renderer";
+import type { LinkedMaterialIdsByKind } from "@maomaoxiezuo/contracts/renderer";
 
 /** Writing runs hydrate skills locally; Main supplies a Core material catalog. */
 export function withoutMaterialBodies<T extends { domain: string }>(

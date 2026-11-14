@@ -1,3 +1,16 @@
+import type { AgentTeamCatalogView } from "./cloud-agent-teams";
+import type {
+  LibraryStructureRequest,
+  LibraryStructurePlan
+} from "./library-structure";
+import type {
+  CreateUnboundEntryInput,
+  CreateUnboundEntryResult
+} from "./library-organization";
+import type {
+  ReorderLibraryInput,
+  LibraryOrganization
+} from "./library-organization";
 import type {
   BookTemplatesApi,
   CreateBookFromTemplate
@@ -19,7 +32,9 @@ import type {
   SessionUserInputResponseAcceptedPayload,
   SessionUserInputResponsePayload,
   SessionPromptAcceptedPayload,
-  SessionPromptCommandPayload
+  SessionPromptCommandPayload,
+  SessionSteerAcceptedPayload,
+  SessionSteerCommandPayload
 } from "./session";
 import type { ModelPreloadApi } from "./model-preload-api";
 import type { ModelUsageDashboard, ModelUsageQueryInput } from "./model-usage";
@@ -30,12 +45,12 @@ import type {
   WorkspaceAgentSettingsInput
 } from "./workspace";
 import type {
-  AgentTeamCatalogSnapshot,
   AgentTeamPackageExportResult,
   AgentTeamPackageInstallResult,
   AgentTeamProfileCreateInput,
   AgentTeamProfileRenameInput,
   AgentTeamProfileSaveInput,
+  AgentTeamBookBindingInput,
   AgentTeamProfileSetEnabledInput,
   AgentTeamProfileTargetInput
 } from "./agent-team-catalog";
@@ -90,7 +105,6 @@ import type {
   CatalogReadDocumentInput,
   CatalogReadDocumentResult,
   CatalogSnapshot,
-  CatalogLibraryProjectDomain,
   CreateLibraryEntryInput,
   CreateDraftSectionInput,
   CreateDraftSectionsInput,
@@ -123,7 +137,6 @@ import type {
   ScriptBook,
   ShortBook,
   Book,
-  ImportLegacyLibraryResult,
   MutateCharacterStructureInput,
   MutatePlotStructureInput,
   UnregisterCatalogProjectInput,
@@ -162,13 +175,48 @@ import type {
   CloudBackupPreview,
   CloudBackupStatus
 } from "./cloud-backup";
+import type { MaomaoCloudSkillsApi } from "./cloud-skills";
 import type { ConversationPersistenceApi } from "./renderer-state";
 
-export interface DeepWriteApi extends TextContextMenuPreloadApi {
+export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
+  maomaoCloudSkills?: MaomaoCloudSkillsApi;
+  maomaoAuth: {
+    getStatus(): Promise<{
+      success: boolean;
+      data?: {
+        authenticated: boolean;
+        user: {
+          id: string;
+          username: string;
+          displayName?: string | null;
+          email?: string | null;
+        } | null;
+      };
+      msg?: string;
+    }>;
+    login(credentials: { username: string; password: string }): Promise<{
+      success: boolean;
+      data?: {
+        authenticated: boolean;
+        user: {
+          id: string;
+          username: string;
+          displayName?: string | null;
+          email?: string | null;
+        } | null;
+      };
+      msg?: string;
+    }>;
+    logout(): Promise<{ success: boolean; msg?: string }>;
+  };
   voice: import("./voice").VoiceApi;
   bookIdentity: import("./book-identity").BookIdentityApi;
+  longMaterialPack: import("./long-material-pack").LongMaterialPackApi;
+  longBookTransformation: import("./long-book-transformation").LongBookTransformationApi;
+  libraryPackage: import("./library-package").LibraryPackageApi;
   imageModels: import("./image-models").ImageModelsApi;
   windowFrame?: WindowFrameApi;
+  externalControl?: import("./external-control").ExternalControlPreloadApi;
   system: {
     health(): Promise<SystemHealthPayload>;
   };
@@ -217,6 +265,15 @@ export interface DeepWriteApi extends TextContextMenuPreloadApi {
     request(
       input: import("./device-sync").SyncRequest
     ): Promise<import("./device-sync").SyncResponse>;
+    onConversationLease?(
+      handler: (request: {
+        requestId: string;
+        keys: string[];
+      }) => Promise<string[]>
+    ): () => void;
+    onConversationsChanged?(
+      handler: (result: { requestId: string; changed: string[] }) => void
+    ): () => void;
   };
   cloudBackup: {
     status(): Promise<CloudBackupStatus>;
@@ -238,6 +295,16 @@ export interface DeepWriteApi extends TextContextMenuPreloadApi {
     writeWritingContext(
       input: WriteWritingContextInput
     ): Promise<WriteWritingContextResult>;
+    previewLibraryStructure(
+      input: LibraryStructureRequest
+    ): Promise<LibraryStructurePlan>;
+    applyLibraryStructure(
+      input: LibraryStructurePlan
+    ): Promise<{ requestId: string; applied: true }>;
+    createUnboundEntry(
+      input: CreateUnboundEntryInput
+    ): Promise<CreateUnboundEntryResult>;
+    reorderLibrary(input: ReorderLibraryInput): Promise<LibraryOrganization>;
     snapshot(): Promise<CatalogSnapshot>;
     loadDraftRecovery(): Promise<CatalogDraftRecovery>;
     saveDraftRecovery(drafts: CatalogDraftRecovery): Promise<void>;
@@ -251,9 +318,6 @@ export interface DeepWriteApi extends TextContextMenuPreloadApi {
     openProject(
       domain: CatalogProjectDomain
     ): Promise<CatalogOpenProjectResult | null>;
-    importLegacyLibrary(
-      domain: CatalogLibraryProjectDomain
-    ): Promise<ImportLegacyLibraryResult | null>;
     updateBook(input: UpdateBookInput): Promise<Book>;
     mutateCharacterStructure(
       input: MutateCharacterStructureInput
@@ -315,6 +379,10 @@ export interface DeepWriteApi extends TextContextMenuPreloadApi {
     submitUserInput(
       payload: SessionUserInputResponsePayload
     ): Promise<SessionUserInputResponseAcceptedPayload>;
+    /** Injects a message into the active run before its next model call. */
+    steer(
+      payload: SessionSteerCommandPayload
+    ): Promise<SessionSteerAcceptedPayload>;
   };
   models: ModelPreloadApi;
   modelUsage: {
@@ -337,23 +405,18 @@ export interface DeepWriteApi extends TextContextMenuPreloadApi {
     reset(agentId?: LongAgentId): Promise<LongAgentSettings>;
   };
   agentTeams: {
-    saveBuiltins(
-      input: BuiltinSubagentSettings
-    ): Promise<AgentTeamCatalogSnapshot>;
-    list(): Promise<AgentTeamCatalogSnapshot>;
-    create(
-      input: AgentTeamProfileCreateInput
-    ): Promise<AgentTeamCatalogSnapshot>;
-    rename(
-      input: AgentTeamProfileRenameInput
-    ): Promise<AgentTeamCatalogSnapshot>;
-    delete(
-      input: AgentTeamProfileTargetInput
-    ): Promise<AgentTeamCatalogSnapshot>;
+    saveBuiltins(input: BuiltinSubagentSettings): Promise<AgentTeamCatalogView>;
+    list(): Promise<AgentTeamCatalogView>;
+    create(input: AgentTeamProfileCreateInput): Promise<AgentTeamCatalogView>;
+    rename(input: AgentTeamProfileRenameInput): Promise<AgentTeamCatalogView>;
+    delete(input: AgentTeamProfileTargetInput): Promise<AgentTeamCatalogView>;
     setEnabled(
       input: AgentTeamProfileSetEnabledInput
-    ): Promise<AgentTeamCatalogSnapshot>;
-    save(input: AgentTeamProfileSaveInput): Promise<AgentTeamCatalogSnapshot>;
+    ): Promise<AgentTeamCatalogView>;
+    setBookBinding(
+      input: AgentTeamBookBindingInput
+    ): Promise<AgentTeamCatalogView>;
+    save(input: AgentTeamProfileSaveInput): Promise<AgentTeamCatalogView>;
     download(
       input: AgentTeamProfileTargetInput
     ): Promise<AgentTeamPackageExportResult>;
@@ -392,7 +455,10 @@ export interface DeepWriteApi extends TextContextMenuPreloadApi {
   storageSettings?: StorageSettingsApi;
   appearance: {
     list(): Promise<AppearanceSettingsSnapshot>;
-    save(settings: AppearanceSettings): Promise<AppearanceSettingsSnapshot>;
+    save(
+      settings: AppearanceSettings,
+      options?: { captureCurrentWindowSize?: boolean }
+    ): Promise<AppearanceSettingsSnapshot>;
     fonts: {
       list(): Promise<AppearanceFontCatalogSnapshot>;
       install(): Promise<AppearanceFontInstallResult>;
@@ -402,6 +468,7 @@ export interface DeepWriteApi extends TextContextMenuPreloadApi {
   generalSettings: {
     list(): Promise<GeneralSettingsSnapshot>;
     save(settings: GeneralSettings): Promise<GeneralSettingsSnapshot>;
+    openNotificationSettings(): Promise<void>;
   };
   manuscript: {
     exportLong(

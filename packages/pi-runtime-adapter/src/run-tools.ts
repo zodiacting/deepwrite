@@ -6,9 +6,12 @@ import type {
 import type { AgentRunInput, AgentUserInputRequester } from "./runtime-types";
 import type { BuildSpawnSubagentToolInput } from "./subagent-types";
 import type { PortableToolSchemaProfile } from "./portable-tool-schema";
+import { isCloudSkillId } from "@maomaoxiezuo/contracts";
+import { buildAttachedSkillTool } from "./resolve-attached-skill";
 import { createLibraryManagementRuntime } from "./library-management-runtime";
+import { createTeamManagementRuntime } from "./team-management-runtime";
 import { createMaterialQueryRunner } from "./material-query-runtime";
-import { buildLibraryAgentTools } from "./library-agent-tools";
+import { buildDomainLibraryAgentTools } from "./library-agent-tools/domain-tools";
 import {
   buildLongWorkspaceTools,
   createLongWorkspaceToolSharedState
@@ -23,13 +26,10 @@ import { buildSubagentAuthoringTools } from "./subagent-authoring-tools";
 import { buildSubagentMaterialContext } from "./prompts-material";
 import { buildSpawnSubagentTool } from "./subagent-runtime";
 import { workspaceContextPolicy } from "./workspace-context-policy";
+import { longSubagentRequirements } from "./long-subagent-requirements";
+import { writingSubagentContext } from "./writing-subagent-context";
 import { buildProviderRuntime, toPiThinkingLevel } from "./provider-runtime";
-import {
-  scriptReadOnlyRuntimeSystemRequirements,
-  scriptRuntimeSystemRequirements,
-  shortReadOnlyRuntimeSystemRequirements,
-  shortRuntimeSystemRequirements
-} from "./prompts";
+import { buildCloudWebSearchTools } from "./maomao-web-search-tool";
 export interface BuildRunToolsOptions extends Pick<
   BuildSpawnSubagentToolInput,
   | "model"
@@ -144,27 +144,42 @@ export function buildRunTools(
         })
       : [];
   const management = createLibraryManagementRuntime(input);
+  const teamManagement = createTeamManagementRuntime(input, requestUserInput);
+  const webSearchTools = buildCloudWebSearchTools(input, {
+    ...((options.parentSignal ?? input.signal)
+      ? { signal: options.parentSignal ?? input.signal }
+      : {})
+  });
+  const cloudSkills = (input.workspaceContext?.attachedSkills ?? []).filter(
+    (skill) => isCloudSkillId(skill.id)
+  );
   let tools: AgentTool[] = subagentAuthoring
     ? buildSubagentAuthoringTools(subagentAuthoring)
     : libraryWorkspace && input.libraryAgentProfile
-      ? buildLibraryAgentTools({
-          workspace: libraryWorkspace,
-          profile: input.libraryAgentProfile,
-          writeApprovalMode: input.writeApprovalMode ?? "request-approval",
-          attachedSkills: input.workspaceContext?.attachedSkills
-        })
+      ? buildDomainLibraryAgentTools(
+          {
+            workspace: libraryWorkspace,
+            profile: input.libraryAgentProfile,
+            writeApprovalMode: input.writeApprovalMode ?? "request-approval",
+            attachedSkills: input.workspaceContext?.attachedSkills
+          },
+          input
+        )
       : longWorkspace && input.longAgentProfile
         ? buildLongTools()
         : (scriptWorkspace && input.scriptAgentProfile) ||
             (shortWorkspace && input.agentProfile)
           ? buildWritingTools()
-          : [];
+          : cloudSkills.length
+            ? [buildAttachedSkillTool(cloudSkills)]
+            : [];
   if (
     ((scriptWorkspace && input.scriptAgentProfile) ||
       (shortWorkspace && input.agentProfile) ||
       (longWorkspace && input.longAgentProfile)) &&
     !subagentAuthoring
   ) {
+    tools = [...tools, ...management.tools, ...teamManagement.tools];
     const parentPolicy = workspaceContextPolicy(input);
     const childContextPolicy = parentPolicy && {
       settings: parentPolicy.settings,
@@ -182,11 +197,7 @@ export function buildRunTools(
       thinkingLevel: effectiveThinkingLevel,
       streamFn: spawnStreamFn,
       requestUserInput,
-      definitions: [
-        ...(input.subagentDefinitions ?? []),
-        ...management.definitions
-      ],
-      prepareChild: management.prepareChild,
+      definitions: input.subagentDefinitions ?? [],
       getParentMessages: options.getParentMessages,
       ...(childContextPolicy ? { contextPolicy: childContextPolicy } : {}),
       materialContext: buildSubagentMaterialContext(input),
@@ -212,32 +223,17 @@ export function buildRunTools(
           thinkingLevel: toPiThinkingLevel(childThinking)
         };
       },
-      buildChildTools:
-        longWorkspace && input.longAgentProfile
-          ? (listener) => buildLongTools(false, listener)
-          : buildWritingTools,
-      ...(scriptWorkspace
-        ? {
-            systemPromptRequirements: scriptRuntimeSystemRequirements(input),
-            pureReadSystemPromptRequirements:
-              scriptReadOnlyRuntimeSystemRequirements(input)
-          }
-        : shortWorkspace
-          ? {
-              systemPromptRequirements: shortRuntimeSystemRequirements(input),
-              pureReadSystemPromptRequirements:
-                shortReadOnlyRuntimeSystemRequirements(input)
-            }
-          : longWorkspace
-            ? {
-                systemPromptRequirements:
-                  input.writeApprovalMode === "auto-approve"
-                    ? "这是长篇主智能体委派的单层子任务。只能使用继承的长篇查询/提案工具和当前 bookId；提案会进入实时自动保存队列，在客户端确认成功前不能宣称已落盘或已提交连续性账本。"
-                    : "这是长篇主智能体委派的单层子任务。只能使用继承的长篇查询/提案工具和当前 bookId；任何写入仍须形成可审阅提案，不能宣称已落盘或已提交连续性账本。",
-                pureReadSystemPromptRequirements:
-                  "这是长篇主智能体委派的单层只读子任务。只能使用 read、list 读取当前 bookId 的作品，以及 query_linked_material_entries 读取素材；没有任何写入工具，不能修改作品，也不得声称已修改或已提交连续性账本。"
-              }
-            : {}),
+      buildChildTools: (listener) => [
+        ...(longWorkspace && input.longAgentProfile
+          ? buildLongTools(false, listener)
+          : buildWritingTools(listener)),
+        ...webSearchTools
+      ],
+      ...(scriptWorkspace || shortWorkspace
+        ? writingSubagentContext(input, writingToolSharedState)
+        : longWorkspace
+          ? longSubagentRequirements(input)
+          : {}),
       toolExecutionHooks: options.toolExecutionHooks,
       ...(options.retryPolicy ? { retryPolicy: options.retryPolicy } : {}),
       ...(options.subagentTimeoutMs === undefined
@@ -251,5 +247,5 @@ export function buildRunTools(
     if (spawnTool) tools = [...tools, spawnTool];
   }
 
-  return tools;
+  return [...tools, ...webSearchTools];
 }

@@ -2,7 +2,7 @@ import { t } from "../i18n";
 import type {
   LongBookSummary,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { DraftDirectoryProjection } from "../data/catalogWorkspace";
 import type { LongWorkspaceSelection } from "../types/longWorkspace";
 import type { ResourceTreeNode, WorkspaceDocument } from "../types/workspace";

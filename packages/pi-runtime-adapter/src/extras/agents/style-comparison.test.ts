@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_STYLE_COMPARISON_METHOD,
   type ExtrasAgentResolvedTaskOf
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { PiAgentRuntimeAdapter } from "../../adapter";
 import { resolveTaskAgent, runFauxExtras } from "../extras.test-support";
 import { parseStyleComparisonResult } from "./style-comparison";

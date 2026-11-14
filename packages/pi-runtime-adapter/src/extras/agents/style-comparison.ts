@@ -3,7 +3,7 @@ import {
   DEFAULT_STYLE_COMPARISON_METHOD,
   StyleComparisonResultSchema,
   type StyleComparisonResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ExtrasTaskAgentDefinition } from "../definition";
 
 const STYLE_COMPARISON_BOUNDARY = [

@@ -6,8 +6,8 @@ import {
   WindowFrameCommandSchema,
   WindowFrameEventSchema,
   type WindowFrameState
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 
 export function usesCustomWindowFrame(platform = process.platform): boolean {
   return platform === "linux" || platform === "win32";

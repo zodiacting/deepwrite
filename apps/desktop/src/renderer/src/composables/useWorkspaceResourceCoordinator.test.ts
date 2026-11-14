@@ -3,7 +3,7 @@ import type {
   LongBookSummary,
   LongWorkspaceIndexSnapshot,
   LongWorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, ref } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import type {

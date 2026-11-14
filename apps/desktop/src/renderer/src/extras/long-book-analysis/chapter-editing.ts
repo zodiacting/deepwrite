@@ -3,8 +3,8 @@ import {
   LONG_BOOK_ANALYSIS_MAX_CHAPTER_CHARACTERS,
   LongBookAnalysisChapterSchema,
   type LongBookAnalysisChapter
-} from "@deepwrite/contracts/renderer";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts/renderer";
+import { createId } from "@maomaoxiezuo/shared";
 
 const t = createScopedTranslator("extras.longBookAnalysis");
 

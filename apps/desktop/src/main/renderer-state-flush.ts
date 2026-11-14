@@ -3,8 +3,8 @@ import {
   IPC_EVENT_CHANNEL,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 
 interface FlushWindow {
   isDestroyed(): boolean;

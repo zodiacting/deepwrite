@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CHAT_ASSISTANT_NORMAL_PROMPT } from "@deepwrite/contracts";
+import { DEFAULT_CHAT_ASSISTANT_NORMAL_PROMPT } from "@maomaoxiezuo/contracts";
 import { PiAgentRuntimeAdapter } from "../../adapter";
 import { planExtrasRun } from "../run-plan";
 import {
@@ -28,18 +28,16 @@ describe("normal chat agent", () => {
       boundary
     );
     expect(systemPrompt).toContain("Shell、网络、浏览器");
-    expect(systemPrompt).not.toContain("本轮已启用 DeepSeek 服务端智能搜索");
+    expect(systemPrompt).not.toContain("本轮已启用只读 web_search 工具");
     expect(webSearchEnabled).toBe(false);
   });
 
-  it("describes DeepSeek server-side search only when the task enables it", () => {
+  it("describes cloud web search only when the task enables it", () => {
     const task = chatNormalTask(true);
     const { systemPrompt, webSearchEnabled } = resolveConversationAgent(task);
     expect(webSearchEnabled).toBe(true);
-    expect(systemPrompt).toContain("本轮已启用 DeepSeek 服务端智能搜索");
-    expect(systemPrompt).toContain(
-      "网络能力仅限本轮列出的 DeepSeek 服务端 web_search"
-    );
+    expect(systemPrompt).toContain("本轮已启用只读 web_search 工具");
+    expect(systemPrompt).toContain("网络能力仅限本轮列出的 web_search");
     expect(systemPrompt).not.toContain("Shell、网络、浏览器");
     const plan = planExtrasRun({
       runId: "run",

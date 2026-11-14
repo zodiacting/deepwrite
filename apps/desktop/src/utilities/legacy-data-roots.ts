@@ -1,5 +1,5 @@
 export function legacyDataRootsFromEnvironment(): string[] {
-  const encodedRoots = process.env.DEEPWRITE_LEGACY_DATA_ROOTS?.trim();
+  const encodedRoots = process.env.MAOMAOXIEZUO_LEGACY_DATA_ROOTS?.trim();
   if (encodedRoots) {
     try {
       const parsed = JSON.parse(encodedRoots) as unknown;
@@ -16,6 +16,6 @@ export function legacyDataRootsFromEnvironment(): string[] {
       // Fall back to the single-root environment variable for older launchers.
     }
   }
-  const legacyDataRoot = process.env.DEEPWRITE_LEGACY_DATA_ROOT?.trim();
+  const legacyDataRoot = process.env.MAOMAOXIEZUO_LEGACY_DATA_ROOT?.trim();
   return legacyDataRoot ? [legacyDataRoot] : [];
 }

@@ -2,7 +2,7 @@ import {
   BOOK_IDENTITY_MAX_IMAGES,
   BOOK_IDENTITY_MAX_IMAGES_PER_ROUND,
   type BookIdentityRecord
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { SafeImageError } from "../../main/image/image-http";
 
 interface Capacity {

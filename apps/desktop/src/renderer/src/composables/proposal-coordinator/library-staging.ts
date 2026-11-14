@@ -8,7 +8,7 @@ import type { WorkspaceDocument } from "../../types/workspace";
 import {
   createShortWorkspaceContentRevision,
   type SystemEventEnvelope
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   agentEditProposalId,
   expectedMutationBaseRevision

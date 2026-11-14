@@ -49,6 +49,15 @@ export default {
     noMatchingEntriesFound: "未找到匹配条目",
     enterASearchTerm: "请输入搜索内容"
   },
+  editorFindReplace: {
+    noResults: "无结果",
+    enterTextToFind: "请输入要查找的文字",
+    noMatchingTextFound: "未找到匹配文字",
+    noTextToReplace: "未找到可替换的文字",
+    enterTextToReplace: "请输入要替换的文字",
+    findAndReplacementTextAreTheSame: "查找文字与替换文字相同",
+    replacedMatches: "已替换 {length} 处文字"
+  },
   markdownOutline: {
     untitledHeading: "未命名标题"
   },
@@ -70,7 +79,10 @@ export default {
     thisAgentHasNoEnabledTeamWithAvailableMembers:
       "当前智能体没有已启用且含可用成员的团队，请先到智能体团队设置中配置。",
     allowThisMainAgentToCallSubagentsInEnabled:
-      "允许当前主智能体调用已启用团队中的子智能体。"
+      "允许当前主智能体调用已启用团队中的子智能体。",
+    useTheTeamsBoundToThisBook: "使用本作品绑定的团队：{names}。",
+    theTeamsBoundToThisBookHaveNoAvailableMembers:
+      "本作品绑定的团队已失效或没有当前智能体可用的成员，请在作品菜单的“团队绑定”中调整。"
   },
   marketplacePublishContent: {
     theSkillHasNoContentAndCannotBePublished:
@@ -208,7 +220,17 @@ export default {
     quotaTransferredUsageHasNotRefreshedYetRefreshThe:
       "额度已转入，暂未刷新最新用量，请稍后刷新页面。",
     quotaTransferFailedRefreshTheQuotaToCheckThe:
-      "额度转入失败，请刷新额度确认结果后再试。"
+      "额度转入失败，请刷新额度确认结果后再试。",
+    invalidKeyLine: "第 {line} 行密钥过长，请检查是否按每行一个密钥填写。",
+    keyNotTransferred: "尚未转入：{reason}",
+    targetKeyNotSaved:
+      "第 {line} 行密钥未保存：{reason}。其余密钥的额度均未转入。",
+    duplicateKeyLine: "与第 {line} 行密钥相同，未重复转入。",
+    failedKeyLine: "第 {line} 行：{reason}",
+    batchTransferResult:
+      "额度转入结果：成功 {succeeded} 个，失败或未转入 {failed} 个。{details}",
+    allSourceKeysTransferred:
+      "已将 {count} 个来源 Key 的额度转入当前密钥，来源 Key 已永久注销。"
   },
   popupSelect: {
     modelsSelected: "已选择 {length} 个模型"

@@ -3,7 +3,7 @@ import {
   DEFAULT_AGENT_TEAM_SETTINGS,
   DEFAULT_LONG_AGENT_TEAM_SETTINGS,
   type ScriptAgentSubagentDefinition
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { tryMigrateCombinedCatalog } from "./agent-team-config-migration";
 import { migrateLegacyScriptAgentTeamSettings } from "./legacy-script-agent-team-migration";
 

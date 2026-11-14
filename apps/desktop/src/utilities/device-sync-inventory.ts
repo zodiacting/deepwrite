@@ -9,7 +9,7 @@ import {
   DeviceSyncLongRegistrySchema,
   SyncItemValidationError,
   type SyncKind
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   readDeviceSyncFiles,
   validateDesktopSyncItem

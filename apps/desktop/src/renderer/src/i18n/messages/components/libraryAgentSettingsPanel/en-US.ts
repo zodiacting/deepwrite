@@ -2,12 +2,12 @@ export default {
   skillLibrary: "Skill library",
   skillLibraryAgent: "Skill library agent",
   configureTheSkillLibraryAgentSSystemPromptAnd:
-    "Configure the skill library agent's system prompt and the method skills it can load, including names, descriptions, and content.",
+    "Configure the agent for all skill libraries: its system prompt and the method skills it can load, including names, descriptions, and content.",
   saveSkillLibrarySettings: "Save skill library settings",
   materialLibrary: "Material library",
   materialLibraryAgent: "Material library agent",
   configureTheMaterialLibraryAgentSSystemPromptAnd:
-    "Configure the material library agent's system prompt and the method skills it can load, including names, descriptions, and content.",
+    "Configure the agent for all material libraries: its system prompt and the method skills it can load, including names, descriptions, and content.",
   saveMaterialLibrarySettings: "Save material library settings",
   systemPrompt: "System prompt",
   roleAndWorkflow: "Role and workflow",
@@ -22,8 +22,8 @@ export default {
   untitled: "Untitled",
   duplicateSkillNameValue: "Duplicate skill name “{arg0}”",
   valueNeedsASystemPrompt: "{arg0} needs a system prompt",
-  thisEnvironmentSupportsViewingOnlyUseTheDeepWriteDesktop:
-    "This environment supports viewing only. Use the DeepWrite desktop app to save or restore settings.",
+  thisEnvironmentSupportsViewingOnlyUseTheMaomaoxiezuoDesktopDesktop:
+    "This environment supports viewing only. Use the MaomaoxiezuoDesktop desktop app to save or restore settings.",
   unsaved: "Unsaved",
   loading: "Loading ",
   settings: " settings…",

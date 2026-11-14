@@ -3,8 +3,8 @@ import type {
   LongPlotFocusSnapshot,
   LongWorkspaceIndexSnapshot,
   LongWorkspaceNavigationSnapshot
-} from "@deepwrite/contracts";
-import { LONG_FORESHADOWING_DIRECTORY_MAX_ENTRIES } from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
+import { LONG_FORESHADOWING_DIRECTORY_MAX_ENTRIES } from "@maomaoxiezuo/contracts";
 import type {
   LongForeshadowingFocus,
   LongWorkspaceSelection

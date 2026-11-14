@@ -1,7 +1,7 @@
 import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useLongStoryPlotDeleteConfirmation } from "./useLongStoryPlotDeleteConfirmation";

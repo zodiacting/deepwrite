@@ -1,8 +1,10 @@
 export default {
+  cloudSkills: "Cloud skills",
+  brandName: "毛毛写作",
   newBook: "New book",
   agentTeams: "Agent teams",
-  deepWriteNavigationAndResources: "DeepWrite navigation and resources",
-  deepWriteWorkspaceMenu: "DeepWrite workspace menu",
+  deepWriteNavigationAndResources: "毛毛写作 navigation and resources",
+  deepWriteWorkspaceMenu: "毛毛写作 workspace menu",
   collapseSidebar: "Collapse sidebar",
   mainFeatures: "Main features",
   moreFeatures: "More features",
@@ -12,5 +14,7 @@ export default {
     "Short story analysis is running in the background",
   novelAnalysisIsRunningInTheBackground:
     "Novel analysis is running in the background",
+  longBookTransformationIsRunningInTheBackground:
+    "Novel adaptation or editing is running in the background",
   inBackground: "In background"
 };

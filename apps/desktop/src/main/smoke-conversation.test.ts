@@ -33,7 +33,7 @@ function windowFor(database: ConversationDatabase): BrowserWindow {
       executeJavaScript: (script: string) =>
         runInNewContext(script, {
           TextEncoder,
-          deepwrite: { conversationPersistence: { history } }
+          maomaoxiezuo: { conversationPersistence: { history } }
         })
     }
   } as unknown as BrowserWindow;

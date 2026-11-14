@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
-import type { LongWorkspaceImpactConfirmation } from "@deepwrite/contracts";
+import type { LongWorkspaceImpactConfirmation } from "@maomaoxiezuo/contracts";
 import LongImpactConfirmationDetails from "./LongImpactConfirmationDetails.vue";
 import PopupSelect, {
   type PopupSelectOption,

@@ -1,4 +1,4 @@
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
   createdDraftSectionsAreVisible,
@@ -11,7 +11,9 @@ const NOW = "2026-08-30T00:00:00.000Z";
 function createCatalogWriter(initialProjectRevision = 10) {
   let projectRevision = initialProjectRevision;
   const saveDocument = vi.fn(
-    async (input: Parameters<DeepWriteApi["catalog"]["saveDocument"]>[0]) => ({
+    async (
+      input: Parameters<MaomaoxiezuoApi["catalog"]["saveDocument"]>[0]
+    ) => ({
       id: input.documentId,
       title: input.title ?? input.documentId,
       content: input.content,
@@ -21,7 +23,10 @@ function createCatalogWriter(initialProjectRevision = 10) {
     })
   );
   return {
-    catalog: { saveDocument } as Pick<DeepWriteApi["catalog"], "saveDocument">,
+    catalog: { saveDocument } as Pick<
+      MaomaoxiezuoApi["catalog"],
+      "saveDocument"
+    >,
     saveDocument
   };
 }

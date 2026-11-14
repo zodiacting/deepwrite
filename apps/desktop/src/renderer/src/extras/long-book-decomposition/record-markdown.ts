@@ -2,7 +2,7 @@ import {
   decompositionAssetProse,
   type DecompositionRecord,
   type LongBookDecompositionProfile
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../../i18n";
 const t = createScopedTranslator("extras.longBookDecomposition");
 

@@ -1,8 +1,8 @@
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   WorkspaceRuntimeContext
-} from "@deepwrite/contracts";
-import { LibraryAgentWorkspaceSnapshotSchema } from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts";
+import { LibraryAgentWorkspaceSnapshotSchema } from "@maomaoxiezuo/contracts/renderer";
 import type { WorkspaceDocument } from "../../types/workspace";
 import type { WorkspaceContextAttachments } from "./types";
 import type { AgentConversationContext } from "./context";
@@ -14,8 +14,8 @@ type RequestContext =
   { contextSnapshot: WorkspaceRuntimeContext | undefined } | undefined;
 export function preparePromptContext(
   ctx: Context,
-  api: DeepWriteApi,
-  activeDocument: WorkspaceDocument | null,
+  api: MaomaoxiezuoApi,
+  sourceDocument: WorkspaceDocument | null,
   workspaceDocuments: WorkspaceDocument[],
   attachments: WorkspaceContextAttachments,
   contextOverride: WorkspaceRuntimeContext | undefined,
@@ -23,6 +23,9 @@ export function preparePromptContext(
   sendEpoch: number,
   sendSessionId: string
 ): RequestContext | Promise<RequestContext> {
+  const activeDocument = sourceDocument
+    ? { ...sourceDocument, path: [...sourceDocument.path] }
+    : null;
   const originalLength = activeDocument?.content.length ?? 0;
   const snapshotContent =
     activeDocument &&
@@ -82,6 +85,9 @@ export function preparePromptContext(
     activeDocument.workspaceTitle &&
     activeDocument.stageId
   ) {
+    const documentSnapshots = workspaceDocuments.map((document) => ({
+      ...document
+    }));
     return (async () => {
       const { buildCreativeWorkspaceContext, loadWritingContextForPrompt } =
         await import("./creative-workspace-context");
@@ -89,7 +95,7 @@ export function preparePromptContext(
         return;
       const creativeContext = buildCreativeWorkspaceContext(
         activeDocument,
-        workspaceDocuments
+        documentSnapshots
       );
       if (creativeContext) {
         const agentsMd = await loadWritingContextForPrompt(

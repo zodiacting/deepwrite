@@ -9,7 +9,7 @@ import {
   ScriptWorkspaceAgentSettingsInputSchema,
   type ScriptWorkspaceAgentSettings,
   type ScriptWorkspaceAgentSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ref, watch } from "vue";
 import { uiMessage } from "../ui-feedback";
 import WorkspaceAgentProfileForm from "./WorkspaceAgentProfileForm.vue";

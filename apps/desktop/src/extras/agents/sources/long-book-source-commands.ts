@@ -4,7 +4,7 @@ import {
   createEnvelope,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { BrowserWindow, Dialog } from "electron";
 import { readLongBookAnalysisSource } from "./long-book-source-reader";
 

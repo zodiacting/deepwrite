@@ -1,7 +1,7 @@
 import {
   longWorldbuildingContentPath,
   longWorldbuildingFileId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   FIXED_NOW,
   createEmptyLongMarkdownFileReference,

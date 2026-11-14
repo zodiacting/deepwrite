@@ -1,10 +1,10 @@
 import {
-  AgentTeamCatalogSnapshotSchema,
+  AgentTeamCatalogViewSchema,
   AgentTeamPackageExportResultSchema,
   AgentTeamPackageInstallResultSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   downloadAgentTeamPackage,
   installAgentTeamPackage
@@ -23,7 +23,7 @@ export async function handleAgentTeamCommands(
       return {
         status: "accepted",
         requestId: command.id,
-        payload: AgentTeamCatalogSnapshotSchema.parse(
+        payload: AgentTeamCatalogViewSchema.parse(
           await ctx.requireAgentTeamConfigStore().list()
         )
       };
@@ -43,6 +43,7 @@ export async function handleAgentTeamCommands(
 
   if (command.type === "agentTeams.exportPackage") {
     try {
+      ctx.requireAgentTeamConfigStore().assertLocallyEditable();
       return {
         status: "accepted",
         requestId: command.id,
@@ -72,6 +73,7 @@ export async function handleAgentTeamCommands(
 
   if (command.type === "agentTeams.installPackage") {
     try {
+      ctx.requireAgentTeamConfigStore().assertLocallyEditable();
       return {
         status: "accepted",
         requestId: command.id,
@@ -103,6 +105,7 @@ export async function handleAgentTeamCommands(
     command.type === "agentTeams.rename" ||
     command.type === "agentTeams.delete" ||
     command.type === "agentTeams.setEnabled" ||
+    command.type === "agentTeams.setBookBinding" ||
     command.type === "agentTeams.save" ||
     command.type === "agentTeams.saveBuiltins"
   ) {
@@ -117,13 +120,15 @@ export async function handleAgentTeamCommands(
               ? await store.delete(command.payload)
               : command.type === "agentTeams.setEnabled"
                 ? await store.setEnabled(command.payload)
-                : command.type === "agentTeams.saveBuiltins"
-                  ? await store.saveBuiltins(command.payload)
-                  : await store.save(command.payload);
+                : command.type === "agentTeams.setBookBinding"
+                  ? await store.setBookBinding(command.payload)
+                  : command.type === "agentTeams.saveBuiltins"
+                    ? await store.saveBuiltins(command.payload)
+                    : await store.save(command.payload);
       return {
         status: "accepted",
         requestId: command.id,
-        payload: AgentTeamCatalogSnapshotSchema.parse(snapshot)
+        payload: AgentTeamCatalogViewSchema.parse(snapshot)
       };
     } catch (error: unknown) {
       return {

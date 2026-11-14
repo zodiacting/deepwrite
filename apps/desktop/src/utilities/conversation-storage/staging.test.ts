@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type {
   ConversationHistoryBatch,
   ConversationHistoryStage
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ConversationDatabase } from "./database";
 
 const roots: string[] = [];

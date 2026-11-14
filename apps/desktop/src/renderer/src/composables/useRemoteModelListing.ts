@@ -1,6 +1,6 @@
 import { createScopedTranslator } from "../i18n";
 import { computed, ref, watch, type Ref } from "vue";
-import type { RemoteModelListItem } from "@deepwrite/contracts";
+import type { RemoteModelListItem } from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
 import type { DraftModel } from "../components/modelSettingsDraft";
 
@@ -87,14 +87,14 @@ export function useRemoteModelListing(editor: Ref<DraftModel>) {
       fetchHintDialog.value = missing;
       return;
     }
-    if (!window.deepwrite) {
+    if (!window.maomaoxiezuo) {
       uiMessage.error(t("modelListingIsNotAvailableInThisEnvironment"));
       return;
     }
     const version = ++requestVersion;
     listingRemoteModels.value = true;
     try {
-      const result = await window.deepwrite.models.listRemote({
+      const result = await window.maomaoxiezuo.models.listRemote({
         id: editor.value.originalId ?? editor.value.id,
         provider: editor.value.provider.trim(),
         api: editor.value.api,

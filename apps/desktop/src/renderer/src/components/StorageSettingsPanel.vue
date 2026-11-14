@@ -16,7 +16,7 @@ const emit = defineEmits<{
   resetWorkspaceDirectory: [];
 }>();
 const storage = useStorageSettings({
-  api: () => window.deepwrite?.storageSettings,
+  api: () => window.maomaoxiezuo?.storageSettings,
   notifications: uiMessage
 });
 const { settings, loading, migrating, restarting, load } = storage;

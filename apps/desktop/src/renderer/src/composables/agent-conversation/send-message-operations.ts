@@ -2,7 +2,7 @@ import type {
   ExtrasChatTask,
   UserPromptAttachment,
   WorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ConversationMessageRewriteRequest } from "../../types/conversation";
 import type { WorkspaceDocument } from "../../types/workspace";
 import type { WorkspaceContextAttachments } from "./types";

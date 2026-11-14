@@ -1,10 +1,12 @@
 import type {
+  AgentProcessingStep,
   AgentSubagentRun,
   AgentToolTrace,
   ChatContextCompaction,
   ChatMessage
 } from "../types/conversation";
 import { visibleCompaction } from "./conversationCompactionPresentation";
+import { remoteSubagentRuns } from "./conversationRemoteCards";
 
 export type ProcessingItem =
   | { id: string; type: "thinking"; content: string; createdAt: string }
@@ -23,7 +25,8 @@ export type ProcessingItem =
       type: "compaction";
       compaction: ChatContextCompaction;
       createdAt: string;
-    };
+    }
+  | Extract<AgentProcessingStep, { type: "user_note" }>;
 
 function subagentItem(
   toolCallId: string,
@@ -49,7 +52,9 @@ function lastResponseIndex(items: readonly ProcessingItem[]): number {
 export function processingItems(message: ChatMessage): ProcessingItem[] {
   const items: ProcessingItem[] = [];
   const runs = new Map<string, AgentSubagentRun[]>();
-  for (const run of message.subagentRuns ?? []) {
+  for (const run of message.subagentRuns?.length
+    ? message.subagentRuns
+    : remoteSubagentRuns(message)) {
     const group = runs.get(run.parentToolCallId);
     if (group) group.push(run);
     else runs.set(run.parentToolCallId, [run]);
@@ -134,15 +139,6 @@ export function processingItems(message: ChatMessage): ProcessingItem[] {
     if (compaction.reason === "idle") {
       const responseIndex = lastResponseIndex(items);
       if (responseIndex >= 0) insertAt = responseIndex + 1;
-      else if (message.content && message.status !== "streaming") {
-        items.splice(insertAt, 0, {
-          id: `${message.id}_final_response`,
-          type: "response",
-          content: message.content,
-          createdAt: compaction.createdAt
-        });
-        insertAt += 1;
-      }
     }
     items.splice(insertAt, 0, {
       id: `compaction:${compaction.id}`,
@@ -153,10 +149,7 @@ export function processingItems(message: ChatMessage): ProcessingItem[] {
   }
   if (message.status !== "streaming") {
     const lastResponse = lastResponseIndex(items);
-    if (
-      lastResponse >= 0 &&
-      !items.slice(lastResponse + 1).some((item) => item.type === "compaction")
-    ) {
+    if (lastResponse >= 0) {
       // The final response is displayed as the assistant's ordinary body.
       items.splice(lastResponse, 1);
     }

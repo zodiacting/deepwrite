@@ -2,7 +2,7 @@ import {
   DEFAULT_LONG_AGENTS_MD,
   LONG_AGENTS_MD_MAX_CHARACTERS,
   LONG_AGENTS_MD_PATH
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { isNodeError, readSecureTextFile } from "./io";
 import { MAX_AGENTS_MD_BYTES, type SecureTextFile } from "./types";
 

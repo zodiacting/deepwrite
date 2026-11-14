@@ -5,9 +5,11 @@ export default {
   messageAttachments: "Message attachments",
   truncated: "Truncated",
   generationStopped: "Generation stopped",
-  approvalCardsForThisTurn: "Approval cards for this turn",
+  couldNotCompleteGenerationTryAgain: "This turn did not finish. Try again.",
+  approvalCardsForThisTurn: "Changes in this turn",
   editAndResend: "Edit and resend",
   copied: "Copied",
   copyReply: "Copy reply",
-  copyMessage: "Copy message"
+  copyMessage: "Copy message",
+  fromDevice: "From {device}"
 };

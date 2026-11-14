@@ -1,6 +1,6 @@
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import type { CloudBackupItemKind } from "@deepwrite/contracts";
+import type { CloudBackupItemKind } from "@maomaoxiezuo/contracts";
 
 const PARENT_BY_KIND: Record<CloudBackupItemKind, string> = {
   book: "books",

@@ -8,7 +8,7 @@ import {
   type BookProjectDraftSectionManifest,
   type V2BookProjectManifest,
   type V3BookProjectManifest
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { manifestContentItems } from "./manifest";
 import {
   assertJsonByteLength,

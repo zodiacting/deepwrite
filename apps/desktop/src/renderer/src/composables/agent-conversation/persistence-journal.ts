@@ -1,4 +1,4 @@
-import type { ConversationHistoryOperation } from "@deepwrite/contracts";
+import type { ConversationHistoryOperation } from "@maomaoxiezuo/contracts";
 import type { AgentConversationContext } from "./context";
 import type { MessageMutation } from "./message-mutations";
 import {

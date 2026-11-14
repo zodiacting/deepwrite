@@ -6,7 +6,7 @@ import type {
   BodyTextFormatChange,
   BodyTextKind,
   TextViewMode
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import PopupSelect from "./PopupSelect.vue";
 
 const t = createScopedTranslator("components.bodyTextSettingsPanel");

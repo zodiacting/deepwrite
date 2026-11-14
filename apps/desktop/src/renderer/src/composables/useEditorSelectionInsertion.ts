@@ -1,6 +1,6 @@
 import { watch } from "vue";
 import type { TextMenuHistory } from "./nativeTextContextMenu";
-import { randomHex8 } from "@deepwrite/shared";
+import { randomHex8 } from "@maomaoxiezuo/shared";
 import type { EditorTextReference } from "../types/conversation";
 import {
   createEditorTextReference,

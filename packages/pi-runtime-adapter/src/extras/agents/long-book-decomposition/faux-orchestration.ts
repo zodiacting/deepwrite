@@ -3,7 +3,7 @@ import {
   fauxText,
   fauxToolCall
 } from "@earendil-works/pi-ai";
-import type { ExtrasAgentResolvedTaskOf } from "@deepwrite/contracts";
+import type { ExtrasAgentResolvedTaskOf } from "@maomaoxiezuo/contracts";
 import { decompositionRole, type DecompositionRole } from "./roles";
 type Task = ExtrasAgentResolvedTaskOf<"long-book-decomposition">;
 
@@ -15,7 +15,11 @@ export function fauxDecompositionParent(task: Task) {
   }
   const taskGroups: Array<[DecompositionRole, string[]]> = [];
   for (const [role, ids] of groups) {
-    if (["reader", "chronicler", "character_archivist"].includes(role))
+    if (
+      ["reader", "registrar", "chronicler", "character_archivist"].includes(
+        role
+      )
+    )
       ids.forEach((id) => taskGroups.push([role, [id]]));
     else taskGroups.push([role, ids]);
   }

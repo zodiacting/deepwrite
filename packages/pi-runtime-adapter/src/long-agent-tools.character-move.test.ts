@@ -2,7 +2,7 @@ import {
   LongWorkspaceOperationBatchSchema,
   applyLongWorkspaceOperations,
   previewLongWorkspaceOperations
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   Check,
   committedFixtureIndex,

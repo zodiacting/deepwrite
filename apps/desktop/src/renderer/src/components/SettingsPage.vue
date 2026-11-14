@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
-import { computed, defineAsyncComponent, ref } from "vue";
+import { computed, defineAsyncComponent, onMounted, ref } from "vue";
 import {
   type AppLanguage,
   type ContextCompactionSettings,
@@ -18,16 +18,14 @@ import {
   type ModelSettingsInput,
   type ModelUsageDashboard,
   type ModelUsageQueryInput,
-  type OfficialModelBalance,
-  type SiteOfficialQuota,
+  type MoreFeaturesSettings,
   type TextViewMode,
   type WorkspacePaneLayout,
   type WorkspaceAgentSettings,
   type WorkspaceAgentSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import AppIcon from "./AppIcon.vue";
 import AppearanceSettingsPanel from "./AppearanceSettingsPanel.vue";
-import FreeModelsPanel from "./FreeModelsPanel.vue";
 import BodyTextSettingsPanel from "./BodyTextSettingsPanel.vue";
 import ConfigurationSettingsPanel from "./ConfigurationSettingsPanel.vue";
 import GeneralSettingsPanel from "./GeneralSettingsPanel.vue";
@@ -35,41 +33,20 @@ import StorageSettingsPanel from "./StorageSettingsPanel.vue";
 import LibraryAgentSettingsPanel from "./LibraryAgentSettingsPanel.vue";
 import ModelSettingsFeature from "./ModelSettingsFeature.vue";
 import ModelUsagePanel from "./ModelUsagePanel.vue";
-import OfficialModelsPanel from "./OfficialModelsPanel.vue";
 import ShortAgentSettingsPanel from "./ShortAgentSettingsPanel.vue";
-import SiteOfficialModelsPanel from "./SiteOfficialModelsPanel.vue";
 import ImageModelSettingsPanel from "./ImageModelSettingsPanel.vue";
 import VoiceSettingsPanel from "./VoiceSettingsPanel.vue";
+import MoreFeaturesSettingsPanel from "./MoreFeaturesSettingsPanel.vue";
+import { settingsSections as sections } from "./settingsCategories";
 
+const ExternalControlSettingsPanel = defineAsyncComponent(
+  () => import("../extras/external-control/ExternalControlSettingsPanel.vue")
+);
 const ArchivedConversationsPanel = defineAsyncComponent(
   () => import("./ArchivedConversationsPanel.vue")
 );
 
-const imageT = createScopedTranslator("components.imageModelSettings");
 const t = createScopedTranslator("components.settingsPage");
-
-interface SettingsCategory {
-  id: string;
-  label: string;
-  keywords?: string;
-  icon?:
-    | "directory"
-    | "sparkles"
-    | "globe"
-    | "model"
-    | "ledger"
-    | "brain"
-    | "settings"
-    | "wand"
-    | "archive"
-    | "image";
-}
-
-interface SettingsSection {
-  id: string;
-  label: string;
-  categories: SettingsCategory[];
-}
 
 const props = defineProps<{
   initialCategory?: string;
@@ -83,10 +60,13 @@ const props = defineProps<{
   textAttachmentMaxCharacters: number;
   contextCompaction: ContextCompactionSettings;
   showInMenuBar: boolean;
+  taskNotification: boolean;
+  externalControlEnabled?: boolean;
   useNetworkProxy: boolean;
   workspacePaneLayout: WorkspacePaneLayout;
   defaultTextViewMode: TextViewMode;
   bodyTextFormats: BodyTextFormats;
+  moreFeaturesSettings: MoreFeaturesSettings;
   workspaceAgentSettings: readonly WorkspaceAgentSettings[];
   creativePlotStages: readonly CreativePlotStage[];
   longAgentSettings: LongAgentSettings | null;
@@ -100,18 +80,9 @@ const props = defineProps<{
   modelSettings: ModelSettings | null;
   modelLoading: boolean;
   modelSaving: boolean;
-  freeModelsRefreshing: boolean;
-  freeModelsSaving: boolean;
-  siteOfficialModelsRefreshing: boolean;
-  siteOfficialModelsSaving: boolean;
-  siteOfficialQuota: SiteOfficialQuota | null;
   modelError: string | null;
   modelTestMessage: string | null;
   testingModelId: string | null;
-  officialModelUsageDashboard: ModelUsageDashboard | null;
-  officialModelBalance: OfficialModelBalance | null;
-  officialModelsLoading: boolean;
-  officialModelsSaving: boolean;
   libraryAgentSettings: LibraryAgentSettings | null;
   libraryAgentLoading: boolean;
   libraryAgentSaving: boolean;
@@ -130,10 +101,13 @@ const emit = defineEmits<{
   updateTextAttachmentMaxCharacters: [value: number];
   updateContextCompaction: [settings: ContextCompactionSettings];
   updateShowInMenuBar: [enabled: boolean];
+  updateTaskNotification: [enabled: boolean];
+  updateExternalControlEnabled: [enabled: boolean];
   updateUseNetworkProxy: [enabled: boolean];
   updateWorkspacePaneLayout: [layout: WorkspacePaneLayout];
   updateDefaultTextViewMode: [mode: TextViewMode];
   updateBodyTextFormat: [change: BodyTextFormatChange];
+  updateMoreFeatures: [settings: MoreFeaturesSettings];
   saveWorkspaceAgents: [settings: WorkspaceAgentSettingsInput];
   retryLongAgents: [];
   saveLongAgents: [settings: LongAgentSettingsInput];
@@ -143,170 +117,19 @@ const emit = defineEmits<{
   loadModels: [];
   saveModels: [settings: ModelSettingsInput];
   testModel: [model: ModelConfigInput];
-  loadOfficialModels: [];
-  loadSiteOfficialModels: [];
-  saveOfficialToken: [apiKey: string];
-  clearOfficialToken: [];
-  saveSiteOfficialToken: [apiKey: string];
-  clearSiteOfficialToken: [];
-  refreshSiteOfficialModels: [];
-  setSiteOfficialModelEnabled: [modelId: string, enabled: boolean];
-  setOfficialModelEnabled: [modelId: string, enabled: boolean];
-  refreshFreeModels: [];
-  setFreeModelEnabled: [modelId: string, enabled: boolean];
 }>();
-const activeCategory = ref(props.initialCategory ?? "general");
+const activeCategory = ref(
+  ["free-models", "official-models", "site-official-models"].includes(
+    props.initialCategory ?? ""
+  )
+    ? "custom-models"
+    : (props.initialCategory ?? "general")
+);
 const searchQuery = ref("");
 
-const sections: SettingsSection[] = [
-  {
-    id: "personal",
-    get label() {
-      return t("personal");
-    },
-    categories: [
-      {
-        id: "general",
-        get label() {
-          return t("general");
-        },
-        icon: "settings"
-      },
-      {
-        id: "directory",
-        get label() {
-          return t("storage");
-        },
-        icon: "directory",
-        get keywords() {
-          return t("storageUserDataHistoryDefaultLocationWorkspaceFolder");
-        }
-      },
-      {
-        id: "body-text",
-        get label() {
-          return t("manuscriptText");
-        },
-        icon: "wand"
-      },
-      {
-        id: "appearance",
-        get label() {
-          return t("appearance");
-        },
-        icon: "sparkles"
-      },
-      {
-        id: "configuration",
-        get label() {
-          return t("contextSettings");
-        },
-        icon: "model"
-      }
-    ]
-  },
-  {
-    id: "models-and-usage",
-    get label() {
-      return t("modelsAndUsage");
-    },
-    categories: [
-      {
-        id: "usage",
-        get label() {
-          return t("usage");
-        },
-        icon: "ledger"
-      },
-      {
-        id: "free-models",
-        get label() {
-          return t("freeModels");
-        },
-        icon: "model"
-      },
-      {
-        id: "custom-models",
-        get label() {
-          return t("customModelSettings");
-        },
-        icon: "model"
-      },
-      {
-        id: "official-models",
-        get label() {
-          return t("legacyOfficialModels");
-        },
-        icon: "model"
-      },
-      {
-        id: "site-official-models",
-        get label() {
-          return t("officialSiteModels");
-        },
-        icon: "model"
-      },
-      {
-        id: "voice",
-        get label() {
-          return t("voiceSettings");
-        },
-        icon: "brain"
-      },
-      {
-        id: "image-models",
-        get label() {
-          return imageT("title");
-        },
-        icon: "image"
-      }
-    ]
-  },
-  {
-    id: "creation",
-    get label() {
-      return t("writing");
-    },
-    categories: [
-      {
-        id: "short-agents",
-        get label() {
-          return t("workspaceSettings");
-        },
-        icon: "brain"
-      },
-      {
-        id: "skill-library-agent",
-        get label() {
-          return t("skillLibrarySettings");
-        },
-        icon: "wand"
-      },
-      {
-        id: "material-library-agent",
-        get label() {
-          return t("materialLibrarySettings");
-        },
-        icon: "archive"
-      }
-    ]
-  },
-  {
-    id: "archived",
-    get label() {
-      return t("archived");
-    },
-    categories: [
-      {
-        id: "archived-conversations",
-        get label() {
-          return t("archivedConversations");
-        },
-        icon: "archive"
-      }
-    ]
-  }
-];
+onMounted(() => {
+  if (activeCategory.value === "custom-models") emit("loadModels");
+});
 
 const visibleSections = computed(() => {
   const query = searchQuery.value.trim().toLocaleLowerCase();
@@ -334,14 +157,8 @@ const activeLabel = computed(() => {
 });
 
 async function selectCategory(id: string): Promise<void> {
-  if (id === "official-models") {
-    emit("loadOfficialModels");
-  }
   if (id === "custom-models") {
     emit("loadModels");
-  }
-  if (id === "site-official-models") {
-    emit("loadSiteOfficialModels");
   }
   activeCategory.value = id;
 }
@@ -441,6 +258,12 @@ async function selectCategory(id: string): Promise<void> {
           @reset="emit('resetLibraryAgent', $event)"
         />
 
+        <MoreFeaturesSettingsPanel
+          v-else-if="activeCategory === 'more-features'"
+          :settings="moreFeaturesSettings"
+          @update="emit('updateMoreFeatures', $event)"
+        />
+
         <ModelUsagePanel
           v-else-if="activeCategory === 'usage'"
           :dashboard="modelUsageDashboard"
@@ -448,64 +271,20 @@ async function selectCategory(id: string): Promise<void> {
           @query="emit('loadModelUsage', $event)"
         />
 
-        <FreeModelsPanel
-          v-else-if="activeCategory === 'free-models'"
-          :settings="modelSettings"
-          :refreshing="freeModelsRefreshing"
-          :saving="freeModelsSaving"
-          :testing-model-id="testingModelId"
-          @refresh="emit('refreshFreeModels')"
-          @test="emit('testModel', $event)"
-          @set-model-enabled="
-            emit('setFreeModelEnabled', $event.modelId, $event.enabled)
-          "
-        />
-
         <ModelSettingsFeature
           v-else-if="activeCategory === 'custom-models'"
           model-scope="custom"
           embedded
           active
+          @refresh-models="emit('loadModels')"
           :model-settings="modelSettings"
           :model-loading="modelLoading"
           :model-saving="modelSaving"
           :model-error="modelError"
           :model-test-message="modelTestMessage"
           :testing-model-id="testingModelId"
-          :model-alert-messages="[]"
           @save-models="emit('saveModels', $event)"
           @test-model="emit('testModel', $event)"
-        />
-
-        <OfficialModelsPanel
-          v-else-if="activeCategory === 'official-models'"
-          :settings="modelSettings"
-          :dashboard="officialModelUsageDashboard"
-          :balance="officialModelBalance"
-          :loading="officialModelsLoading"
-          :saving="officialModelsSaving"
-          @load="emit('loadOfficialModels')"
-          @save-token="emit('saveOfficialToken', $event)"
-          @clear-token="emit('clearOfficialToken')"
-          @set-model-enabled="
-            emit('setOfficialModelEnabled', $event.modelId, $event.enabled)
-          "
-        />
-
-        <SiteOfficialModelsPanel
-          v-else-if="activeCategory === 'site-official-models'"
-          :settings="modelSettings"
-          :saving="siteOfficialModelsSaving"
-          :refreshing="siteOfficialModelsRefreshing"
-          :quota="siteOfficialQuota"
-          :testing-model-id="testingModelId"
-          @test="emit('testModel', $event)"
-          @save-token="emit('saveSiteOfficialToken', $event)"
-          @clear-token="emit('clearSiteOfficialToken')"
-          @refresh="emit('refreshSiteOfficialModels')"
-          @set-model-enabled="
-            emit('setSiteOfficialModelEnabled', $event.modelId, $event.enabled)
-          "
         />
 
         <template v-else-if="activeCategory === 'general'">
@@ -517,6 +296,7 @@ async function selectCategory(id: string): Promise<void> {
             :auto-save-enabled="autoSaveEnabled"
             :language="language"
             :show-in-menu-bar="showInMenuBar"
+            :task-notification="taskNotification"
             :use-network-proxy="useNetworkProxy"
             :workspace-pane-layout="workspacePaneLayout"
             @update-permission-mode="emit('updatePermissionMode', $event)"
@@ -526,6 +306,7 @@ async function selectCategory(id: string): Promise<void> {
             @update-auto-save="emit('updateAutoSave', $event)"
             @update-language="emit('updateLanguage', $event)"
             @update-show-in-menu-bar="emit('updateShowInMenuBar', $event)"
+            @update-task-notification="emit('updateTaskNotification', $event)"
             @update-use-network-proxy="emit('updateUseNetworkProxy', $event)"
             @update-workspace-pane-layout="
               emit('updateWorkspacePaneLayout', $event)
@@ -572,6 +353,13 @@ async function selectCategory(id: string): Promise<void> {
           :runtime-available="runtimeAvailable"
         />
 
+        <ExternalControlSettingsPanel
+          v-else-if="activeCategory === 'external-control'"
+          :external-control-enabled="externalControlEnabled ?? false"
+          @update-external-control-enabled="
+            emit('updateExternalControlEnabled', $event)
+          "
+        />
         <section v-else class="settings-group">
           <div class="settings-card">
             <p class="settings-placeholder">

@@ -1,5 +1,5 @@
 import { createScopedTranslator } from "../../i18n";
-import { createShortWorkspaceContentRevision } from "@deepwrite/contracts";
+import { createShortWorkspaceContentRevision } from "@maomaoxiezuo/contracts";
 import type { AgentEditProposal } from "../../types/conversation";
 import type { ProposalCoordinatorContext } from "../proposal-coordinator/types";
 import { captureWorkspaceDocumentBaselines } from "../../utils/catalogSaveReconciliation";

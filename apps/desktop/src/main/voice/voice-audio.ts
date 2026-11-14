@@ -1,7 +1,7 @@
 import {
   VOICE_MAX_BASE64_LENGTH,
   VOICE_MAX_DURATION_MS
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 /** Validate the actual recording bytes before they leave Main. */
 export function inspectVoiceAudio(audioBase64: string): {

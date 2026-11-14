@@ -3,7 +3,7 @@ import type {
   CatalogReadDocumentInput,
   CatalogReadDocumentResult,
   CatalogSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, shallowRef, type ShallowRef } from "vue";
 import type { CatalogWorkspaceProjection } from "../data/catalogWorkspace";
 import {

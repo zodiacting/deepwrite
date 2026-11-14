@@ -1,16 +1,15 @@
 import { app, net, session } from "electron";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 
-const root = process.env.DEEPWRITE_STORAGE_SMOKE_ROOT;
-const entry = process.env.DEEPWRITE_STORAGE_SMOKE_ENTRY;
+const root = process.env.MAOMAOXIEZUO_STORAGE_SMOKE_ROOT;
+const entry = process.env.MAOMAOXIEZUO_STORAGE_SMOKE_ENTRY;
 if (!root || !entry) throw new Error("Missing isolated storage smoke paths.");
 app.setPath("userData", join(root, "default"));
 app.setPath("sessionData", join(root, "default"));
 app.setPath("home", join(root, "home"));
 app.setPath("documents", join(root, "documents"));
 app.setPath("appData", join(root, "app-data"));
-process.env.DEEPWRITE_LEGACY_PROJECT_DATA_ROOT = join(root, "legacy");
+process.env.MAOMAOXIEZUO_LEGACY_PROJECT_DATA_ROOT = join(root, "legacy");
 
 // Test data has no live endpoints or credentials; forbid accidental refreshes.
 const offline = async () => {
@@ -24,4 +23,6 @@ app.once("ready", () => {
     (_details, callback) => callback({ cancel: true })
   );
 });
-await import(pathToFileURL(entry).href);
+process.env.MAOMAOXIEZUO_SMOKE_PROFILE = join(root, "default");
+process.env.MAOMAOXIEZUO_SMOKE_ENTRY = entry;
+await import("./authenticated-smoke-main.mjs");

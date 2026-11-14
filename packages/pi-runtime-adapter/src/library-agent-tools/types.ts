@@ -4,12 +4,16 @@ import {
   type LibraryAgentProfile,
   type AgentWriteApprovalMode,
   type WorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export type LibraryDomain = LibraryAgentDomain;
 
 export type LibraryAgentToolDetails =
   | { kind: "none" }
+  | {
+      kind: "library-structure-mutation";
+      plan: import("@maomaoxiezuo/contracts").LibraryStructurePlan;
+    }
   | {
       kind: "library-overview-mutation";
       operation: "edit-overview";

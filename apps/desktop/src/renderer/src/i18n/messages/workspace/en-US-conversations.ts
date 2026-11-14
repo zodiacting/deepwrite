@@ -1,4 +1,35 @@
 export default {
+  cloudSkills: {
+    bindToBook: "Bind cloud skills",
+    bookBindingHint:
+      "Choose one or more skills by purpose. The book stores references and reads skills from the cloud when used.",
+    notBound: "Not bound",
+    unavailableBinding: "Unavailable · {id}",
+    title: "Maomao Cloud Skills",
+    description:
+      "Bind cloud skills to a book or select them below the message box for the assistant to use on demand.",
+    button: "Cloud skills",
+    choose: "Choose cloud skills for this conversation",
+    selected: "Cloud skills · {count} selected",
+    selectionHint:
+      "Book bindings remain available. Add skills for this conversation here, or click again to remove the extra selection.",
+    sync: "Refresh cloud skills",
+    syncing: "Syncing",
+    syncFailed: "Cloud skill sync failed. Please retry.",
+    search: "Search skill names, summaries or tags",
+    count: "Skills available to this account: {count}",
+    empty:
+      "No cloud skills are enabled for this client. Please check the cloud skill settings.",
+    noMatches: "No matching skills.",
+    writingModels: "Maomao cloud writing models",
+    refreshModels: "Refresh model list",
+    accountAuth: "Uses your Maomao account",
+    unavailable: "{count} cloud skills are unavailable: {detail}",
+    requestFailed:
+      "Cloud skills could not be loaded. Local writing can continue. {detail}",
+    capacity:
+      "The skill attachment limit was reached; {count} additional skills were omitted."
+  },
   conversationPreferenceState: {
     conversationScopeCannotBeEmpty: "Conversation scope cannot be empty."
   },
@@ -26,7 +57,7 @@ export default {
   },
   write: {
     exportCanceled: "Export canceled.",
-    deepwriteConversationJson: "DeepWrite-conversation-{slice}.json",
+    deepwriteConversationJson: "MaomaoxiezuoConversation-{slice}.json",
     exportConfirmationsAreOutOfOrderPleaseRestartThe:
       "Export confirmations are out of order. Please restart the export."
   },
@@ -92,9 +123,7 @@ export default {
       "History could not be fully read. The original records have been preserved."
   },
   conversationModelOptions: {
-    officialSite: "Official site",
-    customModels: "Custom models",
-    freeModels: "Free models",
+    cloudModels: "Cloud models",
     minimal: "Minimal",
     low: "Low",
     medium: "Medium",
@@ -236,9 +265,12 @@ export default {
     useSkill: "Use skill",
     referenceSkill: "Reference skill",
     referenceMaterial: "Reference material",
+    assignTeamMember: "Assign team member",
     searchSkillsByName: "Search skills by name",
     searchSkillEntriesByName: "Search skill entries by name",
     searchMaterialEntriesByName: "Search material entries by name",
+    searchTeamMembersByName:
+      "Search team members by name. The task goes to that member",
     sendingIsUnavailableInTheBrowserPreviewStartThe:
       "Sending is unavailable in the browser preview. Start the desktop app.",
     describeALibraryTaskTypeToLoadAMethod:
@@ -247,6 +279,8 @@ export default {
       "Describe a library task. Type / to load a method skill or {'@'} to reference materials in this library or its group…",
     writeAnythingTypeToUseSkillsOrToReference:
       "Write anything. Type / to use skills or {'@'} to reference materials…",
+    writeAnythingTypeToUseSkillsOrToReferenceOrTeam:
+      "Write anything. Type / to use skills, {'@'} to reference materials, or # to assign a team member…",
     eachMessageCanIncludeUpToAttachmentsOrManuscript:
       "Each message can include up to {PROMPT_ATTACHMENT_MAX_ITEMS} attachments or manuscript references.",
     textAttachmentsAndManuscriptReferencesCanContainUpTo:
@@ -271,14 +305,20 @@ export default {
       "The conversation was switched or closed before tool calls returned their final state."
   },
   webSearch: {
-    onlyDeepseekModelsUsingTheOpenaiResponsesOrAnthropic:
-      "Only DeepSeek models using the OpenAI Responses or Anthropic Messages API are supported.",
-    webAccessIsOffOnlyDeepseekModelsUsingThe:
-      "Web access is off. Only DeepSeek models using the Responses or Anthropic API support this feature."
+    setUpInSettings:
+      "Sign in to your Maomao account and select a cloud writing model, then enable web search",
+    cloudWritingModelRequired: "This model does not support web search",
+    webAccessOffForLocalModel:
+      "Web access is off: this model does not support web search"
+  },
+  followUpQueue: {
+    steerFailed: "Could not add it; it is queued again.",
+    queueIsFull: "Up to {count} queued messages."
   },
   history: {
     historicalAttachmentNoteOnlyAttachmentNamesWereRestoredOriginal:
       "{content}\n\n[Historical attachment note] {map}. Only attachment names were restored. Original attachments were not saved in the conversation history. Ask the user to upload them again when checking or citing original text or images.",
+    steeringNotes: "{content}\n\n[Added during the reply]\n{notes}",
     theConversationHistoryExceedsTheRestorationTransferLimitIt:
       "The conversation history exceeds the restoration transfer limit. It was neither truncated nor sent. Start a new conversation from an existing checkpoint. The original conversation is preserved."
   },
@@ -296,7 +336,7 @@ export default {
     conversationHistoryMigrationIsIncompleteTheOriginalRecordsHave:
       "Conversation history migration is incomplete. The original records have been preserved.",
     conversationHistoryCouldNotBeReadYouCanContinue:
-      "Conversation history could not be read. You can continue using the app during this session.",
+      "Conversation history could not be read. Check the user data folder; messages must be saved before they can be sent.",
     theConversationRuntimeRegistryHasBeenClosed:
       "The conversation runtime registry has been closed."
   },
@@ -314,6 +354,13 @@ export default {
       "The agent stopped before tool calls returned their final state."
   },
   sendMessage: {
+    acceptStalled: "Applying the change timed out. Try again.",
+    messageExceedsContextBudget:
+      "The message and attachments need about {used} tokens, above the available {limit} tokens. A 10% reserve is kept within your {budget}-token compaction budget. Shorten the content or adjust the setting.",
+    messageTooLong:
+      "Each message can contain up to {limit} characters; this message has {length}. Split the content into multiple messages.",
+    couldNotSaveBeforeSending:
+      "The message has not been saved locally and cannot be sent yet. Check the user data folder.",
     pleaseReadAndAnalyzeTheAttachmentsIUploaded:
       "Please read and analyze the attachments I uploaded.",
     theBrowserPreviewHasNoDesktopAgentRuntimeStart:

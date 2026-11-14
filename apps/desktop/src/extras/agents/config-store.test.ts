@@ -6,7 +6,7 @@ import {
   DEFAULT_REVISION_METHOD,
   DEFAULT_STYLE_COMPARISON_METHOD,
   ExtrasAgentSettingsInputSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ExtrasAgentConfigStore } from "./config-store";
 import { previousLongBookPrompts } from "./previous-long-book-prompts";
 import { EXTRAS_AGENT_PROFILE_CATALOGS } from "./profile-catalogs";
@@ -39,6 +39,41 @@ afterEach(async () => {
 });
 
 describe("extras agent config store", () => {
+  it.each([
+    "short-book-analysis",
+    "long-book-analysis",
+    "long-book-decomposition"
+  ] as const)(
+    "previews %s defaults without writing or replacing saved settings",
+    async (agentId) => {
+      const { path, store } = await createStore();
+      const initial = await store.list(agentId);
+      await store.save(
+        ExtrasAgentSettingsInputSchema.parse({
+          agentId,
+          profiles: initial.profiles.map(
+            ({ builtin: _builtin, ...profile }) => ({
+              ...profile,
+              name: `Edited ${profile.name}`
+            })
+          )
+        })
+      );
+      const configPath = join(
+        path,
+        "config",
+        "extras-agents",
+        `${agentId}.json`
+      );
+      const before = await readFile(configPath, "utf8");
+      const defaults = await store.reset(agentId, undefined, true);
+      expect(defaults.profiles.map((profile) => profile.name)).toEqual(
+        initial.profiles.map((profile) => profile.name)
+      );
+      expect(await readFile(configPath, "utf8")).toBe(before);
+      expect((await store.list(agentId)).profiles[0]!.name).toContain("Edited");
+    }
+  );
   it("provides the built-in profiles of every extras agent", async () => {
     const { store } = await createStore();
     const long = await store.list("long-book-analysis");
@@ -105,6 +140,45 @@ describe("extras agent config store", () => {
     });
     await expect(store.reset("long-book-analysis", "custom")).rejects.toThrow(
       "没有可恢复的默认版本"
+    );
+  });
+
+  it("merges concurrent edits to different profiles", async () => {
+    const { store } = await createStore();
+    const baseline = (await store.list("long-book-analysis")).profiles.map(
+      ({ builtin: _builtin, ...profile }) => profile
+    );
+    const first = baseline.map((profile, index) =>
+      index === 0 ? { ...profile, description: "窗口 A 的修改" } : profile
+    );
+    const second = baseline.map((profile, index) =>
+      index === 1 ? { ...profile, description: "窗口 B 的修改" } : profile
+    );
+
+    await Promise.all([
+      store.save({
+        agentId: "long-book-analysis",
+        profiles: first,
+        baseProfiles: baseline
+      }),
+      store.save({
+        agentId: "long-book-analysis",
+        profiles: second,
+        baseProfiles: baseline
+      })
+    ]);
+
+    expect((await store.list("long-book-analysis")).profiles).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: baseline[0]!.id,
+          description: "窗口 A 的修改"
+        }),
+        expect.objectContaining({
+          id: baseline[1]!.id,
+          description: "窗口 B 的修改"
+        })
+      ])
     );
   });
 

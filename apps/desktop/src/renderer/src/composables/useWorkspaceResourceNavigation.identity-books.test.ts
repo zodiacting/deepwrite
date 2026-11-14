@@ -3,11 +3,11 @@ import {
   catalogDraftBodyDocumentId,
   catalogDraftCharacterStateDocumentId,
   createDefaultBookPlotStages
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import type {
   LongBookSummary,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, effectScope, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectCatalogWorkspace } from "../data/catalogWorkspace";

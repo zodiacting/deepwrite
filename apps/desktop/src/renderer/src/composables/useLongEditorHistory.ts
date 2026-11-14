@@ -1,4 +1,4 @@
-import type { TextViewMode } from "@deepwrite/contracts";
+import type { TextViewMode } from "@maomaoxiezuo/contracts";
 import { computed, nextTick, ref, type ComputedRef, type Ref } from "vue";
 import type { LongWorkspaceSelectionFile } from "../types/longWorkspace";
 import {

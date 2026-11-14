@@ -6,7 +6,7 @@ import type {
   LongLegacySyncModule,
   LongManuscriptExportSection,
   LongOpenBookResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongBookResourceNodeActionPayload } from "../types/workspace";
 import type { LongStructureMutationCompletion } from "../types/longWorkspace";
 import type {

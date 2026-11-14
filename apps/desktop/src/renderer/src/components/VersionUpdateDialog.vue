@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
 import { computed } from "vue";
-import type { UpdateState } from "@deepwrite/contracts";
+import type { UpdateState } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("components.versionUpdateDialog");
 

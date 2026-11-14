@@ -3,7 +3,7 @@ import { createScopedTranslator } from "../i18n";
 import type {
   LongLedgerCommitRecord,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import MarkdownContent from "./MarkdownContent.vue";
 
 const t = createScopedTranslator("components.longContinuityWorkspace");

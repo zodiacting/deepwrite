@@ -3,7 +3,7 @@ import type { ContextMenuParams } from "electron";
 import type {
   TextContextMenuAction,
   TextContextMenuContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export interface TextMenuItem {
   action?: TextContextMenuAction;

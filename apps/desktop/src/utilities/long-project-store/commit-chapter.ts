@@ -1,7 +1,7 @@
 import {
   LongCommitChapterInputSchema,
   type LongCommitChapterResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { commitStructuredChapter } from "./commit-chapter-structured";
 import { commitTextFilesChapter } from "./commit-chapter-text-files";
 import { commitTextFilesBatch } from "./commit-chapter-text-files-batch";

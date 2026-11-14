@@ -6,7 +6,7 @@ import {
   CHAT_ASSISTANT_PROJECT_PROMPT_MAX_LENGTH,
   ChatRoleplayProfileSchema,
   type ChatRoleplayProfile
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { uiMessage } from "../../ui-feedback";
 import type { ChatAssistantModeFeature } from "./useChatAssistantMode";
 

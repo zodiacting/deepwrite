@@ -18,7 +18,7 @@ import {
   CommandEnvelopeSchema,
   type BookIdentityApi,
   type CommandEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 
 async function identityInvoke(

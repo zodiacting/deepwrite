@@ -6,7 +6,7 @@ import {
   WindowFrameCommandSchema,
   WindowFrameEventSchema,
   type WindowFrameApi
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId } from "./invoke";
 
 export const windowFrame: WindowFrameApi = {

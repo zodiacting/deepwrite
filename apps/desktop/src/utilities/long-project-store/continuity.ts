@@ -7,7 +7,7 @@ import {
   type LongForeshadowingStatus,
   type LongLedgerCommitRecord,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongStructuredCommitChapterInput } from "./types";
 
 export function continuityFactKey(

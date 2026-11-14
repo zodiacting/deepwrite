@@ -1,7 +1,7 @@
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
 import { watchFeatureErrors } from "./workspaceFeatureErrors";
-import type { MarketplaceSession } from "@deepwrite/contracts";
+import type { MarketplaceSession } from "@maomaoxiezuo/contracts";
 import { computed, ref } from "vue";
 import type { DialogMode } from "../types/workspace";
 import type {
@@ -13,6 +13,7 @@ import { buildWorkspaceFeatureModule } from "./workspaceFeatureHostModule";
 import { useMarketplaceDisplayName } from "./useMarketplaceDisplayName";
 import { useWorkspaceDirectorySettings } from "./useWorkspaceDirectorySettings";
 import type { buildSettingsFeatureModule } from "./settingsFeatureModule";
+import { longMaterialPackLaunchBookId } from "../stores/longMaterialPackActivity";
 
 const t = createScopedTranslator("workspace.workspaceFeatureHostCoordinator");
 export type {
@@ -114,6 +115,12 @@ export function useWorkspaceFeatureHostCoordinator(
     if (active) options.view.workspaceMain.value = "conversation";
   }
 
+  /** Opens 长篇转素材库 with a book already chosen, e.g. from decomposition. */
+  async function openMaterialPack(bookId: string): Promise<void> {
+    longMaterialPackLaunchBookId.value = bookId;
+    await openWorkspaceDialog("long-material-pack");
+  }
+
   async function openWorkspaceDialog(mode: DialogMode): Promise<void> {
     const generation = beginNavigation();
     if (!(await canApplyNavigation(generation))) return;
@@ -155,9 +162,11 @@ export function useWorkspaceFeatureHostCoordinator(
     if (
       (mode === "long-book-analysis" ||
         mode === "long-book-decomposition" ||
+        mode === "long-book-transformation" ||
         mode === "revision-analysis" ||
         mode === "short-book-analysis" ||
         mode === "style-comparison" ||
+        mode === "long-material-pack" ||
         mode === "book-identity") &&
       (!settingsStore.modelSettings || mode === "book-identity") &&
       options.api()
@@ -186,18 +195,12 @@ export function useWorkspaceFeatureHostCoordinator(
     options.view.settingsInitialCategory.value = initialCategory;
     options.view.current.value = "settings";
     if (!options.api()) return;
-    if (initialCategory === "official-models") {
-      issueBackground(options.loaders.loadOfficialModels);
-    } else if (!settingsStore.modelSettings) {
+    if (!settingsStore.modelSettings) {
       issueBackground(options.loaders.loadModelSettings);
     }
     issueBackground(loadWorkspaceDirectory);
     issueBackground(options.loaders.loadWorkspaceAgentSettings);
     issueBackground(options.loaders.loadLibraryAgentSettings);
-  }
-
-  function openOfficialModelsSettings(): void {
-    issueBackground(() => openSettings("official-models"));
   }
 
   async function openAgentTeams(): Promise<void> {
@@ -267,12 +270,12 @@ export function useWorkspaceFeatureHostCoordinator(
   }
 
   async function loadMarketplaceSession(): Promise<void> {
-    const api = options.api()?.marketplace;
-    if (!active || !api) return;
+    const auth = options.api()?.maomaoAuth;
+    if (!active || !auth) return;
     const requestRevision = marketplaceRevision;
     const requestGeneration = ++marketplaceRequestGeneration;
     try {
-      const session = await api.session();
+      const response = await auth.getStatus();
       if (
         !active ||
         requestRevision !== marketplaceRevision ||
@@ -280,10 +283,13 @@ export function useWorkspaceFeatureHostCoordinator(
       ) {
         return;
       }
-      applyMarketplaceSession(session);
+      if (response.success)
+        marketplaceDisplayName.value =
+          response.data?.user?.displayName ||
+          response.data?.user?.username ||
+          undefined;
     } catch {
-      // Startup session discovery is best-effort. The marketplace page owns
-      // visible feedback when the user explicitly opens it.
+      // The cloud skill page reports explicit synchronization failures.
     }
   }
 
@@ -327,8 +333,8 @@ export function useWorkspaceFeatureHostCoordinator(
     showConversation,
     newConversation,
     openWorkspaceDialog,
+    openMaterialPack,
     openSettings,
-    openOfficialModelsSettings,
     openAgentTeams,
     openMarketplace,
     openDeviceSync,

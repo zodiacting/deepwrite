@@ -1,3 +1,4 @@
+import { withConfigurationLock } from "../../main/configuration-lock";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
@@ -8,12 +9,13 @@ import {
   type ExtrasAgentSettings,
   type ExtrasAgentSettingsInput,
   type ExtrasAgentSettingsOf
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   EXTRAS_AGENT_PROFILE_CATALOGS,
   type ExtrasAgentProfileCatalog
 } from "./profile-catalogs";
 import { previousLongBookPrompts } from "./previous-long-book-prompts";
+import { mergeSettingsById } from "../../main/merge-agent-settings";
 
 interface StoredProfile {
   id: string;
@@ -75,24 +77,49 @@ export class ExtrasAgentConfigStore {
     agentId: A
   ): Promise<ExtrasAgentSettingsOf<A>> {
     await this.writeChain;
-    return this.publicSettings(agentId, await this.readDisk(agentId));
+    const disk = await this.readDisk(agentId);
+    const settings = this.publicSettings(agentId, disk);
+    return settings;
   }
 
   async save(rawInput: ExtrasAgentSettingsInput): Promise<ExtrasAgentSettings> {
     const input = ExtrasAgentSettingsInputSchema.parse(rawInput);
-    return this.enqueue(input.agentId, async () => ({
-      version: 1,
-      profiles: this.withDefaults(input.agentId, input.profiles),
-      updatedAt: new Date().toISOString(),
-      ...this.currentPromptRevisions(input.agentId)
-    }));
+    const baseline = input.baseProfiles;
+    return this.enqueue(input.agentId, async () => {
+      const profiles = this.withDefaults(input.agentId, input.profiles);
+      const current = baseline ? await this.readDisk(input.agentId) : undefined;
+      const mergedProfiles =
+        current && baseline
+          ? mergeSettingsById(
+              current.profiles,
+              profiles,
+              this.withDefaults(input.agentId, baseline),
+              (profile) => profile.id
+            )
+          : profiles;
+      return {
+        version: 1,
+        profiles: mergedProfiles,
+        updatedAt: new Date().toISOString(),
+        ...this.currentPromptRevisions(input.agentId)
+      };
+    });
   }
 
   async reset(
     agentId: ExtrasAgentId,
-    profileId?: string
+    profileId?: string,
+    previewOnly = false
   ): Promise<ExtrasAgentSettings> {
     const catalog = this.catalog(agentId);
+    if (previewOnly) {
+      const profiles = catalog.defaults.filter(
+        (profile) => !profileId || profile.id === profileId
+      );
+      if (!profiles.length)
+        throw new Error("该自定义预设没有可恢复的默认版本。");
+      return this.publicSettings(agentId, { version: 1, profiles });
+    }
     return this.enqueue(agentId, async () => {
       if (!profileId) {
         return {
@@ -337,11 +364,13 @@ export class ExtrasAgentConfigStore {
     operation: () => Promise<DiskSettings>
   ): Promise<ExtrasAgentSettings> {
     let saved: ExtrasAgentSettings | undefined;
-    const pending = this.writeChain.then(async () => {
-      const disk = await operation();
-      saved = this.publicSettings(agentId, disk);
-      await atomicWrite(this.path(agentId), disk);
-    });
+    const pending = this.writeChain.then(() =>
+      withConfigurationLock(this.path(agentId), async () => {
+        const disk = await operation();
+        saved = this.publicSettings(agentId, disk);
+        await atomicWrite(this.path(agentId), disk);
+      })
+    );
     this.writeChain = pending.then(
       () => undefined,
       () => undefined

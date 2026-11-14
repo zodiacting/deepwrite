@@ -4,7 +4,7 @@ import { onUnmounted, ref } from "vue";
 import {
   MarketplaceBindEmailInputSchema,
   type MarketplaceSession
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { uiMessage } from "../ui-feedback";
 import { marketplaceAccountError } from "../utils/marketplaceAccountError";
 import MarketplaceEmailFields from "./MarketplaceEmailFields.vue";
@@ -22,7 +22,7 @@ onUnmounted(() => {
   alive = false;
 });
 async function bind(): Promise<void> {
-  const api = window.deepwrite?.marketplace;
+  const api = window.maomaoxiezuo?.marketplace;
   if (!api || pending.value || sending.value) return;
   const parsed = MarketplaceBindEmailInputSchema.safeParse({
     email: email.value,

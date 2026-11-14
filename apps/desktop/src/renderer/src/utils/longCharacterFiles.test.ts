@@ -5,7 +5,7 @@ import {
   longCharacterCoreProfileFileId,
   longCharacterFilePath,
   longCharacterRelationshipsFileId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   findLongCharacterFile,
   longCharacterFiles

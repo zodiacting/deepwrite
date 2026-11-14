@@ -9,7 +9,7 @@ import {
   join,
   makeTemporaryRoot
 } from "./folder-catalog-store.test-support";
-import type { LibraryManagementScope } from "@deepwrite/contracts";
+import type { LibraryManagementScope } from "@maomaoxiezuo/contracts";
 import { LongProjectStore } from "./long-project-store";
 const scope: LibraryManagementScope = {
   bookId: "book-existing",
@@ -142,4 +142,22 @@ describe("Core library management scope", () => {
         .libraries
     ).toHaveLength(2);
   });
+});
+
+it("loads a domain library without a work binding and rejects wrong-domain ids", async () => {
+  const { store, service } = await fixture();
+  const index = await store.indexSnapshot();
+  vi.spyOn(store, "indexSnapshot").mockResolvedValue({ ...index, books: [] });
+  expect(
+    await service.readLibraryAgentLibrary({
+      domain: "material",
+      libraryId: "material-existing"
+    })
+  ).toMatchObject({ domain: "material", libraryId: "material-existing" });
+  await expect(
+    service.readLibraryAgentLibrary({
+      domain: "skill",
+      libraryId: "material-existing"
+    })
+  ).rejects.toThrow("不属于本领域");
 });

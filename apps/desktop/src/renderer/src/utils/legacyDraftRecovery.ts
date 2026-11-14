@@ -3,7 +3,7 @@ import {
   parseExpertDraftMarkdown,
   serializeExpertDraftMarkdown,
   type CatalogSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { CatalogWorkspaceProjection } from "../data/catalogWorkspace";
 import type { EditorDraftState } from "../types/workspace";
 import { draftCharacterStateTitle } from "./draftFileTitles";

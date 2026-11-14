@@ -32,10 +32,13 @@ describe("IPC command requestId handling", () => {
   });
 
   it("routes screenplay creation through preload, main, and the core utility", () => {
-    const mainSource = readFileSync(
-      new URL("./index.ts", import.meta.url),
-      "utf8"
-    );
+    const mainSource = [
+      "./index.ts",
+      "./ipc/dispatch-command.ts",
+      "./ipc/forbidden-commands.ts"
+    ]
+      .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+      .join("\n");
     const preloadSource = readFileSync(
       new URL("../preload/index.ts", import.meta.url),
       "utf8"
@@ -75,10 +78,13 @@ describe("IPC command requestId handling", () => {
   });
 
   it("routes idempotent draft-section batches through preload, main, and core", () => {
-    const mainSource = readFileSync(
-      new URL("./index.ts", import.meta.url),
-      "utf8"
-    );
+    const mainSource = [
+      "./index.ts",
+      "./ipc/dispatch-command.ts",
+      "./ipc/forbidden-commands.ts"
+    ]
+      .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+      .join("\n");
     const preloadSource = readFileSync(
       new URL("../preload/index.ts", import.meta.url),
       "utf8"
@@ -102,10 +108,13 @@ describe("IPC command requestId handling", () => {
   });
 
   it("routes remote model listing through preload and main", () => {
-    const mainSource = readFileSync(
-      new URL("./index.ts", import.meta.url),
-      "utf8"
-    );
+    const mainSource = [
+      "./index.ts",
+      "./ipc/dispatch-command.ts",
+      "./ipc/forbidden-commands.ts"
+    ]
+      .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+      .join("\n");
     const modelCommandSource = readFileSync(
       new URL("./ipc/model-commands.ts", import.meta.url),
       "utf8"
@@ -140,10 +149,13 @@ describe("IPC command requestId handling", () => {
   });
 
   it("routes model capacity resolution through preload, main, and the agent utility", () => {
-    const mainSource = readFileSync(
-      new URL("./index.ts", import.meta.url),
-      "utf8"
-    );
+    const mainSource = [
+      "./index.ts",
+      "./ipc/dispatch-command.ts",
+      "./ipc/forbidden-commands.ts"
+    ]
+      .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+      .join("\n");
     const modelCommandSource = readFileSync(
       new URL("./ipc/model-commands.ts", import.meta.url),
       "utf8"
@@ -162,7 +174,7 @@ describe("IPC command requestId handling", () => {
     expect(preloadModelSource).toContain(
       "resolveCapacity: resolveModelCapacity"
     );
-    expect(mainSource).toContain('command.type === "agent.model_capacity"');
+    expect(mainSource).toContain('"agent.model_capacity"');
     expect(modelCommandSource).toContain(
       'command.type === "models.resolveCapacity"'
     );
@@ -172,10 +184,13 @@ describe("IPC command requestId handling", () => {
   });
 
   it("routes metadata index and on-demand document reads through every boundary", () => {
-    const mainSource = readFileSync(
-      new URL("./index.ts", import.meta.url),
-      "utf8"
-    );
+    const mainSource = [
+      "./index.ts",
+      "./ipc/dispatch-command.ts",
+      "./ipc/forbidden-commands.ts"
+    ]
+      .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+      .join("\n");
     const preloadSource = readFileSync(
       new URL("../preload/index.ts", import.meta.url),
       "utf8"
@@ -226,10 +241,13 @@ describe("IPC command requestId handling", () => {
   });
 
   it("bounds editor index, reads, saves, and snapshots instead of waiting forever", () => {
-    const mainSource = readFileSync(
-      new URL("./index.ts", import.meta.url),
-      "utf8"
-    );
+    const mainSource = [
+      "./index.ts",
+      "./ipc/dispatch-command.ts",
+      "./ipc/forbidden-commands.ts"
+    ]
+      .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+      .join("\n");
     const catalogForwarding = mainSource.slice(
       mainSource.indexOf('command.type === "catalog.index"'),
       mainSource.indexOf("const modelCommandResult")

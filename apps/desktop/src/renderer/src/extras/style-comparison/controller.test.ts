@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createEnvelope,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ExtrasAgentRunRequest,
   type ModelConfig,
   type SessionPromptAcceptedPayload,
   type SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { createExtrasAgentsFake } from "../agent-runtime/extrasAgent.test-support";
 import { createPromptProfile } from "../agent-runtime/promptProfile";
 import { createStyleComparisonController } from "./controller";
@@ -85,7 +85,7 @@ function setup(
         return unsubscribe;
       }
     }
-  } as unknown as Pick<DeepWriteApi, "extrasAgents" | "session" | "events">;
+  } as unknown as Pick<MaomaoxiezuoApi, "extrasAgents" | "session" | "events">;
   const method = createPromptProfile(() => api, "style-comparison");
   const controller = createStyleComparisonController({
     api: () => api,
@@ -333,6 +333,7 @@ describe("文风比对运行与结果", () => {
     await ctx.controller.start(model);
     expect(ctx.fake.save).toHaveBeenCalledWith({
       agentId: "style-comparison",
+      baseProfiles: [defaultProfile],
       profiles: [{ ...defaultProfile, systemPrompt: "关注短句" }]
     });
     expect(ctx.requests[0]!.task).toMatchObject({

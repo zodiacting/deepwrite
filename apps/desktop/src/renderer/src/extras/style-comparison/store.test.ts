@@ -7,7 +7,7 @@ import {
   PREVIOUS_DEFAULT_STYLE_COMPARISON_METHOD
 } from "./method";
 
-const LEGACY_METHOD_KEY = "deepwrite.style-comparison.method.v1";
+const LEGACY_METHOD_KEY = "maomaoxiezuo.style-comparison.method.v1";
 const defaultProfile = {
   id: "default",
   name: "文风比对",
@@ -31,7 +31,9 @@ beforeEach(() => {
     setItem: (key: string, value: string) => storage.set(key, value),
     removeItem: (key: string) => storage.delete(key)
   });
-  vi.stubGlobal("window", { deepwrite: { extrasAgents: fake.extrasAgents } });
+  vi.stubGlobal("window", {
+    maomaoxiezuo: { extrasAgents: fake.extrasAgents }
+  });
 });
 
 afterEach(() => {
@@ -46,7 +48,7 @@ describe("文风比对方法保存", () => {
     for (const method of ["重点比较对白节奏，保留我的权重。", ""]) {
       fake = createExtrasAgentsFake({ "style-comparison": [defaultProfile] });
       vi.stubGlobal("window", {
-        deepwrite: { extrasAgents: fake.extrasAgents }
+        maomaoxiezuo: { extrasAgents: fake.extrasAgents }
       });
       storage.set(LEGACY_METHOD_KEY, method);
       setActivePinia(createPinia());
@@ -55,6 +57,7 @@ describe("文风比对方法保存", () => {
       expect(store.method).toBe(method);
       expect(fake.save).toHaveBeenCalledWith({
         agentId: "style-comparison",
+        baseProfiles: [defaultProfile],
         profiles: [{ ...defaultProfile, systemPrompt: method }]
       });
       expect(storage.has(LEGACY_METHOD_KEY)).toBe(false);
@@ -85,7 +88,9 @@ describe("文风比对方法保存", () => {
       profiles: [{ ...defaultProfile, systemPrompt: "统一配置里的方法" }]
     });
     fake.save.mockClear();
-    vi.stubGlobal("window", { deepwrite: { extrasAgents: fake.extrasAgents } });
+    vi.stubGlobal("window", {
+      maomaoxiezuo: { extrasAgents: fake.extrasAgents }
+    });
     storage.set(LEGACY_METHOD_KEY, "旧浏览器存储里的方法");
     store = useStyleComparisonStore();
     await flush();
@@ -104,7 +109,16 @@ describe("文风比对方法保存", () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect(fake.save).toHaveBeenCalledWith({
       agentId: "style-comparison",
+      baseProfiles: [defaultProfile],
       profiles: [{ ...defaultProfile, systemPrompt: "只比较句式" }]
+    });
+    store.method = "再比较对白";
+    await flush();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(fake.save).toHaveBeenLastCalledWith({
+      agentId: "style-comparison",
+      baseProfiles: [{ ...defaultProfile, systemPrompt: "只比较句式" }],
+      profiles: [{ ...defaultProfile, systemPrompt: "再比较对白" }]
     });
   });
 });

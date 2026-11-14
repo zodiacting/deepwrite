@@ -1,4 +1,4 @@
-import { IMAGE_MODEL_PRESETS } from "@deepwrite/contracts";
+import { IMAGE_MODEL_PRESETS } from "@maomaoxiezuo/contracts";
 import {
   abortImage,
   imageDelay,

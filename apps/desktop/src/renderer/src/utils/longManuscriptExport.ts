@@ -1,12 +1,12 @@
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ExportLongManuscriptInput,
   LongManuscriptExportFile,
   LongManuscriptExportMode,
   LongManuscriptExportSection,
   LongWorkspaceFileReference,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   latestCommittedContinuityChapter,
   longCharacterGroupLabel
@@ -37,7 +37,7 @@ function lines(values: Array<string | null | undefined>): string {
 }
 
 export async function createLongManuscriptExportInput(input: {
-  api: DeepWriteApi["long"];
+  api: MaomaoxiezuoApi["long"];
   bookId: string;
   title: string;
   workspace: LongWorkspaceIndexSnapshot;

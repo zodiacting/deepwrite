@@ -13,8 +13,8 @@ function lazyFeature<T extends Component>(
   });
 }
 // The default writing surface remains eager; optional pages and dialogs load on demand.
-export const AuthorSupportDialog = lazyFeature((features) =>
-  features.loadAuthorSupportDialog()
+export const BookAgentTeamDialog = lazyFeature((features) =>
+  features.loadBookAgentTeamDialog()
 );
 export const AgentTeamSettingsPanel = lazyFeature((features) =>
   features.loadAgentTeamSettingsPanel()
@@ -27,6 +27,9 @@ export const LongBookAnalysisPage = lazyFeature((features) =>
 );
 export const LongBookDecompositionPage = lazyFeature((features) =>
   features.loadLongBookDecompositionPage()
+);
+export const LongBookTransformationPage = lazyFeature((features) =>
+  features.loadLongBookTransformationPage()
 );
 export const LongWorkspaceModule = lazyFeature(
   (features) => features.loadLongWorkspaceModule(),
@@ -104,6 +107,9 @@ export const ExportShortManuscriptDialog = lazyFeature((features) =>
 export const ExternalSkillImportDialog = lazyFeature((features) =>
   features.loadExternalSkillImportDialog()
 );
+export const ImportLibraryPackageDialog = lazyFeature((features) =>
+  features.loadImportLibraryPackageDialog()
+);
 export const LibraryEntryMoveDialog = lazyFeature((features) =>
   features.loadLibraryEntryMoveDialog()
 );
@@ -157,6 +163,9 @@ export const WindowMenuBar = lazyFeature((features) =>
   features.loadWindowMenuBar()
 );
 
+export const LongMaterialPackPage = lazyFeature((features) =>
+  features.loadLongMaterialPackPage()
+);
 export const BookIdentityPage = lazyFeature((features) =>
   features.loadBookIdentityPage()
 );

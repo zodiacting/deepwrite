@@ -1,3 +1,4 @@
+import { LibraryStructurePlanSchema } from "@maomaoxiezuo/contracts/renderer";
 import type {
   AgentApprovalMode,
   AgentEditProposal,
@@ -13,6 +14,7 @@ import {
   normalizeStoredLongProposalStatusMessage
 } from "./long-proposal-persistence-compatibility";
 import { parseStoredLibraryTarget } from "./library-target";
+import { parseStoredStaleBase } from "./parse-stale-base";
 import { parseStoredTextDiffHunk } from "./parse-diff";
 import {
   parseStoredDraftSectionCreationTarget,
@@ -87,6 +89,14 @@ export function parseStoredEditProposal(
   ) {
     return undefined;
   }
+  const parsedStructure = LibraryStructurePlanSchema.safeParse(
+    value.libraryStructureTarget
+  );
+  const libraryStructureTarget = parsedStructure.success
+    ? parsedStructure.data
+    : undefined;
+  if (value.libraryStructureTarget !== undefined && !libraryStructureTarget)
+    return undefined;
   const libraryTarget = parseStoredLibraryTarget(value.libraryTarget);
   const longWorldbuildingTarget = parseStoredLongWorldbuildingTarget(
     value.longWorldbuildingTarget
@@ -105,7 +115,9 @@ export function parseStoredEditProposal(
     longDraftTarget
   );
   if (
-    (value.stageId === "library" && !libraryTarget) ||
+    (value.stageId === "library" &&
+      !libraryTarget &&
+      !libraryStructureTarget) ||
     (value.stageId !== "library" && value.libraryTarget !== undefined) ||
     (value.stageId === "long-worldbuilding" && !longWorldbuildingTarget) ||
     (value.stageId !== "long-worldbuilding" &&
@@ -169,6 +181,7 @@ export function parseStoredEditProposal(
   if (hunks.length !== value.hunks.length) return undefined;
   const discardSnapshot = parseStoredDiscardSnapshot(value.discardSnapshot);
   const discardState = parseStoredDiscardState(value.discardState);
+  const staleBase = parseStoredStaleBase(value.staleBase);
   const statusMessage = isLongFormProposal
     ? value.status === "conflict"
       ? undefined
@@ -227,8 +240,16 @@ export function parseStoredEditProposal(
     ...(statusMessage === undefined ? {} : { statusMessage }),
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
-    ...(!isLongFormProposal && discardSnapshot ? { discardSnapshot } : {}),
-    ...(!isLongFormProposal && discardState ? { discardState } : {}),
+    ...(discardSnapshot &&
+    (!isLongFormProposal || discardSnapshot.longRestorePointId)
+      ? { discardSnapshot }
+      : {}),
+    ...(discardState &&
+    (!isLongFormProposal || discardSnapshot?.longRestorePointId)
+      ? { discardState }
+      : {}),
+    ...(staleBase ? { staleBase } : {}),
+    ...(libraryStructureTarget ? { libraryStructureTarget } : {}),
     ...(libraryTarget ? { libraryTarget } : {}),
     ...(longWorldbuildingTarget ? { longWorldbuildingTarget } : {}),
     ...(longCharacterTarget ? { longCharacterTarget } : {}),

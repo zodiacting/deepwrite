@@ -2,7 +2,7 @@ import {
   SCRIPT_AGENT_SUBAGENT_MAX_COUNT,
   ScriptAgentTeamSettingsInputSchema,
   type ScriptAgentTeamSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   chunkLegacyAgentTeamDefinitions,
   collectLegacyAgentTeamDefinitions

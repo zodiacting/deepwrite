@@ -1,3 +1,10 @@
+import { rejectLocalSkillCommand } from "./cloud-only-skill-policy";
+import {
+  LibraryOrganizationSchema,
+  CreateUnboundEntryResultSchema,
+  LibraryStructurePlanSchema,
+  LibraryStructureResultSchema
+} from "@maomaoxiezuo/contracts";
 import { nativeMessages, nativeText, setNativeLanguage } from "./native-i18n";
 import { handleSessionCommands } from "./ipc/session-commands";
 import { handleBookTemplateCommands } from "./ipc/book-template-commands";
@@ -10,6 +17,7 @@ import {
   refreshDesktopServices
 } from "./desktop-services";
 import { createDesktopStartup } from "./desktop-startup";
+import { configureLinuxSecretStorage } from "./linux-secret-storage";
 import {
   acquireStorageInstanceLock,
   initializeStorageLocation
@@ -31,7 +39,16 @@ import {
   releaseConversationRuns
 } from "./ipc/conversation-operation-guard";
 import { releaseDrainedAgentRun } from "./ipc/agent-run-drain";
+import { releaseTransformationAttempt } from "./transformation-attempt-release";
 import { createRendererStateFlushCoordinator } from "./renderer-state-flush";
+import { createConversationSyncLeaseCoordinator } from "../extras/device-sync/conversations/lease";
+import {
+  EXTERNAL_CONTROL_LAUNCH_FLAG,
+  createExternalControl,
+  resolveExternalControlPaths
+} from "../extras/external-control";
+import { createClientConfirmDialog } from "../extras/external-control/confirm-dialog";
+import { fileURLToPath } from "node:url";
 import { createGracefulShutdown } from "./graceful-shutdown";
 import { guardConversationWindowClose } from "./conversation-window-close";
 import { createDesktopWindow } from "./create-desktop-window";
@@ -41,6 +58,10 @@ import {
 } from "../extras/device-sync";
 import { handleRendererStateCommands } from "./ipc/renderer-state-commands";
 import { handleAgentTeamCommands } from "./ipc/agent-team-commands";
+import { maomaoAuthService } from "./services/maomaoAuthService";
+import { initMaomaoAuthBridge } from "./bridge/maomaoAuthBridge";
+import { maomaoCloudSkillService } from "./services/maomaoCloudSkillService";
+import { initMaomaoCloudSkillsBridge } from "./bridge/maomaoCloudSkillsBridge";
 import {
   app,
   BrowserWindow,
@@ -91,6 +112,7 @@ import {
   UPDATE_STATE_EVENT_CHANNEL,
   LibraryAgentSettingsSchema,
   LongApplyOperationsResultSchema,
+  LongRestoreOperationsResultSchema,
   LongApplyLegacySyncResultSchema,
   LongAgentSettingsSchema,
   LongCommitChapterResultSchema,
@@ -132,9 +154,8 @@ import {
   type SystemEventEnvelope,
   type UpdateState,
   type UtilityWorkerName
-} from "@deepwrite/contracts";
-import { createId, nowIso } from "@deepwrite/shared";
-import { importLegacyLibraryArchives } from "./legacy-library-import-batch";
+} from "@maomaoxiezuo/contracts";
+import { createId, nowIso } from "@maomaoxiezuo/shared";
 import { AppearanceService } from "./appearance-service";
 import { AgentTeamConfigStore } from "./agent-team-config-store";
 import { GeneralSettingsStore } from "./general-settings-store";
@@ -148,6 +169,8 @@ import {
   registerCoverScheme
 } from "../extras/book-identity/cover-protocol";
 import { handleBookIdentitySubmission } from "../extras/book-identity/submit-bridge";
+import { handleTeamManagementCommand } from "./team-management-bridge";
+import { teamPromptReviews } from "./team-prompt-reviews";
 import { handleVoiceCommands } from "./ipc/voice-commands";
 import {
   installVoicePermissions,
@@ -166,7 +189,7 @@ import { applyNativeAppearanceChrome } from "./native-appearance-chrome";
 import { exportShortManuscript } from "./short-manuscript-export";
 import { exportLongManuscript } from "./long-manuscript-export";
 import { UtilityCommandTimeoutError, UtilitySupervisor } from "./supervisor";
-import { runApplicationSmoke } from "./smoke";
+import { runApplicationSmoke, smokeErrorMessage } from "./smoke";
 import {
   catalogCommandTimeoutMessage,
   catalogCommandTimeoutMs
@@ -180,15 +203,24 @@ import { WorkspaceAgentConfigStore } from "./workspace-agent-config-store";
 import { WorkspaceDirectoryStore } from "./workspace-directory-store";
 import { UpdateService } from "./update-service";
 import { AppAlertStore } from "./app-alert-store";
-import { MarketplaceClient } from "./marketplace-client";
 import {
   CloudBackupService,
   registerCloudBackupIpc
 } from "../extras/cloud-backup";
 import { ContinuationImportPreviewRegistry } from "./continuation-import-preview-registry";
+import { ImportPreviewRegistry } from "./import-preview-registry";
+import {
+  handleLibraryPackageCommands,
+  type LibraryPackagePreviewSource
+} from "./ipc/library-package-commands";
 import { LegacySyncPreviewRegistry } from "./legacy-sync-preview-registry";
 import { readExternalLibraryEntries } from "./external-library-import";
 import { createMainWindowStartupGate } from "./main-window-startup-gate";
+import {
+  canOpenNotificationSettings,
+  openNotificationSettings
+} from "./notification-settings";
+import { createTaskNotifier } from "./task-notification";
 import { configureBootstrapEnvironment } from "./bootstrap-environment";
 import { handleModelCommands } from "./ipc/model-commands";
 import { handleAppearanceCommands } from "./ipc/appearance-commands";
@@ -205,6 +237,9 @@ const hasSingleInstanceLock = acquireStorageInstanceLock(app);
 if (!hasSingleInstanceLock) app.exit(0);
 let storageBootstrap: ReturnType<typeof initializeStorageLocation> | undefined;
 if (hasSingleInstanceLock) {
+  app.on("second-instance", () => {
+    mainWindowStartupGate.requestShow();
+  });
   try {
     storageBootstrap = initializeStorageLocation(app);
   } catch (error) {
@@ -215,6 +250,7 @@ if (hasSingleInstanceLock) {
     app.exit(1);
   }
 }
+configureLinuxSecretStorage(app.commandLine);
 const desktopStartup = createDesktopStartup();
 
 interface ActiveRun extends MainInternalCommandActiveRun {
@@ -243,6 +279,10 @@ let longAgentConfigStore: LongAgentConfigStore | undefined;
 let cachedAppearanceSettings: AppearanceSettings =
   createDefaultAppearanceSettings();
 let cachedGeneralSettings: GeneralSettings = createDefaultGeneralSettings();
+type CommandRoute = (
+  event: Electron.IpcMainInvokeEvent,
+  rawCommand: unknown
+) => Promise<CommandResult>;
 let utilitiesStarted = false;
 let nativeAppearanceListenerBound = false;
 let workspaceAgentConfigStore: WorkspaceAgentConfigStore | undefined;
@@ -253,15 +293,86 @@ let shutdownComplete = false;
 let menuBarTray: Tray | undefined;
 let updateService: UpdateService | undefined;
 let appAlertStore: AppAlertStore | undefined;
-let marketplaceClient: MarketplaceClient | undefined;
 let cloudBackupService: CloudBackupService | undefined;
 let deviceSyncService: ReturnType<typeof createDesktopDeviceSync> | undefined;
 const rendererStateFlush = createRendererStateFlushCoordinator();
+const conversationSyncLease = createConversationSyncLeaseCoordinator(
+  () => mainWindow
+);
 const continuationImportPreviews = new ContinuationImportPreviewRegistry();
+const libraryPackagePreviews =
+  new ImportPreviewRegistry<LibraryPackagePreviewSource>({
+    idPrefix: "library-package-preview",
+    expiredMessage: "导入预览已失效，请重新选择。",
+    ttlMs: 30 * 60 * 1_000,
+    now: Date.now
+  });
 const legacySyncPreviews = new LegacySyncPreviewRegistry();
 const mainWindowStartupGate = createMainWindowStartupGate(() =>
   showMainWindow()
 );
+const externalControl = createExternalControl({
+  paths: resolveExternalControlPaths({
+    homeDirectory: app.getPath("home"),
+    packaged: app.isPackaged
+  }),
+  app: {
+    appVersion: app.getVersion(),
+    platform: process.platform,
+    rendererReady: () =>
+      Boolean(
+        mainWindow &&
+        !mainWindow.isDestroyed() &&
+        !mainWindow.webContents.isLoading()
+      ),
+    activeRunCount: () => activeRuns.size,
+    activeResourceIds: () =>
+      new Set(
+        [...activeRuns.values()].flatMap((run) =>
+          run.externalResourceIds?.length
+            ? run.externalResourceIds
+            : [run.resourceId ?? "*"]
+        )
+      ),
+    generalSettings: () => cachedGeneralSettings,
+    core: (command, timeoutMs) =>
+      supervisor.requestCommand("core", command, timeoutMs),
+    dataDirectory: () => app.getPath("userData")
+  },
+  sendWindowRequest: (id, request) =>
+    broadcastEvent(
+      SystemEventEnvelopeSchema.parse(
+        createEnvelope("externalControl.window_request", request, { id })
+      )
+    ),
+  connection: () => ({
+    command: process.env.APPIMAGE ?? process.execPath,
+    args: [
+      fileURLToPath(
+        new URL("./extras/external-control/bridge-entry.js", import.meta.url)
+      )
+    ]
+  }),
+  confirmClient: createClientConfirmDialog({
+    getWindow: () => mainWindow,
+    showWindow: showMainWindow
+  })
+});
+const taskNotifier = createTaskNotifier({
+  isEnabled: () => cachedGeneralSettings.taskNotification,
+  getWindow: () => mainWindow,
+  onActivate: () => showMainWindow(),
+  onEnableRefused: () =>
+    broadcastEvent(
+      SystemEventEnvelopeSchema.parse(
+        createEnvelope(
+          "system.notification_blocked",
+          { canOpenSettings: canOpenNotificationSettings() },
+          { id: createId("evt_notification_blocked") }
+        )
+      ) as SystemEventEnvelope
+    )
+});
 
 function broadcastEvent(event: SystemEventEnvelope): void {
   for (const window of BrowserWindow.getAllWindows()) {
@@ -278,7 +389,10 @@ const gracefulShutdown = createGracefulShutdown({
       await rendererStateFlush.request(mainWindow);
     mainWindow?.close();
   },
-  shutdownUtilities: () => supervisor.shutdownAll(),
+  shutdownUtilities: async () => {
+    await externalControl.stop();
+    await supervisor.shutdownAll();
+  },
   flushUsage: () => modelUsageStore?.flush(),
   reportUsage: () => softwareTokenUsageReporter?.reportBeforeShutdown(),
   complete(installUpdate) {
@@ -300,7 +414,7 @@ const gracefulShutdown = createGracefulShutdown({
       );
     }
     console.warn(
-      "DeepWrite shutdown was canceled before conversations were saved:",
+      "毛毛写作 shutdown was canceled before conversations were saved:",
       error
     );
   }
@@ -331,6 +445,7 @@ type AgentEventEnvelope = Extract<
       | "agent.usage_observed"
       | "agent.error"
       | "agent.user_input_requested"
+      | "agent.steering_delivered"
       | "tool.call_stream"
       | "tool.call_requested"
       | "tool.execution_completed"
@@ -362,6 +477,7 @@ function isAgentEvent(event: SystemEventEnvelope): event is AgentEventEnvelope {
     event.type === "agent.usage_observed" ||
     event.type === "agent.error" ||
     event.type === "agent.user_input_requested" ||
+    event.type === "agent.steering_delivered" ||
     event.type === "tool.call_stream" ||
     event.type === "tool.call_requested" ||
     event.type === "tool.execution_completed" ||
@@ -392,6 +508,22 @@ function rememberTerminalRun(runId: string): void {
   }
 }
 
+function releaseTransformationRun(
+  runId: string,
+  outcome: "completed" | "failed" | "stopped"
+): void {
+  const run = activeRuns.get(runId);
+  if (!run?.transformation) return;
+  void (async () => {
+    await releaseTransformationAttempt({
+      run: { ...run, runId },
+      outcome,
+      requestCore: (command) =>
+        supervisor.requestCommand("core", command, 60_000)
+    });
+  })().catch(() => undefined);
+}
+
 function handleUtilityEvent(
   event: SystemEventEnvelope,
   worker: UtilityWorkerName
@@ -404,7 +536,16 @@ function handleUtilityEvent(
   const validated = SystemEventEnvelopeSchema.parse(
     event
   ) as SystemEventEnvelope;
+  if (validated.type === "agent.user_input_requested")
+    teamPromptReviews.receive(validated.payload);
+  if (validated.type === "decomposition.job_settled") {
+    // Only Core reports task state; Main turns it into a notification.
+    if (worker === "core") taskNotifier.notifyJobEvent(validated);
+    return;
+  }
   if (validated.type === "agent.run_drained") {
+    teamPromptReviews.clear(validated.payload.runId);
+    releaseTransformationRun(validated.payload.runId, "failed");
     releaseDrainedAgentRun(
       activeRuns,
       pendingUsageContexts,
@@ -439,10 +580,26 @@ function handleUtilityEvent(
       const activeRun = activeRuns.get(runId);
       const previouslyTerminal = terminalRuns.has(runId);
       rememberTerminalRun(runId);
+      taskNotifier.notifyRunEnd(validated, {
+        module: (
+          activeRun?.usageContext ??
+          pendingUsageContexts.get(validated.context.correlationId)
+        )?.module,
+        decompositionJobId: activeRun?.decompositionJobId,
+        previouslyTerminal
+      });
       // Revoke Core authority on UI termination, but keep ownership while
       // model/tool execution drains in Agent Utility.
-      if (activeRun) activeRun.accepted = false;
-      else if (!previouslyTerminal && validated.payload.runtime)
+      if (activeRun) {
+        const outcome =
+          validated.type === "agent.message_completed"
+            ? "completed"
+            : validated.payload.code === "pi_agent.aborted"
+              ? "stopped"
+              : "failed";
+        releaseTransformationRun(runId, outcome);
+        activeRun.accepted = false;
+      } else if (!previouslyTerminal && validated.payload.runtime)
         activeRuns.set(runId, {
           sessionId: validated.payload.sessionId,
           correlationId: validated.context.correlationId,
@@ -479,6 +636,7 @@ function handleUtilityEvent(
 function handleUnexpectedExit(worker: UtilityWorkerName, reason: string): void {
   if (worker === "agent") {
     for (const [runId, run] of activeRuns) {
+      releaseTransformationRun(runId, "failed");
       const event = SystemEventEnvelopeSchema.parse(
         createEnvelope(
           "agent.error",
@@ -500,12 +658,18 @@ function handleUnexpectedExit(worker: UtilityWorkerName, reason: string): void {
           }
         )
       ) as SystemEventEnvelope;
+      taskNotifier.notifyRunEnd(event, {
+        module: run.usageContext?.module,
+        decompositionJobId: run.decompositionJobId,
+        previouslyTerminal: terminalRuns.has(runId)
+      });
+      teamPromptReviews.clear(runId);
       rememberTerminalRun(runId);
       smokeEventTap?.(event);
       broadcastEvent(event);
     }
-    activeRuns.clear();
     releaseConversationRuns(activeRuns);
+    activeRuns.clear();
     pendingUsageContexts.clear();
   }
 
@@ -544,7 +708,23 @@ const supervisor: UtilitySupervisor = new UtilitySupervisor({
   },
   internalCommandAuthorize: (context) =>
     authorizeMainInternalCommand(context, activeRuns),
-  internalCommandHandle: (context) =>
+  internalCommandHandle: async (context) =>
+    (await handleTeamManagementCommand(
+      context,
+      activeRuns,
+      requireAgentTeamConfigStore,
+      (teamId) => {
+        broadcastEvent(
+          SystemEventEnvelopeSchema.parse(
+            createEnvelope(
+              "agentTeams.prompt_saved",
+              { teamId },
+              { id: createId("evt") }
+            )
+          )
+        );
+      }
+    )) ??
     handleBookIdentitySubmission(context, activeRuns, (command) =>
       supervisor.requestCommand("core", command, 60_000)
     )
@@ -580,7 +760,7 @@ function createMainWindow(): BrowserWindow {
       quitting || shutdownComplete || cachedGeneralSettings.showInMenuBar,
     flush: () => rendererStateFlush.request(window),
     onError: (error) =>
-      console.warn("DeepWrite window close was canceled:", error)
+      console.warn("毛毛写作 window close was canceled:", error)
   });
   window.webContents.on("did-start-loading", () =>
     rendererStateFlush.reset(windowWebContentsId)
@@ -595,6 +775,7 @@ function createMainWindow(): BrowserWindow {
       senderWebContentsId: windowWebContentsId
     });
     continuationImportPreviews.clearForWebContents(windowWebContentsId);
+    libraryPackagePreviews.clearForWebContents(windowWebContentsId);
     legacySyncPreviews.clearForWebContents(windowWebContentsId);
     if (mainWindow === window) {
       mainWindow = undefined;
@@ -637,7 +818,7 @@ function syncMenuBarTray(): void {
       trayIcon.setTemplateImage(true);
     }
     menuBarTray = new Tray(trayIcon);
-    menuBarTray.setToolTip("DeepWrite");
+    menuBarTray.setToolTip("毛毛写作");
     menuBarTray.on("click", showMainWindow);
   }
   menuBarTray.setContextMenu(
@@ -655,12 +836,18 @@ function syncMenuBarTray(): void {
   );
 }
 
+function handleCommandChannel(channel: string, route: CommandRoute): void {
+  ipcMain.handle(channel, route);
+}
+
 function syncGeneralSettings(settings: GeneralSettings): void {
   const shouldRestartAgent =
     utilitiesStarted &&
     cachedGeneralSettings.useNetworkProxy !== settings.useNetworkProxy;
   cachedGeneralSettings = settings;
-  setNativeLanguage(settings.language, app.getLocale());
+  if (mainWindow) void externalControl.sync(settings.externalControlEnabled);
+  // Startup connects after the window step, once Core can answer tools.
+  if (mainWindow) setNativeLanguage(settings.language, app.getLocale());
   syncMenuBarTray();
   applyNetworkProxyPreference(settings.useNetworkProxy);
   if (shouldRestartAgent) {
@@ -723,9 +910,21 @@ function requireWorkspaceAgentConfigStore(): WorkspaceAgentConfigStore {
 
 function requireMainWindow(): BrowserWindow {
   if (!mainWindow || mainWindow.isDestroyed()) {
-    throw new Error("DeepWrite 主窗口尚未初始化。");
+    throw new Error("毛毛写作 主窗口尚未初始化。");
   }
   return mainWindow;
+}
+
+/** The book is already gone, so a leftover binding must not fail the delete. */
+async function forgetBookTeamBinding(bookId: string): Promise<void> {
+  try {
+    await requireAgentTeamConfigStore().removeBookBinding(bookId);
+  } catch (error: unknown) {
+    console.warn(
+      "Maomao Writing could not clear a book's team binding:",
+      error
+    );
+  }
 }
 
 function requireAgentTeamConfigStore(): AgentTeamConfigStore {
@@ -840,6 +1039,25 @@ function workspaceGroupParent(
 }
 
 function registerIpc(): void {
+  // Initialize Maomao Auth Service
+  maomaoAuthService.init().catch((error) => {
+    console.error("[Main] Failed to initialize Maomao Auth Service:", error);
+  });
+
+  // Initialize Maomao Cloud Skill Service
+  maomaoCloudSkillService.init().catch((error) => {
+    console.error(
+      "[Main] Failed to initialize Maomao Cloud Skill Service:",
+      error
+    );
+  });
+
+  // Register Maomao Auth Bridge
+  initMaomaoAuthBridge();
+
+  // Register Maomao Cloud Skills Bridge
+  initMaomaoCloudSkillsBridge();
+
   const requireUpdateService = (
     event: Electron.IpcMainInvokeEvent
   ): UpdateService => {
@@ -849,7 +1067,7 @@ function registerIpc(): void {
       event.sender !== mainWindow.webContents
     ) {
       throw new Error(
-        "IPC update request sender is not the active DeepWrite window."
+        "IPC update request sender is not the active 毛毛写作 window."
       );
     }
     if (!updateService) throw new Error("更新服务尚未初始化。");
@@ -876,7 +1094,7 @@ function registerIpc(): void {
       event.sender !== mainWindow.webContents
     ) {
       throw new Error(
-        "IPC app alert request sender is not the active DeepWrite window."
+        "IPC app alert request sender is not the active 毛毛写作 window."
       );
     }
     if (!appAlertStore) throw new Error("提醒服务尚未初始化。");
@@ -898,8 +1116,7 @@ function registerIpc(): void {
   );
 
   registerMarketplaceIpc({
-    getMainWindow: () => mainWindow,
-    getMarketplaceClient: () => marketplaceClient
+    getMainWindow: () => mainWindow
   });
 
   registerDeviceSyncIpc(
@@ -912,7 +1129,7 @@ function registerIpc(): void {
     () => mainWindow
   );
 
-  ipcMain.handle(
+  handleCommandChannel(
     IPC_COMMAND_CHANNEL,
     async (event, rawCommand: unknown): Promise<CommandResult> => {
       const requestId = extractCommandRequestId(rawCommand);
@@ -926,7 +1143,7 @@ function registerIpc(): void {
           requestId,
           error: {
             code: "ipc.untrusted_sender",
-            message: "IPC command sender is not the active DeepWrite window."
+            message: "IPC command sender is not the active 毛毛写作 window."
           }
         };
       }
@@ -942,7 +1159,7 @@ function registerIpc(): void {
             ? ` (${firstIssue.path}: ${firstIssue.message})`
             : "";
         console.error(
-          `DeepWrite IPC rejected invalid command ${requestId}:`,
+          `毛毛写作 IPC rejected invalid command ${requestId}:`,
           details
         );
         return {
@@ -957,6 +1174,30 @@ function registerIpc(): void {
       }
 
       const command = parsed.data;
+      const cloudOnlyRejection = rejectLocalSkillCommand(command);
+      if (cloudOnlyRejection && process.env.MAOMAOXIEZUO_SMOKE !== "1")
+        return cloudOnlyRejection;
+      if (command.type.startsWith("externalControl.")) {
+        if (event.senderFrame !== event.sender.mainFrame)
+          return {
+            status: "rejected",
+            requestId: command.id,
+            error: {
+              code: "ipc.untrusted_frame",
+              message: "外部智能体设置仅允许从应用主界面操作。"
+            }
+          };
+        if (command.type === "externalControl.window_response") {
+          externalControl.resolveWindowResponse(command.payload);
+          return {
+            status: "accepted",
+            requestId: command.id,
+            payload: { ok: true }
+          };
+        }
+        const result = await externalControl.handleSettingsCommand(command);
+        if (result) return result;
+      }
       if (
         command.type.startsWith("imageModels.") ||
         command.type.startsWith("bookIdentity.")
@@ -1023,43 +1264,11 @@ function registerIpc(): void {
           command,
           voiceService,
           event.sender.id,
-          process.env.DEEPWRITE_SMOKE === "1"
+          process.env.MAOMAOXIEZUO_SMOKE === "1"
             ? async () => true
             : requestVoiceMicrophoneAccess
         );
         if (result) return result;
-      }
-      if (
-        command.type === "deviceSync.workspace" ||
-        command.type === "agent.prompt" ||
-        command.type === "agent.extras_run" ||
-        command.type === "agent.abort" ||
-        command.type === "agent.user_input_response" ||
-        command.type === "agent.model_test" ||
-        command.type === "agent.model_capacity" ||
-        command.type === "catalog.createShortBookAtPath" ||
-        command.type === "catalog.createScriptBookAtPath" ||
-        command.type === "long.createBookAtPath" ||
-        command.type === "long.previewLegacySyncAtPath" ||
-        command.type === "long.applyLegacySyncAtPath" ||
-        command.type === "long.importPortableAtPath" ||
-        command.type === "long.previewContinuationImportAtPath" ||
-        command.type === "long.importContinuationAtPath" ||
-        command.type === "long.openAtPath" ||
-        command.type === "catalog.createLibraryAtPath" ||
-        command.type === "catalog.createLibraryGroupAtPath" ||
-        command.type === "catalog.openProjectAtPath" ||
-        command.type === "catalog.importLegacyLibraryAtPath" ||
-        command.type === "catalog.installMarketplaceSkillContent"
-      ) {
-        return {
-          status: "rejected",
-          requestId: command.id,
-          error: {
-            code: "ipc.forbidden_internal_command",
-            message: "Renderer cannot invoke internal commands."
-          }
-        };
       }
       if (command.type === "system.health") {
         return {
@@ -1181,6 +1390,8 @@ function registerIpc(): void {
           getWorkspaceDirectory: async () =>
             (await requireWorkspaceDirectoryStore().list()).path,
           core: (command) => supervisor.requestCommand("core", command, 60_000),
+          coreLong: (command) =>
+            supervisor.requestCommand("core", command, 15 * 60_000),
           chatSources: {
             core: (command) =>
               supervisor.requestCommand("core", command, 60_000),
@@ -1188,7 +1399,7 @@ function registerIpc(): void {
             queryUsage: (query) => requireModelUsageStore().query(query),
             appVersion: () => app.getVersion()
           },
-          evaluationMode: process.env.DEEPWRITE_APP_MODE === "evaluation",
+          evaluationMode: process.env.MAOMAOXIEZUO_APP_MODE === "evaluation",
           imageCapability: () =>
             imageService?.capability() ?? Promise.resolve(undefined),
           resolveModel: (modelId) =>
@@ -1252,7 +1463,11 @@ function registerIpc(): void {
           const snapshot = GeneralSettingsSnapshotSchema.parse(
             await requireGeneralSettingsStore().save(command.payload)
           );
+          const enablesTaskNotification =
+            snapshot.settings.taskNotification &&
+            !cachedGeneralSettings.taskNotification;
           syncGeneralSettings(snapshot.settings);
+          if (enablesTaskNotification) taskNotifier.notifyEnabled();
           return {
             status: "accepted",
             requestId: command.id,
@@ -1270,6 +1485,10 @@ function registerIpc(): void {
             }
           };
         }
+      }
+
+      if (command.type === "generalSettings.openNotificationSettings") {
+        return openNotificationSettings(command.id);
       }
 
       if (
@@ -1642,12 +1861,26 @@ function registerIpc(): void {
         }
       }
 
+      const libraryPackageResult = await handleLibraryPackageCommands(
+        {
+          supervisor,
+          window: mainWindow,
+          dialog,
+          documentsPath: app.getPath("documents"),
+          appVersion: app.getVersion(),
+          webContentsId: event.sender.id,
+          previews: libraryPackagePreviews,
+          requireSelectedWorkspaceDirectory
+        },
+        command
+      );
+      if (libraryPackageResult) return libraryPackageResult;
+
       const catalogProjectContext = {
         requireSelectedWorkspaceDirectory,
         workspaceGroupParent,
         workspaceResourceParent,
         dialog,
-        importLegacyLibraryArchives,
         supervisor
       };
       const templateResult = await handleBookTemplateCommands(
@@ -1675,6 +1908,7 @@ function registerIpc(): void {
         command.type === "long.writeAgentsMd" ||
         command.type === "long.previewOperations" ||
         command.type === "long.applyOperations" ||
+        command.type === "long.restoreOperations" ||
         command.type === "long.writeChapter" ||
         command.type === "long.commitChapter" ||
         command.type === "long.deleteLedgerCommit" ||
@@ -1719,6 +1953,9 @@ function registerIpc(): void {
             case "long.applyOperations":
               payload = LongApplyOperationsResultSchema.parse(result.payload);
               break;
+            case "long.restoreOperations":
+              payload = LongRestoreOperationsResultSchema.parse(result.payload);
+              break;
             case "long.writeChapter":
               payload = LongWriteChapterResultSchema.parse(result.payload);
               break;
@@ -1733,6 +1970,9 @@ function registerIpc(): void {
             case "long.unregister":
             case "long.delete":
               payload = LongRemoveBookResultSchema.parse(result.payload);
+              if (command.type === "long.delete") {
+                await forgetBookTeamBinding(command.payload.bookId);
+              }
               break;
           }
           return { status: "accepted", requestId: command.id, payload };
@@ -1834,6 +2074,11 @@ function registerIpc(): void {
         command
       );
       if (rendererFlushResult) return rendererFlushResult;
+      const conversationLeaseResult = conversationSyncLease.handleCommand(
+        event.sender.id,
+        command
+      );
+      if (conversationLeaseResult) return conversationLeaseResult;
 
       const rendererStateResult = await handleRendererStateCommands(
         { supervisor, activeRuns },
@@ -1852,6 +2097,10 @@ function registerIpc(): void {
       if (conversationExportResult) return conversationExportResult;
 
       if (
+        command.type === "catalog.reorderLibrary" ||
+        command.type === "catalog.createUnboundEntry" ||
+        command.type === "catalog.previewLibraryStructure" ||
+        command.type === "catalog.applyLibraryStructure" ||
         command.type === "catalog.index" ||
         command.type === "catalog.readDocument" ||
         command.type === "catalog.readWritingContext" ||
@@ -1890,6 +2139,18 @@ function registerIpc(): void {
           }
           let payload: unknown;
           switch (command.type) {
+            case "catalog.reorderLibrary":
+              payload = LibraryOrganizationSchema.parse(result.payload);
+              break;
+            case "catalog.createUnboundEntry":
+              payload = CreateUnboundEntryResultSchema.parse(result.payload);
+              break;
+            case "catalog.previewLibraryStructure":
+              payload = LibraryStructurePlanSchema.parse(result.payload);
+              break;
+            case "catalog.applyLibraryStructure":
+              payload = LibraryStructureResultSchema.parse(result.payload);
+              break;
             case "catalog.index":
               payload = CatalogIndexSnapshotSchema.parse(result.payload);
               break;
@@ -1915,6 +2176,7 @@ function registerIpc(): void {
               break;
             case "catalog.deleteBook":
               payload = DeleteBookResultSchema.parse(result.payload);
+              await forgetBookTeamBinding(command.payload.bookId);
               break;
             case "catalog.saveDocument":
               payload = SaveDocumentResultSchema.parse(result.payload);
@@ -1994,16 +2256,8 @@ function registerIpc(): void {
         {
           requireModelConfigStore,
           requireModelUsageStore,
-          listRemoteModels: (input) =>
-            listRemoteModels(
-              input,
-              cachedGeneralSettings.useNetworkProxy
-                ? fetch
-                : electronRemoteFetch
-            ),
-          remoteFetch: cachedGeneralSettings.useNetworkProxy
-            ? fetch
-            : electronRemoteFetch,
+          listRemoteModels,
+          remoteFetch: electronRemoteFetch,
           supervisor
         },
         command
@@ -2287,29 +2541,27 @@ async function announceReady(window: BrowserWindow): Promise<void> {
     window.webContents.send(IPC_EVENT_CHANNEL, event);
   }
 
-  if (process.env.DEEPWRITE_STORAGE_SMOKE) {
+  if (process.env.MAOMAOXIEZUO_STORAGE_SMOKE) {
     try {
       console.log(
-        `DEEPWRITE_STORAGE_SMOKE_OK ${JSON.stringify(await runStorageSmoke(window))}`
+        `MAOMAOXIEZUO_STORAGE_SMOKE_OK ${JSON.stringify(await runStorageSmoke(window))}`
       );
     } catch (error) {
       console.error(
-        `DEEPWRITE_STORAGE_SMOKE_FAIL ${error instanceof Error ? error.message : "unknown"}`
+        `MAOMAOXIEZUO_STORAGE_SMOKE_FAIL ${smokeErrorMessage(error)}`
       );
     } finally {
       app.quit();
     }
     return;
   }
-  if (process.env.DEEPWRITE_SMOKE === "1") {
+  if (process.env.MAOMAOXIEZUO_SMOKE === "1") {
     try {
       await runApplicationSmoke(health, supervisor, window, (tap) => {
         smokeEventTap = tap;
       });
     } catch (error: unknown) {
-      console.error(
-        `DEEPWRITE_SMOKE_FAIL ${error instanceof Error ? error.message : "unknown"}`
-      );
+      console.error(`MAOMAOXIEZUO_SMOKE_FAIL ${smokeErrorMessage(error)}`);
     } finally {
       app.quit();
     }
@@ -2322,17 +2574,23 @@ if (!hasSingleInstanceLock) {
   shutdownComplete = true;
   app.quit();
 } else {
-  app.on("second-instance", () => {
-    mainWindowStartupGate.requestShow();
+  app.on("second-instance", (_event, argv) => {
+    if (argv.includes(EXTERNAL_CONTROL_LAUNCH_FLAG))
+      void externalControl.noteLaunchRequest();
   });
+  if (process.argv.includes(EXTERNAL_CONTROL_LAUNCH_FLAG))
+    void externalControl.noteLaunchRequest();
 
   void desktopStartup.run(async () => {
     await app.whenReady();
     setNativeLanguage("auto", app.getLocale());
     Menu.setApplicationMenu(null);
+    // Windows attributes system notifications to this id; it matches appId.
+    if (process.platform === "win32")
+      app.setAppUserModelId("cn.maomaoxiezuo.desktop");
     const userDataPath = configureBootstrapEnvironment(
       app,
-      import.meta.env.MAIN_VITE_DEEPWRITE_APP_MODE
+      import.meta.env.MAIN_VITE_MAOMAOXIEZUO_APP_MODE
     );
     const services = await desktopStartup.step("services", () =>
       createDesktopServices({
@@ -2340,6 +2598,7 @@ if (!hasSingleInstanceLock) {
         appVersion: app.getVersion(),
         command: (command) => supervisor.requestCommand("core", command, 0),
         busy: () => activeRuns.size > 0,
+        conversationLease: conversationSyncLease,
         installUpdate: () => beginGracefulShutdown({ installUpdate: true })
       })
     );
@@ -2361,8 +2620,7 @@ if (!hasSingleInstanceLock) {
       updateService,
       appAlertStore,
       cloudBackupService,
-      deviceSyncService,
-      marketplaceClient
+      deviceSyncService
     } = services);
     storageSettingsService = createStorageSettingsService({
       locations: storageBootstrap!.locations,
@@ -2424,6 +2682,7 @@ if (!hasSingleInstanceLock) {
       mainWindow = createMainWindow();
     });
     mainWindowStartupGate.markReady();
+    void externalControl.sync(cachedGeneralSettings.externalControlEnabled);
 
     app.on("activate", () => {
       showMainWindow();

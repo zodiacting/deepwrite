@@ -1,9 +1,10 @@
 import type { BrowserWindow } from "electron";
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 
 /** Runs "更多功能" agents through the real Preload, Main service and Agent Utility. */
 async function extrasAgentSmokeInRenderer() {
-  const api = (globalThis as unknown as { deepwrite: DeepWriteApi }).deepwrite;
+  const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
+    .maomaoxiezuo;
   const ensure = (condition: unknown, reason: string) => {
     if (!condition) throw new Error(`Extras agent smoke: ${reason}`);
   };
@@ -38,7 +39,7 @@ async function extrasAgentSmokeInRenderer() {
   );
 
   async function run(
-    request: Parameters<DeepWriteApi["extrasAgents"]["run"]>[0]
+    request: Parameters<MaomaoxiezuoApi["extrasAgents"]["run"]>[0]
   ) {
     const events: Array<{ type: string; payload: Record<string, unknown> }> =
       [];

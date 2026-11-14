@@ -3,7 +3,7 @@ import {
   fauxText,
   fauxToolCall
 } from "@earendil-works/pi-ai";
-import type { ShortBookAnalysisRuntimeContext } from "@deepwrite/contracts";
+import type { ShortBookAnalysisRuntimeContext } from "@maomaoxiezuo/contracts";
 import type { ExtrasTaskAgentDefinition } from "../definition";
 import { buildAnalysisResultTool } from "../tools/analysis-results";
 

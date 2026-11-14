@@ -1,10 +1,12 @@
+import { cloudSkillIdFromReference } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 import type {
+  AgentTeamCatalogView,
   BookTemplateDraft,
   CreativePlotStage,
   MaterialLibrary,
   SkillLibrary
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace.bookTemplateReferences");
 export function bookTemplateReferenceError(
@@ -13,7 +15,8 @@ export function bookTemplateReferenceError(
     creativePlotStages: readonly CreativePlotStage[];
     materials: readonly Pick<MaterialLibrary, "id" | "materialKind">[];
     skills: readonly Pick<SkillLibrary, "id" | "skillKind">[];
-  }
+  },
+  teams: Pick<AgentTeamCatalogView, "teams"> | null = null
 ): string | null {
   if (
     configuration.defaultPlotStageIds.some(
@@ -42,6 +45,7 @@ export function bookTemplateReferenceError(
     if (
       ids.some(
         (id) =>
+          !cloudSkillIdFromReference(id) &&
           !catalog.skills.some(
             (item) => item.id === id && item.skillKind === kind
           )
@@ -49,5 +53,16 @@ export function bookTemplateReferenceError(
     )
       return t("aSkillLibraryInThisTemplateIsNoLonger");
   }
+  if (
+    teams &&
+    configuration.linkedAgentTeamIds?.some(
+      (id) =>
+        !teams.teams.some(
+          (team) =>
+            team.id === id && team.workspaceType === configuration.workspaceType
+        )
+    )
+  )
+    return t("anAgentTeamInThisTemplateIsNoLonger");
   return null;
 }

@@ -2,7 +2,9 @@ import { createApp, h, nextTick, ref } from "vue";
 import { createPinia } from "pinia";
 import ConversationComposer from "../../src/renderer/src/components/ConversationComposer.vue";
 import type { AgentApprovalMode } from "../../src/renderer/src/types/conversation";
-import type { ThinkingLevel } from "@deepwrite/contracts/renderer";
+import type { ThinkingLevel } from "@maomaoxiezuo/contracts/renderer";
+import { registerMessageCatalog } from "../../src/renderer/src/i18n";
+import { messages } from "../../src/renderer/src/i18n/messages";
 import "../../src/renderer/src/styles.css";
 import {
   applyAppearanceThemeToDocument,
@@ -14,6 +16,31 @@ const thinkingLevel = ref<ThinkingLevel>("off");
 const webSearchEnabled = ref(true);
 const selectedModelId = ref("test-model");
 const approvalMode = ref<AgentApprovalMode>("request-approval");
+const sessionId = ref("layout-probe");
+let skillPreparations = 0;
+registerMessageCatalog("zh-CN", messages["zh-CN"]);
+const cloudCatalog = {
+  items: [
+    {
+      skillId: "test-method",
+      name: "测试方法",
+      summary: "仅供选择行为验证"
+    },
+    { skillId: "other-method", name: "其它方法", summary: "不可自动选中" }
+  ]
+};
+Object.defineProperty(window, "maomaoxiezuo", {
+  value: {
+    maomaoCloudSkills: {
+      listCatalog: async () => cloudCatalog,
+      syncCatalog: async () => cloudCatalog,
+      loadRuntimeSkills: async () => {
+        skillPreparations++;
+        throw new Error("The picker must not prepare private instructions");
+      }
+    }
+  }
+});
 let sent = 0;
 let stopped = 0;
 const app = createApp({
@@ -28,7 +55,7 @@ const app = createApp({
         canSendAttachments: true,
         canStop: true,
         runtimeAvailable: true,
-        currentSessionId: "layout-probe",
+        currentSessionId: sessionId.value,
         messages: [],
         messagesEmpty: true,
         bookTitle: "用于验证长标题省略的虚构测试作品",
@@ -134,6 +161,47 @@ const visible = (selector: string) =>
   element(selector).getClientRects().length > 0;
 
 async function runComposerProbe() {
+  await frames();
+  const cloudTrigger = ".composer-cloud-skills [role=combobox]";
+  check(
+    element(cloudTrigger).textContent?.includes("云端技能") === true,
+    "The cloud skill button must be named before any selection"
+  );
+  await click(cloudTrigger);
+  check(
+    document.querySelectorAll('.popup-select-menu [aria-selected="true"]')
+      .length === 0,
+    "Cloud skills must start unselected"
+  );
+  await click('.popup-select-menu [role="option"]');
+  check(
+    element(cloudTrigger).textContent?.includes("已选 1") === true,
+    "A manual cloud skill selection must be visible"
+  );
+  await click(cloudTrigger);
+  sessionId.value = "new-conversation";
+  await frames();
+  check(
+    !element(cloudTrigger).textContent?.includes("已选"),
+    "A new conversation must not inherit cloud skill selections"
+  );
+  sessionId.value = "layout-probe";
+  await frames();
+  check(
+    element(cloudTrigger).textContent?.includes("已选 1") === true,
+    "Returning to a conversation must preserve its manual selection"
+  );
+  await click(cloudTrigger);
+  await click('.popup-select-menu [aria-selected="true"]');
+  check(
+    !element(cloudTrigger).textContent?.includes("已选"),
+    "Clicking a selected cloud skill must deselect it"
+  );
+  await click(cloudTrigger);
+  check(
+    skillPreparations === 0,
+    "Browsing skills must never load private bodies"
+  );
   const samples = [];
   for (const theme of ["light", "dark"] as const)
     for (const fontSize of [10, 14, 24])

@@ -3,7 +3,7 @@ import type {
   BookIdentityField,
   CoverAspectRatio,
   CoverTitleRendering
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import type { IdentityProfile } from "./useIdentityProfiles";
 
 export function useIdentityGenerationSettings(

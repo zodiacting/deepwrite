@@ -14,7 +14,7 @@ describe("native application language", () => {
     expect(nativeText("copy")).toBe("复制");
     setNativeLanguage("en-US", "zh-CN");
     expect(nativeText("copy")).toBe("Copy");
-    expect(nativeText("showApp")).toBe("Show DeepWrite");
+    expect(nativeText("showApp")).toBe("Show 毛毛写作");
     expect(nativeMessages().downloadTeam("用户名称")).toBe(
       "Download Agent Team “用户名称”"
     );

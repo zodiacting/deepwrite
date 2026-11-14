@@ -4,8 +4,8 @@ import { computed } from "vue";
 import type {
   ContextCompactionSettings,
   ModelSettings
-} from "@deepwrite/contracts";
-import { maxTextAttachmentCharactersForBudget } from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts";
+import { maxTextAttachmentCharactersForBudget } from "@maomaoxiezuo/contracts/renderer";
 import ContextCompactionSettingsCard from "./ContextCompactionSettingsCard.vue";
 import PopupSelect from "./PopupSelect.vue";
 

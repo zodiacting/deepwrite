@@ -1,4 +1,4 @@
-import type { AppLanguage, DeepWriteApi } from "@deepwrite/contracts";
+import type { AppLanguage, MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 
 export interface I18nSmokeFixture {
   originalLanguage: AppLanguage;
@@ -14,7 +14,8 @@ export interface I18nSmokeFixture {
 export async function i18nSmokeInRenderer(
   restored?: I18nSmokeFixture
 ): Promise<I18nSmokeFixture> {
-  const api = (globalThis as unknown as { deepwrite: DeepWriteApi }).deepwrite;
+  const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
+    .maomaoxiezuo;
   const pause = (ms = 30) =>
     new Promise<void>((resolve) => setTimeout(resolve, ms));
   const ensure = (value: unknown, reason: string) => {
@@ -174,6 +175,19 @@ export async function i18nSmokeInRenderer(
   }
 
   const originalLanguage = (await api.generalSettings.list()).settings.language;
+  const deviceSync = api.deviceSync;
+  if (!deviceSync) throw new Error("Language smoke: device sync unavailable");
+  const sync = await deviceSync.request({ operation: "status" });
+  ensure(
+    sync.kind === "status" &&
+      sync.status.conversations?.enabledKeys.length === 0,
+    "conversation sync must be disabled by default"
+  );
+  ensure(
+    typeof deviceSync.onConversationLease === "function" &&
+      typeof deviceSync.onConversationsChanged === "function",
+    "conversation sync preload events missing"
+  );
   const book = await api.catalog.createShortBook({
     title: "语言测试原名",
     genre: "其他"
@@ -203,6 +217,12 @@ export async function i18nSmokeInRenderer(
   );
   ensure(settings.length >= 14, "settings categories missing");
   ensure(
+    !settings.some((label) =>
+      /official site|legacy official|free models/iu.test(label)
+    ),
+    "removed model settings returned"
+  );
+  ensure(
     settings.every((text) => !/\p{Script=Han}/u.test(text)),
     "Chinese settings category in English mode"
   );
@@ -223,6 +243,12 @@ export async function i18nSmokeInRenderer(
   ];
   ensure(features.length >= 9, "more features missing");
   ensure(
+    !features.some(
+      (node) => node.dataset.featureId === "agent-team-marketplace"
+    ),
+    "removed team marketplace returned"
+  );
+  ensure(
     features.every((node) => !/\p{Script=Han}/u.test(node.textContent ?? "")),
     "Chinese feature label in English mode"
   );
@@ -233,13 +259,13 @@ export async function i18nSmokeInRenderer(
     ["style-comparison", "Style comparison"],
     ["device-sync", "Device sync"],
     ["cloud-backup", "Cloud backup"],
-    ["skill-marketplace", "Skill marketplace"]
+    ["skill-marketplace", "Maomao Cloud Skills"]
   ]) {
     if (!select(`[data-feature-id="${id}"]`)) more.click();
     await click(`[data-feature-id="${id}"]`);
     await until(
       () =>
-        [...document.querySelectorAll("h1")].some(
+        [...document.querySelectorAll("h1, h2")].some(
           (node) => node.textContent?.trim() === title
         ),
       `${id} English heading`

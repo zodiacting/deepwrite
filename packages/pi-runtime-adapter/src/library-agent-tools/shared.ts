@@ -9,10 +9,10 @@ import {
 } from "@earendil-works/pi-agent-core";
 import { Type, type Static } from "@earendil-works/pi-ai";
 import { piStrictToolSampling } from "../pi-tool-schema";
-import { LIBRARY_AGENT_ENTRY_MAX_CHARACTERS } from "@deepwrite/contracts";
+import { LIBRARY_AGENT_ENTRY_MAX_CHARACTERS } from "@maomaoxiezuo/contracts";
 
 export const MATERIAL_STAGE_LABELS: Record<string, string> = {
-  gimmick: "梗",
+  gimmick: "梗与灵感",
   character: "人设",
   pacing: "剧情设计",
   intro: "导语设计",

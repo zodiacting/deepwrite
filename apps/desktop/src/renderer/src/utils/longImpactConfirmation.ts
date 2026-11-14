@@ -1,5 +1,5 @@
 import { createScopedTranslator } from "../i18n";
-import type { LongWorkspaceImpactConfirmation } from "@deepwrite/contracts";
+import type { LongWorkspaceImpactConfirmation } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace");
 

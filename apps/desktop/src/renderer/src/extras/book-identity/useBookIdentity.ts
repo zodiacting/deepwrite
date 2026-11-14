@@ -9,7 +9,7 @@ import {
   type BookIdentityUpdateCandidateInput,
   type BookIdentityAddManualCandidateInput,
   type ChatAssistantProjectRef
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { formatError } from "../../i18n/errors";
 import { uiMessage } from "../../ui-feedback";
 import { identityT as t } from "./book-identity-utils";
@@ -70,7 +70,7 @@ export function useBookIdentity(
       saving.value = false;
     }
   }
-  const unsubscribe = window.deepwrite?.events.subscribe((event) => {
+  const unsubscribe = window.maomaoxiezuo?.events.subscribe((event) => {
     if (
       event.type === "book_identity.updated" &&
       book.value &&

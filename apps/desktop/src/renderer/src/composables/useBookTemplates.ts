@@ -5,7 +5,7 @@ import type {
   BookTemplate,
   CatalogIndexSnapshot,
   SaveBookTemplateInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
 
 const t = createScopedTranslator("workspace.bookTemplates");
@@ -16,13 +16,13 @@ export function useBookTemplates() {
   const saving = ref(false);
   const failed = ref(false);
   async function load() {
-    if (!window.deepwrite || loading.value) return;
+    if (!window.maomaoxiezuo || loading.value) return;
     loading.value = true;
     failed.value = false;
     try {
       const [items, index] = await Promise.all([
-        window.deepwrite.bookTemplates.list(),
-        window.deepwrite.catalog.index()
+        window.maomaoxiezuo.bookTemplates.list(),
+        window.maomaoxiezuo.catalog.index()
       ]);
       templates.value = items;
       catalog.value = index;
@@ -34,10 +34,10 @@ export function useBookTemplates() {
     }
   }
   async function save(input: SaveBookTemplateInput): Promise<boolean> {
-    if (!window.deepwrite || saving.value) return false;
+    if (!window.maomaoxiezuo || saving.value) return false;
     saving.value = true;
     try {
-      const saved = await window.deepwrite.bookTemplates.save(input);
+      const saved = await window.maomaoxiezuo.bookTemplates.save(input);
       templates.value = [
         ...templates.value.filter((item) => item.id !== saved.id),
         saved
@@ -52,10 +52,10 @@ export function useBookTemplates() {
     }
   }
   async function remove(id: string): Promise<boolean> {
-    if (!window.deepwrite || saving.value) return false;
+    if (!window.maomaoxiezuo || saving.value) return false;
     saving.value = true;
     try {
-      await window.deepwrite.bookTemplates.delete({ id });
+      await window.maomaoxiezuo.bookTemplates.delete({ id });
       templates.value = templates.value.filter((item) => item.id !== id);
       uiMessage.success(t("templateDeleted"));
       return true;

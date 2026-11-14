@@ -11,7 +11,7 @@ import type {
   AgentUserInputRequestedPayload,
   ModelConfig,
   ThinkingLevel
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   AgentApprovalMode,
   ChatMessage,
@@ -32,6 +32,10 @@ import type {
 
 import type { AgentConversationOperations } from "./operations";
 import type { AgentUserInputController } from "./user-input";
+import type {
+  FollowUpQueueController,
+  QueuedDispatch
+} from "./follow-up-queue";
 
 import {
   createTrackedMessages,
@@ -76,6 +80,10 @@ export interface AgentConversationState {
   seenTurnIds: Set<string>;
   seenSubagentTurnIds: Set<string>;
   observedRunByAttempt: Map<number, string>;
+  /** Applies to the next send only, and never touches `approvalMode`. */
+  nextApprovalMode: AgentApprovalMode | null;
+  /** Applies to the next send only, and never touches `agentTeamMode`. */
+  nextAgentTeamMode: AgentTeamRunMode | null;
   approvalModeByAttempt: Map<number, AgentApprovalMode>;
   approvalModeByRun: Map<string, AgentApprovalMode>;
   sessionsRequiringHistoryReplacement: Set<string>;
@@ -100,11 +108,14 @@ export interface AgentConversationState {
   pendingSubagentTextDeltas: Map<string, PendingSubagentTextDelta>;
   streamPresentationFrame: number | undefined;
   streamPresentationFallbackTimer: number | undefined;
+  /** Set while a queued follow-up is sent instead of the draft. */
+  queuedDispatch: QueuedDispatch | null;
 }
 
 export type AgentConversationContext = AgentConversationState &
   AgentConversationOperations & {
     userInput: AgentUserInputController;
+    followUps: FollowUpQueueController;
     persistenceJournal: ConversationPersistenceJournal;
     stopPersistenceWatch(): void;
     stopGeneration(): Promise<boolean>;
@@ -145,10 +156,10 @@ export function createAgentConversationState(
     draft: ref(storedActive?.draft ?? ""),
     sessionId: ref(storedActive?.sessionId ?? id("session")),
     approvalMode: ref<AgentApprovalMode>(
-      storedActive?.approvalMode ?? "request-approval"
+      storedActive?.approvalMode ?? "auto-approve"
     ),
     thinkingLevel: ref<ThinkingLevel>("medium"),
-    agentTeamMode: ref<AgentTeamRunMode>("normal"),
+    agentTeamMode: ref<AgentTeamRunMode>("team"),
     webSearchEnabled: ref(false),
     temperature: ref(storedActive?.temperature ?? 0.7),
     configuredModels: ref<ModelConfig[]>([]),
@@ -184,6 +195,8 @@ export function createAgentConversationState(
     seenTurnIds: new Set<string>(),
     seenSubagentTurnIds: new Set<string>(),
     observedRunByAttempt: new Map<number, string>(),
+    nextApprovalMode: null,
+    nextAgentTeamMode: null,
     approvalModeByAttempt: new Map<number, AgentApprovalMode>(),
     approvalModeByRun: new Map<string, AgentApprovalMode>(),
     sessionsRequiringHistoryReplacement: new Set<string>(),
@@ -206,6 +219,7 @@ export function createAgentConversationState(
     pendingAgentTextDelta: undefined,
     pendingSubagentTextDeltas: new Map(),
     streamPresentationFrame: undefined,
-    streamPresentationFallbackTimer: undefined
+    streamPresentationFallbackTimer: undefined,
+    queuedDispatch: null
   };
 }

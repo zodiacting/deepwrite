@@ -3,7 +3,7 @@ import {
   CommandEnvelopeSchema,
   createEnvelope,
   type CommandEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   authorizeMainInternalCommand,
   type MainInternalCommandActiveRun

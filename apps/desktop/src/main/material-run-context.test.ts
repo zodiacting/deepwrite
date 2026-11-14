@@ -5,7 +5,7 @@ import {
   type CommandEnvelope,
   type MaterialCatalogEntry,
   type MaterialReadScope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { shortWorkspace as fixtureWorkspace } from "../../../../packages/pi-runtime-adapter/src/short-agent-tools.test-support";
 import {
   prepareMaterialRunContext,
@@ -15,7 +15,7 @@ import { authorizeMainInternalCommand } from "./internal-command-authorizer";
 import {
   CatalogQueryMaterialsCommandEnvelopeSchema,
   createEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const scope: MaterialReadScope = {
   bookId: "book-test",

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { SyncStatus } from "@deepwrite/contracts/renderer";
+import type { SyncStatus } from "@maomaoxiezuo/contracts/renderer";
 import { syncPresentation } from "./presentation";
 
 test("bulk adoption targets unfinished items once, excluding paused and ordinary one-way changes", () => {

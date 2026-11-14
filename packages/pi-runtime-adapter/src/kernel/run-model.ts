@@ -12,7 +12,7 @@ import {
   type UserMessage,
   type Usage
 } from "@earendil-works/pi-ai";
-import type { AgentRuntimeRef } from "@deepwrite/contracts";
+import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
 import {
   buildWorkspaceProviderRuntimes,
   toPiThinkingLevel

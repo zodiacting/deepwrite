@@ -5,7 +5,7 @@ import {
   TEXT_CONTEXT_MENU_COMMAND_CHANNEL,
   TEXT_CONTEXT_MENU_EVENT_CHANNEL,
   type TextContextMenuCommand
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { textContextMenu } from "../preload/text-context-menu-api";
 
 vi.mock("electron", () => ({

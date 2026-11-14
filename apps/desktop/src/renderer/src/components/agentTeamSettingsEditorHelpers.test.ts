@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ShortAgentSubagentDefinition } from "@deepwrite/contracts";
+import type { ShortAgentSubagentDefinition } from "@maomaoxiezuo/contracts";
 import {
   agentTeamDraftSignature,
   createCopiedSubagent,

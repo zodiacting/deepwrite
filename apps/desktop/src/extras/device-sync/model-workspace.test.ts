@@ -9,7 +9,7 @@ import {
   type SyncModelConfig,
   type SyncModelEntry,
   type SyncWorkspacePort
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { DeviceSyncService } from "./engine/service";
 import { MemoryDav, connect, device, item } from "./engine/sync-test-support";
 import { withModelConfigSync, type ModelSyncPort } from "./model-workspace";

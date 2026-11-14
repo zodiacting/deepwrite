@@ -6,7 +6,7 @@ import {
   type AgentTeamProfile,
   type AgentTeamProfileSaveInput,
   type AgentTeamWorkspaceType
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 function createTeamId(): string {
   return `team_${randomUUID().replaceAll("-", "")}`;

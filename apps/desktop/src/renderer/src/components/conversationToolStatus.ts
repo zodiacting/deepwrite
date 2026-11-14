@@ -6,7 +6,18 @@ import { writeToolText } from "../utils/agentWriteToolPreview";
 const t = createScopedTranslator("components.conversationToolStatus");
 
 export function workspaceToolLabel(name: string): string {
+  if (/^manage_(material|skill)_/.test(name)) {
+    const action = name.replace(/^manage_(material|skill)_/, "");
+    if (action.startsWith("list_")) return t("listScopeDetails");
+    if (action.startsWith("read_") || action.startsWith("search_"))
+      return t("readObjectContent");
+    if (action.startsWith("create_")) return t("createObject");
+    return t("writeOrEdit");
+  }
   const labels: Record<string, string> = {
+    list_active_agent_teams: t("listScopeDetails"),
+    read_agent_team_prompt: t("readObjectContent"),
+    propose_agent_team_prompt: t("writeOrEdit"),
     list_creation_projects: t("listWritingProjects"),
     get_creation_project_summary: t("viewProjectSummary"),
     list_material_libraries: t("listMaterialLibraries"),
@@ -157,7 +168,7 @@ export function toolKind(toolName: string): ToolKind {
   const name = toolName.toLowerCase();
   if (
     WRITE_TOOL_NAMES.has(name) ||
-    /(write|edit|replace|patch|save|apply)/.test(name)
+    /(write|edit|replace|patch|save|apply|create|propose)/.test(name)
   ) {
     return "write";
   }
@@ -184,6 +195,9 @@ export function toolIcon(tool: AgentToolTrace): IconName {
 
 export function toolLabel(tool: AgentToolTrace): string {
   const displayName = workspaceToolLabel(tool.name);
+  if (tool.status === "preparing" && tool.argumentsComplete) {
+    return t("waitingForValue", { arg0: displayName });
+  }
   if (tool.status === "completed" && isWriteTool(tool)) {
     const unchanged = tool.resultSummary
       ?.trim()
@@ -238,14 +252,30 @@ export function toolLabel(tool: AgentToolTrace): string {
   });
 }
 
-export function toolGroupIsRunning(tools: AgentToolTrace[]): boolean {
-  return tools.some(
-    (tool) => tool.status === "preparing" || tool.status === "running"
-  );
+/** Executing calls take precedence over calls waiting in the same model turn. */
+export function activeToolCall(
+  tools: readonly AgentToolTrace[]
+): AgentToolTrace | undefined {
+  let preparing: AgentToolTrace | undefined;
+  for (let index = tools.length - 1; index >= 0; index -= 1) {
+    const tool = tools[index]!;
+    if (tool.status === "running") return tool;
+    if (tool.status === "preparing") preparing ??= tool;
+  }
+  return preparing;
 }
 
-export function toolGroupLabel(tools: AgentToolTrace[]): string {
-  return toolGroupIsRunning(tools) ? t("runningLabel") : t("completed");
+export function toolGroupIsRunning(tools: readonly AgentToolTrace[]): boolean {
+  return activeToolCall(tools) !== undefined;
+}
+
+export function toolGroupLabel(tools: readonly AgentToolTrace[]): string {
+  const tool = activeToolCall(tools);
+  if (!tool) return t("completed");
+  if (tool.status === "running") return t("runningLabel");
+  return tool.argumentsComplete
+    ? t("waitingForExecution")
+    : t("generatingArguments");
 }
 
 function compactTrace(value: string): string {
@@ -255,6 +285,7 @@ function compactTrace(value: string): string {
 
 export function toolDetail(tool: AgentToolTrace): string | undefined {
   if (tool.status === "preparing") {
+    if (tool.argumentsComplete) return t("waitingForExecution");
     const length = writeToolText(tool).length;
     return length > 0
       ? t("generatedValueCharacters", {

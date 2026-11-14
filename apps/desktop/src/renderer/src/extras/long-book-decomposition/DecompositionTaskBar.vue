@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { CatalogSnapshot } from "@deepwrite/contracts/renderer";
+import type { CatalogSnapshot } from "@maomaoxiezuo/contracts/renderer";
 import AppIcon from "../../components/AppIcon.vue";
 import PopupSelect from "../../components/PopupSelect.vue";
 import { createScopedTranslator } from "../../i18n";

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   createDefaultCreativePlotStages,
   type CatalogSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { FolderCatalogStore } from "./folder-catalog-store";
 
 const NOW = "2026-08-05T08:00:00.000Z";

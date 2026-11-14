@@ -4,7 +4,7 @@ import { ref, watch } from "vue";
 import {
   REVISION_REASON_LIMIT,
   type RevisionChange
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("extras.revisionAnalysis");
 const props = defineProps<{

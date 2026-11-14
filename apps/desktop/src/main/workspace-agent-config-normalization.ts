@@ -9,7 +9,7 @@ import {
   ShortWorkspaceAgentSettingsInputSchema,
   type ScriptWorkspaceAgentSettingsInput,
   type ShortWorkspaceAgentSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   cloneReadAccess,
   cloneScriptReadAccess,

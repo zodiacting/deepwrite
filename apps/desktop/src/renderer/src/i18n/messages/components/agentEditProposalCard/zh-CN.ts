@@ -1,4 +1,6 @@
 export default {
+  acceptToApplyLibraryOrganization:
+    "接受后按上方清单整理资料库；移除库保留文件，删除条目可恢复。",
   awaitingReview: "待审阅",
   applying: "正在应用",
   accepted: "已接受",
@@ -59,15 +61,22 @@ export default {
     "接受后将校验结构影响并保存剧情设计。",
   acceptToSaveTheCurrentChapterManuscriptToIts:
     "接受后将把当前章正文保存到该章节独立的 Markdown 文件。",
-  goToTargetFile: "跳转到目标文件",
-  target: "目标",
+  goToTargetFile: "跳转文件",
   skillLibrary: "技能库",
   materialLibrary: "素材库",
   valueLinesAddedValueLinesRemoved: "增加 {arg0} 行，删除 {arg1} 行",
   exactImpactOfThisNovelChange: "本次长篇修改的精确影响",
   structuralAndLinkChanges: "本次结构与关联影响",
-  noAdditionalLinksWillChangeOnlyTheProposedFile:
-    "没有额外关联变化，仅保存提案中的文件内容。",
   reject: "拒绝",
-  targetMessage: "目标{arg0}：{arg1}"
+  targetMessage: "目标{arg0}：{arg1}",
+  awaitingReviewOnDevice: "在{device}上待审核",
+  reviewOnlyOnDevice: "这个提案只能在{device}上审核。",
+  handledOnDevice: "这是{device}上的处理结果，这里只能查看。",
+  youEditedThis: "你修改过",
+  staleTextMessage:
+    "智能体读取后你修改过这篇。覆盖会用智能体版本替换你的修改，之后可以撤销；保留则放弃这条修改。",
+  staleLongMessage:
+    "智能体读取后这份内容已被修改。覆盖会用智能体版本替换当前内容；保留则放弃这条修改。",
+  keepMine: "保留我的",
+  overwriteWithAgentVersion: "用智能体版本覆盖"
 };

@@ -2,7 +2,7 @@ import {
   CatalogSnapshotSchema,
   type CatalogReadDocumentInput,
   type CatalogReadDocumentResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { createPinia, setActivePinia } from "pinia";
 import { watch } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";

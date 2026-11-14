@@ -1,4 +1,4 @@
-import type { AgentRunDrainedEventEnvelope } from "@deepwrite/contracts";
+import type { AgentRunDrainedEventEnvelope } from "@maomaoxiezuo/contracts";
 import type { UsageRunContext } from "../usage-observation";
 import type { ActiveRun } from "./command-types";
 import { releaseConversationRun } from "./conversation-operation-guard";

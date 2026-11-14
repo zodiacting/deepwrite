@@ -1,8 +1,44 @@
+import { resolveLibraryEntryLocation } from "@maomaoxiezuo/contracts";
+import { planLibraryStructure } from "./folder-catalog-store/structure-plan";
+import {
+  commitStructureTransaction,
+  recoverStructureTransaction
+} from "./folder-catalog-store/structure-transaction";
+import { projectTransactionContentSha256 as structureSha } from "./project-transaction";
+import {
+  commitProjectTransaction,
+  recoverProjectTransaction,
+  type ProjectTransactionFileOperation
+} from "./project-transaction";
+import {
+  LibraryStructurePlanSchema,
+  type LibraryStructureRequest,
+  type LibraryStructurePlan
+} from "@maomaoxiezuo/contracts";
+import { AsyncLocalStorage } from "node:async_hooks";
+import {
+  CreateUnboundEntryInputSchema,
+  MaterialStageIdSchema,
+  SkillStageIdSchema,
+  type CreateUnboundEntryInput,
+  type CreateUnboundEntryResult
+} from "@maomaoxiezuo/contracts";
+import {
+  LibraryOrganizationSchema,
+  emptyLibraryOrganization,
+  ReorderLibraryInputSchema,
+  reconcileLibraryOrder,
+  reorderLibraryIds,
+  type ReorderLibraryInput,
+  type LibraryOrganization
+} from "@maomaoxiezuo/contracts";
 import {
   writeManagedMaterialEntry,
   type ManagedMaterialEntryInput
 } from "./folder-catalog-store/managed-entry";
 import { registerCatalogProject } from "./folder-catalog-store/project-registration";
+import { deleteRegisteredProject } from "./folder-catalog-store/project-deletion";
+import { assertBookLibraryReferences } from "./folder-catalog-store/book-library-references";
 import {
   CATALOG_PROJECT_DOMAINS,
   type FolderCatalogProjectDomain,
@@ -25,8 +61,8 @@ import {
   sameCreativePlotStageDefinitions,
   persistCreativePlotStageDefinitions
 } from "./folder-catalog-store/plot-stage-definitions";
-import { createCatalogId, randomHex8 } from "@deepwrite/shared";
-import { createHash } from "node:crypto";
+import { createCatalogId, randomHex8 } from "@maomaoxiezuo/shared";
+import { createHash, randomUUID } from "node:crypto";
 import {
   lstat,
   mkdir,
@@ -80,6 +116,8 @@ import {
   MaterialLibraryProjectManifestSchema,
   MarketplaceInstallPackageSchema,
   CatalogInstallMarketplaceSkillContentResultSchema,
+  ExportLibraryPackageInputSchema,
+  ImportLibraryPackageResultSchema,
   ImportLibraryEntriesInputSchema,
   SaveLibraryEntryInputSchema,
   MoveLibraryEntryInputSchema,
@@ -127,6 +165,8 @@ import {
   type CurrentBookProjectManifest,
   type DeleteDraftSectionInput,
   type DeleteDraftSectionResult,
+  type DeleteCatalogProjectInput,
+  type DeleteCatalogProjectResult,
   type MoveDraftSectionInput,
   type MoveDraftSectionResult,
   type DuplicateCatalogProjectInput,
@@ -134,7 +174,12 @@ import {
   type LegacyBookProjectManifest,
   type MaterialLibraryProjectManifest,
   type MaterialLibrary,
+  type CatalogLibrary,
   type MaterialLibraryGroup,
+  type ExportLibraryPackageInput,
+  type ImportLibraryPackageResult,
+  type LibraryPackageExportSource,
+  type LibraryPackageResolvedImport,
   type MaterialEntry,
   type MaterialStageId,
   type MarketplaceInstallPackage,
@@ -163,14 +208,17 @@ import {
   type WriteWritingContextResult,
   type V2BookProjectManifest,
   type V3BookProjectManifest
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   initializeWritingContextFile,
   readOrCreateWritingContext,
   writeWritingContextFile
 } from "./folder-catalog-store/writing-context";
 import type { ImportedLegacyBook } from "./legacy-book-import";
-import type { ImportedLegacyLibrary } from "./legacy-library-import";
+import {
+  buildLibraryPackageProjects,
+  type LibraryPackageProjectPlan
+} from "./folder-catalog-store/library-package-import";
 import { nextCopyTitle } from "./copy-title";
 import { projectTransactionFileIdentity } from "./project-transaction";
 
@@ -258,6 +306,7 @@ export type FolderCatalogLibraryDomain = "material" | "skill";
 export type CreateFolderLibraryInput = CreateLibraryInput & {
   id?: string;
   parentDirectory?: string | undefined;
+  unbound?: boolean;
 };
 
 export type CreateFolderLibraryGroupInput = CreateLibraryGroupInput & {
@@ -342,16 +391,8 @@ export interface UnregisterFolderCatalogProjectResult {
   unregistered: boolean;
 }
 
-export interface DeleteFolderCatalogProjectInput {
-  projectId: string;
-  domain: "book" | FolderCatalogLibraryDomain;
-}
-
-export interface DeleteFolderCatalogProjectResult {
-  projectId: string;
-  domain: "book" | FolderCatalogLibraryDomain;
-  deleted: boolean;
-}
+export type DeleteFolderCatalogProjectInput = DeleteCatalogProjectInput;
+export type DeleteFolderCatalogProjectResult = DeleteCatalogProjectResult;
 
 interface DuplicateProjectWritePlan {
   domain: FolderCatalogProjectDomain;
@@ -397,6 +438,7 @@ export class FolderCatalogStore {
   private readonly maxProjectContentBytes: number;
   private readonly maxSnapshotContentBytes: number;
   private readonly maxDraftRecoveryBytes: number;
+  private readonly mutationScope = new AsyncLocalStorage<boolean>();
   private writeChain: Promise<void> = Promise.resolve();
 
   constructor(options: FolderCatalogStoreOptions) {
@@ -460,9 +502,39 @@ export class FolderCatalogStore {
       return receipt;
     });
   }
+  async readManagedLibrary(libraryId: string) {
+    return this.readAfterWrites(async () => {
+      const registry = await this.ensureRegistry();
+      const registration = findRegistration(
+        registry,
+        libraryId,
+        "material-library"
+      );
+      return readManagedLibrary(
+        await secureProjectRoot(registration.projectDirectory),
+        libraryId
+      );
+    });
+  }
+  async writeManagedEntries(input: ManagedEntriesWrite) {
+    return this.mutate(async () => {
+      const registry = await this.ensureRegistry();
+      const registration = findRegistration(
+        registry,
+        input.libraryId,
+        "material-library"
+      );
+      const result = await writeManagedEntries(
+        await secureProjectRoot(registration.projectDirectory),
+        input
+      );
+      await this.bumpRegistry(registry, this.now());
+      return result;
+    });
+  }
   async adoptManagedReceipt(
     libraryId: string,
-    receipt: import("@deepwrite/contracts").DecompositionReceipt
+    receipt: import("@maomaoxiezuo/contracts").DecompositionReceipt
   ) {
     return this.mutate(async () => {
       const registry = await this.ensureRegistry();
@@ -489,10 +561,284 @@ export class FolderCatalogStore {
     });
   }
 
+  /** Core-only generated book writes share the catalog queue and retain file CAS. */
+  async transactManagedBook<T>(
+    bookId: string,
+    change: (
+      root: string,
+      manifest: CurrentBookProjectManifest
+    ) => Promise<{ operations: ProjectTransactionFileOperation[]; result: T }>
+  ): Promise<T> {
+    return this.mutate(async () => {
+      const registry = await this.ensureRegistry();
+      const root = await secureProjectRoot(
+        findRegistration(registry, bookId, "book").projectDirectory
+      );
+      await recoverProjectTransaction(root, this.maxProjectContentBytes);
+      const manifest = await this.readCurrentBookManifest(root, bookId);
+      const before = await readFile(join(root, MANIFEST_FILE), "utf8");
+      const { operations, result } = await change(root, manifest);
+      if (!operations.length) return result;
+      manifest.revision += 1;
+      manifest.updatedAt = this.now();
+      await commitProjectTransaction({
+        projectRoot: root,
+        maxFileBytes: this.maxProjectContentBytes,
+        operations: [
+          ...operations,
+          {
+            path: MANIFEST_FILE,
+            content: JSON.stringify(
+              CurrentBookProjectManifestSchema.parse(manifest)
+            ),
+            expectedSha256: structureSha(before)
+          }
+        ]
+      });
+      await this.bumpRegistry(registry, this.now());
+      return result;
+    });
+  }
+
+  /** Stable IDs make interrupted generated-project creation recoverable. */
+  async createManagedScriptBook(
+    id: string,
+    input: CreateScriptBookInput,
+    parentDirectory: string
+  ) {
+    return this.mutate(async () => {
+      const registry = await this.ensureRegistry();
+      const existing = registry.projects.find((entry) => entry.id === id);
+      if (existing)
+        return this.readProject(existing.projectDirectory, "book", id);
+      await mkdir(parentDirectory, { recursive: true, mode: 0o700 });
+      for (const entry of await readdir(parentDirectory, {
+        withFileTypes: true
+      })) {
+        if (
+          !entry.isDirectory() ||
+          entry.isSymbolicLink() ||
+          entry.name.startsWith(".")
+        )
+          continue;
+        const candidate = join(parentDirectory, entry.name);
+        try {
+          const manifest = await this.readCurrentBookManifest(candidate);
+          if (manifest.id === id && manifest.bookType === "script")
+            return this.openBookProject(candidate);
+        } catch {
+          /* A different or incomplete project is not this operation. */
+        }
+      }
+      return this.createBookProject(
+        parentDirectory,
+        (now) => ({ ...createNewScriptBook(input, now), id }),
+        input.defaultPlotStageIds
+      );
+    });
+  }
+
+  async previewLibraryStructure(
+    input: LibraryStructureRequest
+  ): Promise<LibraryStructurePlan> {
+    return this.readAfterWrites(
+      async () =>
+        (
+          await planLibraryStructure(input, {
+            registry: await this.ensureRegistry(),
+            registryPath: this.registryPath,
+            defaultProjectParents: this.defaultProjectParents,
+            maxManifestBytes: this.maxManifestBytes,
+            maxMarkdownBytes: this.maxMarkdownBytes,
+            now: this.now()
+          })
+        ).plan
+    );
+  }
+
+  async applyLibraryStructure(
+    raw: LibraryStructurePlan
+  ): Promise<{ requestId: string; applied: true }> {
+    const input = LibraryStructurePlanSchema.parse(raw);
+    return this.mutate(async () => {
+      const registry = await this.ensureRegistry();
+      const receiptPath = `library-structure-receipts/${structureSha(input.requestId)}.json`;
+      const receipt = await readOptionalUtf8File(
+        join(dirname(this.registryPath), receiptPath),
+        1024 * 1024,
+        "organization receipt"
+      );
+      const identity = structureSha(JSON.stringify(input));
+      if (receipt) {
+        if (JSON.parse(receipt).identity !== identity)
+          throw new Error("整理请求标识已用于不同的操作。");
+        return { requestId: input.requestId, applied: true };
+      }
+      const { plan, roots } = await planLibraryStructure(
+        {
+          domain: input.domain,
+          requestId: input.requestId,
+          operations: input.operations
+        },
+        {
+          registry,
+          registryPath: this.registryPath,
+          defaultProjectParents: this.defaultProjectParents,
+          maxManifestBytes: this.maxManifestBytes,
+          maxMarkdownBytes: this.maxMarkdownBytes,
+          now: this.now()
+        }
+      );
+      if (
+        plan.baseVersion !== input.baseVersion ||
+        plan.summary !== input.summary
+      )
+        throw new Error("资料库已更新，请重新生成整理提案。");
+      roots.at(-1)!.files.push({
+        action: "write",
+        path: receiptPath,
+        content: JSON.stringify({ identity }),
+        expectedSha256: null
+      });
+      await commitStructureTransaction(dirname(this.registryPath), roots);
+      const next = await this.ensureRegistry();
+      await this.writeRegistry(next);
+      return { requestId: input.requestId, applied: true };
+    });
+  }
+
+  async createUnboundEntry(
+    rawInput: CreateUnboundEntryInput
+  ): Promise<CreateUnboundEntryResult> {
+    const input = CreateUnboundEntryInputSchema.parse(rawInput);
+    const stageId =
+      input.domain === "material"
+        ? MaterialStageIdSchema.parse(input.stageId)
+        : SkillStageIdSchema.parse(input.stageId);
+    return this.mutate(async () => {
+      const registry = await this.ensureRegistry();
+      const snapshot = await this.aggregateIndexSnapshot(registry);
+      const ids = new Set(
+        registry.libraryOrganization?.unboundLibraryIds ?? []
+      );
+      const existing =
+        input.domain === "material"
+          ? snapshot.materials.find((library) => ids.has(library.id))
+          : snapshot.skills.find(
+              (library) =>
+                ids.has(library.id) &&
+                library.skillKind === (input.skillKind ?? "general")
+            );
+      const library =
+        existing ??
+        (
+          await this.createLibrary(
+            input.domain === "material"
+              ? {
+                  domain: "material",
+                  name: "未绑定素材",
+                  materialKind: "other",
+                  libraryType: input.libraryType ?? "short",
+                  unbound: true
+                }
+              : {
+                  domain: "skill",
+                  name: "未绑定技能",
+                  skillKind: input.skillKind ?? "general",
+                  libraryType: input.libraryType ?? "short",
+                  unbound: true
+                }
+          )
+        ).resource;
+      const entry =
+        input.domain === "material"
+          ? await this.createLibraryEntry({
+              domain: "material",
+              libraryId: library.id,
+              title: input.title,
+              content: input.content,
+              stageId: MaterialStageIdSchema.parse(stageId),
+              baseProjectRevision: library.projectRevision
+            })
+          : await this.createLibraryEntry({
+              domain: "skill",
+              libraryId: library.id,
+              title: input.title,
+              content: input.content,
+              stageId: SkillStageIdSchema.parse(stageId),
+              baseProjectRevision: library.projectRevision
+            });
+      return { libraryId: library.id, entryId: entry.id };
+    });
+  }
+
+  async reorderLibrary(
+    rawInput: ReorderLibraryInput
+  ): Promise<LibraryOrganization> {
+    const input = ReorderLibraryInputSchema.parse(rawInput);
+    return this.mutate(async () => {
+      const registry = await this.ensureRegistry();
+      const organization =
+        registry.libraryOrganization ?? emptyLibraryOrganization();
+      assertBaseRevision(input.baseRevision, organization.revision);
+      const snapshot = await this.aggregateIndexSnapshot(registry);
+      const groups =
+        input.domain === "material"
+          ? snapshot.materialGroups
+          : snapshot.skillGroups;
+      const libraries =
+        input.domain === "material" ? snapshot.materials : snapshot.skills;
+      const group = input.groupId
+        ? groups.find(({ id }) => id === input.groupId)
+        : undefined;
+      if (input.groupId && !group) throw new Error("分组不存在。");
+      const grouped = new Set(
+        groups.flatMap((item) => Object.values(item.members))
+      );
+      const available = group
+        ? Object.values(group.members).filter((id): id is string => !!id)
+        : [
+            ...groups.map(({ id }) => id),
+            ...libraries
+              .filter(
+                ({ id }) =>
+                  !grouped.has(id) &&
+                  !organization.unboundLibraryIds.includes(id)
+              )
+              .map(({ id }) => id)
+          ];
+      const order = reconcileLibraryOrder(
+        available,
+        input.groupId
+          ? (organization.groups[input.groupId] ?? [])
+          : organization[input.domain]
+      );
+      const next = structuredClone(organization);
+      const reordered = reorderLibraryIds(order, input);
+      if (input.groupId) next.groups[input.groupId] = reordered;
+      else next[input.domain] = reordered;
+      next.revision += 1;
+      await this.writeRegistry({
+        ...registry,
+        revision: registry.revision + 1,
+        updatedAt: this.now(),
+        libraryOrganization: next
+      });
+      return next;
+    });
+  }
+
   async snapshot(): Promise<CatalogSnapshot> {
     return await this.readAfterWrites(async () => {
       const registry = await this.ensureRegistry();
       return await this.aggregateSnapshot(registry);
+    });
+  }
+
+  async projectDirectory(projectId: string): Promise<string> {
+    return await this.readAfterWrites(async () => {
+      const registry = await this.ensureRegistry();
+      return findRegistrationByProjectId(registry, projectId).projectDirectory;
     });
   }
 
@@ -509,6 +855,15 @@ export class FolderCatalogStore {
     const input = CatalogReadDocumentInputSchema.parse(rawInput);
     return await this.readAfterWrites(async () => {
       const registry = await this.ensureRegistry();
+      if (input.target === "document") {
+        const location = resolveLibraryEntryLocation(
+          registry.libraryOrganization,
+          input.projectId,
+          input.documentId
+        );
+        input.projectId = location.libraryId;
+        input.documentId = location.entryId;
+      }
       const registration = findRegistrationByProjectId(
         registry,
         input.projectId
@@ -829,7 +1184,7 @@ export class FolderCatalogStore {
               id: rawInput.id ?? createCatalogId("material"),
               title: input.name,
               materialType: input.libraryType ?? "short",
-              materialKind: input.materialKind,
+              materialKind: rawInput.unbound ? "mixed" : input.materialKind,
               parentGenre: "",
               subGenre: "",
               overview: "",
@@ -856,6 +1211,11 @@ export class FolderCatalogStore {
       );
       try {
         const registry = await this.ensureRegistry();
+        if (rawInput.unbound) {
+          registry.libraryOrganization ??= emptyLibraryOrganization();
+          registry.libraryOrganization.unboundLibraryIds.push(resource.id);
+          registry.libraryOrganization.revision += 1;
+        }
         await this.registerProject(registry, {
           id: resource.id,
           domain: projectDomain,
@@ -879,6 +1239,12 @@ export class FolderCatalogStore {
     const input = UpdateLibraryInputSchema.parse(rawInput);
     return await this.mutate(async () => {
       const registry = await this.ensureRegistry();
+      if (
+        registry.libraryOrganization?.unboundLibraryIds.includes(
+          input.libraryId
+        )
+      )
+        throw new Error("未绑定收纳区不能作为正式库修改或移除。");
       const projectDirectory = await secureProjectRoot(
         findRegistration(
           registry,
@@ -952,6 +1318,7 @@ export class FolderCatalogStore {
         for (const [kind, libraryId] of Object.entries(input.members)) {
           if (!libraryId) continue;
           const library = libraries.get(libraryId);
+          if (library?.isUnbound) throw new Error("未绑定收纳区不能加入分组。");
           if (!library) {
             throw new Error(`新建素材分组引用了不存在的素材库：${libraryId}`);
           }
@@ -975,6 +1342,7 @@ export class FolderCatalogStore {
         for (const [kind, libraryId] of Object.entries(input.members)) {
           if (!libraryId) continue;
           const library = libraries.get(libraryId);
+          if (library?.isUnbound) throw new Error("未绑定收纳区不能加入分组。");
           if (!library) {
             throw new Error(`新建技能分组引用了不存在的技能库：${libraryId}`);
           }
@@ -1078,75 +1446,93 @@ export class FolderCatalogStore {
     });
   }
 
-  async importLegacyLibrary(
-    input: Extract<ImportedLegacyLibrary, { domain: "material" }>,
-    parentDirectory?: string
-  ): Promise<OpenFolderCatalogProjectResult<MaterialLibrary>>;
-  async importLegacyLibrary(
-    input: Extract<ImportedLegacyLibrary, { domain: "skill" }>,
-    parentDirectory?: string
-  ): Promise<OpenFolderCatalogProjectResult<SkillLibrary>>;
-  async importLegacyLibrary(
-    input: ImportedLegacyLibrary,
-    parentDirectory?: string
-  ): Promise<OpenFolderCatalogProjectResult<MaterialLibrary | SkillLibrary>>;
-  async importLegacyLibrary(
-    input: ImportedLegacyLibrary,
-    parentDirectory?: string
-  ): Promise<OpenFolderCatalogProjectResult<MaterialLibrary | SkillLibrary>> {
-    const projectDomain = libraryProjectDomain(input.domain);
-    const parent =
-      parentDirectory?.trim() || this.defaultProjectParents[projectDomain];
-    return await this.mutate(async () => {
-      const now = this.now();
-      const resource: MaterialLibrary | SkillLibrary =
-        input.domain === "material"
-          ? {
-              ...input.library,
-              id: createCatalogId("material"),
-              entries: input.library.entries.map((entry) => ({
-                ...entry,
-                id: createCatalogId("material-entry"),
-                createdAt: now,
-                updatedAt: now
-              })),
-              createdAt: now,
-              updatedAt: now
-            }
-          : {
-              ...input.library,
-              id: createCatalogId("skill"),
-              isBuiltin: false,
-              entries: input.library.entries.map((entry) => ({
-                ...entry,
-                id: createCatalogId("skill-entry"),
-                createdAt: now,
-                updatedAt: now
-              })),
-              createdAt: now,
-              updatedAt: now
-            };
-      const projectDirectory = await this.writeNewResourceProject(
-        projectDomain,
-        parent,
-        resource
-      );
-      try {
-        const registry = await this.ensureRegistry();
-        await this.registerProject(registry, {
-          id: resource.id,
-          domain: projectDomain,
-          projectDirectory,
-          registeredAt: now
-        });
-      } catch (error: unknown) {
-        await cleanupNewProjectDirectories([projectDirectory]);
-        throw error;
+  /** Reads one library, or a group's member libraries, for export only. */
+  async readLibraryPackageSource(
+    rawInput: ExportLibraryPackageInput
+  ): Promise<LibraryPackageExportSource> {
+    const input = ExportLibraryPackageInputSchema.parse(rawInput);
+    const libraryDomain = libraryProjectDomain(input.domain);
+    return await this.readAfterWrites(async () => {
+      const registry = await this.ensureRegistry();
+      const readLibrary = async (id: string) =>
+        (
+          await this.readProject(
+            findRegistration(registry, id, libraryDomain).projectDirectory,
+            libraryDomain,
+            id
+          )
+        ).resource as CatalogLibrary;
+      if (input.target.type === "library") {
+        return {
+          domain: input.domain,
+          groupTitle: null,
+          members: [{ slot: null, library: await readLibrary(input.target.id) }]
+        };
       }
-      return (await this.readProject(
-        projectDirectory,
-        projectDomain
-      )) as OpenFolderCatalogProjectResult<MaterialLibrary | SkillLibrary>;
+      const groupDomain =
+        input.domain === "material" ? "material-group" : "skill-group";
+      const group = (
+        await this.readProject(
+          findRegistration(registry, input.target.id, groupDomain)
+            .projectDirectory,
+          groupDomain,
+          input.target.id
+        )
+      ).resource as MaterialLibraryGroup | SkillLibraryGroup;
+      const slots =
+        input.domain === "material"
+          ? ["character", "plot", "gimmick", "draft", "other"]
+          : ["general", "plot", "style", "other"];
+      const members: LibraryPackageExportSource["members"][number][] = [];
+      for (const slot of slots) {
+        const id = (group.members as Record<string, string | undefined>)[slot];
+        if (!id) continue;
+        try {
+          members.push({ slot, library: await readLibrary(id) });
+        } catch {
+          members.push({ slot, library: null });
+        }
+      }
+      if (!members.some(({ library }) => library)) {
+        throw new Error("这个分组没有可用的成员库，没有可导出的内容。");
+      }
+      return { domain: input.domain, groupTitle: group.title, members };
+    });
+  }
+
+  /** Creates every library (and the group) of one import, or none of them. */
+  async importLibraryPackage(
+    resolved: LibraryPackageResolvedImport,
+    parents: { library: string; group: string }
+  ): Promise<ImportLibraryPackageResult> {
+    return await this.mutate(async () => {
+      const registry = await this.ensureRegistry();
+      const snapshot = await this.aggregateSnapshot(registry);
+      const now = this.now();
+      const material = resolved.domain === "material";
+      const projects = buildLibraryPackageProjects(resolved, {
+        libraryTitles: (material ? snapshot.materials : snapshot.skills).map(
+          ({ title }) => title
+        ),
+        groupTitles: (material
+          ? snapshot.materialGroups
+          : snapshot.skillGroups
+        ).map(({ title }) => title),
+        parents,
+        now
+      });
+      await this.writeAndRegisterNewProjects(
+        registry,
+        projects.plans,
+        now,
+        "导入失败，且无法完整清理未注册目录。"
+      );
+      return ImportLibraryPackageResultSchema.parse({
+        domain: resolved.domain,
+        libraryIds: projects.libraryIds,
+        entryCount: projects.entryCount,
+        ...(projects.groupId ? { groupId: projects.groupId } : {})
+      });
     });
   }
 
@@ -1260,7 +1646,12 @@ export class FolderCatalogStore {
       } satisfies FolderCurrentBookProjectManifest;
       const validated = FolderCurrentBookProjectManifestSchema.parse(next);
       const snapshot = await this.aggregateSnapshot(registry);
-      assertBookLibraryReferences(validated, snapshot);
+      // Unchanged bindings may refer to deleted or temporarily unavailable
+      // libraries. They must not block repairing another domain or metadata.
+      assertBookLibraryReferences(
+        { ...input, title: validated.title },
+        snapshot
+      );
       await atomicWriteJson(
         join(opened.projectDirectory, MANIFEST_FILE),
         validated,
@@ -2128,6 +2519,7 @@ export class FolderCatalogStore {
         for (const [kind, libraryId] of Object.entries(input.members)) {
           if (!libraryId) continue;
           const library = libraries.get(libraryId);
+          if (library?.isUnbound) throw new Error("未绑定收纳区不能加入分组。");
           if (!library) {
             throw new Error(`素材分组引用了不存在的素材库：${libraryId}`);
           }
@@ -2151,6 +2543,7 @@ export class FolderCatalogStore {
         for (const [kind, libraryId] of Object.entries(input.members)) {
           if (!libraryId) continue;
           const library = libraries.get(libraryId);
+          if (library?.isUnbound) throw new Error("未绑定收纳区不能加入分组。");
           if (!library) {
             throw new Error(`技能分组引用了不存在的技能库：${libraryId}`);
           }
@@ -3355,39 +3748,30 @@ export class FolderCatalogStore {
         );
 
       const sourceEntry = sourceManifest.entries[entryIndex]!;
-      const now = this.now();
       if (input.sourceLibraryId === input.targetLibraryId) {
         const remaining = sourceManifest.entries.filter(
           ({ id }) => id !== input.entryId
         );
-        const beforeIndex = input.beforeEntryId
-          ? remaining.findIndex(({ id }) => id === input.beforeEntryId)
-          : -1;
-        remaining.splice(
-          beforeIndex < 0 ? remaining.length : beforeIndex,
-          0,
-          sourceEntry
+        const before = remaining.find(
+          (entry) => entry.id === input.beforeEntryId
         );
-        const next =
-          sourceManifest.kind === "deepwrite.material-library"
-            ? MaterialLibraryProjectManifestSchema.parse({
-                ...sourceManifest,
-                revision: sourceManifest.revision + 1,
-                updatedAt: now,
-                entries: remaining
-              })
-            : SkillLibraryProjectManifestSchema.parse({
-                ...sourceManifest,
-                revision: sourceManifest.revision + 1,
-                updatedAt: now,
-                entries: remaining
-              });
-        await atomicWriteJson(
-          join(sourceDirectory, MANIFEST_FILE),
-          next,
-          this.maxManifestBytes
-        );
-        await this.bumpRegistry(registry, now);
+        const anchor = before ?? remaining.at(-1);
+        if (anchor) {
+          const plan = await this.previewLibraryStructure({
+            domain: input.domain,
+            requestId: randomUUID(),
+            operations: [
+              {
+                action: "reorder-entry",
+                libraryId: input.sourceLibraryId,
+                id: input.entryId,
+                anchorId: anchor.id,
+                position: before ? "before" : "after"
+              }
+            ]
+          });
+          await this.applyLibraryStructure(plan);
+        }
         return {
           domain: input.domain,
           sourceLibraryId: input.sourceLibraryId,
@@ -3420,16 +3804,6 @@ export class FolderCatalogStore {
         targetManifest.isBuiltin
       ) {
         throw new Error("内置技能库为只读内容，不能移入条目。");
-      }
-      if (
-        (sourceManifest.kind === "deepwrite.material-library" &&
-          targetManifest.kind === "deepwrite.material-library" &&
-          sourceManifest.materialType !== targetManifest.materialType) ||
-        (sourceManifest.kind === "deepwrite.skill-library" &&
-          targetManifest.kind === "deepwrite.skill-library" &&
-          sourceManifest.skillType !== targetManifest.skillType)
-      ) {
-        throw new Error("不同创作类型的资料库条目不能直接移动。");
       }
       let targetStageId: MaterialStageId | undefined;
       if (
@@ -3468,92 +3842,23 @@ export class FolderCatalogStore {
       if (targetManifest.entries.some(({ id }) => id === sourceEntry.id)) {
         throw new Error("目标资料库已存在同 ID 条目，无法移动。");
       }
-      const sourceContent = await readProjectMarkdown(
-        sourceDirectory,
-        sourceEntry.path,
-        this.maxMarkdownBytes
-      );
-      const targetPath = await uniqueRelativeMarkdownPath(
-        targetDirectory,
-        "entries",
-        sourceEntry.id,
-        new Set(
-          targetManifest.entries.map((entry) =>
-            portableContentPathKey(entry.path)
-          )
-        )
-      );
-      const targetFile = await secureWritableProjectPath(
-        targetDirectory,
-        targetPath
-      );
-      const movedEntry = {
-        ...sourceEntry,
-        path: targetPath,
-        updatedAt: now,
-        ...(targetStageId === undefined ? {} : { stageId: targetStageId })
-      };
-      const targetEntries = [...targetManifest.entries];
-      const beforeIndex = input.beforeEntryId
-        ? targetEntries.findIndex(({ id }) => id === input.beforeEntryId)
-        : -1;
-      targetEntries.splice(
-        beforeIndex < 0 ? targetEntries.length : beforeIndex,
-        0,
-        movedEntry
-      );
-      const nextTarget =
-        targetManifest.kind === "deepwrite.material-library"
-          ? MaterialLibraryProjectManifestSchema.parse({
-              ...targetManifest,
-              revision: targetManifest.revision + 1,
-              updatedAt: now,
-              entries: targetEntries
-            })
-          : SkillLibraryProjectManifestSchema.parse({
-              ...targetManifest,
-              revision: targetManifest.revision + 1,
-              updatedAt: now,
-              entries: targetEntries
-            });
-      const nextSourceEntries = sourceManifest.entries.filter(
-        ({ id }) => id !== input.entryId
-      );
-      const nextSource =
-        sourceManifest.kind === "deepwrite.material-library"
-          ? MaterialLibraryProjectManifestSchema.parse({
-              ...sourceManifest,
-              revision: sourceManifest.revision + 1,
-              updatedAt: now,
-              entries: nextSourceEntries
-            })
-          : SkillLibraryProjectManifestSchema.parse({
-              ...sourceManifest,
-              revision: sourceManifest.revision + 1,
-              updatedAt: now,
-              entries: nextSourceEntries
-            });
-      await commitProjectMarkdownUpdate(
-        targetFile,
-        sourceContent,
-        undefined,
-        join(targetDirectory, MANIFEST_FILE),
-        nextTarget,
-        this.maxMarkdownBytes,
-        this.maxManifestBytes
-      );
-      await atomicWriteJson(
-        join(sourceDirectory, MANIFEST_FILE),
-        nextSource,
-        this.maxManifestBytes
-      );
-      const sourceFile = await secureExistingProjectPath(
-        sourceDirectory,
-        sourceEntry.path,
-        true
-      );
-      await unlinkOptional(sourceFile);
-      await this.bumpRegistry(registry, now);
+      const plan = await this.previewLibraryStructure({
+        domain: input.domain,
+        requestId: randomUUID(),
+        operations: [
+          {
+            action: "move-entries",
+            libraryId: input.sourceLibraryId,
+            entryIds: [input.entryId],
+            target: { kind: "library", libraryId: input.targetLibraryId },
+            ...(targetStageId ? { targetStageId } : {}),
+            ...(input.beforeEntryId
+              ? { beforeEntryId: input.beforeEntryId }
+              : {})
+          }
+        ]
+      });
+      await this.applyLibraryStructure(plan);
       return {
         domain: input.domain,
         sourceLibraryId: input.sourceLibraryId,
@@ -3569,91 +3874,49 @@ export class FolderCatalogStore {
     const domain = parseLibraryDomain(rawInput.domain);
     const libraryId = parseId(rawInput.libraryId);
     const entryId = parseId(rawInput.entryId);
-    if (rawInput.baseProjectRevision !== undefined) {
-      assertProjectRevision(rawInput.baseProjectRevision);
-    }
-    return await this.mutate(async () => {
+    return this.mutate(async () => {
       const registry = await this.ensureRegistry();
-      const projectDomain = libraryProjectDomain(domain);
-      const registration = findRegistration(registry, libraryId, projectDomain);
-      const projectDirectory = await secureProjectRoot(
-        registration.projectDirectory
+      const registration = findRegistration(
+        registry,
+        libraryId,
+        libraryProjectDomain(domain)
       );
+      const directory = await secureProjectRoot(registration.projectDirectory);
       const manifest = await this.readManifest(
-        projectDirectory,
+        directory,
         domain === "material"
           ? "deepwrite.material-library"
           : "deepwrite.skill-library",
         libraryId
       );
-      if (!rawInput.force) {
+      if (!rawInput.force)
         assertBaseRevision(rawInput.baseProjectRevision, manifest.revision);
-      }
-      const entryIndex = manifest.entries.findIndex(({ id }) => id === entryId);
-      if (entryIndex < 0) {
-        return { libraryId, entryId, deleted: false };
-      }
-      const existing = manifest.entries[entryIndex]!;
-      const target = await secureExistingProjectPath(
-        projectDirectory,
-        existing.path,
-        true
+      if (manifest.kind === "deepwrite.skill-library" && manifest.isBuiltin)
+        throw new Error("内置技能库条目不能删除。");
+      const entry = manifest.entries.find((item) => item.id === entryId);
+      if (!entry) return { libraryId, entryId, deleted: false };
+      const content = await readProjectMarkdown(
+        directory,
+        entry.path,
+        this.maxMarkdownBytes
       );
-      const entries = manifest.entries.filter(({ id }) => id !== entryId);
-      const now = this.now();
-      const next =
-        manifest.kind === "deepwrite.material-library"
-          ? FolderMaterialProjectManifestSchema.parse({
-              ...manifest,
-              revision: manifest.revision + 1,
-              updatedAt: now,
-              entries
-            })
-          : FolderSkillProjectManifestSchema.parse({
-              ...manifest,
-              revision: manifest.revision + 1,
-              updatedAt: now,
-              entries
-            });
-      assertJsonByteLength(next, this.maxManifestBytes);
-      const stagedDeletion = join(
-        dirname(target),
-        `.deepwrite-delete-${randomHex8()}.tmp`
-      );
-      await rename(target, stagedDeletion);
-      try {
-        if (!rawInput.force && rawInput.baseRevision !== undefined) {
-          const stagedContent = await readRequiredUtf8File(
-            stagedDeletion,
-            this.maxMarkdownBytes,
-            "Markdown content"
-          );
-          const actualRevision =
-            createShortWorkspaceContentRevision(stagedContent);
-          if (rawInput.baseRevision !== actualRevision) {
-            throw new FolderCatalogConflictError(
-              rawInput.baseRevision,
-              actualRevision
-            );
-          }
-        }
-        await atomicWriteJson(
-          join(projectDirectory, MANIFEST_FILE),
-          next,
-          this.maxManifestBytes
+      if (
+        !rawInput.force &&
+        rawInput.baseRevision !== undefined &&
+        rawInput.baseRevision !== createShortWorkspaceContentRevision(content)
+      )
+        throw new FolderCatalogConflictError(
+          rawInput.baseRevision,
+          createShortWorkspaceContentRevision(content)
         );
-      } catch (error: unknown) {
-        await rename(stagedDeletion, target);
-        throw error;
-      }
-      await this.bumpRegistry(registry, now);
-      try {
-        await unlinkOptional(stagedDeletion);
-      } catch {
-        // The manifest no longer references this hidden backup, so deletion is
-        // already logically committed. A cleanup failure must not be reported
-        // as if the user's entry were still present.
-      }
+      const plan = await this.previewLibraryStructure({
+        domain,
+        requestId: createCatalogId("remove-entry"),
+        operations: [
+          { action: "delete-entries", libraryId, entryIds: [entryId] }
+        ]
+      });
+      await this.applyLibraryStructure(plan);
       return { libraryId, entryId, deleted: true };
     });
   }
@@ -3666,6 +3929,8 @@ export class FolderCatalogStore {
     const registryDomain = registryDomainForUnregister(domain);
     return await this.mutate(async () => {
       const registry = await this.ensureRegistry();
+      if (registry.libraryOrganization?.unboundLibraryIds.includes(projectId))
+        throw new Error("未绑定收纳区不能作为正式库修改或移除。");
       const projects = registry.projects.filter(
         (project) =>
           !(project.id === projectId && project.domain === registryDomain)
@@ -3687,47 +3952,21 @@ export class FolderCatalogStore {
   async deleteProject(
     rawInput: DeleteFolderCatalogProjectInput
   ): Promise<DeleteFolderCatalogProjectResult> {
-    const projectId = parseId(rawInput.projectId);
-    const domain = parseDeletableProjectDomain(rawInput.domain);
-    const registryDomain = registryDomainForUnregister(domain);
     return await this.mutate(async () => {
       const registry = await this.ensureRegistry();
-      const registration = registry.projects.find(
-        (project) =>
-          project.id === projectId && project.domain === registryDomain
-      );
-      if (!registration) {
-        return { projectId, domain, deleted: false };
-      }
-
-      const projectDirectory = await secureProjectRoot(
-        registration.projectDirectory
-      );
-      await this.readProject(projectDirectory, registryDomain, projectId);
-
-      const stagedDeletion = join(
-        dirname(projectDirectory),
-        `.deepwrite-deleting-${randomHex8()}`
-      );
-      await rename(projectDirectory, stagedDeletion);
-      try {
-        const now = this.now();
-        await this.writeRegistry({
-          ...registry,
-          revision: registry.revision + 1,
-          updatedAt: now,
-          projects: registry.projects.filter(
-            (project) =>
-              !(project.id === projectId && project.domain === registryDomain)
-          )
-        });
-      } catch (error: unknown) {
-        await rename(stagedDeletion, projectDirectory);
-        throw error;
-      }
-
-      await removeEmptyOrPartialProject(stagedDeletion);
-      return { projectId, domain, deleted: true };
+      if (
+        registry.libraryOrganization?.unboundLibraryIds.includes(
+          rawInput.projectId
+        )
+      )
+        throw new Error("未绑定收纳区不能删除。");
+      return await deleteRegisteredProject(registry, rawInput, {
+        now: this.now,
+        readProject: (directory, domain, id) =>
+          this.readProject(directory, domain, id),
+        assertBaseRevision,
+        writeRegistry: (next) => this.writeRegistry(next)
+      });
     });
   }
 
@@ -4256,6 +4495,7 @@ export class FolderCatalogStore {
   }
 
   private async ensureRegistry(): Promise<FolderCatalogRegistry> {
+    await recoverStructureTransaction(dirname(this.registryPath));
     const existing = await this.readRegistryOptional();
     if (existing) {
       return existing;
@@ -4362,6 +4602,8 @@ export class FolderCatalogStore {
     snapshot: CatalogSnapshot
   ): Promise<WriteMissingSnapshotProjectsResult> {
     const next = structuredClone(registry);
+    if (!next.libraryOrganization && snapshot.libraryOrganization)
+      next.libraryOrganization = structuredClone(snapshot.libraryOrganization);
     const createdProjectDirectories: string[] = [];
     const knownProjects = new Set(
       next.projects.map(({ id, domain }) => registryProjectKey(domain, id))
@@ -4403,6 +4645,46 @@ export class FolderCatalogStore {
       };
     } catch (error: unknown) {
       await cleanupNewProjectDirectories(createdProjectDirectories);
+      throw error;
+    }
+  }
+
+  /** Writes new projects, then registers them in one registry write. */
+  private async writeAndRegisterNewProjects(
+    registry: FolderCatalogRegistry,
+    plans: readonly LibraryPackageProjectPlan[],
+    now: string,
+    cleanupFailureMessage: string
+  ): Promise<void> {
+    const createdProjectDirectories: string[] = [];
+    const registrations: RegistryProject[] = [];
+    try {
+      for (const plan of plans) {
+        const projectDirectory = await this.writeNewResourceProject(
+          plan.domain,
+          plan.parentDirectory,
+          plan.resource
+        );
+        createdProjectDirectories.push(projectDirectory);
+        registrations.push({
+          id: plan.resource.id,
+          domain: plan.domain,
+          projectDirectory,
+          registeredAt: now
+        });
+      }
+      await this.writeRegistry({
+        ...registry,
+        revision: registry.revision + 1,
+        updatedAt: now,
+        projects: [...registry.projects, ...registrations]
+      });
+    } catch (error: unknown) {
+      try {
+        await cleanupNewProjectDirectories(createdProjectDirectories);
+      } catch (cleanupError: unknown) {
+        throw new AggregateError([error, cleanupError], cleanupFailureMessage);
+      }
       throw error;
     }
   }
@@ -4817,11 +5099,22 @@ export class FolderCatalogStore {
     return CatalogSnapshotSchema.parse({
       schemaVersion: 1,
       revision: registry.revision,
+      libraryOrganization: registry.libraryOrganization,
       creativePlotStages,
       books,
-      materials,
+      materials: materials.map((library) => ({
+        ...library,
+        ...(registry.libraryOrganization?.unboundLibraryIds.includes(library.id)
+          ? { isUnbound: true }
+          : {})
+      })),
       materialGroups,
-      skills,
+      skills: skills.map((library) => ({
+        ...library,
+        ...(registry.libraryOrganization?.unboundLibraryIds.includes(library.id)
+          ? { isUnbound: true }
+          : {})
+      })),
       skillGroups,
       updatedAt: registry.updatedAt,
       ...(registry.legacyImport === undefined
@@ -4912,11 +5205,22 @@ export class FolderCatalogStore {
     return CatalogIndexSnapshotSchema.parse({
       schemaVersion: 1,
       revision: registry.revision,
+      libraryOrganization: registry.libraryOrganization,
       creativePlotStages,
       books,
-      materials,
+      materials: materials.map((library) => ({
+        ...library,
+        ...(registry.libraryOrganization?.unboundLibraryIds.includes(library.id)
+          ? { isUnbound: true }
+          : {})
+      })),
       materialGroups,
-      skills,
+      skills: skills.map((library) => ({
+        ...library,
+        ...(registry.libraryOrganization?.unboundLibraryIds.includes(library.id)
+          ? { isUnbound: true }
+          : {})
+      })),
       skillGroups,
       updatedAt: registry.updatedAt,
       ...(registry.legacyImport === undefined
@@ -4929,15 +5233,18 @@ export class FolderCatalogStore {
   private async mutate<Result>(
     operation: () => Promise<Result>
   ): Promise<Result> {
+    if (this.mutationScope.getStore()) return operation();
     let result: Result | undefined;
     let failure: unknown;
-    const pending = this.writeChain.then(async () => {
-      try {
-        result = await operation();
-      } catch (error: unknown) {
-        failure = error;
-      }
-    });
+    const pending = this.writeChain.then(() =>
+      this.mutationScope.run(true, async () => {
+        try {
+          result = await operation();
+        } catch (error: unknown) {
+          failure = error;
+        }
+      })
+    );
     this.writeChain = pending.then(
       () => undefined,
       () => undefined
@@ -5328,6 +5635,13 @@ function parseRegistry(value: unknown): FolderCatalogRegistry {
     schemaVersion: 1,
     revision,
     updatedAt,
+    ...(value.libraryOrganization === undefined
+      ? {}
+      : {
+          libraryOrganization: LibraryOrganizationSchema.parse(
+            value.libraryOrganization
+          )
+        }),
     sourceCatalogMigrated: value.sourceCatalogMigrated,
     creativePlotStages,
     projects,
@@ -5363,17 +5677,6 @@ function parseUnregisterDomain(value: unknown): FolderCatalogUnregisterDomain {
     value !== "skill-group"
   ) {
     throw new Error("project domain is invalid.");
-  }
-  return value;
-}
-
-function parseDeletableProjectDomain(
-  value: unknown
-): "book" | FolderCatalogLibraryDomain {
-  if (value !== "book" && value !== "material" && value !== "skill") {
-    throw new Error(
-      "deletable project domain must be book, material, or skill."
-    );
   }
   return value;
 }
@@ -5547,47 +5850,6 @@ function isCreateScriptAtDirectoryInput(
   value: CreateScriptBookInput | CreateScriptBookAtDirectoryInput
 ): value is CreateScriptBookAtDirectoryInput {
   return "input" in value;
-}
-
-function assertBookLibraryReferences(
-  book: Pick<
-    Book,
-    "title" | "bookType" | "linkedMaterialIdsByKind" | "linkedSkillIdsByKind"
-  >,
-  snapshot: Pick<CatalogSnapshot, "materials" | "skills">
-): void {
-  const materials = new Map(
-    snapshot.materials.map((material) => [material.id, material])
-  );
-  const skills = new Map(snapshot.skills.map((skill) => [skill.id, skill]));
-  for (const [kind, materialIds] of Object.entries(
-    book.linkedMaterialIdsByKind
-  )) {
-    for (const materialId of materialIds) {
-      const material = materials.get(materialId);
-      if (!material) {
-        throw new Error(
-          `书籍「${book.title}」关联了不存在的素材库：${materialId}`
-        );
-      }
-      if (material.materialKind !== "mixed" && material.materialKind !== kind) {
-        throw new Error(`素材库「${material.title}」不能关联到 ${kind} 分类。`);
-      }
-    }
-  }
-  for (const [kind, skillIds] of Object.entries(book.linkedSkillIdsByKind)) {
-    for (const skillId of skillIds) {
-      const skill = skills.get(skillId);
-      if (!skill) {
-        throw new Error(
-          `书籍「${book.title}」绑定了不存在的技能库：${skillId}`
-        );
-      }
-      if (skill.skillKind !== kind) {
-        throw new Error(`技能库「${skill.title}」不能绑定到 ${kind} 分类。`);
-      }
-    }
-  }
 }
 
 function assertBaseRevision(
@@ -7171,3 +7433,8 @@ function defaultDocumentTitle(documentId: string): string {
   );
 }
 import { adoptManagedMaterialReceipt } from "./folder-catalog-store/managed-receipt";
+import {
+  readManagedLibrary,
+  writeManagedEntries,
+  type ManagedEntriesWrite
+} from "./folder-catalog-store/managed-batch";

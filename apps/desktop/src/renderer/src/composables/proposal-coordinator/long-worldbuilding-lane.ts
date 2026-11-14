@@ -1,3 +1,4 @@
+import { longRestorePatch } from "./long-restore";
 import { formatError } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
 import { nextTick, type Ref } from "vue";
@@ -5,7 +6,7 @@ import {
   LongWorkspaceOperationBatchSchema,
   type LongBookSummary,
   type LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentEditProposal } from "../../types/conversation";
 import {
   replaceLongBookSummary,
@@ -21,6 +22,12 @@ import {
   previewLongProposalImpact
 } from "./long-impact-approval";
 import { refreshSavedLongProposal } from "./refresh-saved-long-proposal";
+import {
+  holdStaleLongProposal,
+  isLongDocumentChanged,
+  withConfirmedDocumentHashes
+} from "./long-stale-base";
+import { resolvedStaleBase } from "./stale-base";
 
 const t = createScopedTranslator("workspace");
 
@@ -216,8 +223,9 @@ export function createLongWorldbuildingProposalLane(
       }
       const result = await api.applyOperations({
         bookId: target.bookId,
+        captureRestorePoint: true,
         batch: LongWorkspaceOperationBatchSchema.parse({
-          ...batch,
+          ...withConfirmedDocumentHashes(batch, proposal),
           expectedImpact
         })
       });
@@ -226,6 +234,8 @@ export function createLongWorldbuildingProposalLane(
       conversation.updateEditProposal(request.runId, request.proposalId, {
         status: "accepted",
         proposedText: undefined,
+        ...resolvedStaleBase(proposal, "overwrote"),
+        ...longRestorePatch(result),
         statusMessage:
           target.file.operation === "create"
             ? automatic
@@ -253,6 +263,17 @@ export function createLongWorldbuildingProposalLane(
         );
       }
     } catch (error: unknown) {
+      if (!applied && isLongDocumentChanged(error)) {
+        holdStaleLongProposal({
+          conversation,
+          runId: request.runId,
+          proposal,
+          error,
+          removeQueued: removeQueuedAgentEdit,
+          warn: uiMessage.warning
+        });
+        return;
+      }
       let currentError = error;
       if (
         !applied &&

@@ -1,5 +1,5 @@
 import { createScopedTranslator } from "../i18n";
-import type { LongWorkspaceIndexSnapshot } from "@deepwrite/contracts";
+import type { LongWorkspaceIndexSnapshot } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace.longDeletionImpact");
 

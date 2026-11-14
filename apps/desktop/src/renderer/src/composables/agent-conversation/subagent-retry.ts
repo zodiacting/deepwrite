@@ -1,6 +1,6 @@
 import type { AgentConversationContext } from "./context";
 import { cloneSubagentRun } from "./clone";
-import type { AgentRuntimeRef } from "@deepwrite/contracts";
+import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
 import type {
   AgentRetryMetadata,
   AgentSubagentRun

@@ -4,10 +4,10 @@ import type {
   CatalogIndexSnapshot,
   CatalogLibrary,
   CatalogLibraryEntry,
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   LongBookSummary,
   SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { CatalogWorkspaceProjection } from "../../data/catalogWorkspace";
 import type { AgentEditProposal } from "../../types/conversation";
 import type {
@@ -71,7 +71,7 @@ export interface AgentEditReviewRequest {
 }
 
 export interface ProposalCoordinatorContext {
-  api(): DeepWriteApi | undefined;
+  api(): MaomaoxiezuoApi | undefined;
   notifications: ProposalCoordinatorNotifications;
   catalog: {
     snapshot: ShallowRef<CatalogIndexSnapshot | null>;
@@ -82,6 +82,9 @@ export interface ProposalCoordinatorContext {
       libraryId: string
     ): CatalogLibrary | undefined;
     loadSnapshot(): Promise<unknown>;
+    ensureDocumentLoaded(
+      document: WorkspaceDocument
+    ): Promise<WorkspaceDocument>;
     applyAcceptedDocumentLocally(
       payload: { id: string; title: string; content: string },
       savedProjectRevision: number | undefined,
@@ -343,7 +346,7 @@ export interface ProposalLaneContext {
   ): void;
   longWorldbuildingBatchForFile(
     event: LongWorldbuildingFileMutationEvent
-  ): import("@deepwrite/contracts").LongWorkspaceOperationBatch | undefined;
+  ): import("@maomaoxiezuo/contracts").LongWorkspaceOperationBatch | undefined;
   stageLongCharacterEditProposal(event: LongCharacterFileMutationEvent): void;
   acceptLongCharacterFileProposal(
     conversation: Conv,
@@ -358,7 +361,7 @@ export interface ProposalLaneContext {
   ): void;
   longCharacterBatchForFiles(
     event: LongCharacterFileMutationEvent
-  ): import("@deepwrite/contracts").LongWorkspaceOperationBatch | undefined;
+  ): import("@maomaoxiezuo/contracts").LongWorkspaceOperationBatch | undefined;
   stageLongPlotDesignEditProposal(event: LongPlotDesignMutationEvent): void;
   acceptLongPlotDesignProposal(
     conversation: Conv,
@@ -367,7 +370,7 @@ export interface ProposalLaneContext {
     automatic: boolean
   ): Promise<void>;
   longPlotDesignProposalText(
-    batch: import("@deepwrite/contracts").LongWorkspaceOperationBatch
+    batch: import("@maomaoxiezuo/contracts").LongWorkspaceOperationBatch
   ): string;
   stageLongDraftEditProposal(event: LongDraftMutationEvent): void;
   acceptLongDraftProposal(

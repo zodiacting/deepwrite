@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   CatalogSnapshotSchema,
   catalogDraftBodyDocumentId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { CatalogStore } from "./catalog-store";
 
 const temporaryRoots = new Set<string>();

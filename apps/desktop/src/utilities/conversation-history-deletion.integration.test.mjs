@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ConversationHistoryBatchSchema,
   ConversationHistoryStageSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ConversationDatabase } from "./conversation-storage/database";
 import { createConversationHistoryWrite } from "../renderer/src/utils/conversationHistoryWriter";
 import { createConversationRegistryHistory } from "../renderer/src/composables/conversationRegistryHistory";

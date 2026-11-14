@@ -7,7 +7,7 @@ import {
   WorkspaceDirectorySettingsSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { safeErrorDetails } from "./errors";
 import type { IpcCommandContext } from "./command-types";
 import { handleAppearanceCommands } from "./appearance-commands";

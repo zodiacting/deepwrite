@@ -2,7 +2,7 @@ import {
   longWorldbuildingContentPath,
   longWorldbuildingFileId,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   booleanValue,
   contentSha256,

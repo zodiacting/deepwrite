@@ -3,7 +3,7 @@ import {
   DEFAULT_DECOMPOSITION_PROFILE,
   type LongBookDecompositionJob,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { applyWorldCategory } from "./long-world-assets";
 import type { NativeAssetWriter } from "./long-native-assets";
 
@@ -31,7 +31,8 @@ const fixture = (
     file: async (reference) => {
       files.push(reference.id);
     },
-    object: (id) => objects.push(id)
+    object: (id) => objects.push(id),
+    remove: async () => {}
   };
   return {
     job: {

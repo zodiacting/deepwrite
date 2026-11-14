@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { lstat, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { LongBookAnalysisSavedSourceIdSchema } from "@deepwrite/contracts";
+import { LongBookAnalysisSavedSourceIdSchema } from "@maomaoxiezuo/contracts";
 import {
   isNodeError,
   secureDirectory

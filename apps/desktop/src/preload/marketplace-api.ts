@@ -1,11 +1,11 @@
 import { ipcRenderer } from "electron";
-import * as C from "@deepwrite/contracts";
+import * as C from "@maomaoxiezuo/contracts";
 const invokeMarketplace = (request: unknown): Promise<unknown> =>
   ipcRenderer.invoke(
     C.MARKETPLACE_IPC_CHANNEL,
     C.MarketplaceIpcRequestSchema.parse(request)
   );
-export const marketplace: C.DeepWriteApi["marketplace"] = {
+export const marketplace: C.MaomaoxiezuoApi["marketplace"] = {
   async sendEmailCode(input) {
     return C.MarketplaceEmailCodeResultSchema.parse(
       await invokeMarketplace({

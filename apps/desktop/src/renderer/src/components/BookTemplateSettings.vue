@@ -2,7 +2,10 @@
 import { genreLabel } from "./catalogLabels";
 import { createScopedTranslator } from "../i18n";
 import { computed, ref } from "vue";
-import type { BookTemplate, SaveBookTemplateInput } from "@deepwrite/contracts";
+import type {
+  BookTemplate,
+  SaveBookTemplateInput
+} from "@maomaoxiezuo/contracts";
 import BookTemplateEditor from "./BookTemplateEditor.vue";
 import { useBookTemplates } from "../composables/useBookTemplates";
 

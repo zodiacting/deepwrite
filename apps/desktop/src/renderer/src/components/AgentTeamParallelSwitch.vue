@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SUBAGENT_PARALLEL_MAX_CONCURRENCY } from "@deepwrite/contracts/renderer";
+import { SUBAGENT_PARALLEL_MAX_CONCURRENCY } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 import AgentTeamSwitch from "./AgentTeamSwitch.vue";
 

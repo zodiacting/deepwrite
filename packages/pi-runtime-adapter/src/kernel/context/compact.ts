@@ -3,7 +3,7 @@ import type { UserMessage } from "@earendil-works/pi-ai";
 import type {
   AgentContextCompactionReason,
   ConversationCheckpoint
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ContextBudget } from "./budget";
 import { findCutPoint } from "./cut-point";
 import {
@@ -195,7 +195,8 @@ export async function compactMessages(
       Math.floor(estimateMessagesTokens(pruned.messages) * 0.5)
     ),
     (message) => state.isRunStart(message),
-    request.allowSplitTurn
+    request.allowSplitTurn,
+    (message) => state.isMidRunMessage(message)
   );
   if (!cut) return pruneOutcome;
 
@@ -206,7 +207,7 @@ export async function compactMessages(
     ...(policy.manual?.instructions
       ? { instructions: policy.manual.instructions }
       : {}),
-    maxTokens: budget.summaryMaxTokens,
+    targetTokens: budget.summaryTargetTokens,
     signal: request.signal,
     state,
     onUsage: request.onUsage

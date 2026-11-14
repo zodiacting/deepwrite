@@ -6,7 +6,7 @@ import type {
   MarketplacePublishGroupLibrary,
   MarketplaceSkillStage,
   SkillLibrary
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace.marketplacePublishContent");
 

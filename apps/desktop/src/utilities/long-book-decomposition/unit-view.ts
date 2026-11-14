@@ -2,7 +2,7 @@ import type {
   DecompositionRecord,
   DecompositionUnitView,
   LongBookDecompositionJob
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { DecompositionRecordsReader } from "./records-reader";
 
 /** What the progress dialog shows; a reading chunk shows its chapters. */

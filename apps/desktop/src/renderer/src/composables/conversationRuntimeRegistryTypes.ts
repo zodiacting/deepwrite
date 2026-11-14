@@ -1,7 +1,7 @@
 import type {
   GeneralPermissionMode,
   ModelSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { Ref } from "vue";
 import type {
   AgentConversationController,

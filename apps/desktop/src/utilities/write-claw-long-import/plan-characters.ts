@@ -2,7 +2,7 @@ import {
   longCharacterCoreProfileFileId,
   longCharacterRelationshipsFileId,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   clipped,
   clippedTextDocument,

@@ -13,13 +13,5 @@ export default {
   loadingAnnouncements: "Loading the latest announcements…",
   noAnnouncements: "No announcements yet",
   couldNotLoadAnnouncements: "Could not load announcements. Try again later.",
-  updates: "Updates",
-  contactAuthor: "Contact author",
-  supportTheAuthor: "Support the author",
-  openSettings: "Open settings",
-  close: "Close",
-  forFeedbackOrEarlyAccessToNewVersionsAdd:
-    "For feedback or early access to new versions, add the author on WeChat and join the discussion group.",
-  weChatID: "WeChat ID",
-  gotIt: "Got it"
+  updates: "Updates"
 };

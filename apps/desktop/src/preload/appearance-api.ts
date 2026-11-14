@@ -4,6 +4,7 @@ import {
   AppearanceFontInstallResultSchema,
   AppearanceFontRemoveResultSchema,
   AppearanceSettingsSchema,
+  AppearanceSaveCommandEnvelopeSchema,
   AppearanceSettingsSnapshotSchema,
   createEnvelope,
   type AppearanceCustomFontId,
@@ -12,8 +13,8 @@ import {
   type AppearanceFontRemoveResult,
   type AppearanceSettings,
   type AppearanceSettingsSnapshot,
-  type DeepWriteApi
-} from "@deepwrite/contracts";
+  type MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 
 export async function listAppearance(): Promise<AppearanceSettingsSnapshot> {
@@ -26,13 +27,23 @@ export async function listAppearance(): Promise<AppearanceSettingsSnapshot> {
 }
 
 export async function saveAppearance(
-  rawSettings: AppearanceSettings
+  rawSettings: AppearanceSettings,
+  options?: { captureCurrentWindowSize?: boolean }
 ): Promise<AppearanceSettingsSnapshot> {
   const settings = AppearanceSettingsSchema.parse(rawSettings);
   const id = browserId("cmd_appearance_save");
   return AppearanceSettingsSnapshotSchema.parse(
     await invokeCommand<AppearanceSettingsSnapshot>(
-      createEnvelope("appearance.save", settings, { id, correlationId: id })
+      AppearanceSaveCommandEnvelopeSchema.parse(
+        createEnvelope(
+          "appearance.save",
+          {
+            ...settings,
+            captureCurrentWindowSize: options?.captureCurrentWindowSize
+          },
+          { id, correlationId: id }
+        )
+      )
     )
   );
 }
@@ -71,7 +82,7 @@ export async function removeAppearanceFont(
   );
 }
 
-export const appearance: DeepWriteApi["appearance"] = {
+export const appearance: MaomaoxiezuoApi["appearance"] = {
   list: listAppearance,
   save: saveAppearance,
   fonts: {

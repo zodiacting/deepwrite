@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { syncErrorMessage, type SyncConfig } from "@deepwrite/contracts";
+import { syncErrorMessage, type SyncConfig } from "@maomaoxiezuo/contracts";
 import { WebDavSyncTransport } from "./webdav";
 import { MAX_DAV_TEXT, type DavFetch } from "./webdav-http";
 

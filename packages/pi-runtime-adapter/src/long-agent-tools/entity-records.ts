@@ -7,7 +7,7 @@ import type {
   LongStoryEvent,
   LongVolume,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   LONG_ENTITY_KIND_LABELS,
   type LongEntityKind

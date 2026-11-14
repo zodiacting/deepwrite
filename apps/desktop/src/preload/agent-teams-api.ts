@@ -1,30 +1,32 @@
 import {
   CommandEnvelopeSchema,
   createEnvelope,
-  AgentTeamCatalogSnapshotSchema,
+  AgentTeamCatalogViewSchema,
   AgentTeamPackageExportResultSchema,
   AgentTeamPackageInstallResultSchema,
   AgentTeamProfileCreateInputSchema,
   AgentTeamProfileRenameInputSchema,
   AgentTeamProfileSaveInputSchema,
+  AgentTeamBookBindingInputSchema,
   AgentTeamProfileSetEnabledInputSchema,
   AgentTeamProfileTargetInputSchema,
   BuiltinSubagentSettingsSchema,
   type BuiltinSubagentSettings,
-  type AgentTeamCatalogSnapshot,
+  type AgentTeamCatalogView,
   type AgentTeamPackageExportResult,
   type AgentTeamPackageInstallResult,
   type AgentTeamProfileCreateInput,
   type AgentTeamProfileRenameInput,
   type AgentTeamProfileSaveInput,
+  type AgentTeamBookBindingInput,
   type AgentTeamProfileSetEnabledInput,
   type AgentTeamProfileTargetInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
-export async function listAgentTeams(): Promise<AgentTeamCatalogSnapshot> {
+export async function listAgentTeams(): Promise<AgentTeamCatalogView> {
   const id = browserId("cmd_agent_teams_list");
-  return AgentTeamCatalogSnapshotSchema.parse(
-    await invokeCommand<AgentTeamCatalogSnapshot>(
+  return AgentTeamCatalogViewSchema.parse(
+    await invokeCommand<AgentTeamCatalogView>(
       createEnvelope("agentTeams.list", {}, { id, correlationId: id })
     )
   );
@@ -36,13 +38,14 @@ async function mutateAgentTeams(
     | "agentTeams.rename"
     | "agentTeams.delete"
     | "agentTeams.setEnabled"
+    | "agentTeams.setBookBinding"
     | "agentTeams.save"
     | "agentTeams.saveBuiltins",
   payload: object
-): Promise<AgentTeamCatalogSnapshot> {
+): Promise<AgentTeamCatalogView> {
   const id = browserId(`cmd_${type.replace(".", "_")}`);
-  return AgentTeamCatalogSnapshotSchema.parse(
-    await invokeCommand<AgentTeamCatalogSnapshot>(
+  return AgentTeamCatalogViewSchema.parse(
+    await invokeCommand<AgentTeamCatalogView>(
       CommandEnvelopeSchema.parse(
         createEnvelope(type, payload, { id, correlationId: id })
       )
@@ -69,6 +72,11 @@ export const setAgentTeamEnabled = (input: AgentTeamProfileSetEnabledInput) =>
   mutateAgentTeams(
     "agentTeams.setEnabled",
     AgentTeamProfileSetEnabledInputSchema.parse(input)
+  );
+export const setAgentTeamBookBinding = (input: AgentTeamBookBindingInput) =>
+  mutateAgentTeams(
+    "agentTeams.setBookBinding",
+    AgentTeamBookBindingInputSchema.parse(input)
   );
 export const saveAgentTeams = (input: AgentTeamProfileSaveInput) =>
   mutateAgentTeams(

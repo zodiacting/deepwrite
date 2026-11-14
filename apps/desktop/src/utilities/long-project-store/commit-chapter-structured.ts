@@ -2,8 +2,8 @@ import {
   LongLedgerCommitRecordSchema,
   type LongCommitChapterResult,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 import type { ProjectTransactionFileOperation } from "../project-transaction";
 import { loadIndexedFile } from "./cache";
 import {

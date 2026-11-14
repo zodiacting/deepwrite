@@ -1,4 +1,5 @@
 export default {
+  newEntry: "新增条目",
   book: "书籍",
   skillLibrary: "技能库",
   materialLibrary: "素材库",
@@ -10,7 +11,8 @@ export default {
   openExistingValue: "打开已存在{arg0}",
   importExistingWork: "导入已有作品",
   refreshNovels: "刷新长篇列表",
-  importLegacyValue: "导入旧版{arg0}",
+  importMaterialPackage: "导入素材包…",
+  importSkillPackage: "导入技能包…",
   importValueFromFilesOrFolders: "从文件或文件夹导入{arg0}",
   skill: "技能",
   material: "素材",

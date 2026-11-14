@@ -1,4 +1,4 @@
-import type { LongBookAnalysisPreset } from "@deepwrite/contracts/renderer";
+import type { LongBookAnalysisPreset } from "@maomaoxiezuo/contracts/renderer";
 import { i18n, t } from "../../i18n";
 
 const defaultKeys = {

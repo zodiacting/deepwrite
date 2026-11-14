@@ -15,8 +15,8 @@ import {
   type ScriptBook,
   type ShortBook,
   type CreativePlotStage
-} from "@deepwrite/contracts";
-import { createCatalogId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createCatalogId } from "@maomaoxiezuo/shared";
 export const DEFAULT_SHORT_DOCUMENTS = [
   ["character_design", "人物设计"],
   ["worldbuilding", "世界观"],

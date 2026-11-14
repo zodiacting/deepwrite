@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import type {
   ConversationHistoryApi,
   ConversationHistoryArchiveListResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, onMounted, ref } from "vue";
 import { createScopedTranslator } from "../i18n";
 import { formatError } from "../i18n/errors";
@@ -34,7 +34,7 @@ const loading = ref(false);
 const busyId = ref<string | null>(null);
 
 function historyApi(): ConversationHistoryApi | undefined {
-  return window.deepwrite?.conversationPersistence?.history;
+  return window.maomaoxiezuo?.conversationPersistence?.history;
 }
 async function loadMore(): Promise<void> {
   const api = historyApi();

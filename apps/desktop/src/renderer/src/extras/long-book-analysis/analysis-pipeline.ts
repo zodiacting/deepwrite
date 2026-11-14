@@ -4,15 +4,15 @@ import { createScopedTranslator } from "../../i18n";
 import type { ShallowRef } from "vue";
 import {
   LONG_BOOK_ANALYSIS_MAX_SELECTED_CHAPTERS,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type LongBookAnalysisPreset,
   type LongBookAnalysisResult,
   type LongBookAnalysisRuntimeContext,
   type LongBookAnalysisSource,
   type ModelConfig,
   type SystemEventEnvelope
-} from "@deepwrite/contracts/renderer";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts/renderer";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   buildAnalysisSegments,
   groupAnalysisSegments,
@@ -48,7 +48,7 @@ export class LongBookAnalysisPipeline {
   private readonly process: LongBookAnalysisProcessTracker;
 
   constructor(
-    private readonly getApi: () => DeepWriteApi,
+    private readonly getApi: () => MaomaoxiezuoApi,
     private readonly models: ShallowRef<readonly ModelConfig[]>,
     private readonly state: LongBookAnalysisPipelineState
   ) {

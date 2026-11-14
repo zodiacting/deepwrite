@@ -5,7 +5,7 @@ import {
   type LibraryAgentDomain,
   type LibraryAgentProfile,
   type LibraryAgentWorkspaceSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export function profile(domain: LibraryAgentDomain): LibraryAgentProfile {
   const value = DEFAULT_LIBRARY_AGENT_PROFILES.find(

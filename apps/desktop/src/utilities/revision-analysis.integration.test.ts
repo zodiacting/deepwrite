@@ -10,11 +10,11 @@ import {
   createEnvelope,
   parseSkillMarkdown,
   type CommandEnvelope,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ExtrasAgentRunRequest,
   type ModelConfig
-} from "@deepwrite/contracts";
-import { PiAgentRuntimeAdapter } from "@deepwrite/pi-runtime-adapter";
+} from "@maomaoxiezuo/contracts";
+import { PiAgentRuntimeAdapter } from "@maomaoxiezuo/pi-runtime-adapter";
 import { FolderCatalogStore } from "./folder-catalog-store";
 import { toEventEnvelope } from "./agent-event-envelope";
 import { ExtrasAgentConfigStore } from "../extras/agents/config-store";
@@ -59,7 +59,7 @@ describe("revision analysis runtime to persisted skill", () => {
       },
       session: { abort: async () => ({}) },
       catalog: { createLibraryEntry: store.createLibraryEntry.bind(store) }
-    } as unknown as DeepWriteApi;
+    } as unknown as MaomaoxiezuoApi;
     const c = useRevisionAnalysis({ api: () => api });
     try {
       const created = await store.createLibrary({
@@ -73,6 +73,7 @@ describe("revision analysis runtime to persisted skill", () => {
       c.setConfiguredModels([
         {
           id: "test",
+          managedBy: "maomao-writing",
           contextWindow: 200000,
           maxTokens: 16000,
           defaultThinkingLevel: "off",

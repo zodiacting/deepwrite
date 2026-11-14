@@ -6,7 +6,7 @@ import {
   parseSkillMarkdown,
   readSkillMarkdownMetadata,
   updateSkillMarkdownMetadata
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { uiMessage } from "../ui-feedback";
 import LibraryMetadataPopover from "./LibraryMetadataPopover.vue";
 

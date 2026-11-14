@@ -1,4 +1,5 @@
 export default {
+  cloudOnly: "技能由毛毛云端管理，仅供联网调用。",
   skillGroup: "技能组",
   skillLibrary: "技能库",
   singleSkill: "单技能",
@@ -25,7 +26,7 @@ export default {
   publishSkill: "发布单技能",
   publishSkillLibrary: "发布技能库",
   publishSkillGroup: "发布技能组",
-  valueValueValueSkills: "{arg0} · {arg1} · {arg2} 条技能",
+  valueValueValueSkills: "{arg0} · {arg2} 条技能",
   valueSkillLibrariesValueSkills: "{arg0} 个技能库 · {arg1} 条技能",
   couldNotRestoreMarketplaceSession: "技能广场会话恢复失败。",
   signedOutOfTheMarketplace: "已退出技能广场",
@@ -68,17 +69,17 @@ export default {
   contentMarkedAsDeletedTheServerWillRetainIt:
     "内容已标记为已删除，服务端将保留 10 天后再清理。",
   couldNotDeletePublishedContent: "删除发布内容失败。",
-  skillMarketplace: "技能广场",
+  skillMarketplace: "上游技能广场",
   moreFeatures: "更多功能",
-  discoverInstallAndPublishDeepWriteWritingSkills:
-    "发现、安装并发布 DeepWrite 写作技能。",
+  discoverInstallAndPublishMaomaoxiezuoDesktopWritingSkills:
+    "查看 DeepWrite 上游写作技能，使用独立广场账号登录。",
   signOut: "退出登录",
   unencryptedConnection: "连接未加密",
   theMarketplaceCurrentlyUsesHTTPUsernamesPasswordsAndSession:
     "当前技能广场使用 HTTP。用户名、密码和会话令牌在传输中可能被窃听，请只在可信网络中使用。",
   desktopCapabilitiesAreUnavailable: "当前环境未连接桌面端能力",
-  openTheSkillMarketplaceInTheDeepWriteDesktopApp:
-    "请在 DeepWrite 桌面客户端中打开技能广场。",
+  openTheSkillMarketplaceInTheMaomaoxiezuoDesktopDesktopApp:
+    "请在 MaomaoxiezuoDesktop 桌面客户端中打开技能广场。",
   restoringSignIn: "正在恢复登录状态…",
   skillMarketplacePage: "技能广场页面",
   marketplace: "广场",
@@ -184,7 +185,7 @@ export default {
   totalPerPageMessage: "共 {arg0} 条 · 每页 {arg1} 条",
   pageMessage: "第 {arg0} / {arg1} 页",
   vUpdatedMessage: "v{arg0} · {arg1} · 更新于 {arg2}",
-  skillsMessage: "{arg0} · {arg1} · {arg2} 条技能",
+  skillsMessage: "{arg0} · {arg2} 条技能",
   versionIsInstalledNewRemoteVersionsAreMessage:
     "当前 v{arg0} 已安装。远程更新后的新版本会作为独立副本安装。",
   skillsMessageDetail: "{arg0} 条技能",

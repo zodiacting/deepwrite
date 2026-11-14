@@ -8,8 +8,8 @@ import {
   type SystemEventEnvelope,
   type UtilityInternalCommandTarget,
   type UtilityWorkerName
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 import { createUtilityLifecycle } from "./utility-lifecycle";
 
 const DEFAULT_INTERNAL_COMMAND_TIMEOUT_MS = 60_000;

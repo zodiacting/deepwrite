@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import type { ChatAssistantProjectRef } from "@deepwrite/contracts";
+import type { ChatAssistantProjectRef } from "@maomaoxiezuo/contracts";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";

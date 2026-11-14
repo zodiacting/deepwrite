@@ -1,4 +1,4 @@
-import { createEnvelope } from "@deepwrite/contracts/renderer";
+import { createEnvelope } from "@maomaoxiezuo/contracts/renderer";
 import { computed, ref, shallowReactive, watchEffect } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { approvalItemsForMessage } from "../components/conversationToolPresentation";

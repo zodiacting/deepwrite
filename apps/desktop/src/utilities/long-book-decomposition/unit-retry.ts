@@ -1,4 +1,4 @@
-import type { LongBookDecompositionJob } from "@deepwrite/contracts";
+import type { LongBookDecompositionJob } from "@maomaoxiezuo/contracts";
 
 /** Keep prior refs for CAS while regenerating the evidence-dependent stages. */
 export function requeueDecompositionUnit(

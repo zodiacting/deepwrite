@@ -1,4 +1,4 @@
-import type { MarketplaceSession } from "@deepwrite/contracts";
+import type { MarketplaceSession } from "@maomaoxiezuo/contracts";
 import type { WorkspaceFeatureModule } from "../components/WorkspaceFeatureModules.types";
 import type {
   ActiveFeature,
@@ -6,6 +6,7 @@ import type {
 } from "./workspaceFeatureHostTypes";
 import type { buildSettingsFeatureModule } from "./settingsFeatureModule";
 import { selectableModelSettings } from "../utils/selectableModelSettings";
+import { longBookTransformationLaunchJobId } from "../extras/long-book-transformation/activity";
 
 export function buildWorkspaceFeatureModule(
   feature: ActiveFeature,
@@ -31,6 +32,7 @@ export function buildWorkspaceFeatureModule(
         preferredModelId: modelSelectionSettings?.defaultModelId ?? null,
         loading: settingsStore.agentTeamLoading,
         saving: settingsStore.agentTeamSaving,
+        installing: settingsStore.agentTeamInstalling,
         loadError: settingsStore.agentTeamLoadError,
         runtimeAvailable: Boolean(options.api()),
         authoring: options.features.subagentAuthoring.controller.value
@@ -70,7 +72,15 @@ export function buildWorkspaceFeatureModule(
         models: modelSelectionSettings?.models ?? [],
         catalogSnapshot: options.catalogSnapshot.value
       };
+    case "long-book-transformation":
+      return {
+        kind: feature,
+        models: modelSelectionSettings?.models ?? [],
+        preferredModelId: modelSelectionSettings?.defaultModelId ?? null,
+        initialJobId: longBookTransformationLaunchJobId.value
+      };
     case "style-comparison":
+    case "long-material-pack":
     case "book-identity":
       return {
         kind: feature,

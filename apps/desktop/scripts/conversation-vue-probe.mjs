@@ -44,14 +44,14 @@ const server = await createServer({
     dedupe: ["vue", "pinia", "vue-i18n"],
     alias: [
       {
-        find: "@deepwrite/contracts/renderer",
+        find: "@maomaoxiezuo/contracts/renderer",
         replacement: resolve(
           workspaceRoot,
           "packages/contracts/src/renderer.ts"
         )
       },
       {
-        find: "@deepwrite/contracts",
+        find: "@maomaoxiezuo/contracts",
         replacement: resolve(
           workspaceRoot,
           "packages/contracts/src/renderer.ts"

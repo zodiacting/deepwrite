@@ -6,8 +6,8 @@ import type {
   LongBookSummary,
   LongWorkspaceIndexSnapshot,
   LongWorkspaceRuntimeContext
-} from "@deepwrite/contracts";
-import { PROMPT_ATTACHMENT_MAX_ITEMS } from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
+import { PROMPT_ATTACHMENT_MAX_ITEMS } from "@maomaoxiezuo/contracts";
 import { computed, watch, type Ref } from "vue";
 import {
   resolveDraftSectionProjection,

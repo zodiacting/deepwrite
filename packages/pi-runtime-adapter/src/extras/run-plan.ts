@@ -3,21 +3,25 @@ import { bookSynopsisDesignAgent } from "./agents/book-identity/synopsis-design"
 import { bookCoverDesignAgent } from "./agents/book-identity/cover-design";
 import {
   assertExtrasAgentBudget,
+  assertConversationPromptBudget,
   type ExtrasAgentResolvedTask,
   type ExtrasAgentRunSpec
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ContextPolicy } from "../kernel/context";
 import type { AgentRunPlan, AgentRunTarget } from "../kernel/run-plan";
 import type { LongCommandExecutor } from "../long-agent-tools";
 import { buildSpawnSubagentTool } from "../subagent-runtime";
 import type { AgentRunBuildContext } from "../kernel/run-plan";
 import { rawUserMessageContent } from "../prompts-user-message";
+import { buildCloudWebSearchTools } from "../maomao-web-search-tool";
 import type { AgentRuntimeEvent } from "../runtime-types";
 import { chatNormalAgent } from "./agents/chat-normal";
 import { chatProjectAgent } from "./agents/chat-project";
 import { chatRoleplayAgent } from "./agents/chat-roleplay";
 import { longBookAnalysisAgent } from "./agents/long-book-analysis";
 import { longBookDecompositionAgent } from "./agents/long-book-decomposition/definition";
+import { longMaterialGuideAgent } from "./agents/long-material-guide";
+import { longBookTransformationAgent } from "./agents/long-book-transformation/definition";
 import { revisionAnalysisAgent } from "./agents/revision-analysis";
 import { shortBookAnalysisAgent } from "./agents/short-book-analysis";
 import { styleComparisonAgent } from "./agents/style-comparison";
@@ -35,6 +39,7 @@ export interface ExtrasAgentRunInput {
   signal?: AbortSignal;
   longCommandExecutor?: LongCommandExecutor;
   bookIdentitySubmit?: ExtrasAgentRunServices["bookIdentitySubmit"];
+  longBookTransformationSubmit?: ExtrasAgentRunServices["longBookTransformationSubmit"];
   decompositionQuery?: ExtrasAgentRunServices["decompositionQuery"];
   decompositionSubmit?: ExtrasAgentRunServices["decompositionSubmit"];
   decompositionPlanTopic?: ExtrasAgentRunServices["decompositionPlanTopic"];
@@ -59,6 +64,10 @@ export function resolveExtrasAgent(
       return bindExtrasAgent(longBookAnalysisAgent, task);
     case "long-book-decomposition":
       return bindExtrasAgent(longBookDecompositionAgent, task);
+    case "long-book-transformation":
+      return bindExtrasAgent(longBookTransformationAgent, task);
+    case "long-material-guide":
+      return bindExtrasAgent(longMaterialGuideAgent, task);
     case "style-comparison":
       return bindExtrasAgent(styleComparisonAgent, task);
     case "chat-normal":
@@ -126,6 +135,9 @@ export function planExtrasRun(input: ExtrasAgentRunInput): AgentRunPlan {
   const identity = { runId, sessionId: spec.sessionId };
   const services: ExtrasAgentRunServices = {
     ...identity,
+    ...(input.longBookTransformationSubmit
+      ? { longBookTransformationSubmit: input.longBookTransformationSubmit }
+      : {}),
     ...(input.bookIdentitySubmit
       ? { bookIdentitySubmit: input.bookIdentitySubmit }
       : {}),
@@ -152,14 +164,32 @@ export function planExtrasRun(input: ExtrasAgentRunInput): AgentRunPlan {
   const shared = {
     eventSource: identity,
     portableToolSchemaProfile: "default" as const,
-    assertModelBudget: (model: Parameters<typeof assertExtrasAgentBudget>[1]) =>
-      assertExtrasAgentBudget(spec.task, model),
+    assertModelBudget: (
+      model: Parameters<typeof assertExtrasAgentBudget>[1]
+    ) => {
+      assertExtrasAgentBudget(spec.task, model);
+      if (spec.conversation)
+        assertConversationPromptBudget(
+          spec.conversation,
+          spec.contextCompactionSettings?.budgetTokens
+        );
+    },
     build: (context: AgentRunBuildContext) => {
       const runServices = {
         ...services,
         localFaux: context.runtime.mode === "local-faux"
       };
-      const tools = agent.tools(runServices);
+      const tools = [
+        ...agent.tools(runServices),
+        ...buildCloudWebSearchTools(
+          {
+            ...target,
+            webSearchEnabled:
+              agent.interaction === "conversation" && agent.webSearchEnabled
+          },
+          { signal: context.parentSignal }
+        )
+      ];
       const orchestration =
         agent.interaction === "task"
           ? agent.orchestration?.(runServices)
@@ -215,6 +245,9 @@ export function planExtrasRun(input: ExtrasAgentRunInput): AgentRunPlan {
         : {}),
       fauxResponses: () => agent.faux(runId),
       userMessageContent: () => agent.userMessage,
+      ...(agent.requiredOutputTool
+        ? { requiredOutputTool: agent.requiredOutputTool }
+        : {}),
       ...(agent.finalOutput
         ? { completionEvents: (event) => finalOutputEvents(agent, event) }
         : {})

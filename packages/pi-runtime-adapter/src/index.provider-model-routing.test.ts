@@ -20,7 +20,7 @@ import {
   toolWithParameters
 } from "./index.test-support";
 
-describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
+describe("毛毛写作 Pi runtime adapter: provider-model-routing", () => {
   it("injects AGENTS.md into every long agent and later plot-design turns", () => {
     const agentsMd = "# 长篇上下文\n\n## 世界观阶段\n维护设定。";
     const navigation = {
@@ -305,9 +305,9 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
       thinkingLevelMap: {
         off: null,
         minimal: null,
-        low: "LOW",
-        medium: null,
-        high: "HIGH"
+        low: "low",
+        medium: "medium",
+        high: "high"
       }
     });
   });
@@ -516,16 +516,15 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
     const config: AgentProviderRuntimeConfig = {
       id: "deepwrite-deepseek-v4-flash",
       label: "Official DeepSeek Flash",
-      provider: "deepseek-official",
+      provider: "deepwrite-site",
       modelId: "deepseek-v4-flash-202605",
       api: "openai-completions",
-      baseUrl: "https://tokenhub.tencentmaas.com.example.test/v1",
+      baseUrl: "https://gateway.example.test/v1",
       reasoning: true,
       supportsDeveloperRole: false,
       defaultThinkingLevel: "high",
       thinkingLevelOptions: ["low", "high", "max"],
       temperatureOptions: [0.7, 1, 1.5],
-      managedBy: "deepwrite-official",
       apiKey: "test-only"
     };
 
@@ -539,28 +538,27 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
     });
   });
 
-  it("uses the DeepWrite Kimi K3 runtime catalog for an official gateway route", async () => {
+  it("uses the 毛毛写作 Kimi K3 runtime catalog for an official gateway route", async () => {
     const config: AgentProviderRuntimeConfig = {
       id: "deepwrite-kimi-k3",
       label: "Kimi K3",
-      provider: "deepseek-official",
+      provider: "deepwrite-site",
       modelId: "kimi-k3",
       api: "openai-completions",
-      baseUrl: "https://www.moxing.pro.example.test/v1",
+      baseUrl: "https://gateway.example.test/v1",
       reasoning: true,
       supportsDeveloperRole: false,
       defaultThinkingLevel: "high",
       thinkingLevelOptions: ["low", "high", "max"],
       temperatureOptions: [0.7, 1, 1.5],
-      managedBy: "deepwrite-official",
       apiKey: "test-only"
     };
 
     const high = buildProviderRuntime(config, undefined, "high").model;
     expect(high).toMatchObject({
       id: "kimi-k3",
-      provider: "deepseek-official",
-      baseUrl: "https://www.moxing.pro.example.test/v1",
+      provider: "deepwrite-site",
+      baseUrl: "https://gateway.example.test/v1",
       reasoning: true,
       input: ["text", "image"],
       contextWindow: 1_048_576,
@@ -601,23 +599,22 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
     const config: AgentProviderRuntimeConfig = {
       id: "deepwrite-deepseek-v4-flash-0731",
       label: "DeepSeek-V4-Flash-正式版",
-      provider: "deepseek-official",
+      provider: "deepwrite-site",
       modelId: "deepseek-v4-flash-0731",
       api: "openai-completions",
-      baseUrl: "https://www.moxing.pro.example.test/v1/",
+      baseUrl: "https://gateway.example.test/v1/",
       reasoning: true,
       supportsDeveloperRole: true,
       defaultThinkingLevel: "high",
       thinkingLevelOptions: ["low", "high", "max"],
       temperatureOptions: [0.7, 1, 1.5],
-      managedBy: "deepwrite-official",
       apiKey: "test-only"
     };
 
     expect(buildProviderRuntime(config, undefined, "max").model).toMatchObject({
       id: "deepseek-v4-flash-0731",
-      provider: "deepseek-official",
-      baseUrl: "https://www.moxing.pro.example.test/v1/",
+      provider: "deepwrite-site",
+      baseUrl: "https://gateway.example.test/v1/",
       contextWindow: 1_000_000,
       maxTokens: 384_000,
       input: ["text"],
@@ -641,12 +638,12 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
     ["deepseek-v4-pro", "DeepSeek V4 Pro"],
     ["deepseek-v4-flash", "DeepSeek V4 Flash"]
   ] as const)(
-    "uses the DeepWrite %s runtime catalog for an official gateway route",
+    "uses the 毛毛写作 %s runtime catalog for an official gateway route",
     (modelId, label) => {
       const config: AgentProviderRuntimeConfig = {
         id: `deepwrite-${modelId}`,
         label,
-        provider: "deepseek-official",
+        provider: "deepwrite-site",
         modelId,
         api: "openai-completions",
         baseUrl: "https://example.test/v1",
@@ -655,7 +652,6 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
         defaultThinkingLevel: "high",
         thinkingLevelOptions: ["low", "high", "max"],
         temperatureOptions: [0.7, 1, 1.5],
-        managedBy: "deepwrite-official",
         apiKey: "test-only"
       };
 
@@ -663,7 +659,7 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
         buildProviderRuntime(config, undefined, "max").model
       ).toMatchObject({
         id: modelId,
-        provider: "deepseek-official",
+        provider: "deepwrite-site",
         baseUrl: "https://example.test/v1",
         contextWindow: 1_000_000,
         maxTokens: 384_000,
@@ -693,12 +689,12 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
     ["glm-5.2", "GLM-5.2", 1_000_000, 131_072, "zai"],
     ["qwen3.7-plus", "Qwen3.7 Plus", 1_000_000, 131_072, "openai"]
   ] as const)(
-    "uses the DeepWrite %s runtime catalog for an official gateway route",
+    "uses the 毛毛写作 %s runtime catalog for an official gateway route",
     (modelId, label, contextWindow, maxTokens, thinkingFormat) => {
       const config: AgentProviderRuntimeConfig = {
         id: `deepwrite-${modelId}`,
         label,
-        provider: "deepseek-official",
+        provider: "deepwrite-site",
         modelId,
         api: "openai-completions",
         baseUrl: "https://example.test/v1",
@@ -707,7 +703,6 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
         defaultThinkingLevel: "high",
         thinkingLevelOptions: ["low", "high", "max"],
         temperatureOptions: [0.7, 1, 1.5],
-        managedBy: "deepwrite-official",
         apiKey: "test-only"
       };
 
@@ -715,7 +710,7 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
         buildProviderRuntime(config, undefined, "max").model
       ).toMatchObject({
         id: modelId,
-        provider: "deepseek-official",
+        provider: "deepwrite-site",
         baseUrl: "https://example.test/v1",
         contextWindow,
         maxTokens,
@@ -741,7 +736,7 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
     const config: AgentProviderRuntimeConfig = {
       id: "deepwrite-glm-5.3",
       label: "GLM-5.3",
-      provider: "deepseek-official",
+      provider: "deepwrite-site",
       modelId: "glm-5.3",
       api: "openai-completions",
       baseUrl: "https://example.test/v1",
@@ -750,7 +745,6 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
       defaultThinkingLevel: "max",
       thinkingLevelOptions: ["low", "high", "max"],
       temperatureOptions: [0.7, 1, 1.5],
-      managedBy: "deepwrite-official",
       apiKey: "test-only"
     };
 
@@ -799,7 +793,7 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
     ["gpt-5.6-terra", "GPT-5.6 Terra"],
     ["gpt-5.6-luna", "GPT-5.6 Luna"]
   ] as const)(
-    "uses the DeepWrite %s runtime catalog instead of the generic fallback",
+    "uses the 毛毛写作 %s runtime catalog instead of the generic fallback",
     (modelId, label) => {
       const config: AgentProviderRuntimeConfig = {
         id: `deepwrite-${modelId}`,
@@ -837,30 +831,29 @@ describe("DeepWrite Pi runtime adapter: provider-model-routing", () => {
     ["qwen3.8-max", "none"],
     ["qwen3.8-max-preview", null]
   ] as const)(
-    "uses the DeepWrite %s runtime catalog for an official gateway route",
+    "uses the 毛毛写作 %s runtime catalog for an official gateway route",
     async (modelId, offMapping) => {
       const config: AgentProviderRuntimeConfig = {
         id: `deepwrite-${modelId}`,
         label:
           modelId === "qwen3.8-max" ? "Qwen3.8 Max" : "Qwen3.8 Max Preview",
-        provider: "deepseek-official",
+        provider: "deepwrite-site",
         modelId,
         api: "openai-completions",
-        baseUrl: "https://www.moxing.pro.example.test/v1",
+        baseUrl: "https://gateway.example.test/v1",
         reasoning: true,
         supportsDeveloperRole: false,
         defaultThinkingLevel: "high",
         thinkingLevelOptions: ["low", "high", "max"],
         temperatureOptions: [0.7, 1, 1.5],
-        managedBy: "deepwrite-official",
         apiKey: "test-only"
       };
 
       const high = buildProviderRuntime(config, undefined, "high").model;
       expect(high).toMatchObject({
         id: modelId,
-        provider: "deepseek-official",
-        baseUrl: "https://www.moxing.pro.example.test/v1",
+        provider: "deepwrite-site",
+        baseUrl: "https://gateway.example.test/v1",
         reasoning: true,
         input: ["text", "image"],
         contextWindow: 983_616,

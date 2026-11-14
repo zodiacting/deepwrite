@@ -6,7 +6,7 @@ import {
 import type {
   AgentProviderRuntimeConfig,
   AgentRuntimeRef
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   runAgentWithTurnRetries,
   type AgentTurnRetryPolicyOptions
@@ -43,6 +43,8 @@ import type { ConversationAgentCache } from "./run-agent";
 import { assertAttachmentsSupported, resolveRunModel } from "./run-model";
 import type { AgentRunPlan } from "./run-plan";
 import { ToolDeltaStream } from "./tool-delta-stream";
+import { createRequiredOutputGuard } from "./required-output-guard";
+import { createRunSteering, type RunSteeringRegistry } from "./run-steering";
 
 export interface AgentRunKernelOptions {
   idleTimeoutMs: number;
@@ -51,6 +53,8 @@ export interface AgentRunKernelOptions {
   retryPolicy: AgentTurnRetryPolicyOptions | undefined;
   agents: ConversationAgentCache;
   userInputBroker: AgentUserInputBroker;
+  /** Where Agent Utility steering commands find this run; optional in tests. */
+  steering?: RunSteeringRegistry;
   describe(config?: AgentProviderRuntimeConfig): AgentRuntimeRef;
 }
 
@@ -100,7 +104,10 @@ export class AgentRunKernel {
               source: request.source,
               questions: request.questions,
               ...(request.draw ? { draw: request.draw } : {}),
-              runtime
+              runtime,
+              ...(request.promptReview
+                ? { promptReview: request.promptReview }
+                : {})
             }
           });
           return await response;
@@ -147,9 +154,29 @@ export class AgentRunKernel {
       streamFn: interceptedStreamFn
     });
     prepared = agent;
+    const steering = createRunSteering({
+      agent,
+      sessionId: target.sessionId,
+      runId: target.runId,
+      messageId,
+      runtime,
+      emit: (event) => emit(event),
+      onDelivered: (message) =>
+        contextManager?.state.midRunMessages.add(message)
+    });
+    const unregisterSteering =
+      this.options.steering?.register(target.runId, steering) ?? (() => {});
+    const outputGuard = plan.requiredOutputTool
+      ? createRequiredOutputGuard(agent, plan.requiredOutputTool)
+      : undefined;
+    if (outputGuard) {
+      agent.finishTurn = () =>
+        outputGuard.failed ? { action: "end" } : undefined;
+    } else delete agent.finishTurn;
 
     let settled = false;
     let terminalEmitted = false;
+    let resultDelivered = false;
     let evaluationSnapshotEmitter: (() => void) | undefined;
     let modelRequestInFlight = false;
     let retryWaiting = false;
@@ -162,6 +189,7 @@ export class AgentRunKernel {
     const retryWaitController = new AbortController();
 
     const emit = (event: AgentRuntimeEvent): void => {
+      if (event.type === "extras_agent.output_updated") resultDelivered = true;
       if (event.type === "agent.completed" && !terminalEmitted) {
         for (const derived of plan.completionEvents?.(event) ?? []) {
           emit(derived);
@@ -211,6 +239,8 @@ export class AgentRunKernel {
         return;
       }
       settled = true;
+      steering.close();
+      unregisterSteering();
       lifecycle.clearIdleTimer();
       toolDeltas.reset();
       lifecycle.dispose();
@@ -354,6 +384,7 @@ export class AgentRunKernel {
         agent,
         initialPrompt: runtimeUserMessage,
         runId: target.runId,
+        rejectEmptyResponse: () => !resultDelivered && !outputGuard,
         signal: retryWaitController.signal,
         ...(this.options.retryPolicy
           ? { retryPolicy: this.options.retryPolicy }
@@ -416,11 +447,22 @@ export class AgentRunKernel {
           if (usageEvent) emit(usageEvent);
         },
         onEvent: (event) => {
+          steering.observe(event);
           if (
             event.type === "message_end" &&
             isAssistantMessage(event.message)
           ) {
             modelRequestInFlight = false;
+            const decision = outputGuard?.inspect(
+              event.message,
+              resultDelivered
+            );
+            if (decision) {
+              completedEvent = undefined;
+              if (decision.type === "error")
+                emitError(decision.code, decision.message);
+              return;
+            }
           } else if (event.type === "tool_execution_start") {
             modelRequestInFlight = false;
           }
@@ -444,6 +486,9 @@ export class AgentRunKernel {
             }
           : {})
       });
+      // Steers accepted after the loop's last drain never reach the model;
+      // the Renderer resends them as the next turn.
+      steering.close();
       if (completedEvent && !settled) {
         await contextManager?.afterRun();
         if (!settled) emit(completedEvent);

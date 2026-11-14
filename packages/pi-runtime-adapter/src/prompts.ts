@@ -3,7 +3,7 @@ import {
   buildWorkspaceMaterialContext,
   materialCatalogNotes
 } from "./prompts-material";
-import { type LongAgentProfile } from "@deepwrite/contracts";
+import { isCloudSkillId, type LongAgentProfile } from "@maomaoxiezuo/contracts";
 import {
   buildLongFixedContextLines,
   buildLongFollowUpContextLines
@@ -15,6 +15,7 @@ import {
   rawUserMessageContent
 } from "./prompts-user-message";
 import type { AgentRunInput } from "./runtime-types";
+import { renderProposalSettlements } from "./write-approval";
 
 export {
   scriptRuntimeFormatRequirements,
@@ -55,14 +56,16 @@ export function buildRuntimeUserPrompt(input: AgentRunInput): string {
   const readableSkills = writingProfile
     ? skills.filter(
         (item) =>
-          item.kind !== undefined &&
-          writingProfile.readAccess.skill.includes(item.kind)
+          isCloudSkillId(item.id) ||
+          (item.kind !== undefined &&
+            writingProfile.readAccess.skill.includes(item.kind))
       )
     : longProfile
       ? skills.filter(
           (item) =>
-            item.kind !== undefined &&
-            longProfile.readAccess.skillKinds.includes(item.kind)
+            isCloudSkillId(item.id) ||
+            (item.kind !== undefined &&
+              longProfile.readAccess.skillKinds.includes(item.kind))
         )
       : input.libraryAgentProfile
         ? skills
@@ -76,17 +79,46 @@ export function buildRuntimeUserPrompt(input: AgentRunInput): string {
               .libraryAgentProfile!.readAccess.skills.map(
                 (skill) => `- ${skill.name}：${skill.description || "无描述"}`
               )
+              .concat(
+                readableSkills
+                  .filter((skill) => isCloudSkillId(skill.id))
+                  .map(
+                    (skill) =>
+                      `- ${skill.title}（id=${skill.id}）：${skill.description || "云端技能"}`
+                  )
+              )
               .join(
                 "\n"
               )}\n需要正文时调用 load_skill；name 可用完整名称或唯一短名。`
           : `可按需加载的技能：\n${readableSkills
-              .map((item) => `- ${item.title} [${item.kind}]（id=${item.id}）`)
+              .map(
+                (item) =>
+                  `- ${item.title} [${item.kind}]（id=${item.id}）${item.description ? "：" + item.description : ""}`
+              )
               .join(
                 "\n"
               )}\n需要正文时调用 load_skill；name 优先完整标题，也可用条目标题短名或库名（唯一命中即可）。`
         : "可按需加载的技能: 无"
       : skills.length
-        ? `显式附加技能:\n${skills.map((item) => `- ${item.title}: ${item.content}`).join("\n")}`
+        ? [
+            `显式附加技能:\n${skills
+              .filter((item) => !isCloudSkillId(item.id))
+              .map((item) => `- ${item.title}: ${item.content}`)
+              .join("\n")}`,
+            ...(skills.some((item) => isCloudSkillId(item.id))
+              ? [
+                  `可按需加载的云端技能：\n${skills
+                    .filter((item) => isCloudSkillId(item.id))
+                    .map(
+                      (item) =>
+                        `- ${item.title}（id=${item.id}）：${item.description || "云端技能"}`
+                    )
+                    .join(
+                      "\n"
+                    )}\n需要正文时调用 load_skill；name 可用技能 id 或名称。`
+                ]
+              : [])
+          ].join("\n")
         : "显式附加技能: 无";
   const materialContext =
     isWritingAgentRun || isLongAgentRun
@@ -187,6 +219,8 @@ export function buildRuntimeUserPrompt(input: AgentRunInput): string {
     materialContext,
     ...materialCatalogNotes(input),
     "",
+    renderProposalSettlements(input.proposalSettlements),
+    "",
     "【用户消息与上传附件】",
     buildRawUserText(input)
   ];
@@ -210,6 +244,8 @@ function buildLongFollowUpTurnUserPrompt(input: AgentRunInput): string {
     buildWorkspaceMaterialContext(input),
     ...materialCatalogNotes(input),
     "",
+    renderProposalSettlements(input.proposalSettlements),
+    "",
     "【用户消息与上传附件】",
     buildRawUserText(input)
   ]
@@ -230,6 +266,25 @@ export function buildLongFollowUpTurnUserMessageContent(
   input: AgentRunInput
 ): UserMessage["content"] {
   const text = buildLongFollowUpTurnUserPrompt(input);
+  const images = imageContentBlocks(input);
+  return images.length ? [{ type: "text", text }, ...images] : text;
+}
+
+/**
+ * A later turn without a refreshed snapshot. Proposal outcomes still precede
+ * the raw message so the agent learns what its earlier writes became.
+ */
+export function buildFollowUpRawUserMessageContent(
+  input: AgentRunInput
+): UserMessage["content"] {
+  const settlements = renderProposalSettlements(input.proposalSettlements);
+  if (!settlements) return rawUserMessageContent(input);
+  const text = [
+    settlements,
+    "",
+    "【用户消息与上传附件】",
+    buildRawUserText(input)
+  ].join("\n");
   const images = imageContentBlocks(input);
   return images.length ? [{ type: "text", text }, ...images] : text;
 }

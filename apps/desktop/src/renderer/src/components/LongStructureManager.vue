@@ -2,13 +2,13 @@
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
 import { computed, reactive, ref, watch } from "vue";
-import { LONG_AGENTS_MD_MAX_CHARACTERS } from "@deepwrite/contracts";
+import { LONG_AGENTS_MD_MAX_CHARACTERS } from "@maomaoxiezuo/contracts";
 import type {
   LongWorkspaceIndexSnapshot,
   LongWorkspaceOperationBatch,
   LongWorldbuildingFormat,
   LongWorldbuildingItemLayout
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
 import {
   useLongStructureDeleteConfirmation,

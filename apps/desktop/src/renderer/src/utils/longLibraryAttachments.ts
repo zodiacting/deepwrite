@@ -4,7 +4,7 @@ import {
   type LongBookSummary,
   type CatalogSnapshot,
   type LongAgentProfile
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   buildLibraryAttachments,
   type LibraryAttachmentBuildResult

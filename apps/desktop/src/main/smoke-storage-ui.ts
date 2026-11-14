@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
   APPEARANCE_FONT_SIZE_LIMITS,
-  type DeepWriteApi
-} from "@deepwrite/contracts";
+  type MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts";
 
 type StorageUiVariant = "light" | "dark" | "custom" | "large";
 
@@ -14,7 +14,8 @@ async function storageUiInRenderer(input: {
   variant: StorageUiVariant;
   fontSize: number;
 }) {
-  const api = (globalThis as unknown as { deepwrite: DeepWriteApi }).deepwrite;
+  const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
+    .maomaoxiezuo;
   const pause = (ms: number) =>
     new Promise<void>((resolve) => setTimeout(resolve, ms));
   const ensure = (condition: unknown, message: string): void => {
@@ -238,7 +239,7 @@ async function storageUiInRenderer(input: {
 }
 
 export async function runStorageUiSmoke(window: BrowserWindow) {
-  if (process.env.DEEPWRITE_STORAGE_SMOKE !== "seed")
+  if (process.env.MAOMAOXIEZUO_STORAGE_SMOKE !== "seed")
     throw new Error("Storage UI smoke requires the isolated seed profile.");
   const screenshots: string[] = [];
   const directory = process.platform === "darwin" ? "/private/tmp" : tmpdir();

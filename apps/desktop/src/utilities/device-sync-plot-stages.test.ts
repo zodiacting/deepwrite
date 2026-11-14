@@ -6,7 +6,7 @@ import {
   sameSyncContent,
   syncKey,
   type SyncItem
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   describe,
   expect,

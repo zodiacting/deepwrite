@@ -1,7 +1,7 @@
 import {
   createDefaultVoiceSettings,
   type VoiceSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { VoiceSecureStorage } from "./voice-persistence";
 
 export const INVALID_VOICE_KEY = "invalid-test-voice-key";

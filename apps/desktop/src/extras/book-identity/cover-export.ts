@@ -4,7 +4,7 @@ import { dialog, nativeImage } from "electron";
 import {
   BookIdentityReadCandidateResultSchema,
   type BookIdentityExportCoverInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { SafeImageError } from "../../main/image/image-http";
 import { coreCoverAssetResolver } from "./cover-protocol";
 import { identityCore, type IdentityCore } from "./core-client";

@@ -20,10 +20,14 @@ export function buildSettingsFeatureModule(
       settingsStore.generalSettings.textAttachmentMaxCharacters,
     contextCompaction: settingsStore.generalSettings.contextCompaction,
     showInMenuBar: settingsStore.generalSettings.showInMenuBar,
+    taskNotification: settingsStore.generalSettings.taskNotification,
+    externalControlEnabled:
+      settingsStore.generalSettings.externalControlEnabled,
     useNetworkProxy: settingsStore.generalSettings.useNetworkProxy,
     workspacePaneLayout: settingsStore.generalSettings.workspacePaneLayout,
     defaultTextViewMode: settingsStore.generalSettings.defaultTextViewMode,
     bodyTextFormats: settingsStore.generalSettings.bodyTextFormats,
+    moreFeaturesSettings: settingsStore.generalSettings.moreFeatures,
     workspaceAgentSettings: settingsStore.workspaceAgentSettings,
     creativePlotStages: options.catalogSnapshot.value?.creativePlotStages ?? [],
     longAgentSettings: settingsStore.longAgentSettings,
@@ -40,18 +44,9 @@ export function buildSettingsFeatureModule(
     modelSettings: settingsStore.modelSettings,
     modelLoading: settingsStore.modelLoading,
     modelSaving: settingsStore.modelSaving,
-    freeModelsRefreshing: settingsStore.freeModelsRefreshing,
-    freeModelsSaving: settingsStore.freeModelsSaving,
-    siteOfficialModelsRefreshing: settingsStore.siteOfficialModelsRefreshing,
-    siteOfficialModelsSaving: settingsStore.siteOfficialModelsSaving,
-    siteOfficialQuota: settingsStore.siteOfficialQuota,
     modelError: settingsStore.modelError,
     modelTestMessage: settingsStore.modelTestMessage,
     testingModelId: settingsStore.testingModelId,
-    officialModelUsageDashboard: settingsStore.officialModelUsageDashboard,
-    officialModelBalance: settingsStore.officialModelBalance,
-    officialModelsLoading: settingsStore.officialModelsLoading,
-    officialModelsSaving: settingsStore.officialModelsSaving,
     runtimeAvailable: Boolean(options.api())
   };
 }

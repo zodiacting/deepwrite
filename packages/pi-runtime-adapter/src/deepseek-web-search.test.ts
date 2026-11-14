@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { Type } from "@earendil-works/pi-ai";
-import type { AgentProviderRuntimeConfig } from "@deepwrite/contracts";
+import type { AgentProviderRuntimeConfig } from "@maomaoxiezuo/contracts";
 import {
   buildProviderRuntime,
   buildWorkspaceProviderRuntimes
@@ -122,7 +122,7 @@ describe("DeepSeek server-side web search", () => {
         "off",
         { webSearchEnabled: true }
       )
-    ).toThrow(/智能搜索仅支持/u);
+    ).toThrow(/当前模型不支持联网搜索/u);
   });
 
   it("keeps spawn requests free of the parent web search tool", async () => {

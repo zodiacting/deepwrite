@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { VoiceSettingsInput } from "@deepwrite/contracts";
+import type { VoiceSettingsInput } from "@maomaoxiezuo/contracts";
 import { VoicePersistence } from "./voice-persistence";
 import {
   INVALID_VOICE_KEY,

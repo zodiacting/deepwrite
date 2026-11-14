@@ -94,7 +94,7 @@ describe("MarketplaceClient", () => {
   it("joins the configured base, never reuses the public-data key, and encrypts sessions", async () => {
     const root = await temporaryRoot();
     vi.stubEnv(
-      "MAIN_VITE_DEEPWRITE_PUBLIC_DATA_API_KEY",
+      "MAIN_VITE_MAOMAOXIEZUO_PUBLIC_DATA_API_KEY",
       "must-not-cross-boundary"
     );
     const requests: Array<{ url: string; headers: Headers; body?: string }> =
@@ -108,6 +108,7 @@ describe("MarketplaceClient", () => {
       return authResponse();
     };
     const client = new MarketplaceClient(root, {
+      cloudOnly: false,
       baseUrl: "https://relay.example.test/prefix/",
       fetcher,
       secureStorage: encryptedStorage,
@@ -138,9 +139,40 @@ describe("MarketplaceClient", () => {
     );
   });
 
+  it("uses the dedicated marketplace endpoint without sending the public-data key", async () => {
+    const root = await temporaryRoot();
+    vi.stubEnv(
+      "MAIN_VITE_MAOMAOXIEZUO_MARKETPLACE_API_BASE_URL",
+      "https://marketplace.example.test/upstream/"
+    );
+    vi.stubEnv(
+      "MAIN_VITE_MAOMAOXIEZUO_PUBLIC_DATA_API_KEY",
+      "invalid-private-key-must-stay-local"
+    );
+    const requests: Array<{ url: string; headers: Headers }> = [];
+    const client = new MarketplaceClient(root, {
+      cloudOnly: false,
+      fetcher: async (url, init) => {
+        requests.push({ url, headers: new Headers(init?.headers) });
+        return authResponse();
+      },
+      secureStorage: encryptedStorage,
+      now: () => Date.parse(NOW)
+    });
+    await client.login({
+      username: "writer-test",
+      password: "invalid-test-password"
+    });
+    expect(requests[0]?.url).toBe(
+      "https://marketplace.example.test/upstream/market/v1/auth/login"
+    );
+    expect(requests[0]?.headers.get("Authorization")).toBeNull();
+  });
+
   it("keeps the token in memory only when secure storage is unavailable", async () => {
     const root = await temporaryRoot();
     const client = new MarketplaceClient(root, {
+      cloudOnly: false,
       baseUrl: "https://relay.example.test",
       fetcher: async () => authResponse(),
       secureStorage: {
@@ -166,6 +198,7 @@ describe("MarketplaceClient", () => {
     const root = await temporaryRoot();
     const bodies: unknown[] = [];
     const client = new MarketplaceClient(root, {
+      cloudOnly: false,
       baseUrl: "https://relay.example.test",
       fetcher: async (_url, init) => {
         if (init?.method === "POST" && typeof init.body === "string") {
@@ -250,6 +283,7 @@ describe("MarketplaceClient", () => {
   it("clears an encrypted session after a 401 response", async () => {
     const root = await temporaryRoot();
     const first = new MarketplaceClient(root, {
+      cloudOnly: false,
       baseUrl: "https://relay.example.test",
       fetcher: async () => authResponse(),
       secureStorage: encryptedStorage,
@@ -261,6 +295,7 @@ describe("MarketplaceClient", () => {
     });
 
     const reopened = new MarketplaceClient(root, {
+      cloudOnly: false,
       baseUrl: "https://relay.example.test",
       fetcher: async () =>
         Response.json(
@@ -281,6 +316,7 @@ describe("MarketplaceClient", () => {
   it("preserves the login endpoint error instead of reporting an expired session", async () => {
     const root = await temporaryRoot();
     const client = new MarketplaceClient(root, {
+      cloudOnly: false,
       baseUrl: "https://relay.example.test",
       fetcher: async () =>
         Response.json(
@@ -321,6 +357,7 @@ describe("MarketplaceClient", () => {
     });
     let listAuthorization = "";
     const client = new MarketplaceClient(root, {
+      cloudOnly: false,
       baseUrl: "https://relay.example.test",
       fetcher: async (url, init) => {
         if (url.endsWith("/auth/login")) {
@@ -381,6 +418,7 @@ describe("MarketplaceClient", () => {
   it("flags HTTP transport and rejects malformed marketplace responses", async () => {
     const root = await temporaryRoot();
     const client = new MarketplaceClient(root, {
+      cloudOnly: false,
       baseUrl: "http://relay.example.test:8080",
       fetcher: async () => Response.json({ data: [{ id: "missing-fields" }] }),
       secureStorage: {
@@ -403,6 +441,7 @@ describe("MarketplaceClient", () => {
     });
     const transportError = new TypeError("fetch failed", { cause });
     const client = new MarketplaceClient(root, {
+      cloudOnly: false,
       baseUrl: "https://relay.example.test",
       fetcher: async () => {
         throw transportError;
@@ -428,6 +467,7 @@ describe("MarketplaceClient", () => {
     const root = await temporaryRoot();
     let requestedURL = "";
     const client = new MarketplaceClient(root, {
+      cloudOnly: false,
       baseUrl: "https://relay.example.test",
       fetcher: async (url) => {
         requestedURL = url;
@@ -464,6 +504,7 @@ describe("MarketplaceClient", () => {
     const root = await temporaryRoot();
     const requests: Array<{ url: string; method?: string; body?: string }> = [];
     const client = new MarketplaceClient(root, {
+      cloudOnly: false,
       baseUrl: "https://relay.example.test",
       fetcher: async (url, init) => {
         if (url.endsWith("/auth/login")) return authResponse();
@@ -532,6 +573,7 @@ describe("MarketplaceClient", () => {
     const root = await temporaryRoot();
     const operations: string[] = [];
     const client = new MarketplaceClient(root, {
+      cloudOnly: false,
       baseUrl: "https://relay.example.test",
       fetcher: async (url, init) => {
         if (init?.method === "GET") {

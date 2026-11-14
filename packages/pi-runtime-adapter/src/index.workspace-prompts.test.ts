@@ -14,8 +14,27 @@ import {
   normalChatContext,
   screenplayWorkspace
 } from "./index.test-support";
+import { writeApprovalBoundary } from "./write-approval";
+import { buildLongWorkspaceRules } from "./prompts-long-rules";
 
-describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
+/** Ground rules → long role prompt → non-editable long rules → approval. */
+function withWriteApprovalBoundary(
+  prompt: string,
+  mode?: "auto-approve" | "request-approval"
+): string {
+  return [
+    "毛毛写作 base",
+    "",
+    `【当前长篇智能体：${DEFAULT_LONG_AGENT_PROFILES[0]!.label}】`,
+    prompt.trim(),
+    "",
+    buildLongWorkspaceRules("zh-CN"),
+    "",
+    writeApprovalBoundary(mode)
+  ].join("\n");
+}
+
+describe("毛毛写作 Pi runtime adapter: workspace-prompts", () => {
   it("isolates extras chat prompts, tools and cached history from workspace agents", async () => {
     const runtime = new PiAgentRuntimeAdapter({ tokensPerSecond: 0 });
     const sessionId = "session_shared_chat_boundary";
@@ -111,7 +130,7 @@ describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
     expect(JSON.stringify(chatUserMessages)).not.toContain("工作区文稿");
   });
 
-  it("describes DeepSeek server-side search for workspace agents only when enabled", () => {
+  it("describes cloud web search for workspace agents only when enabled", () => {
     const shortProfile = DEFAULT_SHORT_WORKSPACE_AGENT_PROFILES[0]!;
     const workspaceContext = {
       shortWorkspace: {
@@ -119,19 +138,17 @@ describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
         activeAgentId: "short" as const
       }
     };
-    const disabledPrompt = buildEffectiveSystemPrompt("DeepWrite base", {
+    const disabledPrompt = buildEffectiveSystemPrompt("毛毛写作 base", {
       runId: "run_short_search_off",
       sessionId: "session_short_search_off",
       prompt: "继续写第一节",
       agentProfile: shortProfile,
       workspaceContext
     });
-    expect(disabledPrompt).not.toContain("本轮已启用 DeepSeek 服务端智能搜索");
-    expect(disabledPrompt).not.toContain(
-      "实时公开信息使用 DeepSeek 服务端 web_search"
-    );
+    expect(disabledPrompt).not.toContain("本轮已启用只读 web_search 工具");
+    expect(disabledPrompt).not.toContain("联网查证公开资料使用 web_search");
 
-    const enabledPrompt = buildEffectiveSystemPrompt("DeepWrite base", {
+    const enabledPrompt = buildEffectiveSystemPrompt("毛毛写作 base", {
       runId: "run_short_search_on",
       sessionId: "session_short_search_on",
       prompt: "查一下同类题材",
@@ -139,16 +156,12 @@ describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
       webSearchEnabled: true,
       workspaceContext
     });
-    expect(enabledPrompt).toContain("本轮已启用 DeepSeek 服务端智能搜索");
-    expect(enabledPrompt).toContain(
-      "实时公开信息使用 DeepSeek 服务端 web_search"
-    );
-    expect(enabledPrompt).toContain(
-      "网络能力仅限本轮列出的 DeepSeek 服务端 web_search"
-    );
+    expect(enabledPrompt).toContain("本轮已启用只读 web_search 工具");
+    expect(enabledPrompt).toContain("联网查证公开资料使用 web_search");
+    expect(enabledPrompt).toContain("网络能力仅限本轮列出的 web_search");
   });
 
-  it("uses only the configured long-agent prompt and discards the base prompt", () => {
+  it("layers the ground rules, the configured long-agent prompt and the fixed long rules", () => {
     const profile = DEFAULT_LONG_AGENT_PROFILES.find(
       ({ id }) => id === "long"
     )!;
@@ -181,7 +194,7 @@ describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
         committedThroughChapterId: null
       }
     };
-    const prompt = buildEffectiveSystemPrompt("DeepWrite base", {
+    const prompt = buildEffectiveSystemPrompt("毛毛写作 base", {
       runId: "run_long_prompt",
       sessionId: "session_long_prompt",
       prompt: "调整结构",
@@ -190,10 +203,11 @@ describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
       workspaceContext: { longWorkspace }
     });
 
-    expect(prompt).toBe(profile.systemPrompt.trim());
-    expect(prompt).not.toContain("DeepWrite base");
-    expect(prompt).not.toContain("【当前长篇智能体");
-    expect(prompt).not.toContain("【DeepWrite 长篇工具边界】");
+    expect(prompt).toBe(
+      withWriteApprovalBoundary(profile.systemPrompt, "auto-approve")
+    );
+    expect(prompt.startsWith("毛毛写作 base")).toBe(true);
+    expect(prompt).not.toContain("【毛毛写作 长篇工具边界】");
   });
 
   it("keeps the long chapter-writer runtime boundary limited to novel body", () => {
@@ -247,7 +261,7 @@ describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
       }
     };
 
-    const prompt = buildEffectiveSystemPrompt("DeepWrite base", {
+    const prompt = buildEffectiveSystemPrompt("毛毛写作 base", {
       runId: "run_writer_prompt",
       sessionId: "session_writer_prompt",
       prompt: "写第一章",
@@ -255,13 +269,11 @@ describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
       workspaceContext: { longWorkspace }
     });
 
-    expect(prompt).toBe(profile.systemPrompt.trim());
-    expect(prompt).toContain("All five stages share the same tools");
+    expect(prompt).toBe(withWriteApprovalBoundary(profile.systemPrompt));
+    expect(prompt).toContain("它们共用同一套工具与定位规则");
+    expect(prompt).toContain("固定上下文里已有世界观目录、人物目录和结构导航");
     expect(prompt).toContain(
-      "The fixed context already contains the worldbuilding directory, character directory, and long-form structure navigation."
-    );
-    expect(prompt).toContain(
-      "Do not request, infer, or repeat implementation details"
+      "不要询问、推断或复述文件路径、file_id 等实现细节"
     );
     expect(prompt).not.toContain("必须同时形成正文");
   });
@@ -300,7 +312,7 @@ describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
       }
     };
 
-    const prompt = buildEffectiveSystemPrompt("DeepWrite base", {
+    const prompt = buildEffectiveSystemPrompt("毛毛写作 base", {
       runId: "run_ledger_prompt",
       sessionId: "session_ledger_prompt",
       prompt: "批量提交所有未提交章节",
@@ -309,9 +321,7 @@ describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
     });
 
     expect(prompt).toContain("propose_continuity_commit");
-    expect(prompt).toContain(
-      "The foreshadowing overview is the design source."
-    );
+    expect(prompt).toContain("伏笔总览是设计来源");
   });
 
   it("keeps worldbuilding prompts on business ids and hides file controls", () => {
@@ -403,20 +413,20 @@ describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
       workspaceContext: { longWorkspace }
     };
 
-    const systemPrompt = buildEffectiveSystemPrompt("DeepWrite base", input);
-    expect(systemPrompt).toBe(profile.systemPrompt.trim());
-    expect(systemPrompt).toContain("All five stages share the same tools");
+    const systemPrompt = buildEffectiveSystemPrompt("毛毛写作 base", input);
+    expect(systemPrompt).toBe(withWriteApprovalBoundary(profile.systemPrompt));
+    expect(systemPrompt).toContain("它们共用同一套工具与定位规则");
     expect(systemPrompt).toContain("list");
     expect(systemPrompt).toContain(
-      "Do not request, infer, or repeat implementation details"
+      "不要询问、推断或复述文件路径、file_id 等实现细节"
     );
     expect(systemPrompt).not.toContain("bookId");
     expect(systemPrompt).not.toContain(" / worldbuilding");
     expect(systemPrompt).toContain(
-      "The fixed context already contains the worldbuilding directory, character directory, and long-form structure navigation."
+      "固定上下文里已有世界观目录、人物目录和结构导航"
     );
     expect(systemPrompt).toContain(
-      "worldbuilding categories and character types"
+      "世界观分类、人物类型等容器的新建、删除、改名"
     );
 
     const userPrompt = buildRuntimeUserPrompt(input);
@@ -577,13 +587,13 @@ describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
       workspaceContext: { longWorkspace }
     };
 
-    const systemPrompt = buildEffectiveSystemPrompt("DeepWrite base", input);
+    const systemPrompt = buildEffectiveSystemPrompt("毛毛写作 base", input);
     expect(systemPrompt).toContain("list");
     expect(systemPrompt).toContain("read");
     expect(systemPrompt).toContain(
-      "Do not request, infer, or repeat implementation details"
+      "不要询问、推断或复述文件路径、file_id 等实现细节"
     );
-    expect(systemPrompt).toBe(profile.systemPrompt.trim());
+    expect(systemPrompt).toBe(withWriteApprovalBoundary(profile.systemPrompt));
     expect(systemPrompt).not.toContain("bookId");
 
     const userPrompt = buildRuntimeUserPrompt(input);
@@ -933,15 +943,15 @@ describe("DeepWrite Pi runtime adapter: workspace-prompts", () => {
     };
 
     const userPrompt = buildRuntimeUserPrompt(input);
-    const systemPrompt = buildEffectiveSystemPrompt("DeepWrite base", input);
+    const systemPrompt = buildEffectiveSystemPrompt("毛毛写作 base", input);
     expect(systemPrompt).toContain("propose_continuity_commit");
     expect(systemPrompt).toContain("book_line");
-    expect(systemPrompt).toBe(profile.systemPrompt.trim());
+    expect(systemPrompt).toBe(withWriteApprovalBoundary(profile.systemPrompt));
     expect(systemPrompt).toContain(
-      "The fixed context already contains the worldbuilding directory, character directory, and long-form structure navigation."
+      "固定上下文里已有世界观目录、人物目录和结构导航"
     );
     expect(systemPrompt).toContain(
-      "Do not request, infer, or repeat implementation details"
+      "不要询问、推断或复述文件路径、file_id 等实现细节"
     );
     expect(userPrompt).toContain(
       "全书共 2 卷、3 个剧情点、1 张章卡、2 条故事情节、0 个故事事件、1 条伏笔线"

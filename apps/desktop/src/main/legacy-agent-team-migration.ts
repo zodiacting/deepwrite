@@ -3,7 +3,7 @@ import {
   SHORT_AGENT_SUBAGENT_NAME_MAX_LENGTH,
   ShortAgentSubagentDefinitionSchema,
   type ShortAgentSubagentDefinition
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const LEGACY_PARENT_SUBAGENT_MAX_COUNT = 20;
 

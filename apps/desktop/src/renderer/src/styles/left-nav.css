@@ -61,8 +61,7 @@ html[data-platform="darwin"] .sidebar-brand-row {
   width: 27px;
   height: 27px;
   border-radius: 7px;
-  background: #242629;
-  color: #ffffff;
+  background: transparent;
 }
 
 .brand-name {

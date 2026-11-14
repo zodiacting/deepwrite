@@ -6,7 +6,7 @@ import {
   longWorldbuildingOverviewContentPath,
   longWorldbuildingOverviewFileId,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   clipped,
   list,

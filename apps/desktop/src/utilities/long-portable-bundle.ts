@@ -20,7 +20,7 @@ import {
   type LongProjectManifest,
   type LongWorkspaceFileReference,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { assertLongV4LedgerFileAudit } from "./long-ledger-v4-audit";
 import {
   parseLongLedgerCommitRecord,

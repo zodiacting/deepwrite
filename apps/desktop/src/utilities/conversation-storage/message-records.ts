@@ -1,7 +1,7 @@
 import type {
   ConversationHistoryMessage,
   ConversationHistoryRecord
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { Statements } from "./schema";
 import { JsonNodes, type ValueRef } from "./json-nodes";
 import { compactLabel, textPreview } from "./text-preview";

@@ -22,7 +22,7 @@ describe("cover image protocol", () => {
     registerCoverScheme({ registerSchemesAsPrivileged });
     expect(registerSchemesAsPrivileged).toHaveBeenCalledWith([
       {
-        scheme: "deepwrite-cover",
+        scheme: "maomaoxiezuo-cover",
         privileges: {
           standard: true,
           secure: true,
@@ -47,7 +47,7 @@ describe("cover image protocol", () => {
     const handler = createCoverProtocolHandler(resolve);
     const response = await handler(
       new Request(
-        "deepwrite-cover://asset/short/book_test/covers/img_test.png?revision=2"
+        "maomaoxiezuo-cover://asset/short/book_test/covers/img_test.png?revision=2"
       )
     );
     expect(response.status).toBe(200);
@@ -60,11 +60,11 @@ describe("cover image protocol", () => {
   });
 
   it.each([
-    "deepwrite-cover://asset/short/book_test/covers/%2e%2e/identity.json",
-    "deepwrite-cover://asset/short/book_test/covers/img_test%2fpng",
-    "deepwrite-cover://asset/short/book_test/covers/img_test.png?secret=invalid",
-    "deepwrite-cover://unknown/short/book_test/cover.png",
-    "deepwrite-cover://asset/short/book_test/identity.json"
+    "maomaoxiezuo-cover://asset/short/book_test/covers/%2e%2e/identity.json",
+    "maomaoxiezuo-cover://asset/short/book_test/covers/img_test%2fpng",
+    "maomaoxiezuo-cover://asset/short/book_test/covers/img_test.png?secret=invalid",
+    "maomaoxiezuo-cover://unknown/short/book_test/cover.png",
+    "maomaoxiezuo-cover://asset/short/book_test/identity.json"
   ])("rejects malformed paths without querying Core: %s", async (url) => {
     const resolver = vi.fn();
     expect(
@@ -79,16 +79,19 @@ describe("cover image protocol", () => {
     expect(
       (
         await handler(
-          new Request("deepwrite-cover://asset/long/book_unknown/cover.png")
+          new Request("maomaoxiezuo-cover://asset/long/book_unknown/cover.png")
         )
       ).status
     ).toBe(404);
     expect(
       (
         await handler(
-          new Request("deepwrite-cover://asset/long/book_unknown/cover.png", {
-            method: "POST"
-          })
+          new Request(
+            "maomaoxiezuo-cover://asset/long/book_unknown/cover.png",
+            {
+              method: "POST"
+            }
+          )
         )
       ).status
     ).toBe(405);

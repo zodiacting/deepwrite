@@ -1,4 +1,4 @@
-import type { ConversationHistoryDetailResult } from "@deepwrite/contracts";
+import type { ConversationHistoryDetailResult } from "@maomaoxiezuo/contracts";
 import type { JsonNodes, ValueRef } from "./json-nodes";
 import { takeUtf8 } from "./text-chunks";
 

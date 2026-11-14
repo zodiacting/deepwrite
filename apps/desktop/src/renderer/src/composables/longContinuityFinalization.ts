@@ -2,7 +2,7 @@ import {
   LongCommitChapterInputSchema,
   longCommitInputChapterIds,
   type SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceRendererApi } from "../types/longWorkspace";
 
 export type LongContinuityFinalizationEvent = Extract<

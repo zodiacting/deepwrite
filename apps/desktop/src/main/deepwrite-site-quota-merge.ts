@@ -2,7 +2,7 @@ import {
   SiteOfficialQuotaMergeResponseSchema,
   SiteOfficialQuotaMergeResultSchema,
   type SiteOfficialQuotaMergeResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   deepWriteSiteOfficialQuotaUrl,
   parseDeepWriteSiteOfficialQuota

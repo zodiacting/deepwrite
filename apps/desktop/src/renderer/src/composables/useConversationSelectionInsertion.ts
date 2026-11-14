@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import { watch } from "vue";
-import { randomHex8 } from "@deepwrite/shared";
+import { randomHex8 } from "@maomaoxiezuo/shared";
 import type { ChatMessage, EditorTextReference } from "../types/conversation";
 import { createConversationTextReference } from "../utils/editorTextReferences";
 import { useSelectionInsertionMenu } from "./useSelectionInsertionMenu";

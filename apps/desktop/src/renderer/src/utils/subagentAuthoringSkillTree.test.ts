@@ -1,4 +1,4 @@
-import type { SkillLibrary } from "@deepwrite/contracts/renderer";
+import type { SkillLibrary } from "@maomaoxiezuo/contracts/renderer";
 import { describe, expect, it } from "vitest";
 import {
   allSkillTreeKeys,

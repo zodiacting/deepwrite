@@ -34,7 +34,7 @@ export function createGracefulShutdown(options: ShutdownOptions) {
         try {
           await task();
         } catch {
-          console.warn("DeepWrite could not complete a shutdown cleanup step.");
+          console.warn("毛毛写作 could not complete a shutdown cleanup step.");
         }
       }
       options.complete(installUpdate);

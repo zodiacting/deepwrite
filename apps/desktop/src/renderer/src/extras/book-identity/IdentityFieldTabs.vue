@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BookIdentityField } from "@deepwrite/contracts/renderer";
+import type { BookIdentityField } from "@maomaoxiezuo/contracts/renderer";
 import { fields, fieldLabel } from "./book-identity-utils";
 
 defineProps<{ label: string; panelId: string; disabled?: boolean }>();

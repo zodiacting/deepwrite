@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ConversationHistoryDetailResult } from "@deepwrite/contracts";
+import type { ConversationHistoryDetailResult } from "@maomaoxiezuo/contracts";
 import {
   createConversationHistoryReader,
   HistoryDetailRequiresStreamingError

@@ -9,7 +9,7 @@ import {
   createEnvelope,
   type BookTemplatesApi,
   type CreateBookFromTemplate
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 function identity() {
   const id = browserId("cmd_book_templates");

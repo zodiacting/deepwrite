@@ -14,7 +14,7 @@ import {
   longStoryPlotFilePath,
   longWorldbuildingItemContentPath,
   longWorldbuildingItemFileId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { allocateStableId, maxOrder } from "./shared";
 import {
   createChange,

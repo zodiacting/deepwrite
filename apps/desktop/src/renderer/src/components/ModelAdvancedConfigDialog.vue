@@ -9,7 +9,7 @@ import {
   MODEL_CONTEXT_WINDOW_MIN,
   MODEL_MAX_TOKENS_MAX,
   MODEL_MAX_TOKENS_MIN
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { uiMessage } from "../ui-feedback";
 import { toModelInput, type DraftModel } from "./modelSettingsDraft";
 
@@ -56,13 +56,13 @@ async function fillFromRuntime(model: DraftModel): Promise<void> {
     void nextTick(() => firstInput.value?.focus());
     return;
   }
-  if (!window.deepwrite) {
+  if (!window.maomaoxiezuo) {
     resolving.value = false;
     uiMessage.error(t("thisEnvironmentCannotReadTheModelSActualRequest"));
     return;
   }
   try {
-    const result = await window.deepwrite.models.resolveCapacity(
+    const result = await window.maomaoxiezuo.models.resolveCapacity(
       toModelInput({
         ...model,
         contextWindow: undefined,

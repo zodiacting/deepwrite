@@ -9,7 +9,7 @@ import {
   VoiceUsageSchema,
   createEnvelope,
   type VoiceApi
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 
 export const voice: VoiceApi = {

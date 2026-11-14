@@ -4,7 +4,7 @@ import { ref, shallowRef, type Ref } from "vue";
 import { defineStore } from "pinia";
 import type {
   CloudBackupStatus,
-  AgentTeamCatalogSnapshot,
+  AgentTeamCatalogView,
   GeneralSettings,
   LibraryAgentSettings,
   LongAgentSettings,
@@ -15,14 +15,14 @@ import type {
   SiteOfficialQuota,
   WorkspaceAgentSettings,
   WorkspaceDirectorySettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   DEFAULT_LIBRARY_AGENT_PROFILES,
   DEFAULT_LONG_AGENT_SETTINGS,
   DEFAULT_SCRIPT_WORKSPACE_AGENT_SETTINGS,
   DEFAULT_SHORT_WORKSPACE_AGENT_SETTINGS,
   createDefaultGeneralSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace.settingsStore");
 
@@ -49,7 +49,7 @@ export interface SettingsDomainValueMap {
   officialModels: OfficialModelsSnapshot;
   workspaceAgents: WorkspaceAgentSettings[];
   longAgents: LongAgentSettings;
-  agentTeams: AgentTeamCatalogSnapshot;
+  agentTeams: AgentTeamCatalogView;
   libraryAgents: LibraryAgentSettings;
   workspaceDirectory: WorkspaceDirectorySettings;
   cloudBackup: CloudBackupStatus;
@@ -114,9 +114,7 @@ export const useSettingsStore = defineStore("settings", () => {
     contextWindow: number;
     maxTokens: number;
   } | null>(null);
-  const modelAlertMessages = shallowRef<string[]>([
-    t("officialModelsAreNowAvailableWithDirectProviderAccess")
-  ]);
+  const modelAlertMessages = shallowRef<string[]>([]);
   const startupAlertMessages = shallowRef<string[]>([]);
   const startupAlertRevision = ref("");
   const modelUsageDashboard = shallowRef<ModelUsageDashboard | null>(null);
@@ -149,9 +147,10 @@ export const useSettingsStore = defineStore("settings", () => {
   const longAgentLoaded = ref(false);
   const longAgentLoadError = ref<string | null>(null);
 
-  const agentTeamCatalog = shallowRef<AgentTeamCatalogSnapshot | null>(null);
+  const agentTeamCatalog = shallowRef<AgentTeamCatalogView | null>(null);
   const agentTeamLoading = ref(false);
   const agentTeamSaving = ref(false);
+  const agentTeamInstalling = ref(false);
   const agentTeamLoaded = ref(false);
   const agentTeamLoadError = ref<string | null>(null);
 
@@ -465,6 +464,7 @@ export const useSettingsStore = defineStore("settings", () => {
     agentTeamCatalog,
     agentTeamLoading,
     agentTeamSaving,
+    agentTeamInstalling,
     agentTeamLoaded,
     agentTeamLoadError,
     libraryAgentSettings,

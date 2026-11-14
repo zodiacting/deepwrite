@@ -1,7 +1,10 @@
 import { EventEmitter } from "node:events";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { app, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
-import { createEnvelope, WindowFrameCommandSchema } from "@deepwrite/contracts";
+import {
+  createEnvelope,
+  WindowFrameCommandSchema
+} from "@maomaoxiezuo/contracts";
 import { installWindowFrame } from "./window-frame";
 import { guardConversationWindowClose } from "./conversation-window-close";
 

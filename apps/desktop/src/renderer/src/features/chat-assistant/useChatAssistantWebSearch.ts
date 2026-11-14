@@ -1,8 +1,8 @@
 import { computed, ref, watch, type Ref } from "vue";
 import {
-  isDeepSeekWebSearchCompatible,
+  isCloudWebSearchAvailable,
   type ModelConfig
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 export const CHAT_ASSISTANT_WEB_SEARCH_STORAGE_KEY =
   "deepwrite:chat-assistant-web-search:v1";
@@ -42,7 +42,7 @@ export function useChatAssistantWebSearch(
     options.storage === undefined ? defaultStorage() : options.storage;
   const enabled = ref(readPreference(storage));
   const available = computed(() =>
-    isDeepSeekWebSearchCompatible(options.selectedModel.value)
+    isCloudWebSearchAvailable(options.selectedModel.value)
   );
 
   function persist(value: boolean): void {
@@ -64,7 +64,7 @@ export function useChatAssistantWebSearch(
   watch(
     options.selectedModel,
     (model) => {
-      if (!model || !enabled.value || isDeepSeekWebSearchCompatible(model)) {
+      if (!model || !enabled.value || isCloudWebSearchAvailable(model)) {
         return;
       }
       enabled.value = false;

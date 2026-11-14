@@ -2,7 +2,7 @@ import type {
   LongBookSummary,
   LongListBooksResult,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { createPinia, setActivePinia } from "pinia";
 import { isReactive } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";

@@ -3,7 +3,7 @@ import type {
   BuiltInReasoningLevel,
   SubagentAgentMode,
   WorkspaceAgentId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("components.agentTeamSettingsMeta");
 

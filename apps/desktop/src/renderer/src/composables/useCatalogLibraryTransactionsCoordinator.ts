@@ -1,3 +1,5 @@
+import { organizeCatalogEntries } from "./organizeCatalogEntries";
+import { reorderCatalogLibrary } from "./reorderCatalogLibrary";
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
 import {
@@ -10,12 +12,12 @@ import {
   type CreateLibraryEntryInput,
   type CreateLibraryGroupInput,
   type CreateLibraryInput,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type MaterialLibraryKind,
   type MaterialStageId,
   type SkillStageId,
   type UpdateLibraryGroupInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, ref, type Ref, type ShallowRef } from "vue";
 import type {
   CatalogLibraryEntryDragPayload,
@@ -25,6 +27,9 @@ import type {
   WorkspaceDocument
 } from "../types/workspace";
 import { useExternalLibraryImportCoordinator } from "./useExternalLibraryImportCoordinator";
+import { useLibraryPackageCoordinator } from "./useLibraryPackageCoordinator";
+import { useLibraryRemovalCoordinator } from "./useLibraryRemovalCoordinator";
+export type { LibraryRemovalDialogState } from "./useLibraryRemovalCoordinator";
 
 const t = createScopedTranslator("workspace");
 
@@ -46,17 +51,13 @@ export interface LibraryProjectDialogState {
 }
 
 export type CreateLibraryEntryDraft =
+  | import("@maomaoxiezuo/contracts").UnboundEntryDraft
   | Omit<Extract<CreateLibraryEntryInput, { domain: "material" }>, "content">
   | Omit<Extract<CreateLibraryEntryInput, { domain: "skill" }>, "content">;
 
 export interface LibraryGroupDialogState {
   domain: "material" | "skill";
   groupId?: string;
-}
-
-export interface LibraryRemovalDialogState {
-  action: "remove" | "delete";
-  payload: CatalogResourceNodeActionPayload;
 }
 
 export interface LibraryEntryClipboard {
@@ -103,7 +104,8 @@ export interface CatalogLibraryTransactionNotifications {
 }
 
 export interface CatalogLibraryTransactionsContext {
-  api(): DeepWriteApi["catalog"] | undefined;
+  api(): MaomaoxiezuoApi["catalog"] | undefined;
+  libraryPackageApi(): MaomaoxiezuoApi["libraryPackage"] | undefined;
   snapshot: Readonly<Ref<CatalogIndexSnapshot | null>>;
   documents: ShallowRef<WorkspaceDocument[]>;
   drafts: ShallowRef<Record<string, EditorDraftState>>;
@@ -122,7 +124,8 @@ export interface CatalogLibraryTransactionsContext {
   ): void;
   isConflict(error: unknown): boolean;
   prepareProjectsForDuplicate(
-    libraryIds: ReadonlySet<string>
+    libraryIds: ReadonlySet<string>,
+    operation?: "duplicate" | "export"
   ): Promise<boolean>;
   selectDocument(documentId: string, revealEditor: boolean): void;
   navigateToDocumentResource(documentId: string): Promise<void>;
@@ -152,8 +155,16 @@ export function useCatalogLibraryTransactionsCoordinator(
 
   const libraryProjectDialog = ref<LibraryProjectDialogState | null>(null);
   const externalLibraryImport = useExternalLibraryImportCoordinator(context);
+  const libraryPackage = useLibraryPackageCoordinator({
+    ...context,
+    api: context.libraryPackageApi,
+    isDesktop: () => !!context.api(),
+    prepareProjectsForExport: (libraryIds) =>
+      context.prepareProjectsForDuplicate(libraryIds, "export")
+  });
   const libraryGroupDialog = ref<LibraryGroupDialogState | null>(null);
-  const libraryRemovalDialog = ref<LibraryRemovalDialogState | null>(null);
+  const libraryRemoval = useLibraryRemovalCoordinator(context);
+  const { libraryRemovalDialog, confirmLibraryRemoval } = libraryRemoval;
   const libraryEntryClipboard = ref<LibraryEntryClipboard | null>(null);
   const pendingLibraryEntryMove = ref<PendingLibraryEntryMove | null>(null);
   const libraryEntryClipboardDomain = computed(
@@ -168,6 +179,24 @@ export function useCatalogLibraryTransactionsCoordinator(
         : snapshot.value?.skillGroups;
     return groups?.find((group) => group.id === state.groupId) ?? null;
   });
+
+  function openLibraryCreation(
+    domain: "material" | "skill",
+    entry: boolean
+  ): void {
+    if (!context.api()) {
+      uiMessage.warning(
+        createScopedTranslator("components.workspaceShell")(
+          "browserPreviewsCannotCreateLocalLibrariesUseTheDesktop"
+        )
+      );
+      return;
+    }
+    libraryProjectDialog.value = {
+      domain,
+      operation: entry ? "create-entry" : "create-library"
+    };
+  }
 
   async function createCatalogLibrary(
     payload: CreateLibraryInput
@@ -296,6 +325,19 @@ export function useCatalogLibraryTransactionsCoordinator(
     if (!api || catalogMutationPending.value) return;
     catalogMutationPending.value = true;
     try {
+      if ("unbound" in payload) {
+        const { unbound: _unbound, ...input } = payload;
+        const result = await api.createUnboundEntry({ ...input, content: "" });
+        await context.refreshCatalog();
+        libraryProjectDialog.value = null;
+        const target = documents.value.find(
+          (document) =>
+            document.libraryId === result.libraryId &&
+            document.catalogEntryId === result.entryId
+        );
+        if (target) context.selectDocument(target.id, true);
+        return;
+      }
       const baseProjectRevision = context.findLibrary(
         payload.domain,
         payload.libraryId
@@ -761,17 +803,6 @@ export function useCatalogLibraryTransactionsCoordinator(
       );
       return;
     }
-    if (
-      payload.node.workspaceType &&
-      clipboard.workspaceType !== payload.node.workspaceType
-    ) {
-      uiMessage.warning(
-        t(
-          "catalogLibraryTransactionsCoordinator.entriesCannotBePastedAcrossLibrariesOfDifferentProject"
-        )
-      );
-      return;
-    }
     if (payload.node.readOnly || payload.node.unavailable) {
       uiMessage.warning(
         t(
@@ -875,107 +906,6 @@ export function useCatalogLibraryTransactionsCoordinator(
     }
   }
 
-  async function unregisterCatalogLibrary(
-    payload: CatalogResourceNodeActionPayload
-  ): Promise<void> {
-    const api = context.api();
-    if (!api || catalogMutationPending.value || !payload.node.libraryId) return;
-    catalogMutationPending.value = true;
-    try {
-      const result = await api.unregisterProject({
-        domain: payload.domain,
-        projectId: payload.node.libraryId
-      });
-      if (!result.unregistered) {
-        throw new Error(
-          t(
-            "catalogLibraryTransactionsCoordinator.theLibraryIsNoLongerInTheCurrentDirectory"
-          )
-        );
-      }
-      context.disposeLibraryConversation(
-        payload.domain,
-        payload.node.libraryId
-      );
-      await context.refreshCatalog();
-      libraryRemovalDialog.value = null;
-      uiMessage.success(
-        t(
-          "catalogLibraryTransactionsCoordinator.removedFromTheListItsLocalFolderIsPreserved",
-          { label: payload.node.label }
-        )
-      );
-    } catch (error: unknown) {
-      uiMessage.error(
-        formatError(
-          error,
-          t("catalogLibraryTransactionsCoordinator.failedToRemoveLibrary")
-        )
-      );
-    } finally {
-      catalogMutationPending.value = false;
-    }
-  }
-
-  async function deleteCatalogLibrary(
-    payload: CatalogResourceNodeActionPayload
-  ): Promise<void> {
-    const api = context.api();
-    if (!api || catalogMutationPending.value || !payload.node.libraryId) return;
-    catalogMutationPending.value = true;
-    try {
-      const result = await api.deleteProject({
-        domain: payload.domain,
-        projectId: payload.node.libraryId
-      });
-      if (!result.deleted) {
-        throw new Error(
-          t(
-            "catalogLibraryTransactionsCoordinator.theLibraryIsNoLongerInTheCurrentDirectory"
-          )
-        );
-      }
-      const removedDocumentIds = new Set(
-        context.collectResourceNodeIds(payload.node)
-      );
-      editorDrafts.value = Object.fromEntries(
-        Object.entries(editorDrafts.value).filter(
-          ([documentId]) => !removedDocumentIds.has(documentId)
-        )
-      );
-      context.disposeLibraryConversation(
-        payload.domain,
-        payload.node.libraryId
-      );
-      await context.refreshCatalog();
-      libraryRemovalDialog.value = null;
-      uiMessage.success(
-        t("catalogLibraryTransactionsCoordinator.deletedAndItsLocalFolder", {
-          label: payload.node.label
-        })
-      );
-    } catch (error: unknown) {
-      uiMessage.error(
-        formatError(
-          error,
-          t("catalogLibraryTransactionsCoordinator.failedToDeleteLibrary")
-        )
-      );
-    } finally {
-      catalogMutationPending.value = false;
-    }
-  }
-
-  function confirmLibraryRemoval(): void {
-    const dialog = libraryRemovalDialog.value;
-    if (!dialog) return;
-    if (dialog.action === "delete") {
-      void deleteCatalogLibrary(dialog.payload);
-    } else {
-      void unregisterCatalogLibrary(dialog.payload);
-    }
-  }
-
   async function duplicateCatalogLibraryProject(
     payload: CatalogResourceNodeActionPayload
   ): Promise<void> {
@@ -1053,47 +983,29 @@ export function useCatalogLibraryTransactionsCoordinator(
     }
   }
 
-  async function dissolveCatalogLibraryGroup(
-    payload: CatalogResourceNodeActionPayload
-  ): Promise<void> {
-    const api = context.api();
-    if (!api || catalogMutationPending.value || !payload.node.groupId) return;
-    catalogMutationPending.value = true;
-    try {
-      const result = await api.unregisterProject({
-        domain:
-          payload.domain === "material" ? "material-group" : "skill-group",
-        projectId: payload.node.groupId
-      });
-      if (!result.unregistered) {
-        throw new Error(
-          t(
-            "catalogLibraryTransactionsCoordinator.theGroupIsNoLongerInTheCurrentDirectory"
-          )
-        );
-      }
-      await context.refreshCatalog();
-      uiMessage.success(
-        t(
-          "catalogLibraryTransactionsCoordinator.dissolvedGroupItsLibrariesAreBackInTheirOriginal",
-          { label: payload.node.label }
-        )
-      );
-    } catch (error: unknown) {
-      uiMessage.error(
-        formatError(
-          error,
-          t("catalogLibraryTransactionsCoordinator.failedToDissolveGroup")
-        )
-      );
-    } finally {
-      catalogMutationPending.value = false;
-    }
-  }
-
   function handleResourceNodeAction(
     payload: CatalogResourceNodeActionPayload
   ): void {
+    if (payload.action === "organize-entries") {
+      void organizeCatalogEntries(context, payload);
+      return;
+    }
+    if (
+      ["reorder-library", "library-move-up", "library-move-down"].includes(
+        payload.action
+      )
+    ) {
+      void reorderCatalogLibrary(context, payload);
+      return;
+    }
+    if (libraryRemoval.handleRemovalAction(payload)) return;
+    if (
+      payload.action === "export-library" ||
+      payload.action === "export-group"
+    ) {
+      void libraryPackage.exportPackage(payload);
+      return;
+    }
     if (
       payload.action === "duplicate-library" ||
       payload.action === "duplicate-group"
@@ -1112,10 +1024,6 @@ export function useCatalogLibraryTransactionsCoordinator(
         domain: payload.domain,
         groupId: payload.node.groupId
       };
-      return;
-    }
-    if (payload.action === "dissolve-group") {
-      void dissolveCatalogLibraryGroup(payload);
       return;
     }
     const libraryId = payload.node.libraryId;
@@ -1159,14 +1067,6 @@ export function useCatalogLibraryTransactionsCoordinator(
     if (payload.action === "import-external-skills") {
       if (payload.domain !== "skill") return;
       externalLibraryImport.open("skill", libraryId);
-      return;
-    }
-    if (payload.action === "unregister-library") {
-      libraryRemovalDialog.value = { action: "remove", payload };
-      return;
-    }
-    if (payload.action === "delete-library") {
-      libraryRemovalDialog.value = { action: "delete", payload };
       return;
     }
     if (payload.action === "create-entry") {
@@ -1228,8 +1128,10 @@ export function useCatalogLibraryTransactionsCoordinator(
   }
 
   return {
+    openLibraryCreation,
     libraryProjectDialog,
     externalLibraryImport,
+    libraryPackage,
     libraryGroupDialog,
     libraryRemovalDialog,
     libraryEntryClipboard,

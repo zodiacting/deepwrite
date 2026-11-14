@@ -8,7 +8,7 @@ import {
   type LongBookSummary,
   type LongWorkspaceRoot,
   type WorkspaceAgentSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   AgentActivityDescriptor,
   AgentActivityItem

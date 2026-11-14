@@ -5,6 +5,7 @@ import type {
   PrepareNextTurnContext
 } from "@earendil-works/pi-agent-core";
 import {
+  getCurrentSystemMessage,
   isContextOverflow,
   type Api,
   type AssistantMessage,
@@ -15,7 +16,7 @@ import type {
   AgentContextCompactionReason,
   AgentRuntimeRef,
   SessionConversationHistoryMessage
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { normalizeUsage } from "../../event-mapping";
 import type { AgentRuntimeEvent } from "../../runtime-types";
 import { resolveContextBudget, type ContextBudget } from "./budget";
@@ -77,7 +78,9 @@ export class RunContextManager {
     history: readonly SessionConversationHistoryMessage[] | undefined
   ): Promise<void> {
     const { agent, policy } = this.options;
-    const messages = agent.state.messages;
+    const messages = agent.state.messages.filter(
+      (message) => message.role !== "system"
+    );
     (history ?? []).forEach((item, index) => {
       const message = messages[index];
       if (item.role === "user" && item.runId && message) {
@@ -96,7 +99,8 @@ export class RunContextManager {
     this.state.summaryMessage = summary;
     this.state.pruned.add(summary);
     this.state.compactedAt = Date.now();
-    agent.state.messages = [summary, ...messages];
+    const system = getCurrentSystemMessage(agent.state.messages);
+    agent.state.messages = [...(system ? [system] : []), summary, ...messages];
   }
 
   /** True once when compaction dropped the fixed context of an earlier run. */
@@ -237,7 +241,7 @@ export class RunContextManager {
     ]);
     if (tokens > this.budget.hardLimit) {
       throw new Error(
-        "当前任务原文、技能或附件仍超过模型上下文容量，请缩小本次处理范围或选择更大窗口的模型。原文已保留。"
+        `当前任务原文、技能或附件仍超过模型上下文容量（估算 ${tokens.toLocaleString("zh-CN")} / 可用 ${this.budget.hardLimit.toLocaleString("zh-CN")} tokens，其中系统与工具 ${this.options.fixedTokens.toLocaleString("zh-CN")}）。请缩小本次处理范围或选择更大窗口的模型。原文已保留。`
       );
     }
   }
@@ -286,10 +290,18 @@ export class RunContextManager {
     let started = false;
     this.options.setBusy(true);
     try {
-      const staged = this.state.fork(input.messages);
+      const system = getCurrentSystemMessage(input.messages);
+      const conversation = input.messages.filter(
+        (message) => message.role !== "system"
+      );
+      const staged = this.state.fork(conversation);
       const { agent } = this.options;
       const result = await compactMessages({
         ...input,
+        messages: conversation,
+        protectFrom: input.messages
+          .slice(0, input.protectFrom)
+          .filter((message) => message.role !== "system").length,
         state: staged,
         policy,
         budget: this.budget,
@@ -343,7 +355,7 @@ export class RunContextManager {
       this.state.compactedAt = Date.now();
       this.options.notifyCompacted();
       this.emitOutcome(result.outcome);
-      return result.messages;
+      return [...(system ? [system] : []), ...result.messages];
     } catch (error: unknown) {
       if (this.options.signal.aborted) throw error;
       this.emitCompaction({

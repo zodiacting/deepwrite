@@ -2,7 +2,7 @@ import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceIndexSnapshot,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { useLongForeshadowingDeleteConfirmation } from "./useLongForeshadowingDeleteConfirmation";

@@ -8,7 +8,7 @@ import {
   writeFile
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { createCatalogId, randomHex8 } from "@deepwrite/shared";
+import { createCatalogId, randomHex8 } from "@maomaoxiezuo/shared";
 import {
   BookSchema,
   CatalogDocumentSchema,
@@ -63,7 +63,7 @@ import {
   type SkillLibraryGroup,
   type SkillStageId,
   type UpdateBookInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const LEGACY_MATERIALS_FILE = "materials.json";
 const LEGACY_SKILLS_FILE = "skills.json";
@@ -75,7 +75,7 @@ const LEGACY_FILES = [
 ] as const;
 
 const MATERIAL_STAGE_LABELS: Record<MaterialStageId, string> = {
-  gimmick: "梗",
+  gimmick: "梗与灵感",
   character: "人设",
   pacing: "剧情设计",
   intro: "导语设计",

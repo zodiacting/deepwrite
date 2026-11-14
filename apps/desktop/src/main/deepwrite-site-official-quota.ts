@@ -1,7 +1,7 @@
 import {
   SiteOfficialQuotaSchema,
   type SiteOfficialQuota
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { deepWriteSiteOfficialGatewayBaseUrl } from "./deepwrite-site-official-model-config";
 
 const SITE_QUOTA_TIMEOUT_MS = 15_000;

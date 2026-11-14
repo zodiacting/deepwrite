@@ -5,10 +5,10 @@ export default {
   addAModelKeyToViewQuotaProgress: "添加模型密钥后即可查看额度进度。",
   theCurrentKeyHasUnlimitedQuota: "当前密钥为无限额度。",
   valueOfQuotaUsed: "额度已使用 {arg0}%",
-  deepWriteOfficialSite: "DeepWrite 新官方小站",
+  deepWriteOfficialSite: "毛毛写作 新官方小站",
   officialSiteModelsAndKey: "新官方小站模型与密钥",
-  connectToTheDeepWriteApiGatewayUsingAModelKey:
-    "使用新官方小站签发的模型密钥连接 DeepWriteApi 网关。密钥由你自行配置，保存后模型才会出现在模型配置与选择器中。",
+  connectToTheMaomaoxiezuoDesktopApiGatewayUsingAModelKey:
+    "使用新官方小站签发的模型密钥连接 MaomaoxiezuoDesktopApi 网关。密钥由你自行配置，保存后模型才会出现在模型配置与选择器中。",
   openSiteStoreInBrowser: "在浏览器中打开小站店铺",
   siteStore: "小站店铺",
   refreshing: "刷新中…",

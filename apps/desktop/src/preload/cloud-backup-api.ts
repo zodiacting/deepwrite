@@ -5,7 +5,7 @@ import {
   CloudBackupIpcRequestSchema,
   CloudBackupPreviewSchema,
   CloudBackupStatusSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 async function invokeCloudBackup(rawRequest: unknown): Promise<unknown> {
   const request = CloudBackupIpcRequestSchema.parse(rawRequest);

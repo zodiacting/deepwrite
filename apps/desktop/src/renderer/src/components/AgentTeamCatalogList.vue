@@ -1,34 +1,30 @@
 <script setup lang="ts">
 import type {
-  AgentTeamCatalogSnapshot,
-  AgentTeamProfile,
+  AgentTeamCatalogView,
+  AgentTeamProfileView,
   AgentTeamWorkspaceType
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
+import { agentTeamBoundBookCount } from "@maomaoxiezuo/contracts/renderer";
 import { computed, ref } from "vue";
 import { createScopedTranslator } from "../i18n";
+import AgentTeamBindingGuide from "./AgentTeamBindingGuide.vue";
 import AgentTeamSwitch from "./AgentTeamSwitch.vue";
-import AppIcon from "./AppIcon.vue";
-import BuiltinSubagentSettings from "./BuiltinSubagentSettings.vue";
 
 const t = createScopedTranslator("components.agentTeamCatalogList");
 
 const props = defineProps<{
-  catalog: AgentTeamCatalogSnapshot | null;
+  catalog: AgentTeamCatalogView | null;
   loading: boolean;
   saving: boolean;
+  installing?: boolean;
   loadError?: string | null | undefined;
   runtimeAvailable: boolean;
 }>();
 
 const emit = defineEmits<{
   retry: [];
-  install: [];
-  newTeam: [];
   select: [teamId: string];
   setEnabled: [input: { teamId: string; enabled: boolean }];
-  download: [teamId: string];
-  rename: [team: AgentTeamProfile];
-  delete: [team: AgentTeamProfile];
 }>();
 
 const WORKSPACE_TYPES = ["short", "script", "long"] as const;
@@ -66,11 +62,15 @@ function workspaceTypeLabel(type: AgentTeamWorkspaceType): string {
       : t("novel");
 }
 
-function isEnabled(team: AgentTeamProfile): boolean {
+function isEnabled(team: AgentTeamProfileView): boolean {
   return props.catalog?.enabledTeamIds[team.workspaceType] === team.id;
 }
 
-function subagentCount(team: AgentTeamProfile): number {
+function boundBookCount(team: AgentTeamProfileView): number {
+  return agentTeamBoundBookCount(props.catalog?.bookBindings, team.id);
+}
+
+function subagentCount(team: AgentTeamProfileView): number {
   return team.settings.teams.reduce(
     (total, item) => total + item.subagents.length,
     0
@@ -84,28 +84,17 @@ function subagentCount(team: AgentTeamProfile): number {
       <div>
         <h2 id="team-catalog-title">{{ t("agentTeams") }}</h2>
       </div>
-      <div class="catalog-header-actions">
-        <button
-          type="button"
-          class="secondary-button"
-          :disabled="busy"
-          @click="emit('install')"
-        >
-          <AppIcon name="archive" :size="16" />
-          {{ t("installTeam") }}
-        </button>
-        <button
-          type="button"
-          class="primary-button"
-          :disabled="busy"
-          @click="emit('newTeam')"
-        >
-          <AppIcon name="plus" :size="16" />
-          {{ t("newTeam") }}
-        </button>
-      </div>
+      <button
+        type="button"
+        class="secondary-button"
+        :disabled="loading"
+        @click="emit('retry')"
+      >
+        {{ t("reload") }}
+      </button>
     </header>
 
+    <p>{{ t("cloudManaged") }}</p>
     <div v-if="loading" class="catalog-state" aria-live="polite">
       {{ t("loadingAgentTeams") }}
     </div>
@@ -143,6 +132,8 @@ function subagentCount(team: AgentTeamProfile): number {
         </div>
       </section>
 
+      <AgentTeamBindingGuide />
+
       <section class="team-section" aria-labelledby="creative-teams-title">
         <header class="section-header">
           <h3 id="creative-teams-title">
@@ -165,7 +156,7 @@ function subagentCount(team: AgentTeamProfile): number {
 
         <div v-if="!visibleTeams.length" class="catalog-state">
           <strong>{{ t("noTeamsYet") }}</strong>
-          <p>{{ t("createATeamOrInstallADownloadedOne") }}</p>
+          <p>{{ t("cloudEmpty") }}</p>
         </div>
         <div v-else class="team-grid">
           <article
@@ -194,6 +185,9 @@ function subagentCount(team: AgentTeamProfile): number {
                     ? t("parallelOn")
                     : t("parallelOff")
                 }}</span>
+                <span v-if="boundBookCount(team)">{{
+                  t("boundToBooks", { arg0: boundBookCount(team) })
+                }}</span>
               </span>
             </button>
             <footer class="team-card-footer">
@@ -220,50 +214,10 @@ function subagentCount(team: AgentTeamProfile): number {
                 />
                 {{ isEnabled(team) ? t("enabled") : t("notEnabled") }}
               </label>
-              <div class="team-actions">
-                <button
-                  type="button"
-                  :disabled="busy"
-                  :aria-label="t('download')"
-                  :title="t('download')"
-                  @click="emit('download', team.id)"
-                >
-                  <AppIcon name="download" :size="15" />
-                </button>
-                <button
-                  type="button"
-                  :disabled="busy"
-                  :aria-label="t('rename')"
-                  :title="t('rename')"
-                  @click="emit('rename', team)"
-                >
-                  <AppIcon name="edit" :size="15" />
-                </button>
-                <button
-                  type="button"
-                  class="is-danger"
-                  :disabled="busy || isEnabled(team)"
-                  :aria-label="t('deleteTeam')"
-                  :title="
-                    isEnabled(team)
-                      ? t('disableThisTeamFirst')
-                      : t('deleteTeam')
-                  "
-                  @click="emit('delete', team)"
-                >
-                  <AppIcon name="trash" :size="15" />
-                </button>
-              </div>
             </footer>
           </article>
         </div>
       </section>
-
-      <BuiltinSubagentSettings
-        v-if="catalog"
-        :settings="catalog.builtinSubagents"
-        :disabled="loading || saving || !runtimeAvailable"
-      />
     </template>
   </section>
 </template>

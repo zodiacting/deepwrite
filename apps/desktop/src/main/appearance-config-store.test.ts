@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   createDefaultAppearanceSettings,
   type AppearanceSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { AppearanceConfigStore } from "./appearance-config-store";
 
 const temporaryRoots: string[] = [];
@@ -26,13 +26,15 @@ function customizedSettings(): AppearanceSettings {
     light: {
       ...defaults.light,
       uiFontSize: 16,
+      editorFontSize: 22,
       codeFontSize: 14
     },
     dark: {
       ...defaults.dark,
       preset: "custom",
       accent: "#FF8800",
-      uiFontSize: 18
+      uiFontSize: 18,
+      editorFontSize: 24
     }
   };
 }
@@ -83,6 +85,29 @@ describe("AppearanceConfigStore", () => {
         }
       }
     });
+  });
+
+  it("keeps the selected startup size across restarts and can restore defaults", async () => {
+    const root = await mkdtemp(join(tmpdir(), "deepwrite-window-size-"));
+    temporaryRoots.push(root);
+    const store = new AppearanceConfigStore(root);
+    const settings = {
+      ...createDefaultAppearanceSettings(),
+      startupWindowSize: { width: 1500, height: 950 }
+    };
+    await store.save(settings);
+    const reopened = new AppearanceConfigStore(root);
+    expect((await reopened.list()).settings.startupWindowSize).toEqual(
+      settings.startupWindowSize
+    );
+    await reopened.save({ ...settings, mode: "dark" });
+    expect(
+      (await new AppearanceConfigStore(root).list()).settings.startupWindowSize
+    ).toEqual(settings.startupWindowSize);
+    await reopened.save({ ...settings, startupWindowSize: null });
+    expect(
+      (await new AppearanceConfigStore(root).list()).settings.startupWindowSize
+    ).toBeNull();
   });
 
   it("treats malformed files as missing and keeps defaults", async () => {

@@ -3,7 +3,7 @@ import {
   LongContinuityProjectionSchema,
   type LongContinuityProjection,
   type LongLedgerCommitIndexEntry
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { parseLongLedgerCommitRecord } from "../long-version-metadata";
 import { loadIndexedFile } from "./cache";
 import { continuityKnowledgeKey } from "./continuity";

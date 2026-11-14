@@ -3,7 +3,7 @@ import {
   DEFAULT_SUBAGENT_DRAW_EVALUATOR_PROMPT,
   type ModelConfig,
   type ShortAgentSubagentDefinition
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import fieldSource from "./SubagentDrawField.vue?raw";
 import editorSource from "./AgentTeamSubagentEditor.vue?raw";
 import {
@@ -74,6 +74,27 @@ describe("draw drafts", () => {
     expect(
       savedSubagentDraw({ ...newSubagentDraw(), enabled: false, count: 6 })
     ).toMatchObject({ enabled: false, count: 6 });
+  });
+
+  it("stores the auto count mode only, keeping the fixed count beside it", () => {
+    const auto = { ...newSubagentDraw(), countMode: "auto" as const, count: 6 };
+    expect(savedSubagentDraw(auto)).toMatchObject({
+      countMode: "auto",
+      count: 6
+    });
+    expect(savedSubagentDraw({ ...auto, enabled: false })).toMatchObject({
+      countMode: "auto"
+    });
+    expect(savedSubagentDraw(newSubagentDraw())).not.toHaveProperty(
+      "countMode"
+    );
+    expect(
+      savedSubagentDraw({ ...newSubagentDraw(), countMode: "fixed" })
+    ).not.toHaveProperty("countMode");
+    expect(cloneSubagentDraw(auto)?.countMode).toBe("auto");
+    expect(signature(member({ draw: auto }))).not.toBe(
+      signature(member({ draw: { ...auto, countMode: undefined } }))
+    );
   });
 
   it("drops evaluator model fields that the chosen mode does not use", () => {

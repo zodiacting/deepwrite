@@ -1,7 +1,7 @@
 import type {
   AgentRuntimeRef,
   SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentRetryMetadata, ChatMessage } from "../../types/conversation";
 import type { AgentTurnCheckpoint } from "./types";
 export interface TurnRetryOperations {

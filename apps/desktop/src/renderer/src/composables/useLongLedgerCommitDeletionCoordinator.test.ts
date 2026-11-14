@@ -1,6 +1,6 @@
 import { shallowRef } from "vue";
 import { describe, expect, it, vi } from "vitest";
-import type { LongWorkspaceIndexSnapshot } from "@deepwrite/contracts";
+import type { LongWorkspaceIndexSnapshot } from "@maomaoxiezuo/contracts";
 import type { LongLedgerCommitDeleteTarget } from "../stores/longWorkspaceStore";
 import type { LongWorkspaceRendererApi } from "../types/longWorkspace";
 import type { ResourceTreeNode } from "../types/workspace";

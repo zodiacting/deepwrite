@@ -3,7 +3,7 @@ import {
   syncErrorMessage,
   stableSyncJson,
   syncKey
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   connect,
   device as baseDevice,

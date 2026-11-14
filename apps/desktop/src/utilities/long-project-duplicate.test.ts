@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { LongLedgerCommitRecordSchema } from "@deepwrite/contracts";
+import { LongLedgerCommitRecordSchema } from "@maomaoxiezuo/contracts";
 import { LongProjectStore } from "./long-project-store";
 
 const NOW = "2026-08-05T09:00:00.000Z";

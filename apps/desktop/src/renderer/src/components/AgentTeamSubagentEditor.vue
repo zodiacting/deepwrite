@@ -7,7 +7,7 @@ import {
   type ShortAgentSubagentModelMode,
   type SubagentAgentMode,
   type SubagentDrawSettings
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { computed, ref, useId } from "vue";
 import { createScopedTranslator } from "../i18n";
 import AppIcon from "./AppIcon.vue";

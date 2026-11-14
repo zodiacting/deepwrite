@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createScopedTranslator, locale } from "../i18n";
 import { computed } from "vue";
-import type { VoiceUsageRecord } from "@deepwrite/contracts";
+import type { VoiceUsageRecord } from "@maomaoxiezuo/contracts";
 import { VOICE_PROFILE_LABELS } from "../composables/voiceSettingsOptions";
 import {
   formatVoiceDuration,

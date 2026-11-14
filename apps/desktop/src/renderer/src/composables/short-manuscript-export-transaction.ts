@@ -1,9 +1,9 @@
 import { t } from "../i18n";
 import type {
   Book,
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ExportShortManuscriptResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { EditorDraftState, WorkspaceDocument } from "../types/workspace";
 import {
   createShortManuscriptClipboardText,
@@ -19,7 +19,7 @@ export interface ShortManuscriptExportTransactionInput {
   book: Book;
   documents: readonly WorkspaceDocument[];
   drafts: Readonly<Record<string, EditorDraftState>>;
-  api: DeepWriteApi["manuscript"] | undefined;
+  api: MaomaoxiezuoApi["manuscript"] | undefined;
   writeClipboardText(text: string): Promise<void>;
 }
 

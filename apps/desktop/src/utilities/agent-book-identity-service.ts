@@ -4,8 +4,8 @@ import {
   BookIdentityRoundReceiptSchema,
   chatAssistantProjectKey,
   type BookIdentitySubmitInput
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 import type { UtilityCommandHandlerContext } from "./runtime";
 
 export function createBookIdentityService(

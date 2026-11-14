@@ -1,14 +1,24 @@
+import {
+  reorderLibrary,
+  createUnboundEntry,
+  previewLibraryStructure,
+  applyLibraryStructure
+} from "./library-organization-api";
 import { bookTemplates, createBookFromTemplate } from "./book-templates-api";
 import { desktopEvents } from "./desktop-events-api";
 import { voice } from "./voice-api";
 import { imageModels } from "./image-models-api";
+import { externalControl } from "./external-control-api";
 import { bookIdentity } from "./book-identity-api";
+import { longMaterialPack } from "./long-material-pack-api";
+import { libraryPackage } from "./library-package-api";
 import { storageSettings } from "./storage-settings-api";
 import { textContextMenu } from "./text-context-menu-api";
 import { analysisApis } from "./analysis-apis";
 import { conversationExport } from "./conversation-export-api";
 import { cloudBackup } from "./cloud-backup-api";
 import { deviceSync } from "./device-sync-api";
+import { maomaoCloudSkills } from "./maomao-cloud-skills-api";
 import { conversationPersistence } from "./conversation-persistence-api";
 import {
   listAgentTeams,
@@ -16,6 +26,7 @@ import {
   renameAgentTeam,
   deleteAgentTeam,
   setAgentTeamEnabled,
+  setAgentTeamBookBinding,
   saveAgentTeams,
   downloadAgentTeam,
   installAgentTeam,
@@ -31,7 +42,6 @@ import {
   CatalogLibrarySchema,
   CatalogLibraryGroupSchema,
   CatalogLibraryEntrySchema,
-  CatalogLibraryProjectDomainSchema,
   CatalogOpenProjectResultSchema,
   CatalogProjectDomainSchema,
   CatalogIndexSnapshotSchema,
@@ -69,7 +79,7 @@ import {
   ImportLibraryEntriesResultSchema,
   GeneralSettingsSchema,
   GeneralSettingsSnapshotSchema,
-  ImportLegacyLibraryResultSchema,
+  OpenNotificationSettingsResultSchema,
   UPDATE_CHECK_CHANNEL,
   UPDATE_DOWNLOAD_CHANNEL,
   UPDATE_GET_STATE_CHANNEL,
@@ -116,7 +126,6 @@ import {
   type CatalogLibrary,
   type CatalogLibraryGroup,
   type CatalogLibraryEntry,
-  type CatalogLibraryProjectDomain,
   type CatalogOpenProjectResult,
   type CatalogProjectDomain,
   type CatalogIndexSnapshot,
@@ -134,7 +143,7 @@ import {
   type UpdateLibraryInput,
   type CreateScriptBookInput,
   type CreateShortBookInput,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type DeleteCatalogProjectInput,
   type DeleteCatalogProjectResult,
   type DeleteBookResult,
@@ -154,7 +163,6 @@ import {
   type ImportLibraryEntriesResult,
   type GeneralSettings,
   type GeneralSettingsSnapshot,
-  type ImportLegacyLibraryResult,
   type LongAgentId,
   type LongAgentSettings,
   type LongAgentSettingsInput,
@@ -191,7 +199,7 @@ import {
   type WorkspaceAgentSettingsInput,
   type WorkspaceType,
   type AppAlertSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 import { appearance } from "./appearance-api";
 import { long } from "./long-api";
@@ -202,6 +210,7 @@ import {
   queryModelUsage,
   submitUserInput
 } from "./session-models-api";
+import { steer } from "./session-steer-api";
 import { marketplace } from "./marketplace-api";
 
 async function getHealth(): Promise<SystemHealthPayload> {
@@ -410,22 +419,6 @@ async function openProject(
           id,
           correlationId: id
         }
-      )
-    )
-  );
-}
-
-async function importLegacyLibrary(
-  rawDomain: CatalogLibraryProjectDomain
-): Promise<ImportLegacyLibraryResult | null> {
-  const domain = CatalogLibraryProjectDomainSchema.parse(rawDomain);
-  const id = browserId("cmd_catalog_import_legacy_library");
-  return ImportLegacyLibraryResultSchema.nullable().parse(
-    await invokeCommand<ImportLegacyLibraryResult | null>(
-      createEnvelope(
-        "catalog.importLegacyLibrary",
-        { domain },
-        { id, correlationId: id }
       )
     )
   );
@@ -965,6 +958,19 @@ async function saveGeneralSettings(
   );
 }
 
+async function openNotificationSettings(): Promise<void> {
+  const id = browserId("cmd_general_settings_open_notification_settings");
+  OpenNotificationSettingsResultSchema.parse(
+    await invokeCommand(
+      createEnvelope(
+        "generalSettings.openNotificationSettings",
+        {},
+        { id, correlationId: id }
+      )
+    )
+  );
+}
+
 async function exportShortManuscript(
   rawInput: ExportShortManuscriptInput
 ): Promise<ExportShortManuscriptResult> {
@@ -995,9 +1001,22 @@ async function exportLongManuscript(
   );
 }
 
-const api: DeepWriteApi = {
+// Maomao Auth API
+const maomaoAuth = {
+  getStatus: () => ipcRenderer.invoke("maomao:auth:getStatus"),
+  login: (credentials: { username: string; password: string }) =>
+    ipcRenderer.invoke("maomao:auth:login", credentials),
+  logout: () => ipcRenderer.invoke("maomao:auth:logout")
+};
+
+const api: MaomaoxiezuoApi = {
+  externalControl,
+  maomaoAuth,
+  maomaoCloudSkills,
   imageModels,
   bookIdentity,
+  longMaterialPack,
+  libraryPackage,
   storageSettings,
   voice,
   textContextMenu,
@@ -1018,7 +1037,7 @@ const api: DeepWriteApi = {
       ): void => {
         const parsed = UpdateStateSchema.safeParse(rawState);
         if (!parsed.success) {
-          console.warn("DeepWrite discarded an invalid update state event.");
+          console.warn("毛毛写作 discarded an invalid update state event.");
           return;
         }
         listener(parsed.data);
@@ -1038,6 +1057,10 @@ const api: DeepWriteApi = {
   cloudBackup,
   bookTemplates,
   catalog: {
+    previewLibraryStructure,
+    applyLibraryStructure,
+    createUnboundEntry,
+    reorderLibrary,
     createBookFromTemplate,
     index: getCatalogIndex,
     readDocument: readCatalogDocument,
@@ -1052,7 +1075,6 @@ const api: DeepWriteApi = {
     updateLibrary,
     createLibraryGroup,
     openProject,
-    importLegacyLibrary,
     updateBook,
     mutateCharacterStructure,
     mutatePlotStructure,
@@ -1077,7 +1099,8 @@ const api: DeepWriteApi = {
   session: {
     prompt,
     abort,
-    submitUserInput
+    submitUserInput,
+    steer
   },
   models: sessionModels,
   modelUsage: {
@@ -1100,6 +1123,7 @@ const api: DeepWriteApi = {
     rename: renameAgentTeam,
     delete: deleteAgentTeam,
     setEnabled: setAgentTeamEnabled,
+    setBookBinding: setAgentTeamBookBinding,
     save: saveAgentTeams,
     download: downloadAgentTeam,
     install: installAgentTeam
@@ -1117,7 +1141,8 @@ const api: DeepWriteApi = {
   appearance,
   generalSettings: {
     list: listGeneralSettings,
-    save: saveGeneralSettings
+    save: saveGeneralSettings,
+    openNotificationSettings
   },
   manuscript: {
     exportLong: exportLongManuscript,
@@ -1126,4 +1151,4 @@ const api: DeepWriteApi = {
   ...desktopEvents
 };
 
-contextBridge.exposeInMainWorld("deepwrite", api);
+contextBridge.exposeInMainWorld("maomaoxiezuo", api);

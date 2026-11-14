@@ -6,7 +6,7 @@ import {
   type LongCharacterId,
   type LongOpenBookResult,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { shallowRef, type Ref } from "vue";
 import type { LongApprovalEditorFocus } from "../utils/approvalNavigation";
 import {
@@ -37,6 +37,7 @@ export interface LongWorkspaceSessionNotifications {
 
 export interface LongWorkspaceEditorPort {
   saveAllChanges(): Promise<boolean>;
+  hasUnsavedEdits(): boolean;
   selectBookLineVolume(volumeId: string): void;
   focusFile(fileId: string): Promise<boolean>;
   focusTarget(target: LongApprovalEditorFocus): Promise<boolean>;
@@ -50,6 +51,7 @@ export interface LongWorkspaceEditorPort {
 
 const LONG_WORKSPACE_EDITOR_PORT_METHODS = [
   "saveAllChanges",
+  "hasUnsavedEdits",
   "selectBookLineVolume",
   "focusFile",
   "focusTarget",
@@ -261,14 +263,8 @@ export function useLongWorkspaceSessionCoordinator<TimerHandle>(
     try {
       await Promise.all([
         featureDependencies,
-        store.ensureWorkspace(bookId, async () => {
-          const opened = await api.open({ bookId });
-          return {
-            bookId,
-            workspaceIndex: opened.book.workspaceIndex,
-            summary: opened.summary
-          };
-        })
+        // The store derives navigation only after rejecting stale responses.
+        store.ensureWorkspace(bookId, () => api.getWorkspaceIndex({ bookId }))
       ]);
     } catch (error: unknown) {
       if (disposed) return;
@@ -409,6 +405,7 @@ export function useLongWorkspaceSessionCoordinator<TimerHandle>(
     saveActiveEditorBeforeLeaving,
     openBook,
     refreshActiveWorkspace: refresh.refreshActiveWorkspace,
+    refreshAfterBackgroundWrite: refresh.refreshAfterBackgroundWrite,
     selectWorkspaceFile,
     selectCharacterTab,
     selectPlotPointTab,

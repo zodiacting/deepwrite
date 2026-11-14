@@ -14,7 +14,7 @@ import type {
   AgentRuntimeRef,
   AgentProviderRuntimeConfig,
   AgentUsageObservationStatus
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { RuntimeSubagentDefinition } from "./subagent-types";
 export const SUBAGENT_SUMMARY_MAX_LENGTH = 20_000;
 export function textResult<T>(text: string, details: T): AgentToolResult<T> {
@@ -101,6 +101,8 @@ export function summarizeToolResult(result: unknown): string {
         )
         .map((item) => item.text)
         .join("\n");
+      if (text.startsWith("【技能：云端技能 · "))
+        return `${text.split("\n", 1)[0]}\n已载入云端技能。`;
       if (text) return text.slice(0, 4_000);
     }
   }

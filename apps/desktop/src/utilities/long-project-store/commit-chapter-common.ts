@@ -8,7 +8,7 @@ import {
   type LongLedgerCommitRecord,
   type LongWorkspaceFileReference,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ProjectTransactionFileOperation } from "../project-transaction";
 import { deriveLongForeshadowingStatus } from "./continuity";
 import { commitLongProjectTransaction, serializeJson } from "./io";

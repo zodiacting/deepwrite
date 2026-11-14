@@ -6,7 +6,7 @@ import {
   MarketplaceEmailLoginInputSchema,
   MarketplaceRegisterInputSchema,
   type MarketplaceSession
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { uiMessage } from "../ui-feedback";
 import { marketplaceAccountError } from "../utils/marketplaceAccountError";
 import MarketplaceEmailFields from "./MarketplaceEmailFields.vue";
@@ -31,7 +31,7 @@ onUnmounted(() => {
   alive = false;
 });
 async function submitAuth(): Promise<void> {
-  const api = window.deepwrite;
+  const api = window.maomaoxiezuo;
   if (!api || pending.value || sending.value) return;
   const login = MarketplaceLoginInputSchema.safeParse(
     loginMethod.value === "email-password"

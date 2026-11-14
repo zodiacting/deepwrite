@@ -13,12 +13,12 @@ import {
   longChapterFilePath,
   type CommandResult,
   type SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   AgentRunInput,
   AgentRuntimeEvent,
   ExtrasAgentRunInput
-} from "@deepwrite/pi-runtime-adapter";
+} from "@maomaoxiezuo/pi-runtime-adapter";
 import type {
   UtilityCommandHandlerContext,
   UtilityRuntimeOptions
@@ -44,7 +44,7 @@ vi.mock("./runtime", () => ({
   )
 }));
 
-vi.mock("@deepwrite/pi-runtime-adapter", () => ({
+vi.mock("@maomaoxiezuo/pi-runtime-adapter", () => ({
   PiAgentRuntimeAdapter: class {
     describe(): {
       provider: string;

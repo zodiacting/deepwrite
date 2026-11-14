@@ -3,8 +3,8 @@ import {
   beginSiteOfficialQuotaRequest,
   invalidateSiteOfficialQuota
 } from "./siteOfficialQuotaRequests";
-import type { DeepWriteApi, ModelSettings } from "@deepwrite/contracts";
-import { isDeepWriteSiteOfficialModel } from "@deepwrite/contracts/renderer";
+import type { MaomaoxiezuoApi, ModelSettings } from "@maomaoxiezuo/contracts";
+import { isDeepWriteSiteOfficialModel } from "@maomaoxiezuo/contracts/renderer";
 import { useSettingsStore } from "../stores/settingsStore";
 
 const t = createScopedTranslator("workspace");
@@ -17,7 +17,7 @@ interface SiteOfficialNotifications {
 }
 
 interface SiteOfficialModelSettingsContext {
-  api(): DeepWriteApi | undefined;
+  api(): MaomaoxiezuoApi | undefined;
   settingsStore: ReturnType<typeof useSettingsStore>;
   notifications: SiteOfficialNotifications;
   applyLoadedModelSettings(settings: ModelSettings): void;
@@ -35,7 +35,7 @@ export function useSiteOfficialModelSettings(
 ) {
   const { settingsStore, notifications: uiMessage } = context;
 
-  async function queryQuota(api: DeepWriteApi): Promise<boolean> {
+  async function queryQuota(api: MaomaoxiezuoApi): Promise<boolean> {
     const current = beginSiteOfficialQuotaRequest(settingsStore);
     try {
       const quota = await api.models.querySiteOfficialQuota();

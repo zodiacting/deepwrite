@@ -1,4 +1,5 @@
 export default {
+  newEntry: "New entry",
   book: "Book",
   skillLibrary: "Skill library",
   materialLibrary: "Material library",
@@ -10,7 +11,8 @@ export default {
   openExistingValue: "Open existing {arg0}",
   importExistingWork: "Import existing work",
   refreshNovels: "Refresh novels",
-  importLegacyValue: "Import legacy {arg0}",
+  importMaterialPackage: "Import Material Package…",
+  importSkillPackage: "Import Skill Package…",
   importValueFromFilesOrFolders: "Import {arg0} from files or folders",
   skill: "Skill",
   material: "Material",

@@ -129,25 +129,25 @@ describe("independent chat assistant feature", () => {
     expect(composerSource).toContain("emit('stop')");
     expect(composerSource).toContain("chatAssistant.chatModel");
     expect(overlaySource).toContain("controller.value!.configuredModels.value");
-    expect(composerSource).toContain("chatAssistant.attachmentsComingSoon");
+    expect(composerSource).toContain("useConversationAttachments({");
+    expect(composerSource).toContain("<PromptAttachmentList");
     expect(composerSource).toContain("chatAssistant.voiceInput");
     expect(composerSource).toContain("<VoiceInputBar");
   });
 
-  it("adds a persisted DeepSeek-only web search toggle before the model selector", () => {
+  it("adds a persisted cloud web search toggle before the model selector", () => {
     const searchIndex = composerSource.indexOf("chatAssistant.smartSearch");
     const modelIndex = composerSource.indexOf("chatAssistant.chatModel");
     expect(searchIndex).toBeGreaterThan(-1);
     expect(modelIndex).toBeGreaterThan(searchIndex);
     expect(composerSource).toContain("webSearchAvailable");
     expect(composerSource).toContain("is-active");
-    expect(composerSource).toContain("var(--accent-soft)");
     expect(composerSource).toContain("chatAssistant.smartSearch");
     expect(composerSource).not.toContain('<AppIcon name="search"');
     expect(webSearchSource).toContain(
       '"deepwrite:chat-assistant-web-search:v1"'
     );
-    expect(webSearchSource).toContain("isDeepSeekWebSearchCompatible");
+    expect(webSearchSource).toContain("isCloudWebSearchAvailable");
     expect(modeSource).toContain(
       "chatTaskWithWebSearch(task, webSearchEnabled)"
     );

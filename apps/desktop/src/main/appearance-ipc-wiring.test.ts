@@ -38,6 +38,6 @@ describe("appearance IPC wiring", () => {
 
   it("allows only the registered custom-font scheme in font CSP", () => {
     const rendererHtml = source("../renderer/index.html");
-    expect(rendererHtml).toContain("font-src 'self' data: deepwrite-font:;");
+    expect(rendererHtml).toContain("font-src 'self' data: maomaoxiezuo-font:;");
   });
 });

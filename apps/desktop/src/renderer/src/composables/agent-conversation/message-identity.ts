@@ -1,6 +1,6 @@
 import { createScopedTranslator } from "../../i18n";
 import type { AgentConversationContext } from "./context";
-import type { AgentRuntimeRef } from "@deepwrite/contracts";
+import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
 import type { ChatMessage } from "../../types/conversation";
 import { id } from "./shared";
 

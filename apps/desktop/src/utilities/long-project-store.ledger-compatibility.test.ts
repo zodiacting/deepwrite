@@ -1,4 +1,4 @@
-import { LongLedgerCommitRecordSchema } from "@deepwrite/contracts";
+import { LongLedgerCommitRecordSchema } from "@maomaoxiezuo/contracts";
 import {
   FIXED_NOW,
   LONG_WORKSPACE_INDEX_PATH,

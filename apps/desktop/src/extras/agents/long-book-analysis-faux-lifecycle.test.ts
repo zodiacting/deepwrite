@@ -3,11 +3,11 @@ import {
   type LongBookAnalysisNote,
   type LongBookAnalysisResult,
   type LongBookAnalysisRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   PiAgentRuntimeAdapter,
   type AgentRuntimeEvent
-} from "@deepwrite/pi-runtime-adapter";
+} from "@maomaoxiezuo/pi-runtime-adapter";
 import { describe, expect, it, vi } from "vitest";
 import { EXTRAS_AGENT_PROFILE_CATALOGS } from "./profile-catalogs";
 import { parseLongBookAnalysisTxt } from "./sources/long-book-source-reader";

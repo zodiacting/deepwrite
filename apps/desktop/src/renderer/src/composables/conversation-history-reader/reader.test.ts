@@ -4,7 +4,7 @@ import {
   HistoryReadConflictError
 } from "./index";
 import { deferred, page, readApi, textChunk } from "./reader.test-support";
-import type { ConversationHistoryMessagesResult } from "@deepwrite/contracts";
+import type { ConversationHistoryMessagesResult } from "@maomaoxiezuo/contracts";
 
 describe("bounded conversation history reads", () => {
   it("caches only projected bytes, keeps strings and container identities, and freezes the received data", async () => {

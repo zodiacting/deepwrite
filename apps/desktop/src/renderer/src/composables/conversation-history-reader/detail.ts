@@ -1,8 +1,8 @@
 import type {
   ConversationHistoryDetailResult,
   ConversationHistoryJson
-} from "@deepwrite/contracts";
-import { CONVERSATION_HISTORY_PAGE_BYTES } from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts";
+import { CONVERSATION_HISTORY_PAGE_BYTES } from "@maomaoxiezuo/contracts/renderer";
 import type { HistoryCache } from "./cache";
 import {
   HistoryDetailRequiresStreamingError,

@@ -6,10 +6,10 @@ import {
   BookIdentityResolveCoverAssetInputSchema,
   BookIdentityResolveCoverAssetResultSchema,
   type ChatAssistantProjectRef
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { identityCore, type IdentityCore } from "./core-client";
 
-export const COVER_PROTOCOL_SCHEME = "deepwrite-cover";
+export const COVER_PROTOCOL_SCHEME = "maomaoxiezuo-cover";
 
 export function registerCoverScheme(
   registrar: Pick<typeof protocol, "registerSchemesAsPrivileged"> = protocol

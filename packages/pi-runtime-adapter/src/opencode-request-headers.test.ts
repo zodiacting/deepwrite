@@ -1,7 +1,7 @@
 import type {
   AgentProviderRuntimeConfig,
   ModelApi
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PiAgentRuntimeAdapter } from "./adapter";

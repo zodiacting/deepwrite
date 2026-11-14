@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   LongProjectManifestSchema,
   LongWorkspaceIndexSnapshotSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { parseWriteClawLongSourceBytes } from "./write-claw-long-archive";
 import { createWriteClawLongImportPlan } from "./write-claw-long-import";
 

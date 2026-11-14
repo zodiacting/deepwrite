@@ -1,107 +1,13 @@
 import {
   createDefaultGeneralSettings,
-  type DeepWriteApi,
   type GeneralSettings
-} from "@deepwrite/contracts";
-import { ref, shallowRef } from "vue";
+} from "@maomaoxiezuo/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { useGeneralSettingsCoordinator } from "./useGeneralSettingsCoordinator";
-
-type GeneralSettingsApi = Pick<
-  DeepWriteApi["generalSettings"],
-  "list" | "save"
->;
-
-interface Deferred<Value> {
-  promise: Promise<Value>;
-  resolve(value: Value): void;
-}
-
-function deferred<Value>(): Deferred<Value> {
-  let resolve!: (value: Value) => void;
-  const promise = new Promise<Value>((resolvePromise) => {
-    resolve = resolvePromise;
-  });
-  return { promise, resolve };
-}
-
-function storage(fails = false): Storage {
-  const values = new Map<string, string>();
-  return {
-    get length() {
-      return values.size;
-    },
-    clear: vi.fn(() => values.clear()),
-    getItem: vi.fn((key) => values.get(key) ?? null),
-    key: vi.fn((index) => [...values.keys()][index] ?? null),
-    removeItem: vi.fn((key) => values.delete(key)),
-    setItem: vi.fn((key, value) => {
-      if (fails) throw new Error("storage unavailable");
-      values.set(key, value);
-    })
-  };
-}
-
-function harness(
-  overrides: {
-    api?: GeneralSettingsApi | null;
-    legacyAutoSave?: boolean;
-    storage?: Storage;
-  } = {}
-) {
-  const settings = shallowRef<GeneralSettings>(createDefaultGeneralSettings());
-  const autoSaveEnabled = ref(false);
-  const applyApprovalMode = vi.fn();
-  const scheduleDirtyAutoSave = vi.fn();
-  const cancelAutoSave = vi.fn();
-  const resumeAutomaticAgentEdits = vi.fn();
-  const warning = vi.fn();
-  const publishLoaded = vi.fn((loaded: GeneralSettings) => {
-    settings.value = loaded;
-  });
-  const root = { lang: "", dataset: {} as DOMStringMap };
-  const api: GeneralSettingsApi | undefined =
-    overrides.api === null
-      ? undefined
-      : (overrides.api ?? {
-          list: vi.fn(async () => ({
-            persisted: true,
-            settings: createDefaultGeneralSettings()
-          })),
-          save: vi.fn(async () => ({
-            persisted: true,
-            settings: createDefaultGeneralSettings()
-          }))
-        });
-  const coordinator = useGeneralSettingsCoordinator({
-    settings,
-    autoSaveEnabled,
-    api: () => api,
-    publishLoaded,
-    legacyAutoSave: overrides.legacyAutoSave ?? false,
-    storage: overrides.storage ?? storage(),
-    documentRoot: root,
-    browserLanguage: () => "zh-Hans-CN",
-    applyApprovalMode,
-    scheduleDirtyAutoSave,
-    cancelAutoSave,
-    resumeAutomaticAgentEdits,
-    notifications: { warning }
-  });
-  return {
-    api,
-    applyApprovalMode,
-    autoSaveEnabled,
-    cancelAutoSave,
-    coordinator,
-    resumeAutomaticAgentEdits,
-    root,
-    publishLoaded,
-    scheduleDirtyAutoSave,
-    settings,
-    warning
-  };
-}
+import {
+  deferred,
+  harness,
+  storage
+} from "./generalSettingsCoordinator.test-support";
 
 describe("general settings coordinator", () => {
   it("caps the attachment cutoff when the working budget is lowered", async () => {
@@ -117,6 +23,35 @@ describe("general settings coordinator", () => {
     expect(api!.save).toHaveBeenLastCalledWith(
       expect.objectContaining({ textAttachmentMaxCharacters: 57_600 })
     );
+  });
+
+  it("saves the task notification choice with the other preferences", async () => {
+    const test = harness();
+    test.coordinator.updateTaskNotification(true);
+    expect(test.settings.value.taskNotification).toBe(true);
+    await test.coordinator.drain();
+    expect(test.api!.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ taskNotification: true })
+    );
+  });
+
+  it("groups plain switches under the event names the settings page emits", () => {
+    const { generalSwitchEvents } = harness().coordinator;
+    expect(Object.keys(generalSwitchEvents).sort()).toEqual([
+      "updateExternalControlEnabled",
+      "updateShowInMenuBar",
+      "updateTaskNotification"
+    ]);
+  });
+
+  it("restores the external control switch when Main refuses to save it", async () => {
+    const test = harness();
+    vi.mocked(test.api!.save).mockRejectedValue(new Error("disk unavailable"));
+    test.coordinator.generalSwitchEvents.updateExternalControlEnabled(true);
+    expect(test.settings.value.externalControlEnabled).toBe(true);
+    await test.coordinator.drain();
+    expect(test.api!.list).toHaveBeenCalled();
+    expect(test.settings.value.externalControlEnabled).toBe(false);
   });
 
   it("blocks strict close after an unsuccessful save and retries the same preferences", async () => {

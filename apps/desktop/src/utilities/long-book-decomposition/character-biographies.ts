@@ -2,7 +2,7 @@ import type {
   DecompositionReadingCard,
   DecompositionRegistry,
   LongBookDecompositionJob
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export function planCharacterBiographies(
   job: LongBookDecompositionJob,

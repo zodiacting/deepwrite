@@ -22,7 +22,7 @@ import {
   ConversationHistoryTurnsResultSchema,
   createEnvelope,
   type ConversationHistoryApi
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 
 function commandIdentity() {

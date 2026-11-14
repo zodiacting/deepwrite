@@ -12,7 +12,7 @@ import {
   type CommandEnvelope,
   type CommandResult,
   type ModelSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   clearDeepWriteSiteOfficialModelInput,
   saveDeepWriteSiteOfficialModelInput,

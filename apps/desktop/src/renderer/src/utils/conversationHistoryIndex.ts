@@ -2,7 +2,7 @@ import { createScopedTranslator } from "../i18n";
 import type {
   ConversationHistoryApi,
   ConversationHistorySession
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ConversationHistoryItem } from "../types/conversation";
 
 const t = createScopedTranslator("workspace.conversationHistoryIndex");

@@ -3,7 +3,7 @@ import type {
   TextContextMenuApi,
   TextContextMenuCommand,
   TextContextMenuEvent
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { captureTextMenuTarget } from "./textContextMenuTarget";
 
 export interface TextMenuHistory {

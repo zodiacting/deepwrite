@@ -10,7 +10,7 @@ import {
   longLedgerCommitFileId,
   longWorldbuildingItemFileId,
   serializeLongWorldbuildingMarkdownList
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   LONG_PORTABLE_BUNDLE_SCHEMA,
   LONG_PORTABLE_BUNDLE_SCHEMA_VERSION,

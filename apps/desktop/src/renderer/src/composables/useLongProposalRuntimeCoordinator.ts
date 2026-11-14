@@ -6,7 +6,7 @@ import type {
   LongWorkspaceIndexSnapshot,
   LongWorkspaceRuntimeContext,
   SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, nextTick, type Ref } from "vue";
 import type {
   AgentConversationController,

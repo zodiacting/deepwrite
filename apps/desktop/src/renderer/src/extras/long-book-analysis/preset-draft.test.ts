@@ -1,5 +1,5 @@
 import { reactive } from "vue";
-import type { LongBookAnalysisPreset } from "@deepwrite/contracts/renderer";
+import type { LongBookAnalysisPreset } from "@maomaoxiezuo/contracts/renderer";
 import { describe, expect, it } from "vitest";
 import { cloneLongBookAnalysisPreset } from "./preset-draft";
 

@@ -1,6 +1,6 @@
 import { ref, shallowRef } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LongBookSummary } from "@deepwrite/contracts";
+import type { LongBookSummary } from "@maomaoxiezuo/contracts";
 import {
   harness,
   worldbuildingFileEvent
@@ -24,7 +24,7 @@ describe("worldbuilding save acknowledgement", () => {
       summary: { id: event.payload.bookId, updatedAt: event.timestamp }
     }));
     vi.stubGlobal("window", {
-      deepwrite: {
+      maomaoxiezuo: {
         long: {
           getWorkspaceIndex: core.getWorkspaceIndex,
           previewOperations: core.previewOperations,

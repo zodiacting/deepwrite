@@ -15,11 +15,11 @@ import {
 } from "../../src/renderer/src/composables/appearanceThemeRuntime";
 import {
   ShortBookAnalysisPresetSchema,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ExtrasAgentRunRequest,
   type ModelConfig,
   type SystemEventEnvelope
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import "../../src/renderer/src/styles.css";
 // Exercise the feature at the width available inside the workspace shell.
 document.body.style.minWidth = "0";
@@ -134,7 +134,7 @@ const api = {
     chooseSources: async () => [sources[0]]
   },
   session: { abort: async () => ({}) }
-} as unknown as DeepWriteApi;
+} as unknown as MaomaoxiezuoApi;
 const c = useShortBookAnalysis({ api: () => api });
 c.setConfiguredModels(models);
 c.drafts.value = sources;

@@ -5,11 +5,11 @@ import type {
   Book,
   CreateScriptBookInput,
   CreateShortBookInput,
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   LinkedMaterialIdsByKind,
   LinkedSkillIdsByKind,
   ShortManuscriptExportFormat
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { Ref, ShallowRef } from "vue";
 import type {
   BookResourceDialogMode,
@@ -20,6 +20,7 @@ import type {
 import type { ShortManuscriptExportTarget } from "../utils/shortManuscriptExport";
 import { executeShortManuscriptExport } from "./short-manuscript-export-transaction";
 import { disposeShortBookRemovalRuntime } from "./book-removal-runtime";
+import type { BookAgentTeamChoice } from "../components/WorkspaceDialogLayer.types";
 
 const t = createScopedTranslator("workspace");
 
@@ -27,9 +28,11 @@ type MaybePromise<Value> = Value | Promise<Value>;
 type PendingLane = "catalog" | "manuscript-export";
 type DraftFileKind = "body" | "character-state";
 
-export type CreateShortOrScriptBookInput =
-  | ({ workspaceType: "short"; templateId?: string } & CreateShortBookInput)
-  | ({ workspaceType: "script"; templateId?: string } & CreateScriptBookInput);
+export type CreateShortOrScriptBookInput = BookAgentTeamChoice &
+  (
+    | ({ workspaceType: "short"; templateId?: string } & CreateShortBookInput)
+    | ({ workspaceType: "script"; templateId?: string } & CreateScriptBookInput)
+  );
 
 export type ShortBookBindingsUpdate =
   | {
@@ -83,7 +86,7 @@ export interface ShortBookLifecycleState {
 }
 
 export interface ShortBookLifecycleCatalogPort {
-  api(): DeepWriteApi["catalog"] | undefined;
+  api(): MaomaoxiezuoApi["catalog"] | undefined;
   book(bookId: string): Book | undefined;
   refresh(): Promise<boolean>;
   refreshWorkspaceDirectory(): Promise<void>;
@@ -125,7 +128,7 @@ export interface ShortBookLifecycleLegacyPort {
 }
 
 export interface ShortBookLifecycleManuscriptPort {
-  api(): DeepWriteApi["manuscript"] | undefined;
+  api(): MaomaoxiezuoApi["manuscript"] | undefined;
   ensureDocumentsLoaded(
     documents: readonly WorkspaceDocument[]
   ): Promise<boolean>;

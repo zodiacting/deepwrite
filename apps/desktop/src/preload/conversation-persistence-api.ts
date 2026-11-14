@@ -10,7 +10,7 @@ import {
   RendererStateMigrationResultSchema,
   createEnvelope,
   type ConversationPersistenceApi
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ipcRenderer } from "electron";
 import { browserId, invokeCommand } from "./invoke";
 

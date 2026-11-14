@@ -1,4 +1,4 @@
-import type { AgentProviderRuntimeConfig } from "@deepwrite/contracts";
+import type { AgentProviderRuntimeConfig } from "@maomaoxiezuo/contracts";
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
 import { buildProviderRuntime } from "./provider-runtime";

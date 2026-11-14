@@ -1,6 +1,6 @@
 export default {
   closeWindow: "Close window",
-  quitDeepWrite: "Quit DeepWrite",
+  quitMaomaoxiezuoDesktop: "Quit MaomaoxiezuoDesktop",
   exitFullscreen: "Exit fullscreen",
   enterFullscreen: "Enter fullscreen",
   helpAndAbout: "Help and about",

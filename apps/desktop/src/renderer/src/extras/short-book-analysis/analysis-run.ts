@@ -9,17 +9,17 @@ import {
 } from "../analysis-ui/localized-text";
 import { createScopedTranslator, locale } from "../../i18n";
 import { computed, ref } from "vue";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   ShortBookAnalysisRuntimeContextSchema,
   assertExtrasAgentBudget,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ModelConfig,
   type ShortBookAnalysisPreset,
   type ShortBookAnalysisResult,
   type ShortBookAnalysisSource,
   type ThinkingLevel
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import type { AnalysisProcessEntry } from "../analysis-ui/analysis-process";
 import {
   errorCodeOf,
@@ -74,7 +74,7 @@ function createJob(input: ShortAnalysisJobInput): Job {
 
 /** One short-story preset analysis over a fixed snapshot of the selected books. */
 export function createShortAnalysisRun(
-  api: () => DeepWriteApi,
+  api: () => MaomaoxiezuoApi,
   input: ShortAnalysisJobInput
 ): ShortAnalysisRun {
   const job = createJob(input);

@@ -1,4 +1,4 @@
-import type { BodyTextFormat } from "@deepwrite/contracts";
+import type { BodyTextFormat } from "@maomaoxiezuo/contracts";
 import { getCurrentScope, onScopeDispose, ref, type ShallowRef } from "vue";
 import { createScopedTranslator } from "../i18n";
 import type { EditorDraftState, WorkspaceDocument } from "../types/workspace";

@@ -1,7 +1,7 @@
 import type {
   ConversationHistoryRecord,
   ConversationHistorySession
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { JsonNodes, ValueRef } from "./json-nodes";
 
 const SUMMARY_FIELDS = new Set([

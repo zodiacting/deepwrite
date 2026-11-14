@@ -5,7 +5,7 @@ import {
   type SyncItem,
   type SyncMetadata,
   type SyncServiceOptions
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { planSyncItem } from "./plan-item";
 import type { SyncRemote } from "./remote";
 import { preserveSync } from "./persistence";

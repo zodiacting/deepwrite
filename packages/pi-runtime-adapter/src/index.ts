@@ -21,6 +21,7 @@ export { interceptToolCallStream } from "./tool-stream";
 export { PiAgentRuntimeAdapter } from "./adapter";
 export { createOpenCodeRequestHeaders } from "./opencode-request-headers";
 export { UserInputResolutionError } from "./user-input-broker";
+export { SteeringError } from "./kernel/run-steering";
 export {
   evaluationConversationHistory,
   buildAgentEvaluationSnapshot
@@ -45,3 +46,10 @@ export {
 export type { MaterialCommandExecutor } from "./material-query-runtime";
 
 export type { LibraryManagementCommandExecutor } from "./library-management-runtime";
+
+export {
+  registerMaomaoTokenProvider,
+  getMaomaoAccessToken,
+  isMaomaoProvider
+} from "./maomao-auth-token";
+export type { TeamManagementCommandExecutor } from "./team-management-runtime";

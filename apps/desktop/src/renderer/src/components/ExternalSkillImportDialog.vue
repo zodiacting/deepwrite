@@ -5,7 +5,7 @@ import {
   type CatalogLibrary,
   type ExternalLibrarySelectionResult,
   type ExternalLibrarySourceKind
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, ref, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
 import PopupSelect from "./PopupSelect.vue";

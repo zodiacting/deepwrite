@@ -1,7 +1,7 @@
 import type {
   SessionPromptCommandPayload,
   ModelUsageModule
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 /** Usage module of a `session.prompt` run; extras runs map by agent id. */
 export function usageModuleForPrompt(
   payload: SessionPromptCommandPayload

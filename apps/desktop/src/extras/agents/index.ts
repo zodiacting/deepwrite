@@ -1,10 +1,15 @@
-import {
-  controlWithUsage,
-  handleDecompositionCommands
-} from "./long-book-decomposition/commands";
+import { handleDecompositionCommands } from "./long-book-decomposition/commands";
+import { controlWithUsage } from "./long-book-decomposition/core-bridge";
 import { resolveDecompositionTask } from "./long-book-decomposition/task-resolution";
+import { handleLongMaterialPackCommands } from "./long-material-pack/commands";
+import { resolveLongMaterialGuideTask } from "./long-material-pack/task-resolution";
+import {
+  handleTransformationCommands,
+  releaseTransformationAttempt,
+  resolveTransformationTask
+} from "./long-book-transformation/commands";
 import type { BrowserWindow, Dialog } from "electron";
-import type { CommandEnvelope, CommandResult } from "@deepwrite/contracts";
+import type { CommandEnvelope, CommandResult } from "@maomaoxiezuo/contracts";
 import { ExtrasAgentConfigStore } from "./config-store";
 import { runExtrasAgent, type ExtrasAgentRunDependencies } from "./run-service";
 import { handleLongBookSourceCommands } from "./sources/long-book-source-commands";
@@ -19,6 +24,8 @@ export interface ExtrasAgentCommandContext extends Omit<
   getMainWindow(): BrowserWindow;
   getWorkspaceDirectory(): Promise<string | null>;
   core(command: CommandEnvelope): Promise<CommandResult>;
+  /** Core with a longer timeout, for whole-book conversions. */
+  coreLong?(command: CommandEnvelope): Promise<CommandResult>;
 }
 
 async function handleConfigCommand(
@@ -34,7 +41,8 @@ async function handleConfigCommand(
     } else if (command.type === "extrasAgentConfig.reset") {
       payload = await configStore.reset(
         command.payload.agentId,
-        command.payload.profileId
+        command.payload.profileId,
+        command.payload.previewOnly
       );
     } else {
       return undefined;
@@ -71,6 +79,24 @@ export function createExtrasAgentService(userDataPath: string) {
             configStore: () => configStore,
             resolveDecomposition: (task) =>
               resolveDecompositionTask(context, command, task),
+            resolveTransformation: (task, capacity) =>
+              resolveTransformationTask(
+                context,
+                configStore,
+                command,
+                task,
+                capacity
+              ),
+            cancelTransformation: (resolution) =>
+              releaseTransformationAttempt(context, command, resolution),
+            resolveLongMaterialGuide: (task, capacity) =>
+              resolveLongMaterialGuideTask(
+                context,
+                configStore,
+                command,
+                task,
+                capacity
+              ),
             cancelDecomposition: async (resolution, code) => {
               if (!resolution.decompositionJobId) return;
               await controlWithUsage(context, command, {
@@ -89,6 +115,8 @@ export function createExtrasAgentService(userDataPath: string) {
         );
       }
       return (
+        (await handleLongMaterialPackCommands(context, command)) ??
+        (await handleTransformationCommands(context, command)) ??
         (await handleDecompositionCommands(context, configStore, command)) ??
         (await handleConfigCommand(configStore, command)) ??
         (await handleShortBookSourceCommands(context, command)) ??

@@ -5,7 +5,7 @@ import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceIndexSnapshot,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { createLongStructureMutationBuilder } from "../types/longStructureMutations";
 import type { LongStructureMutationCompletion } from "../types/longWorkspace";
 

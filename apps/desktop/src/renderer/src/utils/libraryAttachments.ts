@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import type { CatalogSnapshot, Book } from "@deepwrite/contracts/renderer";
+import type { CatalogSnapshot, Book } from "@maomaoxiezuo/contracts/renderer";
 import {
   collectMaterialCandidates,
   collectSkillCandidates

@@ -25,7 +25,7 @@ async function main() {
     });
     await window.loadURL("data:text/html,<html></html>");
     const error = await window.webContents.executeJavaScript(`
-      window.deepwrite.system.health().then(
+      window.maomaoxiezuo.system.health().then(
         () => { throw new Error("Expected rejection"); },
         error => ({ isError: error instanceof Error, ...error })
       )

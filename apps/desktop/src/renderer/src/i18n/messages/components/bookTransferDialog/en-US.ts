@@ -1,9 +1,10 @@
 export default {
   shortStoryOrScreenplay: "Short story or screenplay",
-  openADeepWriteShortStoryOrScreenplayProjectFolder:
-    "Open a DeepWrite short story or screenplay project folder",
+  openAMaomaoxiezuoDesktopShortStoryOrScreenplayProjectFolder:
+    "Open a MaomaoxiezuoDesktop short story or screenplay project folder",
   novel: "Novel",
-  openADeepWriteNovelProjectFolder: "Open a DeepWrite novel project folder",
+  openAMaomaoxiezuoDesktopNovelProjectFolder:
+    "Open a MaomaoxiezuoDesktop novel project folder",
   importForContinuationTXTChapters: "Import for continuation (TXT chapters)",
   createANovelFromAChapterFolderAndSeal:
     "Create a novel from a chapter folder and seal the manuscript of all but the final chapter",

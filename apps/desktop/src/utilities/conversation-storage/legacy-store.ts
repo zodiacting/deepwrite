@@ -5,7 +5,7 @@ import {
   RendererStateKeySchema,
   type RendererStateHistoryMigration,
   type ConversationHistoryJson
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { JsonNodes, type ValueRef } from "./json-nodes";
 import { MessageRecords } from "./message-records";
 import { Statements } from "./schema";

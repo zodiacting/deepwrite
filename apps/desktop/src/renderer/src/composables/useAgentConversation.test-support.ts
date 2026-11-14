@@ -2,7 +2,7 @@ import { createGeneralSettingsTestApi } from "./generalSettingsTestApi";
 import { createBookAnalysisTestApi } from "./book-analysis.test-support";
 import { createUnusedLongApi } from "./unusedLongApi.test-support";
 import { createModelApiTestFixture } from "./modelApiTestFixture";
-import { defaultBuiltinSubagentSettings } from "@deepwrite/contracts/renderer";
+import { defaultBuiltinSubagentSettings } from "@maomaoxiezuo/contracts/renderer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { reactive } from "vue";
 import {
@@ -24,13 +24,14 @@ import {
   longCharacterFilePath,
   longWorldbuildingItemContentPath,
   longWorldbuildingItemFileId,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ModelSettings,
   type SessionAbortCommandPayload,
+  type SessionSteerCommandPayload,
   type SessionPromptAcceptedPayload,
   type SessionPromptCommandPayload,
   type ExtrasAgentRunRequest
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   mergeAgentConversationPersistenceSnapshots,
   useAgentConversation,
@@ -220,11 +221,12 @@ function createDraftCoordinatorDocument(
 }
 
 function createDeferredApi(): {
-  api: DeepWriteApi;
+  api: MaomaoxiezuoApi;
   prompts: SessionPromptCommandPayload[];
   /** Chat turns, sent through `extrasAgents.run`; indexed with prompts. */
   chatRuns: ExtrasAgentRunRequest[];
   aborts: SessionAbortCommandPayload[];
+  steers: SessionSteerCommandPayload[];
   resolveAccepted(index: number, payload: SessionPromptAcceptedPayload): void;
   rejectPrompt(index: number, error: Error): void;
   promptCount(): number;
@@ -241,6 +243,7 @@ function createDeferredApi(): {
   const prompts: SessionPromptCommandPayload[] = [];
   const chatRuns: ExtrasAgentRunRequest[] = [];
   const aborts: SessionAbortCommandPayload[] = [];
+  const steers: SessionSteerCommandPayload[] = [];
   let submitted = 0;
   const deferAcceptance = (index: number) =>
     new Promise<SessionPromptAcceptedPayload>((resolve, reject) => {
@@ -251,7 +254,92 @@ function createDeferredApi(): {
       if (queued.status === "accepted") resolve(queued.payload);
       else reject(queued.error);
     });
-  const api: DeepWriteApi = {
+  const api: MaomaoxiezuoApi = {
+    maomaoAuth: {
+      getStatus: vi.fn(async () => ({
+        success: true,
+        data: {
+          authenticated: false,
+          user: null,
+          baseUrl: "https://example.test"
+        }
+      })),
+      login: vi.fn(async () => ({
+        success: false,
+        msg: "Authentication is not used by conversation tests."
+      })),
+      logout: vi.fn(async () => ({ success: true }))
+    },
+    libraryPackage: {
+      exportPackage: vi.fn(async () => ({ status: "cancelled" as const })),
+      chooseSource: vi.fn(async () => null),
+      importPackage: vi.fn(async () => {
+        throw new Error("Library packages are not used by conversation tests.");
+      }),
+      discardPreview: vi.fn(async () => undefined)
+    },
+    longMaterialPack: {
+      inspect: vi.fn(async () => {
+        throw new Error(
+          "Long material packs are not used by conversation tests."
+        );
+      }),
+      preview: vi.fn(async () => {
+        throw new Error(
+          "Long material packs are not used by conversation tests."
+        );
+      }),
+      convert: vi.fn(async () => {
+        throw new Error(
+          "Long material packs are not used by conversation tests."
+        );
+      }),
+      resolve: vi.fn(async () => {
+        throw new Error(
+          "Long material packs are not used by conversation tests."
+        );
+      }),
+      list: vi.fn(async () => {
+        throw new Error(
+          "Long material packs are not used by conversation tests."
+        );
+      }),
+      deleteRecord: vi.fn(async () => {
+        throw new Error(
+          "Long material packs are not used by conversation tests."
+        );
+      }),
+      applyGuide: vi.fn(async () => {
+        throw new Error(
+          "Long material packs are not used by conversation tests."
+        );
+      })
+    },
+    longBookTransformation: {
+      listSources: vi.fn(async () => []),
+      list: vi.fn(async () => []),
+      create: vi.fn(async () => {
+        throw new Error("Transformations are not used by conversation tests.");
+      }),
+      get: vi.fn(async () => {
+        throw new Error("Transformations are not used by conversation tests.");
+      }),
+      savePlan: vi.fn(async () => {
+        throw new Error("Transformations are not used by conversation tests.");
+      }),
+      approvePlan: vi.fn(async () => {
+        throw new Error("Transformations are not used by conversation tests.");
+      }),
+      updateModel: vi.fn(async () => {
+        throw new Error("Transformations are not used by conversation tests.");
+      }),
+      control: vi.fn(async () => {
+        throw new Error("Transformations are not used by conversation tests.");
+      }),
+      readUnit: vi.fn(async () => {
+        throw new Error("Transformations are not used by conversation tests.");
+      })
+    },
     bookIdentity: {
       get: vi.fn(async () => {
         throw new Error("Book identity is not used by conversation tests.");
@@ -434,6 +522,10 @@ function createDeferredApi(): {
       }
     },
     catalog: {
+      createUnboundEntry: vi.fn(),
+      reorderLibrary: vi.fn(),
+      previewLibraryStructure: vi.fn(),
+      applyLibraryStructure: vi.fn(),
       createBookFromTemplate: vi.fn(async () => null),
       loadDraftRecovery: vi.fn(async () => ({})),
       saveDraftRecovery: vi.fn(async () => undefined),
@@ -460,7 +552,6 @@ function createDeferredApi(): {
         throw new Error("Catalog is not used by conversation tests.");
       }),
       openProject: vi.fn(async () => null),
-      importLegacyLibrary: vi.fn(async () => null),
       chooseExternalLibraryEntries: vi.fn(async () => null),
       importLibraryEntries: vi.fn(),
       createShortBook: vi.fn(async () => {
@@ -550,6 +641,15 @@ function createDeferredApi(): {
           requestId: payload.requestId,
           resolvedAt: new Date().toISOString()
         };
+      },
+      async steer(payload) {
+        steers.push(payload);
+        return {
+          sessionId: payload.sessionId,
+          runId: payload.runId,
+          steerId: payload.steerId,
+          acceptedAt: new Date().toISOString()
+        };
       }
     },
     models: createModelApiTestFixture(),
@@ -597,6 +697,9 @@ function createDeferredApi(): {
     },
     agentTeams: {
       async saveBuiltins() {
+        return this.list();
+      },
+      async setBookBinding() {
         return this.list();
       },
       async list() {
@@ -720,6 +823,7 @@ function createDeferredApi(): {
     prompts,
     chatRuns,
     aborts,
+    steers,
     resolveAccepted(index, payload) {
       const request = pending[index];
       if (request) request.resolve(payload);
@@ -893,7 +997,7 @@ export type {
   AgentConversationPersistenceRecord,
   AgentConversationPersistenceSnapshot,
   AgentEditProposal,
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ModelSettings,
   SessionAbortCommandPayload,
   SessionPromptAcceptedPayload,

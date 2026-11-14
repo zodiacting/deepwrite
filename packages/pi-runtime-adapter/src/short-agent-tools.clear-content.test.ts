@@ -1,4 +1,4 @@
-import { DEFAULT_SCRIPT_WORKSPACE_AGENT_PROFILES } from "@deepwrite/contracts";
+import { DEFAULT_SCRIPT_WORKSPACE_AGENT_PROFILES } from "@maomaoxiezuo/contracts";
 import { validateToolArguments } from "@earendil-works/pi-ai";
 import { describe, expect, it } from "vitest";
 import {

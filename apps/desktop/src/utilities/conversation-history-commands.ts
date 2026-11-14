@@ -3,7 +3,7 @@ import {
   type ConversationHistoryApi,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export async function handleConversationHistoryCommand(
   history: ConversationHistoryApi,

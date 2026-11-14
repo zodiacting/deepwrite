@@ -19,7 +19,10 @@ import timelineBlocksSource from "./conversationTimelineBlocks.ts?raw";
 import processingItemSource from "./ConversationProcessingItem.vue?raw";
 import workGroupSource from "./ConversationWorkGroup.vue?raw";
 import presentationSource from "./conversationToolPresentation.ts?raw";
-import proposalCardSource from "./AgentEditProposalCard.vue?raw";
+import proposalCardViewSource from "./AgentEditProposalCard.vue?raw";
+import proposalCardPresentationSource from "./agentEditProposalPresentation.ts?raw";
+import fileChangeSummarySource from "./ConversationFileChangeSummary.vue?raw";
+import fileChangeRowSource from "./ConversationFileChangeRow.vue?raw";
 import discardButtonSource from "./ApprovalDiscardButton.vue?raw";
 import writingWorkspaceSource from "./WritingWorkspaceModule.vue?raw";
 import longWorkspaceSource from "./LongWorkspaceModule.vue?raw";
@@ -29,6 +32,10 @@ import subagentDetailSource from "./SubagentRunDetail.vue?raw";
 import subagentPresentationSource from "./subagentRunPresentation.ts?raw";
 
 const subagentSource = `${subagentListSource}\n${subagentCardSource}\n${subagentDetailSource}`;
+// Card status and wording live beside the card so summary rows can share them.
+const proposalCardSource = `${proposalCardViewSource}\n${proposalCardPresentationSource}`;
+// Finished turns show their approvals inside the file-change summary rows.
+const approvalHostSource = `${messageItemSource}\n${processingItemSource}\n${fileChangeSummarySource}\n${fileChangeRowSource}`;
 
 describe("AgentConversation edit proposal placement", () => {
   it("places the creative agent mode selector immediately before approval", () => {
@@ -72,8 +79,9 @@ describe("AgentConversation edit proposal placement", () => {
     );
     expect(conversationSource).toContain("<ConversationComposer");
     expect(conversationSource).toContain("v-else");
+    // With a follow-up queue the composer stays usable while the agent runs.
     expect(composerSource).toContain(
-      '<div class="composer" :class="{ \'is-disabled\': responding }">'
+      '<div class="composer" :class="{ \'is-disabled\': lockedWhileRunning }">'
     );
     expect(writingWorkspaceSource).toContain(
       ':user-input-request="conversationController.pendingUserInput.value"'
@@ -93,18 +101,19 @@ describe("AgentConversation edit proposal placement", () => {
   });
 
   it("shows target navigation only for accepted approval cards and relays it", () => {
+    // A proposal received from another device is located only on that device.
     expect(proposalCardSource).toContain(
-      "v-if=\"proposal.status === 'accepted'\""
+      "v-if=\"proposal.status === 'accepted' && !remoteDevice\""
     );
     expect(proposalCardSource).toContain("approval-target-button");
     expect(proposalCardSource).toContain("goToTargetFile");
     expect(proposalCardSource).toContain("goToTargetFile");
-    expect(proposalCardSource).toContain("emit('locate', {");
-    expect(`${messageItemSource}\n${processingItemSource}`).toContain(
+    expect(proposalCardSource).toContain('emit("locate", {');
+    expect(approvalHostSource).toContain(
       "@locate=\"emit('locateEditProposal', $event)\""
     );
     expect(
-      `${messageItemSource}\n${processingItemSource}`.match(
+      approvalHostSource.match(
         /@locate="emit\('locateEditProposal', \$event\)"/g
       )
     ).toHaveLength(2);
@@ -121,17 +130,17 @@ describe("AgentConversation edit proposal placement", () => {
     expect(presentationSource).toContain(
       "canDiscard: agentProposalSupportsDiscard(proposal)"
     );
-    expect(`${messageItemSource}\n${processingItemSource}`).toContain(
-      ':discardable="approval.canDiscard"'
-    );
+    expect(approvalHostSource).toContain(':discardable="latest.canDiscard"');
     expect(`${messageItemSource}\n${processingItemSource}`).toContain(
       ':discardable="item.canDiscard"'
     );
     expect(writingWorkspaceSource).toContain(
       "@discard-edit-proposal=\"emit('discardEditProposal', $event)\""
     );
-    expect(longWorkspaceSource).not.toContain("discardEditProposal");
-    expect(longWorkspaceSource).not.toContain("discardLongProposal");
+    // Long cards undo through Core restore points, on the same relay.
+    expect(longWorkspaceSource).toContain(
+      "@discard-edit-proposal=\"emit('discardEditProposal', $event)\""
+    );
     expect(presentationSource).not.toContain("longApprovalCanDiscard");
   });
 
@@ -202,12 +211,12 @@ describe("AgentConversation edit proposal placement", () => {
     expect(proposalCardSource).toContain(
       "autosaveFailedYouCanRetryOrRejectNowThe"
     );
-    expect(proposalCardSource).toContain("showProposalReviewActions()");
+    expect(proposalCardSource).toContain("showProposalReviewActions(props)");
     expect(proposalCardSource).toContain(
-      ":disabled=\"proposalReviewDisabled('reject')\""
+      ":disabled=\"proposalReviewDisabled(props, 'reject')\""
     );
     expect(proposalCardSource).toContain(
-      ":disabled=\"proposalReviewDisabled('accept')\""
+      ":disabled=\"proposalReviewDisabled(props, 'accept')\""
     );
     expect(proposalCardSource).not.toContain(
       ":disabled=\"message.status === 'streaming' || proposal.status === 'accepting'\""
@@ -223,7 +232,7 @@ describe("AgentConversation edit proposal placement", () => {
       messageBodyStart
     );
     const proposalsStart = messageItemSource.indexOf(
-      'class="approval-card-stack"',
+      "<ConversationFileChangeSummary",
       responseStart
     );
     const actionsStart = messageItemSource.indexOf(
@@ -465,7 +474,7 @@ describe("AgentConversation edit proposal placement", () => {
   it("renders subagent cards within both ordered timelines without a trailing list", () => {
     expect(processingTimelineSource).toContain('v-for="block in blocks"');
     const disclosureStart = processingTimelineSource.indexOf(
-      "v-else-if=\"block.kind === 'processing'\""
+      "<ConversationDetails\n      v-else"
     );
     const disclosureEnd = processingTimelineSource.indexOf(
       "</ConversationDetails>",
@@ -510,9 +519,7 @@ describe("AgentConversation edit proposal placement", () => {
       "connectionInterruptedRetryingValueInValueS"
     );
     expect(presentationSource).toContain("retryingValue");
-    expect(processingTimelineSource).toContain(
-      "timelineProcessingLabel(message, block, now)"
-    );
+    expect(processingTimelineSource).toContain("processingLabel(message, now)");
     expectSourceToContain(
       timelineBlocksSource,
       "message.retry || message.processingStartedAt"

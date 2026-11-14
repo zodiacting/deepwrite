@@ -6,7 +6,7 @@ import {
   UpdateStateSchema,
   type UpdateManifest,
   type UpdateState
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { compareVersions } from "./update-version";
 
 type UpdateStateListener = (state: UpdateState) => void;
@@ -36,6 +36,7 @@ export class UpdateService {
     autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = false;
     autoUpdater.allowPrerelease = false;
+    autoUpdater.allowDowngrade = false;
     autoUpdater.on("download-progress", (progress: ProgressInfo) => {
       this.patchState({
         status: "downloading",
@@ -150,15 +151,22 @@ export class UpdateService {
         return this.replaceState({ ...availableState, status: "unsupported" });
       }
 
+      // The manifest has passed 毛毛写作's character ordering. Permit the
+      // download when the native updater considers that version numerically older.
+      autoUpdater.allowDowngrade =
+        autoUpdater.currentVersion.compare(manifest.version) > 0;
       autoUpdater.setFeedURL({ provider: "generic", url: manifest.feedUrl });
       const result = await autoUpdater.checkForUpdates();
       if (!result?.updateInfo) {
-        throw new Error("GitHub Release 没有返回可用的更新信息。");
+        throw new Error("COS 更新源没有返回可用的更新信息。");
       }
       if (result.updateInfo.version !== manifest.version) {
         throw new Error(
-          `update.json 版本 ${manifest.version} 与 Release 更新清单版本 ${result.updateInfo.version} 不一致。`
+          `update.json 版本 ${manifest.version} 与 COS 更新清单版本 ${result.updateInfo.version} 不一致。`
         );
+      }
+      if (!result.isUpdateAvailable) {
+        throw new Error("更新器未能准备可下载的更新，请稍后重试。");
       }
       return this.replaceState(availableState);
     } catch (error: unknown) {

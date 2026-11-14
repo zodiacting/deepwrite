@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { bookIdentityRunning } from "../stores/bookIdentityActivity";
+import { longMaterialPackRunning } from "../stores/longMaterialPackActivity";
 import { createScopedTranslator } from "../i18n";
-import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from "vue";
+import { computed, onBeforeUnmount, provide, ref } from "vue";
 import type {
   BookResourceDialogMode,
   CatalogResourceNodeActionPayload,
@@ -13,15 +14,20 @@ import type {
   ResourceTreeNode,
   ResourceTreeSection
 } from "../types/workspace";
-import { moreFeatures } from "./sidebarMoreFeatures";
+import { configuredMoreFeatures } from "./sidebarMoreFeatures";
+import type { MoreFeaturesSettings } from "@maomaoxiezuo/contracts";
+import { createDefaultMoreFeaturesSettings } from "@maomaoxiezuo/contracts/renderer";
 import AppIcon from "./AppIcon.vue";
 import SidebarResourceList from "./SidebarResourceList.vue";
 import SidebarProfileMenu from "./SidebarProfileMenu.vue";
 import { createTransientScrollbarController } from "../utils/transientScrollbar";
-import { scrollSelectedIntoView } from "../utils/scrollSelectedIntoView";
+import { useSidebarSelectionReveal } from "../composables/useSidebarSelectionReveal";
+import { BookAgentTeamDialog } from "./lazyAppComponents";
+import { bookAgentTeamBindingTarget } from "../stores/bookAgentTeamBindingDialog";
 import { SIDEBAR_SELECTION_ACTIVE } from "../composables/sidebarSelectionContext";
 
 const identityT = createScopedTranslator("extras.bookIdentity");
+const packT = createScopedTranslator("extras.longMaterialPack");
 const t = createScopedTranslator("components.leftSidebar");
 
 const props = defineProps<{
@@ -29,6 +35,7 @@ const props = defineProps<{
   selectedId: string;
   longBookAnalysisRunning?: boolean;
   longBookDecompositionRunning?: boolean;
+  longBookTransformationRunning?: boolean;
   shortBookAnalysisRunning?: boolean;
   revisionAnalysisRunning?: boolean;
   libraryEntryClipboardDomain?: "skill" | "material" | undefined;
@@ -42,6 +49,7 @@ const props = defineProps<{
     | undefined;
   marketplaceDisplayName?: string | undefined;
   longTreeActionsDisabled?: boolean;
+  moreFeaturesSettings?: MoreFeaturesSettings;
 }>();
 
 const emit = defineEmits<{
@@ -89,20 +97,13 @@ const selectionActive = computed(
   () => props.activePrimaryFeature === undefined
 );
 provide(SIDEBAR_SELECTION_ACTIVE, selectionActive);
-watch(
-  [() => props.selectedId, selectionActive],
-  async ([selectedId, active], [, wasActive]) => {
-    if (!selectedId || !active) return;
-    await nextTick();
-    if (props.selectedId !== selectedId || !selectionActive.value) return;
-    scrollSelectedIntoView(
-      sidebarScroll.value,
-      sidebarScroll.value?.querySelector<HTMLElement>(".tree-row.is-selected"),
-      { block: wasActive ? "nearest" : "center" }
-    );
-  },
-  { flush: "post" }
-);
+const { revealSelection, preferCenteredReveal } = useSidebarSelectionReveal({
+  selectedId: () => props.selectedId,
+  sections: () => props.sections,
+  selectionActive,
+  scroller: sidebarScroll
+});
+defineExpose({ revealSelection, preferCenteredReveal });
 function handleSidebarScroll(event: Event): void {
   const element = event.currentTarget;
   if (element instanceof HTMLElement) sidebarScrollbar.reveal(element);
@@ -126,7 +127,7 @@ type PrimaryFeatureId = DialogMode | "agent-teams";
 const navItems: Array<{
   id: PrimaryFeatureId;
   label: string;
-  icon: "directory" | "model" | "wand" | "message" | "brain";
+  icon: "directory" | "model" | "wand" | "message" | "brain" | "sparkles";
 }> = [
   {
     id: "agent-teams",
@@ -138,12 +139,21 @@ const navItems: Array<{
 ];
 
 const moreExpanded = ref(false);
+const visibleMoreFeatures = computed(() =>
+  configuredMoreFeatures(
+    props.moreFeaturesSettings ?? createDefaultMoreFeaturesSettings()
+  )
+    .filter(({ visible }) => visible)
+    .map(({ feature }) => feature)
+);
 
 function activateMoreFeature(
   id:
     | "chat-assistant"
     | "long-book-analysis"
     | "long-book-decomposition"
+    | "long-book-transformation"
+    | "long-material-pack"
     | "revision-analysis"
     | "short-book-analysis"
     | "style-comparison"
@@ -180,6 +190,14 @@ function activateMoreFeature(
   }
   if (id === "long-book-decomposition") {
     emit("openDialog", "long-book-decomposition");
+    return;
+  }
+  if (id === "long-book-transformation") {
+    emit("openDialog", "long-book-transformation");
+    return;
+  }
+  if (id === "long-material-pack") {
+    emit("openDialog", "long-material-pack");
     return;
   }
   if (id === "skill-marketplace") {
@@ -225,8 +243,8 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
         type="button"
         :aria-label="t('deepWriteWorkspaceMenu')"
       >
-        <span class="brand-mark"><AppIcon name="logo" :size="19" /></span>
-        <span class="brand-name">DeepWrite</span>
+        <span class="brand-mark"><AppIcon name="logo" :size="27" /></span>
+        <span class="brand-name">{{ t("brandName") }}</span>
       </button>
       <button
         class="icon-button"
@@ -277,6 +295,18 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
         </button>
 
         <button
+          class="nav-row"
+          type="button"
+          data-nav-id="cloud-skills"
+          :class="{
+            'is-active': props.activePrimaryFeature === 'skill-marketplace'
+          }"
+          @click="emit('openMarketplace')"
+        >
+          <AppIcon name="globe" :size="17" /><span>{{ t("cloudSkills") }}</span>
+        </button>
+
+        <button
           class="nav-row more-toggle"
           :class="{ 'is-expanded': moreExpanded }"
           type="button"
@@ -296,7 +326,7 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
           class="more-feature-list"
         >
           <button
-            v-for="feature in moreFeatures"
+            v-for="feature in visibleMoreFeatures"
             :key="feature.id"
             class="more-feature-row"
             :class="{ 'is-active': feature.id === props.activePrimaryFeature }"
@@ -323,7 +353,11 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
                   props.shortBookAnalysisRunning) ||
                 (feature.id === 'long-book-analysis' &&
                   props.longBookAnalysisRunning) ||
+                (feature.id === 'long-book-transformation' &&
+                  props.longBookTransformationRunning) ||
                 (feature.id === 'book-identity' && bookIdentityRunning) ||
+                (feature.id === 'long-material-pack' &&
+                  longMaterialPackRunning) ||
                 (feature.id === 'long-book-decomposition' &&
                   props.longBookDecompositionRunning)
               "
@@ -331,11 +365,15 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
               :title="
                 feature.id === 'book-identity'
                   ? identityT('backgroundRunning')
-                  : feature.id === 'revision-analysis'
-                    ? t('revisionAnalysisIsRunningInTheBackground')
-                    : feature.id === 'short-book-analysis'
-                      ? t('shortStoryAnalysisIsRunningInTheBackground')
-                      : t('novelAnalysisIsRunningInTheBackground')
+                  : feature.id === 'long-book-transformation'
+                    ? t('longBookTransformationIsRunningInTheBackground')
+                    : feature.id === 'long-material-pack'
+                      ? packT('backgroundRunning')
+                      : feature.id === 'revision-analysis'
+                        ? t('revisionAnalysisIsRunningInTheBackground')
+                        : feature.id === 'short-book-analysis'
+                          ? t('shortStoryAnalysisIsRunningInTheBackground')
+                          : t('novelAnalysisIsRunningInTheBackground')
               "
             >
               <i aria-hidden="true" />{{ t("inBackground") }}
@@ -345,7 +383,7 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
       </nav>
 
       <SidebarResourceList
-        :sections="sections"
+        :sections="sections.filter((section) => section.id !== 'skill')"
         :selected-id="selectedId"
         :long-tree-actions-disabled="longTreeActionsDisabled"
         :library-entry-clipboard-domain="libraryEntryClipboardDomain"
@@ -383,5 +421,6 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
       :marketplace-display-name="marketplaceDisplayName"
       @open-settings="emit('openSettings')"
     />
+    <BookAgentTeamDialog v-if="bookAgentTeamBindingTarget" />
   </aside>
 </template>

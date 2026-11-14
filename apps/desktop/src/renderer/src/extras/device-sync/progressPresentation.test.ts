@@ -1,5 +1,8 @@
 import { expect, test } from "vitest";
-import type { SyncProgress, SyncStatus } from "@deepwrite/contracts/renderer";
+import type {
+  SyncProgress,
+  SyncStatus
+} from "@maomaoxiezuo/contracts/renderer";
 import { syncProgressPresentation } from "./progressPresentation";
 
 function status(progress: SyncProgress): SyncStatus {

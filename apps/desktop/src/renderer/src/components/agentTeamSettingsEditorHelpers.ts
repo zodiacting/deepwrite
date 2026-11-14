@@ -6,7 +6,7 @@ import {
   type ModelConfig,
   type ShortAgentSubagentDefinition,
   type ThinkingLevel
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { cloneSubagentDraw, savedSubagentDraw } from "./agentTeamDrawDraft";
 import { BUILT_IN_THINKING_LABELS } from "./agentTeamSettingsMeta";
 

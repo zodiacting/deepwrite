@@ -3,7 +3,7 @@ import {
   fauxText,
   fauxThinking
 } from "@earendil-works/pi-ai";
-import { CHAT_ASSISTANT_ROLEPLAY_PROMPT_SUFFIX } from "@deepwrite/contracts";
+import { CHAT_ASSISTANT_ROLEPLAY_PROMPT_SUFFIX } from "@maomaoxiezuo/contracts";
 import type { ExtrasConversationAgentDefinition } from "../definition";
 
 const FAUX_REPLY =

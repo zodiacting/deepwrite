@@ -20,7 +20,7 @@ import {
   createShortWorkspaceContentRevision,
   type ScriptWorkspaceAgentSettingsInput,
   type ShortWorkspaceAgentSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { WorkspaceAgentConfigStore } from "./workspace-agent-config-store";
 
 const temporaryRoots = new Set<string>();

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BookTitleCandidate } from "@deepwrite/contracts/renderer";
+import type { BookTitleCandidate } from "@maomaoxiezuo/contracts/renderer";
 import { ref } from "vue";
 import CandidateActions from "./CandidateActions.vue";
 import { identityT as t } from "./book-identity-utils";

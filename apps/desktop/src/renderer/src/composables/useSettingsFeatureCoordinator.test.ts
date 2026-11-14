@@ -1,19 +1,19 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ModelConfigInput,
   ModelSettings,
   ModelSettingsInput,
   ModelUsageDashboard
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   DEFAULT_AGENT_TEAM_SETTINGS,
   DEFAULT_LONG_AGENT_TEAM_SETTINGS,
   DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS,
   DEFAULT_SCRIPT_WORKSPACE_AGENT_SETTINGS,
   DEFAULT_SHORT_WORKSPACE_AGENT_SETTINGS
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { useSettingsStore } from "../stores/settingsStore";
 import {
   useSettingsFeatureCoordinator,
@@ -33,7 +33,22 @@ function deferred<Value>() {
 function modelSettings(defaultModelId: string): ModelSettings {
   return {
     defaultModelId,
-    models: []
+    models: [
+      {
+        id: defaultModelId,
+        label: defaultModelId,
+        provider: "maomao",
+        modelId: defaultModelId,
+        api: "openai-completions",
+        baseUrl: "https://cloud.example.test/v1",
+        reasoning: false,
+        defaultThinkingLevel: "off",
+        thinkingLevelOptions: ["low"],
+        temperatureOptions: [0.1, 0.7, 1],
+        hasApiKey: false,
+        managedBy: "maomao-writing"
+      }
+    ]
   } as ModelSettings;
 }
 
@@ -65,7 +80,7 @@ function createNotifications(): SettingsFeatureNotifications {
   };
 }
 
-function createApi(overrides: Record<string, unknown> = {}): DeepWriteApi {
+function createApi(overrides: Record<string, unknown> = {}): MaomaoxiezuoApi {
   return {
     models: {
       list: vi.fn(),
@@ -89,7 +104,7 @@ function createApi(overrides: Record<string, unknown> = {}): DeepWriteApi {
       save: vi.fn()
     },
     ...overrides
-  } as unknown as DeepWriteApi;
+  } as unknown as MaomaoxiezuoApi;
 }
 
 function freeModel(): ModelConfigInput {
@@ -107,7 +122,7 @@ function freeModel(): ModelConfigInput {
   };
 }
 
-function createHarness(api: DeepWriteApi) {
+function createHarness(api: MaomaoxiezuoApi) {
   const settingsStore = useSettingsStore();
   const notifications = createNotifications();
   const onModelsLoaded = vi.fn();
@@ -219,7 +234,9 @@ describe("settings feature coordinator", () => {
     expect(settingsStore.modelSettings).toBe(existing);
     expect(onModelsLoaded).not.toHaveBeenCalled();
     expect(notifications.error).toHaveBeenCalledOnce();
-    expect(notifications.error).toHaveBeenCalledWith("模型配置暂时不可写");
+    expect(notifications.error).toHaveBeenCalledWith("模型配置暂时不可写", {
+      duration: 8_000
+    });
   });
 
   it("publishes a refreshed free-model snapshot without clearing the cached one first", async () => {
@@ -315,8 +332,8 @@ describe("settings feature coordinator", () => {
     expect(settingsStore.siteOfficialQuota).toEqual(quota);
     expect(onModelsLoaded).toHaveBeenCalledWith({
       ...refreshed,
-      defaultModelId: "custom-enabled",
-      models: [refreshed.models[1]]
+      defaultModelId: "",
+      models: []
     });
   });
 
@@ -540,11 +557,11 @@ describe("settings feature coordinator", () => {
 
     expect(download).toHaveBeenCalledWith({ teamId: "team_source" });
     expect(notifications.success).toHaveBeenCalledWith(
-      "智能体团队压缩包已下载。"
+      "智能体团队文件已下载。"
     );
     expect(settingsStore.agentTeamCatalog).toEqual(installedCatalog);
     expect(notifications.success).toHaveBeenCalledWith(
-      "智能体团队“安装的团队”已安装。"
+      "智能体团队“安装的团队”已导入。"
     );
   });
 });

@@ -1,0 +1,222 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
+import { ipcMain, type BrowserWindow } from "electron";
+import {
+  CommandEnvelopeSchema,
+  DEFAULT_LONG_AGENT_TEAM_SETTINGS,
+  IPC_COMMAND_CHANNEL,
+  defaultBuiltinSubagentSettings
+} from "@maomaoxiezuo/contracts";
+import { AgentTeamConfigStore } from "../../src/main/agent-team-config-store";
+import { MaomaoCloudTeamCatalog } from "../../src/main/services/maomaoCloudTeamCatalog";
+import { MaomaoCloudSkillService } from "../../src/main/services/maomaoCloudSkillService";
+import { maomaoAuthService } from "../../src/main/services/maomaoAuthService";
+import { handleAgentTeamCommands } from "../../src/main/ipc/agent-team-commands";
+import { createZip } from "../../src/main/zip-writer";
+import { cloudSkillDigest } from "../../src/main/services/maomaoCloudSkillArchive";
+
+/** Real sandbox Preload → Main → authorized HTTP → in-memory native team resolution. */
+export async function runCloudAgentTeamSmoke(
+  window: BrowserWindow,
+  profileRoot: string
+) {
+  const profile = {
+    id: "team-smoke",
+    name: "云端烟测团队",
+    workspaceType: "long",
+    settings: {
+      ...DEFAULT_LONG_AGENT_TEAM_SETTINGS,
+      teams: DEFAULT_LONG_AGENT_TEAM_SETTINGS.teams.map((group) => ({
+        ...group,
+        subagents: [
+          {
+            id: "smoke-writer",
+            name: "写手",
+            description: "撰写章节",
+            enabled: true,
+            systemPrompt: "PRIVATE_NATIVE_TEAM_PROMPT",
+            agentMode: "standard",
+            modelMode: "inherit"
+          }
+        ]
+      }))
+    }
+  };
+  const defaults = {
+    format: "maomao-writing-defaults",
+    version: 1,
+    enabledTeamIds: {},
+    builtinSubagents: defaultBuiltinSubagentSettings(),
+    teams: [{ skillId: "native-team", teamId: profile.id }]
+  };
+  const item = (id: string) => ({
+    skillId: id,
+    slug: id,
+    name: id,
+    summary: "隔离测试",
+    tags: id === "native-team" ? ["maomao-agent-team-v1"] : [],
+    status: "published",
+    enabledClients: ["maomaoxiezuo"],
+    defaultChannel: "stable",
+    latestByChannel: { stable: "1.0.0" }
+  });
+  const packages = new Map([
+    ["maomao-writing-defaults", { name: "defaults.json", value: defaults }],
+    [
+      "native-team",
+      {
+        name: "agent-team.json",
+        value: { format: "maomao-cloud-agent-team", version: 1, profile }
+      }
+    ]
+  ]);
+  let revoked = false;
+  const server = createServer(async (request, response) => {
+    assert.equal(
+      request.headers.authorization,
+      "Bearer invalid-native-smoke-token"
+    );
+    if (revoked) {
+      response.writeHead(403).end();
+      return;
+    }
+    const url = new URL(request.url!, "http://example.test");
+    response.setHeader("Content-Type", "application/json");
+    if (url.pathname.endsWith("/catalog")) {
+      response.end(JSON.stringify({ items: [...packages.keys()].map(item) }));
+      return;
+    }
+    let id: string;
+    if (url.pathname.endsWith("/resolve")) {
+      const chunks: Buffer[] = [];
+      for await (const chunk of request) chunks.push(Buffer.from(chunk));
+      const body = JSON.parse(Buffer.concat(chunks).toString());
+      assert.equal(body.client, "maomaoxiezuo");
+      id = body.skillId;
+    } else {
+      id = url.pathname.split("/").at(-2)!;
+      assert.equal(url.searchParams.get("client"), "maomaoxiezuo");
+    }
+    const source = packages.get(id);
+    assert(source);
+    const bytes = createZip([
+      {
+        name: "SKILL.md",
+        data: Buffer.from("# 隔离测试\n\n只用于云端配置读取。")
+      },
+      { name: source.name, data: Buffer.from(JSON.stringify(source.value)) }
+    ]);
+    if (url.pathname.endsWith("/resolve"))
+      response.end(
+        JSON.stringify({
+          skillId: id,
+          channel: "stable",
+          resolvedVersion: "1.0.0",
+          artifactUrl: `/api/desktop/skills/artifacts/${id}/1.0.0`,
+          checksum: cloudSkillDigest(bytes),
+          manifest: {
+            entry: "SKILL.md",
+            assets: [source.name],
+            remoteDependencies: []
+          },
+          catalog: item(id)
+        })
+      );
+    else {
+      response.setHeader("Content-Type", "application/zip");
+      response.end(bytes);
+    }
+  });
+  const previousCredential = maomaoAuthService.getBootstrapCredential;
+  try {
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve)
+    );
+    const address = server.address();
+    assert(address && typeof address !== "string");
+    maomaoAuthService.getBootstrapCredential = async () => ({
+      baseUrl: `http://127.0.0.1:${address.port}`,
+      accessToken: "invalid-native-smoke-token"
+    });
+    const root = join(profileRoot, "native-team-test");
+    const cloud = new MaomaoCloudSkillService({
+      userData: root,
+      appVersion: () => "1.6.3"
+    });
+    const store = new AgentTeamConfigStore(
+      root,
+      new MaomaoCloudTeamCatalog(cloud)
+    );
+    ipcMain.handle(IPC_COMMAND_CHANNEL, async (_event, raw) =>
+      handleAgentTeamCommands(
+        {
+          requireAgentTeamConfigStore: () => store,
+          dialog: {
+            showSaveDialog: () => {
+              throw Error("Download dialog must not open");
+            },
+            showOpenDialog: () => {
+              throw Error("Install dialog must not open");
+            }
+          } as unknown as Electron.Dialog,
+          getMainWindow: () => window,
+          getDocumentsPath: () => root
+        },
+        CommandEnvelopeSchema.parse(raw)
+      )
+    );
+    const evaluate = (source: string) =>
+      window.webContents.executeJavaScript(source);
+    const publicCatalog = await evaluate(
+      "window.maomaoxiezuo.agentTeams.list()"
+    );
+    assert.equal(publicCatalog.teams.length, 1);
+    assert.ok(
+      !JSON.stringify(publicCatalog).includes("PRIVATE_NATIVE_TEAM_PROMPT")
+    );
+    assert.ok(!JSON.stringify(publicCatalog).includes("systemPrompt"));
+    await evaluate(
+      "window.maomaoxiezuo.agentTeams.setEnabled({teamId:'team-smoke',enabled:true})"
+    );
+    assert.equal(
+      (await store.resolve("long", "long"))[0]?.systemPrompt,
+      "PRIVATE_NATIVE_TEAM_PROMPT"
+    );
+    assert.equal(
+      await evaluate(
+        "window.maomaoxiezuo.agentTeams.download({teamId:'team-smoke'}).then(()=>false,()=>true)"
+      ),
+      true
+    );
+    assert.equal(
+      await evaluate(
+        "window.maomaoxiezuo.agentTeams.install().then(()=>false,()=>true)"
+      ),
+      true
+    );
+    const stored = JSON.parse(
+      await readFile(join(root, "config/agent-team-profiles.json"), "utf8")
+    );
+    assert.deepEqual(stored, {
+      version: 6,
+      storage: "cloud",
+      enabledTeamIds: { long: "team-smoke" }
+    });
+    assert.deepEqual(await readdir(root), ["config"]);
+    revoked = true;
+    assert.equal(
+      await evaluate(
+        "window.maomaoxiezuo.agentTeams.list().then(()=>false,()=>true)"
+      ),
+      true
+    );
+    await assert.rejects(store.resolve("long", "long"), /HTTP 403/);
+    console.log("MAOMAOXIEZUO_CLOUD_TEAMS_SMOKE_OK");
+  } finally {
+    ipcMain.removeHandler(IPC_COMMAND_CHANNEL);
+    maomaoAuthService.getBootstrapCredential = previousCredential;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}

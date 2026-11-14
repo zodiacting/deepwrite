@@ -1,10 +1,10 @@
 import { useLazyModelFeature } from "./useLazyModelFeature";
 import type { ComputedRef, ShallowRef } from "vue";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ModelConfig,
   SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ShortBookAnalysisController } from "../extras/short-book-analysis/useShortBookAnalysis";
 type ShortBookAnalysisModule = Pick<
   typeof import("../extras/short-book-analysis/useShortBookAnalysis"),
@@ -23,7 +23,7 @@ export interface LazyShortBookAnalysisController {
 }
 
 export function useLazyShortBookAnalysisController(options: {
-  api: () => DeepWriteApi | undefined;
+  api: () => MaomaoxiezuoApi | undefined;
   loadModule?: () => Promise<ShortBookAnalysisModule>;
 }): LazyShortBookAnalysisController {
   return useLazyModelFeature("Short book analysis", async () => {

@@ -12,7 +12,7 @@ import {
   parseLongWorldbuildingMarkdownList,
   type LongProjectManifest,
   type LongWorkspaceFileReference
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 import type { ProjectTransactionFileOperation } from "../../project-transaction";

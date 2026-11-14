@@ -9,7 +9,7 @@ import {
   type AgentUserInputQuestion,
   type SessionUserInputResponseAcceptedPayload,
   type SessionUserInputResponsePayload
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 interface PendingUserInput {
   request: {

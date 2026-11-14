@@ -2,7 +2,7 @@ import {
   conversationHistoryJsonBytes,
   type ConversationHistoryOperation,
   type ConversationHistoryRecord
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   stageConversationValue,
   type HistoryWriteCursor,

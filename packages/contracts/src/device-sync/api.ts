@@ -12,6 +12,8 @@ import {
   syncSpaceSchema
 } from "./schemas";
 import type { SyncApi } from "./types";
+import { conversationSyncBookKeySchema } from "./conversation/schemas";
+import { conversationSyncIssueSchema } from "./conversation/local-state";
 
 export const syncResolutionSchema = z
   .object({ token: z.string().min(1), item: syncItemSchema.nullable() })
@@ -62,8 +64,30 @@ export const syncRequestSchema = z.discriminatedUnion("operation", [
     })
     .strict(),
   z.object({ operation: z.literal("cancel") }).strict(),
-  z.object({ operation: z.literal("restore"), historyId: z.string() }).strict()
+  z.object({ operation: z.literal("restore"), historyId: z.string() }).strict(),
+  z
+    .object({
+      operation: z.literal("configure-conversations"),
+      keys: z.array(conversationSyncBookKeySchema).max(4096)
+    })
+    .strict()
 ]);
+export const syncConversationStatusSchema = z
+  .object({
+    enabledKeys: z.array(z.string()),
+    remoteBooks: z.record(
+      z.string(),
+      z.object({ sessions: z.number(), bytes: z.number() }).strict()
+    ),
+    remoteDevices: z.number(),
+    localSessions: z.record(z.string(), z.number()),
+    lastRun: z
+      .object({ at: z.string(), uploaded: z.number(), downloaded: z.number() })
+      .strict()
+      .nullable(),
+    issues: z.array(conversationSyncIssueSchema)
+  })
+  .strict();
 export const syncStatusSchema = z
   .object({
     config: syncConfigSchema.nullable(),
@@ -128,7 +152,8 @@ export const syncStatusSchema = z
           canRestore: z.boolean()
         })
         .strict()
-    )
+    ),
+    conversations: syncConversationStatusSchema.optional()
   })
   .strict();
 export const syncResponseSchema = z.discriminatedUnion("kind", [
@@ -193,6 +218,13 @@ export async function dispatchSyncRequest(
       };
     case "restore":
       return { kind: "status", status: await api.restore(request.historyId) };
+    case "configure-conversations":
+      if (!api.configureConversations)
+        throw new Error("当前版本不支持同步对话记录。");
+      return {
+        kind: "status",
+        status: await api.configureConversations(request.keys)
+      };
     case "cancel":
       api.cancel();
       return { kind: "cancelled" };
@@ -228,6 +260,11 @@ export function syncErrorMessage(error: unknown): string {
     "作品正在生成或保存，请完成后再同步。",
     "正文保存失败，请先保存后同步。",
     "正文已发生新修改，请重新同步。",
+    "同步恢复计划已暂停并保留，请重新同步。",
+    "作品文件数量超过同步上限，请减少单个作品的文件后重试。",
+    "作品缺少索引引用的文件，请在来源设备更新应用并重新上传。",
+    "长篇 manifest 与工作区索引的 book id 不一致。",
+    "长篇 manifest 与工作区索引的更新时间不一致。",
     "请先连接并选择同步空间。",
     "修改连接请重新验证网盘。",
     "设备同步记录损坏，请从历史恢复。",

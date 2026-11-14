@@ -2,14 +2,14 @@ import {
   createEnvelope,
   type AgentRuntimeRef,
   type SystemEventEnvelope
-} from "@deepwrite/contracts";
-import type { AgentRuntimeEvent } from "@deepwrite/pi-runtime-adapter";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import type { AgentRuntimeEvent } from "@maomaoxiezuo/pi-runtime-adapter";
+import { createId } from "@maomaoxiezuo/shared";
 import { toEventEnvelope } from "./agent-event-envelope";
 
-const MAX_ACTIVE_RUNS = 4;
-/** "更多功能" runs always leave one slot for the creation space. */
-const MAX_ACTIVE_EXTRAS_RUNS = MAX_ACTIVE_RUNS - 1;
+const MAX_ACTIVE_RUNS = 8;
+/** Preserve the analysis limit while allowing concurrent creation sessions. */
+const MAX_ACTIVE_EXTRAS_RUNS = 3;
 
 export interface StreamedRun {
   runId: string;
@@ -37,6 +37,10 @@ export class AgentRunRegistry {
 
   activeRun(sessionId: string): string | undefined {
     return this.sessionRuns.get(sessionId);
+  }
+
+  isExtrasRun(runId: string): boolean {
+    return this.extrasRuns.has(runId);
   }
 
   admissionError(

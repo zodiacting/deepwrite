@@ -1,10 +1,11 @@
+import { editableAgentProfileBaseline } from "../../utils/agentSettingsBaseline";
 import { computed, ref, shallowRef, watch } from "vue";
 import {
   DEFAULT_DECOMPOSITION_PROFILE,
   splitDecompositionChunks,
   decompositionInputBudget,
   estimateDecomposition,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ModelConfig,
   type ThinkingLevel,
   type LongBookDecompositionProfile,
@@ -12,19 +13,22 @@ import {
   type CreateDecompositionJobInput,
   type LongBookSummary,
   type LongBookDecompositionJob,
-  type DecompositionRegistry,
-  type DecompositionRegistryData
-} from "@deepwrite/contracts/renderer";
+  type DecompositionRegistryData,
+  type SystemEventEnvelope
+} from "@maomaoxiezuo/contracts/renderer";
 import { createLongAnalysisSources } from "../long-book-analysis/long-analysis-sources";
 import { createDecompositionEngine } from "./engine";
+import { createDecompositionCreationRecovery } from "./creation-recovery";
+import { createDecompositionRegistryBinding } from "./registry-binding";
+import { getErrorPayload } from "../../i18n/errors";
 
 export function useLongBookDecomposition(options: {
-  api(): DeepWriteApi | undefined;
+  api(): MaomaoxiezuoApi | undefined;
 }) {
   let disposed = false;
   const api = () => {
     const value = options.api();
-    if (!value) throw new Error("DeepWrite API unavailable.");
+    if (!value) throw new Error("毛毛写作 API unavailable.");
     return value;
   };
   const configuredModels = shallowRef<readonly ModelConfig[]>([]);
@@ -43,8 +47,17 @@ export function useLongBookDecomposition(options: {
   ]);
   const profileId = ref(DEFAULT_DECOMPOSITION_PROFILE.id);
   const jobs = shallowRef<LongBookDecompositionJob[]>([]);
+  const creationRecovery = createDecompositionCreationRecovery({
+    api,
+    job: engine.job,
+    jobs,
+    isDisposed: () => disposed
+  });
   const books = shallowRef<LongBookSummary[]>([]);
-  const registry = shallowRef<DecompositionRegistry | null>(null);
+  const registryBinding = createDecompositionRegistryBinding({
+    api,
+    job: engine.job
+  });
   const readingModelId = ref("");
   const integrationModelId = ref("");
   const readingThinkingLevel = ref<ThinkingLevel>("off");
@@ -77,7 +90,7 @@ export function useLongBookDecomposition(options: {
         sources.loadSavedSources()
       ]);
       profiles.value = settings.profiles;
-      jobs.value = savedJobs;
+      creationRecovery.adopt(savedJobs);
       books.value = longBooks.books;
     } finally {
       loading.value = false;
@@ -100,8 +113,7 @@ export function useLongBookDecomposition(options: {
     if (!engine.job.value) return;
     await engine.refresh();
     const job = engine.job.value;
-    if (job.units["registry:merge"]?.status === "done")
-      registry.value = await api().longBookDecomposition.getRegistry(job.id);
+    if (job) await registryBinding.sync(job);
     jobs.value = await api().longBookDecomposition.listJobs();
   }
   async function selectJob(id: string) {
@@ -132,21 +144,26 @@ export function useLongBookDecomposition(options: {
         );
       })
     );
-    engine.job.value = await api().longBookDecomposition.createJob({
-      ...input,
-      confirmation: confirmation.value,
-      profileId: profileId.value,
-      models: {
-        reading: {
-          modelId: readingModelId.value,
-          thinkingLevel: readingThinkingLevel.value
-        },
-        integration: {
-          modelId: integrationModelId.value,
-          thinkingLevel: integrationThinkingLevel.value
+    try {
+      engine.job.value = await api().longBookDecomposition.createJob({
+        ...input,
+        confirmation: confirmation.value,
+        profileId: profileId.value,
+        models: {
+          reading: {
+            modelId: readingModelId.value,
+            thinkingLevel: readingThinkingLevel.value
+          },
+          integration: {
+            modelId: integrationModelId.value,
+            thinkingLevel: integrationThinkingLevel.value
+          }
         }
-      }
-    });
+      });
+    } catch (cause) {
+      await creationRecovery.recover(cause).catch(() => undefined);
+      throw cause;
+    }
     await inspect();
     if (engine.job.value?.lastError)
       throw new Error(engine.job.value.lastError);
@@ -182,7 +199,7 @@ export function useLongBookDecomposition(options: {
     selectedProfile,
     jobs,
     books,
-    registry,
+    registry: registryBinding.registry,
     loading,
     readingModelId,
     integrationModelId,
@@ -194,13 +211,18 @@ export function useLongBookDecomposition(options: {
     selectJob,
     inspect,
     estimate,
+    handleEvent(event: SystemEventEnvelope) {
+      engine.handleEvent(event);
+      creationRecovery.handleEvent(event);
+    },
     async run() {
       await engine.run();
       try {
         await inspect();
       } catch (cause) {
-        engine.error.value =
-          cause instanceof Error ? cause.message : String(cause);
+        engine.error.value ??=
+          getErrorPayload(cause)?.message ??
+          (cause instanceof Error ? cause.message : String(cause));
       }
     },
     /** Task-local records for the progress dialog. */
@@ -210,19 +232,22 @@ export function useLongBookDecomposition(options: {
       return api().longBookDecomposition.readUnit(job.id, unitId);
     },
     async saveRegistry(next: DecompositionRegistryData, confirmed: boolean) {
-      if (!engine.job.value || !registry.value) return;
+      const base = registryBinding.registry.value;
+      if (!engine.job.value || !base) return;
       engine.job.value = await api().longBookDecomposition.saveRegistry({
         jobId: engine.job.value.id,
-        baseRevision: registry.value.version,
+        baseRevision: base.version,
         registry: JSON.parse(JSON.stringify(next)) as DecompositionRegistryData,
         confirm: confirmed
       });
       await inspect();
     },
     async saveProfiles(next: LongBookDecompositionProfile[]) {
+      const previous = new Set(profiles.value.map(({ id }) => id));
       profiles.value = (
         await api().extrasAgents.profiles.save({
           agentId: "long-book-decomposition",
+          baseProfiles: editableAgentProfileBaseline(profiles.value),
           profiles: next.map(({ builtin: _builtin, ...profile }) => ({
             ...profile,
             worldCategories: profile.worldCategories.map((category) => ({
@@ -230,6 +255,22 @@ export function useLongBookDecomposition(options: {
             }))
           }))
         })
+      ).profiles;
+      // A profile created in this save is the one the user means to run next.
+      const created = profiles.value
+        .filter(({ id, builtin }) => !builtin && !previous.has(id))
+        .at(-1);
+      if (created) profileId.value = created.id;
+      else if (!profiles.value.some(({ id }) => id === profileId.value))
+        profileId.value = profiles.value[0]?.id ?? profileId.value;
+    },
+    async loadProfileDefaults() {
+      return (
+        await api().extrasAgents.profiles.reset(
+          "long-book-decomposition",
+          undefined,
+          true
+        )
       ).profiles;
     },
     async resetProfile(id: string) {
@@ -261,6 +302,7 @@ export function useLongBookDecomposition(options: {
     dispose() {
       disposed = true;
       stopCapacityWatch();
+      registryBinding.dispose();
       engine.dispose();
     }
   };

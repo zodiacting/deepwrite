@@ -1,14 +1,14 @@
 import { lstat, readFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
 import type { BrowserWindow, Dialog } from "electron";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   createEnvelope,
   SHORT_BOOK_ANALYSIS_MAX_FILE_BYTES,
   ShortBookAnalysisSourceSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { decodeAnalysisText } from "./text-decoder";
 export interface ShortBookSourceCommandContext {
   dialog: Pick<Dialog, "showOpenDialog">;
@@ -32,7 +32,7 @@ export async function handleShortBookSourceCommands(
       throw new Error("不允许直接调用内部来源命令。");
     const workspaceDirectory = await ctx.getWorkspaceDirectory();
     if (!workspaceDirectory)
-      throw new Error("请先在设置中选择 DeepWrite 工作目录。");
+      throw new Error("请先在设置中选择 毛毛写作工作目录。");
     const forward = async (inner: CommandEnvelope) => {
       const result = await ctx.core(inner);
       if (result.status !== "accepted")

@@ -1,4 +1,4 @@
-import { LibraryManagementScopeSchema } from "@deepwrite/contracts/renderer";
+import { LibraryManagementScopeSchema } from "@maomaoxiezuo/contracts/renderer";
 import type { AgentEditProposal } from "../../types/conversation";
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);

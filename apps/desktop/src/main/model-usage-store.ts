@@ -27,7 +27,7 @@ import {
   type ModelUsageRecord,
   type ModelUsageTotals,
   type ModelUsageTrendGranularity
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 interface DiskModelUsageRegistry {
   version: 2;

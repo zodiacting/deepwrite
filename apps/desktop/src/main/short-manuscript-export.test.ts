@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ExportShortManuscriptInput } from "@deepwrite/contracts";
+import type { ExportShortManuscriptInput } from "@maomaoxiezuo/contracts";
 import {
   buildDocx,
   buildEpub,

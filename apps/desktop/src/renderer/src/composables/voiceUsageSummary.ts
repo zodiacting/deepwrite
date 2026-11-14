@@ -1,5 +1,5 @@
 import { createScopedTranslator, locale } from "../i18n";
-import type { VoiceUsageRecord } from "@deepwrite/contracts";
+import type { VoiceUsageRecord } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace.voiceUsageSummary");
 

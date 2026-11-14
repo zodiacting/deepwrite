@@ -3,8 +3,8 @@ import {
   AgentProviderRuntimeConfigSchema,
   type AgentProviderRuntimeConfig,
   type ModelConfigInput
-} from "@deepwrite/contracts";
-import { DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID } from "./deepwrite-official-model-config";
+} from "@maomaoxiezuo/contracts";
+import { MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID } from "./deepwrite-official-model-config";
 import type { DiskModelSecrets } from "./model-config-persistence";
 import {
   synchronizeManagedModel,
@@ -26,7 +26,7 @@ export function decryptModelKey(encrypted: string | undefined): string {
 function storedKey(model: ModelConfigInput, secrets: DiskModelSecrets): string {
   const id =
     model.managedBy === "deepwrite-official"
-      ? DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID
+      ? MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID
       : model.id;
   return decryptModelKey(secrets.encryptedApiKeys[id]);
 }
@@ -78,7 +78,7 @@ export function officialTokenSuffix(
   secrets: DiskModelSecrets
 ): string | undefined {
   const encrypted =
-    secrets.encryptedApiKeys[DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID];
+    secrets.encryptedApiKeys[MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID];
   if (!encrypted) return undefined;
   if (!safeStorage.isEncryptionAvailable()) {
     throw new Error("系统安全存储当前不可用，无法查询当前 Key 的剩余用量。");

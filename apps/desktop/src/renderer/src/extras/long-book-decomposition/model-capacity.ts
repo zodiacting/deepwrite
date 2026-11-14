@@ -1,10 +1,10 @@
 import { shallowRef } from "vue";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ModelCapacityResult,
   ModelConfig,
   ModelConfigInput
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 function capacityInput(model: ModelConfig): ModelConfigInput {
   const { hasApiKey: _hasApiKey, ...identity } = model;
@@ -12,7 +12,7 @@ function capacityInput(model: ModelConfig): ModelConfigInput {
 }
 
 /** Capacity resolution reads the existing runtime catalog; it never calls a model. */
-export function createDecompositionModelCapacities(api: () => DeepWriteApi) {
+export function createDecompositionModelCapacities(api: () => MaomaoxiezuoApi) {
   const resolved = shallowRef(new Map<string, ModelCapacityResult>());
   const pending = new Map<string, Promise<ModelCapacityResult>>();
   let disposed = false;

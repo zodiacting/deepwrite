@@ -1,12 +1,12 @@
 import { identityApi } from "./book-identity-utils";
 import { computed, reactive, watch } from "vue";
 import { bookIdentityImageRunning } from "../../stores/bookIdentityActivity";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   chatAssistantProjectKey,
   type ChatAssistantProjectRef,
   type BookIdentityCoverRound
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { formatError } from "../../i18n/errors";
 import { uiMessage } from "../../ui-feedback";
 import { identityT as t } from "./book-identity-utils";

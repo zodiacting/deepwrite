@@ -1,4 +1,4 @@
-import type { TextViewMode } from "@deepwrite/contracts";
+import type { TextViewMode } from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
 import { useTextViewMode } from "./useTextViewMode";
 

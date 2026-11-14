@@ -2,7 +2,7 @@ import { formatError } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
 import { onScopeDispose, watch } from "vue";
 import { defineStore } from "pinia";
-import { STYLE_COMPARISON_METHOD_LIMIT } from "@deepwrite/contracts/renderer";
+import { STYLE_COMPARISON_METHOD_LIMIT } from "@maomaoxiezuo/contracts/renderer";
 import {
   DEFAULT_STYLE_COMPARISON_METHOD,
   PREVIOUS_DEFAULT_STYLE_COMPARISON_METHOD
@@ -14,11 +14,11 @@ import { createStyleComparisonController } from "./controller";
 const t = createScopedTranslator("extras.styleComparison");
 
 /** Where the method lived before the unified extras agent settings. */
-const LEGACY_METHOD_KEY = "deepwrite.style-comparison.method.v1";
+const LEGACY_METHOD_KEY = "maomaoxiezuo.style-comparison.method.v1";
 const AUTO_SAVE_DELAY_MS = 800;
 
 function runtimeApi() {
-  return globalThis.window?.deepwrite;
+  return globalThis.window?.maomaoxiezuo;
 }
 
 function api() {

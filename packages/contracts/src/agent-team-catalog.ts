@@ -8,8 +8,16 @@ import {
   ScriptAgentTeamSettingsSchema,
   WorkspaceAgentTeamSettingsInputSchema
 } from "./agent-team";
+import {
+  AgentTeamBookBindingsSchema,
+  AgentTeamBookIdSchema,
+  AgentTeamProfileIdSchema,
+  LinkedAgentTeamIdsSchema
+} from "./agent-team-book-binding";
 import { EnvelopeBaseSchema } from "./envelope";
 import { LongAgentTeamSettingsSchema } from "./long-agent-team";
+
+export { AgentTeamProfileIdSchema };
 
 export const AGENT_TEAM_PROFILE_NAME_MAX_LENGTH = 80;
 
@@ -18,22 +26,29 @@ export type AgentTeamWorkspaceType = z.infer<
   typeof AgentTeamWorkspaceTypeSchema
 >;
 
-export const AgentTeamProfileIdSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(120)
-  .regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/);
-
 export const AgentTeamProfileNameSchema = z
   .string()
   .trim()
   .min(1)
   .max(AGENT_TEAM_PROFILE_NAME_MAX_LENGTH);
 
+/** Where an installed team came from in the agent team plaza. */
+export const AgentTeamMarketplaceSourceSchema = z
+  .object({
+    teamId: z.string().trim().min(1).max(512),
+    version: z.number().int().positive(),
+    installedAt: z.string().datetime()
+  })
+  .strict();
+export type AgentTeamMarketplaceSource = z.infer<
+  typeof AgentTeamMarketplaceSourceSchema
+>;
+
 const AgentTeamProfileBaseSchema = z.object({
   id: AgentTeamProfileIdSchema,
-  name: AgentTeamProfileNameSchema
+  name: AgentTeamProfileNameSchema,
+  /** Absent on local, file-installed and older teams. */
+  marketplaceSource: AgentTeamMarketplaceSourceSchema.optional()
 });
 
 export const AgentTeamProfileSchema = z.discriminatedUnion("workspaceType", [
@@ -84,7 +99,9 @@ export const AgentTeamCatalogSnapshotSchema = z
     builtinSubagents: BuiltinSubagentSettingsSchema.default(
       defaultBuiltinSubagentSettings
     ),
-    teams: z.array(AgentTeamProfileSchema).min(1)
+    teams: z.array(AgentTeamProfileSchema),
+    /** Kept in its own device-local file; never part of the profiles file. */
+    bookBindings: AgentTeamBookBindingsSchema.optional()
   })
   .strict()
   .superRefine((value, context) => {
@@ -161,6 +178,18 @@ export const AgentTeamProfileSetEnabledInputSchema = z
   .strict();
 export type AgentTeamProfileSetEnabledInput = z.infer<
   typeof AgentTeamProfileSetEnabledInputSchema
+>;
+
+export const AgentTeamBookBindingInputSchema = z
+  .object({
+    bookId: AgentTeamBookIdSchema,
+    workspaceType: AgentTeamWorkspaceTypeSchema,
+    /** Empty removes the binding and returns the book to the enabled team. */
+    teamIds: LinkedAgentTeamIdsSchema
+  })
+  .strict();
+export type AgentTeamBookBindingInput = z.infer<
+  typeof AgentTeamBookBindingInputSchema
 >;
 
 export const AgentTeamProfileSaveInputSchema = z
@@ -242,6 +271,11 @@ export const AgentTeamsSetEnabledCommandEnvelopeSchema =
   EnvelopeBaseSchema.extend({
     type: z.literal("agentTeams.setEnabled"),
     payload: AgentTeamProfileSetEnabledInputSchema
+  });
+export const AgentTeamsSetBookBindingCommandEnvelopeSchema =
+  EnvelopeBaseSchema.extend({
+    type: z.literal("agentTeams.setBookBinding"),
+    payload: AgentTeamBookBindingInputSchema
   });
 export const AgentTeamsSaveCommandEnvelopeSchema = EnvelopeBaseSchema.extend({
   type: z.literal("agentTeams.save"),

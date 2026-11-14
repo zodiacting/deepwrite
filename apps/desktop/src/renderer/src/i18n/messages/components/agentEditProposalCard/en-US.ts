@@ -1,4 +1,6 @@
 export default {
+  acceptToApplyLibraryOrganization:
+    "Accept to apply the organization plan above. Removed libraries keep their files; deleted entries can be restored.",
   awaitingReview: "Awaiting review",
   applying: "Applying",
   accepted: "Accepted",
@@ -62,16 +64,23 @@ export default {
     "Accept to validate structural impact and save the plot design.",
   acceptToSaveTheCurrentChapterManuscriptToIts:
     "Accept to save the current chapter manuscript to its own Markdown file.",
-  goToTargetFile: "Go to target file",
-  target: "Target",
+  goToTargetFile: "Go to file",
   skillLibrary: "Skill library",
   materialLibrary: "Material library",
   valueLinesAddedValueLinesRemoved:
     "Lines added: {arg0}; lines removed: {arg1}",
   exactImpactOfThisNovelChange: "Exact impact of this novel change",
   structuralAndLinkChanges: "Structural and link changes",
-  noAdditionalLinksWillChangeOnlyTheProposedFile:
-    "No additional links will change. Only the proposed file content will be saved.",
   reject: "Reject",
-  targetMessage: "Target {arg0}: {arg1}"
+  targetMessage: "Target {arg0}: {arg1}",
+  awaitingReviewOnDevice: "Awaiting review on {device}",
+  reviewOnlyOnDevice: "This proposal can only be reviewed on {device}.",
+  handledOnDevice: "Handled on {device}. View only here.",
+  youEditedThis: "You edited this",
+  staleTextMessage:
+    "You edited this after the agent read it. Overwrite replaces your edits with the agent's version (you can undo it later); Keep mine discards this change.",
+  staleLongMessage:
+    "This content changed after the agent read it. Overwrite replaces it with the agent's version; Keep mine discards this change.",
+  keepMine: "Keep mine",
+  overwriteWithAgentVersion: "Overwrite with agent's version"
 };

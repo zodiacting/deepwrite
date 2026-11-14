@@ -2,7 +2,7 @@ import {
   longChapterCharacterContinuityFilePath,
   longChapterCharacterCurrentStateFileId,
   longChapterCharacterHistoryFileId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   LongWorkspaceIndexSnapshotSchema,
   describe,

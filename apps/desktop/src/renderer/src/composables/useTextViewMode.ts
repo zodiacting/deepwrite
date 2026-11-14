@@ -1,4 +1,4 @@
-import type { TextViewMode } from "@deepwrite/contracts";
+import type { TextViewMode } from "@maomaoxiezuo/contracts";
 import { ref } from "vue";
 
 export interface TextViewModeOptions {

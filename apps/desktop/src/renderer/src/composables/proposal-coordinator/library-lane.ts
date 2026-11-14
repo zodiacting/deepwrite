@@ -4,7 +4,7 @@ import {
   MaterialStageIdSchema,
   SkillStageIdSchema,
   createShortWorkspaceContentRevision
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentEditProposal } from "../../types/conversation";
 import type { WorkspaceDocument } from "../../types/workspace";
 import {

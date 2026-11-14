@@ -5,7 +5,7 @@ import {
   createShortWorkspaceContentRevision,
   serializeExpertDraftMarkdown,
   type CatalogSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
 import {
   projectCatalogWorkspace,

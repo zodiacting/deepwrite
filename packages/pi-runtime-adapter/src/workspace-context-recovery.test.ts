@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_LIBRARY_AGENT_PROFILES,
   DEFAULT_SHORT_WORKSPACE_AGENT_PROFILES
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { rehydrateWorkspaceContext } from "./workspace-context-recovery";
 import { emptyContextRefs } from "./kernel/context";
 import {

@@ -5,7 +5,7 @@ import {
   LongBookDecompositionJobSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 export function decompositionTargetEvent(
   command: CommandEnvelope,
   result: CommandResult

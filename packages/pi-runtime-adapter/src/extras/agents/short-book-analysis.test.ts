@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ShortBookAnalysisPresetSchema,
   type ExtrasAgentResolvedTaskOf
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { resolveTaskAgent, runFauxExtras } from "../extras.test-support";
 
 const profile = ShortBookAnalysisPresetSchema.parse({

@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createStartupLog } from "./startup-log";
+import { createStartupLog, type StartupLogDetails } from "./startup-log";
 
 const directories: string[] = [];
 function directory() {
@@ -50,6 +50,48 @@ describe("local startup diagnostics", () => {
       513 * 1024
     );
     expect(readFileSync(log.path, "utf8")).toContain('"event":"start"');
+  });
+
+  it("records only known renderer sources and bounded version strings", () => {
+    const log = createStartupLog(directory());
+    log.write("renderer.loaded", {
+      rendererSource: "local",
+      appVersion: "1.6.10"
+    });
+    log.write("renderer.loaded", {
+      rendererSource: "development",
+      appVersion: "1.6.10-beta.1+build.2"
+    });
+    for (const value of [
+      "https://example.test/INVALID_TEST_CREDENTIAL",
+      "C:\\test\\private-document",
+      "1.6.10\nprivate manuscript",
+      "1.6.10\n",
+      `1.6.10-${"x".repeat(64)}`,
+      ["1.6.10"],
+      { toString: () => "1.6.10" }
+    ]) {
+      log.write("renderer.loaded", {
+        rendererSource: value,
+        appVersion: value
+      } as unknown as StartupLogDetails);
+    }
+    const entries = readFileSync(log.path, "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    expect(entries[0]).toMatchObject({
+      rendererSource: "local",
+      appVersion: "1.6.10"
+    });
+    expect(entries[1]).toMatchObject({
+      rendererSource: "development",
+      appVersion: "1.6.10-beta.1+build.2"
+    });
+    for (const entry of entries.slice(2)) {
+      expect(entry).not.toHaveProperty("rendererSource");
+      expect(entry).not.toHaveProperty("appVersion");
+    }
   });
 
   it("never throws when the log directory is unusable", () => {

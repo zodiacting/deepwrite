@@ -1,8 +1,9 @@
 import { createScopedTranslator } from "../../i18n";
+import { formatModelProviderError } from "../../i18n/errors";
 import { handleToolEvent } from "./tool-events";
 import type { AgentConversationContext } from "./context";
-import type { SystemEventEnvelope } from "@deepwrite/contracts";
-import { AgentEvaluationSnapshotSchema } from "@deepwrite/contracts/renderer";
+import type { SystemEventEnvelope } from "@maomaoxiezuo/contracts";
+import { AgentEvaluationSnapshotSchema } from "@maomaoxiezuo/contracts/renderer";
 import { finalizeUnfinishedMessageTools } from "./attempt-state";
 import { rememberBounded } from "./shared";
 import {
@@ -11,8 +12,12 @@ import {
   isSubagentEvent
 } from "./event-kinds";
 import { applyContextCompactionEvent } from "./context-compaction";
+import { appendSteeringNote } from "./steering-notes";
 import { uiMessage } from "../../ui-feedback";
-import { contextTokensFromUsage } from "../../utils/contextWindowUsage";
+import {
+  completedIdleCompactionTokens,
+  contextTokensFromUsage
+} from "../../utils/contextWindowUsage";
 
 const t = createScopedTranslator("workspace.events");
 
@@ -48,6 +53,7 @@ type EventsContext = Pick<
   | "markRunStopped"
   | "conversationError"
   | "markRunError"
+  | "followUps"
 > &
   Parameters<typeof handleToolEvent>[0];
 
@@ -143,6 +149,17 @@ export function handleEvent(
     ctx.clearIdleTimer();
     return;
   }
+  if (event.type === "agent.steering_delivered") {
+    const message = ctx.ensureAssistantMessage(
+      runId,
+      event.payload.messageId,
+      event.payload.runtime,
+      event.timestamp
+    );
+    if (message) appendSteeringNote(message, event.payload);
+    ctx.followUps.markDelivered(event.payload.steerId);
+    return;
+  }
   if (
     event.type === "agent.message_delta" ||
     event.type === "agent.thinking_delta" ||
@@ -199,7 +216,9 @@ export function handleEvent(
     if (event.payload.phase === "failed") {
       uiMessage.warning(
         t("contextCompactionFailedTheOriginalContextWasPreserved", {
-          value: event.payload.errorMessage ?? t("unknownReason")
+          value: formatModelProviderError(
+            event.payload.errorMessage ?? t("unknownReason")
+          )
         }),
         { duration: 6_000 }
       );
@@ -319,7 +338,11 @@ export function handleEvent(
     message.runtime = event.payload.runtime;
     if (event.payload.usage !== undefined) {
       message.usage = event.payload.usage;
-      message.contextTokens = contextTokensFromUsage(event.payload.usage) ?? 0;
+      // Completion carries usage from before afterRun compaction.
+      message.contextTokens =
+        completedIdleCompactionTokens(message) ??
+        contextTokensFromUsage(event.payload.usage) ??
+        0;
     }
     ctx.finishRun(runId);
     return;
@@ -334,6 +357,6 @@ export function handleEvent(
     return;
   }
   ctx.markRunError(runId, event.payload.message, event.payload.runtime);
-  ctx.conversationError.value = event.payload.message;
+  ctx.conversationError.value = formatModelProviderError(event.payload.message);
   ctx.finishRun(runId);
 }

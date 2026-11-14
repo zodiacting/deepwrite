@@ -1,4 +1,4 @@
-import { CharacterStructureMutationSchema } from "@deepwrite/contracts/renderer";
+import { CharacterStructureMutationSchema } from "@maomaoxiezuo/contracts/renderer";
 import type { AgentEditProposal } from "../../types/conversation";
 import { isRecord, nonnegativeInteger } from "./shared";
 export function parseStoredCharacterStructureTarget(

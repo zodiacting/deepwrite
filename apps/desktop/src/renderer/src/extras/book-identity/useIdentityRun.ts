@@ -1,6 +1,6 @@
 import { identityApi } from "./book-identity-utils";
 import { computed, reactive, type Ref } from "vue";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   assertExtrasAgentBudget,
   chatAssistantProjectKey,
@@ -9,7 +9,7 @@ import {
   type ExtrasAgentTask,
   type ModelConfig,
   type ThinkingLevel
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   startExtrasAgentTask,
   type ExtrasAgentTaskHandle

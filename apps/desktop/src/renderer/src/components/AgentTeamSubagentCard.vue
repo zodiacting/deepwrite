@@ -2,7 +2,7 @@
 import {
   activeSubagentDraw,
   type ShortAgentSubagentDefinition
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 import AgentTeamSwitch from "./AgentTeamSwitch.vue";
 import AppIcon from "./AppIcon.vue";
@@ -43,7 +43,9 @@ const emit = defineEmits<{
             SUBAGENT_AGENT_MODE_LABELS[subagent.agentMode]
           }}</span>
           <span v-if="activeSubagentDraw(subagent)" class="model-badge">{{
-            t("drawBadge", { arg0: activeSubagentDraw(subagent)!.count })
+            activeSubagentDraw(subagent)!.countMode === "auto"
+              ? t("drawBadgeAuto")
+              : t("drawBadge", { arg0: activeSubagentDraw(subagent)!.count })
           }}</span>
           <span class="model-badge">{{ modelSummary }}</span>
         </span>

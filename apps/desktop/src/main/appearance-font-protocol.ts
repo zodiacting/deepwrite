@@ -2,10 +2,10 @@ import { constants } from "node:fs";
 import { open, type FileHandle } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { protocol } from "electron";
-import { AppearanceCustomFontIdSchema } from "@deepwrite/contracts";
+import { AppearanceCustomFontIdSchema } from "@maomaoxiezuo/contracts";
 import type { AppearanceService } from "./appearance-service";
 
-export const APPEARANCE_FONT_PROTOCOL_SCHEME = "deepwrite-font";
+export const APPEARANCE_FONT_PROTOCOL_SCHEME = "maomaoxiezuo-font";
 export const APPEARANCE_FONT_PROTOCOL_HOST = "asset";
 const APPEARANCE_FONT_PROTOCOL_MAX_CONCURRENT_STREAMS = 8;
 

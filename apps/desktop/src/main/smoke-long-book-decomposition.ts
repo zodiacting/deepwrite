@@ -1,7 +1,7 @@
 import { createDecompositionTrialDiagnostics } from "./smoke-decomposition-trial-diagnostic";
 import { decompositionSmokeInRenderer } from "./smoke-long-book-decomposition-renderer";
 import type { BrowserWindow } from "electron";
-import { CommandEnvelopeSchema, createEnvelope } from "@deepwrite/contracts";
+import { CommandEnvelopeSchema, createEnvelope } from "@maomaoxiezuo/contracts";
 import type { UtilitySupervisor } from "./supervisor";
 
 export async function runLongBookDecompositionSmoke(
@@ -9,7 +9,7 @@ export async function runLongBookDecompositionSmoke(
   supervisor: UtilitySupervisor
 ) {
   const workspaceDirectory = (await window.webContents.executeJavaScript(
-    "window.deepwrite.workspaceDirectory.list().then(value => value.path)"
+    "window.maomaoxiezuo.workspaceDirectory.list().then(value => value.path)"
   )) as string;
   const source = {
     id: "long_book_analysis_source_smoke_decomposition",
@@ -42,10 +42,10 @@ export async function runLongBookDecompositionSmoke(
   );
   if (saved.status === "rejected") throw new Error(saved.error.message);
   const realModel =
-    process.env.DEEPWRITE_SMOKE_SUITE === "decomposition-real-model";
+    process.env.MAOMAOXIEZUO_SMOKE_SUITE === "decomposition-real-model";
   try {
     return await window.webContents.executeJavaScript(
-      `(${decompositionSmokeInRenderer.toString()})(${createDecompositionTrialDiagnostics.toString()},${realModel},${JSON.stringify(process.env.DEEPWRITE_DECOMPOSITION_TRIAL_MODEL_ID)})`
+      `(${decompositionSmokeInRenderer.toString()})(${createDecompositionTrialDiagnostics.toString()},${realModel},${JSON.stringify(process.env.MAOMAOXIEZUO_DECOMPOSITION_TRIAL_MODEL_ID)})`
     );
   } catch (error) {
     if (realModel) {

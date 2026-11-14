@@ -14,23 +14,25 @@ describe("LeftSidebar account controls", () => {
     expect(source).not.toContain("@click=\"emit('openSettings')\"");
   });
 
-  it("offers settings, updates and author contact without local name editing", () => {
+  it("offers settings and updates without author contact or local name editing", () => {
     expect(source).toContain("settings");
     expect(source).toContain('@click="openSettings"');
     expect(source).toContain("updates");
-    expect(source).toContain("contactAuthor");
-    expect(source).toContain('profileDialog.value = "contact"');
+    expect(source).not.toContain("contactAuthor");
+    expect(source).not.toContain("supportTheAuthor");
+    expect(source).not.toContain('profileDialog.value = "contact"');
+    expect(source).not.toContain('profileDialog.value = "support"');
     expect(source).not.toContain("<span>姓名</span>");
     expect(source).not.toContain("openNameDialog");
     expect(source).not.toContain("设置姓名");
   });
 
-  it("shows the requested author contact without local name persistence", () => {
+  it("does not expose author contact or local name persistence", () => {
     expect(source).not.toContain("USER_NAME_STORAGE_KEY");
     expect(source).not.toContain("saveUserName");
     expect(source).not.toContain("userNameDraft");
-    expect(source).toContain("forFeedbackOrEarlyAccessToNewVersionsAdd");
-    expect(source).toContain("deepseekwrite");
+    expect(source).not.toContain("forFeedbackOrEarlyAccessToNewVersionsAdd");
+    expect(source).not.toContain("deepseekwrite");
   });
 
   it("prefers the signed-in marketplace display name", () => {
@@ -60,6 +62,23 @@ describe("LeftSidebar account controls", () => {
     expect(source).toContain("props.activePrimaryFeature");
     expect(source).toContain("'is-active'");
     expect(source).toContain("'page'");
+  });
+
+  it("opens long-book transformation from more features with a background marker", () => {
+    const primaryNavigation = sidebarSource.slice(
+      sidebarSource.indexOf("const navItems:"),
+      sidebarSource.indexOf("const moreExpanded =")
+    );
+    expect(primaryNavigation).not.toContain('id: "long-book-transformation"');
+    expect(moreFeaturesSource).toContain('id: "long-book-transformation"');
+    expect(moreFeaturesSource).toContain('t("longBookTransformation")');
+    expect(sidebarSource).toContain(
+      'emit("openDialog", "long-book-transformation")'
+    );
+    expect(sidebarSource).toContain(
+      "feature.id === 'long-book-transformation'"
+    );
+    expect(sidebarSource).toContain("props.longBookTransformationRunning");
   });
 
   it("no longer offers the retired learning-imitation feature", () => {

@@ -26,13 +26,15 @@ const options = computed(() =>
           action: "open-book" as const,
           icon: "folder" as const,
           title: t("shortStoryOrScreenplay"),
-          description: t("openADeepWriteShortStoryOrScreenplayProjectFolder")
+          description: t(
+            "openAMaomaoxiezuoDesktopShortStoryOrScreenplayProjectFolder"
+          )
         },
         {
           action: "open-long-book" as const,
           icon: "book" as const,
           title: t("novel"),
-          description: t("openADeepWriteNovelProjectFolder")
+          description: t("openAMaomaoxiezuoDesktopNovelProjectFolder")
         }
       ]
     : [

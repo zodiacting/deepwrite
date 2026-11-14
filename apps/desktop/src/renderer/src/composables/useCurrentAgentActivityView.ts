@@ -1,5 +1,5 @@
 import { computed, type Ref } from "vue";
-import type { LongWorkspaceRoot } from "@deepwrite/contracts";
+import type { LongWorkspaceRoot } from "@maomaoxiezuo/contracts";
 import type { AgentConversationController } from "./useAgentConversation";
 import type { CurrentAgentActivityView } from "../types/agentActivity";
 import { LONG_WORKSPACE_ROOT_LABELS } from "../utils/longWorkspaceResourceTree";

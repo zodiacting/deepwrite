@@ -5,6 +5,7 @@ const t = createScopedTranslator("workspace.selection");
 import {
   LongWorkspaceOperationBatchSchema,
   createEmptyLongMarkdownFileReference,
+  createLongChapterPrimaryArcOperation,
   longChapterBodyFileId,
   longChapterCardFileId,
   longChapterCharacterStateFileId,
@@ -37,8 +38,8 @@ import {
   type LongWorkspaceOperationBatch,
   type LongWorldbuildingFormat,
   type LongWorldbuildingItemLayout
-} from "@deepwrite/contracts";
-import { createId as createSharedId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId as createSharedId } from "@maomaoxiezuo/shared";
 
 type OperationOf<T extends LongWorkspaceOperation["type"]> = Extract<
   LongWorkspaceOperation,
@@ -1269,12 +1270,14 @@ export function createLongStructureMutationBuilder(
             } as OperationOf<"chapter.update">)
           : undefined,
         moved
-          ? {
-              type: "chapter.move",
-              id,
-              toVolumeId: targetVolumeId,
-              toPrimaryArcId: targetArcId
-            }
+          ? targetVolumeId === current.volumeId
+            ? createLongChapterPrimaryArcOperation(snapshot, id, targetArcId)
+            : {
+                type: "chapter.move",
+                id,
+                toVolumeId: targetVolumeId,
+                toPrimaryArcId: targetArcId
+              }
           : undefined
       ]);
     },

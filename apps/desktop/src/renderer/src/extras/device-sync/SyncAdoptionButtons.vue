@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../../i18n";
-import type { SyncAdoptionSide } from "@deepwrite/contracts/renderer";
+import type { SyncAdoptionSide } from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("extras.deviceSync");
 defineProps<{ pending: boolean; all?: boolean; title?: string }>();

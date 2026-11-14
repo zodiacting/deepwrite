@@ -1,4 +1,4 @@
-import type { ShortBookAnalysisPreset } from "@deepwrite/contracts/renderer";
+import type { ShortBookAnalysisPreset } from "@maomaoxiezuo/contracts/renderer";
 import { PRESET_BATCH_MAX_PRESETS } from "../analysis-ui/preset-batch";
 
 export const SHORT_ANALYSIS_MAX_BOOKS = 10;

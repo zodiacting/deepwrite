@@ -13,7 +13,7 @@ function model(id: string): DraftModel {
   return {
     id,
     label: id,
-    provider: "custom",
+    provider: "maomao",
     modelId: id,
     api: "openai-completions",
     baseUrl: "https://example.test/v1",
@@ -21,7 +21,8 @@ function model(id: string): DraftModel {
     defaultThinkingLevel: "off",
     thinkingLevelOptions: ["medium"],
     temperatureOptions: [0.1, 0.7, 1],
-    hasApiKey: false
+    hasApiKey: false,
+    managedBy: "maomao-writing"
   };
 }
 
@@ -100,53 +101,16 @@ describe("model configuration persistence", () => {
     expect(saveModels).toHaveBeenCalledTimes(2);
   });
 
-  it("saves new models immediately without changing the existing default", () => {
+  it("does not expose deletion for cloud managed models", () => {
     const { draft, saveModels } = setup();
-    draft.saveModelEditor({ model: model("added") });
-    expect(saveModels).toHaveBeenCalledOnce();
-    expect(saveModels.mock.calls[0]![0]).toMatchObject({
-      defaultModelId: "existing",
-      models: [{ id: "existing" }, { id: "added" }]
-    });
-  });
-
-  it("retains the editor on failure, allows retry and closes after persistence", async () => {
-    const { props, draft, saveModels } = setup();
-    const edited = { ...model("existing"), label: "Updated" };
-    draft.editModel(model("existing"));
-    draft.saveModelEditor({ originalId: "existing", model: edited });
-    props.modelSaving = true;
-    await nextTick();
-    draft.saveModelEditor({ originalId: "existing", model: edited });
-    expect(saveModels).toHaveBeenCalledOnce();
-    props.modelError = "保存失败";
-    props.modelSaving = false;
-    await nextTick();
-    expect(draft.modelEditor.value?.id).toBe("existing");
-    expect(draft.draftModels.value[0]?.label).toBe("existing");
-    draft.saveModelEditor({ originalId: "existing", model: edited });
-    expect(saveModels).toHaveBeenCalledTimes(2);
-    props.modelSaving = true;
-    props.modelError = null;
-    await nextTick();
-    props.modelSettings = { models: [edited], defaultModelId: edited.id };
-    props.modelSaving = false;
-    await nextTick();
-    expect(draft.modelEditor.value).toBeNull();
-    expect(draft.draftModels.value[0]?.label).toBe("Updated");
-  });
-
-  it("persists deletion and restores the saved list if deletion fails", async () => {
-    const { props, draft, saveModels } = setup();
     draft.removeModel("existing");
-    expect(saveModels).toHaveBeenCalledWith({ models: [], defaultModelId: "" });
-    props.modelSaving = true;
-    await nextTick();
-    props.modelError = "保存失败";
-    props.modelSaving = false;
-    await nextTick();
-    expect(draft.draftModels.value.map((entry) => entry.id)).toEqual([
-      "existing"
-    ]);
+    expect(saveModels).not.toHaveBeenCalled();
+  });
+
+  it("keeps cloud model drafts read-only", () => {
+    const { draft, saveModels } = setup();
+    draft.editModel(model("existing"));
+    expect(draft.modelEditor.value).toBeNull();
+    expect(saveModels).not.toHaveBeenCalled();
   });
 });

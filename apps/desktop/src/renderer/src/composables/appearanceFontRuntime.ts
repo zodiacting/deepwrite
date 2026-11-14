@@ -3,7 +3,7 @@ import {
   appearanceCustomFontSourceUrl,
   type AppearanceCustomFont,
   type AppearanceCustomFontId
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 interface FontFaceHandle {
   load(): Promise<unknown>;

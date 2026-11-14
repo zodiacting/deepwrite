@@ -5,7 +5,7 @@ import type {
   ModelUsageModelSnapshot,
   ModelUsageModule,
   SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   createModelUsageRevisionId,
   type ModelUsageStore

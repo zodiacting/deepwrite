@@ -11,7 +11,7 @@ import {
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createEnvelope } from "@deepwrite/contracts";
+import { createEnvelope } from "@maomaoxiezuo/contracts";
 import { handleStorageSettingsCommands } from "./ipc/storage-settings-commands";
 import {
   StorageSettingsService,

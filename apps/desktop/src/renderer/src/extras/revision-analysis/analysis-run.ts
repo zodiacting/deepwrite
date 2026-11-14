@@ -8,18 +8,18 @@ import {
 } from "../analysis-ui/localized-text";
 import { createScopedTranslator } from "../../i18n";
 import { computed, ref } from "vue";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   RevisionAnalysisRuntimeContextSchema,
   assertExtrasAgentBudget,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ModelConfig,
   type RevisionAnalysisInput,
   type RevisionAnalysisProfile,
   type RevisionAnalysisResult,
   type SystemEventEnvelope,
   type ThinkingLevel
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   startExtrasAgentTask,
   type ExtrasAgentTaskHandle
@@ -43,7 +43,7 @@ export function revisionAnalysisInputKey(
   return JSON.stringify({ ...input, systemPrompt });
 }
 
-export function createRevisionAnalysisRun(api: () => DeepWriteApi) {
+export function createRevisionAnalysisRun(api: () => MaomaoxiezuoApi) {
   const status = ref<
     "idle" | "running" | "stopping" | "stopped" | "error" | "completed"
   >("idle");

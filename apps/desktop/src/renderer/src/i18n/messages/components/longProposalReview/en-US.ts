@@ -1,4 +1,5 @@
 export default {
+  precedingChangeFailed: "Preceding change failed",
   foreshadowingChanges: "Foreshadowing changes",
   worldbuildingReveals: "Worldbuilding reveals",
   currentCharacterState: "Current character state",
@@ -12,13 +13,7 @@ export default {
   characters: "Characters",
   valueContinuityFiles: "{arg0} continuity files",
   continuityLedgerArchive: "Continuity ledger archive",
-  processing: "Processing…",
-  retryAutosave: "Retry autosave",
-  retry: "Retry",
-  apply: "Apply",
-  writeAndSave: "Write and save",
   retryArchive: "Retry archive",
-  archiveNow: "Archive now",
   archived: "Archived",
   waitingForPrerequisiteFiles: "Waiting for prerequisite files",
   archiving: "Archiving",
@@ -47,7 +42,7 @@ export default {
   changesCouldNotBeSavedSaveAgainOrReject:
     "Changes could not be saved. Save again or reject.",
   waitingForPrecedingFileOperationsToFinishBeforeResuming:
-    "Waiting for preceding file operations to finish before resuming validation.",
+    "Waiting for earlier saves. Retry or reject failed proposals first.",
   readingFilesAndChangeImpact: "Reading files and change impact…",
   applyingAndSavingChanges: "Applying and saving changes…",
   addedToTheAutosaveQueue: "Added to the autosave queue.",
@@ -73,24 +68,15 @@ export default {
   retryApplying: "Retry applying",
   acceptAndApply: "Accept and apply",
   novelProposalsAwaitingApproval: "Novel proposals awaiting approval",
-  agentWrites: "Agent writes",
-  itemsProcessing: " items processing",
-  itemsSaved: " items saved",
-  allChangesAreScopedToTheCurrentBook:
-    "All changes are scoped to the current book",
-  goToTargetFile: "Go to target file",
+  goToTargetFile: "Go to file",
   valueLinesAddedValueLinesRemoved: "{arg0} lines added, {arg1} lines removed",
   viewChanges: "View changes",
-  changeBlocks: " change blocks",
   thisDiffIsLargeSoOnlySomeChangesAre:
     "This diff is large, so only some changes are shown. Line counts cover the full proposal.",
   fileIdentityAndSourceContentHaveNotPassedValidation:
-    "File identity and source content have not passed validation. The diff is not available yet.",
+    "Reload and validate the file to view the diff.",
   aBlankMarkdownFileWasCreatedNoManuscriptLine:
     "A blank Markdown file was created. No manuscript line changes.",
   reject: "Reject",
-  previewAgain: "Preview again",
-  processingMessage: "Processing: {arg0}",
-  savedMessage: "Saved: {arg0}",
   changeBlocksMessage: "Change blocks: {arg0}"
 };

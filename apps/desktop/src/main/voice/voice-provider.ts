@@ -3,7 +3,7 @@ import {
   type VoiceLanguage,
   type VoiceProfileId,
   type VoiceUsageRecord
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export type VoiceFetcher = (
   url: string,

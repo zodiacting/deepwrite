@@ -2,7 +2,7 @@ import {
   AgentTeamSettingsInputSchema,
   SHORT_AGENT_SUBAGENT_MAX_COUNT,
   type AgentTeamSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   chunkLegacyAgentTeamDefinitions,
   collectLegacyAgentTeamDefinitions

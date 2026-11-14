@@ -16,6 +16,8 @@ import {
   type CreateLibraryInput,
   type CreateScriptBookInput,
   type CreateShortBookInput,
+  type DeleteCatalogProjectInput,
+  type DeleteCatalogProjectResult,
   type CreativePlotStage,
   type CurrentBookProjectManifest,
   type LegacyBookProjectManifest,
@@ -29,7 +31,7 @@ import {
   type SkillLibraryProjectManifest,
   type SkillStageId,
   type UpdateBookInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export const MANIFEST_FILE = "deepwrite.json";
 export const REGISTRY_FILE = "catalog-registry.json";
@@ -82,6 +84,7 @@ export interface RegistryProject {
 
 export interface FolderCatalogRegistry {
   schemaVersion: 1;
+  libraryOrganization?: import("@maomaoxiezuo/contracts").LibraryOrganization;
   revision: number;
   updatedAt: string;
   legacyImport?: CatalogLegacyImport;
@@ -218,16 +221,8 @@ export interface UnregisterFolderCatalogProjectResult {
   unregistered: boolean;
 }
 
-export interface DeleteFolderCatalogProjectInput {
-  projectId: string;
-  domain: "book" | FolderCatalogLibraryDomain;
-}
-
-export interface DeleteFolderCatalogProjectResult {
-  projectId: string;
-  domain: "book" | FolderCatalogLibraryDomain;
-  deleted: boolean;
-}
+export type DeleteFolderCatalogProjectInput = DeleteCatalogProjectInput;
+export type DeleteFolderCatalogProjectResult = DeleteCatalogProjectResult;
 
 export interface DuplicateProjectWritePlan {
   domain: FolderCatalogProjectDomain;

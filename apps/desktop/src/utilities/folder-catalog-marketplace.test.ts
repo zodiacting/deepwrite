@@ -2,7 +2,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { MarketplaceInstallPackage } from "@deepwrite/contracts";
+import type { MarketplaceInstallPackage } from "@maomaoxiezuo/contracts";
 import { FolderCatalogStore } from "./folder-catalog-store";
 
 const NOW = "2026-08-11T08:00:00.000Z";

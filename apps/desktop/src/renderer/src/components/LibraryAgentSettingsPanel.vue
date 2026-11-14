@@ -6,7 +6,7 @@ import {
   type LibraryAgentSettings,
   type LibraryAgentSettingsInput,
   type LibraryAgentSkill
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, ref, watch } from "vue";
 import { uiMessage } from "../ui-feedback";
 import AppIcon from "./AppIcon.vue";
@@ -303,7 +303,11 @@ function resetSettings(): void {
         <h2 :id="`${domain}-library-agent-title`">{{ domainCopy.title }}</h2>
         <p>{{ domainCopy.description }}</p>
         <p v-if="!runtimeAvailable" class="runtime-note">
-          {{ t("thisEnvironmentSupportsViewingOnlyUseTheDeepWriteDesktop") }}
+          {{
+            t(
+              "thisEnvironmentSupportsViewingOnlyUseTheMaomaoxiezuoDesktopDesktop"
+            )
+          }}
         </p>
       </div>
       <span

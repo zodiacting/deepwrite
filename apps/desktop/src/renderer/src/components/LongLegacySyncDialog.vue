@@ -5,7 +5,7 @@ import type {
   LongApplyLegacySyncResult,
   LongChooseLegacySyncSourceResult,
   LongLegacySyncModule
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import AppIcon from "./AppIcon.vue";
 
 const t = createScopedTranslator("components.longLegacySyncDialog");

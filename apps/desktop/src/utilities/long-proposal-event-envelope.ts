@@ -1,6 +1,9 @@
-import { createEnvelope, type SystemEventEnvelope } from "@deepwrite/contracts";
-import type { AgentRuntimeEvent } from "@deepwrite/pi-runtime-adapter";
-import { createId } from "@deepwrite/shared";
+import {
+  createEnvelope,
+  type SystemEventEnvelope
+} from "@maomaoxiezuo/contracts";
+import type { AgentRuntimeEvent } from "@maomaoxiezuo/pi-runtime-adapter";
+import { createId } from "@maomaoxiezuo/shared";
 type LongProposalEvent = Extract<
   AgentRuntimeEvent,
   {

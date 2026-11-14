@@ -8,7 +8,7 @@ import type {
   ModelConfig,
   CreateDecompositionJobInput,
   DecompositionControlInput
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import AnalysisPageShell from "../analysis-ui/AnalysisPageShell.vue";
 import AnalysisSourceControls from "../long-book-analysis/AnalysisSourceControls.vue";
 import LongAnalysisSourceSummary from "../long-book-analysis/LongAnalysisSourceSummary.vue";
@@ -21,13 +21,16 @@ import DecompositionTaskBar from "./DecompositionTaskBar.vue";
 import DecompositionDialog from "./DecompositionDialog.vue";
 import DecompositionRecordDialog from "./DecompositionRecordDialog.vue";
 import DecompositionRefreshButton from "./DecompositionRefreshButton.vue";
+import DecompositionNotice from "./DecompositionNotice.vue";
 import type { LongBookDecompositionController } from "./useLongBookDecomposition";
 import { createScopedTranslator } from "../../i18n";
 import { getErrorPayload } from "../../i18n/errors";
 import { uiMessage } from "../../ui-feedback";
+import { transformationT } from "../long-book-transformation/labels";
 import "../long-book-analysis/long-book-analysis.css";
 import "./decomposition.css";
 import "./decomposition-tables.css";
+import "./decomposition-subtasks.css";
 const t = createScopedTranslator("extras.longBookDecomposition");
 const props = defineProps<{
   controller: LongBookDecompositionController;
@@ -38,6 +41,8 @@ const emit = defineEmits<{
   refreshCatalog: [];
   open: [ref: DecompositionContentRef];
   openTarget: [target: DecompositionTarget];
+  openMaterialPack: [bookId: string];
+  openTransformation: [jobId: string];
 }>();
 const wholeBook = () => ({
   start: 1,
@@ -100,7 +105,6 @@ async function saveRegistry(data: DecompositionRegistryData, confirm: boolean) {
 }
 function newTask() {
   props.controller.job.value = null;
-  props.controller.registry.value = null;
 }
 /** With an open task refresh its progress; otherwise reload tasks and sources. */
 function refresh() {
@@ -132,8 +136,10 @@ onMounted(() => {
           :disabled="controller.isBusy.value || busy"
           @click="refresh"
         />
+        <DecompositionNotice />
       </AnalysisSourceControls>
       <div v-else class="analysis-header-actions">
+        <DecompositionNotice />
         <DecompositionRefreshButton
           :disabled="controller.isBusy.value || busy"
           @click="refresh"
@@ -180,9 +186,27 @@ onMounted(() => {
         @control="control"
         @view="(unitId, title) => (viewing = { unitId, title })"
         @open-target="emit('openTarget', $event)"
+        @open-material-pack="emit('openMaterialPack', $event)"
         @run="controller.run()"
         @stop="action(() => controller.stop())"
       />
+      <section
+        v-if="
+          controller.job.value.phase === 'done' &&
+          controller.job.value.status === 'completed'
+        "
+        class="analysis-card"
+      >
+        <div class="analysis-run-actions">
+          <button
+            type="button"
+            class="analysis-primary-button"
+            @click="emit('openTransformation', controller.job.value.id)"
+          >
+            {{ transformationT("continueProcessing") }}
+          </button>
+        </div>
+      </section>
       <DecompositionRegistryEditor
         v-if="
           controller.job.value.phase === 'registry_review' &&

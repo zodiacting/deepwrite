@@ -4,7 +4,7 @@ import {
   ImageUsageSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ImageService } from "./image-service";
 import { safeImageError } from "./image-http";
 

@@ -91,7 +91,8 @@ export type ToolSchemaProfile = z.infer<typeof ToolSchemaProfileSchema>;
 
 export const ModelManagedBySchema = z.enum([
   "deepwrite-free",
-  "deepwrite-official"
+  "deepwrite-official",
+  "maomao-writing"
 ]);
 export type ModelManagedBy = z.infer<typeof ModelManagedBySchema>;
 
@@ -234,7 +235,13 @@ export type ModelConfigInput = z.infer<typeof ModelConfigInputSchema>;
 
 export const AgentProviderRuntimeConfigSchema = ModelIdentitySchema.and(
   z.object({
-    apiKey: z.string().max(16_000)
+    apiKey: z.string().max(16_000),
+    cloudAuthHeaders: z
+      .object({
+        "x-organization-id": z.string().max(240).optional(),
+        "x-team-id": z.string().max(240).optional()
+      })
+      .optional()
   })
 );
 export type AgentProviderRuntimeConfig = z.infer<

@@ -1,4 +1,4 @@
-import type { LongWorkspaceFileReference } from "@deepwrite/contracts";
+import type { LongWorkspaceFileReference } from "@maomaoxiezuo/contracts";
 import { contentSha256, safeUnicode, type WarningCollector } from "./normalize";
 import type { WriteClawLongImportDocument } from "./types";
 

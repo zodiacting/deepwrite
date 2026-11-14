@@ -1,6 +1,6 @@
 {
-  "name": "deepwrite",
-  "version": "1.6.3",
+  "name": "maomaoxiezuo",
+  "version": "1.7.1",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.7.0",
@@ -9,9 +9,9 @@
     "pnpm": ">=11.0.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @deepwrite/desktop dev",
+    "dev": "pnpm --filter @maomaoxiezuo/desktop dev",
     "electron:ensure": "node tools/ensure-electron-runtime.mjs",
-    "build": "pnpm --filter @deepwrite/desktop build",
+    "build": "pnpm --filter @maomaoxiezuo/desktop build",
     "typecheck": "vue-tsc --noEmit -p apps/desktop/tsconfig.web.json && tsc --noEmit -p apps/desktop/tsconfig.node.json && tsc --noEmit -p packages/contracts/tsconfig.json && tsc --noEmit -p packages/shared/tsconfig.json && tsc --noEmit -p packages/pi-runtime-adapter/tsconfig.json",
     "lint": "pnpm lint:eslint && pnpm lint:boundary && pnpm lint:i18n",
     "lint:eslint": "eslint . --max-warnings=0",
@@ -20,7 +20,7 @@
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "test": "vitest run",
-    "smoke": "pnpm --filter @deepwrite/desktop smoke",
+    "smoke": "pnpm --filter @maomaoxiezuo/desktop smoke",
     "smoke:conversation": "node apps/desktop/scripts/electron-conversation-smoke.mjs",
     "smoke:shutdown": "node apps/desktop/scripts/electron-shutdown-smoke.mjs",
     "smoke:renderer": "node tools/check-renderer-build.mjs",
@@ -31,13 +31,18 @@
     "pack:test:mac:arm64": "node tools/run-test-package.mjs mac arm64",
     "pack:test:mac:x64": "node tools/run-test-package.mjs mac x64",
     "pack:test:mac": "node tools/run-test-package.mjs mac all",
-    "lint:i18n": "node tools/check-i18n.mjs"
+    "lint:i18n": "node tools/check-i18n.mjs",
+    "release:prepare:win": "node scripts/maomao-release/build-release-assets-local.mjs",
+    "release:verify:assets": "node scripts/maomao-release/verify-release-assets.mjs",
+    "release:publish:cos": "node scripts/maomao-release/publish-update-feed-cos.mjs",
+    "release:win:full": "node scripts/maomao-release/release-win-full.mjs"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",
     "@types/node": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
     "@vue/tsconfig": "catalog:",
+    "cos-nodejs-sdk-v5": "3.0.0",
     "electron": "catalog:",
     "electron-vite": "catalog:",
     "eslint": "catalog:",

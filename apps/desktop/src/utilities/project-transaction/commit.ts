@@ -1,6 +1,6 @@
 import { rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { randomHex8 } from "@deepwrite/shared";
+import { randomHex8 } from "@maomaoxiezuo/shared";
 import {
   INTERNAL_DIRECTORY,
   TRANSACTION_DIRECTORY,
@@ -163,7 +163,12 @@ export async function commitProjectTransactionLocked(
     return recovered;
   } catch (error: unknown) {
     if (!journalWritten) {
-      await rm(transactionRoot, { recursive: true, force: true });
+      await rm(transactionRoot, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 100
+      });
     }
     throw error;
   }

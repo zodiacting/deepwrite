@@ -3,7 +3,7 @@ import {
   ExportShortManuscriptResultSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { safeErrorDetails } from "./errors";
 import type { IpcCommandContext } from "./command-types";
 

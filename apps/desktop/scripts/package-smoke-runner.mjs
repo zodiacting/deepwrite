@@ -47,7 +47,8 @@ export async function runPackagedSmoke(
         cwd: appDir,
         env: {
           ...process.env,
-          DEEPWRITE_SMOKE: "1",
+          MAOMAOXIEZUO_SMOKE: "1",
+          MAOMAOXIEZUO_SMOKE_PROFILE: profile,
           ELECTRON_DISABLE_SECURITY_WARNINGS: "true"
         },
         stdio: ["ignore", "pipe", "pipe"]
@@ -75,10 +76,10 @@ export async function runPackagedSmoke(
   if (result.error) throw result.error;
   const marker = output
     .split(/\r?\n/)
-    .find((line) => line.startsWith("DEEPWRITE_SMOKE_OK "));
+    .find((line) => line.startsWith("MAOMAOXIEZUO_SMOKE_OK "));
   if (result.code !== 0 || !marker)
     throw new Error(
       `Packaged app smoke failed with exit code ${String(result.code)}, signal ${String(result.signal)}, timedOut ${String(result.timedOut)}:\n${output}`
     );
-  return JSON.parse(marker.slice("DEEPWRITE_SMOKE_OK ".length));
+  return JSON.parse(marker.slice("MAOMAOXIEZUO_SMOKE_OK ".length));
 }

@@ -1,5 +1,5 @@
 import { computed, shallowRef, type ComputedRef, type ShallowRef } from "vue";
-import type { ModelConfig, SystemEventEnvelope } from "@deepwrite/contracts";
+import type { ModelConfig, SystemEventEnvelope } from "@maomaoxiezuo/contracts";
 interface ModelFeature {
   isBusy: ComputedRef<boolean>;
   setConfiguredModels(

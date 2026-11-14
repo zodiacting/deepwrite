@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  DEEPWRITE_OFFICIAL_BALANCE_URL,
-  DEEPWRITE_OFFICIAL_MODEL_BASE_URL,
-  DEEPWRITE_OFFICIAL_MODEL_CONFIG_URL,
+  MAOMAOXIEZUO_OFFICIAL_BALANCE_URL,
+  MAOMAOXIEZUO_OFFICIAL_MODEL_BASE_URL,
+  MAOMAOXIEZUO_OFFICIAL_MODEL_CONFIG_URL,
   DeepWriteOfficialModelCatalogStore,
   parseDeepWriteOfficialModelManifest
 } from "./deepwrite-official-model-config";
@@ -15,7 +15,7 @@ const temporaryRoots: string[] = [];
 function manifest(label = "官方模型-DeepSeekFlash正式版本"): unknown {
   return {
     balance: {
-      url: `${DEEPWRITE_OFFICIAL_MODEL_BASE_URL}/v1/balance`,
+      url: `${MAOMAOXIEZUO_OFFICIAL_MODEL_BASE_URL}/v1/balance`,
       key: "itk-mxai-invalid-placeholder"
     },
     models: [
@@ -24,7 +24,7 @@ function manifest(label = "官方模型-DeepSeekFlash正式版本"): unknown {
         label,
         modelId: "deepseek-v4-flash-202605",
         api: "openai-completions",
-        baseUrl: `${DEEPWRITE_OFFICIAL_MODEL_BASE_URL}/v1`,
+        baseUrl: `${MAOMAOXIEZUO_OFFICIAL_MODEL_BASE_URL}/v1`,
         reasoning: true,
         defaultThinkingLevel: "high",
         supportsDeveloperRole: false,
@@ -52,7 +52,7 @@ describe("DeepWrite official remote model manifest", () => {
   it("turns the published model fields into an immutable managed catalog", () => {
     const catalog = parseDeepWriteOfficialModelManifest(manifest());
 
-    expect(DEEPWRITE_OFFICIAL_MODEL_CONFIG_URL).toContain(
+    expect(MAOMAOXIEZUO_OFFICIAL_MODEL_CONFIG_URL).toContain(
       "/deepwrite/v1/MODELDEEPWRITE.json"
     );
     expect(catalog.manifestAvailable).toBe(true);
@@ -63,7 +63,7 @@ describe("DeepWrite official remote model manifest", () => {
         label: "官方模型-DeepSeekFlash正式版本",
         provider: "deepseek-official",
         modelId: "deepseek-v4-flash-202605",
-        baseUrl: `${DEEPWRITE_OFFICIAL_MODEL_BASE_URL}/v1`,
+        baseUrl: `${MAOMAOXIEZUO_OFFICIAL_MODEL_BASE_URL}/v1`,
         reasoning: true,
         defaultThinkingLevel: "high",
         supportsDeveloperRole: false,
@@ -79,7 +79,7 @@ describe("DeepWrite official remote model manifest", () => {
     ]);
     expect(catalog.models[0]).not.toHaveProperty("requestModelId");
     expect(catalog.balance).toEqual({
-      url: DEEPWRITE_OFFICIAL_BALANCE_URL,
+      url: MAOMAOXIEZUO_OFFICIAL_BALANCE_URL,
       key: "itk-mxai-invalid-placeholder"
     });
   });
@@ -160,7 +160,7 @@ describe("DeepWrite official remote model manifest", () => {
           label: "可用模型",
           modelId: "deepseek-v4-flash",
           api: "openai-completions",
-          baseUrl: `${DEEPWRITE_OFFICIAL_MODEL_BASE_URL}/v1`,
+          baseUrl: `${MAOMAOXIEZUO_OFFICIAL_MODEL_BASE_URL}/v1`,
           reasoning: true,
           defaultThinkingLevel: "high",
           supportsDeveloperRole: false,
@@ -173,7 +173,7 @@ describe("DeepWrite official remote model manifest", () => {
           label: "不可用模型",
           modelId: "qwen3.8-max-preview",
           api: "openai-completions",
-          baseUrl: `${DEEPWRITE_OFFICIAL_MODEL_BASE_URL}/v1`,
+          baseUrl: `${MAOMAOXIEZUO_OFFICIAL_MODEL_BASE_URL}/v1`,
           reasoning: true,
           defaultThinkingLevel: "high",
           supportsDeveloperRole: false,

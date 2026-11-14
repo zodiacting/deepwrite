@@ -6,7 +6,7 @@ import {
   ConversationExportTokenSchema,
   type ConversationExportFinished,
   type ConversationExportProgress
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 interface ExportFile {
   filePath: string;

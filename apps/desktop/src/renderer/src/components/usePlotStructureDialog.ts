@@ -14,7 +14,7 @@ import {
   type BookCharacterFormat,
   type CharacterStructureMutation,
   type PlotStructureMutation
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { uiMessage } from "../ui-feedback";
 import type { PopupSelectValue } from "./PopupSelect.vue";
 

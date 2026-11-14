@@ -9,7 +9,11 @@ import {
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { sameSyncContent, syncItemSchema, syncKey } from "@deepwrite/contracts";
+import {
+  sameSyncContent,
+  syncItemSchema,
+  syncKey
+} from "@maomaoxiezuo/contracts";
 import {
   catalogFixture,
   FolderCatalogStore,

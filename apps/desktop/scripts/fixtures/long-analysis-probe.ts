@@ -3,14 +3,14 @@ import { createApp, h, nextTick, ref, shallowRef } from "vue";
 import {
   createEnvelope,
   type CatalogSnapshot,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ExtrasAgentRunRequest,
   type LongBookAnalysisPreset,
   type LongBookAnalysisResult,
   type LongBookAnalysisSource,
   type ModelConfig,
   type SystemEventEnvelope
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import LongBookAnalysisPage from "../../src/renderer/src/extras/long-book-analysis/LongBookAnalysisPage.vue";
 import AnalysisResultPanel from "../../src/renderer/src/extras/long-book-analysis/AnalysisResultPanel.vue";
 import { useLongBookAnalysis } from "../../src/renderer/src/extras/long-book-analysis/useLongBookAnalysis";
@@ -165,7 +165,7 @@ const api = {
       };
     }
   }
-} as unknown as DeepWriteApi;
+} as unknown as MaomaoxiezuoApi;
 const c = useLongBookAnalysis({ api: () => api });
 c.setConfiguredModels([model]);
 createApp({

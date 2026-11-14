@@ -1,7 +1,7 @@
 import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
 import { useLongStructureFormImpact } from "./useLongStructureFormImpact";
 

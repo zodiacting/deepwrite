@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
 import type {
+  AgentTeamCatalogView,
   AgentTeamProfileCreateInput,
   AgentTeamProfileRenameInput,
   AgentTeamProfileSaveInput,
@@ -17,10 +18,11 @@ import type {
   ModelConfigInput,
   ModelSettingsInput,
   ModelUsageQueryInput,
+  MoreFeaturesSettings,
   TextViewMode,
   WorkspacePaneLayout,
   WorkspaceAgentSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import AppIcon from "./AppIcon.vue";
 import {
   BookIdentityPage,
@@ -29,6 +31,8 @@ import {
   DeviceSyncPage,
   LongBookAnalysisPage,
   LongBookDecompositionPage,
+  LongBookTransformationPage,
+  LongMaterialPackPage,
   ShortBookAnalysisPage,
   RevisionAnalysisPage,
   StyleComparisonPage,
@@ -48,6 +52,7 @@ import {
 const t = createScopedTranslator("components.workspaceFeatureModules");
 const identityT = createScopedTranslator("extras.bookIdentity");
 const decompositionT = createScopedTranslator("extras.longBookDecomposition");
+const packT = createScopedTranslator("extras.longMaterialPack");
 
 defineProps<{
   module: WorkspaceFeatureModule;
@@ -56,16 +61,24 @@ defineProps<{
 
 const emit = defineEmits<{
   openIdentityBook: [
-    book: import("@deepwrite/contracts").ChatAssistantProjectRef
+    book: import("@maomaoxiezuo/contracts").ChatAssistantProjectRef
   ];
   openImageSettings: [];
   createIdentityBook: [];
   openDecompositionRef: [
-    ref: import("@deepwrite/contracts").DecompositionContentRef
+    ref: import("@maomaoxiezuo/contracts").DecompositionContentRef
   ];
   openDecompositionTarget: [
-    target: import("@deepwrite/contracts").DecompositionTarget
+    target: import("@maomaoxiezuo/contracts").DecompositionTarget
   ];
+  openTransformation: [jobId: string];
+  openTransformationTarget: [
+    target: import("@maomaoxiezuo/contracts/renderer").TransformationTarget
+  ];
+  openMaterialGroup: [groupId: string];
+  openMaterialEntry: [entry: { libraryId: string; entryId: string }];
+  openLongBook: [bookId: string];
+  openMaterialPack: [bookId: string];
   expandLeft: [];
   back: [];
   updatePermissionMode: [mode: GeneralPermissionMode];
@@ -76,10 +89,13 @@ const emit = defineEmits<{
   updateTextAttachmentMaxCharacters: [value: number];
   updateContextCompaction: [settings: ContextCompactionSettings];
   updateShowInMenuBar: [enabled: boolean];
+  updateTaskNotification: [enabled: boolean];
+  updateExternalControlEnabled: [enabled: boolean];
   updateUseNetworkProxy: [enabled: boolean];
   updateWorkspacePaneLayout: [layout: WorkspacePaneLayout];
   updateDefaultTextViewMode: [mode: TextViewMode];
   updateBodyTextFormat: [change: BodyTextFormatChange];
+  updateMoreFeatures: [settings: MoreFeaturesSettings];
   saveWorkspaceAgents: [settings: WorkspaceAgentSettingsInput];
   retryLongAgents: [];
   saveLongAgents: [settings: LongAgentSettingsInput];
@@ -89,16 +105,6 @@ const emit = defineEmits<{
   loadModels: [];
   saveModels: [settings: ModelSettingsInput];
   testModel: [model: ModelConfigInput];
-  loadOfficialModels: [];
-  loadSiteOfficialModels: [];
-  saveOfficialToken: [apiKey: string];
-  clearOfficialToken: [];
-  saveSiteOfficialToken: [apiKey: string];
-  clearSiteOfficialToken: [];
-  refreshSiteOfficialModels: [];
-  setSiteOfficialModelEnabled: [modelId: string, enabled: boolean];
-  setOfficialModelEnabled: [modelId: string, enabled: boolean];
-  setFreeModelEnabled: [modelId: string, enabled: boolean];
   retryAgentTeam: [];
   createAgentTeam: [input: AgentTeamProfileCreateInput];
   renameAgentTeam: [input: AgentTeamProfileRenameInput];
@@ -109,10 +115,9 @@ const emit = defineEmits<{
   saveAgentTeam: [input: AgentTeamProfileSaveInput];
   chooseWorkspaceDirectory: [];
   resetWorkspaceDirectory: [];
-  refreshFreeModels: [];
-  openOfficialModels: [];
   refreshCatalog: [];
   marketplaceSessionChange: [session: MarketplaceSession];
+  agentTeamCatalogChange: [catalog: AgentTeamCatalogView];
 }>();
 </script>
 
@@ -134,10 +139,13 @@ const emit = defineEmits<{
     :text-attachment-max-characters="module.textAttachmentMaxCharacters"
     :context-compaction="module.contextCompaction"
     :show-in-menu-bar="module.showInMenuBar"
+    :task-notification="module.taskNotification"
+    :external-control-enabled="module.externalControlEnabled ?? false"
     :use-network-proxy="module.useNetworkProxy"
     :workspace-pane-layout="module.workspacePaneLayout"
     :default-text-view-mode="module.defaultTextViewMode"
     :body-text-formats="module.bodyTextFormats"
+    :more-features-settings="module.moreFeaturesSettings"
     :workspace-agent-settings="module.workspaceAgentSettings"
     :creative-plot-stages="module.creativePlotStages"
     :long-agent-settings="module.longAgentSettings"
@@ -154,18 +162,9 @@ const emit = defineEmits<{
     :model-settings="module.modelSettings"
     :model-loading="module.modelLoading"
     :model-saving="module.modelSaving"
-    :free-models-refreshing="module.freeModelsRefreshing"
-    :free-models-saving="module.freeModelsSaving"
-    :site-official-models-refreshing="module.siteOfficialModelsRefreshing"
-    :site-official-models-saving="module.siteOfficialModelsSaving"
-    :site-official-quota="module.siteOfficialQuota"
     :model-error="module.modelError"
     :model-test-message="module.modelTestMessage"
     :testing-model-id="module.testingModelId"
-    :official-model-usage-dashboard="module.officialModelUsageDashboard"
-    :official-model-balance="module.officialModelBalance"
-    :official-models-loading="module.officialModelsLoading"
-    :official-models-saving="module.officialModelsSaving"
     :runtime-available="module.runtimeAvailable"
     @back="emit('back')"
     @update-permission-mode="emit('updatePermissionMode', $event)"
@@ -180,10 +179,15 @@ const emit = defineEmits<{
     "
     @update-context-compaction="emit('updateContextCompaction', $event)"
     @update-show-in-menu-bar="emit('updateShowInMenuBar', $event)"
+    @update-task-notification="emit('updateTaskNotification', $event)"
+    @update-external-control-enabled="
+      emit('updateExternalControlEnabled', $event)
+    "
     @update-use-network-proxy="emit('updateUseNetworkProxy', $event)"
     @update-workspace-pane-layout="emit('updateWorkspacePaneLayout', $event)"
     @update-default-text-view-mode="emit('updateDefaultTextViewMode', $event)"
     @update-body-text-format="emit('updateBodyTextFormat', $event)"
+    @update-more-features="emit('updateMoreFeatures', $event)"
     @save-workspace-agents="emit('saveWorkspaceAgents', $event)"
     @retry-long-agents="emit('retryLongAgents')"
     @save-long-agents="emit('saveLongAgents', $event)"
@@ -193,24 +197,6 @@ const emit = defineEmits<{
     @load-models="emit('loadModels')"
     @save-models="emit('saveModels', $event)"
     @test-model="emit('testModel', $event)"
-    @load-official-models="emit('loadOfficialModels')"
-    @load-site-official-models="emit('loadSiteOfficialModels')"
-    @save-official-token="emit('saveOfficialToken', $event)"
-    @clear-official-token="emit('clearOfficialToken')"
-    @save-site-official-token="emit('saveSiteOfficialToken', $event)"
-    @clear-site-official-token="emit('clearSiteOfficialToken')"
-    @refresh-site-official-models="emit('refreshSiteOfficialModels')"
-    @set-site-official-model-enabled="
-      (modelId, enabled) =>
-        emit('setSiteOfficialModelEnabled', modelId, enabled)
-    "
-    @set-official-model-enabled="
-      (modelId, enabled) => emit('setOfficialModelEnabled', modelId, enabled)
-    "
-    @refresh-free-models="emit('refreshFreeModels')"
-    @set-free-model-enabled="
-      (modelId, enabled) => emit('setFreeModelEnabled', modelId, enabled)
-    "
   />
 
   <WorkspaceFeatureFrame
@@ -230,6 +216,7 @@ const emit = defineEmits<{
       :preferred-model-id="module.preferredModelId"
       :loading="module.loading"
       :saving="module.saving"
+      :installing="Boolean(module.installing)"
       :load-error="module.loadError"
       :runtime-available="module.runtimeAvailable"
       :authoring-generating="module.authoring.isBusy.value"
@@ -274,6 +261,7 @@ const emit = defineEmits<{
     @expand-left="emit('expandLeft')"
   >
     <RevisionAnalysisPage
+      @open-entry="emit('openMaterialEntry', $event)"
       v-if="module.controller"
       :controller="module.controller"
       :models="module.models"
@@ -291,6 +279,7 @@ const emit = defineEmits<{
     @expand-left="emit('expandLeft')"
   >
     <ShortBookAnalysisPage
+      @open-entry="emit('openMaterialEntry', $event)"
       v-if="module.controller"
       :controller="module.controller"
       :models="module.models"
@@ -308,6 +297,7 @@ const emit = defineEmits<{
     @expand-left="emit('expandLeft')"
   >
     <LongBookAnalysisPage
+      @open-entry="emit('openMaterialEntry', $event)"
       v-if="module.controller"
       :controller="module.controller"
       :models="module.models"
@@ -335,6 +325,24 @@ const emit = defineEmits<{
   </WorkspaceFeatureFrame>
 
   <WorkspaceFeatureFrame
+    v-else-if="module.kind === 'long-material-pack'"
+    class="long-book-analysis-main-view"
+    :left-collapsed="leftCollapsed"
+    expand-button-class="long-book-analysis-expand-sidebar"
+    :label="packT('title')"
+    @expand-left="emit('expandLeft')"
+  >
+    <LongMaterialPackPage
+      :models="module.models"
+      :preferred-model-id="module.preferredModelId"
+      @open-group="emit('openMaterialGroup', $event)"
+      @open-entry="emit('openMaterialEntry', $event)"
+      @open-long-book="emit('openLongBook', $event)"
+      @refresh-catalog="emit('refreshCatalog')"
+    />
+  </WorkspaceFeatureFrame>
+
+  <WorkspaceFeatureFrame
     v-else-if="module.kind === 'style-comparison'"
     class="style-comparison-main-view"
     :left-collapsed="leftCollapsed"
@@ -345,6 +353,23 @@ const emit = defineEmits<{
     <StyleComparisonPage
       :models="module.models"
       :preferred-model-id="module.preferredModelId"
+    />
+  </WorkspaceFeatureFrame>
+
+  <WorkspaceFeatureFrame
+    v-else-if="module.kind === 'long-book-transformation'"
+    class="long-book-analysis-main-view"
+    :left-collapsed="leftCollapsed"
+    expand-button-class="long-book-analysis-expand-sidebar"
+    :label="t('longBookTransformation')"
+    @expand-left="emit('expandLeft')"
+  >
+    <LongBookTransformationPage
+      :models="module.models"
+      :preferred-model-id="module.preferredModelId"
+      :initial-job-id="module.initialJobId"
+      @refresh-catalog="emit('refreshCatalog')"
+      @open-target="emit('openTransformationTarget', $event)"
     />
   </WorkspaceFeatureFrame>
 
@@ -364,6 +389,8 @@ const emit = defineEmits<{
       @refresh-catalog="emit('refreshCatalog')"
       @open="emit('openDecompositionRef', $event)"
       @open-target="emit('openDecompositionTarget', $event)"
+      @open-material-pack="emit('openMaterialPack', $event)"
+      @open-transformation="emit('openTransformation', $event)"
     />
   </WorkspaceFeatureFrame>
 
@@ -381,13 +408,7 @@ const emit = defineEmits<{
     >
       <AppIcon name="panel-left" :size="18" />
     </button>
-    <SkillMarketplacePage
-      active
-      :catalog-snapshot="module.catalogSnapshot"
-      :initial-session="module.session"
-      @refresh-catalog="emit('refreshCatalog')"
-      @session-change="emit('marketplaceSessionChange', $event)"
-    />
+    <SkillMarketplacePage />
   </main>
 
   <main

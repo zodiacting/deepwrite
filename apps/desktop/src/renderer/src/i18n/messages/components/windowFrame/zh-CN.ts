@@ -1,4 +1,5 @@
 export default {
+  brandName: "毛毛写作",
   windowActionFailedTryAgain: "窗口操作失败，请重试。",
   applicationMenu: "应用菜单",
   file: "文件",

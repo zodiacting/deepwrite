@@ -4,7 +4,7 @@ import {
   parseMaterialMarkdown,
   parseSkillMarkdown,
   type LibraryAgentDomain
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
 import { buildLibraryAgentTools } from "../library-agent-tools";
 import {

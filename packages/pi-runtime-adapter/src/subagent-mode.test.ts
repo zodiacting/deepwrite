@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { inspectTranscript } from "./transcript.test-support";
 import type { AgentTool, StreamFn } from "@earendil-works/pi-agent-core";
 import {
   createModels,
@@ -8,7 +9,7 @@ import {
   type Context,
   type Model
 } from "@earendil-works/pi-ai";
-import type { SubagentAgentMode } from "@deepwrite/contracts";
+import type { SubagentAgentMode } from "@maomaoxiezuo/contracts";
 import { buildRunTools } from "./run-tools";
 import type { AgentRunInput } from "./runtime-types";
 import {
@@ -18,7 +19,6 @@ import {
 import { shortProfile, shortWorkspace } from "./short-agent-tools.test-support";
 import {
   applySubagentAgentMode,
-  subagentAgentMode,
   subagentContextPolicyForMode,
   subagentModeLabel
 } from "./subagent-mode";
@@ -63,7 +63,7 @@ function harness(responses = 1) {
   models.setProvider(faux.provider);
   const contexts: Context[] = [];
   const streamFn: StreamFn = (model, context, options) => {
-    contexts.push(context);
+    contexts.push(inspectTranscript(context));
     return models.streamSimple(model, context, options);
   };
   return {
@@ -136,7 +136,7 @@ describe("subagent agent modes in a short workspace", () => {
       expect.arrayContaining(["read", "create", "edit", "delete"])
     );
     expect(JSON.stringify(context.messages)).toContain(MATERIAL_TITLE);
-    expect(context.systemPrompt).toContain("文本变更提案");
+    expect(context.systemPrompt).toContain("【写入审批方式：用户审批】");
   });
 
   it("gives pure-read only reading tools and read-only rules", async () => {
@@ -197,15 +197,6 @@ describe("subagent agent modes in a long workspace", () => {
 });
 
 describe("subagent mode helpers", () => {
-  it("never treats a library manager as pure", () => {
-    expect(
-      subagentAgentMode(
-        member("pure-bare", { toolSource: "library-management" })
-      )
-    ).toBe("standard");
-    expect(subagentAgentMode({})).toBe("standard");
-  });
-
   it("filters tools by mode with an allow list", () => {
     const names = [
       "read",

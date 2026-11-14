@@ -12,7 +12,7 @@ import {
   type ImageModelSettings,
   type ModelConfig,
   type ThinkingLevel
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { useBookIdentity } from "./useBookIdentity";
 import { useIdentityBooks } from "./useIdentityBooks";
 import {

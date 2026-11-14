@@ -9,7 +9,7 @@ import {
   watch,
   type CSSProperties
 } from "vue";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   extractMarkdownHeadings,
   type MarkdownHeading

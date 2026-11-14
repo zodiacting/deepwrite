@@ -1,7 +1,7 @@
 import {
   longCommitInputCheckpointChapterId,
   type SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 type LongLedgerCommitProposalEvent = Extract<
   SystemEventEnvelope,

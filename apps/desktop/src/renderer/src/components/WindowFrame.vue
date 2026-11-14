@@ -8,7 +8,10 @@ import {
   ref,
   shallowRef
 } from "vue";
-import type { WindowFrameAction, WindowFrameState } from "@deepwrite/contracts";
+import type {
+  WindowFrameAction,
+  WindowFrameState
+} from "@maomaoxiezuo/contracts";
 import {
   windowFrameMenusKey,
   type WorkspaceWindowActions
@@ -17,7 +20,7 @@ import { uiMessage } from "../ui-feedback";
 import { WindowMenuBar } from "./lazyAppComponents";
 
 const t = createScopedTranslator("components.windowFrame");
-const api = window.deepwrite?.windowFrame;
+const api = window.maomaoxiezuo?.windowFrame;
 const state = ref<WindowFrameState>({
   customTitlebar: false,
   maximized: false,
@@ -116,7 +119,7 @@ onBeforeUnmount(() => {
           {{ label }}
         </button>
       </nav>
-      <span class="window-title">DeepWrite</span>
+      <span class="window-title">{{ t("brandName") }}</span>
       <div class="window-controls">
         <button
           v-for="(label, action) in {

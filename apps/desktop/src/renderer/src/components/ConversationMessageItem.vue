@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { createScopedTranslator, locale } from "../i18n";
+import { formatModelProviderError } from "../i18n/errors";
 import { computed, onBeforeUnmount, ref } from "vue";
 import { provideConversationDisclosureScope } from "../composables/conversationDisclosureState";
-import type { LongWorkspaceIndexSnapshot } from "@deepwrite/contracts";
+import type { LongWorkspaceIndexSnapshot } from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceProposalItem } from "../composables/useLongWorkspaceProposals";
 import { formatFileSize } from "../composables/useConversationAttachments";
 import type {
@@ -12,14 +13,12 @@ import type {
 import { uiMessage } from "../ui-feedback";
 import {
   approvalItemsForMessage,
-  hasProcessing,
   visibleResponse
 } from "./conversationToolPresentation";
-import AgentEditProposalCard from "./AgentEditProposalCard.vue";
 import AppIcon from "./AppIcon.vue";
+import ConversationFileChangeSummary from "./ConversationFileChangeSummary.vue";
 import ConversationProcessingTimeline from "./ConversationProcessingTimeline.vue";
 import ConversationUserMessageEditor from "./ConversationUserMessageEditor.vue";
-import LongProposalReview from "./LongProposalReview.vue";
 import StreamedContent from "./StreamedContent.vue";
 
 const t = createScopedTranslator("components.conversationMessageItem");
@@ -70,6 +69,12 @@ const response = computed(() => visibleResponse(props.message));
 const approvalItems = computed(() =>
   approvalItemsForMessage(props.message, props.longProposalItems)
 );
+const hasApprovalCards = computed(
+  () =>
+    props.message.role === "assistant" &&
+    props.message.status !== "streaming" &&
+    approvalItems.value.length > 0
+);
 const copied = ref(false);
 let copiedTimer: number | undefined;
 
@@ -111,19 +116,7 @@ onBeforeUnmount(() => {
   <article
     :data-conversation-message-id="message.id"
     class="message"
-    :class="[
-      `is-${message.role}`,
-      {
-        'is-editing': editing,
-        'is-empty-error':
-          message.role === 'assistant' &&
-          message.status === 'error' &&
-          !message.content &&
-          !hasProcessing(message) &&
-          !message.subagentRuns?.length &&
-          !message.editProposals?.length
-      }
-    ]"
+    :class="[`is-${message.role}`, { 'is-editing': editing }]"
   >
     <div class="message-body">
       <ConversationProcessingTimeline
@@ -192,43 +185,30 @@ onBeforeUnmount(() => {
         <div v-if="message.status === 'stopped'" class="message-stopped-copy">
           {{ t("generationStopped") }}
         </div>
-        <section
-          v-if="
-            message.role === 'assistant' &&
-            message.status !== 'streaming' &&
-            approvalItems.length
+        <ConversationFileChangeSummary
+          v-if="hasApprovalCards"
+          :approvals="approvalItems"
+          :message-status="message.status"
+          :allow-live-edit-review="allowLiveEditReview"
+          :long-workspace-index="longWorkspaceIndex"
+          @review-edit="emit('reviewEdit', $event)"
+          @locate-edit-proposal="emit('locateEditProposal', $event)"
+          @discard-edit-proposal="emit('discardEditProposal', $event)"
+          @approve-long-proposal="emit('approveLongProposal', $event)"
+          @reject-long-proposal="emit('rejectLongProposal', $event)"
+          @retry-long-proposal-preview="
+            emit('retryLongProposalPreview', $event)
           "
-          class="approval-card-stack"
-          :aria-label="t('approvalCardsForThisTurn')"
-        >
-          <template v-for="approval in approvalItems" :key="approval.id">
-            <AgentEditProposalCard
-              v-if="approval.type === 'edit-proposal'"
-              :proposal="approval.proposal"
-              :message-status="message.status"
-              :allow-live-edit-review="allowLiveEditReview"
-              :discardable="approval.canDiscard"
-              @review="emit('reviewEdit', $event)"
-              @locate="emit('locateEditProposal', $event)"
-              @discard="emit('discardEditProposal', $event)"
-            />
-            <LongProposalReview
-              v-else
-              embedded
-              conversation-card
-              :items="[approval.item]"
-              :workspace-index="longWorkspaceIndex"
-              @approve="emit('approveLongProposal', $event)"
-              @reject="emit('rejectLongProposal', $event)"
-              @retry-preview="emit('retryLongProposalPreview', $event)"
-              @locate="emit('locateLongProposal', $event)"
-            />
-          </template>
-        </section>
+          @locate-long-proposal="emit('locateLongProposal', $event)"
+        />
       </div>
 
       <div
-        v-if="message.content && message.status !== 'streaming' && !editing"
+        v-if="
+          (message.content || hasApprovalCards) &&
+          message.status !== 'streaming' &&
+          !editing
+        "
         class="message-actions"
       >
         <span v-if="message.role === 'user'">{{
@@ -243,6 +223,7 @@ onBeforeUnmount(() => {
           <AppIcon name="edit" :size="15" />
         </button>
         <button
+          v-if="message.content"
           type="button"
           :aria-label="
             copied
@@ -255,10 +236,24 @@ onBeforeUnmount(() => {
         >
           <AppIcon :name="copied ? 'check' : 'copy'" :size="15" />
         </button>
+        <span v-if="message.remote">{{
+          t("fromDevice", { device: message.remote.device })
+        }}</span>
         <span v-if="message.role === 'assistant'">{{
           formatTime(message.createdAt)
         }}</span>
       </div>
+      <p
+        v-if="message.role === 'assistant' && message.status === 'error'"
+        class="message-error-copy"
+        role="status"
+      >
+        {{
+          formatModelProviderError(
+            message.errorMessage || t("couldNotCompleteGenerationTryAgain")
+          )
+        }}
+      </p>
     </div>
   </article>
 </template>
@@ -273,5 +268,14 @@ onBeforeUnmount(() => {
   width: 100%;
   padding: 0;
   background: transparent;
+}
+
+.message-error-copy {
+  margin: 12px 0 0;
+  color: color-mix(in srgb, var(--danger) 70%, var(--text-primary));
+  font-size: 0.928571rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 </style>

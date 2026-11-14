@@ -1,5 +1,5 @@
 import { createScopedTranslator } from "../i18n";
-import type { MaterialKind, SkillKind } from "@deepwrite/contracts";
+import type { MaterialKind, SkillKind } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace");
 export const MATERIAL_KINDS: ReadonlyArray<{

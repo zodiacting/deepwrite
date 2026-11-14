@@ -1,4 +1,4 @@
-import type { SystemEventEnvelope } from "@deepwrite/contracts";
+import type { SystemEventEnvelope } from "@maomaoxiezuo/contracts";
 export interface EventsOperations {
   handleEvent(event: SystemEventEnvelope): void;
 }

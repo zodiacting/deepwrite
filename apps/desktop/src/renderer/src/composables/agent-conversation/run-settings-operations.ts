@@ -2,7 +2,7 @@ import type {
   AgentTeamRunMode,
   ModelSettings,
   ThinkingLevel
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentApprovalMode } from "../../types/conversation";
 import type { AgentRunSettings } from "./types";
 export interface RunSettingsOperations {

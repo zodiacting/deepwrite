@@ -2,19 +2,19 @@ import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
 import { computed, reactive, ref } from "vue";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   VoiceProfileId,
   VoiceSettings,
   VoiceSettingsInput,
   VoiceUsageRecord
-} from "@deepwrite/contracts";
-import { createDefaultVoiceSettings } from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts";
+import { createDefaultVoiceSettings } from "@maomaoxiezuo/contracts/renderer";
 import type { PopupSelectOption } from "../types/popupSelect";
 
 const t = createScopedTranslator("workspace.voiceSettings");
 
 interface VoiceSettingsContext {
-  api(): DeepWriteApi["voice"] | undefined;
+  api(): MaomaoxiezuoApi["voice"] | undefined;
   notifications: {
     warning(message: string): unknown;
     error(message: string): unknown;

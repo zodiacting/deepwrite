@@ -1,7 +1,7 @@
 import {
   type MarketplaceLibraryType,
   type MarketplacePublishInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export function requestBody(
   input: MarketplacePublishInput
@@ -14,7 +14,7 @@ export function requestBody(
       kind: input.kind,
       library_type: input.libraryType,
       content: input.content,
-      metadata: { source: "deepwrite-desktop" }
+      metadata: { source: "maomaoxiezuo-desktop" }
     };
   }
   if (input.contentType === "library") {
@@ -23,7 +23,7 @@ export function requestBody(
       overview: input.overview,
       kind: input.kind,
       library_type: input.libraryType,
-      metadata: { source: "deepwrite-desktop" },
+      metadata: { source: "maomaoxiezuo-desktop" },
       entries: input.entries.map((entry) => ({
         stage_id: entry.stageId,
         title: entry.title,

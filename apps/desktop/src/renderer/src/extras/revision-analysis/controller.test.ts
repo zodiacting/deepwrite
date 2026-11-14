@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import {
   DEFAULT_REVISION_METHOD,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ExtrasAgentRunRequest,
   type ModelConfig,
   type SystemEventEnvelope,
   type SkillLibrary
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   createExtrasAgentsFake,
   outputEvent,
@@ -16,6 +16,7 @@ import {
 import { useRevisionAnalysis } from "./useRevisionAnalysis";
 const model = {
   id: "model",
+  managedBy: "maomao-writing",
   defaultThinkingLevel: "off",
   thinkingLevelOptions: ["off"],
   contextWindow: 200000,
@@ -43,12 +44,12 @@ function fixture() {
     "revision-analysis": [defaultProfile]
   });
   const abort = vi.fn(async () => ({})),
-    createLibraryEntry = vi.fn(async () => ({}));
+    createLibraryEntry = vi.fn(async () => ({ id: "saved-skill" }));
   const api = {
     session: { abort },
     extrasAgents: fake.extrasAgents,
     catalog: { createLibraryEntry }
-  } as unknown as DeepWriteApi;
+  } as unknown as MaomaoxiezuoApi;
   const c = useRevisionAnalysis({ api: () => api });
   c.setConfiguredModels([model]);
   c.beforeText.value = "开头\n原句\n结尾";
@@ -294,7 +295,12 @@ describe("revision analysis controller", () => {
     await expect(f.c.persistSkill(library)).rejects.toThrow("版本冲突");
     expect(f.c.result.value!.body).toBe("编辑后的技能");
     expect(f.c.savedKey.value).toBe("");
+    expect(f.c.savedEntry.value).toBeNull();
     await f.c.persistSkill(library);
+    expect(f.c.savedEntry.value).toEqual({
+      libraryId: "skills",
+      entryId: "saved-skill"
+    });
     await f.c.persistSkill(library);
     expect(f.createLibraryEntry).toHaveBeenCalledTimes(2);
     expect(f.createLibraryEntry.mock.calls[1]).toEqual([
@@ -359,6 +365,7 @@ describe("revision analysis controller", () => {
     expect(f.c.systemPrompt.value).toBe("只分析对白");
     expect(f.save).toHaveBeenCalledWith({
       agentId: "revision-analysis",
+      baseProfiles: [defaultProfile],
       profiles: [{ ...defaultProfile, systemPrompt: "只分析对白" }]
     });
     await f.c.saveSettings(true);

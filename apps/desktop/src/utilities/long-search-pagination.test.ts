@@ -10,7 +10,7 @@ import {
   longCharacterCoreProfileFileId,
   longCharacterFilePath,
   longCharacterRelationshipsFileId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   LongProjectStore,
   type LongProjectSearchResume

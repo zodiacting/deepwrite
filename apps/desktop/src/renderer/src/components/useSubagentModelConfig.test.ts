@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import type {
   ModelConfig,
   ShortAgentSubagentDefinition
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { useSubagentModelConfig } from "./useSubagentModelConfig";
 
 const opus = {
   id: "model-opus",
   label: "Opus",
+  provider: "anthropic",
+  managedBy: "maomao-writing",
   thinkingLevelOptions: ["low", "high"],
   temperatureOptions: [0.2, 0.6, 1],
   defaultThinkingLevel: "high"
@@ -15,6 +17,8 @@ const opus = {
 const sonnet = {
   id: "model-sonnet",
   label: "Sonnet",
+  provider: "anthropic",
+  managedBy: "maomao-writing",
   thinkingLevelOptions: ["medium"],
   temperatureOptions: [0.3, 0.9],
   defaultThinkingLevel: "medium"

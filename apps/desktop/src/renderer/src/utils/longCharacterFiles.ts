@@ -2,7 +2,7 @@ import type {
   LongFileId,
   LongWorkspaceFileReference,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 /**
  * Returns every Markdown file owned by the character-design index.

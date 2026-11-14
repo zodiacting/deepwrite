@@ -6,7 +6,7 @@ import {
   type MaterialStageId,
   type MaterialLibraryKind,
   type DecompositionRegistry
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { FolderCatalogStore } from "../folder-catalog-store";
 import { decompositionResourceId } from "./identity";
 import { latestDecompositionRef } from "./content-guard";

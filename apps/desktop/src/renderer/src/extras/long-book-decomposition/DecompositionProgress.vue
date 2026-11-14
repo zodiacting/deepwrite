@@ -3,12 +3,14 @@ import { computed, ref, watch } from "vue";
 import {
   decompositionUsageLimit,
   decompositionUsageTotal,
+  isModelQuotaExhausted,
   type DecompositionControlInput,
   type DecompositionTarget
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import AppIcon from "../../components/AppIcon.vue";
 import { createScopedTranslator, locale } from "../../i18n";
 import DecompositionDialog from "./DecompositionDialog.vue";
+import DecompositionSubtaskBoard from "./DecompositionSubtaskBoard.vue";
 import { decompositionUnitLabel } from "./unit-label";
 import type { LongBookDecompositionController } from "./useLongBookDecomposition";
 const t = createScopedTranslator("extras.longBookDecomposition");
@@ -25,6 +27,7 @@ const emit = defineEmits<{
   ];
   view: [unitId: string, title: string];
   openTarget: [target: DecompositionTarget];
+  openMaterialPack: [bookId: string];
   run: [];
   stop: [];
 }>();
@@ -42,7 +45,7 @@ const done = computed(
   () => units.value.filter(([, unit]) => unit.status === "done").length
 );
 const percent = computed(() =>
-  units.value.length ? Math.round((done.value / units.value.length) * 100) : 0
+  units.value.length ? Math.floor((done.value / units.value.length) * 100) : 0
 );
 const busy = computed(() => props.controller.isBusy.value);
 const usage = computed(() => {
@@ -60,15 +63,19 @@ const finished = computed(
 );
 const started = computed(
   () =>
+    ["stopped", "failed"].includes(job.value?.status ?? "") ||
+    job.value?.phase === "prepare_target" ||
     units.value.some(([, unit]) => unit.status !== "pending") ||
     !["prepare_target", "read"].includes(job.value?.phase ?? "")
 );
 const phase = computed(() =>
-  props.controller.waitingForSlot.value
-    ? t("waitingForSlot")
-    : job.value?.phase === "registry"
-      ? t("registryPhase")
-      : t(job.value?.phase ?? "idle")
+  !busy.value && job.value?.status === "stopped"
+    ? t(isModelQuotaExhausted(job.value.lastError) ? "quotaPaused" : "stopped")
+    : props.controller.waitingForSlot.value
+      ? t("waitingForSlot")
+      : job.value?.phase === "registry"
+        ? t("registryPhase")
+        : t(job.value?.phase ?? "idle")
 );
 const phaseTone = computed(() =>
   job.value?.phase === "done" ? "success" : busy.value ? "accent" : "neutral"
@@ -101,6 +108,13 @@ watch(
           @click="emit('openTarget', job.target)"
         >
           {{ t("openTarget") }}
+        </button>
+        <button
+          v-if="finished && job.target?.kind === 'long'"
+          type="button"
+          @click="emit('openMaterialPack', job.target.bookId)"
+        >
+          {{ t("convertToMaterials") }}
         </button>
         <button v-if="busy" type="button" @click="emit('stop')">
           <AppIcon name="stop" :size="14" />{{ t("stop") }}
@@ -225,17 +239,10 @@ watch(
         {{ t("next") }}
       </button>
     </div>
-    <details
-      v-if="controller.activity.value.length"
-      class="decomposition-activity"
-    >
-      <summary>{{ t("activity") }}</summary>
-      <ul>
-        <li v-for="(entry, index) in controller.activity.value" :key="index">
-          {{ entry }}
-        </li>
-      </ul>
-    </details>
+    <DecompositionSubtaskBoard
+      :controller="controller"
+      @view="(unitId, title) => emit('view', unitId, title)"
+    />
   </section>
   <DecompositionDialog
     v-if="conflictId"

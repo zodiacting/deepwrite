@@ -7,9 +7,9 @@ import {
 import { createScopedTranslator } from "../i18n";
 import { ref } from "vue";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   StorageSettingsErrorCode
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace.storageSettings");
 
@@ -48,7 +48,7 @@ function describeError(
   return formatError(error, fallback);
 }
 
-type StorageApi = NonNullable<DeepWriteApi["storageSettings"]>;
+type StorageApi = NonNullable<MaomaoxiezuoApi["storageSettings"]>;
 type StorageSettings = Awaited<ReturnType<StorageApi["get"]>>;
 type DirectoryKind = Parameters<StorageApi["openDirectory"]>[0];
 

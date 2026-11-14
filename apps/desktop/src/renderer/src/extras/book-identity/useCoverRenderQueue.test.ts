@@ -28,7 +28,7 @@ describe("cover rendering queue", () => {
     });
     const cancelRender = vi.fn(async () => undefined);
     vi.stubGlobal("window", {
-      deepwrite: { bookIdentity: { renderCover, cancelRender } }
+      maomaoxiezuo: { bookIdentity: { renderCover, cancelRender } }
     });
     const a = useCoverRenderQueue(),
       b = useCoverRenderQueue();
@@ -61,7 +61,9 @@ describe("cover rendering queue", () => {
       .fn()
       .mockRejectedValueOnce(new Error("test failure"))
       .mockResolvedValue(undefined);
-    vi.stubGlobal("window", { deepwrite: { bookIdentity: { renderCover } } });
+    vi.stubGlobal("window", {
+      maomaoxiezuo: { bookIdentity: { renderCover } }
+    });
     const queue = useCoverRenderQueue();
     bookIdentityAgentRunning.value = true;
     const book = { projectType: "script" as const, projectId: "script_book" };

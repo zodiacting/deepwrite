@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createDefaultGeneralSettings } from "@deepwrite/contracts";
+import { createDefaultGeneralSettings } from "@maomaoxiezuo/contracts";
 import { GeneralSettingsStore } from "./general-settings-store";
 
 const roots: string[] = [];
@@ -36,6 +36,7 @@ describe("GeneralSettingsStore", () => {
       autoSave: true,
       showContextUsage: true,
       useNetworkProxy: false,
+      externalControlEnabled: false,
       defaultTextViewMode: "edit"
     });
   });
@@ -199,15 +200,110 @@ describe("GeneralSettingsStore", () => {
         autoSave: false,
         language: "zh-CN",
         showInMenuBar: false,
+        taskNotification: false,
+        externalControlEnabled: false,
         showContextUsage: true,
         textAttachmentMaxCharacters: 100_000,
         contextCompaction: createDefaultGeneralSettings().contextCompaction,
         useNetworkProxy: false,
         workspacePaneLayout: "agent-editor",
         defaultTextViewMode: "edit",
-        bodyTextFormats: createDefaultGeneralSettings().bodyTextFormats
+        bodyTextFormats: createDefaultGeneralSettings().bodyTextFormats,
+        moreFeatures: createDefaultGeneralSettings().moreFeatures
       }
     });
+  });
+
+  it("keeps task notifications off for older files and persists the choice", async () => {
+    const { root, store } = await createStore();
+    const file = join(root, "config", "general-settings.json");
+    await mkdir(join(root, "config"));
+    await writeFile(
+      file,
+      JSON.stringify({
+        version: 2,
+        permissionMode: "auto-approve",
+        autoSave: true,
+        language: "auto",
+        showInMenuBar: true
+      })
+    );
+    const legacy = await store.list();
+    expect(legacy.persisted).toBe(true);
+    expect(legacy.settings.taskNotification).toBe(false);
+
+    await store.save({
+      ...legacy.settings,
+      taskNotification: true
+    });
+    expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({
+      version: 2,
+      taskNotification: true
+    });
+    await expect(new GeneralSettingsStore(root).list()).resolves.toMatchObject({
+      persisted: true,
+      settings: { taskNotification: true }
+    });
+  });
+
+  it("keeps external control disabled for older files and persists its choice", async () => {
+    const { root, store } = await createStore();
+    const file = join(root, "config", "general-settings.json");
+    await mkdir(join(root, "config"));
+    await writeFile(
+      file,
+      JSON.stringify({
+        version: 2,
+        permissionMode: "request-approval",
+        autoSave: true,
+        language: "auto",
+        showInMenuBar: true
+      })
+    );
+    const initial = await store.list();
+    expect(initial.settings.externalControlEnabled).toBe(false);
+
+    await store.save({ ...initial.settings, externalControlEnabled: true });
+    expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({
+      version: 2,
+      externalControlEnabled: true
+    });
+    await expect(new GeneralSettingsStore(root).list()).resolves.toMatchObject({
+      persisted: true,
+      settings: { externalControlEnabled: true }
+    });
+  });
+
+  it("preserves existing preferences when adding more features defaults and persists visibility and order across restart", async () => {
+    const { root, store } = await createStore();
+    const { moreFeatures: _, ...legacy } = createDefaultGeneralSettings();
+    await mkdir(join(root, "config"));
+    await writeFile(
+      store.settingsPath,
+      JSON.stringify({
+        version: 2,
+        ...legacy,
+        autoSave: false,
+        language: "en-US"
+      })
+    );
+    const loaded = await store.list();
+    expect(loaded.persisted).toBe(true);
+    expect(loaded.settings).toMatchObject({
+      autoSave: false,
+      language: "en-US",
+      moreFeatures: createDefaultGeneralSettings().moreFeatures
+    });
+    const updated = {
+      ...loaded.settings,
+      moreFeatures: [...loaded.settings.moreFeatures]
+        .reverse()
+        .map((entry) => ({ ...entry, visible: entry.id !== "chat-assistant" }))
+    };
+    await store.save(updated);
+    expect((await new GeneralSettingsStore(root).list()).settings).toEqual(
+      updated
+    );
   });
 
   it("enables explicitly disabled legacy approvals only once", async () => {

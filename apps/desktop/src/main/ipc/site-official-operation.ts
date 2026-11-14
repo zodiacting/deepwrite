@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { CommandEnvelope, CommandResult } from "@deepwrite/contracts";
+import type { CommandEnvelope, CommandResult } from "@maomaoxiezuo/contracts";
 import { SiteQuotaMergeError } from "../deepwrite-site-quota-merge";
 
 interface SiteOfficialOperationState {

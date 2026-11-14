@@ -3,9 +3,9 @@ export function isBookIdentityFauxSmokeModel(
   modelId: string | undefined
 ): boolean {
   return (
-    process.env.DEEPWRITE_SMOKE === "1" &&
-    process.env.DEEPWRITE_SMOKE_SUITE === "book-identity" &&
-    process.env.DEEPWRITE_APP_MODE === "evaluation" &&
+    process.env.MAOMAOXIEZUO_SMOKE === "1" &&
+    process.env.MAOMAOXIEZUO_SMOKE_SUITE === "book-identity" &&
+    process.env.MAOMAOXIEZUO_APP_MODE === "evaluation" &&
     modelId === "book_identity_smoke_model"
   );
 }

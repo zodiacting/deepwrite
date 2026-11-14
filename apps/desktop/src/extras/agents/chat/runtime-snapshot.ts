@@ -14,8 +14,8 @@ import {
   type CommandEnvelope,
   type CommandResult,
   type ModelUsageQueryInput
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 
 /** Main services the chat snapshot is read from; all reads, no writes. */
 export interface ChatRuntimeSources {

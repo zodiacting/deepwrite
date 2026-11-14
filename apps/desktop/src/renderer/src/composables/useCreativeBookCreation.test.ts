@@ -5,7 +5,7 @@ import {
   DEFAULT_SHORT_WORKSPACE_AGENT_SETTINGS,
   type CatalogIndexSnapshot,
   type WorkspaceAgentSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { useCreativeBookCreation } from "./useCreativeBookCreation";
 import type { CreateCreativeBookPayload } from "../components/WorkspaceDialogLayer.types";
 describe("creative book creation routing", () => {

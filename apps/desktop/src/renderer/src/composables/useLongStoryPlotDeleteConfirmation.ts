@@ -1,7 +1,7 @@
 import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ref, shallowRef, type ComputedRef, type Ref } from "vue";
 import type { LongStructureMutationCompletion } from "../types/longWorkspace";
 

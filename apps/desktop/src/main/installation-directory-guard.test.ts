@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   assertOutsideInstallationDirectory,
+  assertOutsideInstallationDirectorySync,
+  installationDirectory,
   overlapsInstallationDirectory
 } from "./installation-directory-guard";
 
@@ -78,6 +80,57 @@ describe("installation directory guard", () => {
         installation
       )
     ).resolves.toBe(true);
+  });
+
+  it("resolves linked parents before checking a not-yet-created folder", async () => {
+    const { root, installation } = await layout();
+    const alias = join(root, "shortcut");
+    await symlink(installation, alias, "junction");
+    const target = join(alias, "missing", "books");
+    await expect(
+      overlapsInstallationDirectory(target, installation)
+    ).resolves.toBe(true);
+    expect(() =>
+      assertOutsideInstallationDirectorySync(
+        target,
+        installation,
+        "用户数据目录"
+      )
+    ).toThrow("安装目录");
+    expect(() =>
+      assertOutsideInstallationDirectorySync(
+        join(root, "application-data", "missing"),
+        installation,
+        "用户数据目录"
+      )
+    ).not.toThrow();
+  });
+
+  it("resolves a not-yet-created installation through its linked parent", async () => {
+    const { root, installation } = await layout();
+    const alias = join(root, "shortcut");
+    await symlink(installation, alias, "junction");
+    const futureInstallation = join(alias, "future-app");
+    await expect(
+      overlapsInstallationDirectory(installation, futureInstallation)
+    ).resolves.toBe(true);
+    expect(() =>
+      assertOutsideInstallationDirectorySync(
+        installation,
+        futureInstallation,
+        "工作目录"
+      )
+    ).toThrow("安装目录");
+  });
+
+  it("uses the whole macOS app bundle or the executable's parent as installation", () => {
+    const root = join(tmpdir(), "application-layout");
+    const bundle = join(root, "Writer.app");
+    const executable = join(bundle, "Contents", "MacOS", "Writer");
+    expect(installationDirectory(executable)).toBe(
+      process.platform === "darwin" ? bundle : join(bundle, "Contents", "MacOS")
+    );
+    expect(installationDirectory(join(root, "writer.exe"))).toBe(root);
   });
 
   it("names the rule and the folder kind in the error", async () => {

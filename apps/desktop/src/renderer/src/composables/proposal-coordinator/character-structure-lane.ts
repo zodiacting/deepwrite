@@ -5,7 +5,7 @@ import type { AgentConversationController } from "../useAgentConversation";
 import {
   createShortWorkspaceContentRevision,
   type CharacterStructureMutation
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { agentEditProposalId } from "../../utils/agentEditReview";
 import { buildAgentTextDiff } from "../../utils/agentTextDiff";
 import { saveCreatedCharacterContent } from "./creation-content";

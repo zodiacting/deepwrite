@@ -3,7 +3,7 @@ import type { Api, Model } from "@earendil-works/pi-ai";
 import type {
   AgentRuntimeRef,
   ShortAgentSubagentDefinition
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { runtimeFromConfig, runtimeFromModel } from "./subagent-helpers";
 import type { BuildSpawnSubagentToolInput } from "./subagent-types";
 

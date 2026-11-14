@@ -4,13 +4,13 @@ import { computed, ref, watch } from "vue";
 import {
   BUILT_IN_REASONING_LEVELS,
   isDeepWriteSiteOfficialModel
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   ModelConfigInput,
   ModelSettings,
   ModelSettingsInput
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 import { useSettingsStore } from "../stores/settingsStore";
 import { uiMessage } from "../ui-feedback";
 import { applyBatchModelSettings } from "../utils/batchModelSettings";
@@ -70,11 +70,11 @@ export function useModelSettingsDraft(
   });
 
   function resetModelDraft(settings: ModelSettings | null): void {
-    draftModels.value = (settings?.models ?? [])
+    const models = (settings?.models ?? [])
       .filter(
         (model) =>
           !isDeepWriteSiteOfficialModel(model) &&
-          (props.modelScope === "all" || !model.managedBy)
+          model.managedBy === "maomao-writing"
       )
       .map((model) =>
         cloneDraftModel({
@@ -84,7 +84,12 @@ export function useModelSettingsDraft(
           )
         })
       );
-    draftDefaultModelId.value = settings?.defaultModelId ?? "";
+    draftModels.value = models;
+    draftDefaultModelId.value = models.some(
+      (model) => model.id === settings?.defaultModelId
+    )
+      ? (settings?.defaultModelId ?? "")
+      : (models[0]?.id ?? "");
     modelEditor.value = null;
     advancedConfigModel.value = null;
   }

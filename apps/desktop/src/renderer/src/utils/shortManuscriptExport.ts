@@ -2,7 +2,7 @@ import type {
   ExportShortManuscriptInput,
   Book,
   ShortManuscriptExportFormat
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { EditorDraftState, WorkspaceDocument } from "../types/workspace";
 
 export type ShortManuscriptExportTarget =

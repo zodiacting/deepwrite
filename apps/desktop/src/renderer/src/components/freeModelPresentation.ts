@@ -1,5 +1,5 @@
 import { createScopedTranslator } from "../i18n";
-import type { ModelConfig } from "@deepwrite/contracts";
+import type { ModelConfig } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("components.freeModelPresentation");
 

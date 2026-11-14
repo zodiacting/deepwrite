@@ -2,7 +2,7 @@ import { createScopedTranslator } from "../../i18n";
 import {
   StyleComparisonDimensionSchema,
   type StyleComparisonDimension
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("extras.styleComparison");
 

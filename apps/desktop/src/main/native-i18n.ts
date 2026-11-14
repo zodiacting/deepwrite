@@ -1,4 +1,4 @@
-import type { AppLanguage } from "@deepwrite/contracts";
+import type { AppLanguage } from "@maomaoxiezuo/contracts";
 import { resolveAppLocale, type AppLocale } from "../localization/locale";
 import zh from "./native-messages/zh-CN";
 import en from "./native-messages/en-US";
@@ -16,12 +16,17 @@ export function setNativeLanguage(
   currentLocale = resolveAppLocale(language, systemLocale);
 }
 
+export function nativeLocale(): AppLocale {
+  return currentLocale;
+}
+
 export function nativeText(key: keyof typeof zh): string {
   return messages[currentLocale][key];
 }
 
 const dynamicMessages = {
   "zh-CN": {
+    externalClientRequest: (name: string) => `允许“${name}”连接毛毛写作？`,
     startupDetails: (
       phase: string,
       code: string,
@@ -30,10 +35,8 @@ const dynamicMessages = {
     ) =>
       `${phase}时发生错误（${code}）。\n\n${configuration ? "请检查用户配置目录的访问权限和磁盘空间，再尝试启动。\n\n" : ""}请将下方本地诊断记录提供给开发者协助排查。\n\n记录位置（目录可写时生成）：\n${path}`,
     downloadTeam: (name: string) => `下载智能体团队“${name}”`,
-    legacyLibraryTitle: (domain: "material" | "skill") =>
-      `导入旧版${domain === "material" ? "素材" : "技能"}库压缩包`,
-    legacyLibraryArchive: (domain: "material" | "skill") =>
-      `旧版${domain === "material" ? "素材" : "技能"}库压缩包`,
+    invalidAgentTeamConfig: (path: string, reason: string) =>
+      `智能体团队 JSON 配置无效：${path} ${reason}`,
     migrationDetails: (
       source: string,
       target: string,
@@ -45,6 +48,8 @@ const dynamicMessages = {
       `原工作目录与应用安装目录重叠（位于安装目录内，或包含安装目录）：\n${rejected}\n\n安装目录由安装程序管理，安装、更新或卸载都可能改动其中的内容。为避免作品丢失，已改用：\n${replacement}\n\n原目录中的文件没有被移动或删除。请把它们移到安装目录之外后，再到“设置 → 工作目录”重新选择。`
   },
   "en-US": {
+    externalClientRequest: (name: string) =>
+      `Allow “${name}” to connect to 毛毛写作?`,
     startupDetails: (
       phase: string,
       code: string,
@@ -53,10 +58,8 @@ const dynamicMessages = {
     ) =>
       `Startup failed during: ${phase} (${code}).\n\n${configuration ? "Check configuration folder permissions and available disk space, then try again.\n\n" : ""}Share the local diagnostic log below with the developer for troubleshooting.\n\nLog location (created if the folder is writable):\n${path}`,
     downloadTeam: (name: string) => `Download Agent Team “${name}”`,
-    legacyLibraryTitle: (domain: "material" | "skill") =>
-      `Import Legacy ${domain === "material" ? "Material" : "Skill"} Library Archive`,
-    legacyLibraryArchive: (domain: "material" | "skill") =>
-      `Legacy ${domain === "material" ? "Material" : "Skill"} Library Archive`,
+    invalidAgentTeamConfig: (path: string, reason: string) =>
+      `Invalid agent team JSON configuration: ${path} ${reason}`,
     migrationDetails: (
       source: string,
       target: string,
@@ -65,7 +68,7 @@ const dynamicMessages = {
     ) =>
       `Current location: ${source}\nDestination: ${target}\n\n${createsSubfolder ? "The selected folder already contains other files, so the subfolder shown above will be created for user data. Existing files stay untouched.\n\n" : ""}This moves history, models and encrypted keys, agent settings, preferences, usage, custom fonts, and data saved within the app. Existing external projects stay in place.\n\nThe original folder is preserved and will remain in use if migration fails.${restoreDefault ? " Existing data at the default destination will be preserved in a sibling backup folder." : ""}`,
     workspaceRejectedDetails: (rejected: string, replacement: string) =>
-      `The previous workspace folder overlaps the application installation folder (it is inside it or contains it):\n${rejected}\n\nThe installation folder is managed by the installer, and installing, updating or uninstalling can change what is inside it. To protect your work DeepWrite is now using:\n${replacement}\n\nNothing in the previous folder was moved or deleted. Move it outside the installation folder, then choose it again in Settings → Workspace folder.`
+      `The previous workspace folder overlaps the application installation folder (it is inside it or contains it):\n${rejected}\n\nThe installation folder is managed by the installer, and installing, updating or uninstalling can change what is inside it. To protect your work 毛毛写作 is now using:\n${replacement}\n\nNothing in the previous folder was moved or deleted. Move it outside the installation folder, then choose it again in Settings → Workspace folder.`
   }
 };
 

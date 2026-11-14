@@ -2,7 +2,7 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SyncModelConfig, SyncModelEntry } from "@deepwrite/contracts";
+import type { SyncModelConfig, SyncModelEntry } from "@maomaoxiezuo/contracts";
 import {
   temporaryRoots,
   emptyCatalog,

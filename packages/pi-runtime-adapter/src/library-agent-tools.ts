@@ -20,6 +20,7 @@ import {
   mutableEntries,
   mutableOverview
 } from "./library-agent-tools/workspace";
+import { isCloudSkillId } from "@maomaoxiezuo/contracts";
 import {
   buildListTool,
   buildReadTool,
@@ -66,7 +67,8 @@ function buildLoadSkillTool(input: BuildLibraryAgentToolsInput): AgentTool {
     execute: async (_toolCallId, params) => {
       const name = String(params.name ?? "");
       const attached = input.attachedSkills ?? [];
-      const isReadable = (item: { title: string }) =>
+      const isReadable = (item: { id?: string; title: string }) =>
+        (item.id ? isCloudSkillId(item.id) : false) ||
         configuredNames.has(item.title);
       const result = resolveAttachedSkill(name, attached, isReadable);
       return textResult(
@@ -141,6 +143,7 @@ export function isLibraryAgentToolDetails(
   const kind = (value as { kind?: unknown }).kind;
   return (
     kind === "none" ||
+    kind === "library-structure-mutation" ||
     kind === "library-entry-mutation" ||
     kind === "library-overview-mutation"
   );

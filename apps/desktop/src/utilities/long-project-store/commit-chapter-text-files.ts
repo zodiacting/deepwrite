@@ -3,8 +3,8 @@ import {
   type LongCommitChapterResult,
   type LongTextFilesCommitChapterInput,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 import { loadIndexedFile } from "./cache";
 import {
   applyChapterDecisions,

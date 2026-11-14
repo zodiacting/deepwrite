@@ -19,7 +19,7 @@ import {
   type MarketplaceSkillDetail,
   type MarketplaceSkillKind,
   type MarketplaceSkillStage
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import MarketplaceAuthForm from "./MarketplaceAuthForm.vue";
 import MarketplaceBindEmail from "./MarketplaceBindEmail.vue";
 import AppIcon from "./AppIcon.vue";
@@ -86,17 +86,6 @@ const KIND_LABELS: Record<MarketplaceSkillKind, string> = {
     return t("other");
   }
 };
-const LIBRARY_TYPE_LABELS: Record<MarketplaceLibraryType, string> = {
-  get short() {
-    return t("shortStory");
-  },
-  get long() {
-    return t("novel");
-  },
-  get script() {
-    return t("screenplay");
-  }
-};
 const STATUS_LABELS: Record<string, string> = {
   get draft() {
     return t("draft");
@@ -159,22 +148,6 @@ const kindOptions: PopupSelectOption[] = [
       }
     })
   )
-];
-const libraryTypeOptions: PopupSelectOption[] = [
-  {
-    value: "",
-    get label() {
-      return t("allWritingTypes");
-    }
-  },
-  ...(
-    Object.keys(LIBRARY_TYPE_LABELS) as Array<keyof typeof LIBRARY_TYPE_LABELS>
-  ).map((value) => ({
-    value,
-    get label() {
-      return LIBRARY_TYPE_LABELS[value];
-    }
-  }))
 ];
 const sortOptions: PopupSelectOption[] = [
   {
@@ -239,7 +212,6 @@ const mineTotalPages = ref(0);
 const query = ref("");
 const contentType = ref<PopupSelectValue>("");
 const kind = ref<PopupSelectValue>("");
-const libraryType = ref<PopupSelectValue>("");
 const sort = ref<PopupSelectValue>("latest");
 const detail = ref<MarketplaceContentDetail | null>(null);
 const detailSummary = ref<MarketplaceContentSummary | null>(null);
@@ -249,9 +221,6 @@ const detailSkillSections = ref<DetailSkillSection[]>([]);
 const selectedDetailSectionId = ref("");
 const selectedDetailSkillId = ref("");
 const installPreview = ref<MarketplaceInstallPreview | null>(null);
-const installTypeSelections = ref<
-  Partial<Record<MarketplaceSkillKind, MarketplaceLibraryType>>
->({});
 const installTargetLibraryId = ref("");
 const installPending = ref(false);
 const deleteTarget = ref<MarketplaceContentSummary | null>(null);
@@ -275,7 +244,7 @@ const publishSourceLoading = ref(false);
 const editingRef = ref<MarketplaceContentRef | null>(null);
 let publishSourceLoadToken = 0;
 
-const apiAvailable = computed(() => Boolean(window.deepwrite?.marketplace));
+const apiAvailable = computed(() => Boolean(window.maomaoxiezuo?.marketplace));
 const authenticated = computed(() => session.value?.authenticated === true);
 const insecureTransport = computed(
   () => session.value?.insecureTransport === true
@@ -304,7 +273,6 @@ const installTargetLibraryOptions = computed<PopupSelectOption[]>(() => {
       label: library.title,
       description: t("valueValueValueSkills", {
         arg0: KIND_LABELS[library.skillKind],
-        arg1: LIBRARY_TYPE_LABELS[library.skillType],
         arg2: library.entries.length
       })
     }));
@@ -317,7 +285,7 @@ const localSkillEntryOptions = computed<PopupSelectOption[]>(() =>
       library.entries.map((entry) => ({
         value: `${library.id}\u0000${entry.id}`,
         label: entry.title,
-        description: `${library.title} · ${KIND_LABELS[library.skillKind]} · ${LIBRARY_TYPE_LABELS[library.skillType]}`
+        description: `${library.title} · ${KIND_LABELS[library.skillKind]}`
       }))
     )
 );
@@ -330,7 +298,6 @@ const localSkillLibraryOptions = computed<PopupSelectOption[]>(() =>
       label: library.title,
       description: t("valueValueValueSkills", {
         arg0: KIND_LABELS[library.skillKind],
-        arg1: LIBRARY_TYPE_LABELS[library.skillType],
         arg2: library.entries.length
       })
     }))
@@ -421,7 +388,7 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 function catalogDocumentReader(): MarketplacePublishDocumentReader | null {
-  const reader = window.deepwrite?.catalog;
+  const reader = window.maomaoxiezuo?.catalog;
   return reader?.readDocument ? reader : null;
 }
 
@@ -433,7 +400,7 @@ function updateSession(nextSession: MarketplaceSession): MarketplaceSession {
 
 async function refreshSessionAfterError(): Promise<void> {
   try {
-    updateSession(await window.deepwrite!.marketplace.session());
+    updateSession(await window.maomaoxiezuo!.marketplace.session());
   } catch {
     // Preserve the current view when even session recovery is unreachable.
   }
@@ -444,7 +411,7 @@ async function restoreSession(): Promise<void> {
   loading.value = true;
   try {
     const restoredSession = updateSession(
-      await window.deepwrite!.marketplace.session()
+      await window.maomaoxiezuo!.marketplace.session()
     );
     if (restoredSession.authenticated) {
       await Promise.all([loadBrowse(), loadMine()]);
@@ -466,7 +433,7 @@ async function authenticatedSession(next: MarketplaceSession): Promise<void> {
 async function logout(): Promise<void> {
   if (!apiAvailable.value) return;
   try {
-    updateSession(await window.deepwrite!.marketplace.logout());
+    updateSession(await window.maomaoxiezuo!.marketplace.logout());
     detail.value = null;
     browseItems.value = [];
     mineItems.value = [];
@@ -489,9 +456,6 @@ function listFilter(page = browsePage.value): MarketplaceListFilter {
       ? { contentType: contentType.value as MarketplaceContentType }
       : {}),
     ...(kind.value ? { kind: kind.value as MarketplaceSkillKind } : {}),
-    ...(libraryType.value
-      ? { libraryType: libraryType.value as MarketplaceLibraryType }
-      : {}),
     sort: sort.value as MarketplaceListFilter["sort"],
     page,
     pageSize: PAGE_SIZE
@@ -502,7 +466,9 @@ async function loadBrowse(page = browsePage.value): Promise<void> {
   if (!authenticated.value || !apiAvailable.value) return;
   loading.value = true;
   try {
-    const result = await window.deepwrite!.marketplace.list(listFilter(page));
+    const result = await window.maomaoxiezuo!.marketplace.list(
+      listFilter(page)
+    );
     browseItems.value = result.items;
     browsePage.value = result.page;
     browseTotal.value = result.total;
@@ -519,7 +485,7 @@ async function loadMine(page = minePage.value): Promise<void> {
   if (!authenticated.value || !apiAvailable.value) return;
   mineLoading.value = true;
   try {
-    const result = await window.deepwrite!.marketplace.listMine({
+    const result = await window.maomaoxiezuo!.marketplace.listMine({
       page,
       pageSize: PAGE_SIZE
     });
@@ -565,8 +531,8 @@ async function openDetail(
   try {
     const ref = { contentType: item.contentType, id: item.id };
     const loadedDetail = owned
-      ? await window.deepwrite!.marketplace.myDetail(ref)
-      : await window.deepwrite!.marketplace.detail(ref);
+      ? await window.maomaoxiezuo!.marketplace.myDetail(ref)
+      : await window.maomaoxiezuo!.marketplace.detail(ref);
     let skills: MarketplaceSkillDetail[];
     let sections: DetailSkillSection[] = [];
     if (loadedDetail.contentType === "skill") {
@@ -581,8 +547,8 @@ async function openDetail(
             id: member.id
           };
           return owned
-            ? window.deepwrite!.marketplace.myDetail(memberRef)
-            : window.deepwrite!.marketplace.detail(memberRef);
+            ? window.maomaoxiezuo!.marketplace.myDetail(memberRef)
+            : window.maomaoxiezuo!.marketplace.detail(memberRef);
         })
       );
       sections = memberDetails.flatMap((memberDetail) => {
@@ -665,7 +631,7 @@ async function toggleLike(item: MarketplaceContentSummary): Promise<void> {
     Math.max(0, previousCount + (nextLiked ? 1 : -1))
   );
   try {
-    const result = await window.deepwrite!.marketplace.like({
+    const result = await window.maomaoxiezuo!.marketplace.like({
       ...ref,
       liked: nextLiked
     });
@@ -687,7 +653,7 @@ async function togglePublicationEnabled(
   if (enabledPendingKey.value) return;
   enabledPendingKey.value = key;
   try {
-    const updated = await window.deepwrite!.marketplace.setEnabled({
+    const updated = await window.maomaoxiezuo!.marketplace.setEnabled({
       contentType: item.contentType,
       id: item.id,
       enabled: !item.enabled
@@ -733,29 +699,17 @@ async function prepareInstall(item: MarketplaceContentSummary): Promise<void> {
   if (!apiAvailable.value || installPending.value) return;
   installPending.value = true;
   try {
-    const preview = await window.deepwrite!.marketplace.previewInstall({
+    const preview = await window.maomaoxiezuo!.marketplace.previewInstall({
       contentType: item.contentType,
       id: item.id
     });
     installPreview.value = preview;
     installTargetLibraryId.value = "";
-    installTypeSelections.value = Object.fromEntries(
-      preview.buckets.map((bucket) => [bucket.kind, bucket.libraryType])
-    );
   } catch (error: unknown) {
     uiMessage.error(errorMessage(error, t("couldNotLoadInstallationPreview")));
   } finally {
     installPending.value = false;
   }
-}
-
-function installTypeOptions(
-  bucket: MarketplaceInstallPreview["buckets"][number]
-): PopupSelectOption[] {
-  return bucket.availableLibraryTypes.map((value) => ({
-    value,
-    label: LIBRARY_TYPE_LABELS[value]
-  }));
 }
 
 async function confirmInstall(): Promise<void> {
@@ -773,7 +727,7 @@ async function confirmInstall(): Promise<void> {
     const targetLibrary = props.catalogSnapshot?.skills.find(
       ({ id }) => id === installTargetLibraryId.value
     );
-    const result = await window.deepwrite!.marketplace.install({
+    const result = await window.maomaoxiezuo!.marketplace.install({
       ref: {
         contentType: installPreview.value.ref.contentType,
         id: installPreview.value.ref.id
@@ -782,7 +736,13 @@ async function confirmInstall(): Promise<void> {
         ? { targetLibraryId: installTargetLibraryId.value }
         : {}),
       libraryTypesByKind: {
-        ...installTypeSelections.value,
+        // Keep the remote metadata so exported content remains readable by older clients.
+        ...Object.fromEntries(
+          installPreview.value.buckets.map((bucket) => [
+            bucket.kind,
+            bucket.libraryType
+          ])
+        ),
         ...(targetLibrary
           ? { [targetLibrary.skillKind]: targetLibrary.skillType }
           : {})
@@ -1136,13 +1096,13 @@ async function submitPublish(): Promise<void> {
     const input = buildPublishInput();
     if (!input) return;
     if (editingRef.value) {
-      await window.deepwrite!.marketplace.update({
+      await window.maomaoxiezuo!.marketplace.update({
         id: editingRef.value.id,
         content: input
       });
       uiMessage.success(t("changesSubmittedTheContentIsPendingReviewAgain"));
     } else {
-      await window.deepwrite!.marketplace.publish(input);
+      await window.maomaoxiezuo!.marketplace.publish(input);
       uiMessage.success(t("contentSubmittedForReview"));
     }
     resetPublishForm(input.contentType);
@@ -1159,7 +1119,7 @@ async function submitPublish(): Promise<void> {
 async function editPublished(item: MarketplaceContentSummary): Promise<void> {
   if (!apiAvailable.value) return;
   try {
-    const owned = await window.deepwrite!.marketplace.myDetail({
+    const owned = await window.maomaoxiezuo!.marketplace.myDetail({
       contentType: item.contentType,
       id: item.id
     });
@@ -1206,7 +1166,7 @@ async function confirmDelete(): Promise<void> {
   if (!deleteTarget.value || !apiAvailable.value || deletePending.value) return;
   deletePending.value = true;
   try {
-    await window.deepwrite!.marketplace.delete({
+    await window.maomaoxiezuo!.marketplace.delete({
       contentType: deleteTarget.value.contentType,
       id: deleteTarget.value.id
     });
@@ -1241,7 +1201,7 @@ onMounted(() => {
         <span class="marketplace-eyebrow">{{ t("moreFeatures") }}</span>
         <h1>{{ t("skillMarketplace") }}</h1>
         <p>
-          {{ t("discoverInstallAndPublishDeepWriteWritingSkills") }}
+          {{ t("discoverInstallAndPublishMaomaoxiezuoDesktopWritingSkills") }}
         </p>
       </div>
       <div v-if="authenticated" class="marketplace-account">
@@ -1270,7 +1230,9 @@ onMounted(() => {
 
     <div v-if="!apiAvailable" class="marketplace-empty-state">
       <strong>{{ t("desktopCapabilitiesAreUnavailable") }}</strong>
-      <span>{{ t("openTheSkillMarketplaceInTheDeepWriteDesktopApp") }}</span>
+      <span>{{
+        t("openTheSkillMarketplaceInTheMaomaoxiezuoDesktopDesktopApp")
+      }}</span>
     </div>
 
     <div v-else-if="session === null" class="marketplace-empty-state">
@@ -1327,12 +1289,6 @@ onMounted(() => {
             v-model="kind"
             :options="kindOptions"
             :accessible-label="t('skillCategory')"
-            variant="compact"
-          />
-          <PopupSelect
-            v-model="libraryType"
-            :options="libraryTypeOptions"
-            :accessible-label="t('writingType')"
             variant="compact"
           />
           <PopupSelect
@@ -1416,7 +1372,8 @@ onMounted(() => {
               <button
                 type="button"
                 class="primary-button compact"
-                :disabled="installPending"
+                :disabled="true"
+                :title="t('cloudOnly')"
                 @click="prepareInstall(item)"
               >
                 {{ t("install") }}
@@ -1706,7 +1663,6 @@ onMounted(() => {
           <template v-if="publishType === 'skill'">
             <div class="publish-metadata">
               <span>{{ KIND_LABELS[publishKind] }}</span>
-              <span>{{ LIBRARY_TYPE_LABELS[publishLibraryType] }}</span>
               <span>{{ publishStageId }}</span>
             </div>
             <label class="full-field">
@@ -1755,7 +1711,6 @@ onMounted(() => {
                 <small>{{
                   t("skillsMessage", {
                     arg0: KIND_LABELS[library.kind] ?? "",
-                    arg1: LIBRARY_TYPE_LABELS[library.libraryType] ?? "",
                     arg2: library.entries.length ?? ""
                   })
                 }}</small>
@@ -1910,6 +1865,8 @@ onMounted(() => {
             </button>
             <button
               v-if="detailSummary?.status === 'published'"
+              :disabled="true"
+              :title="t('cloudOnly')"
               type="button"
               class="primary-button"
               @click="
@@ -1991,30 +1948,6 @@ onMounted(() => {
                   })
                 }}</span>
               </div>
-              <label
-                v-if="
-                  installPreview.ref.contentType !== 'skill' &&
-                  bucket.availableLibraryTypes.length > 1
-                "
-              >
-                <span>{{ t("localTargetType") }}</span>
-                <PopupSelect
-                  :model-value="
-                    installTypeSelections[bucket.kind] ?? bucket.libraryType
-                  "
-                  :options="installTypeOptions(bucket)"
-                  :accessible-label="
-                    t('valueLocalTargetType', {
-                      arg0: KIND_LABELS[bucket.kind]
-                    })
-                  "
-                  :menu-z-index="2200"
-                  @update:model-value="
-                    installTypeSelections[bucket.kind] =
-                      $event as MarketplaceLibraryType
-                  "
-                />
-              </label>
               <ol>
                 <li
                   v-for="entry in bucket.entries"
@@ -2227,7 +2160,7 @@ textarea:focus {
 .marketplace-filters {
   display: grid;
   grid-template-columns:
-    minmax(210px, 1fr) repeat(4, minmax(125px, auto))
+    minmax(210px, 1fr) repeat(3, minmax(125px, auto))
     auto auto;
   gap: 9px;
   margin-bottom: 18px;

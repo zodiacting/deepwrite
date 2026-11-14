@@ -4,7 +4,7 @@ import {
   VoiceUsageSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { VoiceService } from "../voice/voice-service";
 
 export async function handleVoiceCommands(

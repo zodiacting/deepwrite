@@ -10,8 +10,8 @@ import {
   type UtilityInternalCommandRequestMessage,
   type UtilityInternalCommandTarget,
   type UtilityWorkerName
-} from "@deepwrite/contracts";
-import { createId, nowIso } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId, nowIso } from "@maomaoxiezuo/shared";
 
 type WorkerStatus = UtilityHealthPayload["status"];
 

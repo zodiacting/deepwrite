@@ -5,7 +5,7 @@ import {
   createDefaultCreativePlotStages,
   createShortWorkspaceContentRevision,
   type ShortWorkspaceSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { type ShortWorkspaceToolDetails } from "./short-agent-tools";
 
 export function shortProfile() {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SubagentAgentMode } from "@deepwrite/contracts/renderer";
+import type { SubagentAgentMode } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 import AgentTeamSegmented from "./AgentTeamSegmented.vue";
 import { SUBAGENT_AGENT_MODE_LABELS } from "./agentTeamSettingsMeta";

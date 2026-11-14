@@ -15,7 +15,7 @@ function setup(
     .fn()
     .mockResolvedValue({ models: [{ id: "one" }, { id: "two" }] })
 ) {
-  vi.stubGlobal("window", { deepwrite: { models: { listRemote } } });
+  vi.stubGlobal("window", { maomaoxiezuo: { models: { listRemote } } });
   const editor = ref<DraftModel>({
     id: "saved",
     label: "Writer",

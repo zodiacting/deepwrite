@@ -1,4 +1,4 @@
-import type { DecompositionTopicPlanInput } from "@deepwrite/contracts";
+import type { DecompositionTopicPlanInput } from "@maomaoxiezuo/contracts";
 import type { DecompositionJobStateStore } from "./job-state-store";
 import { addDecompositionUnit } from "./workflow";
 import type { FolderCatalogStore } from "../folder-catalog-store";

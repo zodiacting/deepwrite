@@ -1,5 +1,5 @@
 import type { NativeImage } from "electron";
-import type { ImageModelSettingsInput } from "@deepwrite/contracts";
+import type { ImageModelSettingsInput } from "@maomaoxiezuo/contracts";
 import type { ImageDecoder } from "./image-download";
 import { testSecureStorage } from "../voice/voice-test-support";
 

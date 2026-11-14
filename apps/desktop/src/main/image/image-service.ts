@@ -10,7 +10,7 @@ import {
   type ImageModelTestInput,
   type ImageModelTestResult,
   type ImageUsageRecord
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { electronRemoteFetch } from "../electron-remote-fetch";
 import type { VoiceSecureStorage } from "../voice/voice-persistence";
 import {
@@ -29,8 +29,10 @@ import { ImagePersistence } from "./image-persistence";
 import { imageAbortable, ImageQueue } from "./image-queue";
 import { generateOpenAiImages } from "./providers/openai-images";
 import { generateDashscopeImages } from "./providers/dashscope-async";
+import { generateMiniMaxImages } from "./providers/minimax-images";
 
 export interface ImageServiceOptions {
+  usageDataPath?: string;
   secureStorage?: VoiceSecureStorage;
   fetcher?: ImageFetcher;
   decoder?: ImageDecoder;
@@ -64,7 +66,8 @@ export class ImageService {
   ) {
     this.persistence = new ImagePersistence(
       userDataPath,
-      options.secureStorage ?? safeStorage
+      options.secureStorage ?? safeStorage,
+      options.usageDataPath
     );
   }
 
@@ -184,14 +187,16 @@ export class ImageService {
           images: Math.min(preset.maxImagesPerRequest, count - offset)
         };
         const sources = await imageAbortable(
-          preset.protocol === "dashscope-async"
-            ? generateDashscopeImages(
-                generation,
-                fetcher,
-                signal,
-                this.options.pollIntervalMs
-              )
-            : generateOpenAiImages(generation, fetcher, signal),
+          preset.protocol === "minimax-images"
+            ? generateMiniMaxImages(generation, fetcher, signal)
+            : preset.protocol === "dashscope-async"
+              ? generateDashscopeImages(
+                  generation,
+                  fetcher,
+                  signal,
+                  this.options.pollIntervalMs
+                )
+              : generateOpenAiImages(generation, fetcher, signal),
           signal
         );
         delivered += sources.length;

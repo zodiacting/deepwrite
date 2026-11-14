@@ -1,6 +1,6 @@
 import { mkdir, open, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { randomHex8 } from "@deepwrite/shared";
+import { randomHex8 } from "@maomaoxiezuo/shared";
 import {
   normalizeDiskModelSettings,
   type DiskModelSettings

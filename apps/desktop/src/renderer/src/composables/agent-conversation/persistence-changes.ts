@@ -4,7 +4,7 @@ import type {
   ConversationHistoryJson,
   ConversationHistoryOperation,
   ConversationHistoryRecord
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentConversationPersistenceRecord } from "./types";
 
 const t = createScopedTranslator("workspace.persistenceChanges");

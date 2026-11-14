@@ -12,7 +12,7 @@ import {
   toolByName,
   vi
 } from "./long-agent-tools.test-support";
-import { LongChapterBodyChangeSchema } from "@deepwrite/contracts";
+import { LongChapterBodyChangeSchema } from "@maomaoxiezuo/contracts";
 
 describe("unified long-form tools: mutations", () => {
   it("creates a list-item worldbuilding file plus a volume record", async () => {

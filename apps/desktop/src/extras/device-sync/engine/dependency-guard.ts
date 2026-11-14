@@ -5,7 +5,7 @@ import {
   type SyncIssue,
   type SyncItem,
   type SyncMetadata
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 /** Check references against items actually accepted during this run. */
 export function syncDependencyIssue(input: {

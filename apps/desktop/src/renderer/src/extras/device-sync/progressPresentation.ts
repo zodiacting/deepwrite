@@ -1,6 +1,6 @@
 import { syncProgressText } from "./displayText";
 import { createScopedTranslator } from "../../i18n";
-import type { SyncStatus } from "@deepwrite/contracts/renderer";
+import type { SyncStatus } from "@maomaoxiezuo/contracts/renderer";
 import { syncPresentation } from "./presentation";
 
 const t = createScopedTranslator("extras.deviceSync");

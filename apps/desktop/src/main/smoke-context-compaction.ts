@@ -1,14 +1,15 @@
 import type { BrowserWindow } from "electron";
 import type {
   ConversationCheckpoint,
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   SessionPromptAcceptedPayload,
   SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 /** Covers contracts, Preload/Main routing, Utility events and Core persistence. */
 async function compactionSmokeInRenderer() {
-  const api = (globalThis as unknown as { deepwrite: DeepWriteApi }).deepwrite;
+  const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
+    .maomaoxiezuo;
   const ensure = (condition: unknown, reason: string) => {
     if (!condition) throw new Error(`Compaction smoke: ${reason}`);
   };

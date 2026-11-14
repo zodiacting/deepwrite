@@ -6,7 +6,7 @@ import {
   type CoverImageRef,
   type CoverLayout,
   type ChatAssistantProjectRef
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import PopupSelect from "../../components/PopupSelect.vue";
 import PresetManagerShell from "../analysis-ui/PresetManagerShell.vue";
 import { useAppearance } from "../../composables/useAppearance";

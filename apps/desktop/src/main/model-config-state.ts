@@ -3,10 +3,10 @@ import {
   ModelSettingsSchema,
   type ModelConfigInput,
   type ModelSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { DeepWriteFreeModelCatalog } from "./deepwrite-free-model-config";
 import {
-  DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID,
+  MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID,
   isOfficialModelAvailable,
   type DeepWriteOfficialModelCatalog
 } from "./deepwrite-official-model-config";
@@ -28,6 +28,7 @@ import type {
 } from "./model-config-persistence";
 
 export interface ModelConfigCatalogs {
+  maomaoWritingMessage?: string;
   freeCatalog: DeepWriteFreeModelCatalog;
   officialCatalog: DeepWriteOfficialModelCatalog;
 }
@@ -69,7 +70,7 @@ export function toPublicSettings(
       hasApiKey: Boolean(
         secrets.encryptedApiKeys[
           model.managedBy === "deepwrite-official"
-            ? DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID
+            ? MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID
             : model.id
         ]
       )
@@ -80,7 +81,7 @@ export function toPublicSettings(
     deepwriteOfficialModels: officialCatalog.models.map((model) => ({
       ...model,
       hasApiKey: Boolean(
-        secrets.encryptedApiKeys[DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID]
+        secrets.encryptedApiKeys[MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID]
       )
     })),
     deepwriteOfficialEnabledModelIds: officialCatalog.models
@@ -91,7 +92,7 @@ export function toPublicSettings(
       )
       .map((model) => model.id),
     deepwriteOfficialTokenConfigured: Boolean(
-      secrets.encryptedApiKeys[DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID]
+      secrets.encryptedApiKeys[MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID]
     )
   });
 }
@@ -132,7 +133,7 @@ function synchronizeSettings(
   );
   const disabledOfficialModelIds = new Set(settings.disabledOfficialModelIds);
   const officialModels = secrets.encryptedApiKeys[
-    DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID
+    MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID
   ]
     ? officialCatalog.models
         .filter(

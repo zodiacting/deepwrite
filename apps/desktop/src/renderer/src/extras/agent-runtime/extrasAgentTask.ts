@@ -1,16 +1,19 @@
 import { formatError } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ExtrasAgentOutput,
   ExtrasAgentRunRequest,
   SystemEventEnvelope
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("extras.agentRuntime");
 
-export type ExtrasAgentTaskApi = Pick<DeepWriteApi, "extrasAgents" | "session">;
+export type ExtrasAgentTaskApi = Pick<
+  MaomaoxiezuoApi,
+  "extrasAgents" | "session"
+>;
 
 /** Progress hooks; each fires only for events of this task's run. */
 export interface ExtrasAgentTaskCallbacks {
@@ -183,7 +186,7 @@ export function startExtrasAgentTask(
         callbacks.onOutput?.(event.payload.output);
         break;
       case "agent.error":
-        finish(new Error(event.payload.message));
+        finish(new Error(event.payload.message, { cause: event.payload }));
         break;
       case "agent.message_completed":
         finish(

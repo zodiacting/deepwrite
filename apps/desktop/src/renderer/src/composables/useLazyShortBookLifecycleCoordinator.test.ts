@@ -1,4 +1,4 @@
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 import { ref, shallowRef } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import type { ResourceTreeNode } from "../types/workspace";
@@ -113,7 +113,7 @@ function createOptions() {
       remove: async () => undefined
     },
     manuscript: {
-      api: () => undefined as DeepWriteApi["manuscript"] | undefined,
+      api: () => undefined as MaomaoxiezuoApi["manuscript"] | undefined,
       ensureDocumentsLoaded: async () => true
     },
     clipboard: {

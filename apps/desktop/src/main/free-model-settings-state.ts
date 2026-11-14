@@ -1,7 +1,7 @@
 import {
   ModelConfigInputSchema,
   type ModelConfigInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { DeepWriteFreeModelCatalog } from "./deepwrite-free-model-config";
 
 export type DiskModelConfig = Omit<

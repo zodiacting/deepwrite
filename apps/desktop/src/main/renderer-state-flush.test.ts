@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createEnvelope } from "@deepwrite/contracts";
+import { createEnvelope } from "@maomaoxiezuo/contracts";
 import { createRendererStateFlushCoordinator } from "./renderer-state-flush";
 import { guardConversationWindowClose } from "./conversation-window-close";
 import { createGracefulShutdown } from "./graceful-shutdown";

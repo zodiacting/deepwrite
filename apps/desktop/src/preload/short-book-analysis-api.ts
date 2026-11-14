@@ -7,7 +7,7 @@ import {
   ShortBookAnalysisTextInputSchema,
   type ShortBookAnalysisApi,
   type CommandEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 async function request(
   type: CommandEnvelope["type"],

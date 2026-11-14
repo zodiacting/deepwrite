@@ -6,7 +6,7 @@ import type {
   SyncRequest,
   SyncResponse,
   SyncStatus
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import PopupSelect from "../../components/PopupSelect.vue";
 
 const t = createScopedTranslator("extras");

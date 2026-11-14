@@ -1,5 +1,5 @@
-import type { LongWorkspaceRuntimeContext } from "@deepwrite/contracts";
-import { LongWorkspaceRuntimeContextSchema } from "@deepwrite/contracts/renderer";
+import type { LongWorkspaceRuntimeContext } from "@maomaoxiezuo/contracts";
+import { LongWorkspaceRuntimeContextSchema } from "@maomaoxiezuo/contracts/renderer";
 
 /** Long-form context validation is only needed when a user submits a turn. */
 export function validateLongRuntimeContext(

@@ -2,7 +2,7 @@ import { shallowRef, watch } from "vue";
 import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export interface PendingLongStructureFormImpact {
   batch: LongWorkspaceOperationBatch;

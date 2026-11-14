@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
 import { nextTick, ref, watch } from "vue";
-import type { ModelConfigInput } from "@deepwrite/contracts";
+import type { ModelConfigInput } from "@maomaoxiezuo/contracts";
 import {
   useModelEditor,
   type ModelEditorSavePayload

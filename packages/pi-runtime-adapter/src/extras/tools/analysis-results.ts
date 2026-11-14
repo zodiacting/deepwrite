@@ -5,7 +5,7 @@ import {
   LONG_BOOK_ANALYSIS_MAX_RESULT_CHARACTERS,
   LongBookAnalysisNoteWriteSchema,
   LongBookAnalysisResultSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { extrasOutputResult, type ExtrasOutputTarget } from "../output";
 import { defineStrictTool } from "./analysis-inputs";
 

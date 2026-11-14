@@ -1,3 +1,4 @@
+import { editableAgentProfileBaseline } from "../../utils/agentSettingsBaseline";
 import { identityApi } from "./book-identity-utils";
 import { computed, ref, watch, type Ref } from "vue";
 import {
@@ -6,7 +7,7 @@ import {
   type BookSynopsisDesignProfile,
   type BookCoverDesignProfile,
   ExtrasAgentSettingsInputSchema
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { agentIds } from "./book-identity-utils";
 export type IdentityProfile =
   BookTitleDesignProfile | BookSynopsisDesignProfile | BookCoverDesignProfile;
@@ -58,7 +59,8 @@ export function useIdentityProfiles(field: Readonly<Ref<BookIdentityField>>) {
     try {
       const input = ExtrasAgentSettingsInputSchema.parse({
         agentId: agentIds[target],
-        profiles: value.map(({ builtin: _builtin, ...profile }) => profile)
+        profiles: value.map(({ builtin: _builtin, ...profile }) => profile),
+        baseProfiles: editableAgentProfileBaseline(catalogs.value[target])
       });
       const result = await identityApi().extrasAgents.profiles.save(input);
       catalogs.value[target] = result.profiles as IdentityProfile[];

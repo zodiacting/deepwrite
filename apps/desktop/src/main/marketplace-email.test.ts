@@ -11,7 +11,7 @@ import {
   MarketplaceEmailLoginInputSchema,
   MarketplaceLoginInputSchema,
   MarketplaceRegisterInputSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 const roots: string[] = [];
 const user = {
   id: "test-user",

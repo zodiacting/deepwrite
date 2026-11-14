@@ -6,7 +6,7 @@ import {
   BookCoverDesignProfileSchema,
   type BookIdentityField,
   type CoverAspectRatio
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import type { IdentityProfileCatalogs } from "./useIdentityProfiles";
 import { useIdentityGenerationSettings } from "./useIdentityGenerationSettings";
 

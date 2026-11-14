@@ -3,8 +3,8 @@ import type {
   ConversationHistoryMessagesQuery,
   ConversationHistoryTurnsQuery,
   ConversationHistoryTurnsResult
-} from "@deepwrite/contracts";
-import { CONVERSATION_HISTORY_PAGE_BYTES } from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts";
+import { CONVERSATION_HISTORY_PAGE_BYTES } from "@maomaoxiezuo/contracts/renderer";
 import { createHistoryCache, freezeHistory } from "./cache";
 import { awaitHistoryResponse } from "./cancellation";
 import { createHistoryDetailReader } from "./detail";

@@ -3,6 +3,8 @@ import { ThinkingLevelSchema } from "../models";
 import { decompositionInputBudget, DecompositionChunkSchema } from "./chunking";
 import {
   DecompositionIdSchema,
+  DECOMPOSITION_MAX_CHARACTERS,
+  DECOMPOSITION_MAX_CHAPTERS,
   DecompositionPhaseSchema,
   DecompositionRangeSchema,
   DecompositionRunPhaseSchema
@@ -22,8 +24,8 @@ export const DecompositionSourceRefSchema = z.object({
   fingerprint: z.string().regex(/^[a-f0-9]{64}$/u),
   confirmationId: DecompositionIdSchema,
   confirmedAt: z.string().datetime(),
-  chapterCount: z.number().int().min(1).max(10_000),
-  characterCount: z.number().int().min(1).max(20_000_000),
+  chapterCount: z.number().int().min(1).max(DECOMPOSITION_MAX_CHAPTERS),
+  characterCount: z.number().int().min(1).max(DECOMPOSITION_MAX_CHARACTERS),
   range: DecompositionRangeSchema
 });
 export const DecompositionUnitSchema = z.object({
@@ -43,6 +45,8 @@ export const DecompositionUnitSchema = z.object({
   runId: z.string().optional(),
   attemptId: DecompositionIdSchema.optional(),
   outputRefs: z.array(DecompositionContentRefSchema).default([]),
+  /** Earlier writes remain available to conflict guards after replanning. */
+  previousOutputRefs: z.array(DecompositionContentRefSchema).optional(),
   receiptIds: z.array(DecompositionIdSchema).default([]),
   lastError: z.string().max(2000).optional(),
   updatedAt: z.string().datetime(),
@@ -53,8 +57,8 @@ export const DecompositionUnitSchema = z.object({
     .object({
       registryId: DecompositionIdSchema,
       volume: z.string().min(1).max(256),
-      startOrder: z.number().int().min(1).max(10_000),
-      endOrder: z.number().int().min(1).max(10_000)
+      startOrder: z.number().int().min(1).max(DECOMPOSITION_MAX_CHAPTERS),
+      endOrder: z.number().int().min(1).max(DECOMPOSITION_MAX_CHAPTERS)
     })
     .optional(),
   topic: z
@@ -62,7 +66,9 @@ export const DecompositionUnitSchema = z.object({
       domain: z.enum(["world", "character", "plot", "style"]),
       title: z.string().min(1).max(120)
     })
-    .optional()
+    .optional(),
+  /** Names of a registry part, by the numbers its evidence pack shows. */
+  registryRefs: z.array(DecompositionIdSchema).max(5000).optional()
 });
 export type DecompositionUnit = z.infer<typeof DecompositionUnitSchema>;
 const model = z.object({
@@ -149,10 +155,28 @@ export type DecompositionResolvedInput = z.infer<
   typeof DecompositionResolvedInputSchema
 >;
 
+/**
+ * Units of the package that a delegated task names. Agent authorization and
+ * the Renderer's subtask board read assignments the same way.
+ */
+export function decompositionTaskUnitIds(
+  task: string,
+  unitIds: readonly string[]
+): string[] {
+  return unitIds.filter((id) =>
+    new RegExp(
+      `(?<![a-z0-9_:-])${id.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(?![a-z0-9_:-])`,
+      "iu"
+    ).test(task)
+  );
+}
+
 /** Shared read-only view of the deterministic package plan. Core authorizes it again. */
 export function readyDecompositionUnitIds(
   job: LongBookDecompositionJob
 ): string[] {
+  // Target preparation and finalization are Core work, never agent packages.
+  if (!DecompositionRunPhaseSchema.safeParse(job.phase).success) return [];
   const model =
     job.phase === "read" ? job.models.reading : job.models.integration;
   const packageSize = Math.min(

@@ -1,4 +1,4 @@
-import { createShortWorkspaceContentRevision } from "@deepwrite/contracts";
+import { createShortWorkspaceContentRevision } from "@maomaoxiezuo/contracts";
 import type { EditorDraftState, WorkspaceDocument } from "../types/workspace";
 
 export interface WorkspaceDocumentBaseline {

@@ -4,7 +4,7 @@ import AppIcon from "../../components/AppIcon.vue";
 import type {
   ModelConfig,
   ChatAssistantProjectRef
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import AnalysisPageShell from "../analysis-ui/AnalysisPageShell.vue";
 import AnalysisModelSettings from "../analysis-ui/AnalysisModelSettings.vue";
 import AnalysisRunStatus from "../analysis-ui/AnalysisRunStatus.vue";

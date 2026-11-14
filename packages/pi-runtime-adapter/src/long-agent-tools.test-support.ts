@@ -32,7 +32,7 @@ import {
   type LongWorkspaceIndexSnapshot,
   type LongWorkspaceRoot,
   type LongWorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   buildLongWorkspaceTools,
   type LongAgentToolDetails,

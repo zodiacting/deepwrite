@@ -25,7 +25,7 @@ import {
   type UserPromptAttachment,
   type WorkspaceAgentId,
   type WorkspaceAgentSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, ref, watch, type ComputedRef, type Ref } from "vue";
 import type {
   AgentConversationController,
@@ -44,6 +44,12 @@ import {
 import { buildLibraryAgentWorkspaceContext } from "../utils/libraryAgentContext";
 import { buildLibraryAgentSkillAttachments } from "../utils/libraryAgentSkillAttachments";
 import { buildLibraryAttachments } from "../utils/libraryAttachments";
+import {
+  cloudSkillIdsForBook,
+  loadMaomaoCloudSkillAttachments,
+  mergeCloudSkillAttachments
+} from "../utils/cloudSkillAttachments";
+import { selectedCloudSkillIds } from "../stores/cloudSkillSelection";
 import { scopeBookLibrariesToReadAccess } from "../utils/shortWorkspaceLibraryScope";
 import { createConversationHistoryRewriteDispatcher } from "./agent-conversation/history-rewrite-dispatcher";
 
@@ -406,6 +412,7 @@ export function useShortConversationCoordinator(
         descriptor.workspaceType === "script"
           ? ("script" as const)
           : ("short" as const),
+      agentBookId: descriptor.workspaceId,
       libraryDomain: activeLibraryDomain.value,
       librarySkills: activeLibraryAgentProfile.value?.readAccess.skills.map(
         (skill) => ({
@@ -464,6 +471,20 @@ export function useShortConversationCoordinator(
     { flush: "sync" }
   );
 
+  // Queued follow-ups leave through the ordinary send path of the conversation
+  // on screen; one in the background waits until it is shown again.
+  const stopFollowUpDispatch = watch(
+    activeConversation,
+    (conversation, previous) => {
+      if (previous && previous !== conversation)
+        previous.followUps.setDispatcher(null);
+      conversation.followUps.setDispatcher((attachments) =>
+        sendMessage(attachments)
+      );
+    },
+    { immediate: true, flush: "sync" }
+  );
+
   function captureSendTarget(): ShortConversationSendTarget {
     const conversation = activeConversation.value;
     const document = options.resource.activeAgentDocument.value;
@@ -498,6 +519,7 @@ export function useShortConversationCoordinator(
       document.workspaceId === target.workspaceId &&
       document.stageId === target.stageId &&
       (options_.includeDraft === false ||
+        target.conversation.followUps.dispatching.value ||
         target.conversation.draft.value === target.draft)
     );
   }
@@ -728,15 +750,44 @@ export function useShortConversationCoordinator(
         target.conversation.selectApprovalMode(
           options.settings.permissionMode()
         );
+        const cloudSkills = await loadMaomaoCloudSkillAttachments(
+          (message) => options.notifications.warning(message),
+          cloudSkillIdsForBook(
+            workspaceBook?.linkedSkillIdsByKind,
+            selectedCloudSkillIds(target.sessionId),
+            readAccess?.skill ?? []
+          )
+        );
+        if (!sendTargetIsCurrent(target)) {
+          notifyCanceledSend();
+          return;
+        }
         const workspaceAttachments = {
           ...(attachments
             ? {
-                attachedSkills: attachments.attachedSkills,
+                attachedSkills: mergeCloudSkillAttachments(
+                  attachments.attachedSkills,
+                  cloudSkills,
+                  (message) => options.notifications.warning(message)
+                ).slice(0, ATTACHED_CONTEXT_MAX_ITEMS),
                 attachedMaterials: attachments.attachedMaterials
               }
             : librarySkillAttachments
-              ? { attachedSkills: librarySkillAttachments.attachedSkills }
-              : {}),
+              ? {
+                  attachedSkills: mergeCloudSkillAttachments(
+                    librarySkillAttachments.attachedSkills,
+                    cloudSkills,
+                    (message) => options.notifications.warning(message)
+                  ).slice(0, ATTACHED_CONTEXT_MAX_ITEMS)
+                }
+              : cloudSkills.length
+                ? {
+                    attachedSkills: cloudSkills.slice(
+                      0,
+                      ATTACHED_CONTEXT_MAX_ITEMS
+                    )
+                  }
+                : {}),
           ...(libraryAgentContext
             ? { libraryWorkspace: libraryAgentContext }
             : {})
@@ -871,6 +922,8 @@ export function useShortConversationCoordinator(
     stopResourceInvalidation();
     stopConversationError();
     stopWebSearchSync();
+    stopFollowUpDispatch();
+    activeConversation.value.followUps.setDispatcher(null);
     if (pending && conversation?.isBusy.value) {
       try {
         await conversation.stopGeneration();

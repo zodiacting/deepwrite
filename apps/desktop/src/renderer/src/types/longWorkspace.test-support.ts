@@ -2,7 +2,7 @@ import type {
   LongBookSummary,
   LongWorkspaceFileReference,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export function file(id: string, path: string): LongWorkspaceFileReference {
   return {

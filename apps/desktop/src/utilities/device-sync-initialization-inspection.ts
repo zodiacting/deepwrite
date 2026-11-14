@@ -4,7 +4,7 @@ import { join } from "node:path";
 import {
   DeviceSyncInitializationReceiptSchema,
   stableSyncJson
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { syncRegistrations } from "./device-sync-inventory";
 import { readDeviceSyncFiles } from "./device-sync-files";
 

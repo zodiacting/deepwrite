@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   PROMPT_TEXT_ATTACHMENT_DEFAULT_CONTENT_LENGTH,
   PROMPT_TEXT_ATTACHMENT_MAX_CONTENT_LENGTH
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   promptAttachmentFilesFromClipboard,
   readPromptAttachment

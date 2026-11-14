@@ -1,4 +1,4 @@
-import type { CatalogDraftRecovery } from "@deepwrite/contracts";
+import type { CatalogDraftRecovery } from "@maomaoxiezuo/contracts";
 import { shallowRef } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditorDraftState } from "../types/workspace";

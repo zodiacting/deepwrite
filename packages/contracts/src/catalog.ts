@@ -1,4 +1,9 @@
 import {
+  CatalogPreviewLibraryStructureCommandEnvelopeSchema,
+  CatalogApplyLibraryStructureCommandEnvelopeSchema
+} from "./library-structure";
+import { CatalogCreateUnboundEntryCommandEnvelopeSchema } from "./library-organization";
+import {
   createBookCreationSchema,
   createBookCreationEnvelope,
   createBookAtPathSchema
@@ -6,6 +11,10 @@ import {
 
 import { LibraryManagementScopeSchema } from "./library-management-scope";
 import { z } from "zod";
+import {
+  LibraryOrganizationSchema,
+  CatalogReorderLibraryCommandEnvelopeSchema
+} from "./library-organization";
 import { EnvelopeBaseSchema } from "./envelope";
 import {
   CatalogInstallMarketplaceSkillContentCommandEnvelopeSchema,
@@ -1022,6 +1031,7 @@ export const MaterialEntrySchema = z.object({
 export type MaterialEntry = z.infer<typeof MaterialEntrySchema>;
 
 export const MaterialLibrarySchema = z.object({
+  isUnbound: z.boolean().optional(),
   id: CatalogIdSchema,
   title: CatalogTitleSchema,
   materialType: LibraryTypeSchema,
@@ -1067,6 +1077,7 @@ export const SkillEntrySchema = z.object({
 export type SkillEntry = z.infer<typeof SkillEntrySchema>;
 
 export const SkillLibrarySchema = z.object({
+  isUnbound: z.boolean().optional(),
   id: CatalogIdSchema,
   title: CatalogTitleSchema,
   skillType: LibraryTypeSchema,
@@ -1678,6 +1689,7 @@ export const CatalogSnapshotSchema = z
     z.object({
       schemaVersion: z.literal(1),
       revision: z.number().int().nonnegative(),
+      libraryOrganization: LibraryOrganizationSchema.optional(),
       creativePlotStages: CreativePlotStagesSchema,
       books: z.array(BookSchema),
       materials: z.array(MaterialLibrarySchema),
@@ -1828,6 +1840,7 @@ const CatalogIndexSnapshotObjectSchema = z
   .object({
     schemaVersion: z.literal(1),
     revision: z.number().int().nonnegative(),
+    libraryOrganization: LibraryOrganizationSchema.optional(),
     creativePlotStages: CreativePlotStagesSchema,
     books: z.array(CatalogIndexBookSchema),
     materials: z.array(CatalogIndexMaterialLibrarySchema),
@@ -1971,22 +1984,6 @@ export const ImportLegacyBookAtPathInputSchema = z.object({
 });
 export type ImportLegacyBookAtPathInput = z.infer<
   typeof ImportLegacyBookAtPathInputSchema
->;
-
-export const ImportLegacyLibraryInputSchema = z.object({
-  domain: CatalogLibraryProjectDomainSchema
-});
-export type ImportLegacyLibraryInput = z.infer<
-  typeof ImportLegacyLibraryInputSchema
->;
-
-export const ImportLegacyLibraryAtPathInputSchema =
-  ImportLegacyLibraryInputSchema.extend({
-    archivePath: z.string().trim().min(1),
-    parentDirectory: z.string().trim().min(1)
-  });
-export type ImportLegacyLibraryAtPathInput = z.infer<
-  typeof ImportLegacyLibraryAtPathInputSchema
 >;
 
 export const UpdateBookInputSchema = z
@@ -2275,19 +2272,6 @@ export const CatalogLibrarySchema = z.union([
 ]);
 export type CatalogLibrary = z.infer<typeof CatalogLibrarySchema>;
 
-export const ImportLegacyLibraryResultSchema = z.object({
-  imported: z.array(CatalogLibrarySchema),
-  failures: z.array(
-    z.object({
-      fileName: z.string().trim().min(1),
-      message: z.string().trim().min(1)
-    })
-  )
-});
-export type ImportLegacyLibraryResult = z.infer<
-  typeof ImportLegacyLibraryResultSchema
->;
-
 export const CatalogLibraryGroupSchema = z.union([
   MaterialLibraryGroupSchema,
   SkillLibraryGroupSchema
@@ -2549,18 +2533,29 @@ export type UnregisterCatalogProjectResult = z.infer<
   typeof UnregisterCatalogProjectResultSchema
 >;
 
+export const DeleteCatalogProjectDomainSchema = z.enum([
+  ...CATALOG_PROJECT_DOMAINS,
+  "material-group",
+  "skill-group"
+]);
+export type DeleteCatalogProjectDomain = z.infer<
+  typeof DeleteCatalogProjectDomainSchema
+>;
+
 export const DeleteCatalogProjectInputSchema = z.object({
-  domain: CatalogProjectDomainSchema,
-  projectId: CatalogIdSchema
+  domain: DeleteCatalogProjectDomainSchema,
+  projectId: CatalogIdSchema,
+  baseProjectRevision: z.number().int().nonnegative().optional()
 });
 export type DeleteCatalogProjectInput = z.infer<
   typeof DeleteCatalogProjectInputSchema
 >;
 
 export const DeleteCatalogProjectResultSchema = z.object({
-  domain: CatalogProjectDomainSchema,
+  domain: DeleteCatalogProjectDomainSchema,
   projectId: CatalogIdSchema,
-  deleted: z.boolean()
+  deleted: z.boolean(),
+  deletedMemberLibraryIds: z.array(CatalogIdSchema).optional()
 });
 export type DeleteCatalogProjectResult = z.infer<
   typeof DeleteCatalogProjectResultSchema
@@ -2695,12 +2690,6 @@ export const CatalogImportLegacyBookCommandEnvelopeSchema =
     payload: z.object({})
   });
 
-export const CatalogImportLegacyLibraryCommandEnvelopeSchema =
-  EnvelopeBaseSchema.extend({
-    type: z.literal("catalog.importLegacyLibrary"),
-    payload: ImportLegacyLibraryInputSchema
-  });
-
 export const CatalogCreateShortBookAtPathCommandEnvelopeSchema =
   /* @__PURE__ */ createBookCreationEnvelope(
     "catalog.createShortBookAtPath",
@@ -2735,12 +2724,6 @@ export const CatalogImportLegacyBookAtPathCommandEnvelopeSchema =
   EnvelopeBaseSchema.extend({
     type: z.literal("catalog.importLegacyBookAtPath"),
     payload: ImportLegacyBookAtPathInputSchema
-  });
-
-export const CatalogImportLegacyLibraryAtPathCommandEnvelopeSchema =
-  EnvelopeBaseSchema.extend({
-    type: z.literal("catalog.importLegacyLibraryAtPath"),
-    payload: ImportLegacyLibraryAtPathInputSchema
   });
 
 export const CatalogUpdateBookCommandEnvelopeSchema = EnvelopeBaseSchema.extend(
@@ -2862,6 +2845,10 @@ export const CatalogImportLibraryEntriesCommandEnvelopeSchema =
 // Schema construction has no registration side effects; Renderer does not need command envelopes.
 export const CatalogCommandEnvelopeSchema =
   /* @__PURE__ */ z.discriminatedUnion("type", [
+    CatalogPreviewLibraryStructureCommandEnvelopeSchema,
+    CatalogApplyLibraryStructureCommandEnvelopeSchema,
+    CatalogCreateUnboundEntryCommandEnvelopeSchema,
+    CatalogReorderLibraryCommandEnvelopeSchema,
     CatalogIndexCommandEnvelopeSchema,
     CatalogReadDocumentCommandEnvelopeSchema,
     CatalogReadWritingContextCommandEnvelopeSchema,
@@ -2874,13 +2861,11 @@ export const CatalogCommandEnvelopeSchema =
     CatalogUpdateLibraryCommandEnvelopeSchema,
     CatalogCreateLibraryGroupCommandEnvelopeSchema,
     CatalogOpenProjectCommandEnvelopeSchema,
-    CatalogImportLegacyLibraryCommandEnvelopeSchema,
     CatalogCreateShortBookAtPathCommandEnvelopeSchema,
     CatalogCreateScriptBookAtPathCommandEnvelopeSchema,
     CatalogCreateLibraryAtPathCommandEnvelopeSchema,
     CatalogCreateLibraryGroupAtPathCommandEnvelopeSchema,
     CatalogOpenProjectAtPathCommandEnvelopeSchema,
-    CatalogImportLegacyLibraryAtPathCommandEnvelopeSchema,
     CatalogUpdateBookCommandEnvelopeSchema,
     CatalogMutatePlotStructureCommandEnvelopeSchema,
     CatalogMutateCharacterStructureCommandEnvelopeSchema,

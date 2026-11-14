@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { SystemEventEnvelopeSchema } from "@deepwrite/contracts/system";
+import { SystemEventEnvelopeSchema } from "@maomaoxiezuo/contracts/system";
 import {
   createEnvelope,
   longCharacterCoreProfileFileId,
@@ -16,7 +16,7 @@ import {
   type LongWorkspaceImpactConfirmation,
   type LongWorkspaceOperationBatch,
   type SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceRendererApi } from "../types/longWorkspace";
 import {
   useLongWorkspaceProposals,

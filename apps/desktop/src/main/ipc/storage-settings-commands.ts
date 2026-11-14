@@ -4,7 +4,7 @@ import {
   WorkspaceDirectorySettingsSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   StorageSettingsError,
   type StorageSettingsService

@@ -8,8 +8,8 @@ import type {
   LongAgentSettings,
   ModelSettings,
   WorkspaceDirectorySettings
-} from "@deepwrite/contracts";
-import { DEFAULT_LONG_AGENT_SETTINGS } from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
+import { DEFAULT_LONG_AGENT_SETTINGS } from "@maomaoxiezuo/contracts";
 import {
   useSettingsStore,
   type OfficialModelsSnapshot,

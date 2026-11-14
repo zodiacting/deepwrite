@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createDefaultAppearanceSettings } from "@deepwrite/contracts";
+import { createDefaultAppearanceSettings } from "@maomaoxiezuo/contracts";
 
 vi.mock("../preload/invoke", () => ({
   browserId: (prefix: string) => `${prefix}_test`,
@@ -38,6 +38,27 @@ describe("appearance preload API", () => {
         id: "cmd_appearance_save_test"
       })
     );
+  });
+
+  it("passes an explicit native size capture request through the validated envelope", async () => {
+    const settings = createDefaultAppearanceSettings();
+    mockedInvokeCommand.mockResolvedValue({
+      persisted: true,
+      settings: { ...settings, startupWindowSize: { width: 1500, height: 950 } }
+    });
+    const saved = await saveAppearance(settings, {
+      captureCurrentWindowSize: true
+    });
+    expect(mockedInvokeCommand).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "appearance.save",
+        payload: expect.objectContaining({ captureCurrentWindowSize: true })
+      })
+    );
+    expect(saved.settings.startupWindowSize).toEqual({
+      width: 1500,
+      height: 950
+    });
   });
 
   it("exposes the complete custom-font API with validated results", async () => {

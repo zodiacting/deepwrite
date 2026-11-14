@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
-import { createId } from "@deepwrite/shared";
-import type { BookIdentityField } from "@deepwrite/contracts/renderer";
+import { createId } from "@maomaoxiezuo/shared";
+import type { BookIdentityField } from "@maomaoxiezuo/contracts/renderer";
 import type { IdentityProfileCatalogs } from "./useIdentityProfiles";
 import PresetManagerShell from "../analysis-ui/PresetManagerShell.vue";
 import IdentityFieldTabs from "./IdentityFieldTabs.vue";

@@ -13,7 +13,7 @@ import {
   type LongProjectManifest,
   type LongWorkspaceFileReference,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { assertLongLedgerRecordMatchesIndex } from "../../long-portable-bundle";
 import type { ProjectTransactionFileOperation } from "../../project-transaction";
 import { parseLongLedgerCommitRecord } from "../../long-version-metadata";

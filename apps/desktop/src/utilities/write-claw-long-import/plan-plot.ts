@@ -9,7 +9,7 @@ import {
   longChapterHandoffFileId,
   longLedgerCommitFileId,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { WriteClawLongArchiveSource } from "../write-claw-long-archive";
 import {
   booleanValue,

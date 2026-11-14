@@ -3,7 +3,7 @@ import type {
   BookIdentityRecord,
   BookIdentityField,
   ChatAssistantProjectRef
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { coverUrl, identityT as t } from "./book-identity-utils";
 import { uiMessage } from "../../ui-feedback";
 const props = defineProps<{

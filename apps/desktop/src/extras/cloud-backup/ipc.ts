@@ -3,7 +3,7 @@ import {
   CLOUD_BACKUP_IPC_CHANNEL,
   CloudBackupIpcRequestSchema,
   type CloudBackupIpcRequest
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { CloudBackupService } from "./service";
 
 export function registerCloudBackupIpc(

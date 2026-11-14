@@ -4,8 +4,8 @@ import type {
   Book,
   CatalogIndexSnapshot,
   CatalogSnapshot,
-  DeepWriteApi
-} from "@deepwrite/contracts";
+  MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts";
 import { ref, shallowRef, type Ref, type ShallowRef } from "vue";
 import {
   resolveBookWorkspaceId,
@@ -18,6 +18,7 @@ import type { CatalogProjectionReconcileResult } from "./useCatalogDocumentLoade
 import { longBookIdFromResourceId } from "../types/longWorkspace";
 import type { EditorDraftState, WorkspaceDocument } from "../types/workspace";
 import { reconcileCatalogRecoveryDrafts } from "../utils/catalogDraftRecoveryReconciliation";
+import { catalogCharacterSelectionFallback } from "../utils/catalogCharacterSelectionFallback";
 import { hasDirtyLegacyDraftRecoveries } from "../utils/legacyDraftRecoveryDetection";
 import type { LegacyDraftRecoveryMigrationResult } from "../utils/legacyDraftRecovery";
 
@@ -25,7 +26,10 @@ const t = createScopedTranslator(
   "workspace.catalogWorkspaceProjectionCoordinator"
 );
 
-type CatalogProjectionApi = Pick<DeepWriteApi["catalog"], "index" | "snapshot">;
+type CatalogProjectionApi = Pick<
+  MaomaoxiezuoApi["catalog"],
+  "index" | "snapshot"
+>;
 
 export interface CatalogWorkspaceProjectionIndexPort {
   snapshot: Readonly<ShallowRef<CatalogIndexSnapshot | null>>;
@@ -293,11 +297,17 @@ export function useCatalogWorkspaceProjectionCoordinator(
       selectedBeforeCommit &&
       !selectionExists(pair.projection, selectedBeforeCommit)
     ) {
-      selectedAfterCommit = fallbackResourceId(
-        pair.projection,
-        selectedWorkspaceAnchor,
-        reconciliation.documents
-      );
+      selectedAfterCommit =
+        catalogCharacterSelectionFallback(
+          previousProjection,
+          pair.projection,
+          selectedBeforeCommit
+        ) ??
+        fallbackResourceId(
+          pair.projection,
+          selectedWorkspaceAnchor,
+          reconciliation.documents
+        );
       options.state.selectedResourceId.value = selectedAfterCommit;
     }
 
@@ -310,6 +320,11 @@ export function useCatalogWorkspaceProjectionCoordinator(
         selectedAfterCommit
       );
       options.state.activeCreationResourceId.value =
+        catalogCharacterSelectionFallback(
+          previousProjection,
+          pair.projection,
+          activeBeforeCommit
+        ) ??
         (activeWorkspaceAnchor
           ? resolvePreferredBookResourceId(
               pair.projection,

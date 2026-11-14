@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LongSearchHit } from "@deepwrite/contracts";
+import type { LongSearchHit } from "@maomaoxiezuo/contracts";
 import { longEntrySearchResults } from "./useLongEditorEntrySearch";
 
 function hit(fileId: string, title: string, snippet: string): LongSearchHit {

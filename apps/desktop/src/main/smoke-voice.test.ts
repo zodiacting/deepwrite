@@ -19,7 +19,7 @@ it("repeats voice smoke against the same profile without reusing request IDs", a
   }));
   const requests: string[] = [];
   const pending = new Map<string, (error: Error) => void>();
-  vi.stubGlobal("deepwrite", {
+  vi.stubGlobal("maomaoxiezuo", {
     modelUsage: { query: async () => ({ totals: { inputTokens: 0 } }) },
     voice: {
       getSettings: async () => structuredClone(settings),

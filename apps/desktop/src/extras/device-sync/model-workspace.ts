@@ -6,7 +6,7 @@ import {
   type SyncedModelChange,
   type SyncModelEntry,
   type SyncWorkspacePort
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 /** Main-owned custom models; keys are read from and written to the local secret store. */
 export interface ModelSyncPort {

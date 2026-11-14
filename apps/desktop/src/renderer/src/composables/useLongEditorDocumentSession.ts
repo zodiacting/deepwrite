@@ -16,7 +16,7 @@ import {
   type LongWorkspaceFileReference,
   type LongWriteDocumentResult,
   type TextViewMode
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
 import {
   isEditableLongFile,
@@ -109,6 +109,7 @@ export function useLongEditorDocumentSession(options: {
 }): {
   heldSelectionFile: Ref<LongWorkspaceSelectionFile | null>;
   workspaceSavePending: Ref<boolean>;
+  manualSaving: Ref<boolean>;
   currentState: ComputedRef<LongDocumentState | undefined>;
   isDocumentSwitchPending: ComputedRef<boolean>;
   displayDocumentState: ComputedRef<LongDocumentState | undefined>;
@@ -137,6 +138,7 @@ export function useLongEditorDocumentSession(options: {
   const { documentStates } = options;
   const heldSelectionFile = ref<LongWorkspaceSelectionFile | null>(null);
   const workspaceSavePending = ref(false);
+  const manualSaving = ref(false);
   const requestClockByFile = new Map<string, number>();
   const inflightDocumentLoads = new Map<string, Promise<void>>();
   const documentLoadQueue = createLongDocumentLoadQueue();
@@ -671,6 +673,16 @@ export function useLongEditorDocumentSession(options: {
   }
 
   async function saveCurrentDocument(): Promise<void> {
+    if (manualSaving.value) return;
+    manualSaving.value = true;
+    try {
+      await persistCurrentDocument();
+    } finally {
+      manualSaving.value = false;
+    }
+  }
+
+  async function persistCurrentDocument(): Promise<void> {
     const viewport = captureCurrentEditorViewport();
     pendingSaveViewport = viewport;
     completedSaveViewport = null;
@@ -985,10 +997,24 @@ export function useLongEditorDocumentSession(options: {
           : null
       );
       const snapshot = pendingSaveViewport;
+      const selectedKey = selectedFile
+        ? stateKey(selectedFile.file.id)
+        : undefined;
+      const requestBefore = selectedKey
+        ? requestClockByFile.get(selectedKey)
+        : undefined;
       void loadSelectedDocument().finally(() => {
         if (!snapshot || pendingSaveViewport !== snapshot) return;
         pendingSaveViewport = null;
-        void restoreCurrentEditorViewport(snapshot);
+        // Only a disk reload replaces the textarea. The post-save refresh
+        // usually skips it, and the editor stays writable meanwhile, so
+        // restoring the save-time caret would rewind text typed since then.
+        if (
+          selectedKey &&
+          requestClockByFile.get(selectedKey) !== requestBefore
+        ) {
+          void restoreCurrentEditorViewport(snapshot);
+        }
       });
     },
     { immediate: true }
@@ -1029,6 +1055,7 @@ export function useLongEditorDocumentSession(options: {
   return {
     heldSelectionFile,
     workspaceSavePending,
+    manualSaving,
     currentState,
     isDocumentSwitchPending,
     displayDocumentState,

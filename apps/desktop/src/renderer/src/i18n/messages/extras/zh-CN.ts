@@ -1,9 +1,13 @@
 import bookIdentity from "./book-identity/zh-CN";
+import externalControl from "./external-control/zh-CN";
 import deviceSyncService from "../../../../../localization/device-sync/zh-CN";
 import longBookDecomposition from "./long-book-decomposition/zh-CN";
+import longMaterialPack from "./long-material-pack/zh-CN";
 export default {
   bookIdentity,
+  externalControl,
   longBookDecomposition,
+  longMaterialPack,
   deviceSyncService,
   agentRuntime: {
     stopFailed: "停止失败，请重试。",
@@ -12,6 +16,15 @@ export default {
     methodLoading: "方法尚未加载，请稍后重试。"
   },
   analysisUi: {
+    goToSavedEntry: "前往查看",
+    discardPresetTitle: "放弃未保存的修改？",
+    discardPresetDescription: "规则有未保存的修改，退出后将丢失。",
+    continuePresetEditing: "继续编辑",
+    discardPresetChanges: "放弃修改",
+    resetPresetsTitle: "恢复全部默认规则？",
+    resetPresetsDescription: "这将替换当前草稿中的所有规则，保存后生效。",
+    confirmResetPresets: "恢复默认",
+
     modelSettings: "模型设置",
     modelField: "模型",
     closeModelSettings: "关闭模型设置",
@@ -104,16 +117,16 @@ export default {
     syncFailed: "同步失败。",
     cloudBackup: "云端备份",
     cloudBackupDescription:
-      "把本机创作空间、技能库和素材库备份到云端，或用另一台机器的密钥同步过来。无需登录。",
+      "把本机创作空间、技能库和素材库备份到云端，或用另一台机器的密钥同步过来。请使用技能广场、团队广场的同一账号登录。",
     refreshing: "刷新中…",
     refreshStatus: "刷新状态",
     desktopUnavailable: "当前环境未连接桌面端能力",
-    openDesktop: "请在 DeepWrite 桌面客户端中打开云端备份。",
+    openDesktop: "请在 MaomaoxiezuoDesktop 桌面客户端中打开云端备份。",
     cloudNotConfigured: "当前环境未配置云端备份",
-    configureEnvironment: "请在本地 `.env` 中填写 OSS 配置后重新启动应用。",
+    configureEnvironment: "云备份服务暂不可用，请稍后重试或联系管理员。",
     localBackupKey: "本机备份密钥",
     backupKeyDescription:
-      "把这串密钥发给另一台电脑，即可预览并同步这份备份。知道密钥的人都能读取对应云端数据。",
+      "把这串密钥发给另一台电脑，即可预览并同步这份备份。登录后持有密钥的人可以读取和覆盖对应云端备份，请妥善保管。",
     copied: "已复制",
     copyKey: "复制密钥",
     usage: "用量",
@@ -240,7 +253,18 @@ export default {
       "按创作空间、技能库、素材库和模型配置管理，可按类别全选或收起。关闭只暂停本机同步，不删除任何内容。作品绑定的技能库和素材库也需要加入。",
     modelConfig: "模型配置",
     modelConfigNote:
-      "同步自定义模型的名称、接口地址、参数和 API Key；Key 会随模型一起存入你自己的网盘，本机只加密保存且界面只显示末尾几位。DeepWrite 托管模型不参与同步。",
+      "同步自定义模型的名称、接口地址、参数和 API Key；Key 会随模型一起存入你自己的网盘，本机只加密保存且界面只显示末尾几位。MaomaoxiezuoDesktop 托管模型不参与同步。",
+    conversations: "对话记录",
+    conversationsNote:
+      "同步创作空间里各作品的智能体历史对话，包括思考过程、工具与提案摘要，默认关闭。附件正文和图片不同步；另一台设备上待审核的提案在这里只能查看。作品本身需要参与同步。",
+    conversationsNoRemoteDevice:
+      "另一台设备升级到支持对话同步的版本并开启后，才能互相同步。",
+    conversationsLastRun:
+      "上次同步对话：上传 {uploaded} 个，下载 {downloaded} 个",
+    conversationWorkPaused: "作品未参与同步",
+    conversationLocalSessions: "本机 {count} 个会话",
+    conversationRemoteSessions: "其他设备 {count} 个，约 {size}",
+    conversationNone: "暂无对话",
     selectAll: "全选",
     selectAllGroup: "全选{category}",
     expandGroup: "展开{category}",
@@ -354,7 +378,8 @@ export default {
     saveBeforeSync: "请先保存正文并处理保存冲突。",
     restoredLocally: "已恢复到本机，下次手动同步时上传。",
     syncIncompleteRetry: "同步未完成，请重试。",
-    readStatusFailed: "读取同步状态失败。"
+    readStatusFailed: "读取同步状态失败。",
+    scopeSaveFailed: "同步范围未能保存，已恢复为之前的设置。{reason}"
   },
   longBookAnalysis: {
     previousCompletedResult: "上次完成的结果",

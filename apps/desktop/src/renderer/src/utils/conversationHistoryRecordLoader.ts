@@ -4,7 +4,7 @@ import type {
   ConversationHistoryJson,
   ConversationHistoryRecord,
   ConversationHistorySession
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   HistoryDetailTarget,
   ConversationHistoryReadSession

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultAppearanceSettings } from "@deepwrite/contracts";
+import { createDefaultAppearanceSettings } from "@maomaoxiezuo/contracts";
 import {
   resolveNativeBackgroundColor,
   resolveNativeColorScheme

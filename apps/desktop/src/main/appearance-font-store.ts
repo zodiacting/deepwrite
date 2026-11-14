@@ -23,7 +23,7 @@ import {
   type AppearanceFontCatalogSnapshot,
   type AppearanceFontInstallFailure,
   type AppearanceFontInstallResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   disambiguateAppearanceFontName,
   readAppearanceFontCandidate,

@@ -4,6 +4,7 @@ import { expectSourceToContain } from "../../../test-utils/sourceText";
 import styles from "virtual:deepwrite-renderer-styles";
 import source from "./TreeNodeItem.vue?raw";
 import longMenuSource from "./LongBookActionMenu.vue?raw";
+import groupMenuSource from "./LibraryGroupActionMenu.vue?raw";
 
 describe("TreeNodeItem actions", () => {
   it("uses the shared neutral badge style for every workspace type", () => {
@@ -96,8 +97,8 @@ describe("TreeNodeItem actions", () => {
     expect(itemMenu).toContain("moveDown");
     expect(itemMenu).toContain("delete");
     expect(itemMenu).not.toContain("修改名称");
-    expect(source).toContain("isFirstLongTreeItem(child)");
-    expect(source).toContain("isLastLongTreeItem(child)");
+    expect(source).toContain("longTreeItemBoundaries.get(child.id)?.first");
+    expect(source).toContain("longTreeItemBoundaries.get(child.id)?.last");
     expect(source).toContain(
       ':disabled="longTreeActionsDisabled || longTreeItemMoveUpDisabled"'
     );
@@ -229,7 +230,7 @@ describe("TreeNodeItem actions", () => {
     expect(source).toContain("openBookAction('duplicate')");
     expect(longMenuSource).toContain("activateLongBookAction('duplicate')");
     expect(source).toContain("activateResourceNodeAction('duplicate-library')");
-    expect(source).toContain("activateResourceNodeAction('duplicate-group')");
+    expect(groupMenuSource).toContain("$emit('action', 'duplicate-group')");
     expect(source).toContain('v-if="!node.unavailable"');
   });
 

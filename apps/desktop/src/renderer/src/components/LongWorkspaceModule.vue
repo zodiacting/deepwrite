@@ -17,7 +17,7 @@ import type {
   ThinkingLevel,
   UserPromptAttachment,
   WorkspacePaneLayout
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentConversationController } from "../composables/useAgentConversation";
 import { useLongWorkspaceModuleEditorBridge } from "../composables/useLongWorkspaceModuleEditorBridge";
 import { usePendingEditorReferences } from "../composables/usePendingEditorReferences";
@@ -105,6 +105,7 @@ const emit = defineEmits<{
   ];
   locateEditProposal: [payload: { runId: string; proposalId: string }];
   approveLongProposal: [eventId: string];
+  discardEditProposal: [payload: { runId: string; proposalId: string }];
   rejectLongProposal: [eventId: string];
   retryLongProposalPreview: [eventId: string];
   locateLongProposal: [eventId: string];
@@ -335,6 +336,7 @@ function forwardPreviewMutation(
         :can-rewrite-history="canRewriteHistory"
         :submit-edited-message="submitEditedMessage"
         :can-stop="conversationController.canStop.value"
+        :follow-ups="conversationController.followUps"
         :runtime-available="runtimeAvailable"
         :models="conversationController.configuredModels.value"
         :selected-model-id="conversationController.selectedModelId.value"
@@ -350,6 +352,7 @@ function forwardPreviewMutation(
         :agent-label="builtinAgentLabel('long', agentProfile.label)"
         :agent-id="agentProfile.id"
         agent-workspace-type="long"
+        :agent-book-id="book.id"
         :library-domain="undefined"
         :library-skills="undefined"
         :available-skills="availableSkillReferences"
@@ -382,6 +385,7 @@ function forwardPreviewMutation(
         @review-edit="emit('reviewEdit', $event)"
         @locate-edit-proposal="emit('locateEditProposal', $event)"
         @approve-long-proposal="emit('approveLongProposal', $event)"
+        @discard-edit-proposal="emit('discardEditProposal', $event)"
         @reject-long-proposal="emit('rejectLongProposal', $event)"
         @retry-long-proposal-preview="emit('retryLongProposalPreview', $event)"
         @locate-long-proposal="emit('locateLongProposal', $event)"

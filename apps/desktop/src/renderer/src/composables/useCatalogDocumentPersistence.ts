@@ -7,8 +7,8 @@ import {
   type Book,
   type CatalogLibrary,
   type CatalogLibraryEntry,
-  type DeepWriteApi
-} from "@deepwrite/contracts";
+  type MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts";
 import { ref, type Ref, type ShallowRef } from "vue";
 import type {
   CatalogDocumentLoadResult,
@@ -69,7 +69,7 @@ export interface CatalogDocumentPersistenceCatalogPort {
 }
 
 export interface CatalogDocumentPersistenceOptions {
-  api(): DeepWriteApi["catalog"] | undefined;
+  api(): MaomaoxiezuoApi["catalog"] | undefined;
   documents: ShallowRef<WorkspaceDocument[]>;
   drafts: ShallowRef<Record<string, EditorDraftState>>;
   acceptingWorkspaceIds: Ref<Set<string>>;
@@ -177,7 +177,7 @@ export function useCatalogDocumentPersistence(
     }
   }
 
-  function api(): DeepWriteApi["catalog"] | undefined {
+  function api(): MaomaoxiezuoApi["catalog"] | undefined {
     return options.api();
   }
 

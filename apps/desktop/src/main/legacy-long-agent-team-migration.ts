@@ -7,7 +7,7 @@ import {
   ShortAgentSubagentDefinitionSchema,
   type LongAgentTeamSettings,
   type ShortAgentSubagentDefinition
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const LEGACY_LONG_PARENT_LABELS = {
   worldbuilding: "世界观",

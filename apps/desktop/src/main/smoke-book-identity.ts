@@ -6,7 +6,7 @@ import {
   BookIdentityResolveCoverAssetResultSchema,
   CommandEnvelopeSchema,
   createEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { UtilitySupervisor } from "./supervisor";
 import { identitySmokeInRenderer } from "./smoke-book-identity-renderer";
 import { prepareIdentitySmokeInRenderer } from "./smoke-book-identity-prepare";
@@ -22,8 +22,8 @@ export async function runBookIdentitySmoke(
   supervisor: UtilitySupervisor
 ) {
   if (
-    process.env.DEEPWRITE_SMOKE !== "1" ||
-    process.env.DEEPWRITE_APP_MODE !== "evaluation"
+    process.env.MAOMAOXIEZUO_SMOKE !== "1" ||
+    process.env.MAOMAOXIEZUO_APP_MODE !== "evaluation"
   )
     throw new Error(
       "Book identity smoke requires an isolated evaluation build."

@@ -3,7 +3,7 @@ import {
   MaterialLibraryProjectManifestSchema,
   DecompositionReceiptSchema,
   type DecompositionReceipt
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { readNoFollowFile } from "../long-project-store/io";
 import {
   commitProjectTransaction,

@@ -1,4 +1,4 @@
-import type { LongBookAnalysisPreset } from "@deepwrite/contracts/renderer";
+import type { LongBookAnalysisPreset } from "@maomaoxiezuo/contracts/renderer";
 
 export function cloneLongBookAnalysisPreset(
   preset: LongBookAnalysisPreset

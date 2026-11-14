@@ -3,8 +3,8 @@ import type {
   VoiceApi,
   VoiceSettings,
   VoiceSettingsInput
-} from "@deepwrite/contracts";
-import { createDefaultVoiceSettings } from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts";
+import { createDefaultVoiceSettings } from "@maomaoxiezuo/contracts/renderer";
 import { useVoiceSettings } from "./useVoiceSettings";
 
 function fixture(): VoiceSettings {

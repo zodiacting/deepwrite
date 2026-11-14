@@ -1,10 +1,20 @@
-# DeepWrite 仓库约定
+# 毛毛写作 仓库约定
+
+## 上游更新与本项目边界
+
+- 功能上游为 `https://github.com/swjybky/deepwrite`；采用按功能移植，禁止用上游目录覆盖本地工作区。更新范围、来源、验证和回滚记录统一维护在 `MIGRATION_PLAN.md`。
+- 毛毛写作品牌、包命名空间 `@maomaoxiezuo/*`、`window.maomaoxiezuo` 和 `MAOMAOXIEZUO_*` 运行环境约定必须保留；既有作品文件格式和兼容标识不因品牌更新而迁移。
+- 登录与令牌以 `maomaoAuthService`、`maomaoAuthBridge`、`MaomaoLogin.vue`、`maomao-auth-token.ts` 为准；云端技能以 `maomaoCloudSkillService`、`maomaoCloudSkillsBridge` 为准。上游功能更新不得替换这些实现、接口、端点、会话或凭据存储。
+- 上游新增的云端市场、账号流程、官方模型服务迁移或发布源，不属于常规功能移植范围；没有用户明确指示时不要接入。新增本地资料包功能复用 Core 写入、预览和冲突校验，不影响云端技能服务。
+- 曾经明确删除或停用的功能不得因上游更新而恢复；三方合并必须保留本地删除和入口禁用。当前包括赞助入口、独立官方/免费模型入口、上游技能广场（含入口、账号、浏览、发布和安装 IPC）、团队云端广场、旧版直接资料导入，以及云端技能下载、导出、原文展示和自动全选；云端技能继续仅按当前会话的手动选择授权调用。
+- 技能与原生智能体团队统一由毛毛云端管理。真实客户端构造 AgentTeamConfigStore 时必须接入云端来源，应用本地只保存启用/绑定 ID；完整提示词、默认包和技能包只在 Main/Agent 内存中使用。不得恢复本地下载、安装、导入、导出、提示词覆盖或离线缓存回退。团队公开 IPC 用 AgentTeamCatalogViewSchema，不能传 AgentTeamProfile 正文；隔离测试可用本地 store。
+- 技能来源调整要覆盖开书、作品改绑、模板和实际发送，不能只替换技能库页面。作品 `linkedSkillIdsByKind` 的 `cloud:<skillId>` 只代表用户选择，不代表授权；通过既有云端技能服务在运行时鉴权，不从本地 SkillLibrary 查找或复制正文。相同技能按读取范围与会话补选去重，不能因恢复作品绑定而自动全选云端目录。
 
 按任务读取相关代码与文档；以下是新增或修改代码时需要守住的项目边界。
 
 ## 基础能力介绍
 
-DeepWrite 的基础核心能力是创作空间、素材库、技能库和设置页面；它们共同构成日常写作与管理的主流程。
+毛毛写作 的基础核心能力是创作空间、素材库、技能库和设置页面；它们共同构成日常写作与管理的主流程。
 
 | 能力 | 作用 |
 | --- | --- |
@@ -18,12 +28,12 @@ DeepWrite 的基础核心能力是创作空间、素材库、技能库和设置�
 
 ## 项目布局与职责
 
-DeepWrite 是 pnpm workspace，`apps/desktop/` 是唯一桌面客户端。根目录 `package.json` 提供开发、检查和打包入口，依赖版本由 `pnpm-workspace.yaml` 的 catalog 管理。新增能力先放入现有分层，不另建平行应用、协议或打包入口。
+毛毛写作 是 pnpm workspace，`apps/desktop/` 是唯一桌面客户端。根目录 `package.json` 提供开发、检查和打包入口，依赖版本由 `pnpm-workspace.yaml` 的 catalog 管理。新增能力先放入现有分层，不另建平行应用、协议或打包入口。
 
 | 位置 | 职责 |
 | --- | --- |
 | `apps/desktop/src/main/` | Electron 窗口、配置与密钥、安全 IPC、Utility 监管 |
-| `apps/desktop/src/preload/` | `window.deepwrite` 专用 API 与请求、响应校验 |
+| `apps/desktop/src/preload/` | `window.maomaoxiezuo` 专用 API 与请求、响应校验 |
 | `apps/desktop/src/utilities/` | Core 本地存储、Agent 运行、Tool 受控执行 |
 | `apps/desktop/src/renderer/` | Vue 工作台、界面状态与会话编排 |
 | `apps/desktop/src/extras/` | 由 Main 注册的可选能力，含扩展智能体服务 `extras/agents/`；对应界面放在 Renderer 的 `extras/` |
@@ -35,7 +45,7 @@ DeepWrite 是 pnpm workspace，`apps/desktop/` 是唯一桌面客户端。根目
 
 ## 进程、协议与写入边界
 
-- **IPC 与凭据：**Renderer 只从 `@deepwrite/contracts/renderer` 引入契约运行时值；不得直接引入 `electron`、`node:`、Pi SDK 或 `@deepwrite/pi-runtime-adapter`。Provider 凭据和模型密钥只留在 Main / Agent。跨进程通信使用 `@deepwrite/contracts` 的 Envelope 命令与事件，不开放任意 IPC 通道。
+- **IPC 与凭据：**Renderer 只从 `@maomaoxiezuo/contracts/renderer` 引入契约运行时值；不得直接引入 `electron`、`node:`、Pi SDK 或 `@maomaoxiezuo/pi-runtime-adapter`。Provider 凭据和模型密钥只留在 Main / Agent。跨进程通信使用 `@maomaoxiezuo/contracts` 的 Envelope 命令与事件，不开放任意 IPC 通道。
 - **契约变更：**新增命令、事件、清单字段或 Preload API 时，先更新 `packages/contracts` 的类型与 schema，再接通 Preload、Main 路由和相应 Utility；Renderer 所需的契约运行时值还要从 `packages/contracts/src/renderer.ts` 导出。Preload 只暴露经过双向校验的专用方法。
 - **本地写入：**Core Utility 是本地项目与路径注册表的唯一写入者，写入须保持原子性。本地作品以文件夹存放，清单为 `deepwrite.json`，正文与设定为 UTF-8 Markdown；短篇、剧本、素材库和技能库由 `folder-catalog-store` 管理，长篇由 `long-project-store` / `long-workspace-service` 管理。Agent 读取作品须经 Main 授权的 Core 只读桥；修改文稿须先展示 proposal 差异，用户接受后才由 Core 落盘，并处理版本冲突。
 - **界面组织：**`WorkspaceShell.vue` 是工作台壳，默认三栏写作面留在入口，其他领域界面按现有 `lazyAppComponents` 按需加载。界面状态放 `stores/`，跨组件流程放 `composables/`，领域页面放 `features/` 或 `extras/`；业务写入留在 coordinator / Utility handler。可选能力沿用 Main `extras/`、Renderer `extras/` 和同一套 contracts。
@@ -52,7 +62,7 @@ DeepWrite 是 pnpm workspace，`apps/desktop/` 是唯一桌面客户端。根目
 
 - macOS 的 Codex Seatbelt 沙盒拒绝 Electron 对 WindowServer 和 LaunchServices 的访问，进程可能在业务代码执行前以 `SIGABRT` 崩溃。隐藏窗口、`detached: true`、复制二进制到临时目录和 Electron 的 `--no-sandbox` 参数都不能解除这个外层限制。
 - 开发、预览、桌面冒烟和视觉探针入口必须在创建临时工作区、启动服务或拉起 Electron 之前调用 `tools/electron-launch-environment.mjs` 的 `assertElectronLaunchAllowed()`。新增桌面启动脚本时沿用这个检测；纯校验工具只在真正需要原生运行时检查，不影响跨平台静态检查。
-- 收到 `DEEPWRITE_ELECTRON_SANDBOX` 后，不在沙盒内重复启动或尝试用环境变量隐藏沙盒状态。桌面验收需为具体命令申请沙盒外执行，或由用户在系统终端启动；保留通常的项目沙盒设置。
+- 收到 `MAOMAOXIEZUO_ELECTRON_SANDBOX` 后，不在沙盒内重复启动或尝试用环境变量隐藏沙盒状态。桌面验收需为具体命令申请沙盒外执行，或由用户在系统终端启动；保留通常的项目沙盒设置。
 - 不直接从沙盒运行 `pnpm exec electron`、`electron-vite dev/preview` 或 Electron 二进制绕过启动检测。静态检查、单元测试和构建可以继续在沙盒内完成，不能把受拦截的桌面验收报告为通过。
 
 ## 代码质量与验证
@@ -75,6 +85,7 @@ DeepWrite 是 pnpm workspace，`apps/desktop/` 是唯一桌面客户端。根目
 
 ## 测试数据中的敏感信息
 
+- 登录与技能运行验收优先复用当前 Main 的专用 API；自动化回归使用隔离 profile 和测试凭据。不要用第二个 Electron/AuthService 实例读写正在使用的真实 `userData` 登录文件或刷新真实令牌，避免轮换冲突导致主窗口会话失效；只读验收也不得隐式调用真实刷新流程。
 - 测试代码、夹具、快照、示例请求、Mock 数据和日志不得包含真实接口地址、服务器 IP、生产域名或可用凭据。示例地址使用 `example.test` 等保留测试域名，凭据使用明显无效的占位值；确需读取本地值时，只能在运行时从已被 Git 忽略的环境文件获取，不能把值写进快照或输出。
 - 检查本次新增或修改的测试材料是否泄露信息；发现泄露时先移除明文，并轮换已经暴露的凭据。
 
@@ -102,3 +113,14 @@ DeepWrite 是 pnpm workspace，`apps/desktop/` 是唯一桌面客户端。根目
   - **受控控件：**显示值只来自数据（`:checked="modelValue"`），变更事件只上报请求，随后把 DOM 对齐回数据。不要用 `preventDefault` 抢回状态，Vue 在微任务里的更新会被浏览器的取消激活覆盖。参考 `AgentTeamSwitch.vue`。
   - **共用规则：**像“每种类型只启用一个团队”这类业务规则，放 contracts 的纯函数（`withAgentTeamEnabled`），Main 落盘与 Renderer 预览共用，避免两侧漂移。
   - **验证：**闪烁不能靠肉眼、类型检查或源码断言确认。在 Browser 窗格用临时 harness（真实组件、真实 store 与 coordinator、带延迟的假 api），用 `setInterval` 或 `requestAnimationFrame` 逐帧采样关键控件的 `checked`、`opacity`、`disabled` 与布局高度；点击后应只有一次状态变化，没有中间态。harness 放在 scratchpad，用完删除。
+- **一次输出超限，重试也一样失败：**
+  - **现象：**整书拆解的名册员思考两分钟后结束，工具调用 0 次，报“子智能体没有生成可交接的摘要”；同一分片重派时用量一模一样，反复失败。
+  - **根源：**名册分片固定 1000 个名字，且要求一次工具调用交出整片名册（数万 token 的 JSON），超出模型单次输出上限（思考与正文共用 `maxTokens`）。回复在思考中被截断（`stopReason: "length"`），子智能体生命周期却当作正常结束并误报原因；重派时输入不变，失败必然重演。
+  - **输出定额：**凡是一次调用交出的内容会随书变长的单元，都按阶段模型的配置动态定额：`decompositionCallOutputTokens`（`maxTokens` 扣除思考档位份额后封顶），以及由它派生的 `decompositionBatchLimit`、`decompositionProseCharacters`，不写死条数。列表型成品（编年、主线分卷、伏笔线、设定条目）用 `more` 分批，由 Core 暂存在任务目录 `drafts/`，重试时从暂存处续交。名册只让模型输出编号决定（`registry-plan`），次数、章号、别名和合并由 Core 计算；跨分片合并先由程序完成，只把候选簇交给模型。
+  - **截断处理：**`stopReason: "length"` 不是正常结束。子智能体由 `createSubagentReplyGuard` 提示“拆小批次”后继续，次数用尽时明确报“超过模型单次输出上限”；不要原样重发同一请求。
+  - **验证：**用小 `maxTokens` 加高思考档位的模型配置跑 Core 流程测试（参考 `registry-flow.test.ts`），并用 Faux 截断回复覆盖子智能体（参考 `subagent-reply-guard.test.ts`），确认分片变小、分批暂存可续交、截断时报出真实原因。
+- **全部单元完成，最后却报完成记录超限：**
+  - **现象：**拆书进度达到 100%，收尾时报“完成记录超过大小限制”，随后又出现 `[object Object]`，继续任务也无法读取。
+  - **根源：**`completion.json` 复制所有单元的输出引用，写入允许 32 MB，读取却只允许 1 MB；账本已提交后回读失败。Renderer 收尾检查又直接 `String(cause)`，丢失跨进程错误载荷中的消息。
+  - **守则：**任务状态和完成日志的写入、读取及事务恢复共用大小上限；完成日志仅保存账本改变的单元引用，同时兼容旧版完整引用日志。界面使用 `getErrorPayload` 读取结构化错误。参考 `job-state-store.ts`、`completion-ledger.ts` 和 `useLongBookDecomposition.ts`。
+  - **验证：**用 1910 个单元生成超过 1 MB 的旧完成日志，验证重启读取、完成保存和超限拒绝；模拟账本提交后、回执刷新前中断，确认继续只补齐收尾、所有单元仍已完成且账本只有一条。参考 `job-state-store.test.ts`、`completion-recovery.test.ts` 和 `process-recovery.test.ts`。

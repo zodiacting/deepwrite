@@ -1,4 +1,4 @@
-import type { MarketplaceSession } from "@deepwrite/contracts";
+import type { MarketplaceSession } from "@maomaoxiezuo/contracts";
 import { ref } from "vue";
 
 const STORAGE_KEY = "deepwrite.marketplace-display-name.v1";

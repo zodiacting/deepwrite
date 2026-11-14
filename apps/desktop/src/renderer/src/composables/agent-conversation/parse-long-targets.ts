@@ -1,11 +1,11 @@
-import type { LongCharacterFileChange } from "@deepwrite/contracts";
+import type { LongCharacterFileChange } from "@maomaoxiezuo/contracts";
 import {
   LongCharacterFileChangeSchema,
   LongChapterBodyChangeSchema,
   LongWorkspaceImpactConfirmationSchema,
   LongWorldbuildingFileChangeSchema,
   LongWorkspaceOperationBatchSchema
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import type { AgentEditProposal } from "../../types/conversation";
 import { isRecord } from "./shared";
 import { normalizeStoredLongProposalTarget } from "./long-proposal-persistence-compatibility";

@@ -3,7 +3,7 @@ import {
   parseMaterialMarkdown,
   resolveMaterialMetadata,
   type WorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export type AttachedMaterial = NonNullable<
   WorkspaceRuntimeContext["attachedMaterials"]

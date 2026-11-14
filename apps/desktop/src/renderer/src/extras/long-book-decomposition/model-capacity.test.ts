@@ -1,6 +1,9 @@
 import { reactive } from "vue";
 import { expect, it, vi } from "vitest";
-import type { DeepWriteApi, ModelConfig } from "@deepwrite/contracts/renderer";
+import type {
+  MaomaoxiezuoApi,
+  ModelConfig
+} from "@maomaoxiezuo/contracts/renderer";
 import { createDecompositionModelCapacities } from "./model-capacity";
 
 const model: ModelConfig = {
@@ -24,7 +27,7 @@ it("合并相同容量查询，缓存按模型配置失效，响应式参数可�
     return { modelId: input.id, contextWindow: 128_000, maxTokens: 8192 };
   });
   const capacities = createDecompositionModelCapacities(
-    () => ({ models: { resolveCapacity } }) as unknown as DeepWriteApi
+    () => ({ models: { resolveCapacity } }) as unknown as MaomaoxiezuoApi
   );
   const configured = reactive({ ...model });
   expect(capacities.peek(configured)).toBeUndefined();
@@ -53,7 +56,7 @@ it("查询失败可重试，显式自定义容量保持用户配置", async () =
       maxTokens: 4096
     });
   const capacities = createDecompositionModelCapacities(
-    () => ({ models: { resolveCapacity } }) as unknown as DeepWriteApi
+    () => ({ models: { resolveCapacity } }) as unknown as MaomaoxiezuoApi
   );
   await expect(capacities.resolve(model)).rejects.toThrow("目录不可用");
   expect((await capacities.resolve(model)).contextWindow).toBe(32_000);

@@ -4,6 +4,7 @@ import {
   isWriteTool,
   toolDetail,
   toolKind,
+  toolGroupLabel,
   toolLabel,
   workspaceToolLabel,
   writeToolAction
@@ -21,6 +22,27 @@ function editTrace(overrides: Partial<AgentToolTrace> = {}): AgentToolTrace {
 }
 
 describe("workspace tool presentation", () => {
+  it.each(["read", "edit", "create"])(
+    "keeps a queued %s visibly waiting after its arguments finish streaming",
+    (name) => {
+      const tool = editTrace({
+        name,
+        status: "preparing",
+        argumentsComplete: true
+      });
+      expect(toolLabel(tool)).toBe(`等待执行：${workspaceToolLabel(name)}`);
+      expect(toolDetail(tool)).toBe("等待执行");
+      expect(toolGroupLabel([tool])).toBe("等待执行");
+      expect(toolGroupLabel([{ ...tool, argumentsComplete: false }])).toBe(
+        "参数生成中"
+      );
+      expect(toolGroupLabel([{ ...tool, status: "running" }])).toBe("执行中");
+      expect(toolGroupLabel([{ ...tool, status: "completed" }])).toBe(
+        "执行完成"
+      );
+    }
+  );
+
   it.each([
     ["create_draft_sections", "创建章节文件", "write"],
     ["write_draft_section", "写入正文章节", "write"],
@@ -101,4 +123,16 @@ describe("edit tool result labels", () => {
     expect(toolLabel(editTrace({ status: "running" }))).toBe("正在修改");
     expect(toolLabel(editTrace({ status: "error" }))).toBe("修改失败");
   });
+});
+
+it.each([
+  ["manage_skill_read_skill_entry", "read"],
+  ["manage_material_create_material_entry", "write"],
+  ["manage_skill_edit_skill_library_overview", "write"],
+  ["list_active_agent_teams", "read"],
+  ["read_agent_team_prompt", "read"],
+  ["propose_agent_team_prompt", "write"]
+])("shows a readable status for %s", (name, kind) => {
+  expect(workspaceToolLabel(name)).not.toBe(name);
+  expect(toolKind(name)).toBe(kind);
 });

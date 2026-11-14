@@ -5,7 +5,7 @@ import type {
   ThinkingLevel,
   UserPromptAttachment,
   WorkspacePaneLayout
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   AgentApprovalMode,
   EditorTextReference
@@ -34,6 +34,7 @@ type WritingConversationContext = Readonly<
     | "agentLabel"
     | "agentId"
     | "agentWorkspaceType"
+    | "agentBookId"
     | "allowLiveEditReview"
     | "libraryDomain"
     | "librarySkills"
@@ -142,6 +143,7 @@ const emit = defineEmits<{
     :can-send="conversationController.canSend.value"
     :can-send-attachments="conversationController.canSendAttachments.value"
     :can-stop="conversationController.canStop.value"
+    :follow-ups="conversationController.followUps"
     :models="conversationController.configuredModels.value"
     :selected-model-id="conversationController.selectedModelId.value"
     :thinking-level="conversationController.thinkingLevel.value"

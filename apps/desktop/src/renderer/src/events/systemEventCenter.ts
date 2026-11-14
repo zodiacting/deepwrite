@@ -1,4 +1,4 @@
-import type { SystemEventEnvelope } from "@deepwrite/contracts";
+import type { SystemEventEnvelope } from "@maomaoxiezuo/contracts";
 
 export type SystemEventType = SystemEventEnvelope["type"];
 
@@ -128,5 +128,5 @@ export function createSystemEventCenter(
   };
 }
 
-/** Shared target for the renderer's one future `window.deepwrite.events` tap. */
+/** Shared target for the renderer's one future `window.maomaoxiezuo.events` tap. */
 export const systemEventCenter = createSystemEventCenter();

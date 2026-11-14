@@ -8,8 +8,8 @@ import {
   PromptTextAttachmentSchema,
   type PromptImageMediaType,
   type UserPromptAttachment
-} from "@deepwrite/contracts/renderer";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts/renderer";
+import { createId } from "@maomaoxiezuo/shared";
 import { DOCX_MEDIA_TYPE, extractDocxText } from "./docxDocumentText";
 
 const t = createScopedTranslator("workspace.promptAttachments");

@@ -3,7 +3,7 @@ import {
   createEnvelope,
   type SessionPromptCommandPayload,
   type SubagentAuthoringRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { useSubagentAuthoring } from "./useSubagentAuthoring";
 
 const runtime = {

@@ -3,7 +3,7 @@ import {
   DEFAULT_SHORT_WORKSPACE_AGENT_PROFILES,
   type ScriptWorkspaceSnapshot,
   type ShortWorkspaceSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   buildRuntimeUserPrompt,
   describe,

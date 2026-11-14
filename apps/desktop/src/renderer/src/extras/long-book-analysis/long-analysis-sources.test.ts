@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   LongBookAnalysisSourceSchema,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type LongBookAnalysisSavedSourceSummary
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { createLongAnalysisSources } from "./long-analysis-sources";
 
 function sample(id: string) {
@@ -56,7 +56,7 @@ function harness() {
     api: () =>
       ({
         longBookAnalysis: { sources: { delete: remove, load, list } }
-      }) as unknown as DeepWriteApi,
+      }) as unknown as MaomaoxiezuoApi,
     isBusy: () => busy,
     isDisposed: () => disposed,
     onChange

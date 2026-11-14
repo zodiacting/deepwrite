@@ -1,5 +1,5 @@
 import { createScopedTranslator } from "../i18n";
-import type { ModelApi } from "@deepwrite/contracts";
+import type { ModelApi } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("components.modelProviderPresets");
 

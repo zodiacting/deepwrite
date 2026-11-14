@@ -3,7 +3,7 @@ import {
   imageModelAspectRatios,
   type CoverAspectRatio,
   type ImageModelProfile
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { imageJson, SafeImageError, type ImageFetcher } from "../image-http";
 
 export type ImageSource = { base64: string } | { url: string };

@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import type {
   AgentProviderRuntimeConfig,
   ShortAgentSubagentDefinition
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { resolveAgentTeamRuntime } from "./agent-team-run-mode";
+import { ModelNotFoundError } from "./model-config-errors";
 
 const inheritedMember: ShortAgentSubagentDefinition = {
   id: "researcher",
@@ -70,8 +71,30 @@ describe("agent team run mode", () => {
       subagentDefinitions: [inheritedMember, customMember],
       subagentRuntimeConfigs: { [runtimeConfig.id]: runtimeConfig }
     });
-    expect(resolveDefinitions).toHaveBeenCalledWith("short", "short");
+    expect(resolveDefinitions).toHaveBeenCalledWith(
+      "short",
+      "short",
+      undefined
+    );
     expect(resolveModel).toHaveBeenCalledWith(runtimeConfig.id);
+  });
+
+  it("resolves members and parallelism for the book being written", async () => {
+    const resolveDefinitions = vi.fn(async () => [inheritedMember]);
+    const resolveParallelSubagents = vi.fn(async () => false);
+
+    await resolveAgentTeamRuntime(
+      "team",
+      { workspaceType: "long", parentAgentId: "long", bookId: "book-1" },
+      {
+        resolveDefinitions,
+        resolveModel: async () => undefined,
+        resolveParallelSubagents
+      }
+    );
+
+    expect(resolveDefinitions).toHaveBeenCalledWith("long", "long", "book-1");
+    expect(resolveParallelSubagents).toHaveBeenCalledWith("long", "book-1");
   });
 
   it("passes the enabled team's parallel switch only in team mode", async () => {
@@ -91,7 +114,7 @@ describe("agent team run mode", () => {
       subagentRuntimeConfigs: {},
       parallelSubagents: true
     });
-    expect(resolveParallelSubagents).toHaveBeenCalledWith("script");
+    expect(resolveParallelSubagents).toHaveBeenCalledWith("script", undefined);
 
     await expect(
       resolveAgentTeamRuntime(
@@ -132,5 +155,50 @@ describe("agent team run mode", () => {
         }
       )
     ).rejects.toThrow("没有已启用且含可用成员的团队");
+  });
+
+  it.each(["missing", "rejected"])(
+    "points to team settings when a member model is %s",
+    async (result) => {
+      await expect(
+        resolveAgentTeamRuntime(
+          "team",
+          { workspaceType: "long", parentAgentId: "long" },
+          {
+            resolveDefinitions: async () => [
+              {
+                ...inheritedMember,
+                modelMode: "custom",
+                modelId: "deleted-model"
+              }
+            ],
+            resolveModel: async () => {
+              if (result === "rejected") throw new ModelNotFoundError();
+              return undefined;
+            }
+          }
+        )
+      ).rejects.toThrow("智能体团队成员配置模型不存在，请检查团队配置。");
+    }
+  );
+
+  it("preserves model resolution errors unrelated to a missing model", async () => {
+    const error = new Error(
+      "模型 API Key 解密失败，请在模型配置中重新填写并保存。"
+    );
+    await expect(
+      resolveAgentTeamRuntime(
+        "team",
+        { workspaceType: "long", parentAgentId: "long" },
+        {
+          resolveDefinitions: async () => [
+            { ...inheritedMember, modelMode: "custom", modelId: "model" }
+          ],
+          resolveModel: async () => {
+            throw error;
+          }
+        }
+      )
+    ).rejects.toBe(error);
   });
 });

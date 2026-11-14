@@ -11,7 +11,7 @@ import type {
   LongFileId,
   LongReadDocumentInput,
   LongReadDocumentResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   useLongEditorDocumentSession,
   type LongDocumentState
@@ -90,7 +90,7 @@ function setupEditor(initial = selection("rules")) {
         pending.push({ input, resolve, reject })
       )
   );
-  vi.stubGlobal("window", { deepwrite: { long: { readDocument } } });
+  vi.stubGlobal("window", { maomaoxiezuo: { long: { readDocument } } });
   let session!: ReturnType<typeof useLongEditorDocumentSession>;
   const app = renderer.createApp(
     defineComponent({

@@ -1,3 +1,6 @@
+import type { AgentTool } from "@earendil-works/pi-agent-core";
+import { Type } from "typebox";
+
 export type LoadSkillCandidate = {
   id: string;
   title: string;
@@ -172,3 +175,33 @@ export const LOAD_SKILL_NAME_PARAMETER = {
   description:
     "技能完整标题、条目标题短名、技能库名，或上下文列表中的标题（可省略末尾 [kind]）。多候选时需改用更具体名称。"
 } as const;
+
+/** Load only the selected, authorized skill; keep all other bodies off the prompt. */
+export function buildAttachedSkillTool(
+  attached: readonly LoadSkillCandidate[],
+  isReadable: (item: LoadSkillCandidate) => boolean = () => true
+): AgentTool {
+  const parameters = Type.Object({
+    name: Type.String(LOAD_SKILL_NAME_PARAMETER)
+  });
+  const tool: AgentTool<typeof parameters> = {
+    name: "load_skill",
+    label: "加载技能",
+    description: LOAD_SKILL_TOOL_DESCRIPTION,
+    parameters,
+    execute: async (_toolCallId, params) => ({
+      content: [
+        {
+          type: "text",
+          text: formatLoadSkillToolResult(
+            params.name,
+            resolveAttachedSkill(params.name, attached, isReadable),
+            attached.filter(isReadable)
+          )
+        }
+      ],
+      details: { kind: "none" }
+    })
+  };
+  return tool;
+}

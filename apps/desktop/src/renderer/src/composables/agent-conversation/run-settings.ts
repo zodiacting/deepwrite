@@ -3,7 +3,7 @@ import type {
   AgentTeamRunMode,
   ModelSettings,
   ThinkingLevel
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentApprovalMode } from "../../types/conversation";
 import {
   WORKSPACE_WEB_SEARCH_AUTO_DISABLED_MESSAGE,
@@ -34,7 +34,7 @@ export function applyRunSettings(
 ): void {
   ctx.hasRunSettingsPreference = true;
   ctx.approvalMode.value = settings.approvalMode;
-  ctx.agentTeamMode.value = settings.agentTeamMode ?? "normal";
+  ctx.agentTeamMode.value = settings.agentTeamMode ?? "team";
   if (ctx.configuredModels.value.length === 0) {
     if (ctx.modelSettingsApplied) {
       ctx.selectedModelId.value = "";

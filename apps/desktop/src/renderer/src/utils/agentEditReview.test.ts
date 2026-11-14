@@ -1,4 +1,4 @@
-import { createShortWorkspaceContentRevision } from "@deepwrite/contracts";
+import { createShortWorkspaceContentRevision } from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
 import type { AgentEditProposal } from "../types/conversation";
 import {

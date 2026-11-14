@@ -1,5 +1,5 @@
 import { createScopedTranslator } from "../i18n";
-import type { CatalogDraftRecovery } from "@deepwrite/contracts";
+import type { CatalogDraftRecovery } from "@maomaoxiezuo/contracts";
 import { ref, watch, type Ref, type ShallowRef } from "vue";
 import type { EditorDraftState } from "../types/workspace";
 import {

@@ -1,4 +1,4 @@
-import type { LongBookDecompositionJob } from "@deepwrite/contracts";
+import type { LongBookDecompositionJob } from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceService } from "../long-workspace-service";
 import type { DecompositionJobStateStore } from "./job-state-store";
 import type { DecompositionRecordsReader } from "./records-reader";

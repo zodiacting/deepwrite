@@ -2,9 +2,10 @@ import type {
   DecompositionReceipt,
   DecompositionSubmissionData,
   LongBookDecompositionJob
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { DecompositionRecordsReader } from "./records-reader";
 import type { DecompositionJobStateStore } from "./job-state-store";
+import { decompositionReceiptId } from "./identity";
 
 /** Copies confirmed records into the new destination without calling a model. */
 export async function copyReusedDecompositionRecords(
@@ -25,7 +26,15 @@ export async function copyReusedDecompositionRecords(
     if (
       unit.status !== "done" ||
       !(unit.phase === "read" || id.startsWith("registry:")) ||
-      unit.outputRefs.every(({ projectId }) => projects.includes(projectId))
+      (unit.receiptIds.includes(
+        decompositionReceiptId(
+          job.id,
+          job.outputVersion,
+          id,
+          unit.inputRevision
+        )
+      ) &&
+        unit.outputRefs.every(({ projectId }) => projects.includes(projectId)))
     )
       continue;
     const record = await reader.record(job, id);

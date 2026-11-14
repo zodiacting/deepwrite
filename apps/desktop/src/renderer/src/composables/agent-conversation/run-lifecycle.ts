@@ -1,7 +1,7 @@
 import { createScopedTranslator } from "../../i18n";
 import type { AgentConversationContext } from "./context";
 import { expireIdleConversation, type IdleTimeoutScope } from "./idle-timeout";
-import type { AgentRuntimeRef } from "@deepwrite/contracts";
+import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
 import {
   isActiveSubagentRun,
   type ChatMessage

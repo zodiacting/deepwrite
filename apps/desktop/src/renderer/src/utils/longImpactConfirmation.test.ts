@@ -1,4 +1,4 @@
-import type { LongWorkspaceImpactConfirmation } from "@deepwrite/contracts";
+import type { LongWorkspaceImpactConfirmation } from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
 import { longImpactConfirmationLines } from "./longImpactConfirmation";
 

@@ -28,8 +28,10 @@ export default {
   deleteCharacterEntry: "Delete character entry",
   manageStructure: "Manage structure",
   duplicate: "Duplicate",
+  export: "Export",
   skillLibraryLinks: "Skill library links",
   materialLibraryLinks: "Material library links",
+  agentTeamLinks: "Agent team links",
   exportManuscript: "Export manuscript",
   remove: "Remove",
   newEntry: "New entry",
@@ -37,6 +39,7 @@ export default {
   paste: "Paste",
   editGroup: "Edit group",
   ungroup: "Ungroup",
+  deleteGroup: "Delete group",
   deleteEntryFile: "Delete entry file",
   deleteMessage: "Delete {arg0}"
 };

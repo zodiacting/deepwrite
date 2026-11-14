@@ -3,7 +3,7 @@ import { createScopedTranslator } from "../i18n";
 import type {
   ModelUsageDashboard,
   ModelUsageQueryInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import AppIcon from "./AppIcon.vue";
 import { useModelUsagePanel } from "../composables/useModelUsagePanel";
 

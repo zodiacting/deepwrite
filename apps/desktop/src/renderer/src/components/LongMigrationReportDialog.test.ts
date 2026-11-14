@@ -15,7 +15,7 @@ describe("LongMigrationReportDialog", () => {
   it("states that the legacy source is never modified", () => {
     expect(source).toContain("sourceFilesUnchanged");
     expect(source).toContain(
-      "importCreatesANewDeepWriteNovelProjectWithoutModifying"
+      "importCreatesANewMaomaoxiezuoDesktopNovelProjectWithoutModifying"
     );
   });
 

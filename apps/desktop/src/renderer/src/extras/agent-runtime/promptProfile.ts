@@ -1,3 +1,4 @@
+import { editableAgentProfileBaseline } from "../../utils/agentSettingsBaseline";
 import {
   resolveLocalizedText,
   type LocalizedText
@@ -5,17 +6,20 @@ import {
 import { createScopedTranslator } from "../../i18n";
 import { computed, ref, shallowRef } from "vue";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ExtrasAgentSettingsInputOf,
   ExtrasAgentSettingsOf,
+  LongMaterialGuideProfile,
   RevisionAnalysisProfile,
   StyleComparisonProfile
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("extras.agentRuntime");
 
-type PromptAgentId = "revision-analysis" | "style-comparison";
-type PromptProfile = RevisionAnalysisProfile | StyleComparisonProfile;
+type PromptAgentId =
+  "revision-analysis" | "style-comparison" | "long-material-guide";
+type PromptProfile =
+  RevisionAnalysisProfile | StyleComparisonProfile | LongMaterialGuideProfile;
 
 /**
  * Edits the single method prompt of an extras agent whose page exposes one
@@ -23,7 +27,7 @@ type PromptProfile = RevisionAnalysisProfile | StyleComparisonProfile;
  * first by `ensureSaved`.
  */
 export function createPromptProfile(
-  api: () => Pick<DeepWriteApi, "extrasAgents">,
+  api: () => Pick<MaomaoxiezuoApi, "extrasAgents">,
   agentId: PromptAgentId,
   /** Rejects saving an empty prompt; omit when empty means "use default". */
   emptyMessage?: LocalizedText
@@ -69,7 +73,8 @@ export function createPromptProfile(
     apply(
       await api().extrasAgents.profiles.save({
         agentId,
-        profiles: next
+        profiles: next,
+        baseProfiles: editableAgentProfileBaseline(profiles.value)
       } as ExtrasAgentSettingsInputOf<PromptAgentId>),
       submitted
     );

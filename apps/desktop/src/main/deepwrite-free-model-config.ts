@@ -3,17 +3,18 @@ import { dirname, join } from "node:path";
 import {
   ModelConfigInputSchema,
   type ModelConfigInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   deepWritePublicDataHeaders,
   deepWritePublicDataUrl
 } from "./deepwrite-public-data-config";
+import { electronRemoteFetch } from "./electron-remote-fetch";
 
-export const DEEPWRITE_FREE_MODEL_CONFIG_URL =
+export const MAOMAOXIEZUO_FREE_MODEL_CONFIG_URL =
   deepWritePublicDataUrl("MODEL.json");
-export const DEEPWRITE_FREE_MODEL_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1_000;
+export const MAOMAOXIEZUO_FREE_MODEL_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1_000;
 
-const DEEPWRITE_FREE_MODEL_SOURCE = "deepwrite-free" as const;
+const MAOMAOXIEZUO_FREE_MODEL_SOURCE = "deepwrite-free" as const;
 const REMOTE_REQUEST_TIMEOUT_MS = 10_000;
 const MAX_REMOTE_CONFIG_BYTES = 1_000_000;
 
@@ -130,7 +131,7 @@ function parseRemoteModel(raw: unknown): {
   }
   const parsed = ModelConfigInputSchema.safeParse({
     ...modelInput,
-    managedBy: DEEPWRITE_FREE_MODEL_SOURCE
+    managedBy: MAOMAOXIEZUO_FREE_MODEL_SOURCE
   });
   if (!parsed.success) {
     throw new Error("远程免费模型参数不符合 DeepWrite 模型格式。");
@@ -144,7 +145,7 @@ function parseRemoteModel(raw: unknown): {
   return {
     model: {
       ...model,
-      managedBy: DEEPWRITE_FREE_MODEL_SOURCE
+      managedBy: MAOMAOXIEZUO_FREE_MODEL_SOURCE
     },
     ...(typeof rawApiKey === "string" ? { apiKey: rawApiKey.trim() } : {}),
     sort
@@ -261,11 +262,11 @@ export class DeepWriteFreeModelCatalogStore {
       "deepwrite-free-models-cache.json"
     );
     this.appVersion = options.appVersion ?? "0.0.0";
-    this.fetcher = options.fetcher ?? globalThis.fetch.bind(globalThis);
+    this.fetcher = options.fetcher ?? electronRemoteFetch;
     this.now = options.now ?? Date.now;
-    this.configUrl = options.configUrl ?? DEEPWRITE_FREE_MODEL_CONFIG_URL;
+    this.configUrl = options.configUrl ?? MAOMAOXIEZUO_FREE_MODEL_CONFIG_URL;
     this.refreshIntervalMs =
-      options.refreshIntervalMs ?? DEEPWRITE_FREE_MODEL_REFRESH_INTERVAL_MS;
+      options.refreshIntervalMs ?? MAOMAOXIEZUO_FREE_MODEL_REFRESH_INTERVAL_MS;
     this.cacheLoad = this.loadCache();
   }
 

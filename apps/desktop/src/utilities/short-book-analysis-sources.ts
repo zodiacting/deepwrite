@@ -8,13 +8,13 @@ import {
   rm
 } from "node:fs/promises";
 import { join } from "node:path";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   ShortBookAnalysisSourceSchema,
   type CommandEnvelope,
   type CommandResult,
   type ShortBookAnalysisSource
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 async function directory(workspace: string): Promise<string> {
   const path = join(workspace, "short-book-analysis-sources");

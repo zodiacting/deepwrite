@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ContextMenuParams } from "electron";
-import type { TextContextMenuContext } from "@deepwrite/contracts";
+import type { TextContextMenuContext } from "@maomaoxiezuo/contracts";
 import {
   buildTextMenuItems,
   fallbackTextContext

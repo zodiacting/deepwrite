@@ -1,6 +1,6 @@
 export default {
   closeWindow: "关闭窗口",
-  quitDeepWrite: "退出 DeepWrite",
+  quitMaomaoxiezuoDesktop: "退出 MaomaoxiezuoDesktop",
   exitFullscreen: "退出全屏",
   enterFullscreen: "进入全屏",
   helpAndAbout: "使用帮助与关于",

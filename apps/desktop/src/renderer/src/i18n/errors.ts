@@ -1,7 +1,10 @@
-import { ErrorPayloadSchema } from "@deepwrite/contracts/renderer";
-import type { ErrorPayload } from "@deepwrite/contracts";
+import {
+  ErrorPayloadSchema,
+  getModelContentBlockReason
+} from "@maomaoxiezuo/contracts/renderer";
+import type { ErrorPayload } from "@maomaoxiezuo/contracts";
 import type { TranslationKey } from "./messages";
-import { t } from "./index";
+import { locale, t } from "./index";
 
 const errorKeys: Readonly<Record<string, TranslationKey>> = {
   "catalog.conflict": "foundation.catalogConflict",
@@ -10,8 +13,14 @@ const errorKeys: Readonly<Record<string, TranslationKey>> = {
   "long.operation.already_exists": "foundation.targetExists",
   "long.operation.invalid_reference": "foundation.invalidReference",
   "long.operation.invalid_order": "foundation.invalidOrder",
+  "long.operation.recorded_chapter_order": "foundation.recordedChapterOrder",
+  "long.operation.historical_continuity_readonly":
+    "foundation.historicalContinuityReadOnly",
+  "long.operation.document_changed": "foundation.catalogConflict",
   "long.operation.invalid_document_write": "foundation.invalidDocumentWrite",
   "long.operation.invalid_result": "foundation.invalidOperationResult",
+  "long.operation.restore_conflict": "foundation.restoreConflict",
+  "long.operation.restore_unavailable": "foundation.restoreUnavailable",
   "long.ledger.audit_failed": "foundation.ledgerAuditFailed"
 };
 
@@ -27,6 +36,12 @@ export function getErrorCode(error: unknown): string | undefined {
 
 const MAX_ERROR_DETAIL_LENGTH = 240;
 
+/** Keep stored provider diagnostics intact and localize only their display. */
+export function formatModelProviderError(message: string): string {
+  const reason = getModelContentBlockReason(message);
+  return reason ? t("foundation.modelContentBlocked", { reason }) : message;
+}
+
 /**
  * Remote diagnostics (provider responses, network failures) cannot be
  * translated by code, so `formatError` falls back to the caller's headline.
@@ -36,7 +51,7 @@ export function getErrorDetail(error: unknown): string | undefined {
   const raw =
     getErrorPayload(error)?.message ??
     (error instanceof Error ? error.message : "");
-  const detail = raw.replace(/\s+/gu, " ").trim();
+  const detail = formatModelProviderError(raw).replace(/\s+/gu, " ").trim();
   if (!detail) return undefined;
   return detail.length > MAX_ERROR_DETAIL_LENGTH
     ? `${detail.slice(0, MAX_ERROR_DETAIL_LENGTH)}…`
@@ -44,8 +59,61 @@ export function getErrorDetail(error: unknown): string | undefined {
 }
 
 export function formatError(error: unknown, fallback: string): string {
+  const contentBlockReason = getModelContentBlockReason(error);
+  if (contentBlockReason)
+    return t("foundation.modelContentBlocked", { reason: contentBlockReason });
   const payload = getErrorPayload(error);
   if (payload) {
+    if (payload.code === "session.prompt_budget_exceeded") {
+      const { inputTokens, maxInputTokens, budgetTokens } =
+        payload.details ?? {};
+      if (
+        typeof inputTokens === "number" &&
+        typeof maxInputTokens === "number" &&
+        typeof budgetTokens === "number" &&
+        [inputTokens, maxInputTokens, budgetTokens].every(
+          (value) => Number.isSafeInteger(value) && value >= 0
+        )
+      )
+        return t("workspace.sendMessage.messageExceedsContextBudget", {
+          used: inputTokens.toLocaleString(locale.value),
+          limit: maxInputTokens.toLocaleString(locale.value),
+          budget: budgetTokens.toLocaleString(locale.value)
+        });
+      return fallback;
+    }
+    if (payload.code === "renderer_state.command_failed") {
+      const details = payload.details ?? {};
+      const code =
+        typeof details.storageCode === "string" &&
+        /^[a-z][a-z_]{0,63}$/u.test(details.storageCode)
+          ? details.storageCode
+          : "storage_failed";
+      const suffix =
+        typeof details.sqliteCode === "number" &&
+        Number.isSafeInteger(details.sqliteCode)
+          ? `SQLite-${details.sqliteCode}`
+          : typeof details.nativeCode === "string" &&
+              /^[A-Z][A-Z_0-9]{0,63}$/u.test(details.nativeCode)
+            ? details.nativeCode
+            : undefined;
+      const keys: Readonly<Record<string, TranslationKey>> = {
+        permission_denied: "foundation.conversationStoragePermissionDenied",
+        disk_full: "foundation.conversationStorageDiskFull",
+        database_locked: "foundation.conversationStorageLocked",
+        database_corrupt: "foundation.conversationStorageCorrupt",
+        location_unavailable:
+          "foundation.conversationStorageLocationUnavailable",
+        disk_io_failed: "foundation.conversationStorageIoFailed",
+        worker_unavailable: "foundation.conversationStorageWorkerUnavailable"
+      };
+      return t(
+        code.startsWith("migration_")
+          ? "foundation.conversationStorageMigrationFailed"
+          : (keys[code] ?? "foundation.conversationStorageFailed"),
+        { code: suffix ? `${code}/${suffix}` : code }
+      );
+    }
     const key = errorKeys[payload.code];
     return key ? t(key) : error instanceof Error ? error.message : fallback;
   }

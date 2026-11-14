@@ -11,7 +11,7 @@ import {
   DecompositionRegistrySchema,
   DecompositionResultsSchema,
   type LongBookDecompositionApi
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 
 export const longBookDecompositionApi: LongBookDecompositionApi = {

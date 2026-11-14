@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { AgentRunRegistry } from "./agent-run-registry";
-import type { AgentRuntimeEvent } from "@deepwrite/pi-runtime-adapter";
+import type { AgentRuntimeEvent } from "@maomaoxiezuo/pi-runtime-adapter";
 
 it("starts restoration after the acceptance can be posted to Main", async () => {
   const runs = new AgentRunRegistry();

@@ -1,6 +1,6 @@
 import { identityApi } from "../extras/book-identity/book-identity-utils";
 import { computed, ref } from "vue";
-import { createId } from "@deepwrite/shared";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   IMAGE_MODEL_PRESETS,
   imageModelCapability,
@@ -9,9 +9,9 @@ import {
   type ImageModelProfileInput,
   type ImagePresetId,
   type ImageUsageRecord
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
-import { formatError } from "../i18n/errors";
+import { getErrorDetail } from "../i18n/errors";
 import { uiMessage } from "../ui-feedback";
 const t = createScopedTranslator("components.imageModelSettings");
 export function useImageModelSettings() {
@@ -33,7 +33,7 @@ export function useImageModelSettings() {
     try {
       return await operation();
     } catch (error) {
-      uiMessage.error(formatError(error, t("error")));
+      uiMessage.error(getErrorDetail(error) ?? t("error"));
     }
   }
   async function load() {

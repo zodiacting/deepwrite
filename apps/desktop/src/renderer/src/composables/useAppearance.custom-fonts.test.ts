@@ -5,8 +5,8 @@ import {
   type AppearanceCustomFontId,
   type AppearanceFontInstallResult,
   type AppearanceSettings,
-  type DeepWriteApi
-} from "@deepwrite/contracts/renderer";
+  type MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts/renderer";
 
 const CUSTOM_FONT_ID = `font_${"a".repeat(64)}` as AppearanceCustomFontId;
 const CUSTOM_FONT: AppearanceCustomFont = {
@@ -102,7 +102,7 @@ function installMockBrowser(options: MockBrowserOptions = {}) {
   }
 
   vi.stubGlobal("window", {
-    deepwrite: { appearance: appearanceApi } as unknown as DeepWriteApi,
+    maomaoxiezuo: { appearance: appearanceApi } as unknown as MaomaoxiezuoApi,
     localStorage,
     matchMedia
   });

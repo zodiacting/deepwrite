@@ -1,8 +1,9 @@
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 
 /** Persist isolated fixtures before a fresh Renderer reads its model settings. */
 export async function prepareIdentitySmokeInRenderer() {
-  const api = (globalThis as unknown as { deepwrite: DeepWriteApi }).deepwrite;
+  const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
+    .maomaoxiezuo;
   const ensure = (condition: unknown, reason: string) => {
     if (!condition) throw new Error(`Book identity smoke: ${reason}`);
   };
@@ -12,26 +13,15 @@ export async function prepareIdentitySmokeInRenderer() {
   });
   if (!created) throw new Error("Smoke book creation canceled.");
   const book = { projectType: "short" as const, projectId: created.id };
-  await api.models.save({
-    defaultModelId: "book_identity_smoke_model",
-    models: [
-      {
-        id: "book_identity_smoke_model",
-        label: "身份设计 Faux",
-        provider: "openai",
-        modelId: "invalid-smoke-model",
-        api: "openai-completions",
-        baseUrl: "https://model.example.test/v1",
-        apiKey: "invalid-smoke-placeholder",
-        reasoning: false,
-        defaultThinkingLevel: "off",
-        thinkingLevelOptions: ["medium"],
-        temperatureOptions: [0.1, 0.7, 1],
-        contextWindow: 128000,
-        maxTokens: 8192
-      }
-    ]
-  });
+  const models = await api.models.list();
+  ensure(
+    models.models.some(
+      (model) =>
+        model.id === "book_identity_smoke_model" &&
+        model.managedBy === "maomao-writing"
+    ),
+    "Main-owned Faux writing model missing"
+  );
   localStorage.setItem(
     "deepwrite:book-identity:selection:v1",
     JSON.stringify(book)
@@ -42,10 +32,11 @@ export async function prepareIdentitySmokeInRenderer() {
       {
         id: "identity_smoke_image",
         name: "冒烟固定图片",
-        presetId: "openai-compatible",
+        presetId: "minimax-image",
         baseUrl: "https://image.example.test/v1",
-        model: "qwen-image-2.0",
+        model: "image-01",
         defaultAspectRatio: "3:4",
+        watermark: false,
         apiKey: "invalid-smoke-placeholder"
       }
     ]

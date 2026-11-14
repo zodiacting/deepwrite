@@ -1,4 +1,4 @@
-import type { MarketplaceSession } from "@deepwrite/contracts";
+import type { MarketplaceSession } from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
 import { useMarketplaceDisplayName } from "./useMarketplaceDisplayName";
 

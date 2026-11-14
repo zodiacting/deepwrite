@@ -6,7 +6,7 @@ import {
   type AgentToolResult,
   type StreamFn
 } from "@earendil-works/pi-agent-core";
-import type { AgentRuntimeRef, SubagentDrawRef } from "@deepwrite/contracts";
+import type { AgentRuntimeRef, SubagentDrawRef } from "@maomaoxiezuo/contracts";
 import { runSubagentLifecycle } from "./subagent-lifecycle";
 import { waitForSubagentPreparation } from "./subagent-preparation";
 import { snapshotSubagentHistory } from "./subagent-history";
@@ -135,17 +135,12 @@ export async function runSubagentTask(
 ): Promise<SubagentTaskOutcome> {
   const { request, signal } = context;
   const definition = request.definition;
-  const libraryManager = definition.toolSource === "library-management";
   const mode = subagentAgentMode(definition);
   const childMessages =
     definition.contextMode === "parent-snapshot"
       ? snapshotSubagentHistory(input.getParentMessages?.() ?? [])
       : [];
-  if (
-    !libraryManager &&
-    mode !== "pure-bare" &&
-    input.materialContext?.trim()
-  ) {
+  if (mode !== "pure-bare" && input.materialContext?.trim()) {
     childMessages.push({
       role: "user",
       content: `【本轮可按需读取的素材上下文】\n${input.materialContext.trim()}`,
@@ -177,7 +172,7 @@ export async function runSubagentTask(
     let childStreamFn = resolvedModel.streamFn;
     const childThinkingLevel = resolvedModel.thinkingLevel;
     const prepared =
-      libraryManager || input.workspaceAccess === "none"
+      input.workspaceAccess === "none"
         ? await waitForSubagentPreparation(
             input.prepareChild?.(
               definition,
@@ -189,12 +184,14 @@ export async function runSubagentTask(
           )
         : undefined;
     signal?.throwIfAborted();
-    if (libraryManager && !prepared)
-      throw new Error("资料库管理运行上下文不可用。");
     if (input.workspaceAccess === "none" && !prepared)
       throw new Error("扩展子任务运行上下文不可用。");
     if (prepared?.contextPolicy) childContextPolicy = prepared.contextPolicy;
     if (prepared?.task) childTask = prepared.task;
+    // Only the child sees its draw's requirement; progress keeps the shared task.
+    if (context.draw?.role === "candidate" && context.draw.variant) {
+      childTask = `${childTask}\n\n【本份侧重】在满足上面全部要求的前提下，这一份按以下方向处理：${context.draw.variant}`;
+    }
     if (prepared?.fauxResponses && input.parentRuntime?.mode === "local-faux") {
       const models = createModels();
       const faux = fauxProvider({
@@ -221,15 +218,13 @@ export async function runSubagentTask(
           ).filter(
             (tool) =>
               tool.name !== "spawn_subagent" &&
-              (libraryManager ||
-                (tool.name !== "load_skill" &&
-                  tool.name !== "ask_user_question"))
+              tool.name !== "load_skill" &&
+              tool.name !== "ask_user_question"
           );
-    // Library managers and extras children own their tools; only the work's
+    // Extras children own their tools; only the work's
     // write tools of a parallel standard child share the lock.
     const sharesWorkspace =
       input.parallel === true &&
-      !libraryManager &&
       mode === "standard" &&
       input.workspaceAccess !== "none";
     const childTools = sharesWorkspace
@@ -239,20 +234,6 @@ export async function runSubagentTask(
           `「${definition.name}」（${request.key}）`
         )
       : applySubagentAgentMode(builtTools, mode);
-    if (libraryManager) {
-      for (const [index, tool] of childTools.entries()) {
-        childTools[index] = {
-          ...tool,
-          execute: (toolCallId, args, signal, onUpdate) =>
-            tool.execute(
-              `${base.subagentRunId}:${toolCallId}`,
-              args,
-              signal,
-              onUpdate
-            )
-        };
-      }
-    }
     const childDefinition = prepared
       ? { ...definition, systemPrompt: prepared.systemPrompt }
       : definition;

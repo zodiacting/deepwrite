@@ -15,8 +15,12 @@ const FORBIDDEN_RENDERER_COMMAND_TYPES = new Set<string>([
   "longBookDecomposition.query",
   "longBookDecomposition.submitUnit",
   "longBookDecomposition.planTopic",
+  "longMaterialPack.core",
+  "longBookTransformation.core",
+  "longBookTransformation.submitUnit",
   "agent.abort",
   "agent.user_input_response",
+  "agent.steer",
   "agent.model_test",
   "agent.model_capacity",
   "catalog.createShortBookAtPath",
@@ -31,7 +35,10 @@ const FORBIDDEN_RENDERER_COMMAND_TYPES = new Set<string>([
   "catalog.createLibraryAtPath",
   "catalog.createLibraryGroupAtPath",
   "catalog.openProjectAtPath",
-  "catalog.importLegacyLibraryAtPath",
+  "catalog.readLibraryPackageSource",
+  "catalog.readLibraryAgentLibrary",
+  "catalog.previewLibraryPackageAtPath",
+  "catalog.importLibraryPackageAtPath",
   "catalog.installMarketplaceSkillContent"
 ]);
 

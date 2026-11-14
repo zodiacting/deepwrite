@@ -6,7 +6,7 @@ import type { Api, Model } from "@earendil-works/pi-ai";
 import type {
   AgentProviderRuntimeConfig,
   AgentRuntimeRef
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   buildProviderRuntime,
   toPiThinkingLevel

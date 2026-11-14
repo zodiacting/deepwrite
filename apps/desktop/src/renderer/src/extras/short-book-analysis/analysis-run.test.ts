@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ExtrasAgentRunRequest,
   ModelConfig,
   ShortBookAnalysisPreset,
   ShortBookAnalysisSource,
   SystemEventEnvelope
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   createExtrasAgentsFake,
   outputEvent,
@@ -44,7 +44,7 @@ function fixture(input: Partial<ShortAnalysisJobInput> = {}) {
   const api = {
     session: { abort },
     extrasAgents: fake.extrasAgents
-  } as unknown as DeepWriteApi;
+  } as unknown as MaomaoxiezuoApi;
   const create = (overrides: Partial<ShortAnalysisJobInput> = {}) =>
     createShortAnalysisRun(() => api, {
       books: [book],

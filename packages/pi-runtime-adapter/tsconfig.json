@@ -3,7 +3,7 @@
   "compilerOptions": {
     "noEmit": true,
     "paths": {
-      "@deepwrite/contracts": ["../contracts/src/index.ts"]
+      "@maomaoxiezuo/contracts": ["../contracts/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts"]

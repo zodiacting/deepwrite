@@ -2,7 +2,7 @@ import type {
   SyncDisplayText,
   SyncIssue,
   SyncProgress
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { t } from "../../i18n";
 
 export function syncText(text: SyncDisplayText): string {

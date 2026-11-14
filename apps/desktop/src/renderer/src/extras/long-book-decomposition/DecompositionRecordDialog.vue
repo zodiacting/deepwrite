@@ -3,7 +3,7 @@ import { computed, onMounted, ref, shallowRef, useId } from "vue";
 import type {
   DecompositionContentRef,
   DecompositionUnitView
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import MarkdownContent from "../../components/MarkdownContent.vue";
 import { createScopedTranslator } from "../../i18n";
 import { getErrorPayload } from "../../i18n/errors";

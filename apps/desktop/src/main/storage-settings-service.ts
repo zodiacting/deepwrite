@@ -6,7 +6,7 @@ import type {
   StorageLocation,
   StorageSettingsErrorCode,
   StorageSettingsSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { StorageLocationStore } from "./storage-location-store";
 import type { WorkspaceDirectoryStore } from "./workspace-directory-store";
 import { overlapsInstallationDirectory } from "./installation-directory-guard";
@@ -145,9 +145,7 @@ export class StorageSettingsService {
 
   async resetWorkspaceDirectory() {
     this.assertIdle();
-    const path = join(this.options.documentsPath(), "DeepWriteBooks");
-    await mkdir(path, { recursive: true });
-    return this.options.workspace().save(path);
+    return this.options.workspace().resetDefault(this.options.documentsPath());
   }
 
   chooseUserData() {

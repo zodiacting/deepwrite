@@ -1,10 +1,13 @@
-import type {
-  CatalogIndexSnapshot,
-  LibraryAgentSettings,
-  WorkspaceAgentSettings
-} from "@deepwrite/contracts";
+import { selectCloudSkills } from "../stores/cloudSkillSelection";
+import {
+  DEFAULT_SHORT_WORKSPACE_AGENT_SETTINGS,
+  CatalogSnapshotSchema,
+  type CatalogIndexSnapshot,
+  type LibraryAgentSettings,
+  type WorkspaceAgentSettings
+} from "@maomaoxiezuo/contracts";
 import { computed, ref, shallowRef } from "vue";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentConversationController } from "./useAgentConversation";
 import {
   useShortConversationCoordinator,
@@ -97,7 +100,11 @@ function controllerFixture() {
       webSearchEnabled.value = enabled;
     }),
     selectTemperature: vi.fn(),
-    selectApprovalMode: vi.fn()
+    selectApprovalMode: vi.fn(),
+    followUps: {
+      dispatching: computed(() => false),
+      setDispatcher: vi.fn()
+    }
   } as unknown as AgentConversationController;
   return {
     controller,
@@ -199,7 +206,112 @@ function createHarness(
   };
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+  selectCloudSkills("session-one", []);
+});
+
 describe("useShortConversationCoordinator", () => {
+  it.each(["send", "resend"] as const)(
+    "attaches prepared cloud skills from book bindings on %s without a conversation selection",
+    async (mode) => {
+      const cloud = {
+        id: "cloud:test-method",
+        skillId: "test-method",
+        title: "云端技能 · 测试方法",
+        kind: "other",
+        source: "attached-skill",
+        content: ""
+      };
+      const loadRuntimeSkills = vi
+        .fn()
+        .mockResolvedValue({ skills: [cloud], notices: [] });
+      vi.stubGlobal("window", {
+        maomaoxiezuo: { maomaoCloudSkills: { loadRuntimeSkills } }
+      });
+      const test = createHarness();
+      test.options.profiles.workspaceAgents.value.push(
+        structuredClone(DEFAULT_SHORT_WORKSPACE_AGENT_SETTINGS)
+      );
+      vi.mocked(test.options.catalog.findBook).mockReturnValue(
+        CatalogSnapshotSchema.parse({
+          materialGroups: [],
+          skillGroups: [],
+          schemaVersion: 1,
+          revision: 0,
+          updatedAt: "2026-11-12T00:00:00.000Z",
+          materials: [],
+          skills: [],
+          books: [
+            {
+              id: "book-one",
+              title: "云端绑定",
+              bookType: "short",
+              genre: "其他",
+              status: "editing",
+              documents: [],
+              createdAt: "2026-11-12T00:00:00.000Z",
+              updatedAt: "2026-11-12T00:00:00.000Z",
+              linkedMaterialIdsByKind: {
+                character: [],
+                gimmick: [],
+                plot: [],
+                draft: [],
+                other: []
+              },
+              linkedSkillIdsByKind: {
+                general: ["cloud:test-method"],
+                plot: [],
+                style: [],
+                other: []
+              }
+            }
+          ]
+        }).books[0]
+      );
+      if (mode === "send") {
+        await test.coordinator.sendMessage();
+        expect(test.conversation.sendMessage).toHaveBeenCalledWith(
+          test.activeDocument.value,
+          [test.activeDocument.value],
+          { attachedSkills: [cloud] },
+          []
+        );
+      } else {
+        const request = {
+          messageId: "user-history-one",
+          content: "使用云端方法"
+        };
+        expect(await test.coordinator.resendMessage(request)).toBe(true);
+        expect(test.conversation.resendMessage).toHaveBeenCalledWith(
+          request,
+          test.activeDocument.value,
+          [test.activeDocument.value],
+          { attachedSkills: [cloud] }
+        );
+      }
+      expect(loadRuntimeSkills).toHaveBeenCalledWith({
+        skillIds: ["test-method"]
+      });
+    }
+  );
+
+  it("cancels a send if the resource changes while cloud skills are loading", async () => {
+    const gate = deferred<{ skills: []; notices: [] }>();
+    const loadRuntimeSkills = vi.fn(() => gate.promise);
+    vi.stubGlobal("window", {
+      maomaoxiezuo: { maomaoCloudSkills: { loadRuntimeSkills } }
+    });
+    const test = createHarness();
+    selectCloudSkills(test.conversation.sessionId.value, ["test-method"]);
+    const sending = test.coordinator.sendMessage();
+    await vi.waitFor(() => expect(loadRuntimeSkills).toHaveBeenCalledOnce());
+    test.selectedResourceId.value = "document-two";
+    gate.resolve({ skills: [], notices: [] });
+    await sending;
+    expect(test.conversation.sendMessage).not.toHaveBeenCalled();
+  });
+
   it("hydrates writing and skill documents without loading linked material bodies before a writing run", async () => {
     const test = createHarness();
     const material = workspaceDocument({

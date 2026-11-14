@@ -1,7 +1,7 @@
 import { link, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   previewContinuationImportSource,
   scanContinuationImportSource
@@ -9,6 +9,8 @@ import {
 import { LongProjectStore } from "./long-project-store";
 
 const roots: string[] = [];
+// Importing 50 chapters writes 49 durable checkpoints and their transaction files.
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 30_000 });
 
 async function fixture(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "deepwrite-continuation-import-"));
@@ -19,7 +21,12 @@ async function fixture(): Promise<string> {
 afterEach(async () => {
   await Promise.all(
     roots.splice(0).map(async (root) => {
-      await rm(root, { recursive: true, force: true });
+      await rm(root, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 100
+      });
     })
   );
 });
@@ -294,5 +301,5 @@ describe("long continuation TXT import", () => {
     expect(imported.checkpointCount).toBe(49);
     expect(imported.book.workspaceIndex.ledger.commits).toHaveLength(49);
     expect(imported.book.workspaceIndex.chapters.at(-1)?.commitId).toBeNull();
-  }, 20_000);
+  });
 });

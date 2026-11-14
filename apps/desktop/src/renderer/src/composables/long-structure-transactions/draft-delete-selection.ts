@@ -3,7 +3,7 @@ import { t } from "../../i18n";
 import type {
   LongBookSummary,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { Ref } from "vue";
 import {
   createLongChapterSelection,

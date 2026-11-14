@@ -12,7 +12,7 @@ import {
   type BookTitleCandidateInput,
   type BookSynopsisCandidateInput,
   type ChatAssistantProjectRef
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { roundAssets } from "./assets";
 import { BookIdentityStore } from "./store";
 

@@ -1,9 +1,9 @@
 import { createScopedTranslator } from "../../i18n";
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("workspace");
 
-type CatalogDocumentWriter = Pick<DeepWriteApi["catalog"], "saveDocument">;
+type CatalogDocumentWriter = Pick<MaomaoxiezuoApi["catalog"], "saveDocument">;
 
 interface RequestedDraftSectionContent {
   provisionalSectionId: string;

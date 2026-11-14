@@ -1,3 +1,4 @@
+import type { LongRestorePoint } from "@maomaoxiezuo/contracts";
 import {
   LONG_AGENTS_MD_MAX_CHARACTERS,
   type LongBook,
@@ -12,7 +13,7 @@ import {
   type LongWorkspaceOperationBatch,
   type LongWorkspaceOperationResult,
   type LongWriteChapterInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   CreateWriteClawLongImportPlanOptions,
   WriteClawLongImportPlan
@@ -174,9 +175,18 @@ export interface SearchLongProjectResult {
   truncated: boolean;
 }
 
+/** The file changed after the caller read it; nothing was written. */
+export class LongDocumentConflictError extends Error {
+  constructor() {
+    super("长篇文档已被修改，请重新读取后再写入。");
+    this.name = "LongDocumentConflictError";
+  }
+}
+
 export interface WriteLongDocumentInput {
   fileId: string;
   content: string;
+  expectedUpdatedAt?: string;
 }
 
 export interface WriteLongDocumentResult extends OpenedLongBook {
@@ -185,10 +195,12 @@ export interface WriteLongDocumentResult extends OpenedLongBook {
 
 export interface ApplyLongWorkspaceOperationsInput {
   batch: LongWorkspaceOperationBatch;
+  captureRestorePoint?: boolean;
 }
 
 export interface ApplyLongWorkspaceOperationsResult extends OpenedLongBook {
   operationResult: LongWorkspaceOperationResult;
+  restorePoint?: LongRestorePoint;
 }
 
 export type StoreWriteLongChapterInput = Omit<LongWriteChapterInput, "bookId">;

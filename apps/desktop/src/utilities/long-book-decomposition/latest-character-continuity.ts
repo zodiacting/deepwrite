@@ -6,7 +6,7 @@ import {
   type DecompositionRegistry,
   type LongBookDecompositionJob,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { decompositionResourceId } from "./identity";
 import type { NativeAssetWriter } from "./long-native-assets";
 

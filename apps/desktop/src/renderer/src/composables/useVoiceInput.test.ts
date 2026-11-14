@@ -5,7 +5,7 @@ import type {
   VoiceSettings,
   VoiceTranscribeInput,
   VoiceTranscribeResult
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { useVoiceInput } from "./useVoiceInput";
 import type { VoiceRecorderOptions } from "../utils/voiceRecorder";
 

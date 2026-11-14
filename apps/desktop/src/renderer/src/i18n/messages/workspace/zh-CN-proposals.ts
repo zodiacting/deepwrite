@@ -55,6 +55,9 @@ export default {
     failedToLoadTheAgentEditCoordinator: "加载智能体修改协调器失败。"
   },
   longWorkspaceProposals: {
+    thisProposalDeletesItemsOrUnlinksRelatedRecordsReview:
+      "该提案包含删除或解除关联影响，请核对后手动确认。",
+
     foreshadowingChanges: "伏笔变化",
     currentCharacterState: "人物当前状态",
     characterHistory: "人物历史轨迹",
@@ -92,8 +95,8 @@ export default {
     refreshTheNovelWorkspaceManually: "请手动刷新长篇工作区。",
     thePreSaveCheckForAutomaticNovelFileSaving:
       "长篇文件实时自动保存前检查失败。",
-    thisProposalDeletesItemsOrUnlinksRelatedRecordsReview:
-      "该提案包含删除或解除关联影响，请核对后手动确认。",
+    impactKeptChangingDuringAutomaticSave:
+      "关联影响在自动保存期间反复变化，已停止保存，请重试。",
     thePreSaveCheckForAutomaticNovelProposalSaving:
       "长篇提案实时自动保存前检查失败。",
     cannotGenerateAUniqueEventIdForTheManual:
@@ -408,7 +411,10 @@ export default {
     theLocalMarkdownFileWasUpdatedElsewhereTheAgent:
       "本地 Markdown 已在其他位置更新，未保存智能体修改；请基于最新文稿重新生成。",
     couldNotSaveTheAgentEditsTheOriginalText:
-      "保存智能体修改失败，原文保持不变。"
+      "保存智能体修改失败，原文保持不变。",
+    userEditedAgentTarget:
+      "你在智能体读取后修改了《{title}》，这条修改已暂停，请在对话中选择保留或覆盖。",
+    waitingForYourSaveToFinish: "等待你的保存完成后自动保存…"
   },
   plotStructureLane: {
     theTargetProjectIsNoLongerAvailableThePlot:

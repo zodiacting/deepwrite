@@ -4,7 +4,7 @@ import {
   type LibraryAgentProfile,
   type LibraryAgentWorkspaceSnapshot,
   createShortWorkspaceContentRevision
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   type LibraryDomain,
   type LibraryProfileShape,

@@ -6,6 +6,10 @@ import {
   StorageLocationStore,
   type StorageMigrationPlan
 } from "./storage-location-store";
+import {
+  assertOutsideInstallationDirectorySync,
+  installationDirectory
+} from "./installation-directory-guard";
 
 interface StorageApplication {
   getPath(name: "userData"): string;
@@ -58,12 +62,25 @@ export function runStorageMigration(plan: StorageMigrationPlan): void {
 /** Call synchronously, under the default-profile instance lock, before Electron readiness. */
 export function initializeStorageLocation(
   application: StorageApplication,
-  migrate: (plan: StorageMigrationPlan) => void = runStorageMigration
+  migrate: (plan: StorageMigrationPlan) => void = runStorageMigration,
+  installDirectory = installationDirectory(process.execPath)
 ): { locations: StorageLocationStore; migrationError?: string } {
   const locations = new StorageLocationStore(application.getPath("userData"));
+  for (const path of [locations.defaultPath, locations.currentPath]) {
+    assertOutsideInstallationDirectorySync(
+      path,
+      installDirectory,
+      "用户数据目录"
+    );
+  }
   let migrationError: string | undefined;
   if (locations.pending) {
     try {
+      assertOutsideInstallationDirectorySync(
+        locations.pending.targetPath,
+        installDirectory,
+        "用户数据目录"
+      );
       migrate(locations.pending);
       locations.complete();
     } catch {

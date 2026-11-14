@@ -9,8 +9,8 @@ import {
   type LongWorkspaceIndexSnapshot,
   type LongWorkspaceOperation,
   type LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 import {
   computed,
   nextTick,

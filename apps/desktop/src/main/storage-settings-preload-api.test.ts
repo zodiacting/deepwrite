@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { StorageDirectoryKind } from "@deepwrite/contracts";
+import type { StorageDirectoryKind } from "@maomaoxiezuo/contracts";
 
 vi.mock("../preload/invoke", () => ({
   browserId: (prefix: string) => `${prefix}_test`,

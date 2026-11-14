@@ -6,7 +6,7 @@ import {
   DEFAULT_SCRIPT_WRITING_CONTEXT,
   DEFAULT_SHORT_WRITING_CONTEXT,
   WRITING_CONTEXT_MAX_CHARACTERS
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { FolderCatalogStore } from "./folder-catalog-store";
 
 const roots: string[] = [];

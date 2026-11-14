@@ -2,7 +2,7 @@ import {
   ConversationExportResultSchemas,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ConversationExportFileStore } from "./file-store";
 
 export function createConversationExportRuntime() {

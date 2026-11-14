@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
 import { computed, defineAsyncComponent, nextTick, onMounted, ref } from "vue";
-import type { WindowFrameAction } from "@deepwrite/contracts";
+import type { WindowFrameAction } from "@maomaoxiezuo/contracts";
 import PopupSelect from "./PopupSelect.vue";
 import { buildWindowFrameMenus } from "../composables/buildWindowFrameMenus";
 import type {
@@ -37,7 +37,7 @@ const menus = computed<WindowFrameMenu[]>(() =>
             },
             {
               value: "window:quit",
-              label: t("quitDeepWrite")
+              label: t("quitMaomaoxiezuoDesktop")
             }
           ]
         : []),

@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { VOICE_MAX_DURATION_MS } from "@deepwrite/contracts/renderer";
+import { VOICE_MAX_DURATION_MS } from "@maomaoxiezuo/contracts/renderer";
 
 export const VOICE_SAMPLE_RATE = 16_000;
 

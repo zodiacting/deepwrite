@@ -5,6 +5,8 @@ export type WorkspaceMainView =
   | "directory"
   | "long-book-analysis"
   | "long-book-decomposition"
+  | "long-book-transformation"
+  | "long-material-pack"
   | "revision-analysis"
   | "short-book-analysis"
   | "style-comparison"
@@ -19,6 +21,8 @@ export type PrimaryFeature =
   | "directory"
   | "long-book-analysis"
   | "long-book-decomposition"
+  | "long-book-transformation"
+  | "long-material-pack"
   | "revision-analysis"
   | "short-book-analysis"
   | "style-comparison"
@@ -44,6 +48,8 @@ export function primaryFeatureForView(
     case "directory":
     case "long-book-analysis":
     case "long-book-decomposition":
+    case "long-book-transformation":
+    case "long-material-pack":
     case "revision-analysis":
     case "short-book-analysis":
     case "style-comparison":

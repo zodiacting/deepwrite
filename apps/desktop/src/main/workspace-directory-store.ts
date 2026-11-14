@@ -10,7 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import {
   WorkspaceDirectorySettingsSchema,
   type WorkspaceDirectorySettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   assertOutsideInstallationDirectory,
   overlapsInstallationDirectory
@@ -99,7 +99,20 @@ export class WorkspaceDirectoryStore {
       return current;
     }
 
+    return this.resetDefault(documentsPath);
+  }
+
+  async resetDefault(
+    documentsPath: string
+  ): Promise<WorkspaceDirectorySettings> {
     const absoluteDefaultPath = resolve(documentsPath, "DeepWriteBooks");
+    if (this.installDirectory) {
+      await assertOutsideInstallationDirectory(
+        absoluteDefaultPath,
+        this.installDirectory,
+        "工作目录"
+      );
+    }
     await mkdir(absoluteDefaultPath, { recursive: true });
     return this.save(await realpath(absoluteDefaultPath));
   }

@@ -110,7 +110,7 @@ const missingContractExports = new Map();
 for (const file of files) {
   if (file.includes(".test.")) continue;
   const source = await readFile(file, "utf8");
-  for (const name of collectValueImports(source, "@deepwrite/contracts")) {
+  for (const name of collectValueImports(source, "@maomaoxiezuo/contracts")) {
     if (rendererExports.has(name)) continue;
     const list = missingContractExports.get(name) ?? [];
     list.push(relative(process.cwd(), file));
@@ -120,7 +120,7 @@ for (const file of files) {
 
 for (const [name, usedBy] of [...missingContractExports.entries()].sort()) {
   violations.push(
-    `Renderer imports runtime value ${name} from @deepwrite/contracts, but packages/contracts/src/renderer.ts does not export it (${usedBy.join(", ")}). This fails WorkspaceShell module load and shows a blank window.`
+    `Renderer imports runtime value ${name} from @maomaoxiezuo/contracts, but packages/contracts/src/renderer.ts does not export it (${usedBy.join(", ")}). This fails WorkspaceShell module load and shows a blank window.`
   );
 }
 

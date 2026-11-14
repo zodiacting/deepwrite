@@ -13,7 +13,7 @@ import {
   DEFAULT_LIBRARY_AGENT_PROFILES,
   type LibraryAgentDomain,
   type LibraryAgentSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { LibraryAgentConfigStore } from "./library-agent-config-store";
 
 const temporaryRoots = new Set<string>();

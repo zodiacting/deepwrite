@@ -6,7 +6,7 @@ import {
   longChapterCardFileId,
   type LongProjectManifest,
   type LongWorkspaceFileReference
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   commitLongProjectTransaction,
   isNodeError,

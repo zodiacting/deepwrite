@@ -1,4 +1,4 @@
-import type { CatalogSnapshot } from "@deepwrite/contracts/renderer";
+import type { CatalogSnapshot } from "@maomaoxiezuo/contracts/renderer";
 import { t } from "../../src/renderer/src/i18n";
 import { thinkingLabel } from "../../src/renderer/src/components/modelSettingsDraft";
 

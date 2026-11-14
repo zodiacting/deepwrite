@@ -13,13 +13,5 @@ export default {
   loadingAnnouncements: "正在加载最新公告…",
   noAnnouncements: "暂无公告",
   couldNotLoadAnnouncements: "加载公告失败，请稍后重试",
-  updates: "版本更新",
-  contactAuthor: "联系作者",
-  supportTheAuthor: "赞赏作者",
-  openSettings: "打开设置",
-  close: "关闭",
-  forFeedbackOrEarlyAccessToNewVersionsAdd:
-    "如果你有任何反馈，或者想体验最新版本，请添加作者微信并加入交流群。",
-  weChatID: "微信号",
-  gotIt: "我知道了"
+  updates: "版本更新"
 };

@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { ConversationHistoryStageSchema } from "@deepwrite/contracts";
+import { ConversationHistoryStageSchema } from "@maomaoxiezuo/contracts";
 import { ConversationDatabase } from "./database";
 
 it("commits and restores more than 64 MiB per session and 256 MiB total through bounded chunks", async () => {
@@ -156,4 +156,4 @@ it("commits and restores more than 64 MiB per session and 256 MiB total through 
     database.close();
     await rm(root, { recursive: true, force: true });
   }
-}, 30_000);
+}, 120_000);

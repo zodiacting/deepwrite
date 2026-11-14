@@ -1,3 +1,4 @@
+import { selectCloudSkills } from "../stores/cloudSkillSelection";
 import {
   getDefaultLongAgentProfile,
   type CatalogIndexSnapshot,
@@ -5,9 +6,9 @@ import {
   type LongBookSummary,
   type LongWorkspaceIndexSnapshot,
   type LongWorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, nextTick, ref, shallowRef } from "vue";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentConversationController } from "./useAgentConversation";
 import {
   useLongConversationCoordinator,
@@ -200,7 +201,11 @@ function controllerFixture() {
     selectWebSearchEnabled,
     selectTemperature,
     selectApprovalMode,
-    stopGeneration
+    stopGeneration,
+    followUps: {
+      dispatching: computed(() => false),
+      setDispatcher: vi.fn()
+    }
   } as unknown as AgentConversationController;
   return {
     controller,
@@ -224,6 +229,7 @@ function controllerFixture() {
 }
 
 function createHarness() {
+  const activeBookId = ref(BOOK_ID);
   const summary = shallowRef<LongBookSummary | null>(bookSummary());
   const activeSelection = shallowRef<LongWorkspaceSelection | null>(
     selection()
@@ -265,7 +271,7 @@ function createHarness() {
   } as unknown as LongWorkspaceIndexSnapshot);
   const options: LongConversationCoordinatorOptions = {
     state: {
-      activeBookId: ref(BOOK_ID),
+      activeBookId,
       activeBookSummary: summary,
       workspaceIndex,
       selection: activeSelection,
@@ -311,6 +317,7 @@ function createHarness() {
   };
   const coordinator = useLongConversationCoordinator(options);
   return {
+    activeBookId,
     activeSelection,
     buildAttachments,
     context,
@@ -343,7 +350,72 @@ async function waitForCall(mock: ReturnType<typeof vi.fn>): Promise<void> {
   await vi.waitFor(() => expect(mock).toHaveBeenCalled());
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+  selectCloudSkills("session-one", []);
+});
+
 describe("useLongConversationCoordinator", () => {
+  it.each(["send", "resend"] as const)(
+    "attaches prepared cloud skills from book bindings on %s without a conversation selection",
+    async (mode) => {
+      const cloud = {
+        id: "cloud:test-method",
+        skillId: "test-method",
+        title: "云端技能 · 测试方法",
+        kind: "other",
+        source: "attached-skill",
+        content: ""
+      };
+      const loadRuntimeSkills = vi
+        .fn()
+        .mockResolvedValue({ skills: [cloud], notices: [] });
+      vi.stubGlobal("window", {
+        maomaoxiezuo: { maomaoCloudSkills: { loadRuntimeSkills } }
+      });
+      const test = createHarness();
+      test.summary.value!.linkedSkillIdsByKind.general = ["cloud:test-method"];
+      if (mode === "send") {
+        await test.coordinator.sendLongMessage();
+        expect(test.conversation.sendLongMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ bookId: BOOK_ID }),
+          { attachedSkills: [cloud], attachedMaterials: [] },
+          []
+        );
+      } else {
+        const request = {
+          messageId: "user-long-history",
+          content: "使用云端方法"
+        };
+        expect(await test.coordinator.resendLongMessage(request)).toBe(true);
+        expect(test.conversation.resendLongMessage).toHaveBeenCalledWith(
+          request,
+          expect.objectContaining({ bookId: BOOK_ID }),
+          { attachedSkills: [cloud], attachedMaterials: [] }
+        );
+      }
+      expect(loadRuntimeSkills).toHaveBeenCalledWith({
+        skillIds: ["test-method"]
+      });
+    }
+  );
+
+  it("cancels a send if the book changes while cloud skills are loading", async () => {
+    const gate = deferred<{ skills: []; notices: [] }>();
+    const loadRuntimeSkills = vi.fn(() => gate.promise);
+    vi.stubGlobal("window", {
+      maomaoxiezuo: { maomaoCloudSkills: { loadRuntimeSkills } }
+    });
+    const test = createHarness();
+    selectCloudSkills(test.conversation.sessionId.value, ["test-method"]);
+    const sending = test.coordinator.sendLongMessage();
+    await waitForCall(loadRuntimeSkills);
+    test.activeBookId.value = "another-book";
+    gate.resolve({ skills: [], notices: [] });
+    await sending;
+    expect(test.conversation.sendLongMessage).not.toHaveBeenCalled();
+  });
+
   it("builds UI references from metadata and full attachments only on send", async () => {
     const test = createHarness();
     test.summary.value = {

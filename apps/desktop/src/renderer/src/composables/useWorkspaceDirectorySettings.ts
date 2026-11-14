@@ -1,6 +1,6 @@
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
-import type { WorkspaceDirectorySettings } from "@deepwrite/contracts";
+import type { WorkspaceDirectorySettings } from "@maomaoxiezuo/contracts";
 import type { WorkspaceFeatureHostCoordinatorOptions } from "./workspaceFeatureHostTypes";
 
 const t = createScopedTranslator("workspace.workspaceDirectorySettings");

@@ -1,4 +1,4 @@
-import { nowIso } from "@deepwrite/shared";
+import { nowIso } from "@maomaoxiezuo/shared";
 import type {
   CachedPagedTextFile,
   LoadedLongProject,

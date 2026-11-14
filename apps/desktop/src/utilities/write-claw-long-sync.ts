@@ -7,7 +7,7 @@ import {
   type LongWorkspaceIndexSnapshot,
   type LongWorkspaceOperation,
   type LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { readWriteClawLongSource } from "./write-claw-long-archive";
 import {
   createWriteClawLongImportPlan,

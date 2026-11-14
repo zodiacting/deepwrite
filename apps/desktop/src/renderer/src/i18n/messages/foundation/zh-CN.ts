@@ -1,4 +1,8 @@
 export default {
+  externalControlSaveFailed: "外部智能体设置保存失败，已恢复原设置。",
+  externalControlSaveFailedDetail:
+    "外部智能体设置保存失败，已恢复原设置：{message}",
+
   permissions: "权限",
   approvalLabel: "智能体默认审批方式",
   requestApproval: "请求批准",
@@ -25,21 +29,57 @@ export default {
   english: "English",
   menuBar: "在菜单栏中显示",
   menuBarDescription: "关闭主窗口后，仍在菜单栏中保留应用图标",
+  taskNotification: "任务完成通知",
+  taskNotificationSaveFailed: "通知设置保存失败，请重试。",
+  taskNotificationSaveFailedDetail: "通知设置保存失败，请重试：{message}",
+  taskNotificationBlocked:
+    "系统未允许 毛毛写作 发送通知。在系统设置中打开通知权限后，任务完成时就能收到提醒。",
+  taskNotificationDescription:
+    "智能体任务或整书拆解结束时发送系统通知；主窗口在前台时不打扰",
+  taskNotificationOpenSettings: "打开系统设置",
+  taskNotificationOpenSettingsFailed:
+    "无法打开系统设置，请手动前往系统的通知设置。",
   network: "网络设置",
   proxy: "网络代理",
   proxyDescription:
     "默认直连模型服务。开启后使用系统或环境变量中的 HTTP 代理，适合需要 VPN 的接口。",
   saveFailedDetail: "常规设置已在本次运行中生效，但写入本机失败：{message}",
+  moreFeaturesSaveFailed:
+    "更多功能配置保存失败，已恢复为上次保存的显示与顺序。",
+  moreFeaturesSaveFailedDetail:
+    "更多功能配置保存失败，已恢复为上次保存的显示与顺序：{message}",
   saveFailed: "常规设置已在本次运行中生效，但暂时无法写入本机",
   loadFailed: "加载常规设置失败，已使用默认设置",
   autoSaveFailed: "自动保存设置已生效，但暂时无法写入本机配置",
   catalogConflict: "本地文件已在其他位置更新，请重新加载后核对修改。",
+  modelContentBlocked:
+    "模型服务因内容限制中止了生成（{reason}）。请检查提示词、会话历史和作品上下文；若普通内容也频繁触发，请联系模型或反代服务确认限制。原样重试可能再次被拦截。",
+  conversationStoragePermissionDenied:
+    "用户数据目录无法写入，请检查文件夹权限（{code}）。",
+  conversationStorageDiskFull: "用户数据磁盘空间不足（{code}）。",
+  conversationStorageLocked: "会话数据库正被占用，请稍后重试（{code}）。",
+  conversationStorageCorrupt:
+    "会话数据库无法读取，请保留用户数据目录并联系开发者修复（{code}）。",
+  conversationStorageLocationUnavailable:
+    "用户数据目录或会话数据库无法打开，请检查目录及磁盘连接（{code}）。",
+  conversationStorageIoFailed:
+    "用户数据磁盘读写失败，请检查磁盘状态（{code}）。",
+  conversationStorageWorkerUnavailable: "会话存储服务启动失败（{code}）。",
+  conversationStorageMigrationFailed:
+    "旧会话导入未完成，原始记录已保留（{code}）。",
+  conversationStorageFailed: "本地会话保存或读取失败（{code}）。",
   impactChanged: "关联关系或删除影响已变化，请核对最新影响后再次确认。",
+  restoreConflict: "这次修改之后相关内容又有变化，未撤销；请先撤销更晚的修改。",
+  restoreUnavailable: "这次修改的还原记录已不存在，无法撤销。",
   targetNotFound: "目标条目已不存在，请刷新后重试。",
   targetExists: "同名目标已存在，请检查后重试。",
   invalidReference: "引用的条目已变化或不再可用，请刷新后重试。",
   invalidOrder: "条目顺序已失效，请刷新后重试。",
+  recordedChapterOrder:
+    "已写入连续性账本的章节位置固定，其他章节也不能越过它们调整顺序。",
   invalidDocumentWrite: "文稿写入内容已失效，请基于最新版本重新生成。",
+  historicalContinuityReadOnly:
+    "历史章节的连续性文件为只读，仅最新账本提交的末章可以继续修改。",
   invalidOperationResult: "结构操作返回了无效结果，请刷新后重试。",
   ledgerAuditFailed: "连续性账本与当前章节不一致，请刷新工作区并核对后重试。",
   settingsStillLoading: "常规设置仍在加载，请稍后再关闭或迁移。",

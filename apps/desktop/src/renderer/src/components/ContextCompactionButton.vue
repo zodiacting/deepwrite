@@ -10,7 +10,7 @@ import {
   useId,
   watch
 } from "vue";
-import { CONTEXT_COMPACTION_INSTRUCTIONS_MAX_LENGTH } from "@deepwrite/contracts/renderer";
+import { CONTEXT_COMPACTION_INSTRUCTIONS_MAX_LENGTH } from "@maomaoxiezuo/contracts/renderer";
 import {
   cancelContextCompaction,
   pendingContextCompaction,

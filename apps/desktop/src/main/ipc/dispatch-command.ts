@@ -4,7 +4,7 @@ import {
   SystemHealthPayloadSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { handleCatalogCommands } from "./catalog-commands";
 import type { IpcCommandContext } from "./command-types";
 import { isForbiddenRendererCommand } from "./forbidden-commands";

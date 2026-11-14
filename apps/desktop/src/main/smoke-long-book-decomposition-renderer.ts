@@ -1,16 +1,17 @@
 import type { createDecompositionTrialDiagnostics } from "./smoke-decomposition-trial-diagnostic";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   LongBookDecompositionJob,
   SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export async function decompositionSmokeInRenderer(
   makeDiagnostics: typeof createDecompositionTrialDiagnostics,
   realModel = false,
   trialModelId?: string
 ) {
-  const api = (globalThis as unknown as { deepwrite: DeepWriteApi }).deepwrite;
+  const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
+    .maomaoxiezuo;
   const { diagnostic, trialRequest, recordTool, recordFailure } =
     makeDiagnostics(realModel);
   const ensure = (condition: unknown, reason: string) => {

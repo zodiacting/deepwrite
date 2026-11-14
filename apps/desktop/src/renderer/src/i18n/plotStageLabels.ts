@@ -1,5 +1,5 @@
-import { createDefaultCreativePlotStages } from "@deepwrite/contracts/renderer";
-import type { CreativePlotStage } from "@deepwrite/contracts";
+import { createDefaultCreativePlotStages } from "@maomaoxiezuo/contracts/renderer";
+import type { CreativePlotStage } from "@maomaoxiezuo/contracts";
 import { t } from "./index";
 import type { TranslationKey } from "./messages";
 

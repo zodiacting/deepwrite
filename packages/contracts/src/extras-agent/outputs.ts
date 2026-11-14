@@ -3,8 +3,11 @@ import {
   BookIdentityIdSchema
 } from "../book-identity/limits";
 import { z } from "zod";
+import { TransformationReceiptSchema } from "../long-book-transformation/job";
 import { DecompositionReceiptSchema } from "../long-book-decomposition/target";
 import { DecompositionIdSchema } from "../long-book-decomposition/limits";
+import { LongMaterialGuideSubmissionSchema } from "../long-material-pack/guide";
+import { LongMaterialPackIdSchema } from "../long-material-pack/limits";
 import { EnvelopeBaseSchema, type Envelope } from "../envelope";
 import {
   LongBookAnalysisNoteWriteSchema,
@@ -20,6 +23,12 @@ const UnitIdSchema = z.string().trim().min(1).max(120);
 
 /** A structured result an extras agent hands back for the user to review. */
 export const ExtrasAgentOutputSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("long-book-transformation"),
+      receipt: TransformationReceiptSchema
+    })
+    .strict(),
   z
     .object({
       kind: z.literal("book-identity-round"),
@@ -59,6 +68,11 @@ export const ExtrasAgentOutputSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("style-comparison-result"),
     result: StyleComparisonResultSchema
+  }),
+  z.object({
+    kind: z.literal("long-material-guide"),
+    packId: LongMaterialPackIdSchema,
+    submission: LongMaterialGuideSubmissionSchema
   })
 ]);
 export type ExtrasAgentOutput = z.infer<typeof ExtrasAgentOutputSchema>;

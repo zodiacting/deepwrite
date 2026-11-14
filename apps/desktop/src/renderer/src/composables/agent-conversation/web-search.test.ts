@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ModelApi } from "@deepwrite/contracts/renderer";
+import type { ModelApi } from "@maomaoxiezuo/contracts/renderer";
 import {
   isWorkspaceWebSearchAvailable,
   resolveWorkspaceWebSearchEnabled,
@@ -12,16 +12,19 @@ function model(provider: string, api: ModelApi) {
 }
 
 describe("workspace web search preference", () => {
-  it("is available only for DeepSeek Responses and Anthropic APIs", () => {
+  it("is available for cloud writing models across protocols", () => {
     expect(
-      isWorkspaceWebSearchAvailable(model("deepseek", "openai-responses"))
+      isWorkspaceWebSearchAvailable(model("maomao", "openai-responses"))
     ).toBe(true);
     expect(
-      isWorkspaceWebSearchAvailable(model("deepseek", "anthropic-messages"))
+      isWorkspaceWebSearchAvailable(model("maomao", "openai-completions"))
     ).toBe(true);
     expect(
       isWorkspaceWebSearchAvailable(model("deepseek", "openai-completions"))
     ).toBe(false);
+    expect(
+      isWorkspaceWebSearchAvailable(model("deepseek", "openai-responses"))
+    ).toBe(true);
     expect(
       isWorkspaceWebSearchAvailable(model("openai", "openai-responses"))
     ).toBe(false);
@@ -30,13 +33,13 @@ describe("workspace web search preference", () => {
   it("enables only when requested and the model is compatible", () => {
     expect(
       resolveWorkspaceWebSearchEnabled(
-        model("deepseek", "openai-responses"),
+        model("maomao", "openai-responses"),
         true
       )
     ).toBe(true);
     expect(
       resolveWorkspaceWebSearchEnabled(
-        model("deepseek", "openai-responses"),
+        model("maomao", "openai-responses"),
         false
       )
     ).toBe(false);
@@ -51,7 +54,7 @@ describe("workspace web search preference", () => {
   it("auto-disables after switching to an incompatible model", () => {
     expect(
       workspaceWebSearchAfterModelChange(
-        model("deepseek", "anthropic-messages"),
+        model("maomao", "openai-completions"),
         true
       )
     ).toEqual({ enabled: true, autoDisabled: false });

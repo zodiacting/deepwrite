@@ -1,6 +1,6 @@
 import { rm } from "node:fs/promises";
 import { afterEach, vi } from "vitest";
-import type { ModelConfigInput } from "@deepwrite/contracts";
+import type { ModelConfigInput } from "@maomaoxiezuo/contracts";
 import type { DeepWriteFreeModelCatalog } from "./deepwrite-free-model-config";
 import type { DeepWriteOfficialModelCatalog } from "./deepwrite-official-model-config";
 

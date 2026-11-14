@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LibraryEntryOrganizationMenu from "./LibraryEntryOrganizationMenu.vue";
 import { createScopedTranslator } from "../i18n";
 import {
   computed,
@@ -20,9 +21,14 @@ import type {
   ResourceTreeNode
 } from "../types/workspace";
 import AppIcon from "./AppIcon.vue";
+import { createLongTreeItemBoundaries } from "../utils/longTreeItemBoundaries";
 import LongBookActionMenu from "./LongBookActionMenu.vue";
+import { bookAgentTeamBindingTarget } from "../stores/bookAgentTeamBindingDialog";
+import LibraryGroupActionMenu from "./LibraryGroupActionMenu.vue";
 import { useTreeNodeDisclosure } from "../composables/useTreeNodeDisclosure";
 import { SIDEBAR_SELECTION_ACTIVE } from "../composables/sidebarSelectionContext";
+
+import { registerTreeNodeActionListeners } from "../utils/treeNodeActionListeners";
 
 const t = createScopedTranslator("components.treeNodeItem");
 
@@ -84,9 +90,11 @@ const { open } = useTreeNodeDisclosure(
 const ACTION_MENU_GAP = 3;
 const ACTION_MENU_EDGE_GAP = 8;
 const actionMenuOpen = ref(false);
+const organizationDialogOpen = ref(false);
 const actionArea = ref<HTMLElement | null>(null);
 const actionMenu = ref<HTMLElement | null>(null);
 const actionMenuOpensUpward = ref(false);
+let unregisterTreeNodeActionListeners: (() => void) | undefined;
 const libraryDomain = computed<"skill" | "material" | undefined>(() =>
   props.resourceDomain === "skill" || props.resourceDomain === "material"
     ? props.resourceDomain
@@ -209,26 +217,9 @@ const isDropTarget = ref(false);
 const draftUnitLabel = computed(() =>
   props.node.workspaceType === "script" ? t("episode") : t("section")
 );
-
-function isFirstLongTreeItem(node: ResourceTreeNode): boolean {
-  const kind = node.longTreeItem?.kind;
-  if (!kind) return false;
-  return (
-    props.node.children?.find(
-      (candidate) => candidate.longTreeItem?.kind === kind
-    )?.id === node.id
-  );
-}
-
-function isLastLongTreeItem(node: ResourceTreeNode): boolean {
-  const kind = node.longTreeItem?.kind;
-  if (!kind) return false;
-  const siblings =
-    props.node.children?.filter(
-      (candidate) => candidate.longTreeItem?.kind === kind
-    ) ?? [];
-  return siblings.at(-1)?.id === node.id;
-}
+const longTreeItemBoundaries = computed(() =>
+  createLongTreeItemBoundaries(props.node.children ?? [])
+);
 
 function activate(): void {
   if (props.node.unavailable && props.node.catalogNodeType === "long-book") {
@@ -282,6 +273,16 @@ function toggleActionMenu(): void {
 function openBookAction(mode: BookResourceDialogMode): void {
   actionMenuOpen.value = false;
   emit("bookAction", mode, props.node);
+}
+
+function openAgentTeamBinding(): void {
+  actionMenuOpen.value = false;
+  const { id, label, longBookId, workspaceType } = props.node;
+  bookAgentTeamBindingTarget.value = {
+    bookId: longBookId ?? id,
+    title: label,
+    workspaceType: workspaceType ?? "short"
+  };
 }
 
 function exportBook(): void {
@@ -476,34 +477,24 @@ function characterItemAction(
   emit("characterItemAction", action, props.node);
 }
 
-function handleDocumentPointerDown(event: PointerEvent): void {
-  if (!actionArea.value?.contains(event.target as Node)) {
-    actionMenuOpen.value = false;
-  }
-}
-
-function handleDocumentKeydown(event: KeyboardEvent): void {
-  if (event.key === "Escape") {
-    actionMenuOpen.value = false;
-  }
-}
-
 onMounted(() => {
   if (!hasActionMenu.value) {
     return;
   }
-  document.addEventListener("pointerdown", handleDocumentPointerDown);
-  document.addEventListener("keydown", handleDocumentKeydown);
-  window.addEventListener("resize", updateActionMenuPlacement);
+  unregisterTreeNodeActionListeners = registerTreeNodeActionListeners({
+    containsTarget: (target) =>
+      organizationDialogOpen.value ||
+      Boolean(actionArea.value?.contains(target as Node)),
+    close: () => {
+      if (!organizationDialogOpen.value) actionMenuOpen.value = false;
+    },
+    updatePlacement: updateActionMenuPlacement
+  });
 });
 
 onBeforeUnmount(() => {
-  if (!hasActionMenu.value) {
-    return;
-  }
-  document.removeEventListener("pointerdown", handleDocumentPointerDown);
-  document.removeEventListener("keydown", handleDocumentKeydown);
-  window.removeEventListener("resize", updateActionMenuPlacement);
+  unregisterTreeNodeActionListeners?.();
+  unregisterTreeNodeActionListeners = undefined;
 });
 </script>
 
@@ -807,6 +798,7 @@ onBeforeUnmount(() => {
           :unavailable="node.unavailable"
           :pending="longTreeActionsDisabled"
           @action="activateLongBookAction"
+          @bind-agent-teams="openAgentTeamBinding"
         />
         <template v-else-if="hasBookAction">
           <template v-if="!node.unavailable">
@@ -854,6 +846,15 @@ onBeforeUnmount(() => {
             >
               <AppIcon name="archive" :size="16" />
               <span>{{ t("materialLibraryLinks") }}</span>
+            </button>
+            <button
+              class="tree-node-action-menu-item"
+              type="button"
+              role="menuitem"
+              @click.stop="openAgentTeamBinding"
+            >
+              <AppIcon name="brain" :size="16" />
+              <span>{{ t("agentTeamLinks") }}</span>
             </button>
             <button
               class="tree-node-action-menu-item"
@@ -907,6 +908,16 @@ onBeforeUnmount(() => {
           >
             <AppIcon name="copy" :size="16" />
             <span>{{ t("duplicate") }}</span>
+          </button>
+          <button
+            v-if="!node.unavailable"
+            class="tree-node-action-menu-item"
+            type="button"
+            role="menuitem"
+            @click.stop="activateResourceNodeAction('export-library')"
+          >
+            <AppIcon name="download" :size="16" />
+            <span>{{ t("export") }}</span>
           </button>
           <button
             v-if="!node.readOnly && !node.unavailable"
@@ -965,36 +976,11 @@ onBeforeUnmount(() => {
             <span>{{ t("delete") }}</span>
           </button>
         </template>
-        <template v-else-if="node.catalogNodeType === 'group' && libraryDomain">
-          <button
-            class="tree-node-action-menu-item"
-            type="button"
-            role="menuitem"
-            @click.stop="activateResourceNodeAction('edit-group-bindings')"
-          >
-            <AppIcon name="edit" :size="16" />
-            <span>{{ t("editGroup") }}</span>
-          </button>
-          <button
-            v-if="!node.unavailable"
-            class="tree-node-action-menu-item"
-            type="button"
-            role="menuitem"
-            @click.stop="activateResourceNodeAction('duplicate-group')"
-          >
-            <AppIcon name="copy" :size="16" />
-            <span>{{ t("duplicate") }}</span>
-          </button>
-          <button
-            class="tree-node-action-menu-item is-danger"
-            type="button"
-            role="menuitem"
-            @click.stop="activateResourceNodeAction('dissolve-group')"
-          >
-            <AppIcon name="trash" :size="16" />
-            <span>{{ t("ungroup") }}</span>
-          </button>
-        </template>
+        <LibraryGroupActionMenu
+          v-else-if="node.catalogNodeType === 'group' && libraryDomain"
+          :unavailable="node.unavailable ?? false"
+          @action="activateResourceNodeAction"
+        />
         <template
           v-else-if="
             node.catalogNodeType === 'document' &&
@@ -1011,6 +997,21 @@ onBeforeUnmount(() => {
           >
             <AppIcon name="edit" :size="16" /><span>{{ t("rename") }}</span>
           </button>
+          <LibraryEntryOrganizationMenu
+            @open-change="organizationDialogOpen = $event"
+            v-if="!node.readOnly && node.libraryId && node.catalogEntryId"
+            :domain="libraryDomain"
+            :library-id="node.libraryId"
+            :entry-id="node.catalogEntryId"
+            @organize="
+              emit('resourceNodeAction', {
+                domain: libraryDomain,
+                action: 'organize-entries',
+                node,
+                organizationOperation: $event
+              })
+            "
+          />
           <button
             class="tree-node-action-menu-item"
             type="button"
@@ -1069,8 +1070,12 @@ onBeforeUnmount(() => {
           Boolean(child.longWorkspaceSelection?.chapterCardId) &&
           childIndex === node.children.length - 1
         "
-        :long-tree-item-move-up-disabled="isFirstLongTreeItem(child)"
-        :long-tree-item-move-down-disabled="isLastLongTreeItem(child)"
+        :long-tree-item-move-up-disabled="
+          longTreeItemBoundaries.get(child.id)?.first ?? false
+        "
+        :long-tree-item-move-down-disabled="
+          longTreeItemBoundaries.get(child.id)?.last ?? false
+        "
         @select="emit('select', $event)"
         @toggle-pin="emit('togglePin', $event)"
         @book-action="(mode, book) => emit('bookAction', mode, book)"

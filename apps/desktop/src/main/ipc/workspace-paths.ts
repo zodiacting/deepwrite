@@ -1,6 +1,6 @@
 import { nativeText } from "../native-i18n";
 import { join } from "node:path";
-import { WorkspaceDirectorySettingsSchema } from "@deepwrite/contracts";
+import { WorkspaceDirectorySettingsSchema } from "@maomaoxiezuo/contracts";
 import type { WorkspaceDirectoryStore } from "../workspace-directory-store";
 
 export function workspaceResourceParent(

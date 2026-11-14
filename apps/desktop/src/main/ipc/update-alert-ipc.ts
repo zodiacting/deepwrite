@@ -10,7 +10,7 @@ import {
   UPDATE_INSTALL_CHANNEL,
   type AppAlertSnapshot,
   type UpdateState
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AppAlertStore } from "../app-alert-store";
 import type { UpdateService } from "../update-service";
 

@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type {
   LongManuscriptExportMode,
   LongManuscriptExportSection
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { IconName } from "../types/workspace";
 import type { LongManuscriptExportRequest } from "../utils/longManuscriptExport";
 import {
@@ -98,7 +98,7 @@ async function loadChapters(): Promise<void> {
   const loadId = ++chaptersLoadId;
   chaptersLoading.value = true;
   try {
-    const snapshot = await window.deepwrite?.long.getWorkspaceIndex({
+    const snapshot = await window.maomaoxiezuo?.long.getWorkspaceIndex({
       bookId: props.bookId
     });
     if (loadId !== chaptersLoadId) return;

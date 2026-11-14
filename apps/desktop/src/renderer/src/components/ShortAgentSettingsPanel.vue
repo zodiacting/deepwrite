@@ -8,7 +8,7 @@ import type {
   ShortWorkspaceAgentSettings,
   WorkspaceAgentSettings,
   WorkspaceAgentSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, ref } from "vue";
 import BookTemplateSettings from "./BookTemplateSettings.vue";
 import LongAgentSettingsPanel from "./LongAgentSettingsPanel.vue";
@@ -62,7 +62,11 @@ const scriptSettings = computed(
         {{ t("configureThePrimaryAgentSPromptWelcomeShortcutsAnd") }}
       </p>
       <p v-if="!runtimeAvailable" class="runtime-note">
-        {{ t("thisEnvironmentSupportsViewingOnlyUseTheDeepWriteDesktop") }}
+        {{
+          t(
+            "thisEnvironmentSupportsViewingOnlyUseTheMaomaoxiezuoDesktopDesktop"
+          )
+        }}
       </p>
     </header>
 

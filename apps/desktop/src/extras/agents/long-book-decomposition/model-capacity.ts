@@ -5,7 +5,7 @@ import {
   type AgentProviderRuntimeConfig,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 /** Resolve the same effective model used by Agent, including catalog capacities. */
 export async function decompositionModelCapacity(

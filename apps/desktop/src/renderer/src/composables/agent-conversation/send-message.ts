@@ -1,4 +1,4 @@
-import { formatError } from "../../i18n/errors";
+import { formatError, getErrorCode, getErrorDetail } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
 import { preparePromptContext } from "./request-context";
 import type { AgentConversationContext } from "./context";
@@ -6,12 +6,13 @@ import type {
   ExtrasChatTask,
   UserPromptAttachment,
   WorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   ChatMessage,
   ConversationMessageRewriteRequest
 } from "../../types/conversation";
 import type { WorkspaceDocument } from "../../types/workspace";
+import { conversationPromptError } from "../../utils/conversationPromptBudget";
 import { workspaceWebSearchPromptFields } from "./web-search";
 import { buildConversationRestore } from "./history";
 import {
@@ -30,6 +31,7 @@ import {
 } from "./message-identity";
 import { id, rememberBounded } from "./shared";
 import { cloneChatTask, submitConversationTurn } from "./send-transport";
+import { collectProposalSettlements } from "./proposal-settlements";
 
 const t = createScopedTranslator("workspace.sendMessage");
 
@@ -70,6 +72,9 @@ type SendMessageContext = Pick<
   | "rememberRunApprovalMode"
   | "activeRunId"
   | "markRunError"
+  | "queuedDispatch"
+  | "nextApprovalMode"
+  | "nextAgentTeamMode"
 >;
 export async function sendMessage(
   ctx: SendMessageContext,
@@ -96,9 +101,12 @@ export async function sendMessage(
         ...attachment
       }));
   const requestChatTask = chatTask ? cloneChatTask(chatTask) : undefined;
+  // A queued follow-up brings its own words; the draft may hold the next one.
+  const queued = preparedRewrite ? null : ctx.queuedDispatch;
   const content =
     preparedRewrite?.content ??
-    (ctx.draft.value.trim() ||
+    (queued?.content ||
+      ctx.draft.value.trim() ||
       (requestAttachments.length
         ? t("pleaseReadAndAnalyzeTheAttachmentsIUploaded")
         : ""));
@@ -116,6 +124,15 @@ export async function sendMessage(
   ) {
     return;
   }
+  const promptError = conversationPromptError(
+    content,
+    ctx.options.contextCompactionBudgetTokens?.(),
+    requestAttachments
+  );
+  if (promptError) {
+    ctx.conversationError.value = promptError;
+    return;
+  }
   if (preparedRewrite) {
     ctx.resetTransientConversationState();
   }
@@ -124,15 +141,17 @@ export async function sendMessage(
         (message) => message.id === ctx.unconfirmedUserMessageId
       )
     : -1;
+  const priorMessages = preparedRewrite
+    ? ctx.messages.value.slice(0, preparedRewrite.targetIndex)
+    : persistenceRetryIndex >= 0
+      ? ctx.messages.value.slice(0, persistenceRetryIndex)
+      : ctx.messages.value;
+  const proposalSettlements = chatTask
+    ? undefined
+    : collectProposalSettlements(priorMessages);
   let conversationRestore: ReturnType<typeof buildConversationRestore>;
   try {
-    conversationRestore = buildConversationRestore(
-      preparedRewrite
-        ? ctx.messages.value.slice(0, preparedRewrite.targetIndex)
-        : persistenceRetryIndex >= 0
-          ? ctx.messages.value.slice(0, persistenceRetryIndex)
-          : ctx.messages.value
-    );
+    conversationRestore = buildConversationRestore(priorMessages);
   } catch (error) {
     ctx.conversationError.value = formatError(
       error,
@@ -147,7 +166,8 @@ export async function sendMessage(
     ctx.sessionsRequiringHistoryReplacement.has(sendSessionId)
   );
   const attemptId = ++ctx.attemptSequence;
-  const requestedAgentTeamMode = ctx.agentTeamMode.value;
+  const requestedAgentTeamMode =
+    ctx.nextAgentTeamMode ?? ctx.agentTeamMode.value;
   const preparedContext = preparePromptContext(
     ctx,
     api,
@@ -205,21 +225,29 @@ export async function sendMessage(
       ctx.messages.value.splice(persistenceRetryIndex, 1, userMessage);
     else ctx.messages.value.push(userMessage);
     pendingAssistantId = createPendingAssistantMessage(ctx).id;
-    ctx.draft.value = "";
+    if (queued) queued.markSent();
+    else ctx.draft.value = "";
   }
   ctx.unconfirmedUserMessageId = userMessage.id;
   ctx.conversationError.value = null;
   ctx.pendingAttemptId.value = attemptId;
-  ctx.approvalModeByAttempt.set(attemptId, ctx.approvalMode.value);
+  ctx.approvalModeByAttempt.set(
+    attemptId,
+    ctx.nextApprovalMode ?? ctx.approvalMode.value
+  );
+  ctx.nextApprovalMode = null;
+  ctx.nextAgentTeamMode = null;
   ctx.submitting.value = true;
   ctx.scheduleIdleTimeout({
     expectedEpoch: sendEpoch,
     expectedSessionId: sendSessionId,
     attemptId
   });
+  let savedBeforeSending = !ctx.options.flushPersistence;
   try {
     if (ctx.options.flushPersistence) {
       await ctx.options.flushPersistence({ allowDeferred: true });
+      savedBeforeSending = true;
       if (
         ctx.epoch !== sendEpoch ||
         ctx.sessionId.value !== sendSessionId ||
@@ -264,6 +292,7 @@ export async function sendMessage(
         : {
             workspace: {
               writeApprovalMode: ctx.approvalModeByAttempt.get(attemptId),
+              ...(proposalSettlements ? { proposalSettlements } : {}),
               ...(contextSnapshot?.shortWorkspace ||
               contextSnapshot?.scriptWorkspace ||
               contextSnapshot?.longWorkspace
@@ -359,13 +388,27 @@ export async function sendMessage(
       discardPendingAssistantMessage(ctx, pendingAssistantId);
       return;
     }
-    if (ctx.unconfirmedUserMessageId === userMessage.id && !ctx.draft.value) {
+    if (queued) queued.failed = true;
+    else if (
+      ctx.unconfirmedUserMessageId === userMessage.id &&
+      !ctx.draft.value
+    ) {
       ctx.draft.value = content;
     }
-    const messageText = formatError(
-      error,
-      t("theAgentRequestCouldNotBeAccepted")
+    const failureHeadline = t(
+      savedBeforeSending
+        ? "theAgentRequestCouldNotBeAccepted"
+        : "couldNotSaveBeforeSending"
     );
+    // Main rejects with the concrete reason (e.g. a team member's unknown
+    // model); the headline alone would hide it.
+    const rejectionDetail =
+      getErrorCode(error) === "ipc.agent_command_failed"
+        ? getErrorDetail(error)
+        : undefined;
+    const messageText = rejectionDetail
+      ? `${failureHeadline} ${rejectionDetail}`
+      : formatError(error, failureHeadline);
     const observedRunId = ctx.observedRunByAttempt.get(attemptId);
     if (observedRunId) {
       ctx.markRunError(

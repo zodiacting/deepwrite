@@ -4,15 +4,17 @@ import type {
   AgentProviderRuntimeConfig,
   AgentRuntimeRef,
   ModelConnectionTestResult,
+  SessionSteerAcceptedPayload,
+  SessionSteerCommandPayload,
   SessionUserInputResponseAcceptedPayload,
   SessionUserInputResponsePayload
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { normalizeUsage } from "./event-mapping";
 import { planExtrasRun, type ExtrasAgentRunInput } from "./extras/run-plan";
 import { DEEPWRITE_FAUX_RUNTIME } from "./faux-local";
 import { ConversationAgentCache } from "./kernel/run-agent";
 import { AgentRunKernel } from "./kernel/run-kernel";
-import { buildDeepWriteSystemPrompt } from "./prompts";
+import { RunSteeringRegistry } from "./kernel/run-steering";
 import {
   buildProviderRuntime,
   resolveProviderModelCapacity,
@@ -34,6 +36,7 @@ import {
 export class PiAgentRuntimeAdapter implements AgentRuntime {
   private readonly conversationAgents = new Map<string, Agent>();
   private readonly userInputBroker = new AgentUserInputBroker();
+  private readonly steering = new RunSteeringRegistry();
   private readonly kernel: AgentRunKernel;
   private readonly workspacePlanOptions: WorkspaceRunPlanOptions;
 
@@ -45,7 +48,7 @@ export class PiAgentRuntimeAdapter implements AgentRuntime {
       ...(options.afterToolCall ? { afterToolCall: options.afterToolCall } : {})
     };
     this.workspacePlanOptions = {
-      basePrompt: options.systemPrompt ?? buildDeepWriteSystemPrompt(),
+      ...(options.systemPrompt ? { basePrompt: options.systemPrompt } : {}),
       toolExecutionHooks,
       ...(options.retryPolicy ? { retryPolicy: options.retryPolicy } : {}),
       ...(options.subagentTimeoutMs === undefined
@@ -62,6 +65,7 @@ export class PiAgentRuntimeAdapter implements AgentRuntime {
         toolExecutionHooks
       ),
       userInputBroker: this.userInputBroker,
+      steering: this.steering,
       describe: (config) => this.describe(config)
     });
   }
@@ -84,6 +88,11 @@ export class PiAgentRuntimeAdapter implements AgentRuntime {
     return this.userInputBroker.resolve(response);
   }
 
+  /** Queues a user message for the active run's next model call. */
+  steer(payload: SessionSteerCommandPayload): SessionSteerAcceptedPayload {
+    return this.steering.steer(payload);
+  }
+
   resolveModelCapacity(config: AgentProviderRuntimeConfig): {
     modelId: string;
     contextWindow: number;
@@ -98,6 +107,7 @@ export class PiAgentRuntimeAdapter implements AgentRuntime {
   async testConnection(
     config: AgentProviderRuntimeConfig
   ): Promise<ModelConnectionTestResult> {
+    const cloudWriting = config.managedBy === "maomao-writing";
     const configuredThinkingLevel = config.defaultThinkingLevel;
     const effectiveTemperature =
       configuredThinkingLevel === "off"
@@ -116,7 +126,7 @@ export class PiAgentRuntimeAdapter implements AgentRuntime {
       },
       {
         ...(config.apiKey ? { apiKey: config.apiKey } : {}),
-        maxTokens: 8,
+        maxTokens: cloudWriting ? 512 : 8,
         maxRetries: 0,
         ...(configuredThinkingLevel === "off"
           ? {}
@@ -125,7 +135,7 @@ export class PiAgentRuntimeAdapter implements AgentRuntime {
                 configuredThinkingLevel
               ) as ProviderThinkingLevel
             }),
-        timeoutMs: 15_000
+        timeoutMs: cloudWriting ? 120_000 : 15_000
       }
     );
     const result = await (await stream).result();

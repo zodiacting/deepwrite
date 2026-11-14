@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BookIdentityRecordSchema } from "@deepwrite/contracts";
+import { BookIdentityRecordSchema } from "@maomaoxiezuo/contracts";
 import { CoverCapacity } from "./cover-capacity";
 
 function record(revision: number, images: number) {

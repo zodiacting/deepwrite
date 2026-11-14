@@ -32,7 +32,7 @@ describe("project chat agent", () => {
       chatProjectTask(shortProjectRuntime(), true)
     );
     expect(webSearchEnabled).toBe(true);
-    expect(systemPrompt).toContain("本轮已启用 DeepSeek 服务端智能搜索");
+    expect(systemPrompt).toContain("本轮已启用只读 web_search 工具");
     expect(systemPrompt).toContain(
       "不能创建、保存、编辑、删除、审批或覆盖书籍"
     );

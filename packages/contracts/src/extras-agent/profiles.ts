@@ -4,6 +4,7 @@ import {
   BookCoverDesignProfileSchema
 } from "../book-identity/profiles";
 import { z } from "zod";
+import { TransformationProfileSchema } from "../long-book-transformation/job";
 import { LongBookDecompositionProfileSchema } from "../long-book-decomposition/profile";
 import { LONG_BOOK_ANALYSIS_MAX_PERSISTED_PRESETS } from "../long-book-analysis-limits";
 import { LongBookAnalysisPresetSchema } from "../long-book-analysis-presets";
@@ -41,6 +42,15 @@ export type StyleComparisonProfile = z.infer<
   typeof StyleComparisonProfileSchema
 >;
 
+export const LONG_MATERIAL_GUIDE_FOCUS_LIMIT = 8_000;
+/** The prompt is the user's focus note; the run boundary stays fixed. */
+export const LongMaterialGuideProfileSchema = PromptProfileBaseSchema.extend({
+  systemPrompt: z.string().trim().max(LONG_MATERIAL_GUIDE_FOCUS_LIMIT)
+});
+export type LongMaterialGuideProfile = z.infer<
+  typeof LongMaterialGuideProfileSchema
+>;
+
 /**
  * A profile is the user-editable half of an extras agent: its system prompt
  * plus feature options such as the library an analysis result is saved to.
@@ -54,6 +64,8 @@ export const EXTRAS_AGENT_PROFILE_SCHEMAS = {
   "short-book-analysis": ShortBookAnalysisPresetSchema,
   "long-book-analysis": LongBookAnalysisPresetSchema,
   "long-book-decomposition": LongBookDecompositionProfileSchema,
+  "long-book-transformation": TransformationProfileSchema,
+  "long-material-guide": LongMaterialGuideProfileSchema,
   "style-comparison": StyleComparisonProfileSchema,
   "chat-normal": ChatNormalProfileSchema,
   "chat-project": ChatProjectProfileSchema,
@@ -70,6 +82,8 @@ export const EXTRAS_AGENT_MAX_PROFILES: Record<ExtrasAgentId, number> = {
   "short-book-analysis": 50,
   "long-book-analysis": LONG_BOOK_ANALYSIS_MAX_PERSISTED_PRESETS,
   "long-book-decomposition": 20,
+  "long-book-transformation": 20,
+  "long-material-guide": 20,
   "style-comparison": 20,
   "chat-normal": 20,
   "chat-project": 10_000,
@@ -123,6 +137,8 @@ export const ExtrasAgentSettingsSchema = z.discriminatedUnion("agentId", [
     "long-book-decomposition",
     LongBookDecompositionProfileSchema
   ),
+  settingsVariant("long-book-transformation", TransformationProfileSchema),
+  settingsVariant("long-material-guide", LongMaterialGuideProfileSchema),
   settingsVariant("style-comparison", StyleComparisonProfileSchema),
   settingsVariant("chat-normal", ChatNormalProfileSchema),
   // Projects and roles may share display names; ids keep them apart.
@@ -139,47 +155,79 @@ export type ExtrasAgentSettingsOf<A extends ExtrasAgentId> = Extract<
   { agentId: A }
 >;
 
+function settingsInputVariant<
+  A extends ExtrasAgentId,
+  P extends z.ZodType<{ id: string; name: string }>
+>(agentId: A, profile: P, options: { uniqueNames?: boolean } = {}) {
+  return settingsVariant(agentId, profile, options)
+    .safeExtend({
+      baseProfiles: z
+        .array(profile)
+        .max(EXTRAS_AGENT_MAX_PROFILES[agentId])
+        .optional()
+    })
+    .superRefine((value, context) => {
+      if (value.baseProfiles)
+        validateProfileList(
+          value.baseProfiles,
+          options.uniqueNames ?? true,
+          context
+        );
+    });
+}
+
 const withoutBuiltin = { builtin: true } as const;
 export const ExtrasAgentSettingsInputSchema = z.discriminatedUnion("agentId", [
-  settingsVariant(
+  settingsInputVariant(
     "book-title-design",
     BookTitleDesignProfileSchema.omit(withoutBuiltin)
   ),
-  settingsVariant(
+  settingsInputVariant(
     "book-synopsis-design",
     BookSynopsisDesignProfileSchema.omit(withoutBuiltin)
   ),
-  settingsVariant(
+  settingsInputVariant(
     "book-cover-design",
     BookCoverDesignProfileSchema.safeExtend({ builtin: z.never().optional() })
   ),
-  settingsVariant(
+  settingsInputVariant(
     "revision-analysis",
     RevisionAnalysisProfileSchema.omit(withoutBuiltin)
   ),
-  settingsVariant(
+  settingsInputVariant(
     "short-book-analysis",
     ShortBookAnalysisPresetSchema.omit(withoutBuiltin)
   ),
-  settingsVariant(
+  settingsInputVariant(
     "long-book-analysis",
     LongBookAnalysisPresetSchema.omit(withoutBuiltin)
   ),
-  settingsVariant(
+  settingsInputVariant(
     "long-book-decomposition",
     LongBookDecompositionProfileSchema.safeExtend({
       builtin: z.never().optional()
     })
   ),
-  settingsVariant(
+  settingsInputVariant(
+    "long-book-transformation",
+    TransformationProfileSchema.omit(withoutBuiltin)
+  ),
+  settingsInputVariant(
+    "long-material-guide",
+    LongMaterialGuideProfileSchema.omit(withoutBuiltin)
+  ),
+  settingsInputVariant(
     "style-comparison",
     StyleComparisonProfileSchema.omit(withoutBuiltin)
   ),
-  settingsVariant("chat-normal", ChatNormalProfileSchema.omit(withoutBuiltin)),
-  settingsVariant("chat-project", ChatProjectProfileInputSchema, {
+  settingsInputVariant(
+    "chat-normal",
+    ChatNormalProfileSchema.omit(withoutBuiltin)
+  ),
+  settingsInputVariant("chat-project", ChatProjectProfileInputSchema, {
     uniqueNames: false
   }),
-  settingsVariant(
+  settingsInputVariant(
     "chat-roleplay",
     ChatRoleplayProfileSchema.omit(withoutBuiltin),
     { uniqueNames: false }
@@ -195,7 +243,8 @@ export type ExtrasAgentSettingsInputOf<A extends ExtrasAgentId> = Extract<
 
 export const ExtrasAgentSettingsResetInputSchema = z.object({
   agentId: ExtrasAgentIdSchema,
-  profileId: ExtrasAgentProfileIdSchema.optional()
+  profileId: ExtrasAgentProfileIdSchema.optional(),
+  previewOnly: z.boolean().optional()
 });
 export type ExtrasAgentSettingsResetInput = z.infer<
   typeof ExtrasAgentSettingsResetInputSchema

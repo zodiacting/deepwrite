@@ -1,4 +1,4 @@
-import { formatError } from "../i18n/errors";
+import { formatError, getErrorDetail } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
 import {
   withAgentTeamEnabled,
@@ -7,15 +7,16 @@ import {
   type AgentTeamProfileSaveInput,
   type AgentTeamProfileSetEnabledInput,
   type AgentTeamProfileTargetInput,
-  type DeepWriteApi
-} from "@deepwrite/contracts";
+  type MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts";
+import { systemEventCenter } from "../events/systemEventCenter";
 import type { useSettingsStore } from "../stores/settingsStore";
 import type { ModelSettingsNotifications } from "./useModelSettingsCoordinator";
 
 const t = createScopedTranslator("workspace");
 
 export interface AgentTeamCatalogCoordinatorContext {
-  api(): DeepWriteApi | undefined;
+  api(): MaomaoxiezuoApi | undefined;
   settingsStore: ReturnType<typeof useSettingsStore>;
   notifications: ModelSettingsNotifications;
 }
@@ -25,6 +26,11 @@ export function useAgentTeamCatalogCoordinator(
 ) {
   const { settingsStore, notifications: uiMessage } = context;
   let enabledRevision = 0;
+
+  systemEventCenter.subscribe("agentTeams.prompt_saved", () => {
+    const api = context.api();
+    if (api) void restoreAgentTeamCatalog(api);
+  });
 
   async function loadAgentTeamSettings(): Promise<void> {
     const api = context.api();
@@ -42,7 +48,7 @@ export function useAgentTeamCatalogCoordinator(
   }
 
   async function mutateAgentTeamCatalog(
-    operation: () => ReturnType<DeepWriteApi["agentTeams"]["list"]>,
+    operation: () => ReturnType<MaomaoxiezuoApi["agentTeams"]["list"]>,
     successMessage: string,
     fallbackMessage: string
   ): Promise<void> {
@@ -142,7 +148,7 @@ export function useAgentTeamCatalogCoordinator(
   }
 
   /** Drop the optimistic switch state by reading Main's authoritative catalog. */
-  async function restoreAgentTeamCatalog(api: DeepWriteApi): Promise<void> {
+  async function restoreAgentTeamCatalog(api: MaomaoxiezuoApi): Promise<void> {
     try {
       settingsStore.markLoaded("agentTeams", await api.agentTeams.list());
     } catch {
@@ -189,8 +195,13 @@ export function useAgentTeamCatalogCoordinator(
 
   async function installAgentTeam(): Promise<void> {
     const api = context.api();
-    if (!api || settingsStore.agentTeamSaving) return;
-    settingsStore.agentTeamSaving = true;
+    if (
+      !api ||
+      settingsStore.agentTeamSaving ||
+      settingsStore.agentTeamInstalling
+    )
+      return;
+    settingsStore.agentTeamInstalling = true;
     try {
       const result = await api.agentTeams.install();
       if (result.status === "installed") {
@@ -202,14 +213,11 @@ export function useAgentTeamCatalogCoordinator(
         );
       }
     } catch (error: unknown) {
-      uiMessage.error(
-        formatError(
-          error,
-          t("settingsFeatureCoordinator.failedToInstallAgentTeam")
-        )
-      );
+      const fallback = t("settingsFeatureCoordinator.failedToInstallAgentTeam");
+      const detail = getErrorDetail(error);
+      uiMessage.error(detail ? `${fallback} ${detail}` : fallback);
     } finally {
-      settingsStore.agentTeamSaving = false;
+      settingsStore.agentTeamInstalling = false;
     }
   }
 

@@ -1,5 +1,5 @@
-appId: cn.deepwrite.desktop
-productName: DeepWrite
+appId: cn.maomaoxiezuo.desktop
+productName: 毛毛写作
 artifactName: "${productName}-${version}-${os}-${arch}-test.${ext}"
 
 directories:
@@ -12,14 +12,15 @@ files:
 
 asar: true
 beforeBuild: ./scripts/electron-builder-before-build.cjs
+afterPack: ./scripts/electron-builder-after-pack.cjs
 
 extraMetadata:
   homepage: https://github.com/swjybky/deepwrite
-  desktopName: DeepWrite
+  desktopName: 毛毛写作
 
 publish:
   provider: generic
-  url: https://github.com/swjybky/deepwrite/releases/latest/download
+  url: https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo
   channel: latest
 
 mac:
@@ -32,7 +33,7 @@ mac:
   hardenedRuntime: false
   notarize: false
   extendInfo:
-    NSMicrophoneUsageDescription: DeepWrite 使用麦克风录制语音，并通过您配置的语音服务转换为文字。
+    NSMicrophoneUsageDescription: 毛毛写作使用麦克风录制语音，并通过您配置的语音服务转换为文字。
 
 win:
   target: nsis
@@ -46,9 +47,9 @@ linux:
     - deb
   icon: build/icon.png
   category: Office
-  executableName: deepwrite
+  executableName: maomaoxiezuo
   maintainer: carswj <wenjia@wenjiadeMacBook-Air.local>
-  vendor: DeepWrite
+  vendor: 毛毛写作
   syncDesktopName: true
 
 nsis:
@@ -57,5 +58,5 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  shortcutName: DeepWrite
+  shortcutName: 毛毛写作
   deleteAppDataOnUninstall: false

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
-import type { LongBookAnalysisPreset } from "@deepwrite/contracts/renderer";
+import type { LongBookAnalysisPreset } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../../i18n";
 import { formatError } from "../../i18n/errors";
 import { uiMessage } from "../../ui-feedback";

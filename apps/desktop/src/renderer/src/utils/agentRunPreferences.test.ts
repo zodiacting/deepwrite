@@ -152,6 +152,7 @@ describe("agent run preferences", () => {
     const secondMaterialEntry: WorkspaceDocument = {
       ...materialEntry,
       id: "material-entry-2",
+      libraryId: "other-library",
       catalogEntryId: "entry-2"
     };
     const skillEntry: WorkspaceDocument = {
@@ -161,17 +162,13 @@ describe("agent run preferences", () => {
     };
 
     expect(agentConversationKeyForDocument(materialEntry)).toBe(
-      "library:material:shared-library"
+      "library:material"
     );
     expect(agentConversationKeyForDocument(secondMaterialEntry)).toBe(
-      "library:material:shared-library"
+      "library:material"
     );
-    expect(agentConversationKeyForDocument(skillEntry)).toBe(
-      "library:skill:shared-library"
-    );
-    expect(agentRunScopeForDocument(materialEntry)).toBe(
-      "library:material:shared-library"
-    );
+    expect(agentConversationKeyForDocument(skillEntry)).toBe("library:skill");
+    expect(agentRunScopeForDocument(materialEntry)).toBe("library:material");
     const activeBookDocument = workspaceDocument("book-one", "outline");
     expect(
       activeAgentDocumentForSelection(materialEntry, activeBookDocument)
@@ -184,6 +181,21 @@ describe("agent run preferences", () => {
     ).toBe(activeBookDocument);
   });
 
+  it("defaults a project to team mode but keeps a saved normal choice", () => {
+    const preference = { temperature: 0.7, approvalMode: "auto-approve" };
+    expect(
+      parseAgentRunPreferences(
+        JSON.stringify({
+          "book:new": preference,
+          "book:saved": { ...preference, agentTeamMode: "normal" }
+        })
+      )
+    ).toEqual({
+      "book:new": { ...preference, agentTeamMode: "team" },
+      "book:saved": { ...preference, agentTeamMode: "normal" }
+    });
+  });
+
   it("accepts the longest valid book-scoped preference key", () => {
     const scope = `book:${"b".repeat(512)}`;
     const preference = {
@@ -194,7 +206,7 @@ describe("agent run preferences", () => {
     expect(
       parseAgentRunPreferences(JSON.stringify({ [scope]: preference }))
     ).toEqual({
-      [scope]: { ...preference, agentTeamMode: "normal" }
+      [scope]: { ...preference, agentTeamMode: "team" }
     });
     expect(
       parseAgentRunPreferences(JSON.stringify({ [`${scope}x`]: preference }))
@@ -229,7 +241,7 @@ describe("agent run preferences", () => {
       "book:book-two": {
         temperature: 0.6,
         approvalMode: "request-approval",
-        agentTeamMode: "normal"
+        agentTeamMode: "team"
       }
     });
   });
@@ -265,7 +277,7 @@ describe("agent run preferences", () => {
       "book:valid": {
         temperature: 0.7,
         approvalMode: "request-approval",
-        agentTeamMode: "normal"
+        agentTeamMode: "team"
       }
     });
     expect(parseAgentRunPreferences("not-json")).toEqual({});

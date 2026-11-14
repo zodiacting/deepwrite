@@ -1,4 +1,4 @@
-import { VoiceTranscribeInputSchema } from "@deepwrite/contracts";
+import { VoiceTranscribeInputSchema } from "@maomaoxiezuo/contracts";
 import { encodeVoiceWav } from "../../renderer/src/utils/voiceAudio";
 import { describe, expect, it } from "vitest";
 import { inspectVoiceAudio } from "./voice-audio";

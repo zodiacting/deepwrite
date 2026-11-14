@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { plotStageLabel } from "../i18n/plotStageLabels";
 import { createScopedTranslator } from "../i18n";
-import { type Book } from "@deepwrite/contracts/renderer";
+import { type Book } from "@maomaoxiezuo/contracts/renderer";
 import AppIcon from "./AppIcon.vue";
 import PopupSelect from "./PopupSelect.vue";
 import WritingContextPanel from "./WritingContextPanel.vue";

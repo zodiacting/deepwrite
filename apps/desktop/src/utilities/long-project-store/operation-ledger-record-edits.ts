@@ -3,7 +3,7 @@ import {
   type LongLedgerCommitRecord,
   type LongWorkspaceIndexSnapshot,
   type LongWorkspaceLedgerRecordEdit
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ProjectTransactionFileOperation } from "../project-transaction";
 import { parseLongLedgerCommitRecord } from "../long-version-metadata";
 import { loadIndexedFile } from "./cache";

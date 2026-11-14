@@ -8,7 +8,7 @@ import {
   ShortBookAnalysisSourceSchema,
   ShortBookAnalysisCatalogSchema,
   type CommandEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { withShortBookAnalysisSources } from "../../../utilities/short-book-analysis-sources";
 import {
   handleShortBookSourceCommands,

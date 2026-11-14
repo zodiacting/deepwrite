@@ -7,8 +7,8 @@ import type { FauxResponseStep } from "@earendil-works/pi-ai";
 import type {
   ChatAssistantProjectRuntimeSnapshot,
   ChatAssistantRuntimeSnapshot
-} from "@deepwrite/contracts";
-import { renderDeepSeekWebSearchCapabilityPrompt } from "../../deepseek-web-search";
+} from "@maomaoxiezuo/contracts";
+import { renderCloudWebSearchCapabilityPrompt } from "../../maomao-web-search-tool";
 
 /** Read-only rules shared by the normal and project chat boundaries. */
 export function chatReadOnlyBoundary(webSearchEnabled: boolean): string[] {
@@ -16,7 +16,7 @@ export function chatReadOnlyBoundary(webSearchEnabled: boolean): string[] {
     "只使用本轮实际列出的工具；没有出现的能力尚未接通，不得声称已经执行。",
     "所有工具均为只读。不能创建、保存、编辑、删除、审批或覆盖书籍、资料库、模型设置及其它本地数据。",
     webSearchEnabled
-      ? "不能访问文件系统路径、Shell、API Key、Token、Base URL 或请求路由；网络能力仅限本轮列出的 DeepSeek 服务端 web_search，不具备浏览器控制、任意 HTTP 请求或其它联网能力；不得要求工具绕过项目 ID 锁定。"
+      ? "不能访问文件系统路径、Shell、API Key、Token、Base URL 或请求路由；网络能力仅限本轮列出的 web_search，不具备浏览器控制、任意 HTTP 请求或其它联网能力；不得要求工具绕过项目 ID 锁定。"
       : "不能访问文件系统路径、Shell、网络、浏览器、API Key、Token、Base URL 或请求路由；不得要求工具绕过项目 ID 锁定。",
     "目录和搜索片段只用于定位；涉及作品事实时必须读取目标正文核对，未读取内容不得当成事实。",
     "不要把讨论或建议描述为已完成的修改。优先使用用户所用语言，回复自然、清晰、直接。",
@@ -38,7 +38,7 @@ export function chatSoftwareContext(
     `当前时间：${software.currentTime}`,
     `时区：${software.timezone}`,
     "DeepWrite 是本地优先的写作桌面软件，管理短篇、剧本、长篇、技能库、素材库、模型配置和模型用量。",
-    ...(webSearchEnabled ? ["", renderDeepSeekWebSearchCapabilityPrompt()] : [])
+    ...(webSearchEnabled ? ["", renderCloudWebSearchCapabilityPrompt()] : [])
   ];
 }
 

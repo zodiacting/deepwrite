@@ -1,17 +1,17 @@
 import { createScopedTranslator } from "../../i18n";
 import {
-  isDeepSeekWebSearchCompatible,
+  isCloudWebSearchAvailable,
   type ModelApi
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("workspace.webSearch");
 
 export const WORKSPACE_WEB_SEARCH_DISABLED_REASON = t(
-  "onlyDeepseekModelsUsingTheOpenaiResponsesOrAnthropic"
+  "cloudWritingModelRequired"
 );
 
 export const WORKSPACE_WEB_SEARCH_AUTO_DISABLED_MESSAGE = t(
-  "webAccessIsOffOnlyDeepseekModelsUsingThe"
+  "webAccessOffForLocalModel"
 );
 
 type WebSearchModel =
@@ -23,14 +23,14 @@ type WebSearchModel =
   | undefined;
 
 export function isWorkspaceWebSearchAvailable(model: WebSearchModel): boolean {
-  return isDeepSeekWebSearchCompatible(model);
+  return isCloudWebSearchAvailable(model);
 }
 
 export function resolveWorkspaceWebSearchEnabled(
   model: WebSearchModel,
   requested: boolean | undefined
 ): boolean {
-  return requested === true && isDeepSeekWebSearchCompatible(model);
+  return requested === true && isCloudWebSearchAvailable(model);
 }
 
 export function workspaceWebSearchAfterModelChange(
@@ -40,7 +40,7 @@ export function workspaceWebSearchAfterModelChange(
   if (!currentlyEnabled) {
     return { enabled: false, autoDisabled: false };
   }
-  if (isDeepSeekWebSearchCompatible(model)) {
+  if (isCloudWebSearchAvailable(model)) {
     return { enabled: true, autoDisabled: false };
   }
   return { enabled: false, autoDisabled: true };

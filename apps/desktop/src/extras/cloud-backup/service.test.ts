@@ -2,10 +2,12 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CloudBackupService } from "./service";
 import type { CloudBackupObjectStore } from "./oss-client";
-import { CLOUD_BACKUP_QUOTA_BYTES } from "@deepwrite/contracts";
+import { CLOUD_BACKUP_QUOTA_BYTES } from "@maomaoxiezuo/contracts";
+import { packBackupSnapshot, snapshotObjectKeys } from "./packager";
+import { createZip, readZip } from "./zip";
 
 const roots: string[] = [];
 
@@ -68,7 +70,101 @@ async function setupWorkspace(): Promise<{
   return { userData, workspace };
 }
 
+async function previewFixture() {
+  const fixture = await setupWorkspace();
+  const store = new MemoryStore();
+  const hooks = {
+    getWorkspaceDirectory: async () => fixture.workspace,
+    registerCatalogProject: vi.fn(async () => undefined),
+    registerLongBook: vi.fn(async () => undefined)
+  };
+  const service = new CloudBackupService(
+    fixture.userData,
+    hooks,
+    store,
+    () => new Date("2026-08-13T01:00:00.000Z")
+  );
+  const { machineKey } = await service.status();
+  return { ...fixture, store, hooks, service, machineKey };
+}
+
+function replaceRemoteSnapshot(store: MemoryStore, machineKey: string) {
+  const keys = snapshotObjectKeys(machineKey);
+  const packed = packBackupSnapshot(machineKey, "2026-08-13T02:00:00.000Z", []);
+  store.objects.set(keys.archive, packed.zip);
+  store.objects.set(
+    keys.manifest,
+    Buffer.from(JSON.stringify(packed.manifest))
+  );
+}
+
 describe("cloud backup service", () => {
+  it.each(["upload", "download"] as const)(
+    "rejects a changed manifest with an unchanged timestamp before %s",
+    async (direction) => {
+      const { service, store, machineKey } = await previewFixture();
+      const initial = await service.previewBackup();
+      await service.applyBackup(initial.previewId);
+      const preview =
+        direction === "upload"
+          ? await service.previewBackup()
+          : await service.previewRestore(machineKey);
+      const key = snapshotObjectKeys(machineKey).manifest;
+      const manifest = JSON.parse(store.objects.get(key)!.toString("utf8"));
+      manifest.items[0].hash = "0".repeat(64);
+      store.objects.set(key, Buffer.from(JSON.stringify(manifest)));
+      const upload = vi.spyOn(store, "putObject");
+
+      await expect(
+        direction === "upload"
+          ? service.applyBackup(preview.previewId)
+          : service.applyRestore(preview.previewId)
+      ).rejects.toThrow("云端备份在预览后发生变化");
+      expect(upload).not.toHaveBeenCalled();
+    }
+  );
+
+  it("preserves local changes made after a restore preview", async () => {
+    const { service, workspace, machineKey } = await previewFixture();
+    const upload = await service.previewBackup();
+    await service.applyBackup(upload.previewId);
+    const body = join(workspace, "books", "测试书", "body.md");
+    await writeFile(body, "预览前的本地内容。");
+    const preview = await service.previewRestore(machineKey);
+    const latest = "预览后继续编辑的新内容。";
+    await writeFile(body, latest);
+
+    await expect(service.applyRestore(preview.previewId)).rejects.toThrow(
+      "本地内容在预览后发生变化"
+    );
+    expect(await readFile(body, "utf8")).toBe(latest);
+  });
+
+  it("rejects archive content that no longer matches the preview before writing local files", async () => {
+    const { service, store, workspace, machineKey } = await previewFixture();
+    const upload = await service.previewBackup();
+    await service.applyBackup(upload.previewId);
+    const body = join(workspace, "books", "测试书", "body.md");
+    const latest = "本地尚未备份的内容。";
+    await writeFile(body, latest);
+    const preview = await service.previewRestore(machineKey);
+    const key = snapshotObjectKeys(machineKey).archive;
+    const files = readZip(store.objects.get(key)!);
+    files.set(
+      "items/book/book_test/body.md",
+      Buffer.from("不是预览中的远端内容。")
+    );
+    store.objects.set(
+      key,
+      createZip([...files].map(([name, data]) => ({ name, data })))
+    );
+
+    await expect(service.applyRestore(preview.previewId)).rejects.toThrow(
+      "备份文件与预览不一致"
+    );
+    expect(await readFile(body, "utf8")).toBe(latest);
+  });
+
   it("uploads a packed snapshot and restores it onto another workspace after confirm", async () => {
     const { userData, workspace } = await setupWorkspace();
     const store = new MemoryStore();
@@ -161,4 +257,56 @@ describe("cloud backup service", () => {
       "同步预览已过期"
     );
   });
+
+  it.each(["created", "updated", "removed"])(
+    "rejects an upload preview when the remote snapshot was %s without changing cloud files",
+    async (change) => {
+      const { service, store, machineKey } = await previewFixture();
+      if (change !== "created") {
+        const initial = await service.previewBackup();
+        await service.applyBackup(initial.previewId);
+      }
+      const preview = await service.previewBackup();
+      if (change === "removed") store.objects.clear();
+      else replaceRemoteSnapshot(store, machineKey);
+      const before = new Map(store.objects);
+      const upload = vi.spyOn(store, "putObject");
+
+      await expect(service.applyBackup(preview.previewId)).rejects.toThrow(
+        "云端备份在预览后发生变化"
+      );
+      expect(upload).not.toHaveBeenCalled();
+      expect(store.objects).toEqual(before);
+    }
+  );
+
+  it.each(["updated", "removed"])(
+    "rejects a restore preview when the remote snapshot was %s and preserves local edits",
+    async (change) => {
+      const { service, store, hooks, machineKey, workspace } =
+        await previewFixture();
+      const upload = await service.previewBackup();
+      await service.applyBackup(upload.previewId);
+      const body = join(workspace, "books", "测试书", "body.md");
+      const localContent = "本地尚未备份的修改。";
+      await writeFile(body, localContent);
+      const preview = await service.previewRestore(machineKey);
+      expect(preview.changes.some(({ change }) => change === "overwrite")).toBe(
+        true
+      );
+      if (change === "removed") store.objects.clear();
+      else replaceRemoteSnapshot(store, machineKey);
+      const download = vi.spyOn(store, "getObject");
+
+      await expect(service.applyRestore(preview.previewId)).rejects.toThrow(
+        "云端备份在预览后发生变化"
+      );
+      expect(download).not.toHaveBeenCalledWith(
+        snapshotObjectKeys(machineKey).archive
+      );
+      expect(await readFile(body, "utf8")).toBe(localContent);
+      expect(hooks.registerCatalogProject).not.toHaveBeenCalled();
+      expect(hooks.registerLongBook).not.toHaveBeenCalled();
+    }
+  );
 });

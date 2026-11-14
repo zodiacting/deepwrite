@@ -10,6 +10,9 @@ import type {
   CatalogLibrary,
   ExternalLibrarySelectionResult,
   ExternalLibrarySourceKind,
+  LibraryPackageImportChoices,
+  LibraryPackagePreview,
+  LibraryPackageSourceKind,
   LinkedMaterialIdsByKind,
   LinkedSkillIdsByKind,
   LongLinkedResourceStageScopes,
@@ -28,7 +31,7 @@ import type {
   SkillLibrary,
   SkillLibraryGroup,
   UpdateLibraryGroupInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   BookTransferAction,
   BookTransferDialogMode
@@ -64,10 +67,17 @@ export type BookBindingPayload =
       linksByKind: LinkedMaterialIdsByKind;
     };
 
-export type CreateCreativeBookPayload =
-  | ({ workspaceType: "short"; templateId?: string } & CreateShortBookInput)
-  | ({ workspaceType: "script"; templateId?: string } & CreateScriptBookInput)
-  | ({ workspaceType: "long" } & CreateLongBookInput);
+/** Teams are a device-local choice, bound once the book exists. */
+export interface BookAgentTeamChoice {
+  linkedAgentTeamIds?: string[] | undefined;
+}
+
+export type CreateCreativeBookPayload = BookAgentTeamChoice &
+  (
+    | ({ workspaceType: "short"; templateId?: string } & CreateShortBookInput)
+    | ({ workspaceType: "script"; templateId?: string } & CreateScriptBookInput)
+    | ({ workspaceType: "long" } & CreateLongBookInput)
+  );
 
 export type LibraryDomain = "material" | "skill";
 export type LibraryProjectOperation =
@@ -77,6 +87,7 @@ export type LibraryProjectOperation =
   | "rename-entry"
   | "remove-entry";
 export type CreateLibraryEntryDraft =
+  | import("@maomaoxiezuo/contracts").UnboundEntryDraft
   | Omit<Extract<CreateLibraryEntryInput, { domain: "material" }>, "content">
   | Omit<Extract<CreateLibraryEntryInput, { domain: "skill" }>, "content">;
 
@@ -127,6 +138,7 @@ export interface LibraryRemovalDialogModule {
   action: "remove" | "delete";
   domain: LibraryDomain;
   label: string;
+  isGroup?: boolean;
   submitting: boolean;
 }
 
@@ -272,6 +284,15 @@ export interface ExternalLibraryImportDialogModule {
   pending: boolean;
 }
 
+export interface LibraryPackageImportDialogModule {
+  kind: "library-package-import";
+  domain: LibraryDomain;
+  preview?: LibraryPackagePreview;
+  existingTitles: readonly string[];
+  choosing: boolean;
+  importing: boolean;
+}
+
 export interface LibraryEntryMoveDialogModule {
   kind: "library-entry-move";
   entryTitle: string;
@@ -344,6 +365,7 @@ export type WorkspaceDialogModule =
   | LongRemovalDialogModule
   | LibraryProjectDialogModule
   | ExternalLibraryImportDialogModule
+  | LibraryPackageImportDialogModule
   | LibraryEntryMoveDialogModule
   | LibraryGroupDialogModule
   | SaveConflictDialogModule
@@ -378,6 +400,7 @@ export const WORKSPACE_DIALOG_KINDS = [
   "long-removal",
   "library-project",
   "external-library-import",
+  "library-package-import",
   "library-entry-move",
   "library-group",
   "save-conflict",
@@ -490,6 +513,10 @@ export interface WorkspaceDialogLayerEmits {
       entryId: string;
     }
   ];
+  closeLibraryPackageImport: [];
+  chooseLibraryPackageSource: [sourceKind: LibraryPackageSourceKind];
+  restartLibraryPackageImport: [];
+  submitLibraryPackageImport: [choices: LibraryPackageImportChoices];
   closeExternalLibraryImport: [];
   chooseExternalLibraryImport: [sourceKind: ExternalLibrarySourceKind];
   submitExternalLibraryImport: [

@@ -6,7 +6,7 @@ import {
   type BookIdentityRecord,
   type SystemEventEnvelope,
   type ChatAssistantProjectRef
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { useBookIdentity } from "./useBookIdentity";
 
 const lifecycle = vi.hoisted(() => ({ dispose: [] as Array<() => void> }));
@@ -69,7 +69,7 @@ function harness(
 ) {
   let listener!: (event: SystemEventEnvelope) => void;
   vi.stubGlobal("window", {
-    deepwrite: {
+    maomaoxiezuo: {
       bookIdentity: { get, updateCandidate, inheritBook },
       events: {
         subscribe: (callback: typeof listener) => {

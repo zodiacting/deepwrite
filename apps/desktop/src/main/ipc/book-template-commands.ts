@@ -4,7 +4,7 @@ import {
   createEnvelope,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { BookTemplateStore } from "../book-template-store";
 import {
   handleCatalogProjectCommands,
@@ -36,6 +36,7 @@ export async function handleBookTemplateCommands(
       const {
         workspaceType,
         name: _name,
+        linkedAgentTeamIds: _linkedAgentTeamIds,
         ...configuration
       } = template.configuration;
       return await handleCatalogProjectCommands(

@@ -7,8 +7,8 @@ import {
   type DecompositionQuery,
   type DecompositionSubmitInput,
   type DecompositionTopicPlanInput
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 import type { UtilityCommandHandlerContext } from "./runtime";
 
 /** Dedicated bridge: Main binds every request to the accepted package. */

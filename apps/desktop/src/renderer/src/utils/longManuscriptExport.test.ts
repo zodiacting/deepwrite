@@ -1,4 +1,4 @@
-import type { LongWorkspaceIndexSnapshot } from "@deepwrite/contracts";
+import type { LongWorkspaceIndexSnapshot } from "@maomaoxiezuo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { file } from "../types/longWorkspace.test-support";
 import type { LongWorkspaceRendererApi } from "../types/longWorkspace";

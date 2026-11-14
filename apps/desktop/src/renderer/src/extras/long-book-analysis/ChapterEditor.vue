@@ -5,7 +5,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import type {
   LongBookAnalysisChapter,
   LongBookAnalysisSource
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import AppIcon from "../../components/AppIcon.vue";
 import { uiMessage } from "../../ui-feedback";
 import {

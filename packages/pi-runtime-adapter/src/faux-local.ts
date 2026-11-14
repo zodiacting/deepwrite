@@ -1,4 +1,4 @@
-import type { AgentRuntimeRef } from "@deepwrite/contracts";
+import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
 import type { AgentRunInput } from "./runtime-types";
 
 export const DEEPWRITE_FAUX_RUNTIME: AgentRuntimeRef = {

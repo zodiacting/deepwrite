@@ -3,7 +3,7 @@ import {
   CommandEnvelopeSchema,
   createEnvelope,
   type ModelSettings
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   listRemoteModels,
   type ListRemoteModelsInput
@@ -15,7 +15,7 @@ import {
 import { siteOfficialOperationState } from "./site-official-operation";
 
 vi.mock("../deepwrite-public-data-config", () => ({
-  DEEPWRITE_PUBLIC_DATA_API_BASE_URL: "https://gateway.example.test"
+  MAOMAOXIEZUO_PUBLIC_DATA_API_BASE_URL: "https://gateway.example.test"
 }));
 
 const replacementKey = "replacement_test_only_invalid";

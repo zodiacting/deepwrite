@@ -1,5 +1,5 @@
 import { createScopedTranslator } from "../i18n";
-import { VOICE_MAX_DURATION_MS } from "@deepwrite/contracts/renderer";
+import { VOICE_MAX_DURATION_MS } from "@maomaoxiezuo/contracts/renderer";
 import { encodeVoiceWav, type RecordedVoice } from "./voiceAudio";
 
 const t = createScopedTranslator("workspace.voiceRecorder");

@@ -17,7 +17,7 @@ import {
   type MaterialLibraryGroup,
   type SkillLibrary,
   type SkillLibraryGroup
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { join } from "node:path";
 import { kindForDomain, parseId } from "./assertions";
 import {

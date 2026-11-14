@@ -1,4 +1,4 @@
-import type { SystemEventEnvelope } from "@deepwrite/contracts";
+import type { SystemEventEnvelope } from "@maomaoxiezuo/contracts";
 import type { Ref } from "vue";
 import type { WorkspaceDocument } from "../types/workspace";
 

@@ -10,8 +10,8 @@ import {
   type MaterialLibraryGroup,
   type SkillLibrary,
   type SkillLibraryGroup
-} from "@deepwrite/contracts";
-import { randomHex8 } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { randomHex8 } from "@maomaoxiezuo/shared";
 import { mkdir, rename, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { projectTransactionFileIdentity } from "../project-transaction";

@@ -7,7 +7,7 @@ import {
   longWorldbuildingItemContentPath,
   longWorldbuildingItemFileId,
   type SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
 import {
   longCharacterBatchForFiles,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CatalogReadDocumentInput } from "@deepwrite/contracts";
+import type { CatalogReadDocumentInput } from "@maomaoxiezuo/contracts";
 import {
   formatMarketplaceContractError,
   formatMarketplacePublishEmptyContentMessage,

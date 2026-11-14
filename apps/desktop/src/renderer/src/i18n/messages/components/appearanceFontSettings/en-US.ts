@@ -28,7 +28,7 @@ export default {
   selectManuscriptFont: "Select manuscript font",
   localFonts: "Local fonts",
   uploadTTFOrOTFFilesToSaveFontsIn:
-    "Upload TTF or OTF files to save fonts in DeepWrite's local folder",
+    "Upload TTF or OTF files to save fonts in MaomaoxiezuoDesktop's local folder",
   importing: "Importing…",
   uploadFont: "Upload font"
 };

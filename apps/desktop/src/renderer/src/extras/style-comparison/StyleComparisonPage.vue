@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { createScopedTranslator, locale } from "../../i18n";
 import { computed, ref, watch } from "vue";
-import type { ModelConfig } from "@deepwrite/contracts";
-import { STYLE_COMPARISON_TEXT_LIMIT } from "@deepwrite/contracts/renderer";
+import type { ModelConfig } from "@maomaoxiezuo/contracts";
+import { STYLE_COMPARISON_TEXT_LIMIT } from "@maomaoxiezuo/contracts/renderer";
 import AppIcon from "../../components/AppIcon.vue";
 import { useStyleComparisonStore } from "./store";
 import StyleComparisonResult from "./StyleComparisonResult.vue";

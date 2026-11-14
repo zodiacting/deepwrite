@@ -17,7 +17,7 @@ import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceIndexSnapshot,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
 import { useLongForeshadowingDeleteConfirmation } from "../composables/useLongForeshadowingDeleteConfirmation";
 import {

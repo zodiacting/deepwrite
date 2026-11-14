@@ -13,10 +13,11 @@ import {
   type WorkspaceAgentId,
   type ThinkingLevel,
   type UserPromptAttachment
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { resolveAgentWelcome } from "../data/agentWelcome";
 import { useConversationTextReferences } from "../composables/useConversationTextReferences";
 import type { LongWorkspaceProposalItem } from "../composables/useLongWorkspaceProposals";
+import type { FollowUpQueueController } from "../composables/agent-conversation/follow-up-queue";
 import type {
   AgentApprovalMode,
   ChatMessage,
@@ -56,6 +57,7 @@ const props = withDefaults(
       | ((request: ConversationMessageRewriteRequest) => Promise<boolean>)
       | undefined;
     canStop: boolean;
+    followUps?: FollowUpQueueController | undefined;
     runtimeAvailable: boolean;
     deferHistoryRendering?: boolean;
     models: ModelConfig[];
@@ -71,6 +73,7 @@ const props = withDefaults(
     agentLabel: string;
     agentId: WorkspaceAgentId | LongAgentId | undefined;
     agentWorkspaceType?: "short" | "script" | "long";
+    agentBookId?: string | undefined;
     allowLiveEditReview?: boolean;
     libraryDomain: LibraryAgentDomain | undefined;
     librarySkills: readonly Pick<LibraryAgentSkill, "name">[] | undefined;
@@ -168,6 +171,8 @@ const {
   responding: () => props.responding,
   currentSessionId: () => props.currentSessionId,
   longProposalItems: () => props.longProposalItems,
+  pendingMessageIds: () =>
+    props.followUps?.sentItems.value.map((item) => item.id) ?? [],
   onScroll: () => scheduleActiveConversationTurnUpdate()
 });
 const messageList = ref<HTMLElement>();
@@ -355,10 +360,9 @@ const {
           :allow-live-edit-review="allowLiveEditReview"
           :long-proposal-items="longProposalItems"
           :long-workspace-index="longWorkspaceIndex"
+          :pending-messages="followUps?.sentItems.value"
           :welcome-content="welcomeContent"
-          :show-welcome-details="
-            agentWorkspaceType !== 'short' && agentWorkspaceType !== 'long'
-          "
+          :show-welcome-details="!agentWorkspaceType"
           :handle-conversation-wheel="handleConversationWheel"
           :handle-conversation-scroll="handleConversationScroll"
           :set-scroller="setConversationScroller"
@@ -410,6 +414,7 @@ const {
         :can-send="canSend"
         :can-send-attachments="canSendAttachments"
         :can-stop="canStop"
+        :follow-ups="followUps"
         :runtime-available="runtimeAvailable"
         :current-session-id="currentSessionId"
         :messages="messages"
@@ -427,6 +432,7 @@ const {
         :agent-team-mode="agentTeamMode"
         :agent-id="agentId"
         :agent-workspace-type="agentWorkspaceType"
+        :agent-book-id="agentBookId"
         :library-domain="libraryDomain"
         :available-skills="availableSkills"
         :available-materials="availableMaterials"

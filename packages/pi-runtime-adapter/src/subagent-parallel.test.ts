@@ -15,7 +15,7 @@ import {
 } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
-import { SUBAGENT_TASK_BATCH_MAX_COUNT } from "@deepwrite/contracts";
+import { SUBAGENT_TASK_BATCH_MAX_COUNT } from "@maomaoxiezuo/contracts";
 import {
   buildSpawnSubagentTool,
   isSubagentToolProgressDetails,

@@ -15,7 +15,7 @@ import {
   BookIdentityRoundSchema,
   CoverLayoutSchema,
   type ChatAssistantProjectRef
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { BookIdentityStore } from "./store";
 import { atomicWrite } from "./io";
 import {

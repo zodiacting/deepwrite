@@ -5,7 +5,7 @@ import {
   AgentTeamProfileNameSchema,
   type AgentTeamCatalogSnapshot,
   type AgentTeamProfile
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { invalidAgentTeamConfig } from "./agent-team-config-error";
 import {
   createAgentTeamProfile,

@@ -3,7 +3,7 @@ import type {
   LongChapterCardId,
   LongWorkspaceImpactConfirmation,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { nextTick, ref, shallowRef, type ComputedRef } from "vue";
 import { longDeletionDescription } from "../utils/longDeletionImpact";
 import { longImpactConfirmationDescription } from "../utils/longImpactConfirmation";

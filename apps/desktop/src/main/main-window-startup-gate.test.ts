@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { expectSourceToContain } from "../test-utils/sourceText";
 import { createMainWindowStartupGate } from "./main-window-startup-gate";
 
 describe("main window startup gate", () => {
@@ -40,8 +41,9 @@ describe("main window startup gate", () => {
       "mainWindowStartupGate.markReady();"
     );
 
-    expect(source).toContain(
-      'app.on("second-instance", () => {\n    mainWindowStartupGate.requestShow();'
+    expectSourceToContain(
+      source,
+      'app.on("second-instance", () => { mainWindowStartupGate.requestShow();'
     );
     expect(registerIpcIndex).toBeGreaterThanOrEqual(0);
     expect(createWindowIndex).toBeGreaterThan(registerIpcIndex);

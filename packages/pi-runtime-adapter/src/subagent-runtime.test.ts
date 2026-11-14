@@ -12,9 +12,11 @@ import {
   fauxToolCall,
   type Api,
   type Context,
+  type JsonObject,
   type Model
 } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
+import { inspectTranscript } from "./transcript.test-support";
 import { describe, expect, it, vi } from "vitest";
 import { buildShortWorkspaceTools } from "./short-agent-tools";
 import { shortProfile, shortWorkspace } from "./short-agent-tools.test-support";
@@ -85,7 +87,7 @@ function makeHarness(options: {
   const sourceStream = models.streamSimple.bind(models) as StreamFn;
   const streamFn: StreamFn = (requestModel, context, streamOptions) => {
     options.onModel?.(requestModel);
-    options.onContext?.(context);
+    options.onContext?.(inspectTranscript(context));
     options.onStreamOptions?.(streamOptions);
     return sourceStream(requestModel, context, streamOptions);
   };
@@ -261,6 +263,7 @@ describe("blocking subagent runtime", () => {
     expect(tool?.executionMode).toBe("sequential");
     expect(tool?.description).toContain("continuity_checker");
     expect(tool?.description).not.toContain("disabled_writer");
+    expect(tool?.description).toContain("#成员名");
   });
 
   it("lets child tools inherit cross-stage auto approval", async () => {
@@ -690,6 +693,57 @@ describe("blocking subagent runtime", () => {
       type: "text",
       text: "权限 hook 继承完成。"
     });
+  });
+
+  it("returns failed tool calls to the child so it can resend them", async () => {
+    let executions = 0;
+    const parameters = Type.Object({ text: Type.String() });
+    const flaky: AgentTool = {
+      name: "flaky_submit",
+      label: "提交",
+      description: "测试提交工具。",
+      parameters,
+      execute: async () => {
+        executions += 1;
+        if (executions === 1) throw new Error("模拟保存失败。");
+        return {
+          content: [{ type: "text", text: "已保存" }],
+          details: { kind: "none" }
+        };
+      }
+    };
+    const call = (args: JsonObject, id: string) =>
+      fauxAssistantMessage([fauxToolCall("flaky_submit", args, { id })], {
+        stopReason: "toolUse"
+      });
+    let lastContext: Context | undefined;
+    const { tool } = makeHarness({
+      buildChildTools: () => [flaky],
+      onContext: (context) => (lastContext = context),
+      responses: [
+        call({}, "missing-field"),
+        call({ text: "第一次" }, "save-fails"),
+        call({ text: "第二次" }, "save-works"),
+        fauxAssistantMessage(fauxText("重交后已保存。"))
+      ]
+    });
+    if (!tool) throw new Error("spawn_subagent was not built");
+
+    const result = await tool.execute("parent-retry-call", {
+      subagent_id: "continuity_checker",
+      task: "提交结果"
+    } as never);
+
+    expect(result.content[0]).toMatchObject({ text: "重交后已保存。" });
+    expect(executions).toBe(2);
+    const errors = lastContext!.messages.flatMap((message) =>
+      message.role === "toolResult" && message.isError
+        ? [JSON.stringify(message.content)]
+        : []
+    );
+    expect(errors).toHaveLength(2);
+    expect(errors[0]).toContain("Validation failed");
+    expect(errors[1]).toContain("模拟保存失败。");
   });
 
   it("enforces a wall-clock deadline even while the child keeps streaming", async () => {

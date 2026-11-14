@@ -32,7 +32,7 @@ import {
   type LongRemoveBookResult,
   type LongRenameBookInput,
   type LongUpdateBindingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 import { browserId, invokeCommand } from "./invoke";
 

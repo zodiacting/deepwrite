@@ -7,7 +7,7 @@ import {
   APPEARANCE_CUSTOM_FONT_MAX_FILE_BYTES,
   type AppearanceCustomFontFormat,
   type AppearanceFontInstallFailure
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export interface AppearanceFontCandidate {
   bytes: Buffer;

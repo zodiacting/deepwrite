@@ -1,7 +1,7 @@
 import type {
   CatalogLegacyImport,
   CreativePlotStage
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export const CATALOG_PROJECT_DOMAINS = [
   "book",
@@ -22,6 +22,7 @@ export interface RegistryProject {
 
 export interface FolderCatalogRegistry {
   schemaVersion: 1;
+  libraryOrganization?: import("@maomaoxiezuo/contracts").LibraryOrganization;
   revision: number;
   updatedAt: string;
   legacyImport?: CatalogLegacyImport;

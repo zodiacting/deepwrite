@@ -1,4 +1,4 @@
-import type { CatalogDraftRecovery } from "@deepwrite/contracts";
+import type { CatalogDraftRecovery } from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
 import type { EditorDraftState } from "../types/workspace";
 import {

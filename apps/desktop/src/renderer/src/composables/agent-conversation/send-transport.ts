@@ -1,13 +1,13 @@
 import type {
   ContextCompactionRequest,
   ConversationCheckpoint,
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ExtrasChatTask,
   SessionConversationHistoryMessage,
   SessionPromptAcceptedPayload,
   SessionPromptCommandPayload,
   UserPromptAttachment
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 /** One user turn, independent of which agent domain answers it. */
 export interface ConversationTurn {
@@ -46,7 +46,7 @@ type WorkspaceTurnFields = Omit<
  * answer with the same acceptance and the same `agent.*` event stream.
  */
 export function submitConversationTurn(
-  api: DeepWriteApi,
+  api: MaomaoxiezuoApi,
   turn: ConversationTurn,
   target: { chatTask: ExtrasChatTask } | { workspace: WorkspaceTurnFields }
 ): Promise<SessionPromptAcceptedPayload> {

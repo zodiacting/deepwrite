@@ -5,7 +5,7 @@ import {
   LongWorkspaceIndexSnapshotSchema,
   type LongListBooksResult,
   type LongResolveConflictsResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { useLongWorkspaceStore } from "../stores/longWorkspaceStore";
 import { useLongConflictResolution } from "./useLongConflictResolution";
 import { useLongWorkspaceRefreshCoordinator } from "./useLongWorkspaceRefreshCoordinator";

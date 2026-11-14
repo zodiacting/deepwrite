@@ -27,6 +27,14 @@ describe("App lazy feature mounting", () => {
       lazyComponentsSource,
       '() => import("../extras/cloud-backup/CloudBackupPage.vue")'
     );
+    expectSourceToContain(
+      lazyComponentsSource,
+      "features.loadLongBookTransformationPage()"
+    );
+    expectSourceToContain(
+      lazyComponentsSource,
+      '(await import("../extras/long-book-transformation/loader")).loadPage()'
+    );
     expect(lazyComponentsSource).not.toContain("loadModelSettingsFeature");
     expectSourceToContain(
       lazyComponentsSource,
@@ -61,6 +69,15 @@ describe("App lazy feature mounting", () => {
     );
     expect(featureModulesSource).toContain(
       "v-else-if=\"module.kind === 'cloud-backup'\""
+    );
+    expect(featureModulesSource).toContain(
+      "v-else-if=\"module.kind === 'long-book-transformation'\""
+    );
+    expect(featureModulesSource).toContain(
+      "@open-target=\"emit('openTransformationTarget', $event)\""
+    );
+    expect(source).toContain(
+      '@open-transformation="openLongBookTransformation"'
     );
     expect(source).toContain("v-if=\"activeFeature === 'long-workspace'\"");
     expect(source).not.toContain("<KeepAlive>");

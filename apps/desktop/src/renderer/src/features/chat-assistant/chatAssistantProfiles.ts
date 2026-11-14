@@ -2,14 +2,14 @@ import { createScopedTranslator } from "../../i18n";
 import {
   CHAT_PROJECT_DEFAULT_PROFILE_ID,
   chatAssistantProjectKey
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import type {
   ChatAssistantProjectRef,
   ChatProjectProfile,
   ChatRoleplayProfile,
   ExtrasAgentApi,
   ExtrasChatTask
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("extras.chatAssistant");
 
@@ -21,7 +21,7 @@ export interface ChatAssistantProjectConfig {
 }
 
 function profilesApi(): ExtrasAgentApi["profiles"] {
-  const api = window.deepwrite?.extrasAgents?.profiles;
+  const api = window.maomaoxiezuo?.extrasAgents?.profiles;
   if (!api) throw new Error(t("desktopBridgeNotReady"));
   return api;
 }

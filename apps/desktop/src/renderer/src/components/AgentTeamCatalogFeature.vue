@@ -1,36 +1,30 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
 import {
-  type AgentTeamCatalogSnapshot,
-  type AgentTeamProfile,
+  type AgentTeamCatalogView,
   type AgentTeamProfileSaveInput,
   type AgentTeamWorkspaceType,
-  type LongAgentTeamSettings,
   type ModelConfig,
   type SkillLibrary,
   type SubagentAuthoringDraft,
-  type SubagentAuthoringRuntimeContext,
-  type WorkspaceAgentTeamSettings
-} from "@deepwrite/contracts";
+  type SubagentAuthoringRuntimeContext
+} from "@maomaoxiezuo/contracts";
 import { computed, ref, watch } from "vue";
-import AgentTeamCatalogDialogs, {
-  type AgentTeamDialogMode
-} from "./AgentTeamCatalogDialogs.vue";
 import AgentTeamCatalogList from "./AgentTeamCatalogList.vue";
-import AgentTeamSettingsPanel from "./AgentTeamSettingsPanel.vue";
 import AgentTeamSwitch from "./AgentTeamSwitch.vue";
 import AppIcon from "./AppIcon.vue";
 
 const t = createScopedTranslator("components.agentTeamCatalogFeature");
 
 const props = defineProps<{
-  catalog: AgentTeamCatalogSnapshot | null;
+  catalog: AgentTeamCatalogView | null;
   navigationEpoch: number;
   models: readonly ModelConfig[];
   skills?: readonly SkillLibrary[];
   preferredModelId?: string | null;
   loading: boolean;
   saving: boolean;
+  installing?: boolean;
   loadError?: string | null;
   runtimeAvailable: boolean;
   authoringGenerating?: boolean;
@@ -56,184 +50,61 @@ const emit = defineEmits<{
 }>();
 
 const selectedTeamId = ref<string | null>(null);
-const editorDirty = ref(false);
-const dialogMode = ref<AgentTeamDialogMode | null>(null);
-const dialogTeam = ref<AgentTeamProfile | null>(null);
-const pendingCreatedName = ref<string | null>(null);
-let pendingExistingTeamIds = new Set<string>();
-
 const selectedTeam = computed(
   () =>
     props.catalog?.teams.find((team) => team.id === selectedTeamId.value) ??
     null
 );
-const editorSettings = computed<WorkspaceAgentTeamSettings[]>(() =>
-  selectedTeam.value && selectedTeam.value.workspaceType !== "long"
-    ? [selectedTeam.value.settings]
-    : []
-);
-const editorLongSettings = computed<LongAgentTeamSettings | null>(() =>
-  selectedTeam.value?.workspaceType === "long"
-    ? selectedTeam.value.settings
-    : null
-);
 const selectedTeamEnabled = computed(() =>
-  selectedTeam.value ? isEnabled(selectedTeam.value) : false
+  selectedTeam.value
+    ? props.catalog?.enabledTeamIds[selectedTeam.value.workspaceType] ===
+      selectedTeam.value.id
+    : false
 );
-
-watch(
-  () => props.catalog,
-  (catalog) => {
-    if (
-      selectedTeamId.value &&
-      !catalog?.teams.some((team) => team.id === selectedTeamId.value)
-    ) {
-      selectedTeamId.value = null;
-    }
-    if (pendingCreatedName.value) {
-      const created = catalog?.teams.find(
-        (team) =>
-          team.name === pendingCreatedName.value &&
-          !pendingExistingTeamIds.has(team.id)
-      );
-      if (created) {
-        selectedTeamId.value = created.id;
-      }
-      pendingCreatedName.value = null;
-      pendingExistingTeamIds = new Set();
-    }
-  }
+const members = computed(
+  () =>
+    selectedTeam.value?.settings.teams.flatMap((group) => group.subagents) ?? []
 );
-
-watch(selectedTeamId, () => {
-  editorDirty.value = false;
-});
-
 watch(
   () => props.navigationEpoch,
   () => {
-    if (selectedTeamId.value) emit("authoringReset");
     selectedTeamId.value = null;
-    closeDialog(true);
   }
 );
-
-function workspaceTypeLabel(workspaceType: AgentTeamWorkspaceType): string {
-  return workspaceType === "short"
-    ? t("shortStory")
-    : workspaceType === "script"
-      ? t("screenplay")
-      : t("novel");
-}
-
-function isEnabled(team: AgentTeamProfile): boolean {
-  return props.catalog?.enabledTeamIds[team.workspaceType] === team.id;
-}
-
-function openDialog(mode: AgentTeamDialogMode, team?: AgentTeamProfile): void {
-  dialogMode.value = mode;
-  dialogTeam.value = team ?? null;
-}
-
-function closeDialog(force = false): void {
-  if (props.saving && !force) return;
-  dialogMode.value = null;
-  dialogTeam.value = null;
-}
-
-function submitCreate(input: {
-  name: string;
-  workspaceType: AgentTeamWorkspaceType;
-}): void {
-  pendingCreatedName.value = input.name;
-  pendingExistingTeamIds = new Set(props.catalog?.teams.map((team) => team.id));
-  emit("create", input);
-  closeDialog(true);
-}
-
-function submitRename(name: string): void {
-  if (dialogTeam.value) emit("rename", { teamId: dialogTeam.value.id, name });
-  closeDialog(true);
-}
-
-function confirmDelete(): void {
-  if (dialogTeam.value) emit("delete", { teamId: dialogTeam.value.id });
-  closeDialog(true);
-}
-
-function leaveEditor(): void {
-  if (editorDirty.value) {
-    openDialog("leave", selectedTeam.value ?? undefined);
-    return;
-  }
-  discardAndLeave();
-}
-
-function discardAndLeave(): void {
-  closeDialog(true);
-  emit("authoringReset");
-  selectedTeamId.value = null;
-}
 </script>
 
 <template>
   <div v-if="selectedTeam" class="team-page team-detail">
-    <button type="button" class="back-button" @click="leaveEditor">
-      <AppIcon name="arrow-left" :size="15" />
-      <span>{{ t("backToTeams") }}</span>
+    <button type="button" class="back-button" @click="selectedTeamId = null">
+      <AppIcon name="arrow-left" :size="15" /><span>{{
+        t("backToTeams")
+      }}</span>
     </button>
     <header class="detail-header">
-      <div class="detail-title">
-        <h2>{{ selectedTeam.name }}</h2>
-        <span class="type-badge">{{
-          workspaceTypeLabel(selectedTeam.workspaceType)
-        }}</span>
-      </div>
-      <label class="detail-enable" :class="{ 'is-on': selectedTeamEnabled }">
-        {{ selectedTeamEnabled ? t("enabled") : t("notEnabled") }}
-        <AgentTeamSwitch
-          :model-value="selectedTeamEnabled"
-          :disabled="saving || !runtimeAvailable"
-          :label="
-            t('teamToggleLabel', {
-              action: selectedTeamEnabled ? t('disable') : t('enable'),
-              name: selectedTeam.name
-            })
-          "
-          @update:model-value="
-            emit('setEnabled', { teamId: selectedTeam.id, enabled: $event })
-          "
-        />
-      </label>
+      <h2>{{ selectedTeam.name }}</h2>
+      <AgentTeamSwitch
+        :model-value="selectedTeamEnabled"
+        :disabled="saving || !runtimeAvailable"
+        :label="
+          t('teamToggleLabel', {
+            action: selectedTeamEnabled ? t('disable') : t('enable'),
+            name: selectedTeam.name
+          })
+        "
+        @update:model-value="
+          emit('setEnabled', { teamId: selectedTeam.id, enabled: $event })
+        "
+      />
     </header>
-    <AgentTeamSettingsPanel
-      :workspace-type="selectedTeam.workspaceType"
-      :settings="editorSettings"
-      :long-settings="editorLongSettings"
-      :models="models"
-      :skills="skills ?? []"
-      :preferred-model-id="preferredModelId ?? null"
-      :loading="loading"
-      :saving="saving"
-      :load-error="loadError ?? null"
-      :long-loading="loading"
-      :long-saving="saving"
-      :long-load-error="loadError ?? null"
-      :runtime-available="runtimeAvailable"
-      :authoring-generating="Boolean(authoringGenerating)"
-      :authoring-draft="authoringDraft ?? null"
-      :authoring-status-text="authoringStatusText ?? null"
-      :authoring-error="authoringError ?? null"
-      @retry="emit('retry')"
-      @save="emit('save', { teamId: selectedTeam.id, settings: $event })"
-      @save-long="emit('save', { teamId: selectedTeam.id, settings: $event })"
-      @dirty-change="editorDirty = $event"
-      @authoring-generate="emit('authoringGenerate', $event)"
-      @authoring-stop="emit('authoringStop')"
-      @authoring-reset="emit('authoringReset')"
-    />
+    <p>{{ t("cloudManaged") }}</p>
+    <article v-for="member in members" :key="member.id" class="cloud-member">
+      <h3>
+        {{ member.name }} ·
+        {{ member.enabled ? t("enabled") : t("notEnabled") }}
+      </h3>
+      <p>{{ member.description }}</p>
+    </article>
   </div>
-
   <div v-else class="team-page">
     <AgentTeamCatalogList
       :catalog="catalog"
@@ -242,26 +113,25 @@ function discardAndLeave(): void {
       :load-error="loadError"
       :runtime-available="runtimeAvailable"
       @retry="emit('retry')"
-      @install="emit('install')"
-      @new-team="openDialog('create')"
       @select="selectedTeamId = $event"
       @set-enabled="emit('setEnabled', $event)"
-      @download="emit('download', { teamId: $event })"
-      @rename="openDialog('rename', $event)"
-      @delete="openDialog('delete', $event)"
     />
   </div>
-
-  <AgentTeamCatalogDialogs
-    :mode="dialogMode"
-    :team="dialogTeam"
-    :saving="saving"
-    @close="closeDialog()"
-    @create="submitCreate"
-    @rename="submitRename"
-    @confirm-delete="confirmDelete"
-    @confirm-leave="discardAndLeave"
-  />
 </template>
-
 <style scoped src="./AgentTeamCatalogFeature.css"></style>
+<style scoped>
+.cloud-member {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--theme-line);
+}
+.cloud-member h3 {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+.cloud-member p {
+  font-size: 13px;
+  white-space: pre-wrap;
+  line-height: 1.6;
+  margin: 0;
+}
+</style>

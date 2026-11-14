@@ -61,10 +61,10 @@ export default {
     failedToUpdateTeamStatus: "Failed to update team status.",
     agentTeamSaved: "Agent team saved.",
     failedToSaveAgentTeamSettings: "Failed to save agent team settings.",
-    agentTeamArchiveDownloaded: "Agent team archive downloaded.",
+    agentTeamArchiveDownloaded: "Agent team file downloaded.",
     failedToDownloadAgentTeam: "Failed to download agent team.",
-    agentTeamInstalled: "Agent team “{teamName}” installed.",
-    failedToInstallAgentTeam: "Failed to install agent team.",
+    agentTeamInstalled: "Agent team “{teamName}” imported.",
+    failedToInstallAgentTeam: "Failed to import agent team.",
     failedToLoadLibraryAgentSettings: "Failed to load library agent settings.",
     libraryAgentSettingsSavedChangesApplyToTheNext:
       "Library agent settings saved. Changes apply to the next conversation turn.",
@@ -87,7 +87,7 @@ export default {
       "Working directory restored to its default location. Existing projects remain in their original locations."
   },
   modelProviderGroups: {
-    deepwriteFreeModels: "DeepWrite free models",
+    deepwriteFreeModels: "MaomaoxiezuoDesktop free models",
     legacyOfficialSiteModels: "Legacy official site models"
   },
   modelSettingsCoordinator: {
@@ -123,6 +123,7 @@ export default {
   appearanceThemeRuntime: {
     warmPaper: "Warm paper",
     seaMist: "Sea mist",
+    eyeCare: "Eye care",
     invalidThemeFileFormat: "Invalid theme file format"
   },
   storageSettings: {
@@ -147,9 +148,9 @@ export default {
     nestedLocation:
       "The new location cannot be inside the current user data folder or contain it. Choose a separate folder.",
     targetNotEmpty:
-      "The DeepWriteData folder at the selected location already contains files. Choose another location so nothing is overwritten.",
+      "The MaomaoxiezuoData folder at the selected location already contains files. Choose another location so nothing is overwritten.",
     notWritable:
-      "DeepWrite cannot write to the selected location. Choose another folder.",
+      "MaomaoxiezuoDesktop cannot write to the selected location. Choose another folder.",
     saveFailed:
       "Conversations have not finished saving, so the migration was canceled. Try again shortly.",
     openFailed:
@@ -180,7 +181,7 @@ export default {
       "Enter the provider and model ID before testing the connection."
   },
   appearanceFontRuntime: {
-    deepwrite: "DeepWrite"
+    maomaoxiezuo: "MaomaoxiezuoDesktop"
   },
   voiceSettings: {
     systemDefaultMicrophone: "System default microphone",
@@ -223,7 +224,7 @@ export default {
     enterACallingDescriptionOfUpToCharacters:
       "Enter a calling description of up to 1,000 characters.",
     builtInManagementSubagentSettingsSaved:
-      "Built-in management subagent settings saved",
+      "Built-in management tool settings saved",
     failedToSavePleaseTryAgain: "Failed to save. Please try again."
   },
   remoteModelListing: {
@@ -246,7 +247,7 @@ export default {
   },
   voiceInput: {
     microphoneAccessIsDisabledAllowDeepwriteToUseThe:
-      "Microphone access is disabled. Allow DeepWrite to use the microphone in system settings.",
+      "Microphone access is disabled. Allow MaomaoxiezuoDesktop to use the microphone in system settings.",
     theSelectedMicrophoneWasNotFoundSelectAnotherIn:
       "The selected microphone was not found. Select another in voice model settings.",
     theMicrophoneIsUnavailableCheckWhetherItIsDisconnected:
@@ -278,7 +279,7 @@ export default {
     localSimulation: "Local simulation",
     legacyOfficialSite: "Legacy official site",
     newOfficialSite: "New official site",
-    deepwriteFree: "DeepWrite Free",
+    deepwriteFree: "毛毛写作 Free",
     subagent: "Subagent",
     connectionTest: "Connection test",
     mainAgent: "Main agent",

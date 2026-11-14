@@ -1,10 +1,10 @@
 import { useLazyModelFeature } from "./useLazyModelFeature";
 import { shallowRef, type ComputedRef, type ShallowRef } from "vue";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ModelConfig,
   SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongBookAnalysisController } from "../extras/long-book-analysis/useLongBookAnalysis";
 import type { SubagentAuthoringController } from "./useSubagentAuthoring";
 
@@ -42,7 +42,7 @@ function cancelledLoadError(feature: string): Error {
 }
 
 export function useLazySubagentAuthoringController(options: {
-  api: () => DeepWriteApi | undefined;
+  api: () => MaomaoxiezuoApi | undefined;
   loadModule?: () => Promise<SubagentAuthoringModule>;
 }): LazySubagentAuthoringController {
   const controller = shallowRef<SubagentAuthoringController | null>(null);
@@ -89,7 +89,7 @@ export function useLazySubagentAuthoringController(options: {
 }
 
 export function useLazyLongBookAnalysisController(options: {
-  api: () => DeepWriteApi | undefined;
+  api: () => MaomaoxiezuoApi | undefined;
   loadModule?: () => Promise<LongBookAnalysisModule>;
 }): LazyLongBookAnalysisController {
   return useLazyModelFeature("Long book analysis", async () => {

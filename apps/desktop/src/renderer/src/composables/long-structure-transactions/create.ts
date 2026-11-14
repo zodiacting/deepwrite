@@ -1,6 +1,6 @@
 import { formatError } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
-import type { LongWorkspaceOperationBatch } from "@deepwrite/contracts";
+import type { LongWorkspaceOperationBatch } from "@maomaoxiezuo/contracts";
 import { nextTick } from "vue";
 import {
   createLongCharacterGroupSelection,

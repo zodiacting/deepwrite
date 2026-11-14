@@ -8,7 +8,7 @@ import {
   ImageUsageSchema,
   createEnvelope,
   type ImageModelsApi
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 
 export const imageModels: ImageModelsApi = {

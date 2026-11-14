@@ -1,9 +1,13 @@
 import { withDecompositionCommands } from "./long-book-decomposition/commands";
 import { withBookIdentityCommands } from "./book-identity/commands";
+import { withLongMaterialPackCommands } from "./long-material-pack/commands";
+import { withLongBookTransformationCommands } from "./long-book-transformation/commands";
+import { withLibraryPackageCommands } from "./library-package/commands";
 import { LongLedgerAuditError } from "./long-ledger-v4-audit";
 import { withLongBookAnalysisSources } from "./long-book-analysis-sources";
 import { withShortBookAnalysisSources } from "./short-book-analysis-sources";
 import { handleLongCoreCommand } from "./long-core-commands";
+import { LongDocumentConflictError } from "./long-project-store/types";
 import { legacyDataRootsFromEnvironment } from "./legacy-data-roots";
 import { withDeviceSyncCommands } from "./device-sync-core";
 import { createCoreConversationRuntime } from "./core-conversation-runtime";
@@ -40,20 +44,19 @@ import {
   WriteWritingContextResultSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { existsSync } from "node:fs";
 import { CatalogStore } from "./catalog-store";
 import {
   FolderCatalogConflictError,
   FolderCatalogStore
 } from "./folder-catalog-store";
-import { readLegacyLibraryArchive } from "./legacy-library-import";
 import { bootUtility } from "./runtime";
 import { LongWorkspaceService } from "./long-workspace-service";
 
-const userDataPath = process.env.DEEPWRITE_USER_DATA_PATH?.trim();
+const userDataPath = process.env.MAOMAOXIEZUO_USER_DATA_PATH?.trim();
 if (!userDataPath) {
-  throw new Error("Core Utility requires DEEPWRITE_USER_DATA_PATH.");
+  throw new Error("Core Utility requires MAOMAOXIEZUO_USER_DATA_PATH.");
 }
 const resolvedUserDataPath = userDataPath;
 
@@ -144,6 +147,17 @@ async function handleCatalogCommand(
       );
     }
 
+    if (command.type === "catalog.readLibraryAgentLibrary") {
+      const service = new LibraryManagementService(
+        await requireCatalogStore(),
+        longWorkspaceService
+      );
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: await service.readLibraryAgentLibrary(command.payload)
+      };
+    }
     if (command.type === "catalog.queryLibraryManagement") {
       const service = new LibraryManagementService(
         await requireCatalogStore(),
@@ -202,6 +216,34 @@ async function handleCatalogCommand(
         )
       };
     }
+    if (command.type === "catalog.previewLibraryStructure") {
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: await catalogStore.previewLibraryStructure(command.payload)
+      };
+    }
+    if (command.type === "catalog.applyLibraryStructure") {
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: await catalogStore.applyLibraryStructure(command.payload)
+      };
+    }
+    if (command.type === "catalog.createUnboundEntry") {
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: await catalogStore.createUnboundEntry(command.payload)
+      };
+    }
+    if (command.type === "catalog.reorderLibrary") {
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: await catalogStore.reorderLibrary(command.payload)
+      };
+    }
     if (command.type === "catalog.snapshot") {
       return {
         status: "accepted",
@@ -245,20 +287,6 @@ async function handleCatalogCommand(
         status: "accepted",
         requestId: command.id,
         payload: ScriptBookSchema.parse(created.resource)
-      };
-    }
-    if (command.type === "catalog.importLegacyLibraryAtPath") {
-      const imported = await catalogStore.importLegacyLibrary(
-        await readLegacyLibraryArchive(
-          command.payload.archivePath,
-          command.payload.domain
-        ),
-        command.payload.parentDirectory
-      );
-      return {
-        status: "accepted",
-        requestId: command.id,
-        payload: CatalogLibrarySchema.parse(imported.resource)
       };
     }
     if (command.type === "catalog.createLibraryAtPath") {
@@ -513,10 +541,18 @@ async function handleCatalogCommand(
           code: `long.operation.${error.code}`,
           message: error.message,
           details: {
+            ...error.details,
             kind: error.name,
             operationCode: error.code
           }
         }
+      };
+    }
+    if (error instanceof LongDocumentConflictError) {
+      return {
+        status: "rejected",
+        requestId: command.id,
+        error: { code: "long.document_conflict", message: error.message }
       };
     }
     if (error instanceof FolderCatalogConflictError) {
@@ -551,19 +587,30 @@ bootUtility("core", {
   mode: "catalog-store",
   onShutdown: conversationRuntime.close,
   commandHandler: conversationRuntime.wrap(
-    withBookIdentityCommands(
+    withLibraryPackageCommands(
       requireCatalogStore,
-      longWorkspaceService,
-      withDeviceSyncCommands(
-        resolvedUserDataPath,
+      withLongMaterialPackCommands(
         requireCatalogStore,
         longWorkspaceService,
-        withDecompositionCommands(
-          resolvedUserDataPath,
+        withBookIdentityCommands(
           requireCatalogStore,
           longWorkspaceService,
-          withLongBookAnalysisSources(
-            withShortBookAnalysisSources(handleCatalogCommand)
+          withDeviceSyncCommands(
+            resolvedUserDataPath,
+            requireCatalogStore,
+            longWorkspaceService,
+            withDecompositionCommands(
+              resolvedUserDataPath,
+              requireCatalogStore,
+              longWorkspaceService,
+              withLongBookTransformationCommands(
+                requireCatalogStore,
+                longWorkspaceService,
+                withLongBookAnalysisSources(
+                  withShortBookAnalysisSources(handleCatalogCommand)
+                )
+              )
+            )
           )
         )
       )

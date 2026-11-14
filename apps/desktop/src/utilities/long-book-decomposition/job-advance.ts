@@ -1,4 +1,4 @@
-import type { LongBookDecompositionJob } from "@deepwrite/contracts";
+import type { LongBookDecompositionJob } from "@maomaoxiezuo/contracts";
 import { readDecompositionCards, readDecompositionRegistry } from "./query";
 import { assertDecompositionMaterialCapacity } from "./capacity";
 import {
@@ -9,6 +9,7 @@ import {
 import { finalizeDecomposition } from "./completion-service";
 import type { DecompositionService } from "./service";
 import { decompositionErrorMessage } from "./error-message";
+import { settleDecompositionRegistryMerge } from "./submission-staging";
 
 export async function advanceDecompositionJob(
   service: DecompositionService,
@@ -16,11 +17,15 @@ export async function advanceDecompositionJob(
 ) {
   if (job.phase === "done") return job;
   if (job.status === "running") throw new Error("请等待当前工作包结束。");
+  if (job.phase === "registry")
+    await settleDecompositionRegistryMerge(service, job);
   const remaining = Object.values(job.units).filter(
     (unit) =>
       unit.phase === job.phase && !["done", "skipped"].includes(unit.status)
   );
-  if (remaining.length) return job;
+  // Finalization itself writes local units (such as the character overview).
+  // After an interruption, let it retry those writes instead of waiting for an agent.
+  if (remaining.length && job.phase !== "finalize") return job;
   if (
     ["read", "registry"].includes(job.phase) &&
     job.units["registry:merge"]?.status === "done"

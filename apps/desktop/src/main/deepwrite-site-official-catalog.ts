@@ -1,4 +1,4 @@
-import type { RemoteModelListItem } from "@deepwrite/contracts";
+import type { RemoteModelListItem } from "@maomaoxiezuo/contracts";
 import {
   deepWriteSiteOfficialGatewayBaseUrl,
   type DeepWriteSiteOfficialRemoteCatalog

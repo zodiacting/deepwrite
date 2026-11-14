@@ -1,20 +1,20 @@
 import { formatError, getErrorDetail } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   ModelConfigInput,
   ModelSettings,
   ModelSettingsInput,
   ModelUsageQueryInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { useSettingsStore } from "../stores/settingsStore";
 import { selectableModelSettings } from "../utils/selectableModelSettings";
 import { useSiteOfficialModelSettings } from "./useSiteOfficialModelSettings";
 
 const t = createScopedTranslator("workspace.modelSettingsCoordinator");
 
-// A provider's failure reason needs longer than the default toast to read.
-const MODEL_TEST_ERROR_TOAST_MS = 8_000;
+// Save and provider failure reasons need longer than the default toast to read.
+const MODEL_ERROR_TOAST_MS = 8_000;
 
 export interface ModelSettingsNotifications {
   error(message: string, options?: { duration?: number }): void;
@@ -24,7 +24,7 @@ export interface ModelSettingsNotifications {
 }
 
 export interface ModelSettingsCoordinatorContext {
-  api(): DeepWriteApi | undefined;
+  api(): MaomaoxiezuoApi | undefined;
   settingsStore: ReturnType<typeof useSettingsStore>;
   notifications: ModelSettingsNotifications;
   onModelsLoaded(settings: ModelSettings): void;
@@ -39,6 +39,7 @@ export function useModelSettingsCoordinator(
 ) {
   const { settingsStore, notifications: uiMessage } = context;
   let modelUsageRequestSequence = 0;
+  let modelSettingsRequestSequence = 0;
   let lastPublishedModelSettings: ModelSettings | null = null;
 
   function applyLoadedModelSettings(settings: ModelSettings): void {
@@ -50,16 +51,35 @@ export function useModelSettingsCoordinator(
     context.onModelsLoaded(selectableModelSettings(settings));
   }
 
-  async function loadModelSettings(): Promise<void> {
+  async function loadModelSettings(refresh = false): Promise<void> {
     const api = context.api();
     if (!api) return;
+    const requestSequence = ++modelSettingsRequestSequence;
+    const previousSettings = settingsStore.modelSettings;
     try {
-      const settings = await settingsStore.ensureModelsLoaded(() =>
-        api.models.list()
-      );
+      const settings = refresh
+        ? await api.models.list()
+        : await settingsStore.ensureModelsLoaded(() => api.models.list());
+      if (
+        requestSequence !== modelSettingsRequestSequence ||
+        (settingsStore.modelSettings !== previousSettings &&
+          settingsStore.modelSettings !== settings)
+      ) {
+        return;
+      }
       applyLoadedModelSettings(settings);
+      if (settings.maomaoWritingMessage)
+        uiMessage.warning(settings.maomaoWritingMessage);
     } catch {
       // The store retains a retriable error for the active feature surface.
+    }
+  }
+
+  async function refreshModelSettings(): Promise<void> {
+    settingsStore.invalidate("models");
+    await loadModelSettings();
+    if (settingsStore.modelError) {
+      uiMessage.error(settingsStore.modelError);
     }
   }
 
@@ -131,11 +151,11 @@ export function useModelSettingsCoordinator(
     }
   }
 
-  async function queryOfficialModelUsage(api: DeepWriteApi) {
+  async function queryOfficialModelUsage(api: MaomaoxiezuoApi) {
     return api.modelUsage.query({ managedBy: "deepwrite-official" });
   }
 
-  async function queryOfficialBalance(api: DeepWriteApi) {
+  async function queryOfficialBalance(api: MaomaoxiezuoApi) {
     try {
       return await api.models.queryOfficialBalance();
     } catch (error: unknown) {
@@ -262,11 +282,11 @@ export function useModelSettingsCoordinator(
       );
       uiMessage.success(settingsStore.modelTestMessage);
     } catch (error: unknown) {
-      settingsStore.modelError = errorMessage(
-        error,
-        t("failedToSaveModelSettings")
-      );
-      uiMessage.error(settingsStore.modelError);
+      settingsStore.modelError =
+        getErrorDetail(error) ?? t("failedToSaveModelSettings");
+      uiMessage.error(settingsStore.modelError, {
+        duration: MODEL_ERROR_TOAST_MS
+      });
     } finally {
       settingsStore.modelSaving = false;
     }
@@ -342,7 +362,7 @@ export function useModelSettingsCoordinator(
           ? t("modelConnectionTestFailedWithReason", { reason })
           : headline;
       uiMessage.error(settingsStore.modelError, {
-        duration: MODEL_TEST_ERROR_TOAST_MS
+        duration: MODEL_ERROR_TOAST_MS
       });
     } finally {
       settingsStore.testingModelId = null;
@@ -360,6 +380,7 @@ export function useModelSettingsCoordinator(
   return {
     ...siteOfficialModelSettings,
     loadModelSettings,
+    refreshModelSettings,
     loadAppAlerts,
     closeStartupAlert,
     loadModelUsage,

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { CloudBackupMachineKeySchema } from "@deepwrite/contracts";
+import { CloudBackupMachineKeySchema } from "@maomaoxiezuo/contracts";
 
 const IDENTITY_FILE = "cloud-backup-identity.json";
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";

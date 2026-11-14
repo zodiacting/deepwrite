@@ -1,7 +1,7 @@
 import { t } from "../i18n";
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 
-export function createModelApiTestFixture(): DeepWriteApi["models"] {
+export function createModelApiTestFixture(): MaomaoxiezuoApi["models"] {
   return {
     async list() {
       return { models: [], defaultModelId: "" };

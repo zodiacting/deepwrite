@@ -2,6 +2,8 @@ import { createConversationExportRuntime } from "./conversation-export/runtime";
 import { fileURLToPath } from "node:url";
 import { RendererStateStore } from "./renderer-state-store";
 import { handleRendererStateCommand } from "./renderer-state-commands";
+import { describeStorageFailure } from "./conversation-storage/storage-failure";
+import { handleConversationSyncCommand } from "./device-sync-conversations";
 import type { UtilityRuntimeOptions } from "./runtime";
 
 /** Keeps conversation routing and the storage worker's lifetime together. */
@@ -30,6 +32,8 @@ export function createCoreConversationRuntime(
       return async (command, ...context) => {
         const exportResult = await exports.handle(command);
         if (exportResult) return exportResult;
+        if (command.type === "deviceSync.conversations")
+          return handleConversationSyncCommand(store, command);
         if (!command.type.startsWith("rendererState."))
           return handler(command, ...context);
         try {
@@ -45,16 +49,18 @@ export function createCoreConversationRuntime(
             }
           );
         } catch (error: unknown) {
+          const {
+            message,
+            code: storageCode,
+            ...details
+          } = describeStorageFailure(error, "operation");
           return {
             status: "rejected",
             requestId: command.id,
             error: {
               code: "renderer_state.command_failed",
-              message:
-                error instanceof Error
-                  ? error.message
-                  : "会话历史持久化操作失败。",
-              details: { kind: error instanceof Error ? error.name : "unknown" }
+              message,
+              details: { storageCode, ...details }
             }
           };
         }

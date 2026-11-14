@@ -1,25 +1,18 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
-import { computed, nextTick, ref } from "vue";
 import {
-  isDeepWriteSiteOfficialModel,
   type ModelConfigInput,
   type ModelSettings,
   type ModelSettingsInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { useModelProviderGroups } from "../composables/useModelProviderGroups";
 import { useModelSettingsDraft } from "../composables/useModelSettingsDraft";
-import {
-  builtinProviderSets,
-  collectUserProviderIds
-} from "../utils/customModelProvider";
 import AppIcon from "./AppIcon.vue";
-import ModelAdvancedConfigDialog from "./ModelAdvancedConfigDialog.vue";
-import ModelEditorPanel from "./ModelEditorPanel.vue";
-import { MODEL_PROVIDER_OPTIONS } from "./modelProviderPresets";
 import { thinkingLabel } from "./modelSettingsDraft";
 
 const t = createScopedTranslator("components.modelSettingsFeature");
+const cloudText = createScopedTranslator("workspace.cloudSkills");
+const brandText = createScopedTranslator("components.leftSidebar");
 
 const props = withDefaults(
   defineProps<{
@@ -32,7 +25,6 @@ const props = withDefaults(
     modelError: string | null;
     modelTestMessage: string | null;
     testingModelId: string | null;
-    modelAlertMessages: readonly string[];
   }>(),
   {
     active: false,
@@ -44,49 +36,23 @@ const props = withDefaults(
 const emit = defineEmits<{
   saveModels: [settings: ModelSettingsInput];
   testModel: [model: ModelConfigInput];
-  openOfficialModels: [];
+  refreshModels: [];
 }>();
-
-const modelConfigScrollArea = ref<HTMLElement | null>(null);
-function scrollModelEditorIntoView(): void {
-  void nextTick(() => {
-    modelConfigScrollArea.value
-      ?.querySelector<HTMLElement>(".model-editor")
-      ?.scrollIntoView({ block: "nearest", behavior: "auto" });
-  });
-}
 
 const {
   draftModels,
   draftDefaultModelId,
   pendingDefaultModelId,
-  modelEditor,
-  advancedConfigModel,
   modelConfigRows,
-  createModel,
-  editModel,
-  saveModelEditor,
   testDraftModel,
-  removeModel,
-  openAdvancedConfig,
-  closeAdvancedConfig,
-  saveAdvancedConfig,
   setDefaultModel
 } = useModelSettingsDraft(props, {
   saveModels: (settings) => emit("saveModels", settings),
   testModel: (model) => emit("testModel", model),
-  editorOpened: scrollModelEditorIntoView
+  editorOpened: () => undefined
 });
 const { modelProviderGroups, expandedProviders, toggleProvider } =
   useModelProviderGroups(modelConfigRows);
-const knownUserProviders = computed(() =>
-  collectUserProviderIds(
-    draftModels.value
-      .filter((model) => !model.managedBy)
-      .map((model) => model.provider),
-    builtinProviderSets(MODEL_PROVIDER_OPTIONS).values
-  )
-);
 </script>
 
 <template>
@@ -99,35 +65,26 @@ const knownUserProviders = computed(() =>
   >
     <header v-if="!embedded">
       <div>
-        <span class="dialog-eyebrow">DeepWrite</span>
+        <span class="dialog-eyebrow">{{ brandText("brandName") }}</span>
         <h2>{{ t("customModelSettings") }}</h2>
       </div>
     </header>
 
     <div class="dialog-content model-config-content">
-      <div ref="modelConfigScrollArea" class="model-config-scroll-area">
-        <div
-          v-if="modelScope === 'all' && modelAlertMessages.length > 0"
-          class="dialog-description model-price-notice"
-          :aria-label="t('modelAnnouncements')"
-        >
-          <button
-            v-for="(message, index) in modelAlertMessages"
-            :key="`${index}:${message}`"
-            class="model-price-notice-link"
-            type="button"
-            :title="t('configureOfficialModels')"
-            @click="emit('openOfficialModels')"
-          >
-            {{ message }}
-          </button>
-        </div>
-
+      <div class="model-config-scroll-area">
         <div v-if="modelLoading" class="dialog-note">
           {{ t("readingModelSettings") }}
         </div>
         <template v-else>
           <div class="model-list-toolbar">
+            <button
+              class="model-list-add"
+              type="button"
+              :disabled="modelSaving"
+              @click="emit('refreshModels')"
+            >
+              {{ cloudText("refreshModels") }}
+            </button>
             <span class="model-list-summary"
               >{{
                 t("providersMessage", {
@@ -140,25 +97,11 @@ const knownUserProviders = computed(() =>
                 })
               }}</span
             >
-            <button
-              class="model-list-add"
-              type="button"
-              :disabled="modelSaving || Boolean(modelEditor)"
-              @click="createModel"
-            >
-              <AppIcon name="plus" :size="14" />{{ t("addModel") }}
-            </button>
           </div>
           <div v-if="draftModels.length === 0" class="model-empty-state">
-            <strong>{{
-              modelScope === "custom"
-                ? t("noCustomModelsConfigured")
-                : t("noLiveModelsConfigured")
-            }}</strong>
+            <strong>{{ t("noCustomModelsConfigured") }}</strong>
             <span>{{
-              modelScope === "custom"
-                ? t("afterAddingACustomModelTestItsConnectionManage")
-                : t("thisConversationStillUsesDeepWriteFauxAddAModel")
+              t("afterAddingACustomModelTestItsConnectionManage")
             }}</span>
           </div>
 
@@ -194,20 +137,8 @@ const knownUserProviders = computed(() =>
               class="model-provider-content"
             >
               <template v-for="row in group.rows" :key="row.key">
-                <ModelEditorPanel
-                  v-if="row.type === 'editor' && modelEditor"
-                  :model="modelEditor"
-                  :editing="Boolean(modelEditor.originalId)"
-                  :saving="modelSaving"
-                  :testing-model-id="testingModelId"
-                  :known-user-providers="knownUserProviders"
-                  @cancel="modelEditor = null"
-                  @save="saveModelEditor"
-                  @test="emit('testModel', $event)"
-                />
-
                 <article
-                  v-else-if="row.type === 'model'"
+                  v-if="row.type === 'model'"
                   class="model-card model-config-card"
                   :class="{
                     'is-default': draftDefaultModelId === row.model.id
@@ -217,13 +148,9 @@ const knownUserProviders = computed(() =>
                     <strong>{{ row.model.label }}</strong>
                     <small>
                       {{
-                        row.model.managedBy === "deepwrite-official"
-                          ? t("legacyOfficialModels")
-                          : row.model.managedBy === "deepwrite-free"
-                            ? isDeepWriteSiteOfficialModel(row.model)
-                              ? t("officialSiteModels")
-                              : t("deepWriteFreeModels")
-                            : row.model.provider
+                        row.model.managedBy === "maomao-writing"
+                          ? cloudText("writingModels")
+                          : row.model.provider
                       }}
                       · {{ row.model.modelId }} · {{ row.model.api }}
                     </small>
@@ -241,11 +168,13 @@ const knownUserProviders = computed(() =>
                       }}
                       ·
                       {{
-                        row.model.hasApiKey || row.model.apiKey
-                          ? t("keyConfigured")
-                          : row.model.managedBy
-                            ? t("managedAccess")
-                            : t("noKeyConfigured")
+                        row.model.managedBy === "maomao-writing"
+                          ? cloudText("accountAuth")
+                          : row.model.hasApiKey || row.model.apiKey
+                            ? t("keyConfigured")
+                            : row.model.managedBy
+                              ? t("managedAccess")
+                              : t("noKeyConfigured")
                       }}
                     </small>
                   </div>
@@ -256,7 +185,7 @@ const knownUserProviders = computed(() =>
                       :class="{
                         'is-active': draftDefaultModelId === row.model.id
                       }"
-                      :disabled="modelSaving || Boolean(modelEditor)"
+                      :disabled="modelSaving"
                       :aria-busy="
                         modelSaving && pendingDefaultModelId === row.model.id
                       "
@@ -282,14 +211,6 @@ const knownUserProviders = computed(() =>
                       }}</span>
                     </button>
                     <button
-                      v-if="!row.model.managedBy"
-                      type="button"
-                      :disabled="modelSaving"
-                      @click="editModel(row.model)"
-                    >
-                      {{ t("edit") }}
-                    </button>
-                    <button
                       type="button"
                       :disabled="testingModelId !== null"
                       :title="t('testTheCurrentUnsavedSettings')"
@@ -301,53 +222,15 @@ const knownUserProviders = computed(() =>
                           : t("testConnection")
                       }}
                     </button>
-                    <button
-                      v-if="!row.model.managedBy"
-                      type="button"
-                      :disabled="modelSaving || Boolean(modelEditor)"
-                      :title="t('configureContextLengthAndMaximumOutputLength')"
-                      @click="openAdvancedConfig(row.model)"
-                    >
-                      {{ t("advancedSettings") }}
-                    </button>
-                    <button
-                      v-if="!row.model.managedBy"
-                      class="is-danger"
-                      type="button"
-                      :disabled="modelSaving || Boolean(modelEditor)"
-                      @click="removeModel(row.model.id)"
-                    >
-                      {{ t("delete") }}
-                    </button>
                   </div>
                 </article>
               </template>
             </div>
           </section>
-
-          <ModelEditorPanel
-            v-if="modelEditor && !modelEditor.originalId"
-            :key="modelEditor.id"
-            :model="modelEditor"
-            :editing="false"
-            :saving="modelSaving"
-            :testing-model-id="testingModelId"
-            :known-user-providers="knownUserProviders"
-            @cancel="modelEditor = null"
-            @save="saveModelEditor"
-            @test="emit('testModel', $event)"
-          />
         </template>
       </div>
     </div>
   </section>
-
-  <ModelAdvancedConfigDialog
-    :model="advancedConfigModel"
-    :busy="modelSaving"
-    @close="closeAdvancedConfig"
-    @save="saveAdvancedConfig"
-  />
 </template>
 
 <style scoped src="../styles/model-settings-feature.css"></style>

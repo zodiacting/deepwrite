@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,13 +7,16 @@ import { fileURLToPath } from "node:url";
 import { assertElectronLaunchAllowed } from "../../../tools/electron-launch-environment.mjs";
 import { verifyPackagedRuntime } from "./package-runtime-files.mjs";
 import {
+  testPackageLayout,
+  verifyWindowsInstallerContent
+} from "./package-artifact-content.mjs";
+import {
   runPackagedSmoke,
   validateSmokeSummary
 } from "./package-smoke-runner.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const appDir = resolve(scriptDir, "..");
-const releaseDir = join(appDir, "release");
 const [targetPlatform, targetArch] = process.argv.slice(2);
 
 if (!(
@@ -33,33 +36,21 @@ const hostCanRunTarget =
   (targetPlatform === "linux" && process.platform === "linux") ||
   (targetPlatform === "win" && process.platform === "win32");
 const skipMacX64Smoke =
-  process.env.DEEPWRITE_SKIP_MAC_X64_SMOKE === "1" &&
+  process.env.MAOMAOXIEZUO_SKIP_MAC_X64_SMOKE === "1" &&
   targetPlatform === "mac" &&
   targetArch === "x64";
 
 if (hostCanRunTarget && !skipMacX64Smoke) assertElectronLaunchAllowed();
 
-const packageJson = JSON.parse(
-  await readFile(join(appDir, "package.json"), "utf8")
-);
-const extension =
-  targetPlatform === "mac" ? "dmg" : targetPlatform === "linux" ? "deb" : "exe";
-const artifactArch =
-  targetPlatform === "linux" && targetArch === "x64" ? "amd64" : targetArch;
-const artifact = join(
-  releaseDir,
-  `DeepWrite-${packageJson.version}-${targetPlatform}-${artifactArch}-test.${extension}`
-);
+const layout = await testPackageLayout(appDir, targetPlatform, targetArch);
+const { artifact } = layout;
 const artifactStat = await stat(artifact);
 if (!artifactStat.isFile() || artifactStat.size === 0) {
   throw new Error(`Test package is missing or empty: ${artifact}`);
 }
 
 if (targetPlatform === "linux") {
-  const appImage = join(
-    releaseDir,
-    `DeepWrite-${packageJson.version}-linux-x86_64-test.AppImage`
-  );
+  const { appImage } = layout;
   const appImageStat = await stat(appImage);
   if (!appImageStat.isFile() || appImageStat.size === 0) {
     throw new Error(`Test package is missing or empty: ${appImage}`);
@@ -77,11 +68,7 @@ if (targetPlatform === "mac") {
     );
   }
 
-  const appBundle = join(
-    releaseDir,
-    targetArch === "arm64" ? "mac-arm64" : "mac",
-    "DeepWrite.app"
-  );
+  const { appBundle } = layout;
   await stat(appBundle);
 
   const signatureVerification = spawnSync(
@@ -117,22 +104,17 @@ if (targetPlatform === "mac") {
   }
 }
 
-const unpackedDirectory = join(
-  releaseDir,
-  targetPlatform === "mac"
-    ? targetArch === "arm64"
-      ? "mac-arm64"
-      : "mac"
-    : `${targetPlatform === "win" ? "win" : "linux"}-unpacked`
+const inventory = verifyPackagedRuntime(
+  join(layout.resources, "app.asar"),
+  appDir
 );
-const resources =
-  targetPlatform === "mac"
-    ? join(unpackedDirectory, "DeepWrite.app", "Contents", "Resources")
-    : join(unpackedDirectory, "resources");
-const inventory = verifyPackagedRuntime(join(resources, "app.asar"));
 console.log(
-  `PACKAGE_RUNTIME_FILES_OK entries=${inventory.entries} checkedModules=${inventory.checkedModules}`
+  `PACKAGE_RUNTIME_FILES_OK entries=${inventory.entries} checkedModules=${inventory.checkedModules} checkedContentFiles=${inventory.checkedContentFiles} sourceDigest=${inventory.sourceDigest}`
 );
+if (targetPlatform === "win") {
+  await verifyWindowsInstallerContent(artifact, appDir, targetArch);
+  console.log(`PACKAGE_INSTALLER_CONTENT_OK artifact=${artifact}`);
+}
 
 if (!hostCanRunTarget || skipMacX64Smoke) {
   console.log(
@@ -141,23 +123,11 @@ if (!hostCanRunTarget || skipMacX64Smoke) {
   process.exit(0);
 }
 
-let executable =
-  targetPlatform === "mac"
-    ? join(
-        releaseDir,
-        targetArch === "arm64" ? "mac-arm64" : "mac",
-        "DeepWrite.app",
-        "Contents",
-        "MacOS",
-        "DeepWrite"
-      )
-    : targetPlatform === "linux"
-      ? join(releaseDir, "linux-unpacked", "deepwrite")
-      : join(releaseDir, "win-unpacked", "DeepWrite.exe");
+let executable = layout.executable;
 await stat(executable);
 
 const smokeUserData = await mkdtemp(
-  join(tmpdir(), "deepwrite-packaged-smoke-")
+  join(tmpdir(), "maomaoxiezuo-packaged-smoke-")
 );
 let mountPoint;
 let mounted = false;
@@ -180,7 +150,7 @@ try {
           `Cannot clear stale quarantine from test artifact: ${cleared.stderr}`
         );
     }
-    mountPoint = await mkdtemp(join(tmpdir(), "deepwrite-package-mount-"));
+    mountPoint = await mkdtemp(join(tmpdir(), "maomaoxiezuo-package-mount-"));
     const attach = spawnSync(
       "hdiutil",
       [
@@ -199,7 +169,7 @@ try {
         `Cannot mount test DMG: ${attach.stderr || attach.stdout}`
       );
     mounted = true;
-    const mountedApp = join(mountPoint, "DeepWrite.app");
+    const mountedApp = join(mountPoint, layout.appBundleName);
     const signature = spawnSync(
       "codesign",
       ["--verify", "--deep", "--strict", mountedApp],
@@ -208,9 +178,10 @@ try {
     if (signature.status !== 0)
       throw new Error(`Mounted app signature failed: ${signature.stderr}`);
     verifyPackagedRuntime(
-      join(mountedApp, "Contents", "Resources", "app.asar")
+      join(mountedApp, "Contents", "Resources", "app.asar"),
+      appDir
     );
-    executable = join(mountedApp, "Contents", "MacOS", "DeepWrite");
+    executable = join(mountedApp, "Contents", "MacOS", layout.executableName);
   }
   for (const reopened of [false, true]) {
     const summary = await runPackagedSmoke(

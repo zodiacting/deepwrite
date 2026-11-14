@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { syncIssueSchema } from "@deepwrite/contracts/renderer";
+import { syncIssueSchema } from "@maomaoxiezuo/contracts/renderer";
 import {
   syncIssueMessage,
   syncProgressTitle

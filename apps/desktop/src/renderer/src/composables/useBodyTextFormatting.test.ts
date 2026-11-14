@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { effectScope, nextTick, ref } from "vue";
-import type { BodyTextKind } from "@deepwrite/contracts";
+import type { BodyTextKind } from "@maomaoxiezuo/contracts";
 import { useSettingsStore } from "../stores/settingsStore";
 import { createBoundedTextHistory } from "../utils/boundedTextHistory";
 import { useBodyTextFormatting } from "./useBodyTextFormatting";

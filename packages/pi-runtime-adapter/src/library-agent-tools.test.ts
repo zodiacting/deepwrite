@@ -5,7 +5,7 @@ import {
   toolByName,
   resultText
 } from "./library-agent-tools/test-fixtures";
-import { createShortWorkspaceContentRevision } from "@deepwrite/contracts";
+import { createShortWorkspaceContentRevision } from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
 import {
   LIBRARY_AGENT_TOOL_MANIFEST,
@@ -364,7 +364,10 @@ describe("library agent tools", () => {
     });
     expect(details).not.toHaveProperty("entryId");
     expect(details).not.toHaveProperty("documentId");
-    expect(resultText(created)).toContain("已提交实时自动保存队列");
+    expect(resultText(created)).toContain("已提交自动保存，这一步已完成");
+    expect(details).toMatchObject({
+      summary: "已生成创建技能条目「去 AI 味检查」的变更。"
+    });
     expect(resultText(read)).toContain("逐句检查抽象总结和重复句式。");
     expect(isLibraryAgentToolDetails(created.details)).toBe(true);
   });
@@ -387,9 +390,17 @@ describe("library agent tools", () => {
         {
           libraryId: "material-library-1",
           title: "雾港素材",
-          kind: "character"
+          kind: "character",
+          readOnly: false,
+          entryCount: 1
         },
-        { libraryId: "material-plot", title: "剧情素材", kind: "plot" }
+        {
+          libraryId: "material-plot",
+          title: "剧情素材",
+          kind: "plot",
+          readOnly: true,
+          entryCount: 1
+        }
       ],
       entries: [
         {
@@ -488,10 +499,24 @@ describe("library agent tools", () => {
         {
           libraryId: "material-library-1",
           title: "雾港素材",
-          kind: "character"
+          kind: "character",
+          readOnly: false,
+          entryCount: 1
         },
-        { libraryId: "material-plot", title: "剧情素材", kind: "plot" },
-        { libraryId: "material-gimmick", title: "梗素材", kind: "gimmick" }
+        {
+          libraryId: "material-plot",
+          title: "剧情素材",
+          kind: "plot",
+          readOnly: true,
+          entryCount: 1
+        },
+        {
+          libraryId: "material-gimmick",
+          title: "梗素材",
+          kind: "gimmick",
+          readOnly: true,
+          entryCount: 1
+        }
       ],
       entries: [
         {

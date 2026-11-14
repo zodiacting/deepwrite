@@ -23,6 +23,9 @@ export default {
   combinedFullTextShortStoryAnalysis: "Combined full-text short story analysis",
   novelAnalysis: "Novel analysis",
   novelAnalysisWorkflow: "Novel analysis workflow",
+  longBookTransformation: "Novel adaptation and editing",
+  longBookTransformationWorkflow:
+    "Screenplay adaptation and novel condensation",
   subagent: "Subagent",
   subagentGenerationAndExecution: "Subagent generation and execution",
   chatAssistant: "Chat assistant",

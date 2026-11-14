@@ -20,9 +20,9 @@ import {
   UpdateStateSchema,
   createEnvelope,
   type AppAlertSnapshot,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type UpdateState
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 
 export async function loadConversationPersistence(
@@ -110,7 +110,7 @@ export async function invokeCloudBackup(rawRequest: unknown): Promise<unknown> {
   ) as Promise<unknown>;
 }
 
-export const updates: DeepWriteApi["updates"] = {
+export const updates: MaomaoxiezuoApi["updates"] = {
   getState: getUpdateState,
   check: checkForUpdates,
   download: downloadUpdate,
@@ -133,14 +133,14 @@ export const updates: DeepWriteApi["updates"] = {
   }
 };
 
-export const appAlerts: DeepWriteApi["appAlerts"] = {
+export const appAlerts: MaomaoxiezuoApi["appAlerts"] = {
   get: getAppAlerts,
   acknowledgeDesktop: acknowledgeDesktopAlert
 };
 
 export { marketplace } from "./marketplace-api";
 
-export const cloudBackup: DeepWriteApi["cloudBackup"] = {
+export const cloudBackup: MaomaoxiezuoApi["cloudBackup"] = {
   async status() {
     return CloudBackupStatusSchema.parse(
       await invokeCloudBackup({ operation: "status" })

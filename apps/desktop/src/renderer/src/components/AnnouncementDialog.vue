@@ -16,7 +16,7 @@ let disposed = false;
 
 onMounted(async () => {
   try {
-    const api = window.deepwrite?.appAlerts;
+    const api = window.maomaoxiezuo?.appAlerts;
     if (!api) throw new Error(t("couldNotLoadAnnouncements"));
     const snapshot = await api.get();
     if (!disposed) messages.value = [...snapshot.desktopMessages];

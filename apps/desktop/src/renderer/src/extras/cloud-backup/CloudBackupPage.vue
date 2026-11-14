@@ -3,7 +3,11 @@ import { formatError } from "../../i18n/errors";
 import { createScopedTranslator, locale } from "../../i18n";
 import { computed, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
-import type { CloudBackupPreview } from "@deepwrite/contracts";
+import MarketplaceAuthForm from "../../components/MarketplaceAuthForm.vue";
+import type {
+  MarketplaceSession,
+  CloudBackupPreview
+} from "@maomaoxiezuo/contracts";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { uiMessage } from "../../ui-feedback";
 import CloudBackupPreviewDialog from "./CloudBackupPreviewDialog.vue";
@@ -21,12 +25,13 @@ const emit = defineEmits<{
 const settingsStore = useSettingsStore();
 const { cloudBackupStatus: status, cloudBackupLoading: loading } =
   storeToRefs(settingsStore);
+const session = ref<MarketplaceSession | null>(null);
 const pending = ref(false);
 const remoteKey = ref("");
 const preview = ref<CloudBackupPreview | null>(null);
 const copied = ref(false);
 
-const apiAvailable = computed(() => Boolean(window.deepwrite?.cloudBackup));
+const apiAvailable = computed(() => Boolean(window.maomaoxiezuo?.cloudBackup));
 
 const usedPercent = computed(() => {
   if (!status.value || status.value.quotaBytes <= 0) return 0;
@@ -54,14 +59,25 @@ function formatTime(value: string | null): string {
 }
 
 async function ensureStatusLoaded(): Promise<void> {
-  if (!window.deepwrite?.cloudBackup) return;
+  if (!window.maomaoxiezuo?.cloudBackup) return;
   try {
+    session.value = await window.maomaoxiezuo.marketplace.session();
+    if (!session.value.authenticated) {
+      settingsStore.invalidate("cloudBackup");
+      preview.value = null;
+      return;
+    }
     await settingsStore.ensureCloudBackupLoaded(() =>
-      window.deepwrite!.cloudBackup!.status()
+      window.maomaoxiezuo!.cloudBackup!.status()
     );
   } catch (error: unknown) {
     uiMessage.error(errorMessage(error, t("cloudBackup.loadStatusFailed")));
   }
+}
+
+async function signedIn(value: MarketplaceSession): Promise<void> {
+  session.value = value;
+  await refreshStatus();
 }
 
 async function refreshStatus(): Promise<void> {
@@ -85,10 +101,10 @@ async function copyMachineKey(): Promise<void> {
 }
 
 async function startBackup(): Promise<void> {
-  if (!window.deepwrite?.cloudBackup || pending.value) return;
+  if (!window.maomaoxiezuo?.cloudBackup || pending.value) return;
   pending.value = true;
   try {
-    preview.value = await window.deepwrite.cloudBackup.previewBackup();
+    preview.value = await window.maomaoxiezuo.cloudBackup.previewBackup();
   } catch (error: unknown) {
     uiMessage.error(errorMessage(error, t("cloudBackup.previewFailed")));
   } finally {
@@ -97,10 +113,10 @@ async function startBackup(): Promise<void> {
 }
 
 async function startRestore(): Promise<void> {
-  if (!window.deepwrite?.cloudBackup || pending.value) return;
+  if (!window.maomaoxiezuo?.cloudBackup || pending.value) return;
   pending.value = true;
   try {
-    preview.value = await window.deepwrite.cloudBackup.previewRestore(
+    preview.value = await window.maomaoxiezuo.cloudBackup.previewRestore(
       remoteKey.value
     );
   } catch (error: unknown) {
@@ -111,14 +127,15 @@ async function startRestore(): Promise<void> {
 }
 
 async function confirmPreview(): Promise<void> {
-  if (!window.deepwrite?.cloudBackup || !preview.value || pending.value) return;
+  if (!window.maomaoxiezuo?.cloudBackup || !preview.value || pending.value)
+    return;
   const current = preview.value;
   pending.value = true;
   try {
     const result =
       current.direction === "upload"
-        ? await window.deepwrite.cloudBackup.applyBackup(current.previewId)
-        : await window.deepwrite.cloudBackup.applyRestore(current.previewId);
+        ? await window.maomaoxiezuo.cloudBackup.applyBackup(current.previewId)
+        : await window.maomaoxiezuo.cloudBackup.applyRestore(current.previewId);
     preview.value = null;
     if (current.direction === "download") {
       emit("refreshCatalog");
@@ -175,7 +192,11 @@ watch(
       <span>{{ t("cloudBackup.openDesktop") }}</span>
     </div>
 
-    <template v-else-if="status">
+    <MarketplaceAuthForm
+      v-else-if="session && !session.authenticated"
+      @authenticated="signedIn"
+    />
+    <template v-else-if="session?.authenticated && status">
       <section v-if="!status.configured" class="backup-card warning-card">
         <strong>{{ t("cloudBackup.cloudNotConfigured") }}</strong>
         <p>{{ t("cloudBackup.configureEnvironment") }}</p>

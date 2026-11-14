@@ -3,6 +3,7 @@ import type {
   ThinkingLevel as PiThinkingLevel
 } from "@earendil-works/pi-agent-core";
 import {
+  normalizeContext,
   type Api,
   type Context,
   type Model,
@@ -15,34 +16,39 @@ import { googleGenerativeAIApi } from "@earendil-works/pi-ai/api/google-generati
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import { openAIResponsesApi } from "@earendil-works/pi-ai/api/openai-responses.lazy";
 import {
-  getBuiltinModels,
-  getBuiltinProviders
-} from "@earendil-works/pi-ai/providers/all";
-import {
   DEFAULT_CUSTOM_MODEL_CONTEXT_WINDOW,
   DEFAULT_CUSTOM_MODEL_MAX_TOKENS,
+  isCloudWebSearchAvailable,
   type AgentProviderRuntimeConfig,
   type ThinkingLevel as ConfiguredThinkingLevel
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   applyProviderToolSchemaCompatibility,
   isOllamaProviderName,
   type ProviderRuntimeCompatibilityOptions
 } from "./portable-tool-schema";
-import { findLongestModelIdBoundaryMatch } from "./model-id-matching";
+import { findProviderModel } from "./provider-model-catalog";
 import { enforceProviderToolSchemaCompatibility } from "./provider-tool-schema-compat";
-import { findDeepWriteRuntimeModel } from "./runtime-model-catalog";
-import {
-  appendDeepSeekWebSearchTool,
-  assertDeepSeekWebSearchCompatible
-} from "./deepseek-web-search";
 import { applyGoogleClaudeThinkingCompatibility } from "./google-claude-thinking";
+import { applyGeminiWritingSafetySettings } from "./gemini-safety";
 import { createOpenCodeRequestHeaders } from "./opencode-request-headers";
 import {
-  findVolcengineRuntimeModel,
-  isVolcengineProvider,
-  VOLCENGINE_COMPLETIONS_COMPAT
-} from "./volcengine-runtime";
+  isGeminiOpenAIConfig,
+  withGeminiOpenAIToolSignatures
+} from "./gemini-openai";
+import { resolveOpenAICompletionsCompat } from "./provider-completions-compat";
+import { isMaomaoProvider } from "./maomao-auth-token";
+import { createMaomaoWritingFetch } from "./maomao-writing-fetch";
+import {
+  appendDeepSeekWebSearchTool,
+  isNativeDeepSeekSearch
+} from "./deepseek-web-search";
+
+type ProviderStreamFn = (
+  model: Model<Api>,
+  context: Context,
+  options?: SimpleStreamOptions
+) => ReturnType<StreamFn>;
 
 function providerStreams(
   api: AgentProviderRuntimeConfig["api"]
@@ -57,61 +63,6 @@ function providerStreams(
     return anthropicMessagesApi();
   }
   return googleGenerativeAIApi();
-}
-
-function findBuiltinModel(
-  config: AgentProviderRuntimeConfig
-): Model<Api> | undefined {
-  const provider = getBuiltinProviders().find(
-    (candidate) => candidate.toLowerCase() === config.provider.toLowerCase()
-  );
-  if (provider) {
-    const model = findLongestModelIdBoundaryMatch(
-      getBuiltinModels(provider),
-      config.modelId
-    ) as Model<Api> | undefined;
-    if (model) return model;
-  }
-  return (
-    findVolcengineRuntimeModel(config) ??
-    findDeepWriteRuntimeModel(config.modelId)
-  );
-}
-
-function resolveOpenAICompletionsCompat(
-  config: AgentProviderRuntimeConfig,
-  builtin: Model<Api> | undefined
-): Model<"openai-completions">["compat"] | undefined {
-  if (config.api !== "openai-completions") {
-    return undefined;
-  }
-
-  const compat: NonNullable<Model<"openai-completions">["compat"]> = {
-    ...(builtin?.api === "openai-completions" ? builtin.compat : {})
-  };
-
-  const provider = config.provider.toLowerCase();
-  const baseUrl = config.baseUrl.toLowerCase();
-  if (isVolcengineProvider(provider)) {
-    Object.assign(compat, VOLCENGINE_COMPLETIONS_COMPAT);
-  } else if (
-    provider === "qwen" ||
-    provider === "dashscope" ||
-    provider === "qwen-token-plan" ||
-    (baseUrl.includes("dashscope") && baseUrl.includes("aliyuncs.com"))
-  ) {
-    compat.thinkingFormat = "qwen";
-  } else if (
-    provider === "zai" ||
-    provider === "zhipu" ||
-    baseUrl.includes("bigmodel.cn")
-  ) {
-    compat.thinkingFormat = "zai";
-  }
-  if (config.supportsDeveloperRole !== undefined) {
-    compat.supportsDeveloperRole = config.supportsDeveloperRole;
-  }
-  return Object.keys(compat).length > 0 ? compat : undefined;
 }
 
 export function toPiThinkingLevel(
@@ -139,8 +90,8 @@ export function buildWorkspaceProviderRuntimes(
   compatibility: ProviderRuntimeCompatibilityOptions = {}
 ): {
   model: Model<Api>;
-  streamFn: StreamFn;
-  spawnStreamFn: StreamFn;
+  streamFn: ProviderStreamFn;
+  spawnStreamFn: ProviderStreamFn;
 } {
   const parent = buildProviderRuntime(
     config,
@@ -148,7 +99,7 @@ export function buildWorkspaceProviderRuntimes(
     configuredThinkingLevel,
     compatibility
   );
-  if (compatibility.webSearchEnabled !== true) {
+  if (!compatibility.webSearchEnabled || !isNativeDeepSeekSearch(config)) {
     return { ...parent, spawnStreamFn: parent.streamFn };
   }
   const spawn = buildProviderRuntime(
@@ -168,14 +119,19 @@ export function buildProviderRuntime(
   compatibility: ProviderRuntimeCompatibilityOptions = {}
 ): {
   model: Model<Api>;
-  streamFn: StreamFn;
+  streamFn: ProviderStreamFn;
 } {
-  if (compatibility.webSearchEnabled) {
-    assertDeepSeekWebSearchCompatible(config);
-  }
-  const builtin = findBuiltinModel(config);
-  const baseUrl =
+  if (compatibility.webSearchEnabled && !isCloudWebSearchAvailable(config))
+    throw new Error("当前模型不支持联网搜索。");
+  const builtin = findProviderModel(config);
+  const configuredBaseUrl =
     config.baseUrl || (builtin?.api === config.api ? builtin.baseUrl : "");
+  // Anthropic's SDK appends /v1/messages itself; saved gateway URLs often
+  // already include /v1, unlike the SDK's expected unversioned base URL.
+  const baseUrl =
+    config.api === "anthropic-messages" && !isMaomaoProvider(config.provider)
+      ? configuredBaseUrl.replace(/\/v1\/?$/u, "")
+      : configuredBaseUrl;
   if (!baseUrl) {
     throw new Error("当前模型不在 Pi 内置目录中，请填写 API 地址后再试。");
   }
@@ -248,31 +204,51 @@ export function buildProviderRuntime(
     baseUrl
   });
   const isOllamaProvider = isOllamaProviderName(config.provider);
-  const streamFn = (
+  const isMaomao = isMaomaoProvider(config.provider);
+  const nativeWebSearch =
+    compatibility.webSearchEnabled && isNativeDeepSeekSearch(config);
+  const streamFn = async (
     requestModel: Model<Api>,
     context: Context,
     options?: SimpleStreamOptions
   ) => {
     const upstreamOnPayload = options?.onPayload;
     const openCodeHeaders = openCodeRequestHeaders(options?.sessionId);
+
+    // Main resolves account credentials before crossing into the Agent process.
+    const effectiveApiKey = config.apiKey;
+
     return streams.streamSimple(
       requestModel,
-      applyProviderToolSchemaCompatibility(
-        enforceProviderToolSchemaCompatibility(context),
-        config.provider,
-        config.toolSchemaProfile,
-        compatibility.portableToolSchemaProfile
+      normalizeContext(
+        applyProviderToolSchemaCompatibility(
+          enforceProviderToolSchemaCompatibility(context),
+          config.provider,
+          config.toolSchemaProfile,
+          compatibility.portableToolSchemaProfile
+        )
       ),
       applyGoogleClaudeThinkingCompatibility(config.api, requestModel.id, {
-        ...options,
+        ...(isMaomao
+          ? options
+          : applyGeminiWritingSafetySettings(config, options ?? {})),
+        ...(isMaomao
+          ? {
+              fetch: createMaomaoWritingFetch(
+                config,
+                effectiveApiKey,
+                options?.fetch
+              )
+            }
+          : {}),
         ...(openCodeHeaders
           ? { headers: { ...options?.headers, ...openCodeHeaders } }
           : {}),
-        ...(compatibility.webSearchEnabled
+        ...(nativeWebSearch
           ? {
-              onPayload: async (payload: unknown, payloadModel: Model<Api>) => {
+              onPayload: async (payload: unknown) => {
                 const transformed = upstreamOnPayload
-                  ? await upstreamOnPayload(payload, payloadModel)
+                  ? await upstreamOnPayload(payload, requestModel)
                   : undefined;
                 return appendDeepSeekWebSearchTool(
                   transformed === undefined ? payload : transformed,
@@ -287,8 +263,8 @@ export function buildProviderRuntime(
         ...(effectiveTemperature !== undefined
           ? { temperature: effectiveTemperature }
           : {}),
-        ...(config.apiKey
-          ? { apiKey: config.apiKey }
+        ...(effectiveApiKey
+          ? { apiKey: effectiveApiKey }
           : isOllamaProvider
             ? { apiKey: "ollama" }
             : options?.apiKey
@@ -297,7 +273,13 @@ export function buildProviderRuntime(
       })
     );
   };
-  return { model, streamFn: streamFn as StreamFn };
+  return {
+    model,
+    streamFn:
+      !isMaomao && isGeminiOpenAIConfig(config)
+        ? withGeminiOpenAIToolSignatures(streamFn)
+        : streamFn
+  };
 }
 
 export function resolveProviderModelCapacity(

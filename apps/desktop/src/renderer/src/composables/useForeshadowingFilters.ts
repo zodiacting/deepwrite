@@ -4,7 +4,7 @@ import type {
   LongForeshadowingBeatType,
   LongForeshadowingStatus,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { PopupSelectOption } from "../components/PopupSelect.vue";
 
 const t = createScopedTranslator("workspace.foreshadowingFilters");

@@ -2,7 +2,7 @@ import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 import type {
   ExtrasAgentConversation,
   ExtrasAgentResolvedTask
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { PiAgentRuntimeAdapter } from "../adapter";
 import type { AgentRuntimeEvent } from "../runtime-types";
 import type {

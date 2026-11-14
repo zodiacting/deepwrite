@@ -1,4 +1,4 @@
-import type { AgentRuntimeRef, AgentUsage } from "@deepwrite/contracts";
+import type { AgentRuntimeRef, AgentUsage } from "@maomaoxiezuo/contracts";
 import type { AgentToolTrace } from "../../types/conversation";
 import { isRecord, nonnegativeInteger } from "./shared";
 export function parseStoredRuntime(

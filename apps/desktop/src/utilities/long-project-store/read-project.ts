@@ -1,4 +1,4 @@
-import { LONG_WORKSPACE_INDEX_PATH } from "@deepwrite/contracts";
+import { LONG_WORKSPACE_INDEX_PATH } from "@maomaoxiezuo/contracts";
 import { recoverProjectTransaction } from "../project-transaction";
 import { secureDirectory, secureTextFileMetadataMatches } from "./io";
 import { loadProject } from "./load-project";

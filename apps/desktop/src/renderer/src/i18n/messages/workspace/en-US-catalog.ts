@@ -20,18 +20,20 @@ export default {
       "I am your screenplay agent. I help with characters, plot, and scripts using the context of your current stage.",
     startByCreatingASkill: "Start by creating a skill",
     iManageYourSkillLibraryAndHelpCreateAnd:
-      "I manage your skill library and help create and organize reusable writing methods, checklists, and workflows.",
+      "I manage all your skill libraries and help create and organize reusable writing methods, checklists, and workflows.",
     initializeTheLibraryIntroduction: "Initialize the library introduction",
     createASkill: "Create a skill",
     organizeASkill: "Organize a skill",
     startByCreatingAMaterial: "Start by creating a material",
     iManageYourMaterialLibraryAndHelpCreateAnd:
-      "I manage your material library and help create and organize reusable materials for short stories, screenplays, and novels.",
+      "I manage all your material libraries and help create and organize reusable materials for short stories, screenplays, and novels.",
     createAMaterial: "Create a material",
     organizeAMaterial: "Organize a material",
     startWith: "Start with {replace}"
   },
   catalogWorkspace: {
+    unbound: "Unbound",
+    mixed: "Mixed",
     characterMaterialLibrary: "Character material library",
     storyIdeaLibrary: "Story idea library",
     plotMaterialLibrary: "Plot material library",
@@ -88,7 +90,7 @@ export default {
   },
   libraryAgentSkillAttachments: {
     deepwriteAttachmentTruncatedAtCharactersOriginalLengthCharacters:
-      "\n\n[DeepWrite: Attachment truncated at {toLocaleString} characters; original length: {toLocaleString2} characters.]",
+      "\n\n[MaomaoxiezuoDesktop: Attachment truncated at {toLocaleString} characters; original length: {toLocaleString2} characters.]",
     exceedsTheAttachmentLimitATruncationNoticeHasBeen:
       "“{name}” exceeds the attachment limit. A truncation notice has been included.",
     theLibraryAgentSupportsUpToSkillsAnotherSkills:
@@ -110,7 +112,16 @@ export default {
     aMaterialLibraryInThisTemplateIsNoLonger:
       "A material library in this template is no longer available. Select another library.",
     aSkillLibraryInThisTemplateIsNoLonger:
-      "A skill library in this template is no longer available. Select another library."
+      "A skill library in this template is no longer available. Select another library.",
+    anAgentTeamInThisTemplateIsNoLonger:
+      "An agent team in this template is no longer available. Edit the template."
+  },
+  bookAgentTeamBinding: {
+    failedToLoadAgentTeams: "Failed to load agent teams.",
+    availableInTheDesktopAppOnly:
+      "Team links are available in the desktop app only.",
+    createdButTeamBindingFailed:
+      "The book was created, but its team links could not be saved. Try again from the book's Agent team links menu."
   },
   shortLibraryReferences: {
     linkedToThisBook: "{value} · Linked to this book"
@@ -241,6 +252,11 @@ export default {
     dissolvedGroupItsLibrariesAreBackInTheirOriginal:
       "Dissolved group “{label}”. Its libraries are back in their original categories.",
     failedToDissolveGroup: "Failed to dissolve group.",
+    deletedGroupAndMemberLibraries:
+      "Deleted group “{label}” and the local folders of {length} member libraries",
+    failedToDeleteGroup: "Failed to delete group.",
+    groupChangedBeforeDeletion:
+      "The group was updated externally. The catalog has been refreshed; review its members before deleting again.",
     theLocalLibraryWasNotFound: "The local library was not found",
     builtInSkillLibrariesAreReadOnlyEntriesCannot2:
       "Built-in skill libraries are read-only. Entries cannot be edited.",
@@ -330,6 +346,24 @@ export default {
     failedToLoadTheNovelLifecycleCoordinator:
       "Failed to load the novel lifecycle coordinator."
   },
+  libraryPackageCoordinator: {
+    desktopNeedsRestart:
+      "Library import and export are not ready. Fully quit and restart 毛毛写作, then try again.",
+    browserPreviewCannotExport:
+      "The browser preview cannot export local libraries. Use the desktop app.",
+    browserPreviewCannotImport:
+      "The browser preview cannot import local files. Use the desktop app.",
+    exportedTo: "Exported to {path}",
+    exportedToWithSkipped:
+      "Exported to {path} ({count} unavailable member libraries were skipped)",
+    exportFailed: "Export failed",
+    recognitionFailed: "Could not recognize the source",
+    importFailed: "Import failed",
+    imported: "Imported {libraries} libraries and {entries} entries",
+    sourceChanged:
+      "The source changed after it was recognized. Choose it again.",
+    headlineWithReason: "{headline}: {reason}"
+  },
   externalLibraryImportCoordinator: {
     theBrowserPreviewCannotReadLocalFilesUseThe:
       "The browser preview cannot read local files. Use the desktop app.",
@@ -359,17 +393,6 @@ export default {
       "Failed to load the short story lifecycle coordinator."
   },
   catalogProjectActions: {
-    theBrowserPreviewCannotImportLegacyLibrariesUseThe:
-      "The browser preview cannot import legacy libraries. Use the desktop app.",
-    importedLegacyLibraryAsANewLibrary:
-      "Imported legacy {libraryLabel} library “{value}” as a new library",
-    importedLegacyLibrariesAsNewLibraries:
-      "Imported {length} legacy {libraryLabel} libraries as new libraries",
-    importedLegacyLibrariesFailed:
-      "Imported {length} legacy {libraryLabel} libraries; {length2} failed: {failureSummary}",
-    failedToImportLegacyLibraries:
-      "Failed to import legacy {libraryLabel} libraries: {failureSummary}",
-    failedToImportLegacyLibraries2: "Failed to import legacy libraries.",
     theBrowserPreviewCannotOpenLocalFoldersUseThe:
       "The browser preview cannot open local folders. Use the desktop app.",
     opened: "Opened {value} “{title}”",

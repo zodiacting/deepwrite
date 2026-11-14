@@ -16,6 +16,7 @@ const i18nOnly = process.argv.includes("--i18n-only");
 const conversationOnly = process.argv.includes("--conversation-only");
 const decompositionOnly = process.argv.includes("--decomposition-only");
 const bookIdentityOnly = process.argv.includes("--book-identity-only");
+const libraryGroupsOnly = process.argv.includes("--library-groups-only");
 const decompositionRealModel = process.argv.includes(
   "--decomposition-real-model"
 );
@@ -51,18 +52,19 @@ const smokeUserData = await realpath(
   await mkdtemp(join(tmpdir(), "deepwrite-electron-smoke-"))
 );
 await prepareSmokeWorkspace(smokeUserData);
+const smokeEntry = join(scriptDir, "fixtures/authenticated-smoke-main.mjs");
 const command = !hasDisplay && hasXvfb ? "xvfb-run" : electronBinary;
 const args =
   !hasDisplay && hasXvfb
     ? [
         "-a",
         electronBinary,
-        ".",
+        smokeEntry,
         `--user-data-dir=${smokeUserData}`,
         "--use-fake-device-for-media-stream"
       ]
     : [
-        ".",
+        smokeEntry,
         `--user-data-dir=${smokeUserData}`,
         "--use-fake-device-for-media-stream"
       ];
@@ -72,18 +74,21 @@ const child = spawn(command, args, {
   cwd: appDir,
   env: {
     ...process.env,
-    DEEPWRITE_SMOKE: "1",
-    DEEPWRITE_SMOKE_SUITE: bookIdentityOnly
-      ? "book-identity"
-      : decompositionRealModel
-        ? "decomposition-real-model"
-        : decompositionOnly
-          ? "decomposition"
-          : conversationOnly
-            ? "conversation"
-            : i18nOnly
-              ? "i18n"
-              : "all",
+    MAOMAOXIEZUO_SMOKE: "1",
+    MAOMAOXIEZUO_SMOKE_PROFILE: smokeUserData,
+    MAOMAOXIEZUO_SMOKE_SUITE: libraryGroupsOnly
+      ? "library-groups"
+      : bookIdentityOnly
+        ? "book-identity"
+        : decompositionRealModel
+          ? "decomposition-real-model"
+          : decompositionOnly
+            ? "decomposition"
+            : conversationOnly
+              ? "conversation"
+              : i18nOnly
+                ? "i18n"
+                : "all",
     ELECTRON_DISABLE_SECURITY_WARNINGS: "true"
   },
   stdio: ["ignore", "pipe", "pipe"]
@@ -115,7 +120,7 @@ child.on("close", async (code) => {
   await rm(smokeUserData, { recursive: true, force: true });
   const marker = output
     .split(/\r?\n/)
-    .find((line) => line.startsWith("DEEPWRITE_SMOKE_OK "));
+    .find((line) => line.startsWith("MAOMAOXIEZUO_SMOKE_OK "));
 
   if (code !== 0 || !marker) {
     // Provider errors may echo request details; the real trial prints only status.
@@ -130,7 +135,7 @@ child.on("close", async (code) => {
     process.exit(1);
   }
 
-  const summary = JSON.parse(marker.slice("DEEPWRITE_SMOKE_OK ".length));
+  const summary = JSON.parse(marker.slice("MAOMAOXIEZUO_SMOKE_OK ".length));
   const localizationPassed =
     summary.localization?.status === "ok" &&
     summary.localization?.settings >= 14 &&
@@ -149,6 +154,24 @@ child.on("close", async (code) => {
     process.exit(1);
   }
 
+  if (libraryGroupsOnly) {
+    if (
+      summary.libraryGroups?.status !== "ok" ||
+      summary.libraryGroups.groups !== 2 ||
+      !summary.libraryGroups.menuOrder ||
+      !summary.libraryGroups.canceled ||
+      !summary.libraryGroups.membersDeleted
+    ) {
+      console.error(
+        "Electron library group deletion smoke returned an invalid summary."
+      );
+      process.exit(1);
+    }
+    console.log(
+      "Electron library group deletion smoke passed: both menus, cancellation, and group plus member deletion through Renderer, Preload, Main and Core."
+    );
+    return;
+  }
   if (decompositionOnly || decompositionRealModel) {
     if (
       summary.decomposition?.status !== "ok" ||

@@ -1,23 +1,24 @@
-import { computed, ref, shallowRef } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import {
   readyDecompositionUnitIds,
   assertExtrasAgentBudget,
   decompositionInputBudget,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type LongBookDecompositionJob,
   type ModelConfig,
   type SystemEventEnvelope
-} from "@deepwrite/contracts/renderer";
-import {
-  startExtrasAgentTask,
-  type ExtrasAgentTaskHandle
-} from "../agent-runtime/extrasAgentTask";
-import { getErrorPayload } from "../../i18n/errors";
+} from "@maomaoxiezuo/contracts/renderer";
+import type { ExtrasAgentTaskHandle } from "../agent-runtime/extrasAgentTask";
+import { createSubagentRunTracker } from "../agent-runtime/subagentRunTracker";
 import { createDecompositionModelCapacities } from "./model-capacity";
+import {
+  decompositionFailureMessage as failureMessage,
+  startDecompositionPackage
+} from "./package-runner";
 
 /** The page can unmount; this controller belongs to the workspace feature host. */
 export function createDecompositionEngine(
-  api: () => DeepWriteApi,
+  api: () => MaomaoxiezuoApi,
   models: () => readonly ModelConfig[]
 ) {
   const modelCapacities = createDecompositionModelCapacities(api);
@@ -26,27 +27,21 @@ export function createDecompositionEngine(
   const error = ref<string | null>(null);
   const waitingForSlot = ref(false);
   let wakeSlot: (() => void) | undefined;
-  const capacityError = (cause: unknown): boolean => {
-    if (!cause || typeof cause !== "object") return false;
-    const value = cause as { code?: unknown; cause?: unknown };
-    return (
-      value.code === "agent.capacity_reached" ||
-      value.code === "agent.extras_capacity_reached" ||
-      (value.cause && value.cause !== cause
-        ? capacityError(value.cause)
-        : false)
-    );
-  };
-  const activity = ref<string[]>([]);
+  // Children of the latest packages: who runs, who waits, what they did.
+  const subtasks = createSubagentRunTracker();
+  // Another task's board is not this one's; a running package keeps its own.
+  const stopSubtaskReset = watch(
+    () => job.value?.id,
+    () => {
+      if (!running.value) subtasks.reset();
+    }
+  );
   let handle: ExtrasAgentTaskHandle | undefined;
   let generation = 0;
   let refreshSequence = 0;
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
   let refreshing = false;
   let refreshPending = false;
-  const failureMessage = (cause: unknown) =>
-    getErrorPayload(cause)?.message ??
-    (cause instanceof Error ? cause.message : String(cause));
   function reportBlockedUnit() {
     const blocked = Object.values(job.value?.units ?? {}).find(
       (unit) => ["conflict", "failed"].includes(unit.status) && unit.lastError
@@ -82,7 +77,7 @@ export function createDecompositionEngine(
   }
   async function control(
     action: Parameters<
-      DeepWriteApi["longBookDecomposition"]["control"]
+      MaomaoxiezuoApi["longBookDecomposition"]["control"]
     >[0]["action"],
     unitId?: string,
     conflictChoice?: "keep-user" | "regenerate"
@@ -148,43 +143,44 @@ export function createDecompositionEngine(
           },
           modelCapacity
         );
-        let acceptedJob: Promise<LongBookDecompositionJob> | undefined;
-        activity.value = [];
-        handle = startExtrasAgentTask(
+        const pkg = startDecompositionPackage(
           api(),
+          current,
+          phase,
+          unitIds,
+          subtasks,
           {
-            modelId: chosen.modelId,
-            thinkingLevel: chosen.thinkingLevel,
-            task: {
-              agentId: "long-book-decomposition",
-              profileId: current.profile.id,
-              input: { jobId: current.id, phase, unitIds }
-            }
-          },
-          {
-            onAccepted: () => {
-              acceptedJob = api().longBookDecomposition.getJob(current.id);
-            },
-            onSubagentEvent: (event) => {
-              if (event.type === "subagent.planned") return;
-              const label =
-                event.type === "subagent.completed"
-                  ? `${event.payload.name} · ${event.payload.status}`
-                  : event.payload.name;
-              activity.value = [...activity.value.slice(-49), label];
+            onAccepted: (acceptedJob) => {
+              const sequence = ++refreshSequence;
+              // Claimed units show as running now, not after the first save.
+              acceptedJob.then(
+                (latest) => {
+                  if (
+                    job.value?.id === latest.id &&
+                    sequence === refreshSequence
+                  )
+                    job.value = latest;
+                },
+                () => undefined
+              );
             },
             onOutput: () => {
               queueRefresh();
             }
           }
         );
-        let failure: string | undefined;
-        let capacity = false;
-        try {
-          await handle.outcome;
-        } catch (cause) {
-          capacity = capacityError(cause);
-          failure = failureMessage(cause);
+        handle = pkg.handle;
+        const { failure, capacity, quota } = await pkg.outcome;
+        if (epoch !== generation) break;
+        if (quota) {
+          error.value = failure ?? null;
+          refreshSequence++;
+          job.value = await api().longBookDecomposition.control({
+            jobId: current.id,
+            action: "stop",
+            ...(failure ? { error: failure.slice(0, 2000) } : {})
+          });
+          break;
         }
         if (capacity && epoch === generation) {
           waitingForSlot.value = true;
@@ -205,7 +201,7 @@ export function createDecompositionEngine(
           await refresh();
           continue;
         }
-        const snapshot = await acceptedJob?.catch(() => undefined);
+        const snapshot = await pkg.claimedJob();
         const attemptId =
           snapshot &&
           unitIds.map((id) => snapshot.units[id]?.attemptId).find(Boolean);
@@ -239,7 +235,7 @@ export function createDecompositionEngine(
   return {
     job,
     error,
-    activity,
+    subtasks,
     waitingForSlot,
     modelCapacity: modelCapacities.peek,
     resolveModelCapacity: modelCapacities.resolve,
@@ -264,6 +260,8 @@ export function createDecompositionEngine(
       handle?.handleEvent(event);
     },
     dispose() {
+      stopSubtaskReset();
+      subtasks.dispose();
       modelCapacities.dispose();
       generation++;
       refreshSequence++;

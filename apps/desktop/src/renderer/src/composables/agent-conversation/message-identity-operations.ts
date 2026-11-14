@@ -1,4 +1,4 @@
-import type { AgentRuntimeRef } from "@deepwrite/contracts";
+import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
 import type { ChatMessage } from "../../types/conversation";
 export interface MessageIdentityOperations {
   assistantMessageForRun(runId: string): ChatMessage | undefined;

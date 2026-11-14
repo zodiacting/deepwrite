@@ -6,7 +6,7 @@ import {
   DecompositionQuerySchema,
   type DecompositionQuery,
   type ExtrasAgentResolvedTaskOf
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ExtrasAgentRunServices } from "../../definition";
 import { defineStrictTool, textToolResult } from "../../tools/analysis-inputs";
 import type { DecompositionRole } from "./roles";

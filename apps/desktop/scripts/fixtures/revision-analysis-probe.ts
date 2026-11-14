@@ -10,12 +10,12 @@ import {
 } from "../../src/renderer/src/composables/appearanceThemeRuntime";
 import {
   DEFAULT_REVISION_METHOD,
-  type DeepWriteApi,
+  type MaomaoxiezuoApi,
   type ModelConfig,
   type CatalogSnapshot,
   type ExtrasAgentRunRequest,
   type SystemEventEnvelope
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import "../../src/renderer/src/styles.css";
 document.body.style.minWidth = "0";
 document.body.style.margin = "0";
@@ -90,7 +90,7 @@ const api = {
       return {};
     }
   }
-} as unknown as DeepWriteApi;
+} as unknown as MaomaoxiezuoApi;
 const c = useRevisionAnalysis({ api: () => api });
 c.setConfiguredModels(models);
 const visible = ref(true);

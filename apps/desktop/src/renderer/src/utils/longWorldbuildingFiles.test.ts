@@ -8,7 +8,7 @@ import {
   longWorldbuildingItemFileId,
   longWorldbuildingOverviewContentPath,
   longWorldbuildingOverviewFileId
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   findLongWorldbuildingFile,
   longWorldbuildingFiles

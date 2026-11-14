@@ -1,10 +1,12 @@
 import { LibraryManagementRuntimeContextSchema } from "../library-management";
+import { TeamManagementRuntimeContextSchema } from "../agent-team-management";
 import { z } from "zod";
 import {
   ShortAgentSubagentDefinitionsSchema,
   subagentCustomModelIds
 } from "../agent-team";
 import { EnvelopeBaseSchema } from "../envelope";
+import { PromptLocaleSchema } from "../prompt-locale";
 import { LibraryAgentProfileSchema } from "../library-agent";
 import {
   LongAgentProfileSchema,
@@ -22,6 +24,8 @@ import {
   resolveShortWorkspaceAgentIdForStage
 } from "../workspace";
 import { UserPromptAttachmentsSchema } from "./attachments";
+import { ProposalSettlementsSchema } from "./proposal-settlements";
+import { SESSION_PROMPT_MAX_MESSAGE_LENGTH } from "./prompt-limits";
 import {
   ContextCompactionRequestSchema,
   ContextCompactionRunSettingsSchema,
@@ -81,7 +85,7 @@ export const SessionConversationHistorySchema = z
 export const SessionPromptCommandPayloadSchema = z
   .object({
     sessionId: z.string().min(1),
-    message: z.string().trim().min(1).max(20_000),
+    message: z.string().trim().min(1).max(SESSION_PROMPT_MAX_MESSAGE_LENGTH),
     conversationHistory: SessionConversationHistorySchema.optional(),
     conversationHistoryMode: z.literal("replace").optional(),
     /** Summary of turns older than `conversationHistory`, if any. */
@@ -93,6 +97,8 @@ export const SessionPromptCommandPayloadSchema = z
     thinkingLevel: ThinkingLevelSchema.optional(),
     temperature: TemperatureSchema.optional(),
     writeApprovalMode: AgentWriteApprovalModeSchema.optional(),
+    /** Outcomes of earlier write proposals, reported once with the next turn. */
+    proposalSettlements: ProposalSettlementsSchema.optional(),
     agentTeamMode: AgentTeamRunModeSchema.optional(),
     autoApproveCrossStageOperations: z.boolean().optional(),
     webSearchEnabled: z.boolean().optional(),
@@ -223,10 +229,13 @@ export const SessionUserInputResponseCommandEnvelopeSchema =
 export const AgentPromptCommandPayloadSchema =
   SessionPromptCommandPayloadSchema.extend({
     runtimeConfig: AgentProviderRuntimeConfigSchema.optional(),
+    /** Main-resolved language of the system prompt. */
+    promptLocale: PromptLocaleSchema.optional(),
     agentProfile: ShortWorkspaceAgentProfileSchema.optional(),
     scriptAgentProfile: ScriptWorkspaceAgentProfileSchema.optional(),
     longAgentProfile: LongAgentProfileSchema.optional(),
     libraryManagement: LibraryManagementRuntimeContextSchema.optional(),
+    teamManagement: TeamManagementRuntimeContextSchema.optional(),
     subagentDefinitions: ShortAgentSubagentDefinitionsSchema.optional(),
     /**
      * Runtime-only map of model config id → resolved provider config for
@@ -247,7 +256,8 @@ export const AgentPromptCommandPayloadSchema =
     const longWorkspace = value.workspaceContext?.longWorkspace;
     if (
       (value.subagentDefinitions !== undefined ||
-        value.libraryManagement !== undefined) &&
+        value.libraryManagement !== undefined ||
+        value.teamManagement !== undefined) &&
       !(
         (shortWorkspace && value.agentProfile) ||
         (scriptWorkspace && value.scriptAgentProfile) ||
@@ -261,8 +271,9 @@ export const AgentPromptCommandPayloadSchema =
           "Subagent definitions require a short, script or long workspace and its agent profile."
       });
     }
-    if (value.libraryManagement) {
-      const scope = value.libraryManagement.scope;
+    for (const management of [value.libraryManagement, value.teamManagement]) {
+      if (!management) continue;
+      const scope = management.scope;
       const expectedBookId =
         scope.bookType === "long"
           ? longWorkspace?.bookId
@@ -272,7 +283,12 @@ export const AgentPromptCommandPayloadSchema =
       if (expectedBookId !== scope.bookId)
         context.addIssue({
           code: "custom",
-          path: ["libraryManagement", "scope"],
+          path: [
+            management === value.libraryManagement
+              ? "libraryManagement"
+              : "teamManagement",
+            "scope"
+          ],
           message:
             "Library management must be bound to the active writing work."
         });

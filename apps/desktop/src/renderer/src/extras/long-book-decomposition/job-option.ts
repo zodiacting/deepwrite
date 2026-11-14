@@ -2,7 +2,7 @@ import type {
   CatalogSnapshot,
   LongBookSummary,
   LongBookDecompositionJob
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator, locale } from "../../i18n";
 
 const t = createScopedTranslator("extras.longBookDecomposition");

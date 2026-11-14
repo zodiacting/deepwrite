@@ -7,8 +7,8 @@ import {
   MutateCharacterStructureInputSchema,
   type Book,
   type MutateCharacterStructureInput
-} from "@deepwrite/contracts";
-import { createCatalogId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createCatalogId } from "@maomaoxiezuo/shared";
 import { assertBaseRevision } from "./assertions";
 import {
   bumpRegistry,

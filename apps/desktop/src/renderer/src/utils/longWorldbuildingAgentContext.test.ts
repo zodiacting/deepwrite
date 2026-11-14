@@ -3,7 +3,7 @@ import type {
   LongReadDocumentInput,
   LongReadDocumentResult,
   LongWorldbuildingCategory
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceSelection } from "../types/longWorkspace";
 import {
   buildLongWorldbuildingDirectorySnapshot,

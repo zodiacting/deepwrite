@@ -1,4 +1,4 @@
-import type { LongWorkspaceIndexSnapshot } from "@deepwrite/contracts";
+import type { LongWorkspaceIndexSnapshot } from "@maomaoxiezuo/contracts";
 import {
   LONG_BOOK_LINE_FILE_ID,
   LongWorkspaceIndexSnapshotSchema,
@@ -8,7 +8,7 @@ import {
   longChapterCharacterStateFileId,
   longChapterHandoffFileId,
   previewLongWorkspaceOperations
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { describe, expect, it } from "vitest";
 import {
   buildLongNavigationDeleteBatch,

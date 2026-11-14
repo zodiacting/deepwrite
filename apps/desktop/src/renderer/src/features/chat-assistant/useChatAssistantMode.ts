@@ -5,9 +5,10 @@ import type {
   ChatAssistantMode,
   ChatAssistantProjectRef,
   ExtrasChatTask,
-  LongBookSummary
-} from "@deepwrite/contracts";
-import { chatAssistantProjectKey as projectKey } from "@deepwrite/contracts/renderer";
+  LongBookSummary,
+  UserPromptAttachment
+} from "@maomaoxiezuo/contracts";
+import { chatAssistantProjectKey as projectKey } from "@maomaoxiezuo/contracts/renderer";
 import {
   chatTaskWithWebSearch,
   listChatProjects
@@ -214,7 +215,7 @@ export function useChatAssistantMode(options: ChatAssistantModeOptions) {
   }
 
   async function refreshConfiguredProjects(): Promise<boolean> {
-    if (!window.deepwrite) return false;
+    if (!window.maomaoxiezuo) return false;
     try {
       configuredProjects.value = await listChatProjects();
       return true;
@@ -223,11 +224,15 @@ export function useChatAssistantMode(options: ChatAssistantModeOptions) {
     }
   }
 
-  async function sendAssistantMessage(webSearchEnabled = false): Promise<void> {
+  async function sendAssistantMessage(
+    webSearchEnabled = false,
+    attachments: UserPromptAttachment[] = []
+  ): Promise<void> {
     const task = chatTask.value;
     if (!task || !controller.value) return;
     await controller.value.sendAssistantMessage(
-      chatTaskWithWebSearch(task, webSearchEnabled)
+      chatTaskWithWebSearch(task, webSearchEnabled),
+      attachments
     );
   }
 

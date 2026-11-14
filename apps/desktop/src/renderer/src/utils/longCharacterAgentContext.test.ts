@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type {
   LongReadDocumentInput,
   LongReadDocumentResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceSelection } from "../types/longWorkspace";
 import { buildLongCharacterFocusSnapshot } from "./longCharacterAgentContext";
 

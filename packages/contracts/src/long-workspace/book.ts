@@ -12,7 +12,10 @@ import {
   LongProjectManifestSchemaVersionSchema,
   LongWorkspaceSchemaVersionSchema
 } from "./ids";
-import { LongWorkspaceIndexSnapshotSchema } from "./index-validation";
+import {
+  LongWorkspaceIndexSnapshotSchema,
+  type LongWorkspaceIndexSnapshot
+} from "./index-validation";
 import {
   createLongWorkspaceNavigationSnapshot,
   LongWorkspaceNavigationSnapshotSchema
@@ -104,35 +107,37 @@ export const LongBookSchema = z
   });
 export type LongBook = z.infer<typeof LongBookSchema>;
 
-export const LongBookSummarySchema = z
+export const LongBookMetadataSchema = z
   .object({
     schemaVersion: LongWorkspaceSchemaVersionSchema,
     kind: z.literal("deepwrite.long-book"),
-    ...LongBookSharedShape,
-    navigation: LongWorkspaceNavigationSnapshotSchema
+    ...LongBookSharedShape
   })
-  .strict()
-  .superRefine((book, context) => {
-    if (book.navigation.bookId !== book.id) {
-      context.addIssue({
-        code: "custom",
-        path: ["navigation", "bookId"],
-        message: "Long book summary and navigation ids must match."
-      });
-    }
-    if (book.updatedAt !== book.navigation.updatedAt) {
-      context.addIssue({
-        code: "custom",
-        path: ["updatedAt"],
-        message:
-          "Long book summary and navigation update timestamps must match."
-      });
-    }
-  });
+  .strict();
+export type LongBookMetadata = z.infer<typeof LongBookMetadataSchema>;
+
+export const LongBookSummarySchema = LongBookMetadataSchema.extend({
+  navigation: LongWorkspaceNavigationSnapshotSchema
+}).superRefine((book, context) => {
+  if (book.navigation.bookId !== book.id) {
+    context.addIssue({
+      code: "custom",
+      path: ["navigation", "bookId"],
+      message: "Long book summary and navigation ids must match."
+    });
+  }
+  if (book.updatedAt !== book.navigation.updatedAt) {
+    context.addIssue({
+      code: "custom",
+      path: ["updatedAt"],
+      message: "Long book summary and navigation update timestamps must match."
+    });
+  }
+});
 export type LongBookSummary = z.infer<typeof LongBookSummarySchema>;
 
-export function createLongBookSummary(book: LongBook): LongBookSummary {
-  return LongBookSummarySchema.parse({
+export function createLongBookMetadata(book: LongBook): LongBookMetadata {
+  return LongBookMetadataSchema.parse({
     schemaVersion: book.schemaVersion,
     kind: "deepwrite.long-book",
     id: book.id,
@@ -144,7 +149,13 @@ export function createLongBookSummary(book: LongBook): LongBookSummary {
     linkedSkillIdsByKind: book.linkedSkillIdsByKind,
     linkedResourceStageScopes: book.linkedResourceStageScopes,
     createdAt: book.createdAt,
-    updatedAt: book.updatedAt,
+    updatedAt: book.updatedAt
+  });
+}
+
+export function createLongBookSummary(book: LongBook): LongBookSummary {
+  return LongBookSummarySchema.parse({
+    ...createLongBookMetadata(book),
     navigation: createLongWorkspaceNavigationSnapshot(book.workspaceIndex)
   });
 }
@@ -184,3 +195,20 @@ export const LongProjectManifestSchema = z
   })
   .strict();
 export type LongProjectManifest = z.infer<typeof LongProjectManifestSchema>;
+
+/** Disk loading and sync must accept the same manifest/index revision pair. */
+export function assertLongProjectIndexMetadata(
+  manifest: Pick<
+    LongProjectManifest,
+    "id" | "updatedAt" | "workspaceIndexFile"
+  >,
+  index: Pick<LongWorkspaceIndexSnapshot, "bookId" | "updatedAt">
+): void {
+  if (manifest.id !== index.bookId)
+    throw new Error("长篇 manifest 与工作区索引的 book id 不一致。");
+  if (
+    manifest.updatedAt !== index.updatedAt ||
+    manifest.workspaceIndexFile.updatedAt !== index.updatedAt
+  )
+    throw new Error("长篇 manifest 与工作区索引的更新时间不一致。");
+}

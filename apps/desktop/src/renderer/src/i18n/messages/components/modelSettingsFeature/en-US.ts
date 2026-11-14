@@ -1,20 +1,20 @@
 export default {
-  customModelSettings: "Custom model settings",
+  customModelSettings: "Cloud model settings",
   modelAnnouncements: "Model announcements",
   configureOfficialModels: "Configure official models",
   readingModelSettings: "Reading model settings…",
   providers: " providers",
   models: " models",
   addModel: "Add model",
-  noCustomModelsConfigured: "No custom models configured",
+  noCustomModelsConfigured: "No cloud models available",
   noLiveModelsConfigured: "No live models configured",
   afterAddingACustomModelTestItsConnectionManage:
-    "After adding a custom model, test its connection, manage its key, and set it as the global default here.",
-  thisConversationStillUsesDeepWriteFauxAddAModel:
-    "This conversation still uses DeepWrite Faux. Add a model and set it as default to use a live provider for new requests.",
+    "Models enabled by the server appear here. Test a connection or set a model as the default.",
+  thisConversationStillUsesMaomaoxiezuoDesktopFauxAddAModel:
+    "This conversation still uses MaomaoxiezuoDesktop Faux. Add a model and set it as default to use a live provider for new requests.",
   legacyOfficialModels: "Legacy official models",
   officialSiteModels: "Official site models",
-  deepWriteFreeModels: "DeepWrite free models",
+  deepWriteFreeModels: "毛毛写作 free models",
   reasoningValue: "Reasoning: {arg0}",
   temperatureValue: "Temperature: {arg0}",
   keyConfigured: "Key configured",

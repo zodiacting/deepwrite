@@ -6,7 +6,7 @@ import {
   SubagentAuthoringDraftSchema,
   type SubagentAuthoringDraft,
   type SubagentAuthoringRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { piStrictToolSampling } from "./pi-tool-schema";
 
 export type SubagentAuthoringToolDetails = {

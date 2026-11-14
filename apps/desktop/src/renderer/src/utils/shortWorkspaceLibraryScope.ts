@@ -5,7 +5,7 @@ import {
   type LinkedMaterialIdsByKind,
   type LinkedSkillIdsByKind,
   type ShortAgentReadAccess
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export function scopeBookLibrariesToReadAccess(
   book: Book,

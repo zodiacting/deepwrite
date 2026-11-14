@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEVICE_SYNC_IPC_CHANNEL } from "@deepwrite/contracts";
+import { DEVICE_SYNC_IPC_CHANNEL } from "@maomaoxiezuo/contracts";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("electron", () => ({ ipcRenderer: { invoke } }));

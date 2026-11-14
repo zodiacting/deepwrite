@@ -1,22 +1,17 @@
 import { createScopedTranslator } from "../i18n";
 import type { IconName } from "../types/workspace";
+import type {
+  MoreFeatureId,
+  MoreFeaturesSettings
+} from "@maomaoxiezuo/contracts";
+import { MoreFeaturesSettingsSchema } from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("components.sidebarMoreFeatures");
 const identityT = createScopedTranslator("extras.bookIdentity");
 const decompositionT = createScopedTranslator("extras.longBookDecomposition");
+const packT = createScopedTranslator("extras.longMaterialPack");
 export const moreFeatures: Array<{
-  id:
-    | "chat-assistant"
-    | "long-book-analysis"
-    | "long-book-decomposition"
-    | "revision-analysis"
-    | "short-book-analysis"
-    | "style-comparison"
-    | "book-identity"
-    | "skill-marketplace"
-    | "cloud-backup"
-    | "device-sync"
-    | "zhuque-detection";
+  id: MoreFeatureId;
   label: string;
   description: string;
   icon: IconName;
@@ -60,6 +55,26 @@ export const moreFeatures: Array<{
       return decompositionT("description");
     },
     icon: "book"
+  },
+  {
+    id: "long-book-transformation",
+    get label() {
+      return t("longBookTransformation");
+    },
+    get description() {
+      return t("longBookTransformationDescription");
+    },
+    icon: "sparkles"
+  },
+  {
+    id: "long-material-pack",
+    get label() {
+      return packT("title");
+    },
+    get description() {
+      return packT("sidebarDescription");
+    },
+    icon: "library"
   },
   {
     id: "revision-analysis",
@@ -132,3 +147,14 @@ export const moreFeatures: Array<{
     icon: "globe"
   }
 ];
+
+const featureById = new Map(
+  moreFeatures.map((feature) => [feature.id, feature])
+);
+
+export function configuredMoreFeatures(settings: MoreFeaturesSettings) {
+  return MoreFeaturesSettingsSchema.parse(settings).flatMap((preference) => {
+    const feature = featureById.get(preference.id);
+    return feature ? [{ ...preference, feature }] : [];
+  });
+}

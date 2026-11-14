@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import { t } from "../i18n";
 import { computed } from "vue";
-import type { LongWorkspaceIndexSnapshot } from "@deepwrite/contracts";
+import type { LongWorkspaceIndexSnapshot } from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceProposalItem } from "../composables/useLongWorkspaceProposals";
 import type { ChatMessage } from "../types/conversation";
+import { conversationTimelineBlocks } from "./conversationTimelineBlocks";
 import {
-  conversationTimelineBlocks,
-  timelineProcessingLabel
-} from "./conversationTimelineBlocks";
+  processingLabel,
+  processingSpanLabel
+} from "./conversationToolPresentation";
 import AppIcon from "./AppIcon.vue";
 import ConversationContextCompactionNotice from "./ConversationContextCompactionNotice.vue";
 import ConversationDetails from "./ConversationDetails.vue";
 import ConversationRunClock from "./ConversationRunClock.vue";
+import ConversationSteeringNote from "./ConversationSteeringNote.vue";
 import ConversationProcessingItem from "./ConversationProcessingItem.vue";
 import ConversationWorkGroup from "./ConversationWorkGroup.vue";
-import StreamedContent from "./StreamedContent.vue";
 import SubagentRunList from "./SubagentRunList.vue";
 
 const props = withDefaults(
@@ -55,7 +56,7 @@ const emit = defineEmits<{
 <template>
   <template v-for="block in blocks" :key="block.id">
     <div
-      v-if="block.kind === 'processing' && block.live"
+      v-if="block.live"
       class="processing-live-list"
       :aria-label="t('components.conversationProcessingTimeline.execution')"
     >
@@ -64,7 +65,7 @@ const emit = defineEmits<{
           v-slot="{ now }"
           :active="message.status === 'streaming' || Boolean(message.retry)"
         >
-          {{ timelineProcessingLabel(message, block, now) }}
+          {{ processingLabel(message, now) }}
         </ConversationRunClock>
       </div>
       <template v-for="item in block.items" :key="item.id">
@@ -77,6 +78,15 @@ const emit = defineEmits<{
           v-else-if="item.type === 'subagent'"
           :message="message"
           :runs="item.runs"
+        />
+        <ConversationContextCompactionNotice
+          v-else-if="item.type === 'compaction'"
+          :compactions="[item.compaction]"
+        />
+        <ConversationSteeringNote
+          v-else-if="item.type === 'user_note'"
+          :content="item.content"
+          :attachments="item.attachments"
         />
         <ConversationProcessingItem
           v-else
@@ -98,8 +108,18 @@ const emit = defineEmits<{
       </template>
     </div>
 
+    <template v-else-if="block.kind === 'note'">
+      <template v-for="item in block.items" :key="item.id">
+        <ConversationSteeringNote
+          v-if="item.type === 'user_note'"
+          :content="item.content"
+          :attachments="item.attachments"
+        />
+      </template>
+    </template>
+
     <ConversationDetails
-      v-else-if="block.kind === 'processing'"
+      v-else
       :detail-id="
         block.id === `processing:${message.id}`
           ? `${message.id}:processing`
@@ -108,9 +128,12 @@ const emit = defineEmits<{
       class="processing-block"
     >
       <template #summary>
-        <span
+        <span v-if="block.segment">{{
+          processingSpanLabel(block.startedAt, block.endedAt)
+        }}</span>
+        <span v-else
           ><ConversationRunClock v-slot="{ now }" :active="false">
-            {{ timelineProcessingLabel(message, block, now) }}
+            {{ processingLabel(message, now) }}
           </ConversationRunClock></span
         >
         <AppIcon name="chevron" :size="13" />
@@ -126,6 +149,15 @@ const emit = defineEmits<{
             v-else-if="item.type === 'subagent'"
             :message="message"
             :runs="item.runs"
+          />
+          <ConversationContextCompactionNotice
+            v-else-if="item.type === 'compaction'"
+            :compactions="[item.compaction]"
+          />
+          <ConversationSteeringNote
+            v-else-if="item.type === 'user_note'"
+            :content="item.content"
+            :attachments="item.attachments"
           />
           <ConversationProcessingItem
             v-else
@@ -147,28 +179,5 @@ const emit = defineEmits<{
         </template>
       </div>
     </ConversationDetails>
-
-    <ConversationContextCompactionNotice
-      v-else-if="block.kind === 'compaction'"
-      :compactions="[block.item.compaction]"
-    />
-
-    <div
-      v-else
-      class="timeline-response message-copy"
-      :class="{ 'is-streaming': block.live }"
-    >
-      <StreamedContent
-        :content="block.item.content"
-        format="markdown"
-        :streaming="block.live"
-      />
-    </div>
   </template>
 </template>
-
-<style scoped>
-.timeline-response {
-  margin-bottom: 20px;
-}
-</style>

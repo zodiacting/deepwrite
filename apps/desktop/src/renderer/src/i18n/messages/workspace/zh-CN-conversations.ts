@@ -1,4 +1,31 @@
 export default {
+  cloudSkills: {
+    bindToBook: "绑定云端技能",
+    bookBindingHint: "按用途选择，可多选。作品仅保存绑定，使用时从云端读取。",
+    notBound: "不绑定",
+    unavailableBinding: "暂不可用 · {id}",
+    title: "毛毛云端技能库",
+    description:
+      "使用当前毛毛账号的云端技能。可绑定到作品，或在对话框下方选择，供助手按需调用。",
+    button: "云端技能",
+    choose: "选择当前对话可用的云端技能",
+    selected: "云端技能 · 已选 {count}",
+    selectionHint:
+      "作品绑定的技能持续生效；这里可为当前对话补选技能，再次点击可取消补选。",
+    sync: "刷新云端技能",
+    syncing: "正在同步",
+    syncFailed: "云端技能同步失败，请重试。",
+    search: "搜索技能名称、简介或标签",
+    count: "当前账号可用技能：{count} 条",
+    empty: "云端尚未为当前客户端启用技能，请检查云端技能配置。",
+    noMatches: "没有匹配的技能。",
+    writingModels: "毛毛云端 writing 模型",
+    refreshModels: "刷新模型列表",
+    accountAuth: "使用毛毛登录账号调用",
+    unavailable: "有 {count} 条云端技能暂不可用：{detail}",
+    requestFailed: "云端技能暂未加载，本地写作可继续。{detail}",
+    capacity: "技能附件已达到本轮上限，另有 {count} 条未加入。"
+  },
   conversationPreferenceState: {
     conversationScopeCannotBeEmpty: "会话 scope 不能为空。"
   },
@@ -25,7 +52,7 @@ export default {
   },
   write: {
     exportCanceled: "导出已取消。",
-    deepwriteConversationJson: "DeepWrite-对话-{slice}.json",
+    deepwriteConversationJson: "毛毛写作-对话-{slice}.json",
     exportConfirmationsAreOutOfOrderPleaseRestartThe:
       "导出确认顺序不一致，请重新导出。"
   },
@@ -86,9 +113,7 @@ export default {
       "历史记录暂时无法完整读取，原始记录已保留。"
   },
   conversationModelOptions: {
-    officialSite: "官方小站",
-    customModels: "自定义模型",
-    freeModels: "免费模型",
+    cloudModels: "云端模型",
     minimal: "最低",
     low: "较低",
     medium: "标准",
@@ -220,9 +245,11 @@ export default {
     useSkill: "调用技能",
     referenceSkill: "引用技能",
     referenceMaterial: "引用素材",
+    assignTeamMember: "指派团队成员",
     searchSkillsByName: "输入名称搜索技能",
     searchSkillEntriesByName: "输入名称搜索技能条目",
     searchMaterialEntriesByName: "输入名称搜索素材条目",
+    searchTeamMembersByName: "输入名称搜索团队成员，任务会交给该成员",
     sendingIsUnavailableInTheBrowserPreviewStartThe:
       "浏览器预览不可发送，请启动桌面客户端",
     describeALibraryTaskTypeToLoadAMethod:
@@ -231,6 +258,8 @@ export default {
       "描述资料库任务，输入 / 加载方法技能，输入 {'@'} 引用当前库或同分组其它库的素材……",
     writeAnythingTypeToUseSkillsOrToReference:
       "随心输入，输入 / 调用技能，输入 {'@'} 引用素材……",
+    writeAnythingTypeToUseSkillsOrToReferenceOrTeam:
+      "随心输入，输入 / 调用技能，输入 {'@'} 引用素材，输入 # 指派团队成员……",
     eachMessageCanIncludeUpToAttachmentsOrManuscript:
       "每条消息最多携带 {PROMPT_ATTACHMENT_MAX_ITEMS} 项附件或正文引用。",
     textAttachmentsAndManuscriptReferencesCanContainUpTo:
@@ -255,14 +284,18 @@ export default {
       "会话已切换或关闭，工具调用未返回完整终态。"
   },
   webSearch: {
-    onlyDeepseekModelsUsingTheOpenaiResponsesOrAnthropic:
-      "仅支持 Provider 为 DeepSeek，且 API 类型为 OpenAI Responses 或 Anthropic Messages 的模型",
-    webAccessIsOffOnlyDeepseekModelsUsingThe:
-      "联网已关闭：仅 DeepSeek 的 Responses 或 Anthropic API 模型支持此功能"
+    setUpInSettings: "请先登录毛毛账号并选择云端 writing 模型，再开启联网搜索",
+    cloudWritingModelRequired: "当前模型不支持联网搜索",
+    webAccessOffForLocalModel: "联网已关闭：当前模型不支持联网搜索"
+  },
+  followUpQueue: {
+    steerFailed: "插话失败，已放回排队。",
+    queueIsFull: "最多排队 {count} 条。"
   },
   history: {
     historicalAttachmentNoteOnlyAttachmentNamesWereRestoredOriginal:
       "{content}\n\n【历史附件说明】{map}。本条只恢复了附件名称，原始附件未在会话记录中保存；需要核对或引用原文、图片时，请用户重新上传。",
+    steeringNotes: "{content}\n\n【运行中补充】\n{notes}",
     theConversationHistoryExceedsTheRestorationTransferLimitIt:
       "会话历史超过恢复传输上限，未截断或发送。请从已有检查点新建会话，原对话仍保留。"
   },
@@ -280,7 +313,7 @@ export default {
     conversationHistoryMigrationIsIncompleteTheOriginalRecordsHave:
       "历史对话迁移暂未完成，原始记录已保留",
     conversationHistoryCouldNotBeReadYouCanContinue:
-      "历史对话暂时无法读取，本次运行仍可正常使用",
+      "历史对话暂时无法读取，请检查用户数据目录；消息需保存成功后才能发送",
     theConversationRuntimeRegistryHasBeenClosed: "会话运行时注册表已经关闭。"
   },
   writingContext: {
@@ -297,6 +330,13 @@ export default {
       "智能体运行已停止，工具调用未返回完整终态。"
   },
   sendMessage: {
+    acceptStalled: "接受修改超时，请重试。",
+    messageExceedsContextBudget:
+      "消息和附件约 {used} token，超过当前可用的 {limit} token。已按压缩上下文上限 {budget} token 预留 10% 余量，请缩短内容或调整设置。",
+    messageTooLong:
+      "单条消息最多 {limit} 个字符，当前为 {length} 个字符。请将内容分段发送。",
+    couldNotSaveBeforeSending:
+      "消息尚未保存到本机，暂时无法发送。请检查用户数据目录。",
     pleaseReadAndAnalyzeTheAttachmentsIUploaded: "请阅读并分析我上传的附件。",
     theBrowserPreviewHasNoDesktopAgentRuntimeStart:
       "浏览器预览没有桌面 Agent Runtime，请使用 pnpm dev 启动客户端。",

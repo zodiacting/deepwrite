@@ -1,6 +1,6 @@
 import { createScopedTranslator } from "../i18n";
 import { nextTick } from "vue";
-import type { BodyTextFormat } from "@deepwrite/contracts";
+import type { BodyTextFormat } from "@maomaoxiezuo/contracts";
 import type { BodyTextFormattingOptions } from "./useBodyTextFormatting";
 import { formatBodyText } from "../utils/bodyTextFormat";
 import { uiMessage } from "../ui-feedback";

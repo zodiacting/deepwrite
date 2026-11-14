@@ -11,7 +11,7 @@ export default {
       "Create, edit, and manage reusable writing skills. Maintain methods, usage notes, and the skill library index."
   },
   emptyWorkspace:
-    "Choose New Book on the left, or open an existing DeepWrite book folder.",
+    "Choose New Book on the left, or open an existing MaomaoxiezuoDesktop book folder.",
   codeExcerpt: " Code excerpt ",
   image: " Image ",
   recoveryPending:

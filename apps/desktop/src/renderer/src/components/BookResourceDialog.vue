@@ -14,7 +14,7 @@ import type {
   LinkedSkillIdsByKind,
   MaterialLibraryGroup,
   SkillLibraryGroup
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type {
   BookResourceDialogMode,
   ResourceTreeNode
@@ -22,6 +22,7 @@ import type {
 import { uiMessage } from "../ui-feedback";
 import AppIcon from "./AppIcon.vue";
 import PopupSelect from "./PopupSelect.vue";
+import BookCloudSkillBindings from "./BookCloudSkillBindings.vue";
 
 const t = createScopedTranslator("components.bookResourceDialog");
 
@@ -62,25 +63,26 @@ const emit = defineEmits<{
 
 const {
   MATERIAL_KINDS,
-  SKILL_KINDS,
   bindingMode,
   selectedGroupId,
   selectedMaterialIds,
-  selectedSkillIds,
   bindingDomain,
   materialKindDescription,
-  skillKindDescription,
   materialGroupLinks,
-  skillGroupLinks,
   availableGroups,
   selectedMaterialGroup,
-  selectedSkillGroup,
   groupOptions,
   materialOptions,
-  skillOptions,
+  selectedMaterialLinks,
   resetBindingDraft
 } = useBookResourceBindings(props);
 
+const cloudSkillLinks = ref<LinkedSkillIdsByKind>({
+  general: [],
+  plot: [],
+  style: [],
+  other: []
+});
 const nameDraft = ref("");
 const nameInput = ref<HTMLInputElement | null>(null);
 
@@ -109,6 +111,13 @@ watch(
   () => {
     nameDraft.value = props.book?.label ?? "";
     resetBindingDraft();
+    const bound = props.book?.boundSkillLibraryIdsByKind;
+    cloudSkillLinks.value = {
+      general: [...(bound?.general ?? [])],
+      plot: [...(bound?.plot ?? [])],
+      style: [...(bound?.style ?? [])],
+      other: [...(bound?.other ?? [])]
+    };
     if (props.mode === "rename") {
       void nextTick(() => {
         nameInput.value?.focus();
@@ -146,26 +155,13 @@ function submit(): void {
       linksByKind:
         bindingMode.value === "group"
           ? materialGroupLinks(selectedMaterialGroup.value)
-          : (Object.fromEntries(
-              MATERIAL_KINDS.map(({ id }) => [
-                id,
-                selectedMaterialIds[id] ? [selectedMaterialIds[id]] : []
-              ])
-            ) as LinkedMaterialIdsByKind)
+          : selectedMaterialLinks()
     });
   } else if (bindingDomain.value === "skill") {
     emit("updateBindings", {
       bookId: props.book.id,
       domain: "skill",
-      linksByKind:
-        bindingMode.value === "group"
-          ? skillGroupLinks(selectedSkillGroup.value)
-          : (Object.fromEntries(
-              SKILL_KINDS.map(({ id }) => [
-                id,
-                selectedSkillIds[id] ? [selectedSkillIds[id]] : []
-              ])
-            ) as LinkedSkillIdsByKind)
+      linksByKind: cloudSkillLinks.value
     });
   }
 }
@@ -266,6 +262,11 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
             </div>
           </template>
 
+          <BookCloudSkillBindings
+            v-else-if="bindingDomain === 'skill'"
+            v-model="cloudSkillLinks"
+            :disabled="submitting"
+          />
           <section
             v-else
             class="create-short-binding-panel"
@@ -273,25 +274,14 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
           >
             <div class="create-short-binding-heading">
               <span class="create-short-binding-icon">
-                <AppIcon
-                  :name="bindingDomain === 'skill' ? 'library' : 'archive'"
-                  :size="17"
-                />
+                <AppIcon name="archive" :size="17" />
               </span>
               <div>
                 <h3 :id="`book-binding-heading-${mode}`">
-                  {{
-                    bindingDomain === "skill"
-                      ? t("linkSkillLibraries")
-                      : t("linkMaterialLibraries")
-                  }}
+                  {{ t("linkMaterialLibraries") }}
                 </h3>
                 <p>
-                  {{
-                    bindingDomain === "skill"
-                      ? t("linkedSkillsCanBeLoadedAsNeededAtAny")
-                      : t("linkedMaterialsCanBeLoadedAsNeededAtAny")
-                  }}
+                  {{ t("linkedMaterialsCanBeLoadedAsNeededAtAny") }}
                 </p>
               </div>
             </div>
@@ -299,11 +289,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
             <div
               class="create-short-binding-modes"
               role="radiogroup"
-              :aria-label="
-                bindingDomain === 'skill'
-                  ? t('skillLibraryLinking')
-                  : t('materialLibraryLinking')
-              "
+              :aria-label="t('materialLibraryLinking')"
             >
               <label :class="{ 'is-selected': bindingMode === 'single' }">
                 <input
@@ -320,8 +306,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                   availableGroups.length
                     ? ''
                     : t('noValueGroupsAvailable', {
-                        arg0:
-                          bindingDomain === 'skill' ? t('skill') : t('material')
+                        arg0: t('material')
                       })
                 "
               >
@@ -335,10 +320,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
               </label>
             </div>
 
-            <div
-              v-if="bindingMode === 'single' && bindingDomain === 'material'"
-              class="create-short-kind-grid"
-            >
+            <div v-if="bindingMode === 'single'" class="create-short-kind-grid">
               <label
                 v-for="kind in MATERIAL_KINDS"
                 :key="kind.id"
@@ -361,47 +343,13 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                 />
               </label>
             </div>
-            <div
-              v-else-if="bindingMode === 'single'"
-              class="create-short-kind-grid"
-            >
-              <label
-                v-for="kind in SKILL_KINDS"
-                :key="kind.id"
-                class="create-short-kind-field"
-              >
-                <span
-                  ><strong>{{ kind.label }}</strong
-                  ><small>{{ skillKindDescription(kind) }}</small></span
-                >
-                <PopupSelect
-                  :model-value="selectedSkillIds[kind.id]"
-                  :options="skillOptions(kind.id)"
-                  :accessible-label="kind.label"
-                  size="large"
-                  :disabled="loading || submitting"
-                  :menu-min-width="260"
-                  @update:model-value="
-                    selectedSkillIds[kind.id] = String($event)
-                  "
-                />
-              </label>
-            </div>
             <div v-else class="create-short-group-picker">
               <label class="create-short-book-field">
-                <span>{{
-                  bindingDomain === "skill"
-                    ? t("skillGroup")
-                    : t("materialGroup")
-                }}</span>
+                <span>{{ t("materialGroup") }}</span>
                 <PopupSelect
                   :model-value="selectedGroupId"
                   :options="groupOptions"
-                  :accessible-label="
-                    bindingDomain === 'skill'
-                      ? t('skillGroup')
-                      : t('materialGroup')
-                  "
+                  :accessible-label="t('materialGroup')"
                   size="large"
                   :disabled="loading || submitting"
                   :menu-min-width="260"
@@ -409,7 +357,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                 />
               </label>
               <div
-                v-if="bindingDomain === 'material' && selectedMaterialGroup"
+                v-if="selectedMaterialGroup"
                 class="create-short-group-members"
               >
                 <span v-for="kind in MATERIAL_KINDS" :key="kind.id">
@@ -422,31 +370,11 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                   }}</strong>
                 </span>
               </div>
-              <div
-                v-else-if="bindingDomain === 'skill' && selectedSkillGroup"
-                class="create-short-group-members"
-              >
-                <span v-for="kind in SKILL_KINDS" :key="kind.id">
-                  <small>{{ kind.label }}</small>
-                  <strong>{{
-                    skillLibraries.find(
-                      (library) =>
-                        library.id === selectedSkillGroup?.members[kind.id]
-                    )?.label ?? t("notConfigured")
-                  }}</strong>
-                </span>
-              </div>
               <p v-else class="create-short-stable-hint">
                 {{
                   t("selectingAGroupWillAllConfiguredCategoriesMessage", {
-                    arg0:
-                      (bindingDomain === "skill"
-                        ? t("link")
-                        : t("linkLabel")) ?? "",
-                    arg1:
-                      (bindingDomain === "skill"
-                        ? t("skillLibrary")
-                        : t("materialLibrary")) ?? ""
+                    arg0: t("linkLabel"),
+                    arg1: t("materialLibrary")
                   })
                 }}
               </p>

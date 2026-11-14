@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Book } from "@deepwrite/contracts";
+import type { Book } from "@maomaoxiezuo/contracts";
 import { scopeBookLibrariesToReadAccess } from "./shortWorkspaceLibraryScope";
 
 describe("scopeBookLibrariesToReadAccess", () => {

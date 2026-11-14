@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type {
   LongBookSummary,
   LongLedgerCommitIndexEntry
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { longContinuityBatchLabel } from "./longContinuityBatchLabel";
 
 describe("longContinuityBatchLabel", () => {

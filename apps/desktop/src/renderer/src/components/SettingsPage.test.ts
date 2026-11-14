@@ -13,7 +13,10 @@ import appearancePanelSource from "./AppearanceSettingsPanel.vue?raw";
 import themeSource from "./AppearanceThemeSettings.vue?raw";
 import shortAgentSource from "./UnifiedShortAgentSettingsPanel.vue?raw";
 import workspaceAgentFormSource from "./WorkspaceAgentProfileForm.vue?raw";
-import source from "./SettingsPage.vue?raw";
+import settingsPageSource from "./SettingsPage.vue?raw";
+import settingsCategoriesSource from "./settingsCategories.ts?raw";
+
+const source = `${settingsPageSource}\n${settingsCategoriesSource}`;
 
 const generalSettingsSource = `${source}\n${generalPanelSource}`;
 const featureHostSource = `${featureHostCoordinatorSource}\n${featureHostModuleSource}\n${settingsFeatureModuleSource}`;
@@ -21,7 +24,8 @@ const featureHostSource = `${featureHostCoordinatorSource}\n${featureHostModuleS
 describe("SettingsPage", () => {
   it("can open directly on a requested settings category", () => {
     expect(source).toContain("initialCategory?: string");
-    expect(source).toContain('ref(props.initialCategory ?? "general")');
+    expect(source).toContain('props.initialCategory ?? "general"');
+    expect(source).toContain('"official-models", "site-official-models"');
   });
 
   it("keeps storage in workspace-directory settings and shares the existing coordinator", () => {
@@ -125,6 +129,12 @@ describe("SettingsPage", () => {
     expectSourceToContain(generalSettingsSource, "emit('updateShowInMenuBar'");
   });
 
+  it("offers a persisted task notification switch next to the menu-bar one", () => {
+    expect(generalSettingsSource).toContain(':checked="taskNotification"');
+    expectSourceToContain(generalSettingsSource, "'updateTaskNotification'");
+    expect(generalSettingsSource).toContain('t("taskNotificationDescription")');
+  });
+
   it("offers a persisted network proxy switch that defaults to direct access", () => {
     expectSourceToContain(generalSettingsSource, "network");
     expectSourceToContain(generalSettingsSource, "proxy");
@@ -223,42 +233,22 @@ describe("SettingsPage", () => {
     expect(source).toContain("emit('resetLibraryAgent', $event)");
   });
 
-  it("orders usage, free, custom, old-site, and new-site model settings", () => {
+  it("exposes only cloud model settings", () => {
     const usageIndex = source.indexOf('id: "usage"');
-    const freeModelsIndex = source.indexOf('id: "free-models"');
     const customModelsIndex = source.indexOf('id: "custom-models"');
-    const officialModelsIndex = source.indexOf('id: "official-models"');
-    const siteOfficialModelsIndex = source.indexOf(
-      'id: "site-official-models"'
-    );
 
     expect(usageIndex).toBeGreaterThan(-1);
-    expect(freeModelsIndex).toBeGreaterThan(usageIndex);
-    expect(customModelsIndex).toBeGreaterThan(freeModelsIndex);
-    expect(officialModelsIndex).toBeGreaterThan(customModelsIndex);
-    expect(siteOfficialModelsIndex).toBeGreaterThan(officialModelsIndex);
+    expect(customModelsIndex).toBeGreaterThan(usageIndex);
+    expect(source).not.toContain('id: "free-models"');
+    expect(source).not.toContain('id: "official-models"');
+    expect(source).not.toContain('id: "site-official-models"');
     expect(source).toContain('model-scope="custom"');
     expect(source).toContain('emit("loadModels")');
     expect(source).toContain("emit('saveModels', $event)");
     expect(source).toContain("emit('testModel', $event)");
-    expect(source).toContain("<FreeModelsPanel");
-    expect(source).toContain("emit('refreshFreeModels')");
-    expect(source).toContain("emit('setFreeModelEnabled'");
-    expect(source).toContain(':testing-model-id="testingModelId"');
-    expect(source).toContain("@test=\"emit('testModel', $event)\"");
-    expect(source).toContain("<OfficialModelsPanel");
-    expect(source).toContain("emit('saveOfficialToken', $event)");
-    expect(source).toContain('if (id === "official-models")');
-    expect(source).toContain('emit("loadOfficialModels")');
-    expect(source).toContain('if (id === "site-official-models")');
-    expect(source).toContain("<SiteOfficialModelsPanel");
-    expect(source).toContain("officialSiteModels");
-    expect(source).toContain("emit('saveSiteOfficialToken', $event)");
-    expect(source).toContain("emit('clearSiteOfficialToken')");
-    expect(source).toContain('emit("loadSiteOfficialModels")');
-    expect(source).toContain("emit('refreshSiteOfficialModels')");
-    expect(source).toContain("emit('setSiteOfficialModelEnabled'");
-    expect(source).toContain(':quota="siteOfficialQuota"');
+    expect(source).not.toContain("<FreeModelsPanel");
+    expect(source).not.toContain("<OfficialModelsPanel");
+    expect(source).not.toContain("<SiteOfficialModelsPanel");
   });
 
   it("connects custom model management to the existing app model state and actions", () => {
@@ -275,24 +265,11 @@ describe("SettingsPage", () => {
       ':model-saving="module.modelSaving"'
     );
     expect(featureModulesSource).toContain(
-      ':free-models-refreshing="module.freeModelsRefreshing"'
-    );
-    expect(featureModulesSource).toContain(
-      ':site-official-quota="module.siteOfficialQuota"'
-    );
-    expect(featureModulesSource).toContain(
       "@load-models=\"emit('loadModels')\""
     );
-    expect(appSource).toContain('@load-models="loadModelSettings"');
+    expect(appSource).toContain('@load-models="loadModelSettings(true)"');
     expect(appSource).toContain('@save-models="saveModelSettings"');
     expect(appSource).toContain('@test-model="testModel"');
-    expect(appSource).toContain('@refresh-free-models="refreshFreeModels"');
-    expect(appSource).toContain(
-      '@refresh-site-official-models="refreshSiteOfficialModels"'
-    );
-    expect(appSource).toContain(
-      '@set-free-model-enabled="setFreeModelEnabled"'
-    );
   });
 
   it("lets users pick UI and editor font families from appearance settings", () => {

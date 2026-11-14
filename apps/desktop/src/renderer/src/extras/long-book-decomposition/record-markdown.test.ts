@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_DECOMPOSITION_PROFILE,
   type DecompositionRecord
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { decompositionRecordMarkdown } from "./record-markdown";
 
 const reading: DecompositionRecord = {

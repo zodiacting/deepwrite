@@ -1,11 +1,11 @@
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setAppLanguage } from "../i18n";
 import { useStorageSettings } from "./useStorageSettings";
 
 afterEach(() => setAppLanguage("zh-CN", "zh-CN"));
 
-type StorageApi = NonNullable<DeepWriteApi["storageSettings"]>;
+type StorageApi = NonNullable<MaomaoxiezuoApi["storageSettings"]>;
 
 function deferred<Value>() {
   let resolve!: (value: Value) => void;
@@ -133,7 +133,7 @@ describe("useStorageSettings", () => {
       .fn<StorageApi["chooseUserData"]>()
       .mockRejectedValueOnce({
         code: "storage_settings.target_not_empty",
-        message: "所选位置中的 DeepWriteData 文件夹已有文件"
+        message: "所选位置中的 MaomaoxiezuoData 文件夹已有文件"
       })
       .mockRejectedValueOnce({
         code: "storage_settings.overlaps_installation",
@@ -153,7 +153,7 @@ describe("useStorageSettings", () => {
 
     expect(notifications.error.mock.calls).toEqual([
       [
-        "所选位置中的 DeepWriteData 文件夹已有文件。为避免覆盖，请选择其他位置。"
+        "所选位置中的 MaomaoxiezuoData 文件夹已有文件。为避免覆盖，请选择其他位置。"
       ],
       [
         "The user data folder cannot be inside the application installation folder or contain it. Choose another folder."

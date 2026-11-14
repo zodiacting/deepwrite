@@ -1,4 +1,4 @@
-import type { AgentProviderRuntimeConfig } from "@deepwrite/contracts";
+import type { AgentProviderRuntimeConfig } from "@maomaoxiezuo/contracts";
 import type { Model } from "@earendil-works/pi-ai";
 import { findLongestModelIdBoundaryMatch } from "./model-id-matching";
 

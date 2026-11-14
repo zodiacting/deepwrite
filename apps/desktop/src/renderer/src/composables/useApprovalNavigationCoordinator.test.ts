@@ -1,7 +1,7 @@
 import type {
   LongBookSummary,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
 import type { DraftDirectoryProjection } from "../data/catalogWorkspace";
 import type { LongWorkspaceSelection } from "../types/longWorkspace";

@@ -1,10 +1,11 @@
-import type { LibraryManagementScope } from "@deepwrite/contracts";
+import type { LibraryManagementScope } from "@maomaoxiezuo/contracts";
 import type {
   AgentContextCompactionLevel,
   AgentContextCompactionReason,
   AgentEvaluationSnapshot,
   AgentRuntimeRef,
   ConversationCheckpoint,
+  ConversationSyncRemote,
   AgentUsage,
   CharacterStructureMutation,
   LongCharacterFileChange,
@@ -16,7 +17,7 @@ import type {
   SubagentDrawPhase,
   SubagentDrawRef,
   SubagentDrawSelectedBy
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export type AgentApprovalMode = "request-approval" | "auto-approve";
 
@@ -86,6 +87,22 @@ export interface AgentEditProposal {
     beforeTitle?: string;
     beforeDescription?: string;
     appliedProjectRevision?: number;
+    /** Long-form: Core restore point kept for an accepted destructive batch. */
+    longRestorePointId?: string;
+  };
+  /**
+   * The target changed after the agent based this edit on it (usually the
+   * user editing during the run). Accepting then overwrites only the version
+   * recorded here; see docs/智能体运行中编辑正文设计.md.
+   */
+  staleBase?: {
+    detectedAt: string;
+    /** Short/script/library: revision of the text the user saw. */
+    currentRevision?: string;
+    /** Long: disk SHA-256 per file id reported by Core. */
+    currentSha256ByFileId?: Record<string, string>;
+    /** How the user settled it; reported with the next turn. */
+    resolution?: "kept-user" | "overwrote";
   };
   /** Presentation and retry state for restoring an accepted edit. */
   discardState?: {
@@ -93,6 +110,7 @@ export interface AgentEditProposal {
     message: string;
     updatedAt: string;
   };
+  libraryStructureTarget?: import("@maomaoxiezuo/contracts").LibraryStructurePlan;
   libraryTarget?: {
     managementScope?: LibraryManagementScope;
     libraryTitle?: string;
@@ -356,6 +374,15 @@ export type AgentProcessingStep =
       type: "compaction";
       compactionId: string;
       createdAt: string;
+    }
+  | {
+      id: string;
+      /** A message the user sent while the run worked, injected mid-run. */
+      type: "user_note";
+      noteId: string;
+      content: string;
+      attachments?: ChatMessageAttachment[];
+      createdAt: string;
     };
 
 /** One context compaction observed during an assistant run. */
@@ -400,6 +427,8 @@ export interface ChatMessage {
   contextCompactions?: ChatContextCompaction[];
   /** Present only for runs captured in the opt-in evaluation mode. */
   evaluationSnapshot?: AgentEvaluationSnapshot;
+  /** Received through device sync from another device; read-only here. */
+  remote?: ConversationSyncRemote;
 }
 
 export interface ConversationHistoryItem {

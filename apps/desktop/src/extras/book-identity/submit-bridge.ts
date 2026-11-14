@@ -7,7 +7,7 @@ import {
   chatAssistantProjectKey,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   authorizeMainInternalCommand,
   type MainInternalCommandActiveRun

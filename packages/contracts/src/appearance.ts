@@ -9,6 +9,7 @@ export type AppearanceColorScheme = z.infer<typeof AppearanceColorSchemeSchema>;
 
 export const APPEARANCE_FONT_SIZE_LIMITS = {
   uiFontSize: { min: 10, max: 24 },
+  editorFontSize: { min: 10, max: 40 },
   codeFontSize: { min: 10, max: 24 }
 } as const;
 
@@ -186,7 +187,7 @@ export function appearanceCustomFontSourceUrl(
   rawId: AppearanceCustomFontId
 ): string {
   const id = AppearanceCustomFontIdSchema.parse(rawId);
-  return `deepwrite-font://asset/${id}`;
+  return `maomaoxiezuo-font://asset/${id}`;
 }
 
 export function resolveAppearanceUiFontStack(
@@ -253,12 +254,22 @@ export const AppearanceThemeConfigSchema = z.object({
   background: HexColorSchema,
   foreground: HexColorSchema,
   uiFontSize: fontSizeSchema(APPEARANCE_FONT_SIZE_LIMITS.uiFontSize),
+  editorFontSize: fontSizeSchema(
+    APPEARANCE_FONT_SIZE_LIMITS.editorFontSize
+  ).default(15),
   codeFontSize: fontSizeSchema(APPEARANCE_FONT_SIZE_LIMITS.codeFontSize),
   translucentSidebar: z.boolean()
 });
 export type AppearanceThemeConfig = z.infer<typeof AppearanceThemeConfigSchema>;
 
 export const AppearanceSettingsSchema = z.object({
+  startupWindowSize: z
+    .object({
+      width: z.number().int().positive().max(32768),
+      height: z.number().int().positive().max(32768)
+    })
+    .nullable()
+    .optional(),
   mode: AppearanceModeSchema,
   light: AppearanceThemeConfigSchema,
   dark: AppearanceThemeConfigSchema,
@@ -289,6 +300,7 @@ export function createDefaultAppearanceTheme(
       background: "#17191C",
       foreground: "#F3F4F6",
       uiFontSize: DEFAULT_APPEARANCE_UI_FONT_SIZE,
+      editorFontSize: 15,
       codeFontSize: DEFAULT_APPEARANCE_CODE_FONT_SIZE,
       translucentSidebar: true
     };
@@ -299,6 +311,7 @@ export function createDefaultAppearanceTheme(
     background: "#FFFFFF",
     foreground: "#1A1C1F",
     uiFontSize: DEFAULT_APPEARANCE_UI_FONT_SIZE,
+    editorFontSize: 15,
     codeFontSize: DEFAULT_APPEARANCE_CODE_FONT_SIZE,
     translucentSidebar: true
   };
@@ -321,7 +334,9 @@ export const AppearanceListCommandEnvelopeSchema = EnvelopeBaseSchema.extend({
 
 export const AppearanceSaveCommandEnvelopeSchema = EnvelopeBaseSchema.extend({
   type: z.literal("appearance.save"),
-  payload: AppearanceSettingsSchema
+  payload: AppearanceSettingsSchema.extend({
+    captureCurrentWindowSize: z.boolean().optional()
+  })
 });
 
 export const AppearanceFontsListCommandEnvelopeSchema =

@@ -6,7 +6,7 @@ import {
   ExternalLibrarySelectionResultSchema,
   type ExternalLibrarySelectionResult,
   type ExternalLibrarySourceKind
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const TEXT_OR_WORD_MAX_BYTES = 25 * 1024 * 1024;
 const PDF_MAX_BYTES = 20 * 1024 * 1024;

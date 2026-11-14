@@ -10,6 +10,7 @@ import {
   withoutMaterialBodies
 } from "../utils/library-attachments/sending";
 import {
+  ATTACHED_CONTEXT_MAX_ITEMS,
   type AgentTeamRunMode,
   type CatalogIndexSnapshot,
   type CatalogSnapshot,
@@ -20,7 +21,7 @@ import {
   type LongWorkspaceRuntimeContext,
   type ThinkingLevel,
   type UserPromptAttachment
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, nextTick, watch, type Ref } from "vue";
 import type {
   AgentConversationController,
@@ -34,6 +35,12 @@ import type {
 } from "../types/longWorkspace";
 import type { WorkspaceDocument } from "../types/workspace";
 import type { LibraryAttachmentBuildResult } from "../utils/libraryAttachments";
+import {
+  cloudSkillIdsForBook,
+  loadMaomaoCloudSkillAttachments,
+  mergeCloudSkillAttachments
+} from "../utils/cloudSkillAttachments";
+import { selectedCloudSkillIds } from "../stores/cloudSkillSelection";
 import { createConversationHistoryRewriteDispatcher } from "./agent-conversation/history-rewrite-dispatcher";
 
 const t = createScopedTranslator("workspace.longConversationCoordinator");
@@ -282,6 +289,20 @@ export function useLongConversationCoordinator(
     { flush: "sync" }
   );
 
+  // Queued follow-ups leave through the ordinary send path of the conversation
+  // on screen; one in the background waits until it is shown again.
+  const stopFollowUpDispatch = watch(
+    activeConversation,
+    (conversation, previous) => {
+      if (previous && previous !== conversation)
+        previous.followUps.setDispatcher(null);
+      conversation?.followUps.setDispatcher((attachments) =>
+        sendLongMessage(attachments)
+      );
+    },
+    { immediate: true, flush: "sync" }
+  );
+
   function currentSemanticSignature(): string {
     return activeSemanticSignature.value;
   }
@@ -385,6 +406,7 @@ export function useLongConversationCoordinator(
       currentForeshadowingFocusSignature() ===
         target.foreshadowingFocusSignature &&
       (matchOptions.includeDraft === false ||
+        target.conversation.followUps.dispatching.value ||
         target.conversation.draft.value === target.draft)
     );
   }
@@ -684,18 +706,36 @@ export function useLongConversationCoordinator(
         }
         if (!confirmSendTarget(target)) return;
 
+        const cloudSkills = await loadMaomaoCloudSkillAttachments(
+          (message) => options.notifications.warning(message),
+          cloudSkillIdsForBook(
+            summary.linkedSkillIdsByKind,
+            selectedCloudSkillIds(target.sessionId),
+            profile.readAccess.skillKinds
+          )
+        );
+        if (!confirmSendTarget(target)) return;
+        const runtimeAttachments = {
+          attachedSkills: mergeCloudSkillAttachments(
+            readableAttachments.attachedSkills,
+            cloudSkills,
+            (message) => options.notifications.warning(message)
+          ).slice(0, ATTACHED_CONTEXT_MAX_ITEMS),
+          attachedMaterials: readableAttachments.attachedMaterials
+        };
+
         target.conversation.selectApprovalMode(target.approvalMode);
         if (rewriteRequest) {
           const rewriteStarted = await target.conversation.resendLongMessage(
             rewriteRequest,
             runtimeContext,
-            readableAttachments
+            runtimeAttachments
           );
           if (!rewriteStarted) return;
         } else {
           await target.conversation.sendLongMessage(
             runtimeContext,
-            readableAttachments,
+            runtimeAttachments,
             promptAttachments
           );
         }
@@ -806,6 +846,8 @@ export function useLongConversationCoordinator(
     stopSemanticInvalidation();
     stopConversationError();
     stopWebSearchSync();
+    stopFollowUpDispatch();
+    activeConversation.value?.followUps.setDispatcher(null);
     if (pending && conversation?.isBusy.value) {
       try {
         await conversation.stopGeneration();

@@ -1,4 +1,4 @@
-import type { ModelConfigInput, ModelSettings } from "@deepwrite/contracts";
+import type { ModelConfigInput, ModelSettings } from "@maomaoxiezuo/contracts";
 import type { DeepWriteFreeModelCatalog } from "./deepwrite-free-model-config";
 import {
   isFreeModelAvailable,

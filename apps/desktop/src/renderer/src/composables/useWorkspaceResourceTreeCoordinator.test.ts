@@ -5,7 +5,7 @@ import {
   type LongListBooksResult,
   type LongWorkspaceFeatureSettings,
   type LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { ref, shallowRef } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import type { CatalogWorkspaceProjection } from "../data/catalogWorkspace";

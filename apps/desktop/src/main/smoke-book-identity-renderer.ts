@@ -1,8 +1,8 @@
 import type {
   ChatAssistantProjectRef,
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { createIdentitySmokeUi } from "./smoke-book-identity-ui";
 import type {
   checkIdentityAdoption,
@@ -16,7 +16,8 @@ export async function identitySmokeInRenderer(
   checkAdoptionInUi: typeof checkIdentityAdoption,
   book: ChatAssistantProjectRef
 ) {
-  const api = (globalThis as unknown as { deepwrite: DeepWriteApi }).deepwrite;
+  const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
+    .maomaoxiezuo;
   const ensure = (condition: unknown, reason: string) => {
     if (!condition) throw new Error(`Book identity smoke: ${reason}`);
   };
@@ -234,7 +235,7 @@ export async function identitySmokeInRenderer(
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve();
       image.onerror = () => reject(new Error(`cover protocol failed: ${file}`));
-      image.src = `deepwrite-cover://asset/short/${book.projectId}/${file}?revision=${revision}`;
+      image.src = `maomaoxiezuo-cover://asset/short/${book.projectId}/${file}?revision=${revision}`;
     });
     return image;
   }

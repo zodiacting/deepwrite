@@ -9,7 +9,7 @@ import {
   type MarketplaceContentSummary,
   type MarketplaceSkillDetail,
   type MarketplaceUser
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 export class MarketplaceClientError extends Error {
   readonly code: string;

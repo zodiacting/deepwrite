@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROMPT_TEXT_ATTACHMENT_DEFAULT_CONTENT_LENGTH } from "@deepwrite/contracts";
+import { PROMPT_TEXT_ATTACHMENT_DEFAULT_CONTENT_LENGTH } from "@maomaoxiezuo/contracts";
 import type { WorkspaceDocument } from "../types/workspace";
 import {
   createConversationTextReference,

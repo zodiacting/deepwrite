@@ -1,6 +1,6 @@
 import { computed } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDefaultGeneralSettings } from "@deepwrite/contracts";
+import { createDefaultGeneralSettings } from "@maomaoxiezuo/contracts";
 import { resolveAppLocale } from "../../../localization/locale";
 import { createScopedTranslator, locale, setAppLanguage, t } from "./index";
 import { initializeAppLanguage, takeInitialGeneralSettings } from "./bootstrap";

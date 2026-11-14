@@ -2,7 +2,7 @@ import {
   BookIdentityRecordSchema,
   type CommandEnvelope,
   type CommandResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { safeImageError } from "../../main/image/image-http";
 import type { CoverRenderService } from "./cover-render-service";
 import { exportCover } from "./cover-export";

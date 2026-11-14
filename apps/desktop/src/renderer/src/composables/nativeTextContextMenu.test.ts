@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEnvelope } from "@deepwrite/contracts";
-import type { TextContextMenuEvent } from "@deepwrite/contracts";
+import { createEnvelope } from "@maomaoxiezuo/contracts";
+import type { TextContextMenuEvent } from "@maomaoxiezuo/contracts";
 import { captureTextMenuTarget } from "./textContextMenuTarget";
 import {
   installNativeTextContextMenu,

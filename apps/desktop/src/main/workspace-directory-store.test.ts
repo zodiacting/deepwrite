@@ -213,4 +213,34 @@ describe("WorkspaceDirectoryStore", () => {
     await expect(store.list()).resolves.toEqual({ path: workspace });
     await expect(store.rejectedPath()).resolves.toBeNull();
   });
+
+  it("checks default workspace isolation before creating folders, including linked parents", async () => {
+    const root = await realpath(
+      await mkdtemp(join(tmpdir(), "deepwrite-workspace-default-overlap-"))
+    );
+    temporaryRoots.push(root);
+    const installation = join(root, "application");
+    const alias = join(root, "app-alias");
+    const safe = join(root, "books");
+    await Promise.all([mkdir(installation), mkdir(safe)]);
+    await symlink(installation, alias, "junction");
+    const store = new WorkspaceDirectoryStore(
+      join(root, "user-data"),
+      installation
+    );
+    const documents = join(alias, "not-created", "Documents");
+
+    await expect(store.initializeDefault(documents)).rejects.toThrow(
+      "安装目录"
+    );
+    await expect(stat(join(installation, "not-created"))).rejects.toMatchObject(
+      { code: "ENOENT" }
+    );
+    await store.save(safe);
+    await expect(store.resetDefault(documents)).rejects.toThrow("安装目录");
+    await expect(store.list()).resolves.toEqual({ path: safe });
+    await expect(stat(join(installation, "not-created"))).rejects.toMatchObject(
+      { code: "ENOENT" }
+    );
+  });
 });

@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -9,7 +9,8 @@ type VoiceUiStep =
 
 /** Serialized into the real Renderer; Chromium supplies the smoke microphone. */
 async function voiceUiStep(step: VoiceUiStep) {
-  const api = (globalThis as unknown as { deepwrite: DeepWriteApi }).deepwrite;
+  const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
+    .maomaoxiezuo;
   const pause = (ms: number) =>
     new Promise<void>((resolve) => setTimeout(resolve, ms));
   const ensure = (condition: unknown, message: string): void => {
@@ -225,7 +226,7 @@ async function voiceUiStep(step: VoiceUiStep) {
 }
 
 export async function runVoiceUiSmoke(window: BrowserWindow) {
-  if (process.env.DEEPWRITE_SMOKE !== "1")
+  if (process.env.MAOMAOXIEZUO_SMOKE !== "1")
     throw new Error("Voice UI smoke requires the isolated smoke profile.");
   window.showInactive();
   const run = (step: VoiceUiStep) =>

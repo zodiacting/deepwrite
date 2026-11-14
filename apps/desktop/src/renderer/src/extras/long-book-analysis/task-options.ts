@@ -5,7 +5,7 @@ import type {
   MaterialLibrary,
   ModelConfig,
   SkillLibrary
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   MATERIAL_KIND_LABELS,
   MATERIAL_STAGE_LABELS,

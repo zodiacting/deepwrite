@@ -3,7 +3,7 @@ import { join } from "node:path";
 import {
   type LongBookDecompositionJob,
   type LongBookAnalysisChapter
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { FolderCatalogStore } from "../folder-catalog-store";
 import type { LongWorkspaceService } from "../long-workspace-service";
 import { readSecureTextFile } from "../long-project-store/io";
@@ -14,6 +14,7 @@ import {
 import { decompositionResourceId } from "./identity";
 import { assertDecompositionMaterialCapacity } from "./capacity";
 import { appendDecompositionSourceChapters } from "./source-chapters";
+import { resetWorldCategoriesToProfile } from "./long-world-assets";
 
 const kinds = ["character", "plot", "draft", "other", "gimmick"] as const;
 const kindNames = {
@@ -21,7 +22,7 @@ const kindNames = {
   plot: "剧情",
   draft: "正文",
   other: "其他",
-  gimmick: "梗"
+  gimmick: "梗与灵感"
 };
 export function planDecompositionTarget(
   job: LongBookDecompositionJob,
@@ -85,8 +86,11 @@ export async function prepareDecompositionTarget(
   if (job.mode === "continuation") {
     if (!prep.steps.includes("created")) {
       if (job.targetSelection.action === "create") {
-        const path = join(prep.paths.book, prep.bookId);
-        if (await exists(path)) await longs.openAtPath(path);
+        const path = await longs.store.findBookDirectory(
+          prep.paths.book,
+          prep.bookId
+        );
+        if (path) await longs.openAtPath(path);
         else {
           const created = await longs.store.createBook(prep.paths.book, {
             id: prep.bookId,
@@ -137,6 +141,10 @@ export async function prepareDecompositionTarget(
           loaded.index.plot.arcs = [];
           loaded.index.plot.chapterCards = [];
           loaded.index.chapters = [];
+          const worldOperations = await resetWorldCategoriesToProfile(
+            job,
+            loaded
+          );
           loaded.index.writeReceipts = [
             ...(loaded.index.writeReceipts ?? []),
             {
@@ -147,6 +155,7 @@ export async function prepareDecompositionTarget(
           ];
           return {
             operations: [
+              ...worldOperations,
               {
                 path: `long/analysis/receipts/${marker}.md`,
                 content: prep.operationId,
@@ -189,12 +198,8 @@ export async function prepareDecompositionTarget(
       const selected = group?.members[kind];
       if (selected) {
         const library = snapshot.materials.find(({ id }) => id === selected);
-        if (
-          !library ||
-          library.materialType !== "long" ||
-          library.materialKind !== kind
-        )
-          throw new Error(`分组中的${kindNames[kind]}库必须是兼容的长篇库。`);
+        if (!library || library.materialKind !== kind)
+          throw new Error(`分组中的${kindNames[kind]}库的素材分类不兼容。`);
         prep.libraryIds[kind] = selected;
         await state.savePreparation(job.id, prep);
       } else if (

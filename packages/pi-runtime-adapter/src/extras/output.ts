@@ -4,7 +4,7 @@ import {
   ExtrasAgentOutputSchema,
   type ExtrasAgentId,
   type ExtrasAgentOutput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 /** Tool-result details every extras result tool returns. */
 export interface ExtrasAgentOutputDetails {

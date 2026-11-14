@@ -36,7 +36,7 @@ import {
   type WorkspaceAgentSettingsInput,
   type WorkspaceDirectorySettings,
   type WorkspaceType
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 import { browserId, invokeCommand } from "./invoke";
 

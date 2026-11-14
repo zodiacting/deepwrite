@@ -6,7 +6,7 @@ import {
   CoverLayoutSchema,
   type BookIdentityRecord,
   type ChatAssistantProjectRef
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { useBookIdentity } from "./useBookIdentity";
 import { useIdentityCandidateEditing } from "./useIdentityCandidateEditing";
 
@@ -92,7 +92,7 @@ it("saves and adopts a composition on its original book after selection changes"
     return Promise.resolve(record(original));
   });
   vi.stubGlobal("window", {
-    deepwrite: {
+    maomaoxiezuo: {
       bookIdentity: {
         get: ({ book }: { book: ChatAssistantProjectRef }) =>
           Promise.resolve(record(book)),

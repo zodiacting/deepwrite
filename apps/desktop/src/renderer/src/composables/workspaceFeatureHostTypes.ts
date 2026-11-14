@@ -1,8 +1,8 @@
 import type {
   CatalogSnapshot,
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   MarketplaceSession
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ComputedRef, Ref } from "vue";
 import type { WorkspaceFeatureModule } from "../components/WorkspaceFeatureModules.types";
 import type { AppView, WorkspaceMainView } from "../stores/layoutStore";
@@ -21,13 +21,14 @@ export interface WorkspaceFeatureHostNotifications {
 }
 
 export interface WorkspaceFeatureHostApi {
-  marketplace: Pick<DeepWriteApi["marketplace"], "session">;
+  maomaoAuth?: Pick<MaomaoxiezuoApi["maomaoAuth"], "getStatus">;
+  marketplace: Pick<MaomaoxiezuoApi["marketplace"], "session">;
   storageSettings?: Pick<
-    NonNullable<DeepWriteApi["storageSettings"]>,
+    NonNullable<MaomaoxiezuoApi["storageSettings"]>,
     "resetWorkspaceDirectory"
   >;
   workspaceDirectory: Pick<
-    DeepWriteApi["workspaceDirectory"],
+    MaomaoxiezuoApi["workspaceDirectory"],
     "choose" | "list"
   >;
 }
@@ -75,7 +76,6 @@ export interface WorkspaceFeatureHostCoordinatorOptions {
     loadSyncLongBooks?(): Promise<unknown>;
     refreshSyncLongBook?(id: string): Promise<unknown>;
     loadModelSettings(): Promise<unknown>;
-    loadOfficialModels(): Promise<unknown>;
     loadShortAndScriptAgentSettings(): Promise<unknown>;
     ensureLongAgentSettingsLoaded(): Promise<unknown>;
     loadWorkspaceAgentSettings(): Promise<unknown>;
@@ -94,8 +94,9 @@ export interface WorkspaceFeatureHostCoordinator {
   showConversation(): void;
   newConversation(): void;
   openWorkspaceDialog(mode: DialogMode): Promise<void>;
+  /** Opens 长篇转素材库 with this long book already chosen. */
+  openMaterialPack(bookId: string): Promise<void>;
   openSettings(category?: string): Promise<void>;
-  openOfficialModelsSettings(): void;
   openAgentTeams(): Promise<void>;
   openMarketplace(): Promise<void>;
   openDeviceSync(): Promise<void>;

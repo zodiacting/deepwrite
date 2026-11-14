@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
-import { VOICE_MAX_DURATION_MS } from "@deepwrite/contracts/renderer";
+import { VOICE_MAX_DURATION_MS } from "@maomaoxiezuo/contracts/renderer";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import type { VoiceInputState } from "../composables/useVoiceInput";
 import AppIcon from "./AppIcon.vue";

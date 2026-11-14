@@ -5,8 +5,8 @@ import type {
   LongWorkspaceImpactConfirmation,
   LongWorkspaceIndexSnapshot,
   LongWorkspaceOperationBatch
-} from "@deepwrite/contracts";
-import { previewLongWorkspaceOperations } from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts";
+import { previewLongWorkspaceOperations } from "@maomaoxiezuo/contracts/renderer";
 import { createLongStructureMutationBuilder } from "../types/longStructureMutations";
 import {
   isLongMigrationEvidenceCategoryId,

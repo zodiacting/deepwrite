@@ -2,7 +2,7 @@
 import type {
   ImageUsageRecord,
   ImageModelProfile
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 const t = createScopedTranslator("components.imageModelSettings");
 defineProps<{

@@ -1,5 +1,5 @@
 import type { AgentConversationContext } from "./context";
-import type { SystemEventEnvelope } from "@deepwrite/contracts";
+import type { SystemEventEnvelope } from "@maomaoxiezuo/contracts";
 import { createScopedTranslator } from "../../i18n";
 import type { ChatMessage } from "../../types/conversation";
 

@@ -18,25 +18,27 @@ export default {
       "我是剧本智能体，统一负责人物、剧情和正文，并根据你当前打开的阶段加载对应上下文。",
     startByCreatingASkill: "从创建一个技能开始",
     iManageYourSkillLibraryAndHelpCreateAnd:
-      "我是技能库管理智能体，用于创建、整理和维护可复用的写作方法、检查清单与协作流程。",
+      "我管理全部技能库，用于创建、整理和维护可复用的写作方法、检查清单与协作流程。",
     initializeTheLibraryIntroduction: "初始化库介绍",
     createASkill: "创建一个技能",
     organizeASkill: "整理一个技能",
     startByCreatingAMaterial: "从创建一个素材开始",
     iManageYourMaterialLibraryAndHelpCreateAnd:
-      "我是素材库管理智能体，用于创建、整理和维护可由短篇、剧本和长篇共用的素材条目。",
+      "我管理全部素材库，用于创建、整理和维护可由短篇、剧本和长篇共用的素材条目。",
     createAMaterial: "创建一个素材",
     organizeAMaterial: "整理一个素材",
     startWith: "从{replace}开始"
   },
   catalogWorkspace: {
+    unbound: "未绑定",
+    mixed: "综合",
     characterMaterialLibrary: "人设素材库",
-    storyIdeaLibrary: "梗素材库",
+    storyIdeaLibrary: "梗与灵感素材库",
     plotMaterialLibrary: "剧情素材库",
     proseMaterialLibrary: "正文素材库",
     otherMaterialLibrary: "其他素材库",
     generalMaterialLibrary: "综合素材库",
-    storyIdeas: "梗",
+    storyIdeas: "梗与灵感",
     characterConcepts: "人设",
     plotDesign: "剧情设计",
     openingDesign: "导语设计",
@@ -86,7 +88,7 @@ export default {
   },
   libraryAgentSkillAttachments: {
     deepwriteAttachmentTruncatedAtCharactersOriginalLengthCharacters:
-      "\n\n[DeepWrite：附件内容因 {toLocaleString} 字符上限截断；原文 {toLocaleString2} 字符。]",
+      "\n\n[MaomaoxiezuoDesktop：附件内容因 {toLocaleString} 字符上限截断；原文 {toLocaleString2} 字符。]",
     exceedsTheAttachmentLimitATruncationNoticeHasBeen:
       "“{name}”超过附件内容上限，已携带显式截断说明。",
     theLibraryAgentSupportsUpToSkillsAnotherSkills:
@@ -107,7 +109,15 @@ export default {
       "模板中的剧情阶段已失效，请编辑模板后重试。",
     aMaterialLibraryInThisTemplateIsNoLonger:
       "模板中的素材库已失效，请重新选择。",
-    aSkillLibraryInThisTemplateIsNoLonger: "模板中的技能库已失效，请重新选择。"
+    aSkillLibraryInThisTemplateIsNoLonger: "模板中的技能库已失效，请重新选择。",
+    anAgentTeamInThisTemplateIsNoLonger:
+      "模板中的智能体团队已失效，请编辑模板。"
+  },
+  bookAgentTeamBinding: {
+    failedToLoadAgentTeams: "加载智能体团队失败。",
+    availableInTheDesktopAppOnly: "团队绑定仅在桌面应用中可用。",
+    createdButTeamBindingFailed:
+      "作品已创建，但绑定团队失败，请在作品菜单的“团队绑定”中重试。"
   },
   shortLibraryReferences: {
     linkedToThisBook: "{value} · 当前书籍已绑定"
@@ -228,6 +238,11 @@ export default {
     dissolvedGroupItsLibrariesAreBackInTheirOriginal:
       "已解散分组“{label}”，成员库已回到原分类",
     failedToDissolveGroup: "解散分组失败。",
+    deletedGroupAndMemberLibraries:
+      "已删除分组“{label}”及 {length} 个成员库的本地文件夹",
+    failedToDeleteGroup: "删除分组失败。",
+    groupChangedBeforeDeletion:
+      "分组已在外部更新，已刷新目录；请确认成员后再次删除",
     theLocalLibraryWasNotFound: "未找到对应的本地资料库",
     builtInSkillLibrariesAreReadOnlyEntriesCannot2:
       "内置技能库为只读内容，不能修改条目",
@@ -312,6 +327,22 @@ export default {
   lazyLongBookLifecycleCoordinator: {
     failedToLoadTheNovelLifecycleCoordinator: "加载长篇作品生命周期协调器失败。"
   },
+  libraryPackageCoordinator: {
+    desktopNeedsRestart:
+      "资料库导入导出功能尚未就绪，请完整退出并重新启动 毛毛写作 后重试。",
+    browserPreviewCannotExport:
+      "浏览器预览不能导出本地资料库，请使用桌面客户端。",
+    browserPreviewCannotImport:
+      "浏览器预览不能导入本地文件，请使用桌面客户端。",
+    exportedTo: "已导出到 {path}",
+    exportedToWithSkipped: "已导出到 {path}（{count} 个成员库不可用，未导出）",
+    exportFailed: "导出失败",
+    recognitionFailed: "识别失败",
+    importFailed: "导入失败",
+    imported: "已导入 {libraries} 个库、{entries} 个条目",
+    sourceChanged: "来源在识别后发生了变化，请重新选择。",
+    headlineWithReason: "{headline}：{reason}"
+  },
   externalLibraryImportCoordinator: {
     theBrowserPreviewCannotReadLocalFilesUseThe:
       "浏览器预览不能读取本地文件，请使用桌面客户端。",
@@ -341,17 +372,6 @@ export default {
       "加载短篇书籍生命周期协调器失败。"
   },
   catalogProjectActions: {
-    theBrowserPreviewCannotImportLegacyLibrariesUseThe:
-      "浏览器预览不能导入旧版资料库，请使用桌面客户端。",
-    importedLegacyLibraryAsANewLibrary:
-      "已导入旧版{libraryLabel}库“{value}”并新建资料库",
-    importedLegacyLibrariesAsNewLibraries:
-      "已导入 {length} 个旧版{libraryLabel}库并新建资料库",
-    importedLegacyLibrariesFailed:
-      "已导入 {length} 个旧版{libraryLabel}库，{length2} 个失败：{failureSummary}",
-    failedToImportLegacyLibraries:
-      "导入旧版{libraryLabel}库失败：{failureSummary}",
-    failedToImportLegacyLibraries2: "导入旧版资料库失败。",
     theBrowserPreviewCannotOpenLocalFoldersUseThe:
       "浏览器预览不能打开本地文件夹，请使用桌面客户端。",
     opened: "已打开{value}“{title}”",

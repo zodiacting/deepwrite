@@ -3,7 +3,7 @@ import {
   type AgentUserInputAnswer,
   type AgentUserInputDraw,
   type AgentUserInputDrawCandidate
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import type { ChatMessage } from "../types/conversation";
 
 /** Candidates keep their draw position, as on the task's run cards. */

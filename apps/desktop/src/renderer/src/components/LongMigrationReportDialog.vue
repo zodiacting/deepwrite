@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
-import type { LongImportWriteClawResult } from "@deepwrite/contracts";
+import type { LongImportWriteClawResult } from "@maomaoxiezuo/contracts";
 import { computed, onBeforeUnmount, onMounted } from "vue";
 import AppIcon from "./AppIcon.vue";
 
@@ -75,7 +75,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
         <main class="long-migration-content">
           <p id="long-migration-summary" class="long-migration-summary">
             “<strong :title="title">{{ title }}</strong
-            >{{ t("hasBeenCreatedAsASeparateDeepWriteNovelProject") }}
+            >{{ t("hasBeenCreatedAsASeparateMaomaoxiezuoDesktopNovelProject") }}
           </p>
 
           <dl class="long-migration-meta">
@@ -114,7 +114,11 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
               {{ t("sourceFilesUnchanged") }}
             </h3>
             <p>
-              {{ t("importCreatesANewDeepWriteNovelProjectWithoutModifying") }}
+              {{
+                t(
+                  "importCreatesANewMaomaoxiezuoDesktopNovelProjectWithoutModifying"
+                )
+              }}
             </p>
           </section>
 

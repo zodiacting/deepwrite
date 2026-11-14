@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import {
   createEnvelope,
   estimateTextTokens,
+  isCloudSkillId,
   LongReadDocumentResultSchema,
   LongWorkspaceIndexResultSchema
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentRunInput } from "./runtime-types";
 import type { ContextRefs, ContextTaskKind } from "./kernel/context";
 import { LONG_STAGE_ROOTS } from "./long-agent-tools/entity-registry";
@@ -33,8 +34,9 @@ function skillSection(
       (item) =>
         item.title === title &&
         (input.libraryAgentProfile
-          ? names.has(item.title)
-          : item.kind !== undefined && kinds.includes(item.kind))
+          ? isCloudSkillId(item.id) || names.has(item.title)
+          : isCloudSkillId(item.id) ||
+            (item.kind !== undefined && kinds.includes(item.kind)))
     );
     // A title that became ambiguous must be resolved through load_skill again.
     if (matches.length !== 1) continue;

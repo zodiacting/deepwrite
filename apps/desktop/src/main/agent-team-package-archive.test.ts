@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_AGENT_TEAM_SETTINGS,
   type AgentTeamProfile
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import {
   AGENT_TEAM_PACKAGE_MAX_BYTES,
   createAgentTeamPackage,

@@ -5,7 +5,7 @@ import type {
   BookCoverCandidate,
   ChatAssistantProjectRef,
   CoverImageRef
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import type { BookIdentityController } from "./useBookIdentity";
 import { useCoverRenderQueue } from "./useCoverRenderQueue";
 import RoundGroup from "./RoundGroup.vue";

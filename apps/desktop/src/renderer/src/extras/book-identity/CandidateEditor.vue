@@ -4,7 +4,7 @@ import type {
   BookIdentityCandidate,
   BookIdentityField,
   BookIdentityUpdateCandidateInput
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import PresetManagerShell from "../analysis-ui/PresetManagerShell.vue";
 import { identityT as t } from "./book-identity-utils";
 const props = defineProps<{

@@ -4,7 +4,7 @@ import { createScopedTranslator } from "../../i18n";
 import type {
   SyncAdoptionSide,
   SyncIssue
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import SyncAdoptionButtons from "./SyncAdoptionButtons.vue";
 
 const t = createScopedTranslator("extras.deviceSync");

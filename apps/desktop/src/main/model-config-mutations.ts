@@ -1,7 +1,7 @@
 import { safeStorage } from "electron";
-import type { ModelSettingsInput } from "@deepwrite/contracts";
+import type { ModelSettingsInput } from "@maomaoxiezuo/contracts";
 import {
-  DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID,
+  MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID,
   isOfficialModelAvailable
 } from "./deepwrite-official-model-config";
 import {
@@ -25,7 +25,7 @@ export function editModelSettings(
 ): ModelConfigState {
   const encryptedApiKeys: Record<string, string> = {};
   const preservedIds = [
-    DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID,
+    MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID,
     ...managedFreeSecretIds(settings, freeCatalog)
   ];
   for (const id of preservedIds) {
@@ -79,14 +79,14 @@ export function changeOfficialToken(
 ): ModelConfigState {
   const encryptedApiKeys = { ...secrets.encryptedApiKeys };
   if (apiKey === null) {
-    delete encryptedApiKeys[DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID];
+    delete encryptedApiKeys[MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID];
   } else {
     if (!safeStorage.isEncryptionAvailable()) {
       throw new Error(
         "当前系统安全存储不可用，DeepWrite 不会把官方令牌以明文写入磁盘。"
       );
     }
-    encryptedApiKeys[DEEPWRITE_OFFICIAL_TOKEN_SECRET_ID] = safeStorage
+    encryptedApiKeys[MAOMAOXIEZUO_OFFICIAL_TOKEN_SECRET_ID] = safeStorage
       .encryptString(apiKey)
       .toString("base64");
   }

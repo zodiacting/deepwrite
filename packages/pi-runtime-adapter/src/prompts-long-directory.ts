@@ -1,4 +1,4 @@
-import type { LongWorkspaceRuntimeContext } from "@deepwrite/contracts";
+import type { LongWorkspaceRuntimeContext } from "@maomaoxiezuo/contracts";
 
 const LONG_CHARACTER_DIRECTORY_LIMIT_PER_TYPE = 50;
 

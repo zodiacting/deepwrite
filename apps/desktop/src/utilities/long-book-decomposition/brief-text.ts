@@ -2,7 +2,7 @@ import {
   CONSERVATIVE_TEXT_TOKEN_WEIGHTS,
   estimateTextTokens,
   type DecompositionReadingCard
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 /** One titled part of an evidence pack; lines are kept or dropped whole. */
 export interface BriefSection {

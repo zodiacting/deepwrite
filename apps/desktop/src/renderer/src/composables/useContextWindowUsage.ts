@@ -3,7 +3,7 @@ import type {
   ModelCapacityResult,
   ModelConfig,
   ModelConfigInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ChatMessage } from "../types/conversation";
 import {
   createContextWindowMeasurement,
@@ -50,7 +50,7 @@ function toCapacityModelInput(model: ModelConfig): ModelConfigInput {
 function defaultCapacityResolver(
   model: ModelConfigInput
 ): Promise<ModelCapacityResult> {
-  const api = window.deepwrite?.models;
+  const api = window.maomaoxiezuo?.models;
   if (!api) return Promise.reject(new Error("Model API is unavailable."));
   return api.resolveCapacity(model);
 }

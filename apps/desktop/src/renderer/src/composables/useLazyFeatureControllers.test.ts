@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ModelConfig, SystemEventEnvelope } from "@deepwrite/contracts";
+import type { ModelConfig, SystemEventEnvelope } from "@maomaoxiezuo/contracts";
 import type { LongBookAnalysisController } from "../extras/long-book-analysis/useLongBookAnalysis";
 import type { SubagentAuthoringController } from "./useSubagentAuthoring";
 import {

@@ -1,5 +1,5 @@
 import type { Ref } from "vue";
-import type { SystemEventEnvelope } from "@deepwrite/contracts/renderer";
+import type { SystemEventEnvelope } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../../i18n";
 import { formatError, getErrorCode } from "../../i18n/errors";
 import type { AnalysisProcessEntry } from "./analysis-process";

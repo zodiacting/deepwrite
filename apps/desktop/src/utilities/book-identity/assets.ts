@@ -3,8 +3,8 @@ import { dirname } from "node:path";
 import type {
   BookIdentityRecord,
   BookIdentityRound
-} from "@deepwrite/contracts";
-import { BOOK_IDENTITY_MAX_COMPOSED_BYTES } from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
+import { BOOK_IDENTITY_MAX_COMPOSED_BYTES } from "@maomaoxiezuo/contracts";
 import {
   atomicWrite,
   identityFile,

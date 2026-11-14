@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type {
   LongForeshadowing,
   LongWorkspaceNavigationSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceSelection } from "../types/longWorkspace";
 import { buildLongPlotFocusSnapshot } from "./longPlotAgentContext";
 

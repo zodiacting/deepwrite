@@ -7,6 +7,7 @@ import {
   type StartupPhase
 } from "./startup-controller";
 import { createStartupLog, startupErrorCode } from "./startup-log";
+import { guardStandardStreamErrors } from "./stdio-errors";
 
 const phaseLabelKeys: Record<StartupPhase, Parameters<typeof nativeText>[0]> = {
   runtime: "startupRuntime",
@@ -22,6 +23,10 @@ const phaseLabelKeys: Record<StartupPhase, Parameters<typeof nativeText>[0]> = {
 export function createDesktopStartup() {
   const directory = join(app.getPath("userData"), "diagnostics");
   const log = createStartupLog(directory);
+  guardStandardStreamErrors(
+    { stdout: process.stdout, stderr: process.stderr },
+    (stream) => log.write(`stdio.${stream}.pipe-closed`)
+  );
   log.write(
     `start.${app.getVersion()}.${process.platform}.${process.arch}.electron-${process.versions.electron}`
   );
@@ -53,8 +58,8 @@ export function createDesktopStartup() {
   return createStartupController(log, (phase, error) => {
     const code = startupErrorCode(error);
     try {
-      if (process.env.DEEPWRITE_SMOKE === "1") {
-        console.error(`DEEPWRITE_STARTUP_FAIL phase=${phase} code=${code}`);
+      if (process.env.MAOMAOXIEZUO_SMOKE === "1") {
+        console.error(`MAOMAOXIEZUO_STARTUP_FAIL phase=${phase} code=${code}`);
       } else {
         dialog.showErrorBox(
           nativeText("startupFailure"),

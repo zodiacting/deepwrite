@@ -10,7 +10,7 @@ const active = shallowRef<CurrentExportOperation>();
 
 export function useCurrentConversationExport(sessionId: () => string) {
   const store = useConversationStore();
-  const available = computed(() => !!window.deepwrite?.conversationExport);
+  const available = computed(() => !!window.maomaoxiezuo?.conversationExport);
   const exporting = computed(() => active.value?.sessionId === sessionId());
   async function start(): Promise<void> {
     const requestedSessionId = sessionId();

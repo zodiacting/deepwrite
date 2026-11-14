@@ -1,7 +1,7 @@
 import type {
   LongPlotFocusSnapshot,
   LongWorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const LONG_PLOT_NAVIGATION_ARC_LIMIT_PER_VOLUME = 50;
 const LONG_PLOT_NAVIGATION_CHAPTERS_BEFORE_ACTIVE = 3;

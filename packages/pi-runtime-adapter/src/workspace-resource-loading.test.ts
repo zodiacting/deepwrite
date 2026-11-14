@@ -4,7 +4,7 @@ import {
   MATERIAL_KINDS,
   SKILL_KINDS,
   type WorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { buildRuntimeUserPrompt } from "./prompts";
 import {
   buildScriptWorkspaceTools,

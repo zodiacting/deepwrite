@@ -4,9 +4,9 @@ import { hasBusyBookConversation } from "../utils/bookConversationKey";
 import type {
   Book,
   CharacterStructureMutation,
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   PlotStructureMutation
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { computed, nextTick, ref, type Ref, type ShallowRef } from "vue";
 import type {
   CatalogWorkspaceProjection,
@@ -19,6 +19,7 @@ import type {
   WorkspaceDocument
 } from "../types/workspace";
 import { agentRunScopeForDocument } from "../utils/agentRunPreferences";
+import { copyBookAgentTeamBinding } from "./useBookAgentTeamBinding";
 import { suggestedDraftSectionTitle } from "../utils/draftFileTitles";
 
 const t = createScopedTranslator("workspace");
@@ -125,7 +126,7 @@ export interface ShortWorkspaceStructureConversationPort {
 }
 
 export interface ShortWorkspaceStructureCoordinatorOptions {
-  api(): DeepWriteApi["catalog"] | undefined;
+  api(): MaomaoxiezuoApi["catalog"] | undefined;
   state: ShortWorkspaceStructureState;
   catalog: ShortWorkspaceStructureCatalogPort;
   saves: ShortWorkspaceStructureSavePort;
@@ -335,6 +336,11 @@ export function useShortWorkspaceStructureCoordinator(
           domain: "book",
           projectId: book.id
         });
+        await copyBookAgentTeamBinding(
+          book.id,
+          duplicated.projectId,
+          book.workspaceType ?? "short"
+        );
         await options.refreshWorkspaceDirectory();
         await catalog.refresh();
         if (canPublish(context)) {

@@ -6,7 +6,7 @@ import {
   BookIdentityRoundReceiptSchema,
   chatAssistantProjectKey,
   type ExtrasAgentResolvedTaskOf
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ExtrasAgentRunServices } from "../definition";
 import { defineStrictTool } from "./analysis-inputs";
 import { extrasOutputResult } from "../output";

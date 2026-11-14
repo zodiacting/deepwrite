@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import { computed, ref, getCurrentScope, onScopeDispose } from "vue";
-import type { BodyTextKind } from "@deepwrite/contracts";
+import type { BodyTextKind } from "@maomaoxiezuo/contracts";
 import type { TextSelectionRange } from "../utils/boundedTextHistory";
 import { useSettingsStore } from "../stores/settingsStore";
 import { uiMessage } from "../ui-feedback";

@@ -10,7 +10,7 @@ import {
   type ShortWorkspaceSnapshot,
   type ShortWorkspaceStageId,
   type WorkspaceRuntimeContext
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { AgentUserInputRequester } from "../runtime-types";
 
 export type ShortWorkspaceToolDetails =

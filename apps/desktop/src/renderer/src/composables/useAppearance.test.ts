@@ -5,7 +5,7 @@ import source from "./useAppearance.ts?raw";
 
 describe("useAppearance", () => {
   it("persists appearance through the desktop config API", () => {
-    expect(source).toContain("window.deepwrite?.appearance");
+    expect(source).toContain("window.maomaoxiezuo?.appearance");
     expect(source).toContain("api.save(");
     expect(source).toContain("api.list()");
     expect(source).toContain('LEGACY_STORAGE_KEY = "deepwrite.appearance.v1"');

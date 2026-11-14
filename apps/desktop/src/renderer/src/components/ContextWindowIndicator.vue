@@ -9,7 +9,7 @@ import {
   useId,
   watch
 } from "vue";
-import type { ModelConfig } from "@deepwrite/contracts";
+import type { ModelConfig } from "@maomaoxiezuo/contracts";
 import { useContextWindowUsage } from "../composables/useContextWindowUsage";
 import type { ChatMessage } from "../types/conversation";
 import {

@@ -7,7 +7,7 @@ import {
   createDefaultCreativePlotStages,
   type CatalogReadDocumentResult,
   type CatalogIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { createPinia, setActivePinia, storeToRefs } from "pinia";
 import { computed, isReactive, ref, shallowRef } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

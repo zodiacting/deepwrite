@@ -3,7 +3,7 @@ import {
   SystemEventEnvelopeSchema,
   type SubagentDrawSettings,
   type SystemEventEnvelope
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { createDrawRunFixture } from "../../../../packages/pi-runtime-adapter/src/subagent-draw.test-support";
 import { AgentRunRegistry } from "./agent-run-registry";
 

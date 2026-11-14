@@ -7,7 +7,7 @@ import {
   type TemperatureOptions,
   type ThinkingLevel,
   type ThinkingLevelOptions
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator("components.modelSettingsDraft");
 

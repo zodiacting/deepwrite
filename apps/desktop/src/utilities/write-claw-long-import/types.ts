@@ -1,7 +1,7 @@
 import type {
   LongProjectManifest,
   LongWorkspaceIndexSnapshot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { WriteClawLongArchiveSource } from "../write-claw-long-archive";
 
 export type WriteClawLongImportSourceKind =

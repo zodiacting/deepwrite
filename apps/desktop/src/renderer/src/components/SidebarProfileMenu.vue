@@ -9,10 +9,9 @@ import {
   onMounted,
   ref
 } from "vue";
-import type { UpdateState } from "@deepwrite/contracts";
+import type { UpdateState } from "@maomaoxiezuo/contracts";
 import AppIcon from "./AppIcon.vue";
 import { useAnnouncedVersion } from "../composables/useAnnouncedVersion";
-import { AuthorSupportDialog } from "./lazyAppComponents";
 import { uiMessage } from "../ui-feedback";
 
 const t = createScopedTranslator("components.sidebarProfileMenu");
@@ -27,9 +26,7 @@ const emit = defineEmits<{ openSettings: [] }>();
 
 const accountMenuRoot = ref<HTMLElement | null>(null);
 const accountMenuOpen = ref(false);
-const profileDialog = ref<
-  "announcement" | "contact" | "update" | "support" | null
->(null);
+const profileDialog = ref<"announcement" | "update" | null>(null);
 const displayedUserName = computed(
   () => props.marketplaceDisplayName?.trim() || t("author")
 );
@@ -67,16 +64,6 @@ function toggleAccountMenu(): void {
   accountMenuOpen.value = !accountMenuOpen.value;
 }
 
-function openContactDialog(): void {
-  accountMenuOpen.value = false;
-  profileDialog.value = "contact";
-}
-
-function openSupportDialog(): void {
-  accountMenuOpen.value = false;
-  profileDialog.value = "support";
-}
-
 function openAnnouncementDialog(): void {
   accountMenuOpen.value = false;
   profileDialog.value = "announcement";
@@ -86,7 +73,7 @@ async function openUpdateDialog(): Promise<void> {
   void refreshAnnouncedVersion();
   accountMenuOpen.value = false;
   profileDialog.value = "update";
-  if (!window.deepwrite?.updates) {
+  if (!window.maomaoxiezuo?.updates) {
     updateState.value = {
       ...updateState.value,
       status: "unsupported",
@@ -95,13 +82,13 @@ async function openUpdateDialog(): Promise<void> {
     return;
   }
   try {
-    updateState.value = await window.deepwrite.updates.getState();
+    updateState.value = await window.maomaoxiezuo.updates.getState();
     if (
       !["downloading", "downloaded", "installing"].includes(
         updateState.value.status
       )
     ) {
-      updateState.value = await window.deepwrite.updates.check();
+      updateState.value = await window.maomaoxiezuo.updates.check();
     }
   } catch (error: unknown) {
     uiMessage.error(formatError(error, t("couldNotCheckForUpdates")));
@@ -111,7 +98,7 @@ async function openUpdateDialog(): Promise<void> {
 async function checkUpdate(): Promise<void> {
   void refreshAnnouncedVersion();
   try {
-    updateState.value = await window.deepwrite!.updates.check();
+    updateState.value = await window.maomaoxiezuo!.updates.check();
   } catch (error: unknown) {
     uiMessage.error(formatError(error, t("couldNotCheckForUpdates")));
   }
@@ -120,7 +107,7 @@ async function checkUpdate(): Promise<void> {
 async function downloadUpdate(): Promise<void> {
   if (manualUpdateRequired.value) return;
   try {
-    updateState.value = await window.deepwrite!.updates.download();
+    updateState.value = await window.maomaoxiezuo!.updates.download();
   } catch (error: unknown) {
     uiMessage.error(formatError(error, t("couldNotDownloadUpdate")));
   }
@@ -129,7 +116,7 @@ async function downloadUpdate(): Promise<void> {
 async function installUpdate(): Promise<void> {
   if (manualUpdateRequired.value) return;
   try {
-    await window.deepwrite!.updates.install();
+    await window.maomaoxiezuo!.updates.install();
   } catch (error: unknown) {
     if (updateState.value.status !== "error") {
       uiMessage.error(formatError(error, t("couldNotStartUpdateInstallation")));
@@ -139,8 +126,7 @@ async function installUpdate(): Promise<void> {
 
 function closeProfileDialog(): void {
   if (profileDialog.value === "update" && updateInstalling.value) return;
-  const restoreFocus =
-    profileDialog.value === "support" || profileDialog.value === "announcement";
+  const restoreFocus = profileDialog.value === "announcement";
   profileDialog.value = null;
   if (restoreFocus) {
     void nextTick(() => {
@@ -178,7 +164,7 @@ function handleDocumentKeydown(event: KeyboardEvent): void {
 onMounted(() => {
   document.addEventListener("pointerdown", handleDocumentPointerDown);
   document.addEventListener("keydown", handleDocumentKeydown);
-  unsubscribeUpdates = window.deepwrite?.updates?.subscribe((state) => {
+  unsubscribeUpdates = window.maomaoxiezuo?.updates?.subscribe((state) => {
     updateState.value = state;
     showUpdateError(state);
   });
@@ -241,14 +227,6 @@ onBeforeUnmount(() => {
               :aria-label="t('updateNotification')"
             />
           </button>
-          <button type="button" role="menuitem" @click="openContactDialog">
-            <AppIcon name="message" :size="16" />
-            <span>{{ t("contactAuthor") }}</span>
-          </button>
-          <button type="button" role="menuitem" @click="openSupportDialog">
-            <AppIcon name="sparkles" :size="16" />
-            <span>{{ t("supportTheAuthor") }}</span>
-          </button>
         </div>
       </div>
     </div>
@@ -257,60 +235,7 @@ onBeforeUnmount(() => {
     v-if="profileDialog === 'announcement'"
     @close="closeProfileDialog"
   />
-  <AuthorSupportDialog
-    v-if="profileDialog === 'support'"
-    @close="closeProfileDialog"
-  />
   <Teleport to="body">
-    <div
-      v-if="profileDialog === 'contact'"
-      class="dialog-backdrop"
-      @mousedown.self="closeProfileDialog"
-    >
-      <section
-        class="workspace-dialog profile-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="contact-author-dialog-title"
-      >
-        <header>
-          <div>
-            <span class="dialog-eyebrow">DeepWrite</span>
-            <h2 id="contact-author-dialog-title">
-              {{ t("contactAuthor") }}
-            </h2>
-          </div>
-          <button
-            class="dialog-close"
-            type="button"
-            :aria-label="t('close')"
-            @click="closeProfileDialog"
-          >
-            ×
-          </button>
-        </header>
-
-        <div class="dialog-content">
-          <p class="dialog-description contact-author-description">
-            {{ t("forFeedbackOrEarlyAccessToNewVersionsAdd") }}
-          </p>
-          <div class="author-contact-card">
-            <span>{{ t("weChatID") }}</span>
-            <strong>deepseekwrite</strong>
-          </div>
-          <div class="dialog-actions">
-            <button
-              class="dialog-primary-button"
-              type="button"
-              @click="closeProfileDialog"
-            >
-              {{ t("gotIt") }}
-            </button>
-          </div>
-        </div>
-      </section>
-    </div>
-
     <VersionUpdateDialog
       v-if="profileDialog === 'update'"
       :update-state="updateState"

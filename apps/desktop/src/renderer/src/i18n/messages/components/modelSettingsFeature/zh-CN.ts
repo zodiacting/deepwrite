@@ -1,20 +1,20 @@
 export default {
-  customModelSettings: "自定义模型配置",
+  customModelSettings: "云端模型配置",
   modelAnnouncements: "模型公告",
   configureOfficialModels: "前往设置官方模型",
   readingModelSettings: "正在读取模型配置…",
   providers: "个提供商",
   models: "个模型",
   addModel: "添加模型",
-  noCustomModelsConfigured: "尚未配置自定义模型",
-  noLiveModelsConfigured: "尚未配置真实模型",
+  noCustomModelsConfigured: "暂无可用云端模型",
+  noLiveModelsConfigured: "暂无可用云端模型",
   afterAddingACustomModelTestItsConnectionManage:
-    "添加自定义模型后，可在这里测试连接、维护密钥并设为全局默认模型。",
-  thisConversationStillUsesDeepWriteFauxAddAModel:
-    "当前对话继续使用 DeepWrite Faux。添加模型并设为默认后，新的请求会走真实 Provider。",
+    "服务器启用的模型会显示在这里，可测试连接并设为全局默认模型。",
+  thisConversationStillUsesMaomaoxiezuoDesktopFauxAddAModel:
+    "当前对话继续使用 MaomaoxiezuoDesktop Faux。添加模型并设为默认后，新的请求会走真实 Provider。",
   legacyOfficialModels: "旧官方小站模型",
   officialSiteModels: "新官方小站模型",
-  deepWriteFreeModels: "DeepWrite 免费模型",
+  deepWriteFreeModels: "毛毛写作 免费模型",
   reasoningValue: "思考：{arg0}",
   temperatureValue: "温度：{arg0}",
   keyConfigured: "密钥已配置",

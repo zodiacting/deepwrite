@@ -3,7 +3,7 @@ import {
   LongResolveConflictsResultSchema,
   type LongResolveConflictsInput,
   type LongResolveConflictsResult
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceService } from "./long-workspace-service";
 
 export async function resolveLongWorkspaceConflicts(

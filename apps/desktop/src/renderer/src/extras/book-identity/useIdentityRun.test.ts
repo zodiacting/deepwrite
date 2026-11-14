@@ -11,7 +11,7 @@ import {
   type ModelConfig,
   type SessionAbortAcceptedPayload,
   type SystemEventEnvelope
-} from "@deepwrite/contracts/renderer";
+} from "@maomaoxiezuo/contracts/renderer";
 import { useIdentityRun } from "./useIdentityRun";
 import { bookIdentityRunning } from "../../stores/bookIdentityActivity";
 
@@ -76,7 +76,7 @@ function fixture() {
     }
   );
   vi.stubGlobal("window", {
-    deepwrite: {
+    maomaoxiezuo: {
       extrasAgents: { run },
       session: { abort },
       events: {

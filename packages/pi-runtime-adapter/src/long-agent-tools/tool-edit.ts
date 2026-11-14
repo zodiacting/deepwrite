@@ -1,6 +1,6 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { Type } from "@earendil-works/pi-ai";
-import type { LongWorkspaceOperation } from "@deepwrite/contracts";
+import type { LongWorkspaceOperation } from "@maomaoxiezuo/contracts";
 import {
   WRITING_EDIT_CONTENT_DESCRIPTION,
   WRITING_EDIT_CONTENT_GUIDANCE,
@@ -22,6 +22,7 @@ import {
   strictObject
 } from "./schemas";
 import { characterMetadataOperations } from "./character-metadata";
+import { chapterMetadataOperations } from "./chapter-metadata";
 import { LONG_STAGE_ROOTS } from "./entity-registry";
 import {
   longEntityContentPatch,
@@ -36,6 +37,7 @@ import {
 import { longRecordContentTarget } from "./content-counts";
 import { resolveLongTarget, type LongResolvedTarget } from "./target";
 import { longStructureUpdateOperation } from "./structure-operations";
+import { volumeChapterOrderOperation } from "./volume-chapter-order";
 import type { LongToolContext } from "./context";
 import { confirmCrossStageWrite, crossStageWriteCancelled } from "./user-input";
 
@@ -111,7 +113,7 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
     description:
       "修改一个已有对象。" +
       WRITING_EDIT_CONTENT_GUIDANCE +
-      "人物 current_state/history 必须传 chapter_id 才能修改指定章文件，不传时是只读的最新账本映射。meta 用于改标题或关系字段；人物 meta 支持 name、aliases、type_id，type_id 将人物移到已有类型末尾，仅修改人物 meta 时可省略 document。文档对象的 meta 修改要单独调用。" +
+      "人物 current_state/history 必须传 chapter_id 才能修改指定章文件，不传时是只读的最新账本映射。meta 用于改标题或关系字段；人物 meta 支持 name、aliases、type_id，type_id 将人物移到已有类型末尾。章卡 meta 支持 title、primary_arc_id，primary_arc_id 切换同卷主剧情点，null 解除关联并保持章卡顺序。分卷 meta 支持 title、chapter_order，chapter_order 按新顺序列出本卷全部章卡 id 来调整章节先后，已写入连续性账本的章节位置固定。仅修改人物或章卡 meta 时可省略 document。文档对象的 meta 修改要单独调用。" +
       WRITING_CONTENT_COUNT_DESCRIPTION,
     parameters: strictObject({
       id: entityIdParameter,
@@ -134,7 +136,7 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
       ),
       meta: Type.Optional(editMetaParameter),
       allow_overwrite_existing: Type.Optional(
-        Type.Unsafe<true>({
+        Type.Unsafe<boolean>({
           ...explicitTrueParameter,
           description: WRITING_EDIT_OVERWRITE_DESCRIPTION
         })
@@ -150,12 +152,15 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
     execute: async (toolCallId, params, signal) => {
       const document =
         params.document ??
-        (params.id.startsWith("character_") &&
-        params.meta &&
+        (params.meta &&
         params.content === undefined &&
         !params.replacements &&
         !params.chapter_id
-          ? "core_profile"
+          ? params.id.startsWith("character_")
+            ? "core_profile"
+            : params.id.startsWith("chapter_")
+              ? "card"
+              : undefined
           : undefined);
       let index = await loadIndex(signal);
       let target = resolveLongTarget(index, {
@@ -197,9 +202,15 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
 
       if (target.addressing === "field") {
         const contentTargets: WritingContentTarget[] = [];
-        const patch: Record<string, unknown> = params.meta
-          ? longMetaPatch(target.kind, params.meta)
-          : {};
+        const { chapter_order: chapterOrder, ...recordMeta } =
+          params.meta ?? {};
+        const reorder = chapterOrder
+          ? volumeChapterOrderOperation(index, target, chapterOrder)
+          : undefined;
+        const patch: Record<string, unknown> = longMetaPatch(
+          target.kind,
+          recordMeta
+        );
         if (params.content !== undefined || params.replacements) {
           if (target.content.trim()) {
             const evidence = fullyReadRecords.get(target.id);
@@ -208,7 +219,7 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
             }
             if (
               params.content !== undefined &&
-              !params.allow_overwrite_existing
+              params.allow_overwrite_existing !== true
             ) {
               return textResult(WRITING_EDIT_OVERWRITE_RECOVERY);
             }
@@ -231,17 +242,29 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
             )
           );
         }
-        const operation = {
-          type: longEntityUpdateOperationType(target.record.kind),
-          id: target.id,
-          patch
-        } as unknown as LongWorkspaceOperation;
+        const operations = [
+          ...(Object.keys(patch).length > 0
+            ? [
+                {
+                  type: longEntityUpdateOperationType(target.record.kind),
+                  id: target.id,
+                  patch
+                } as unknown as LongWorkspaceOperation
+              ]
+            : []),
+          ...(reorder ? [reorder.operation] : [])
+        ];
+        if (operations.length === 0) {
+          return textResult("无需修改：本卷章节顺序未变化。");
+        }
         return formLongProposal(ctx, {
           toolCallId,
           changes: [],
-          operations: [operation],
+          operations,
           timestamp,
-          summary,
+          summary: reorder
+            ? `${summary}（${reorder.relocation}）`.slice(0, 1_000)
+            : summary,
           message: `已形成《${target.title}》修改提案，等待客户端审阅。`,
           contentTargets,
           index
@@ -253,16 +276,22 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
       }
 
       if (params.meta) {
-        const characterEdit =
+        const metadataEdit =
           target.kind === "character"
             ? characterMetadataOperations(index, target.id, params.meta)
-            : undefined;
-        if (characterEdit?.operations.length === 0)
-          return textResult("无需修改：人物信息和类型归属未变化。");
+            : target.kind === "chapter_card"
+              ? chapterMetadataOperations(index, target.id, params.meta)
+              : undefined;
+        if (metadataEdit?.operations.length === 0)
+          return textResult(
+            target.kind === "character"
+              ? "无需修改：人物信息和类型归属未变化。"
+              : "无需修改：章卡标题和主剧情点未变化。"
+          );
         return formLongProposal(ctx, {
           toolCallId,
           changes: [],
-          operations: characterEdit?.operations ?? [
+          operations: metadataEdit?.operations ?? [
             longStructureUpdateOperation(
               index,
               target,
@@ -270,8 +299,8 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
             )
           ],
           timestamp,
-          summary: characterEdit?.relocation
-            ? `${summary}（${characterEdit.relocation}）`.slice(0, 1_000)
+          summary: metadataEdit?.relocation
+            ? `${summary}（${metadataEdit.relocation}）`.slice(0, 1_000)
             : summary,
           message: `已形成《${target.title}》信息修改提案，等待客户端审阅。`,
           index
@@ -280,18 +309,29 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
 
       if (target.readOnly) {
         throw new Error(
-          "人物当前状态和历史轨迹映射自最新已提交章节，不能在人物阶段直接修改。"
+          target.kind === "chapter_card"
+            ? "历史章节的连续性文件为只读，仅最新账本提交的末章可以继续修改。"
+            : "人物当前状态和历史轨迹映射自最新已提交章节，不能在人物阶段直接修改。"
         );
       }
 
       const live = await readWholeDocument(target.file, signal);
       const evidence = fullyReadDocuments.get(live.file.id);
       if (live.content.trim()) {
-        if (params.content !== undefined && !params.allow_overwrite_existing) {
+        if (
+          params.content !== undefined &&
+          params.allow_overwrite_existing !== true
+        ) {
           return textResult(WRITING_EDIT_OVERWRITE_RECOVERY);
         }
-        if (!evidence || evidence.content !== live.content) {
+        if (!evidence) {
           return textResult(`未修改：请先用 read 完整读取 ${target.title}。`);
+        }
+        if (evidence.content !== live.content) {
+          // Editing stays open during runs, so this is usually the user.
+          return textResult(
+            `未修改：${target.title} 在你读取后已有改动（可能是用户正在编辑），请先用 read 完整读取最新内容再修改。`
+          );
         }
       }
       const next = params.replacements

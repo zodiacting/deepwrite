@@ -1,7 +1,7 @@
 import {
   LongLedgerCommitRecordSchema,
   type LongLedgerCommitRecord
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 
 const LONG_LEDGER_ROLLBACK_KEYS = new Set([
   "previousCommittedThroughChapterId",

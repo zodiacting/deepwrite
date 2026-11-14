@@ -5,9 +5,9 @@ import {
   DecompositionResolvedInputSchema,
   type CommandEnvelope,
   type ExtrasAgentTask
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ExtrasAgentCommandContext } from "../index";
-import { decompositionCore } from "./commands";
+import { decompositionCore } from "./core-bridge";
 
 export async function resolveDecompositionTask(
   context: ExtrasAgentCommandContext,

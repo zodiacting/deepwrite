@@ -1,12 +1,13 @@
 import type { BrowserWindow } from "electron";
 import {
   CommandEnvelopeSchema,
+  ErrorPayloadSchema,
   SessionPromptAcceptedPayloadSchema,
   createEnvelope,
   type SystemHealthPayload,
   type SystemEventEnvelope
-} from "@deepwrite/contracts";
-import { createId } from "@deepwrite/shared";
+} from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 import type { UtilitySupervisor } from "./supervisor";
 import { runBookTemplateSmoke } from "./smoke-book-templates";
 import { runExtrasAgentSmoke } from "./smoke-extras-agents";
@@ -17,8 +18,21 @@ import { runVoiceSmoke } from "./smoke-voice";
 import { runVoiceUiSmoke } from "./smoke-voice-ui";
 import { runI18nSmoke } from "./smoke-i18n";
 import { runLongBookDecompositionSmoke } from "./smoke-long-book-decomposition";
-import { runDecompositionUiSmoke } from "./smoke-decomposition-ui";
+import {
+  runDecompositionUiSmoke,
+  runPresetProtectionSmoke
+} from "./smoke-decomposition-ui";
 import { runBookIdentitySmoke } from "./smoke-book-identity";
+import { runLibraryGroupDeletionSmoke } from "./smoke-library-group-deletion";
+import { runShortBookSourceSmoke } from "./smoke-short-book-sources";
+
+export function smokeErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  const payload = ErrorPayloadSchema.safeParse(error);
+  return payload.success
+    ? `${payload.data.code}: ${payload.data.message}`
+    : "unknown";
+}
 
 export async function runApplicationSmoke(
   health: SystemHealthPayload,
@@ -26,16 +40,37 @@ export async function runApplicationSmoke(
   window: BrowserWindow,
   setEventTap: (tap: ((event: SystemEventEnvelope) => void) | undefined) => void
 ): Promise<void> {
-  if (process.env.DEEPWRITE_SMOKE_SUITE === "book-identity") {
+  if (process.env.MAOMAOXIEZUO_SMOKE_SUITE === "preset-protection") {
+    const presetProtection = await runPresetProtectionSmoke(window);
+    console.log(
+      `MAOMAOXIEZUO_SMOKE_OK ${JSON.stringify({ health, presetProtection })}`
+    );
+    return;
+  }
+  if (process.env.MAOMAOXIEZUO_SMOKE_SUITE === "short-book-sources") {
+    const shortBookSources = await runShortBookSourceSmoke(window);
+    console.log(
+      `MAOMAOXIEZUO_SMOKE_OK ${JSON.stringify({ health, shortBookSources })}`
+    );
+    return;
+  }
+  if (process.env.MAOMAOXIEZUO_SMOKE_SUITE === "library-groups") {
+    const libraryGroups = await runLibraryGroupDeletionSmoke(window);
+    console.log(
+      `MAOMAOXIEZUO_SMOKE_OK ${JSON.stringify({ health, libraryGroups })}`
+    );
+    return;
+  }
+  if (process.env.MAOMAOXIEZUO_SMOKE_SUITE === "book-identity") {
     const bookIdentity = await runBookIdentitySmoke(window, supervisor);
     console.log(
-      `DEEPWRITE_SMOKE_OK ${JSON.stringify({ health, bookIdentity })}`
+      `MAOMAOXIEZUO_SMOKE_OK ${JSON.stringify({ health, bookIdentity })}`
     );
     return;
   }
   if (
     ["decomposition", "decomposition-real-model"].includes(
-      process.env.DEEPWRITE_SMOKE_SUITE ?? ""
+      process.env.MAOMAOXIEZUO_SMOKE_SUITE ?? ""
     )
   ) {
     const decomposition = await runLongBookDecompositionSmoke(
@@ -43,25 +78,25 @@ export async function runApplicationSmoke(
       supervisor
     );
     const decompositionUi =
-      process.env.DEEPWRITE_SMOKE_SUITE === "decomposition"
+      process.env.MAOMAOXIEZUO_SMOKE_SUITE === "decomposition"
         ? await runDecompositionUiSmoke(window)
         : undefined;
     console.log(
-      `DEEPWRITE_SMOKE_OK ${JSON.stringify({ health, decomposition, decompositionUi })}`
+      `MAOMAOXIEZUO_SMOKE_OK ${JSON.stringify({ health, decomposition, decompositionUi })}`
     );
     return;
   }
-  if (process.env.DEEPWRITE_SMOKE_SUITE === "conversation") {
+  if (process.env.MAOMAOXIEZUO_SMOKE_SUITE === "conversation") {
     const conversation = await runConversationSmoke(window);
     console.log(
-      `DEEPWRITE_SMOKE_OK ${JSON.stringify({ health, conversation })}`
+      `MAOMAOXIEZUO_SMOKE_OK ${JSON.stringify({ health, conversation })}`
     );
     return;
   }
-  if (process.env.DEEPWRITE_SMOKE_SUITE === "i18n") {
+  if (process.env.MAOMAOXIEZUO_SMOKE_SUITE === "i18n") {
     const localization = await runI18nSmoke(window);
     console.log(
-      `DEEPWRITE_SMOKE_OK ${JSON.stringify({ health, localization })}`
+      `MAOMAOXIEZUO_SMOKE_OK ${JSON.stringify({ health, localization })}`
     );
     return;
   }
@@ -95,7 +130,7 @@ export async function runApplicationSmoke(
         "agent.prompt",
         {
           sessionId,
-          message: "验证 DeepWrite Electron Faux 流式链路",
+          message: "验证毛毛写作 Electron Faux 流式链路",
           thinkingLevel: "medium" as const,
           workspaceContext: {
             activeResource: {
@@ -162,6 +197,7 @@ export async function runApplicationSmoke(
 
     const conversation = await runConversationSmoke(window);
     const bookTemplates = await runBookTemplateSmoke(window);
+    const shortBookSources = await runShortBookSourceSmoke(window);
     const extrasAgents = await runExtrasAgentSmoke(window);
     const extrasChat = await runExtrasChatSmoke(window);
     const contextCompaction = await runContextCompactionSmoke(window);
@@ -169,10 +205,11 @@ export async function runApplicationSmoke(
     const voiceUi = await runVoiceUiSmoke(window);
     const localization = await runI18nSmoke(window);
     console.log(
-      `DEEPWRITE_SMOKE_OK ${JSON.stringify({
+      `MAOMAOXIEZUO_SMOKE_OK ${JSON.stringify({
         health,
         conversation,
         bookTemplates,
+        shortBookSources,
         extrasAgents,
         extrasChat,
         contextCompaction,

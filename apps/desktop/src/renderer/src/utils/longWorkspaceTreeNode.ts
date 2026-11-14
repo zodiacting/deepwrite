@@ -1,4 +1,7 @@
-import type { LongBookSummary, LongCharacterGroup } from "@deepwrite/contracts";
+import type {
+  LongBookSummary,
+  LongCharacterGroup
+} from "@maomaoxiezuo/contracts";
 import type { ResourceTreeNode } from "../types/workspace";
 import {
   longBookResourceId,

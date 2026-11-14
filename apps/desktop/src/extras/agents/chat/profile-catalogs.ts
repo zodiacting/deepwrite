@@ -4,7 +4,7 @@ import {
   DEFAULT_CHAT_ASSISTANT_NORMAL_PROMPT,
   DEFAULT_CHAT_ASSISTANT_PROJECT_PROMPT,
   chatAssistantProjectKey
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import type { ExtrasAgentProfileCatalog } from "../profile-catalogs";
 
 export const chatNormal: ExtrasAgentProfileCatalog<"chat-normal"> = {

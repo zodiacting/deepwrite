@@ -1,4 +1,4 @@
-import type { LibraryAgentWorkspaceSnapshot } from "@deepwrite/contracts";
+import type { LibraryAgentWorkspaceSnapshot } from "@maomaoxiezuo/contracts";
 import {
   mutableEntries,
   mutableOverview

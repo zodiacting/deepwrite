@@ -1,9 +1,9 @@
 import { t } from "../i18n";
 import type {
-  DeepWriteApi,
+  MaomaoxiezuoApi,
   LongSearchHit,
   LongWorkspaceRoot
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { watch, type ComputedRef } from "vue";
 import type { EditorEntrySearchResult } from "../types/editorEntrySearch";
 import { useEditorEntrySearch } from "./useEditorEntrySearch";
@@ -33,7 +33,7 @@ export function longEntrySearchResults(
 export function useLongEditorEntrySearch(options: {
   bookId: () => string;
   scope: ComputedRef<LongWorkspaceRoot>;
-  api: () => DeepWriteApi["long"] | undefined;
+  api: () => MaomaoxiezuoApi["long"] | undefined;
   navigate: (fileId: string) => void | Promise<void>;
 }) {
   const search = useEditorEntrySearch({

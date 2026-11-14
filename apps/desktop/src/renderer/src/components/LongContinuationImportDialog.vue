@@ -6,7 +6,7 @@ import {
   LONG_BOOK_GENRES,
   type LongChooseContinuationImportSourceResult,
   type LongImportContinuationInput
-} from "@deepwrite/contracts";
+} from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
 import PopupSelect from "./PopupSelect.vue";
 

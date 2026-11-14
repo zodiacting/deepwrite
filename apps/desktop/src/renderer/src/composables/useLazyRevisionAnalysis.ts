@@ -1,8 +1,8 @@
 import { t } from "../i18n";
-import type { DeepWriteApi } from "@deepwrite/contracts";
+import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts";
 import { useLazyModelFeature } from "./useLazyModelFeature";
 export function useLazyRevisionAnalysis(options: {
-  api: () => DeepWriteApi | undefined;
+  api: () => MaomaoxiezuoApi | undefined;
 }) {
   return useLazyModelFeature(
     t("workspace.lazyRevisionAnalysis.revisionAnalysis"),
