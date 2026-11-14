@@ -2,23 +2,18 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.6.3",
-  "title": "DeepWrite 1.6.3",
-  "publishedAt": "2026-10-04T13:39:01+08:00",
+  "version": "1.7.1",
+  "title": "毛毛写作 1.7.1",
+  "publishedAt": "2026-11-14T08:17:09.401Z",
   "releaseNotes": [
-    "新增对话框拖拽文件上传，支持配置附件字符截取上限；请按需设置，过高的上限会明显增加模型负担并影响性能。",
-    "新增对话归档、对话管理与彻底删除能力。",
-    "新增长篇整书拆书，以及书名、简介与封面设计功能。",
-    "新增智能体并行模式、子智能体纯净模式与抽卡模式。",
-    "大幅优化底层智能体运行性能，改善卡顿；修复智能体页面切换时的闪烁。",
-    "优化长篇本卷字数统计和大量文章切换，减少卡顿。",
-    "修复对话压缩后再次提问出现 An object could not be cloned 的问题。",
-    "修复设置页面显示不全、公告显示异常，以及自动保存导致输入法状态丢失的问题。",
-    "提供 Windows x64、macOS Apple Silicon / Intel 安装包。完整校验通过，共 4534 项测试通过；macOS 两种架构均通过 DMG、签名、包内容、首次启动与会话重启验证。",
-    "macOS 安装包采用 ad-hoc 签名，未进行 Apple 公证；下载后可能触发系统安全提示。Windows 已完成构建与包内容校验，未完成 Windows 实机运行验证。"
+    "更新应用图标，窗口图标与安装包图标保持一致。",
+    "完善毛毛账号登录与令牌刷新：令牌失效时自动刷新并重试一次，登录失败提示更准确，且不在界面暴露云端地址。",
+    "修复云端写作模型目录读取：保留线路限定的模型键、协议、容量与默认项，账号令牌不落盘、不下发渲染进程。",
+    "完善长篇改编与精编页面：支持计划编辑、失败步骤重试、结果汇总与跨进程来源引用。",
+    "修复更多功能页面切换与保存守卫的竞态，避免旧结果覆盖当前页面。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://github.com/swjybky/deepwrite/releases/tag/v1.6.3",
-  "feedUrl": "https://github.com/swjybky/deepwrite/releases/latest/download"
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.1",
+  "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
