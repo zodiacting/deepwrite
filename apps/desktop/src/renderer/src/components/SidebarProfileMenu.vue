@@ -26,6 +26,7 @@ const emit = defineEmits<{ openSettings: [] }>();
 
 const accountMenuRoot = ref<HTMLElement | null>(null);
 const accountMenuOpen = ref(false);
+const signingOut = ref(false);
 const profileDialog = ref<"announcement" | "update" | null>(null);
 const displayedUserName = computed(
   () => props.marketplaceDisplayName?.trim() || t("author")
@@ -142,6 +143,27 @@ function openSettings(): void {
   emit("openSettings");
 }
 
+async function signOut(): Promise<void> {
+  if (signingOut.value) return;
+  const auth = window.maomaoxiezuo?.maomaoAuth;
+  if (!auth) {
+    uiMessage.error(t("couldNotSignOut"));
+    return;
+  }
+  signingOut.value = true;
+  accountMenuOpen.value = false;
+  try {
+    const response = await auth.logout();
+    if (!response.success)
+      throw new Error(response.msg ?? t("couldNotSignOut"));
+    window.location.reload();
+  } catch (error: unknown) {
+    uiMessage.error(formatError(error, t("couldNotSignOut")));
+  } finally {
+    signingOut.value = false;
+  }
+}
+
 function handleDocumentPointerDown(event: PointerEvent): void {
   if (
     accountMenuOpen.value &&
@@ -226,6 +248,15 @@ onBeforeUnmount(() => {
               role="img"
               :aria-label="t('updateNotification')"
             />
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            :disabled="signingOut"
+            @click="signOut"
+          >
+            <AppIcon name="log-out" :size="16" />
+            <span>{{ t(signingOut ? "signingOut" : "signOut") }}</span>
           </button>
         </div>
       </div>

@@ -26,6 +26,7 @@ export type IconName =
   | "library"
   | "list"
   | "logo"
+  | "log-out"
   | "mic"
   | "message"
   | "model"

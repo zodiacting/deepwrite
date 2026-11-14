@@ -49,7 +49,7 @@ const ActiveMoreFeaturesSettingsSchema = z
     ];
   });
 
-// Drop the retired marketplace before validation, retaining other choices.
+// Drop retired marketplace entries before validation, retaining other choices.
 export const MoreFeaturesSettingsSchema = z.preprocess(
   (value) =>
     Array.isArray(value)
@@ -57,7 +57,8 @@ export const MoreFeaturesSettingsSchema = z.preprocess(
           (entry) =>
             !entry ||
             typeof entry !== "object" ||
-            entry.id !== "upstream-marketplace"
+            (entry.id !== "upstream-marketplace" &&
+              entry.id !== "agent-team-marketplace")
         )
       : value,
   ActiveMoreFeaturesSettingsSchema

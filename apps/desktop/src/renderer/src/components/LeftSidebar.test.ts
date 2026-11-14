@@ -14,6 +14,17 @@ describe("LeftSidebar account controls", () => {
     expect(source).not.toContain("@click=\"emit('openSettings')\"");
   });
 
+  it("signs out through the cloud account and reloads into the login page", () => {
+    expect(source).toContain('@click="signOut"');
+    expect(source).toContain('t(signingOut ? "signingOut" : "signOut")');
+    expect(source).toContain("auth.logout()");
+    expect(source).toContain("if (!response.success)");
+    expect(source).toContain("window.location.reload()");
+    expect(source).toContain(
+      'uiMessage.error(formatError(error, t("couldNotSignOut")))'
+    );
+  });
+
   it("offers settings and updates without author contact or local name editing", () => {
     expect(source).toContain("settings");
     expect(source).toContain('@click="openSettings"');

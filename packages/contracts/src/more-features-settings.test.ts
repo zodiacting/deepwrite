@@ -39,9 +39,14 @@ describe("more features settings", () => {
     expect(MoreFeaturesSettingsSchema.parse(hidden)).toEqual(hidden);
   });
 
-  it.each([true, false])(
-    "drops the retired marketplace (visible=%s) without resetting other preferences",
-    (visible) => {
+  it.each([
+    ["upstream-marketplace", true],
+    ["upstream-marketplace", false],
+    ["agent-team-marketplace", true],
+    ["agent-team-marketplace", false]
+  ] as const)(
+    "drops the retired %s entry (visible=%s) without resetting other preferences",
+    (id, visible) => {
       const active = createDefaultMoreFeaturesSettings()
         .reverse()
         .map((entry) => ({
@@ -50,11 +55,7 @@ describe("more features settings", () => {
         }));
       const settings = GeneralSettingsSchema.parse({
         ...createDefaultGeneralSettings(),
-        moreFeatures: [
-          active[0],
-          { id: "upstream-marketplace", visible },
-          ...active.slice(1)
-        ]
+        moreFeatures: [active[0], { id, visible }, ...active.slice(1)]
       });
       expect(settings.moreFeatures).toEqual(active);
       expect(
@@ -63,6 +64,7 @@ describe("more features settings", () => {
         )
       ).toEqual(active);
       expect(MORE_FEATURE_IDS).not.toContain("upstream-marketplace");
+      expect(MORE_FEATURE_IDS).not.toContain("agent-team-marketplace");
     }
   );
 

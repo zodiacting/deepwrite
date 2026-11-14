@@ -13,4 +13,11 @@ describe("MaomaoLogin privacy", () => {
   it("does not render raw errors returned by the IPC layer", () => {
     expect(source).not.toContain("error.message");
   });
+
+  it("reloads the new application after a successful login", () => {
+    expect(source).toContain(
+      "response?.success && response.data?.authenticated"
+    );
+    expect(source).toContain("window.location.reload()");
+  });
 });

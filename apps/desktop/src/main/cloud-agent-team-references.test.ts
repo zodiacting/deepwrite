@@ -84,10 +84,14 @@ describe("cloud-only team authority", () => {
     expect(result?.status).toBe("accepted");
     expect(JSON.stringify(result)).not.toContain("systemPrompt");
     expect(JSON.stringify(result)).not.toContain("PRIVATE_CLOUD_PROMPT");
-    expect(await readdir(join(directory, "config"))).toEqual([
-      ".locks",
-      "agent-team-profiles.json"
-    ]);
+    const configFiles = await readdir(join(directory, "config"));
+    expect(configFiles).toContain(".locks");
+    expect(configFiles).toContain("agent-team-profiles.json");
+    expect(
+      configFiles.some((file) =>
+        file.startsWith("long-agent-teams.json.legacy-")
+      )
+    ).toBe(true);
     expect(JSON.parse(await readFile(configPath, "utf8"))).toEqual({
       version: 6,
       storage: "cloud",
@@ -111,18 +115,59 @@ describe("cloud-only team authority", () => {
     ).toEqual({});
   });
 
-  it("preserves unuploaded edits and never runs them as an offline fallback", async () => {
+  it("shows updated cloud teams and keeps older local edits in an inert recovery file", async () => {
     await mkdir(join(directory, "config"));
     const path = join(directory, "config/agent-team-profiles.json");
     const local = snapshot();
     local.teams[0]!.name = "尚未上传的修改";
     const bytes = JSON.stringify({ version: 5, ...local });
     await writeFile(path, bytes);
+    const updatedCloud = snapshot();
+    updatedCloud.teams[0]!.name = "云端更新的团队";
+    updatedCloud.teams[0]!.settings.teams[0]!.subagents[0]!.systemPrompt =
+      "UPDATED_CLOUD_PROMPT";
     const store = new AgentTeamConfigStore(directory, {
-      load: async () => snapshot()
+      load: async () => updatedCloud
     });
-    await expect(store.list()).rejects.toThrow("不一致");
-    expect(await readFile(path, "utf8")).toBe(bytes);
+    const loaded = await store.list();
+    expect(loaded.teams[0]?.name).toBe("云端更新的团队");
+    expect(loaded.teams[0]?.settings.teams[0]?.subagents[0]?.systemPrompt).toBe(
+      "UPDATED_CLOUD_PROMPT"
+    );
+    const activeReferences = JSON.parse(await readFile(path, "utf8")) as {
+      storage: string;
+      enabledTeamIds: Record<string, string>;
+    };
+    expect(activeReferences).toEqual({
+      version: 6,
+      storage: "cloud",
+      enabledTeamIds: {}
+    });
+    const files = await readdir(join(directory, "config"));
+    const legacyFile = files.find((file) =>
+      file.startsWith("agent-team-profiles.json.legacy-")
+    );
+    expect(legacyFile).toBeDefined();
+    expect(await readFile(join(directory, "config", legacyFile!), "utf8")).toBe(
+      bytes
+    );
+
+    const restarted = new AgentTeamConfigStore(directory, {
+      load: async () => updatedCloud
+    });
+    expect((await restarted.list()).teams).toEqual(updatedCloud.teams);
+    expect(await readFile(join(directory, "config", legacyFile!), "utf8")).toBe(
+      bytes
+    );
+  });
+
+  it("preserves legacy config without permitting offline prompt fallback", async () => {
+    await mkdir(join(directory, "config"));
+    const path = join(directory, "config/agent-team-profiles.json");
+    const local = snapshot();
+    local.teams[0]!.name = "尚未上传的修改";
+    const bytes = JSON.stringify({ version: 5, ...local });
+    await writeFile(path, bytes);
     const offline = new AgentTeamConfigStore(directory, {
       load: async () => {
         throw Error("offline");
@@ -130,6 +175,26 @@ describe("cloud-only team authority", () => {
     });
     await expect(offline.resolve("long", "long")).rejects.toThrow("offline");
     expect(await readFile(path, "utf8")).toBe(bytes);
+  });
+
+  it("archives unreadable local data and still loads the authorized cloud catalog", async () => {
+    await mkdir(join(directory, "config"));
+    const path = join(directory, "config/agent-team-profiles.json");
+    const bytes = "not-json";
+    await writeFile(path, bytes);
+    const store = new AgentTeamConfigStore(directory, {
+      load: async () => snapshot()
+    });
+
+    expect((await store.list()).teams).toEqual(snapshot().teams);
+    const files = await readdir(join(directory, "config"));
+    const legacyFile = files.find((file) =>
+      file.startsWith("agent-team-profiles.json.legacy-")
+    );
+    expect(legacyFile).toBeDefined();
+    expect(await readFile(join(directory, "config", legacyFile!), "utf8")).toBe(
+      bytes
+    );
   });
 
   it("fails closed when authority disappears after an earlier successful run", async () => {

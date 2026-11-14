@@ -76,6 +76,52 @@ describe("GeneralSettingsStore", () => {
     ).toEqual({ version: 2, ...settings });
   });
 
+  it("removes retired sidebar IDs while keeping old users' preferences and new pages", async () => {
+    const { root, store } = await createStore();
+    const settings = createDefaultGeneralSettings();
+    const legacyFeatures: Array<{ id: string; visible: boolean }> =
+      settings.moreFeatures
+        .filter(({ id }) => id !== "long-book-transformation")
+        .map((entry) => ({
+          ...entry,
+          visible: entry.id !== "chat-assistant"
+        }));
+    legacyFeatures.splice(3, 0, {
+      id: "agent-team-marketplace",
+      visible: true
+    });
+    await mkdir(join(root, "config"));
+    await writeFile(
+      store.settingsPath,
+      JSON.stringify({
+        version: 2,
+        ...settings,
+        autoSave: false,
+        moreFeatures: legacyFeatures
+      })
+    );
+
+    const loaded = await store.list();
+    expect(loaded.persisted).toBe(true);
+    expect(loaded.settings.autoSave).toBe(false);
+    expect(loaded.settings.moreFeatures).toContainEqual({
+      id: "long-book-transformation",
+      visible: true
+    });
+    expect(loaded.settings.moreFeatures).not.toContainEqual(
+      expect.objectContaining({ id: "agent-team-marketplace" })
+    );
+    expect(loaded.settings.moreFeatures).toContainEqual({
+      id: "chat-assistant",
+      visible: false
+    });
+
+    await store.save(loaded.settings);
+    expect((await new GeneralSettingsStore(root).list()).settings).toEqual(
+      loaded.settings
+    );
+  });
+
   it("defaults the manual compaction button to hidden for older settings and saves its choice", async () => {
     const { root, store } = await createStore();
     const settings = createDefaultGeneralSettings();
