@@ -2,18 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.7.1",
-  "title": "毛毛写作 1.7.1",
-  "publishedAt": "2026-11-14T08:17:09.401Z",
+  "version": "1.7.4",
+  "title": "毛毛写作 1.7.4",
+  "publishedAt": "2026-11-14T15:04:36.133Z",
   "releaseNotes": [
-    "更新应用图标，窗口图标与安装包图标保持一致。",
-    "完善毛毛账号登录与令牌刷新：令牌失效时自动刷新并重试一次，登录失败提示更准确，且不在界面暴露云端地址。",
-    "修复云端写作模型目录读取：保留线路限定的模型键、协议、容量与默认项，账号令牌不落盘、不下发渲染进程。",
-    "完善长篇改编与精编页面：支持计划编辑、失败步骤重试、结果汇总与跨进程来源引用。",
-    "修复更多功能页面切换与保存守卫的竞态，避免旧结果覆盖当前页面。"
+    "修复拆解成果作为改编或精编来源时，未修改内容却提示来源变化的问题。",
+    "优化长篇人物、情节和世界观导航索引，减少大作品重复遍历。",
+    "调整长篇改编与精编模型设置展示，并补充任务失败原因。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.1",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.4",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
