@@ -2,16 +2,15 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.7.4",
-  "title": "毛毛写作 1.7.4",
-  "publishedAt": "2026-11-14T15:04:36.133Z",
+  "version": "1.7.5",
+  "title": "毛毛写作 1.7.5",
+  "publishedAt": "2026-11-14T23:56:48.385Z",
   "releaseNotes": [
-    "修复拆解成果作为改编或精编来源时，未修改内容却提示来源变化的问题。",
-    "优化长篇人物、情节和世界观导航索引，减少大作品重复遍历。",
-    "调整长篇改编与精编模型设置展示，并补充任务失败原因。"
+    "修复长对话和多轮工具调用中沿用过期凭证导致的 401，云端请求按需续期。",
+    "完善并发续期、账号切换隔离和登录失效提示，避免重放已完成工具。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.4",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.5",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
