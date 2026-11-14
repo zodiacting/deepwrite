@@ -1,0 +1,68 @@
+# Windows COS 发布手册
+
+一个入口：`pnpm release:win:full`
+
+默认步骤（通常几分钟）：
+
+1. 两个 `package.json` 升到下一稳定补丁版本（按字符串排序，`1.7.0` → `1.7.1`）。
+2. `pnpm build`：生产构建、Renderer 检查、构建溯源。
+3. electron-builder 生成 Windows x64 NSIS 安装包。
+4. `release:prepare:win` 生成 `latest.yml`、`update.json`、`releases.json`。
+5. `release:verify:assets` 校验 SHA-512、清单、ASAR 内容与构建溯源。
+6. `release:publish:cos` 上传 COS，保留最近 5 个安装包，并校验公网安装包 SHA-256。
+7. 把 `release-assets/update.json` 写回仓库根目录。
+
+## 常用参数
+
+| 参数 | 作用 |
+| --- | --- |
+| `-- --version 1.7.1` | 指定高于当前版本的目标版本 |
+| `-- --verify` | 发布前跑完整 `pnpm verify`，改动面大时使用 |
+| `-- --skip-build` | 跳过构建与打包，只重新生成资产并上传 |
+| `-- --keep-installers=N` | COS 保留安装包版本数，默认 5 |
+
+发布说明：
+
+```bash
+MAOMAO_UPDATE_RELEASE_NOTES_JSON='["修复……","新增……"]' pnpm release:win:full
+```
+
+未设置时清单的 `releaseNotes` 为空。
+
+## 凭据与目标
+
+- `COS_SECRET_ID`、`COS_SECRET_KEY`（可选 `COS_SESSION_TOKEN`）。
+- 读取顺序：当前 Shell → 项目 `.env` / `.env.local` → `/Users/pangda/Documents/claude/maomaodongman/baobaodongman/MAOMAO/.env`。
+- Bucket `baobaomiao-1393578722`，地域 `ap-guangzhou`，前缀 `updates/maomaoxiezuo`。
+- 公网更新源：`https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo`。
+
+## 失败处理
+
+- 构建或校验失败：脚本自动恢复两个 `package.json` 和 `update.json`，修复后重跑。
+- 上传中断但构建已完成：用 `-- --skip-build` 重试，不要改源码。
+- 需要重新打包但不想跑全量测试：保持默认（只构建）；确认测试已通过再用。
+- 发布完成且公网资产可下载前，不提交清单。
+
+## 验收
+
+- `update.json` 版本与两个 `package.json`、`latest.yml` 一致。
+- 安装包 URL 返回 200，大小与清单一致。
+- `latest.yml` 与本地 `release-assets/latest.yml` 一致。
+- `pnpm release:verify:assets` 输出 `RELEASE_INSTALLER_CONTENT_OK`，`sourceDigest` 与当前构建一致。
+
+## 发布后提交
+
+只提交根目录 `update.json`：
+
+```bash
+git commit --only -m "chore: update release manifest to v<版本>" -- update.json
+```
+
+版本号改动留在工作树，不混入该提交；不推送，除非用户明确要求。
+
+## 注意
+
+- 安装包文件名含 `-test` 是 `electron-builder.yml` 的 `artifactName` 约定，不是测试构建标记。
+- macOS 上无法完成 Windows 实机运行验证，报告中注明“仅完成构建与包内容校验”。
+- `release-assets/` 每次重建，历史安装包不会重复上传。
+- 磁盘紧张时只清理 `apps/desktop/release/` 中确定属于旧版本的安装包。

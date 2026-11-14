@@ -1,4 +1,13 @@
-# DeepWrite
+# 毛毛写作
+
+技能与智能体团队由毛毛云端统一管理，联网鉴权后读取使用；客户端只保存启用与绑定 ID，不提供本地下载、导入或导出。团队成员与提示词的默认配置通过现有云端技能管理发布，模型与外观设置独立保留。
+
+开书或修改作品绑定时，可按用途多选当前账号的云端技能。作品保存技能引用，各阶段按读取范围使用；对话框还可补选当前会话的技能，调用时重新检查云端授权。
+
+上游技能广场已停用，技能入口统一使用毛毛云端技能库；旧版广场设置会自动移除，旧接口请求也会拒绝。
+
+
+本项目的品牌、登录与云端技能体系由毛毛写作维护。上游功能移植范围与验收记录见 [MIGRATION_PLAN.md](./MIGRATION_PLAN.md)。
 
 [中文](./README.md) · [English](./README.en.md) · [下载安装包](https://github.com/swjybky/deepwrite/releases)
 
@@ -97,6 +106,10 @@ macOS 用户打开 `.dmg`，将 DeepWrite 拖入“应用程序”文件夹。�
 3. 新建作品，或打开已有的 DeepWrite 项目文件夹。
 4. 按需创建并绑定素材库、技能库。
 
+工作目录、用户数据目录必须与应用安装目录独立：不能是同一个目录，也不能互为任意层级的父子目录。可以放在同一父文件夹下，例如 `毛毛/程序/` 和 `毛毛/作品/`。默认作品保存在系统“文档”目录下的 `DeepWriteBooks`，用户数据使用系统应用数据目录，可在“设置 → 存储”查看或更改。
+
+选择位置和启动时都会检查实际路径（含父级符号链接）。旧工作目录如果与安装目录重叠，会保留原文件、提示原位置并切换到安全的默认工作目录；旧用户数据目录重叠时会停止启动并提示，避免继续写入危险位置。用户数据迁移会保留原目录，Windows 卸载配置也保留用户数据。本规则用于防止安装更新覆盖数据，已有危险位置中的作品仍须另行备份并迁出。
+
 ### 从源码运行
 
 环境要求：
@@ -139,6 +152,39 @@ pnpm pack:test:mac         # 两种 macOS 架构
 ```
 
 产物保存在 `apps/desktop/release/`。打包流程会先执行完整校验和生产构建，再生成并验证安装包。
+
+生产构建会记录编译输入指纹与全部构建文件哈希；打包前检查源码是否变化，打包后核对实际 ASAR 内容。Windows 发布验收还会解开最终 EXE 核对其内嵌文件与本次构建一致。源码改动后须重新执行 `pnpm build`；`--skip-build` 仅用于重试发布已核验且未变化的产物。安装版始终加载包内页面，忽略开发页面地址。
+
+## 发布 Windows 更新到 COS
+
+一条命令完成版本递增、生产构建、Windows 安装包、更新清单、内容校验与 COS 上传：
+
+```bash
+pnpm release:win:full
+```
+
+默认按客户端版本生成下一个稳定补丁版本（`1.7.0` → `1.7.1`），只执行生产构建、打包、产物校验和上传，通常几分钟内完成。需要在发布前跑完整测试时显式加 `--verify`（格式、类型、Lint、全部测试、构建），耗时会长很多。也可指定更高版本或只重试上传：
+
+```bash
+pnpm release:win:full -- --version 1.7.1
+pnpm release:win:full -- --skip-build
+```
+
+发布说明通过 `MAOMAO_UPDATE_RELEASE_NOTES_JSON` 传入字符串数组：
+
+```bash
+MAOMAO_UPDATE_RELEASE_NOTES_JSON='["修复……","新增……"]' pnpm release:win:full
+```
+
+流程默认在 COS 保留最近 5 个安装包，可用 `--keep-installers=N` 调整。更新地址为 `https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo`，COS 凭据从当前 Shell、项目 `.env` / `.env.local` 或毛毛工作台兼容的外部环境文件读取。
+
+发布成功且公网安装包可下载后，只提交根目录 `update.json`：
+
+```bash
+git commit --only -m "chore: update release manifest to v1.7.1" -- update.json
+```
+
+版本号改动保持在工作树，不混入该提交。完整操作手册见 [`scripts/maomao-release/README.md`](scripts/maomao-release/README.md)。
 
 ## 项目结构
 
