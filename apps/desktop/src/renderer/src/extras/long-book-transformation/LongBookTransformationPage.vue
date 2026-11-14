@@ -190,15 +190,6 @@ async function retryFailed() {
   >
     <template #header-actions>
       <div class="analysis-header-actions">
-        <AnalysisModelSettings
-          :model-id="job?.modelId ?? store.modelId"
-          :thinking-level="job?.thinkingLevel ?? store.thinkingLevel"
-          :models="availableModels"
-          :disabled="busy || job?.status === 'completed'"
-          :label="t('model')"
-          @update:modelId="selectModel"
-          @update:thinkingLevel="selectThinkingLevel"
-        />
         <button
           type="button"
           :disabled="busy || store.loading"
@@ -209,6 +200,25 @@ async function retryFailed() {
         </button>
       </div>
     </template>
+    <section
+      class="analysis-card transformation-card transformation-model-card"
+      :aria-label="t('model')"
+    >
+      <h2>{{ t("model") }}</h2>
+      <AnalysisModelSettings
+        field
+        :model-id="job?.modelId ?? store.modelId"
+        :thinking-level="job?.thinkingLevel ?? store.thinkingLevel"
+        :models="availableModels"
+        :disabled="
+          busy || job?.status === 'running' || job?.status === 'completed'
+        "
+        :label="t('model')"
+        @update:modelId="selectModel"
+        @update:thinkingLevel="selectThinkingLevel"
+      />
+      <p class="transformation-muted">{{ t("modelHelp") }}</p>
+    </section>
     <section
       v-if="store.jobs.length"
       class="analysis-card transformation-heading"

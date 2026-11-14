@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CommandEnvelopeSchema,
   createEnvelope,
+  longMaterialGuideEvidenceTokens,
   type CommandEnvelope,
   type CommandResult
 } from "@maomaoxiezuo/contracts";
@@ -86,11 +87,14 @@ describe("resolveTransformationTask", () => {
     )
       throw new Error("expected a transformation run command");
     const operations: string[] = [];
+    const evidenceBudgets: number[] = [];
     const coreLong = vi.fn(
       async (coreCommand: CommandEnvelope): Promise<CommandResult> => {
         if (coreCommand.type !== "longBookTransformation.core")
           throw new Error("unexpected Core command");
         operations.push(coreCommand.payload.request.operation);
+        if (coreCommand.payload.request.operation === "prepareUnit")
+          evidenceBudgets.push(coreCommand.payload.request.evidenceTokens);
         return {
           status: "accepted",
           requestId: coreCommand.id,
@@ -123,6 +127,12 @@ describe("resolveTransformationTask", () => {
     ).rejects.toThrow("profile unavailable");
 
     expect(operations).toEqual(["prepareUnit", "releaseUnit"]);
+    expect(evidenceBudgets).toEqual([
+      longMaterialGuideEvidenceTokens({
+        contextWindow: 32_000,
+        maxTokens: 4096
+      })
+    ]);
   });
 });
 

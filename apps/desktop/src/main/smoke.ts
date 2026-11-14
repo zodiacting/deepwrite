@@ -18,6 +18,7 @@ import { runVoiceSmoke } from "./smoke-voice";
 import { runVoiceUiSmoke } from "./smoke-voice-ui";
 import { runI18nSmoke } from "./smoke-i18n";
 import { runLongBookDecompositionSmoke } from "./smoke-long-book-decomposition";
+import { runLongBookTransformationSmoke } from "./smoke-long-book-transformation";
 import {
   runDecompositionUiSmoke,
   runPresetProtectionSmoke
@@ -65,6 +66,28 @@ export async function runApplicationSmoke(
     const bookIdentity = await runBookIdentitySmoke(window, supervisor);
     console.log(
       `MAOMAOXIEZUO_SMOKE_OK ${JSON.stringify({ health, bookIdentity })}`
+    );
+    return;
+  }
+  if (process.env.MAOMAOXIEZUO_SMOKE_SUITE === "transformation") {
+    const decomposition = (await runLongBookDecompositionSmoke(
+      window,
+      supervisor
+    )) as { modes: Array<{ mode: string; jobId: string }> };
+    const decompositionJobId = decomposition.modes.find(
+      ({ mode }) => mode === "continuation"
+    )?.jobId;
+    if (!decompositionJobId)
+      throw new Error(
+        "Transformation smoke did not produce a decomposition source."
+      );
+    const transformation = await runLongBookTransformationSmoke(
+      window,
+      supervisor,
+      decompositionJobId
+    );
+    console.log(
+      `MAOMAOXIEZUO_SMOKE_OK ${JSON.stringify({ health, decomposition, transformation })}`
     );
     return;
   }

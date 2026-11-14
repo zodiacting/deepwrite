@@ -1,4 +1,4 @@
-import { formatError } from "../../i18n/errors";
+import { formatError, getErrorDetail } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
 import { createId } from "@maomaoxiezuo/shared";
 import type {
@@ -93,7 +93,14 @@ export function startExtrasAgentTask(
     // Keep the diagnostic payload intact and resolve the UI message on display.
     return Object.defineProperty(new Error("", { cause }), "message", {
       configurable: true,
-      get: () => formatError(cause, fallback())
+      get: () => {
+        const headline = fallback();
+        const message = formatError(cause, headline);
+        const detail = getErrorDetail(cause);
+        return detail && message === headline && detail !== headline
+          ? t("withReason", { message, reason: detail })
+          : message;
+      }
     });
   }
 

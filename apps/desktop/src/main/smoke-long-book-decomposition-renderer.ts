@@ -100,6 +100,7 @@ export async function decompositionSmokeInRenderer(
   }
   const results: Array<{
     mode: string;
+    jobId: string;
     bookId?: string;
     groupId?: string;
     packages: number;
@@ -338,6 +339,7 @@ export async function decompositionSmokeInRenderer(
       );
       results.push({
         mode,
+        jobId: job.id,
         bookId: job.target.bookId,
         packages,
         units: artifacts.length
@@ -354,6 +356,7 @@ export async function decompositionSmokeInRenderer(
       );
       results.push({
         mode,
+        jobId: job.id,
         groupId: job.target.groupId,
         packages,
         units: artifacts.length

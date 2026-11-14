@@ -67,6 +67,7 @@
 
 ## 代码质量与验证
 
+- 用户固定发布约定：每次打包、发布默认不运行全量测试，不使用 `pnpm verify` 或 `release:win:full --verify`；使用 `pnpm release:win:full` 完成生产构建、性能预算、包内容/构建溯源及 COS 公网校验。只有用户当次明确要求全量测试才启用；不得因“改动面大”自行升级到全量验证。
 - `.editorconfig`、`prettier.config.mjs`、`eslint.config.js` 是格式与静态检查的统一来源。只格式化任务涉及的文件，不因功能修改带入无关的大面积格式变化。按改动运行相关检查；根目录可用 `pnpm format:check`、`pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build` 和完整的 `pnpm verify`。
 - 文件行数是评审提示，不是机械硬门槛。以下建议上限用于新文件及本次实质修改的模块；按格式化后的手写物理行计数，空行、注释和 Vue 的各区块均计入，生成代码与大型静态数据除外：
 
@@ -124,3 +125,8 @@
   - **根源：**`completion.json` 复制所有单元的输出引用，写入允许 32 MB，读取却只允许 1 MB；账本已提交后回读失败。Renderer 收尾检查又直接 `String(cause)`，丢失跨进程错误载荷中的消息。
   - **守则：**任务状态和完成日志的写入、读取及事务恢复共用大小上限；完成日志仅保存账本改变的单元引用，同时兼容旧版完整引用日志。界面使用 `getErrorPayload` 读取结构化错误。参考 `job-state-store.ts`、`completion-ledger.ts` 和 `useLongBookDecomposition.ts`。
   - **验证：**用 1910 个单元生成超过 1 MB 的旧完成日志，验证重启读取、完成保存和超限拒绝；模拟账本提交后、回执刷新前中断，确认继续只补齐收尾、所有单元仍已完成且账本只有一条。参考 `job-state-store.test.ts`、`completion-recovery.test.ts` 和 `process-recovery.test.ts`。
+- **改编刚启动就报来源变化，导入来源通过而拆解来源失败：**
+  - **现象：**同一拆解成果未被修改，新建或继续改编仍报“来源正文或结构已改变”。
+  - **根源：**读取名册时重新生成的 `updatedAt` 被纳入来源内容指纹；仅测试 TXT 导入没有覆盖这条来源链路。
+  - **守则：**内容指纹排除读取时生成的时间等瞬态元数据，保留实际名册、章节、正文及版本变化校验；Core 与 Agent 使用同一证据预算函数。参考 `long-book-transformation/source.ts`、`commands.ts` 与 Agent 的 `longMaterialGuideEvidenceTokens()`。
+  - **验证：**覆盖每种来源与改编/精编模式，至少验证连续读取、服务重启、方案审批、正文落盘回读和真实来源变化拒绝；参考 `decomposition-source.test.ts` 与 `smoke-long-book-transformation-renderer.ts`。源码通过不得等同安装包通过，报告时核对安装包构建来源。

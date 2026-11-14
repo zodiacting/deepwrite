@@ -12,6 +12,7 @@ export default {
   agentRuntime: {
     stopFailed: "Could not stop. Please try again.",
     startFailed: "Could not start the analysis.",
+    withReason: "{message} Reason: {reason}",
     processRestarted:
       "The analysis process restarted. Please run the analysis again.",
     methodLoading: "The method has not loaded yet. Please try again shortly."

@@ -5,6 +5,7 @@ import {
   createLongCharacterOverviewSelection,
   createLongChapterCardVolumeSelection,
   createLongChapterSelection,
+  createLongPlotPointVolumeSelection,
   latestCommittedContinuityChapter,
   longBookIdFromResourceId,
   longBookResourceId,
@@ -76,6 +77,38 @@ describe("long workspace chapter navigation", () => {
         label: "剧情点",
         file: workspaceIndex.bookLine
       }
+    ]);
+  });
+
+  it("orders story plots when resolving a plot point without a shared lookup", () => {
+    const { summary, workspaceIndex } = fixture(null);
+    workspaceIndex.plot.storyPlots = [
+      {
+        id: "storyplot_second",
+        arcId: "arc_one",
+        title: "第二段",
+        order: 2,
+        file: file("file_storyplot_second:body", "long/story-plots/second.md")
+      },
+      {
+        id: "storyplot_first",
+        arcId: "arc_one",
+        title: "第一段",
+        order: 1,
+        file: file("file_storyplot_first:body", "long/story-plots/first.md")
+      }
+    ];
+
+    const selection = createLongPlotPointVolumeSelection(
+      summary,
+      workspaceIndex,
+      "volume_one",
+      "arc_one"
+    );
+
+    expect(selection?.storyPlots?.map(({ id }) => id)).toEqual([
+      "storyplot_first",
+      "storyplot_second"
     ]);
   });
 

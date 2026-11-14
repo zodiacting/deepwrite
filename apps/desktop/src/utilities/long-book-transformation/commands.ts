@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import {
   CommandEnvelopeSchema,
+  longMaterialGuideEvidenceTokens,
   TransformationCoreOperationSchema,
   TransformationResolvedInputSchema,
   TransformationJobSchema,
@@ -277,10 +278,7 @@ export async function resolveTransformationTask(
   const workspaceDirectory = await context.getWorkspaceDirectory();
   if (!workspaceDirectory) throw new Error("请先在设置中选择工作目录。");
   const attemptId = `tbattempt_${randomUUID().replaceAll("-", "")}`;
-  const evidenceTokens = Math.max(
-    1,
-    Math.floor((capacity.contextWindow ?? 32_000) * 0.62)
-  );
+  const evidenceTokens = longMaterialGuideEvidenceTokens(capacity);
   const outputTokens = Math.max(
     1,
     Math.min(capacity.maxTokens ?? 4096, 32_000)

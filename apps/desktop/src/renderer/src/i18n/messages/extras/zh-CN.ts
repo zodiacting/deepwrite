@@ -12,6 +12,7 @@ export default {
   agentRuntime: {
     stopFailed: "停止失败，请重试。",
     startFailed: "启动分析失败。",
+    withReason: "{message}原因：{reason}",
     processRestarted: "分析进程已重启，请重新分析。",
     methodLoading: "方法尚未加载，请稍后重试。"
   },

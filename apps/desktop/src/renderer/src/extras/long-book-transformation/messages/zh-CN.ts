@@ -70,6 +70,8 @@ export default {
   start: "诊断并生成方案",
   chooseModel: "请选择可用模型。",
   model: "加工模型",
+  modelHelp:
+    "当前模型用于诊断、方案、正文与终稿检查。开始前可直接选择；任务停止或失败后可换模型继续，已保存进度保留。",
   previousJobs: "已有任务",
   chooseJob: "选择任务…",
   newJob: "新任务",

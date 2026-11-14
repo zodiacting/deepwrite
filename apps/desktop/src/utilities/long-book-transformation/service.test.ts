@@ -10,10 +10,76 @@ import {
   prepareDraft,
   targetBody
 } from "./service.test-support";
+import { LongBookTransformationService } from "./service";
 
 afterEach(cleanupTransformationFixtures);
 
 describe("LongBookTransformationService", () => {
+  it("resumes an unchanged long-book source after reloading the task service", async () => {
+    const value = await fixture();
+    const restartedService = new LongBookTransformationService(
+      value.root,
+      value.longs,
+      value.catalog
+    );
+    const reloadedJob = await restartedService.get(value.job.id);
+    const firstUnit = reloadedJob.units[0]!;
+
+    await expect(
+      restartedService.prepareUnit({
+        jobId: reloadedJob.id,
+        unitId: firstUnit.id,
+        attemptId: "restart-long-diagnosis",
+        evidenceTokens: 24_000,
+        outputTokens: 4_000
+      })
+    ).resolves.toMatchObject({
+      job: { sourceFingerprint: reloadedJob.sourceFingerprint },
+      input: { phase: "diagnose", sourceOrders: firstUnit.sourceOrders }
+    });
+  });
+
+  it("blocks a stale source task and starts a new job from the changed source", async () => {
+    const value = await fixture();
+    const sourceChapter = value.source.book.workspaceIndex.chapters[0]!;
+    await value.longs.writeDocument({
+      bookId: value.source.book.id,
+      fileId: sourceChapter.body.id,
+      content: "正文已更新，主角收到新的线索。"
+    });
+
+    await expect(
+      value.service.prepareUnit({
+        jobId: value.job.id,
+        unitId: value.job.units[0]!.id,
+        attemptId: "stale-source-diagnosis",
+        evidenceTokens: 24_000,
+        outputTokens: 4_000
+      })
+    ).rejects.toThrow(/来源正文或结构已改变/u);
+
+    const freshJob = await value.service.create({
+      source: value.job.source,
+      kind: value.job.kind,
+      options: value.job.options,
+      modelId: value.job.modelId,
+      thinkingLevel: value.job.thinkingLevel,
+      profileId: value.job.profileId
+    });
+    await expect(
+      value.service.prepareUnit({
+        jobId: freshJob.id,
+        unitId: freshJob.units[0]!.id,
+        attemptId: "fresh-source-diagnosis",
+        evidenceTokens: 24_000,
+        outputTokens: 4_000
+      })
+    ).resolves.toMatchObject({
+      job: { sourceFingerprint: freshJob.sourceFingerprint },
+      input: { phase: "diagnose" }
+    });
+  });
+
   it("allocates enough diagnosis output and keeps full source prose out of global structure evidence", async () => {
     const value = await fixture("章内情节。".repeat(3_000));
     const { service, job } = value;

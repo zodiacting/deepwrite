@@ -12,6 +12,7 @@ import { handleCatalogProjectCommands } from "./ipc/catalog-project-commands";
 import type { ExtrasAgentService } from "../extras/agents";
 import { isDecompositionFauxSmokeModel } from "./smoke-decomposition-model";
 import { isBookIdentityFauxSmokeModel } from "./smoke-book-identity-model";
+import { isTransformationFauxSmokeModel } from "./smoke-transformation-model";
 import {
   createDesktopServices,
   refreshDesktopServices
@@ -1404,7 +1405,8 @@ function registerIpc(): void {
             imageService?.capability() ?? Promise.resolve(undefined),
           resolveModel: (modelId) =>
             isDecompositionFauxSmokeModel(modelId) ||
-            isBookIdentityFauxSmokeModel(modelId)
+            isBookIdentityFauxSmokeModel(modelId) ||
+            isTransformationFauxSmokeModel(modelId)
               ? Promise.resolve(undefined)
               : requireModelConfigStore().resolve(modelId),
           resolveContextCompaction: (runModelId) =>

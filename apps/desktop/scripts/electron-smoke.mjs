@@ -16,6 +16,7 @@ const i18nOnly = process.argv.includes("--i18n-only");
 const conversationOnly = process.argv.includes("--conversation-only");
 const decompositionOnly = process.argv.includes("--decomposition-only");
 const bookIdentityOnly = process.argv.includes("--book-identity-only");
+const transformationOnly = process.argv.includes("--transformation-only");
 const libraryGroupsOnly = process.argv.includes("--library-groups-only");
 const decompositionRealModel = process.argv.includes(
   "--decomposition-real-model"
@@ -80,15 +81,17 @@ const child = spawn(command, args, {
       ? "library-groups"
       : bookIdentityOnly
         ? "book-identity"
-        : decompositionRealModel
-          ? "decomposition-real-model"
-          : decompositionOnly
-            ? "decomposition"
-            : conversationOnly
-              ? "conversation"
-              : i18nOnly
-                ? "i18n"
-                : "all",
+        : transformationOnly
+          ? "transformation"
+          : decompositionRealModel
+            ? "decomposition-real-model"
+            : decompositionOnly
+              ? "decomposition"
+              : conversationOnly
+                ? "conversation"
+                : i18nOnly
+                  ? "i18n"
+                  : "all",
     ELECTRON_DISABLE_SECURITY_WARNINGS: "true"
   },
   stdio: ["ignore", "pipe", "pipe"]
@@ -110,9 +113,11 @@ const timeout = setTimeout(
     ? 1_800_000
     : decompositionOnly
       ? 240_000
-      : bookIdentityOnly
-        ? 120_000
-        : 40_000
+      : transformationOnly
+        ? 240_000
+        : bookIdentityOnly
+          ? 120_000
+          : 40_000
 );
 
 child.on("close", async (code) => {
@@ -233,6 +238,26 @@ child.on("close", async (code) => {
     }
     console.log(
       `Electron book identity smoke passed: ${JSON.stringify(identity)}`
+    );
+    return;
+  }
+  if (transformationOnly) {
+    if (
+      summary.transformation?.status !== "ok" ||
+      summary.transformation.kinds !== 2 ||
+      summary.transformation.targetBodiesVerified !== true ||
+      summary.transformation.unitsRun !== 46 ||
+      summary.transformation.decompositionSourceRun !== true ||
+      summary.transformation.decompositionTargetBodyVerified !== true ||
+      summary.transformation.decompositionKinds !== 2
+    ) {
+      console.error(
+        "Electron transformation smoke returned an invalid summary."
+      );
+      process.exit(1);
+    }
+    console.log(
+      `Electron transformation smoke passed: ${JSON.stringify(summary.transformation)}`
     );
     return;
   }

@@ -10,6 +10,9 @@ import { projectLongWorkspaceContinuityTree } from "./longWorkspaceContinuityTre
 import { createLongWorkspaceTreeNode } from "./longWorkspaceTreeNode";
 import { projectLongWorkspaceDraftTree } from "./longWorkspaceDraftTree";
 import { createLongChapterLookup } from "../types/longIndexedChapter";
+import { createLongPlotLookup } from "../types/longIndexedPlot";
+import { createLongCharacterLookup } from "../types/longIndexedCharacter";
+import { createLongWorldbuildingLookup } from "../types/longIndexedWorldbuilding";
 import {
   createLongChapterCardVolumeSelection,
   isLongMigrationEvidenceCategoryId,
@@ -91,31 +94,84 @@ export function createLongRootSelection(
 
 export function projectLongWorkspaceNavigation(
   book: LongBookSummary,
-  index?: LongWorkspaceIndexSnapshot | null
+  index?: LongWorkspaceIndexSnapshot | null,
+  providedChapterLookup?: ReturnType<typeof createLongChapterLookup>,
+  providedPlotLookup?: ReturnType<typeof createLongPlotLookup>,
+  providedCharacterLookup?: ReturnType<typeof createLongCharacterLookup>,
+  providedWorldbuildingLookup?: ReturnType<typeof createLongWorldbuildingLookup>
 ): ResourceTreeNode[] {
   const node = createLongWorkspaceTreeNode(book);
-  const lookup = index ? createLongChapterLookup(book, index) : undefined;
+  const lookup = index
+    ? (providedChapterLookup ?? createLongChapterLookup(book, index))
+    : undefined;
+  const plotLookup = index
+    ? (providedPlotLookup ?? createLongPlotLookup(book, index))
+    : undefined;
+  const characterLookup = index
+    ? (providedCharacterLookup ?? createLongCharacterLookup(book, index))
+    : undefined;
+  const worldbuildingLookup = index
+    ? (providedWorldbuildingLookup ?? createLongWorldbuildingLookup(index))
+    : undefined;
 
   const reconcile = (
     selection: LongWorkspaceSelection
   ): LongWorkspaceSelection | undefined =>
     index
-      ? reconcileLongWorkspaceSelection(book, index, selection, lookup)
+      ? reconcileLongWorkspaceSelection(
+          book,
+          index,
+          selection,
+          lookup,
+          plotLookup,
+          characterLookup,
+          worldbuildingLookup
+        )
       : selection;
 
   const characterCountByGroup = new Map<LongCharacterGroup, number>();
+  const charactersByGroup = new Map<
+    LongCharacterGroup,
+    (typeof book.navigation.characters)[number][]
+  >();
   for (const character of book.navigation.characters) {
     characterCountByGroup.set(
       character.group,
       (characterCountByGroup.get(character.group) ?? 0) + 1
     );
+    const characters = charactersByGroup.get(character.group);
+    if (characters) characters.push(character);
+    else charactersByGroup.set(character.group, [character]);
+  }
+  for (const characters of charactersByGroup.values()) {
+    characters.sort(
+      (left, right) =>
+        left.order - right.order || left.id.localeCompare(right.id)
+    );
   }
   const arcCountByVolume = new Map<string, number>();
+  const arcsByVolume = new Map<
+    string,
+    (typeof book.navigation.arcs)[number][]
+  >();
   for (const arc of book.navigation.arcs) {
     arcCountByVolume.set(
       arc.volumeId,
       (arcCountByVolume.get(arc.volumeId) ?? 0) + 1
     );
+    if (!plotLookup) {
+      const arcs = arcsByVolume.get(arc.volumeId);
+      if (arcs) arcs.push(arc);
+      else arcsByVolume.set(arc.volumeId, [arc]);
+    }
+  }
+  if (!plotLookup) {
+    for (const arcs of arcsByVolume.values()) {
+      arcs.sort(
+        (left, right) =>
+          left.order - right.order || left.id.localeCompare(right.id)
+      );
+    }
   }
   const chaptersByVolume = new Map<
     string,
@@ -187,8 +243,8 @@ export function projectLongWorkspaceNavigation(
               : t("longWorkspaceResourceTree.textBasedWorldbuilding")
         };
         const selection = reconcile(baseSelection);
-        const indexedCategory = index?.worldbuilding.find(
-          ({ id }) => id === category.id
+        const indexedCategory = worldbuildingLookup?.categoriesById.get(
+          category.id
         );
         const readonly = isLongMigrationEvidenceCategoryId(category.id);
         const itemChildren =
@@ -320,12 +376,7 @@ export function projectLongWorkspaceNavigation(
       };
       const selection = reconcile(baseSelection);
       const groupSelection = selection ?? baseSelection;
-      const characters = [...book.navigation.characters]
-        .filter(({ group: characterGroup }) => characterGroup === group.id)
-        .sort(
-          (left, right) =>
-            left.order - right.order || left.id.localeCompare(right.id)
-        );
+      const characters = charactersByGroup.get(group.id) ?? [];
       const children = characterAndContinuityUseLeftTree
         ? characters.flatMap((character) => {
             const characterSelection = reconcile({
@@ -477,12 +528,10 @@ export function projectLongWorkspaceNavigation(
       };
       const selection = reconcile(baseSelection);
       const volumeSelection = selection ?? baseSelection;
-      const plotPoints = [...book.navigation.arcs]
-        .filter(({ volumeId }) => volumeId === volume.id)
-        .sort(
-          (left, right) =>
-            left.order - right.order || left.id.localeCompare(right.id)
-        );
+      const plotPoints =
+        plotLookup?.arcsByVolume.get(volume.id) ??
+        arcsByVolume.get(volume.id) ??
+        [];
       const children = plotUsesLeftTree
         ? plotPoints.flatMap((plotPoint) => {
             const plotPointSelection = reconcile({

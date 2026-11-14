@@ -182,6 +182,36 @@ afterEach(async () => {
 });
 
 describe("LongBookTransformationService scaling", () => {
+  it("resumes an unchanged imported source after reloading the task service", async () => {
+    const value = await importedFixture(72, 1);
+    const catalog = new FolderCatalogStore({
+      userDataPath: join(value.root, "user-data")
+    });
+    const longs = new LongWorkspaceService({
+      userDataPath: join(value.root, "user-data")
+    });
+    const restartedService = new LongBookTransformationService(
+      value.root,
+      longs,
+      catalog
+    );
+    const reloadedJob = await restartedService.get(value.job.id);
+    const firstUnit = reloadedJob.units[0]!;
+
+    await expect(
+      restartedService.prepareUnit({
+        jobId: reloadedJob.id,
+        unitId: firstUnit.id,
+        attemptId: "restart-imported-diagnosis",
+        evidenceTokens: 24_000,
+        outputTokens: 4_000
+      })
+    ).resolves.toMatchObject({
+      job: { sourceFingerprint: reloadedJob.sourceFingerprint },
+      input: { phase: "diagnose", sourceOrders: firstUnit.sourceOrders }
+    });
+  }, 60_000);
+
   it("preserves merged chapters across structure batches and skips deleted chapters", async () => {
     const value = await importedFixture(25, 4);
     const job = await runThroughPlanning(value, (order) => {

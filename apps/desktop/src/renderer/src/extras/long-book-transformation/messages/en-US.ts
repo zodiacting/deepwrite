@@ -76,6 +76,8 @@ export default {
   start: "Diagnose and plan",
   chooseModel: "Choose an available model.",
   model: "Transformation model",
+  modelHelp:
+    "This model handles diagnosis, planning, drafting, and final checks. Choose it before starting, or change it after stopping or a failure to continue with saved progress.",
   previousJobs: "Saved tasks",
   chooseJob: "Choose a task…",
   newJob: "New task",

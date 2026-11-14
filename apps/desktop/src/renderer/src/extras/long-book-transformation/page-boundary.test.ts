@@ -22,3 +22,19 @@ it("keeps outcomes and work-unit actions in their focused child components", () 
   expect(workList).toContain("emit('keepUser', unit.id)");
   expect(workList).toContain("emit('regenerate', unit.id)");
 });
+
+it("shows the chosen model as a field in the page content before task setup", () => {
+  const headerActions = page.match(
+    /<template #header-actions>[\s\S]*?<\/template>/u
+  )?.[0];
+  expect(headerActions).not.toContain("<AnalysisModelSettings");
+  const modelCard = page.match(
+    /<section\s+class="analysis-card transformation-card transformation-model-card"[\s\S]*?<\/section>/u
+  )?.[0];
+  expect(modelCard).toContain("<AnalysisModelSettings\n        field");
+  expect(modelCard).toContain("job?.modelId ?? store.modelId");
+  expect(modelCard).toContain("job?.thinkingLevel ?? store.thinkingLevel");
+  expect(page.indexOf(modelCard!)).toBeLessThan(
+    page.indexOf("<TransformationSetup")
+  );
+});

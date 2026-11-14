@@ -179,7 +179,9 @@ export class TransformationSources {
           c.chapters.map((ch) => [ch.order, JSON.stringify(ch)] as const)
         )
       );
-      context = JSON.stringify(await readDecompositionRegistry(job, reader));
+      const { updatedAt: _updatedAt, ...registryContext } =
+        await readDecompositionRegistry(job, reader);
+      context = JSON.stringify(registryContext);
     } else {
       ({ sourceId, sourceRevision } = source);
       const confirm = await imported.readConfirmation(

@@ -30,6 +30,13 @@ import {
   nextWritableLongChapterId,
   type LongChapterLookup
 } from "./longIndexedChapter";
+import type { LongPlotLookup } from "./longIndexedPlot";
+import type { LongCharacterLookup } from "./longIndexedCharacter";
+import {
+  isLongMigrationEvidenceCategoryId,
+  type LongWorldbuildingLookup
+} from "./longIndexedWorldbuilding";
+export { isLongMigrationEvidenceCategoryId } from "./longIndexedWorldbuilding";
 export { nextWritableLongChapterId } from "./longIndexedChapter";
 import { createLongContinuitySelection } from "./longContinuitySelection";
 import { latestCommittedContinuityChapter } from "@maomaoxiezuo/contracts/renderer";
@@ -207,10 +214,6 @@ export function isEditableLongFile(
   return file.path.toLowerCase().endsWith(".md");
 }
 
-export function isLongMigrationEvidenceCategoryId(categoryId: string): boolean {
-  return categoryId.startsWith("world_migration-evidence-");
-}
-
 export function replaceLongBookSummary(
   books: readonly LongBookSummary[],
   summary: LongBookSummary
@@ -226,18 +229,19 @@ export function replaceLongBookSummary(
 
 function characterDesignSelectionFiles(
   workspaceIndex: LongWorkspaceIndexSnapshot,
-  entry: LongWorkspaceIndexSnapshot["characterFiles"][number]
+  entry: LongWorkspaceIndexSnapshot["characterFiles"][number],
+  indexedContinuity?: LongWorkspaceIndexSnapshot["chapters"][number]["characterContinuity"][number],
+  hasIndexedContinuity = false
 ): LongWorkspaceSelectionFile[] {
-  const latestChapter = latestCommittedContinuityChapter(
-    workspaceIndex,
-    (chapter) =>
-      chapter.characterContinuity.some(
+  const continuity = hasIndexedContinuity
+    ? indexedContinuity
+    : latestCommittedContinuityChapter(workspaceIndex, (chapter) =>
+        chapter.characterContinuity.some(
+          ({ characterId }) => characterId === entry.characterId
+        )
+      )?.characterContinuity.find(
         ({ characterId }) => characterId === entry.characterId
-      )
-  );
-  const continuity = latestChapter?.characterContinuity.find(
-    ({ characterId }) => characterId === entry.characterId
-  );
+      );
   const emptyMappedFile = (
     role: "current-state" | "history"
   ): LongWorkspaceSelectionFile => ({
@@ -350,22 +354,34 @@ export function createLongCharacterGroupSelection(
   summary: LongBookSummary,
   workspaceIndex: LongWorkspaceIndexSnapshot,
   group: LongCharacterGroup,
-  preferredCharacterId?: LongCharacterId
+  preferredCharacterId?: LongCharacterId,
+  characterLookup?: LongCharacterLookup
 ): LongWorkspaceSelection {
   const groupLabel = () =>
     longCharacterGroupLabel(group, workspaceIndex.characterTypes);
-  const characters = indexedCharacters(summary, workspaceIndex)
-    .filter((character) => character.group === group)
-    .sort(
-      (left, right) =>
-        left.order - right.order || left.id.localeCompare(right.id)
-    );
-  const characterTabs = characters.map((character) => ({
-    id: character.id,
-    label: character.name
-  }));
-  const character =
-    characters.find(({ id }) => id === preferredCharacterId) ?? characters[0];
+  const characters =
+    characterLookup?.charactersByGroup.get(group) ??
+    indexedCharacters(summary, workspaceIndex)
+      .filter((character) => character.group === group)
+      .sort(
+        (left, right) =>
+          left.order - right.order || left.id.localeCompare(right.id)
+      );
+  const characterTabs =
+    characterLookup?.characterTabsByGroup.get(group) ??
+    characters.map((character) => ({
+      id: character.id,
+      label: character.name
+    }));
+  const indexedPreferredCharacter = preferredCharacterId
+    ? characterLookup?.charactersById.get(preferredCharacterId)
+    : undefined;
+  const character = characterLookup
+    ? indexedPreferredCharacter?.group === group
+      ? indexedPreferredCharacter
+      : characters[0]
+    : (characters.find(({ id }) => id === preferredCharacterId) ??
+      characters[0]);
   const baseSelection = {
     key: `character-group:${group}`,
     root: "character_design" as const,
@@ -388,9 +404,11 @@ export function createLongCharacterGroupSelection(
       }
     };
   }
-  const entry = workspaceIndex.characterFiles.find(
-    (candidate) => candidate.characterId === character.id
-  );
+  const entry = characterLookup
+    ? characterLookup.characterFilesById.get(character.id)
+    : workspaceIndex.characterFiles.find(
+        (candidate) => candidate.characterId === character.id
+      );
   if (!entry) {
     return {
       ...baseSelection,
@@ -406,13 +424,13 @@ export function createLongCharacterGroupSelection(
       }
     };
   }
-  const latestMappedChapter = latestCommittedContinuityChapter(
-    workspaceIndex,
-    (chapter) =>
-      (chapter.characterContinuity ?? []).some(
-        ({ characterId }) => characterId === character.id
-      )
-  );
+  const latestMappedChapter = characterLookup
+    ? characterLookup.continuityByCharacterId.get(character.id)?.chapter
+    : latestCommittedContinuityChapter(workspaceIndex, (chapter) =>
+        (chapter.characterContinuity ?? []).some(
+          ({ characterId }) => characterId === character.id
+        )
+      );
   return {
     ...baseSelection,
     characterId: character.id,
@@ -420,7 +438,12 @@ export function createLongCharacterGroupSelection(
     get breadcrumbs() {
       return [summary.title, t("characters"), groupLabel(), character.name];
     },
-    files: characterDesignSelectionFiles(workspaceIndex, entry),
+    files: characterDesignSelectionFiles(
+      workspaceIndex,
+      entry,
+      characterLookup?.continuityByCharacterId.get(character.id)?.continuity,
+      Boolean(characterLookup)
+    ),
     get description() {
       return latestMappedChapter
         ? t("characterStateReadonly")
@@ -433,16 +456,19 @@ export function createLongPlotPointVolumeSelection(
   summary: LongBookSummary,
   workspaceIndex: LongWorkspaceIndexSnapshot,
   volumeId: LongVolumeId,
-  preferredPlotPointId?: LongArcId
+  preferredPlotPointId?: LongArcId,
+  plotLookup?: LongPlotLookup
 ): LongWorkspaceSelection | undefined {
   const volume = indexedVolume(summary, workspaceIndex, volumeId);
   if (!volume) return undefined;
-  const plotPoints = indexedArcs(summary, workspaceIndex)
-    .filter((arc) => arc.volumeId === volumeId)
-    .sort(
-      (left, right) =>
-        left.order - right.order || left.id.localeCompare(right.id)
-    );
+  const plotPoints =
+    plotLookup?.arcsByVolume.get(volumeId) ??
+    indexedArcs(summary, workspaceIndex)
+      .filter((arc) => arc.volumeId === volumeId)
+      .sort(
+        (left, right) =>
+          left.order - right.order || left.id.localeCompare(right.id)
+      );
   const plotPointTabs = plotPoints.map((plotPoint) => ({
     id: plotPoint.id,
     label: plotPoint.title
@@ -469,20 +495,24 @@ export function createLongPlotPointVolumeSelection(
       }
     };
   }
-  const entry = workspaceIndex.plot.arcs.find(({ id }) => id === plotPoint.id);
+  const entry =
+    plotLookup?.indexedArcsById.get(plotPoint.id) ??
+    workspaceIndex.plot.arcs.find(({ id }) => id === plotPoint.id);
   if (!entry) return undefined;
-  const storyPlots = [...(workspaceIndex.plot.storyPlots ?? [])]
-    .filter((storyPlot) => storyPlot.arcId === plotPoint.id)
-    .sort(
-      (left, right) =>
-        left.order - right.order || left.id.localeCompare(right.id)
-    )
-    .map((storyPlot) => ({
-      id: storyPlot.id,
-      title: storyPlot.title,
-      order: storyPlot.order,
-      file: storyPlot.file
-    }));
+  const storyPlots = (
+    plotLookup?.storyPlotsByArc.get(plotPoint.id) ??
+    [...(workspaceIndex.plot.storyPlots ?? [])]
+      .filter((storyPlot) => storyPlot.arcId === plotPoint.id)
+      .sort(
+        (left, right) =>
+          left.order - right.order || left.id.localeCompare(right.id)
+      )
+  ).map((storyPlot) => ({
+    id: storyPlot.id,
+    title: storyPlot.title,
+    order: storyPlot.order,
+    file: storyPlot.file
+  }));
   return {
     ...baseSelection,
     plotPointId: plotPoint.id,
@@ -717,7 +747,10 @@ export function reconcileLongWorkspaceSelection(
   summary: LongBookSummary,
   workspaceIndex: LongWorkspaceIndexSnapshot,
   selection: LongWorkspaceSelection,
-  lookup?: LongChapterLookup
+  lookup?: LongChapterLookup,
+  plotLookup?: LongPlotLookup,
+  characterLookup?: LongCharacterLookup,
+  worldbuildingLookup?: LongWorldbuildingLookup
 ): LongWorkspaceSelection | undefined {
   if (selection.key.startsWith("root:")) {
     return {
@@ -809,7 +842,8 @@ export function reconcileLongWorkspaceSelection(
         summary,
         workspaceIndex,
         volumeId,
-        selection.plotPointId
+        selection.plotPointId,
+        plotLookup
       ),
       selection,
       false
@@ -865,14 +899,19 @@ export function reconcileLongWorkspaceSelection(
     };
   }
   if (selection.key.startsWith("worldbuilding:")) {
-    const category = workspaceIndex.worldbuilding.find(
-      ({ id }) => id === selection.key.slice("worldbuilding:".length)
-    );
+    const categoryId = selection.key.slice("worldbuilding:".length);
+    const category = worldbuildingLookup
+      ? worldbuildingLookup.categoriesById.get(categoryId)
+      : workspaceIndex.worldbuilding.find(({ id }) => id === categoryId);
     if (!category) return undefined;
     const requestedItemId = selection.worldbuildingItemId;
     const requestedItem =
       category.format === "list" && requestedItemId
-        ? category.items.find(({ id }) => id === requestedItemId)
+        ? worldbuildingLookup
+          ? worldbuildingLookup.itemsByCategoryId
+              .get(category.id)
+              ?.get(requestedItemId)
+          : category.items.find(({ id }) => id === requestedItemId)
         : undefined;
     const resolvedWorldbuildingItemId =
       requestedItemId === undefined ? undefined : (requestedItem?.id ?? null);
@@ -899,48 +938,55 @@ export function reconcileLongWorkspaceSelection(
           ...(requestedItem ? [requestedItem.title] : [])
         ];
       },
-      ...(category.format === "list"
+      ...(worldbuildingLookup
         ? {
-            worldbuildingItems: category.items,
-            files: [
-              ...(category.overview
-                ? [
-                    {
-                      role: "overview" as const,
-                      get label() {
-                        return t("overview");
-                      },
-                      file: category.overview,
-                      ...(isLongMigrationEvidenceCategoryId(category.id)
-                        ? { readOnly: true }
-                        : {})
-                    }
-                  ]
-                : []),
-              ...category.items.map((item) => ({
-                role: "content" as const,
-                label: item.title,
-                file: item.file,
-                ...(isLongMigrationEvidenceCategoryId(category.id)
-                  ? { readOnly: true }
-                  : {})
-              }))
-            ]
+            ...(category.format === "list"
+              ? { worldbuildingItems: category.items }
+              : {}),
+            files: worldbuildingLookup.filesByCategoryId.get(category.id) ?? []
           }
-        : {
-            files: [
-              {
-                role: "content" as const,
-                get label() {
-                  return t("worldbuildingContent");
-                },
-                file: category.file,
-                ...(isLongMigrationEvidenceCategoryId(category.id)
-                  ? { readOnly: true }
-                  : {})
-              }
-            ]
-          }),
+        : category.format === "list"
+          ? {
+              worldbuildingItems: category.items,
+              files: [
+                ...(category.overview
+                  ? [
+                      {
+                        role: "overview" as const,
+                        get label() {
+                          return t("overview");
+                        },
+                        file: category.overview,
+                        ...(isLongMigrationEvidenceCategoryId(category.id)
+                          ? { readOnly: true }
+                          : {})
+                      }
+                    ]
+                  : []),
+                ...category.items.map((item) => ({
+                  role: "content" as const,
+                  label: item.title,
+                  file: item.file,
+                  ...(isLongMigrationEvidenceCategoryId(category.id)
+                    ? { readOnly: true }
+                    : {})
+                }))
+              ]
+            }
+          : {
+              files: [
+                {
+                  role: "content" as const,
+                  get label() {
+                    return t("worldbuildingContent");
+                  },
+                  file: category.file,
+                  ...(isLongMigrationEvidenceCategoryId(category.id)
+                    ? { readOnly: true }
+                    : {})
+                }
+              ]
+            }),
       get description() {
         return isLongMigrationEvidenceCategoryId(category.id)
           ? t("migrationEvidence")
@@ -955,16 +1001,17 @@ export function reconcileLongWorkspaceSelection(
   }
   if (selection.key.startsWith("character-group:")) {
     const groupId = selection.key.slice("character-group:".length);
-    const group = workspaceIndex.characterTypes.find(
-      ({ id }) => id === groupId
-    );
+    const group = characterLookup
+      ? characterLookup.characterTypesById.get(groupId)
+      : workspaceIndex.characterTypes.find(({ id }) => id === groupId);
     if (!group) return undefined;
     return preserveRequestedLongFile(
       createLongCharacterGroupSelection(
         summary,
         workspaceIndex,
         group.id,
-        selection.characterId
+        selection.characterId,
+        characterLookup
       ),
       selection,
       false
@@ -972,21 +1019,23 @@ export function reconcileLongWorkspaceSelection(
   }
   if (selection.key.startsWith("character:")) {
     const characterId = selection.key.slice("character:".length);
-    const character = summary.navigation.characters.find(
-      ({ id }) => id === characterId
-    );
-    const entry = workspaceIndex.characterFiles.find(
-      (candidate) => candidate.characterId === characterId
-    );
+    const character = characterLookup
+      ? characterLookup.summaryCharactersById.get(characterId)
+      : summary.navigation.characters.find(({ id }) => id === characterId);
+    const entry = characterLookup
+      ? characterLookup.characterFilesById.get(characterId)
+      : workspaceIndex.characterFiles.find(
+          (candidate) => candidate.characterId === characterId
+        );
     if (!character || !entry) return undefined;
-    const latestMappedChapter = latestCommittedContinuityChapter(
-      workspaceIndex,
-      (chapter) =>
-        (chapter.characterContinuity ?? []).some(
-          ({ characterId: mappedCharacterId }) =>
-            mappedCharacterId === character.id
-        )
-    );
+    const latestMappedChapter = characterLookup
+      ? characterLookup.continuityByCharacterId.get(character.id)?.chapter
+      : latestCommittedContinuityChapter(workspaceIndex, (chapter) =>
+          (chapter.characterContinuity ?? []).some(
+            ({ characterId: mappedCharacterId }) =>
+              mappedCharacterId === character.id
+          )
+        );
     const groupLabel = () =>
       longCharacterGroupLabel(character.group, workspaceIndex.characterTypes);
     return {
@@ -995,7 +1044,12 @@ export function reconcileLongWorkspaceSelection(
       get breadcrumbs() {
         return [summary.title, t("characters"), groupLabel(), character.name];
       },
-      files: characterDesignSelectionFiles(workspaceIndex, entry),
+      files: characterDesignSelectionFiles(
+        workspaceIndex,
+        entry,
+        characterLookup?.continuityByCharacterId.get(character.id)?.continuity,
+        Boolean(characterLookup)
+      ),
       get description() {
         return latestMappedChapter
           ? t("characterStateReadonly")

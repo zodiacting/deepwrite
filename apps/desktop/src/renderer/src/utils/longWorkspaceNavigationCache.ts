@@ -4,6 +4,9 @@ import type {
 } from "@maomaoxiezuo/contracts";
 import type { ResourceTreeNode } from "../types/workspace";
 import { createLongChapterLookup } from "../types/longIndexedChapter";
+import { createLongPlotLookup } from "../types/longIndexedPlot";
+import { createLongCharacterLookup } from "../types/longIndexedCharacter";
+import { createLongWorldbuildingLookup } from "../types/longIndexedWorldbuilding";
 import {
   reconcileLongWorkspaceSelection,
   type LongWorkspaceSelection
@@ -95,7 +98,11 @@ export function createLongWorkspaceNavigationCache() {
       nodes: ResourceTreeNode[];
       book: LongBookSummary;
       index: LongWorkspaceIndexSnapshot | null;
-      lookup: ReturnType<typeof createLongChapterLookup> | undefined;
+      chapterLookup: ReturnType<typeof createLongChapterLookup> | undefined;
+      plotLookup: ReturnType<typeof createLongPlotLookup> | undefined;
+      characterLookup: ReturnType<typeof createLongCharacterLookup> | undefined;
+      worldbuildingLookup:
+        ReturnType<typeof createLongWorldbuildingLookup> | undefined;
       resolved: Map<string, LongWorkspaceSelection>;
     }
   >();
@@ -127,19 +134,41 @@ export function createLongWorkspaceNavigationCache() {
       ) {
         previous.book = book;
         previous.index = index;
-        previous.lookup = undefined;
+        previous.chapterLookup = undefined;
+        previous.plotLookup = undefined;
+        previous.characterLookup = undefined;
+        previous.worldbuildingLookup = undefined;
         previous.resolved.clear();
         return previous.nodes;
       }
+      const chapterLookup = index
+        ? createLongChapterLookup(book, index)
+        : undefined;
+      const plotLookup = index ? createLongPlotLookup(book, index) : undefined;
+      const characterLookup = index
+        ? createLongCharacterLookup(book, index)
+        : undefined;
+      const worldbuildingLookup = index
+        ? createLongWorldbuildingLookup(index)
+        : undefined;
       const entry = {
         key,
         language,
         catalog,
-        nodes: projectLongWorkspaceNavigation(book, index),
+        nodes: projectLongWorkspaceNavigation(
+          book,
+          index,
+          chapterLookup,
+          plotLookup,
+          characterLookup,
+          worldbuildingLookup
+        ),
         book,
         index,
-        lookup: undefined as
-          ReturnType<typeof createLongChapterLookup> | undefined,
+        chapterLookup,
+        plotLookup,
+        characterLookup,
+        worldbuildingLookup,
         resolved: new Map<string, LongWorkspaceSelection>()
       };
       function bind(nodes: ResourceTreeNode[]) {
@@ -156,10 +185,37 @@ export function createLongWorkspaceNavigationCache() {
                 if (!resolved) {
                   resolved = requested;
                   if (entry.index) {
-                    entry.lookup ??= createLongChapterLookup(
-                      entry.book,
-                      entry.index
+                    const needsChapterLookup =
+                      requested.key.startsWith("chapter:") ||
+                      requested.key.startsWith("continuity:") ||
+                      requested.key.startsWith("plot-design:chapter-cards:") ||
+                      requested.key.startsWith("ledger:");
+                    const needsPlotLookup = requested.key.startsWith(
+                      "plot-design:plot-points:"
                     );
+                    const needsCharacterLookup =
+                      requested.key.startsWith("character-group:") ||
+                      requested.key.startsWith("character:");
+                    const needsWorldbuildingLookup =
+                      requested.key.startsWith("worldbuilding:");
+                    if (needsChapterLookup)
+                      entry.chapterLookup ??= createLongChapterLookup(
+                        entry.book,
+                        entry.index
+                      );
+                    if (needsPlotLookup)
+                      entry.plotLookup ??= createLongPlotLookup(
+                        entry.book,
+                        entry.index
+                      );
+                    if (needsCharacterLookup)
+                      entry.characterLookup ??= createLongCharacterLookup(
+                        entry.book,
+                        entry.index
+                      );
+                    if (needsWorldbuildingLookup)
+                      entry.worldbuildingLookup ??=
+                        createLongWorldbuildingLookup(entry.index);
                     resolved = requested.key.startsWith("root:")
                       ? {
                           ...requested,
@@ -173,7 +229,10 @@ export function createLongWorkspaceNavigationCache() {
                           entry.book,
                           entry.index,
                           requested,
-                          entry.lookup
+                          entry.chapterLookup,
+                          entry.plotLookup,
+                          entry.characterLookup,
+                          entry.worldbuildingLookup
                         ) ?? requested);
                   }
                   entry.resolved.set(node.id, resolved);

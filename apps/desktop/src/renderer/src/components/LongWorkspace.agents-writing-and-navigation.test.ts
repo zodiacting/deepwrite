@@ -39,10 +39,10 @@ describe("long-form renderer vertical slice: agents-writing-and-navigation", () 
       "children: longNavigationCache.project("
     );
     expect(navigationCacheSource).toContain(
-      "nodes: projectLongWorkspaceNavigation(book, index)"
+      "chapterLookup,\n          plotLookup"
     );
     expect(longWorkspaceResourceTreeSource).toContain(
-      "reconcileLongWorkspaceSelection(book, index, selection, lookup)"
+      "selection,\n          lookup,\n          plotLookup"
     );
     expect(longWorkspaceResourceTreeSource).toContain(
       "[...book.navigation.worldbuilding]"
