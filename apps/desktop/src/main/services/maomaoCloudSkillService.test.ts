@@ -95,6 +95,7 @@ beforeEach(async () => {
   vi.mocked(maomaoAuthService.getBootstrapCredential).mockReset();
   vi.mocked(maomaoAuthService.getBootstrapCredential).mockResolvedValue({
     baseUrl: "https://example.test",
+    sessionId: "00000000-0000-4000-8000-000000000001",
     accessToken: "test-token"
   });
 });
@@ -251,16 +252,18 @@ describe("毛毛 cloud skill preparation", () => {
     vi.mocked(maomaoAuthService.getBootstrapCredential)
       .mockResolvedValueOnce({
         baseUrl: "https://example.test",
+        sessionId: "00000000-0000-4000-8000-000000000001",
         accessToken: "old-test-token"
       })
       .mockResolvedValueOnce({
         baseUrl: "https://example.test",
+        sessionId: "00000000-0000-4000-8000-000000000001",
         accessToken: "new-test-token"
       });
     await service.syncCatalog();
     expect(maomaoAuthService.getBootstrapCredential).toHaveBeenNthCalledWith(
       2,
-      { forceRefresh: true }
+      { forceRefresh: true, rejectedAccessToken: "old-test-token" }
     );
     expect(fetchMock.mock.calls[1]![1].headers.Authorization).toBe(
       "Bearer new-test-token"

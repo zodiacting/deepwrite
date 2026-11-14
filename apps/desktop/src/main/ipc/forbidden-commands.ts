@@ -23,6 +23,7 @@ const FORBIDDEN_RENDERER_COMMAND_TYPES = new Set<string>([
   "agent.steer",
   "agent.model_test",
   "agent.model_capacity",
+  "agent.resolveCloudCredential",
   "catalog.createShortBookAtPath",
   "catalog.createScriptBookAtPath",
   "long.createBookAtPath",

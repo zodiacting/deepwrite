@@ -49,6 +49,8 @@ export type { LibraryManagementCommandExecutor } from "./library-management-runt
 
 export {
   registerMaomaoTokenProvider,
+  withMaomaoCredentialProvider,
+  MaomaoCredentialError,
   getMaomaoAccessToken,
   isMaomaoProvider
 } from "./maomao-auth-token";

@@ -17,6 +17,7 @@ import { handleAgentRunControl } from "./agent-run-control";
 import { AgentRunRegistry } from "./agent-run-registry";
 import { createDecompositionServices } from "./agent-decomposition-services";
 import { bootUtility } from "./runtime";
+import { withAgentCloudCredentials } from "./agent-cloud-credentials";
 
 /** A long project chat reads the book through the Core query bridge. */
 function readsLongProject({ task }: ExtrasAgentRunSpec): boolean {
@@ -38,113 +39,115 @@ const runs = new AgentRunRegistry();
 bootUtility("agent", {
   mode: "pi-agent-provider",
   async commandHandler(command, emitEvent, context): Promise<CommandResult> {
-    if (command.type === "agent.model_test") {
-      const result = ModelConnectionTestResultSchema.parse(
-        await runtime.testConnection(command.payload.runtimeConfig)
-      );
-      return {
-        status: "accepted",
-        requestId: command.id,
-        payload: result
-      };
-    }
+    return withAgentCloudCredentials(context, async () => {
+      if (command.type === "agent.model_test") {
+        const result = ModelConnectionTestResultSchema.parse(
+          await runtime.testConnection(command.payload.runtimeConfig)
+        );
+        return {
+          status: "accepted",
+          requestId: command.id,
+          payload: result
+        };
+      }
 
-    if (command.type === "agent.model_capacity") {
-      return {
-        status: "accepted",
-        requestId: command.id,
-        payload: ModelCapacityResultSchema.parse(
-          runtime.resolveModelCapacity(command.payload.runtimeConfig)
-        )
-      };
-    }
+      if (command.type === "agent.model_capacity") {
+        return {
+          status: "accepted",
+          requestId: command.id,
+          payload: ModelCapacityResultSchema.parse(
+            runtime.resolveModelCapacity(command.payload.runtimeConfig)
+          )
+        };
+      }
 
-    const runControl = handleAgentRunControl(command, runs, runtime);
-    if (runControl) return runControl;
+      const runControl = handleAgentRunControl(command, runs, runtime);
+      if (runControl) return runControl;
 
-    if (
-      command.type !== "agent.prompt" &&
-      command.type !== "agent.extras_run"
-    ) {
-      return {
-        status: "rejected",
-        requestId: command.id,
-        error: {
-          code: "agent.unsupported_command",
-          message: `Agent utility does not support ${command.type}.`
-        }
-      };
-    }
+      if (
+        command.type !== "agent.prompt" &&
+        command.type !== "agent.extras_run"
+      ) {
+        return {
+          status: "rejected",
+          requestId: command.id,
+          error: {
+            code: "agent.unsupported_command",
+            message: `Agent utility does not support ${command.type}.`
+          }
+        };
+      }
 
-    const extras = command.type === "agent.extras_run";
-    const rejection = runs.admissionError(command.payload.sessionId, extras);
-    if (rejection) {
-      return { status: "rejected", requestId: command.id, error: rejection };
-    }
+      const extras = command.type === "agent.extras_run";
+      const rejection = runs.admissionError(command.payload.sessionId, extras);
+      if (rejection) {
+        return { status: "rejected", requestId: command.id, error: rejection };
+      }
 
-    const { runId, signal } = runs.begin(command.payload.sessionId, extras);
-    const runtimeRef = runtime.describe(command.payload.runtimeConfig);
-    const accepted = SessionPromptAcceptedPayloadSchema.parse({
-      sessionId: command.payload.sessionId,
-      runId,
-      acceptedAt: nowIso(),
-      runtime: runtimeRef
-    });
-    runs.stream(
-      {
-        runId,
+      const { runId, signal } = runs.begin(command.payload.sessionId, extras);
+      const runtimeRef = runtime.describe(command.payload.runtimeConfig);
+      const accepted = SessionPromptAcceptedPayloadSchema.parse({
         sessionId: command.payload.sessionId,
-        runtime: runtimeRef,
-        promptRequestId: command.id
-      },
-      command.type === "agent.extras_run"
-        ? runtime.startExtras({
-            runId,
-            spec: command.payload,
-            signal,
-            ...([
-              "book-title-design",
-              "book-synopsis-design",
-              "book-cover-design"
-            ].includes(command.payload.task.agentId) && context
-              ? createBookIdentityService(
-                  context,
-                  command.payload.sessionId,
-                  runId
-                )
-              : {}),
-            ...(command.payload.task.agentId === "long-book-decomposition" &&
-            context
-              ? createDecompositionServices(
-                  context,
-                  command.payload.sessionId,
-                  runId
-                )
-              : {}),
-            ...(command.payload.task.agentId === "long-book-transformation" &&
-            context
-              ? createTransformationService(
-                  context,
-                  command.payload.sessionId,
-                  runId
-                )
-              : {}),
-            ...(readsLongProject(command.payload) && context
-              ? { longCommandExecutor: createCoreCommandExecutor(context) }
-              : {})
-          })
-        : runtime.start(
-            createAgentRunInput(command.payload, runId, signal, context)
-          ),
-      command.context.correlationId,
-      emitEvent
-    );
+        runId,
+        acceptedAt: nowIso(),
+        runtime: runtimeRef
+      });
+      runs.stream(
+        {
+          runId,
+          sessionId: command.payload.sessionId,
+          runtime: runtimeRef,
+          promptRequestId: command.id
+        },
+        command.type === "agent.extras_run"
+          ? runtime.startExtras({
+              runId,
+              spec: command.payload,
+              signal,
+              ...([
+                "book-title-design",
+                "book-synopsis-design",
+                "book-cover-design"
+              ].includes(command.payload.task.agentId) && context
+                ? createBookIdentityService(
+                    context,
+                    command.payload.sessionId,
+                    runId
+                  )
+                : {}),
+              ...(command.payload.task.agentId === "long-book-decomposition" &&
+              context
+                ? createDecompositionServices(
+                    context,
+                    command.payload.sessionId,
+                    runId
+                  )
+                : {}),
+              ...(command.payload.task.agentId === "long-book-transformation" &&
+              context
+                ? createTransformationService(
+                    context,
+                    command.payload.sessionId,
+                    runId
+                  )
+                : {}),
+              ...(readsLongProject(command.payload) && context
+                ? { longCommandExecutor: createCoreCommandExecutor(context) }
+                : {})
+            })
+          : runtime.start(
+              createAgentRunInput(command.payload, runId, signal, context)
+            ),
+        command.context.correlationId,
+        emitEvent
+      );
 
-    return {
-      status: "accepted",
-      requestId: command.id,
-      payload: accepted
-    };
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: accepted
+      };
+    });
   },
   onShutdown: () => runs.shutdown()
 });

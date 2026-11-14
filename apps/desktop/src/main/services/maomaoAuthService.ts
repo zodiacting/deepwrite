@@ -166,7 +166,12 @@ const isExpiredAt = (value?: string | null): boolean => {
 class MaomaoAuthService {
   private session: MaomaoStoredSession | null = null;
   private deviceId: string | null = null;
-  private refreshInFlight: Promise<MaomaoStoredSession | null> | null = null;
+  private sessionId = randomUUID();
+  private refreshInFlight: {
+    sessionId: string;
+    promise: Promise<void>;
+  } | null = null;
+  private persistence: Promise<void> = Promise.resolve();
   private configPath: string;
   private initialization: Promise<void> | null = null;
 
@@ -201,21 +206,31 @@ class MaomaoAuthService {
     session: MaomaoStoredSession | null
   ): Promise<void> {
     this.session = session;
+    const previous = this.persistence;
+    let finish!: () => void;
+    this.persistence = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    await previous;
     try {
       if (session && safeStorage.isEncryptionAvailable()) {
         const json = JSON.stringify(session);
         const encrypted = safeStorage.encryptString(json);
         await fs.mkdir(path.dirname(this.configPath), { recursive: true });
+        const temporaryPath = `${this.configPath}.tmp`;
         await fs.writeFile(
-          this.configPath,
+          temporaryPath,
           JSON.stringify({ session: encrypted.toString("base64") }),
           "utf8"
         );
+        await fs.rename(temporaryPath, this.configPath);
       } else {
         await fs.unlink(this.configPath).catch(() => {});
       }
     } catch (error) {
       console.error("[MaomaoAuthService] Failed to save session:", error);
+    } finally {
+      finish();
     }
   }
 
@@ -325,12 +340,17 @@ class MaomaoAuthService {
     }
 
     const session = this.mapLoginPayload(baseUrl, payload);
+    this.sessionId = randomUUID();
     await this.saveSession(session);
     return this.toStatus(session);
   }
 
   async logout(): Promise<void> {
+    await this.init();
     const session = this.session;
+    // Invalidate running requests before awaiting the remote logout.
+    this.sessionId = randomUUID();
+    await this.saveSession(null);
     if (session && hasUsableAccessToken(session)) {
       try {
         await this.fetchJson(
@@ -350,7 +370,6 @@ class MaomaoAuthService {
         );
       }
     }
-    await this.saveSession(null);
   }
 
   async getStatus(): Promise<MaomaoAuthStatus> {
@@ -359,18 +378,31 @@ class MaomaoAuthService {
     return this.toStatus(this.session);
   }
 
-  async getBootstrapCredential(options?: { forceRefresh?: boolean }): Promise<{
+  async getBootstrapCredential(options?: {
+    forceRefresh?: boolean;
+    sessionId?: string;
+    rejectedAccessToken?: string;
+  }): Promise<{
     baseUrl: string;
     accessToken: string | null;
+    sessionId: string;
     userId?: string;
     headers?: { "x-organization-id"?: string; "x-team-id"?: string };
   } | null> {
     await this.init();
-    await this.refreshIfNeeded(options?.forceRefresh);
+    const sessionId = this.sessionId;
+    if (options?.sessionId && options.sessionId !== sessionId) return null;
+    // A delayed 401 for a rotated token must reuse the newer token.
+    const forceRefresh = options?.rejectedAccessToken
+      ? this.session?.tokens.accessToken === options.rejectedAccessToken
+      : options?.forceRefresh;
+    await this.refreshIfNeeded(forceRefresh);
+    if (sessionId !== this.sessionId) return null;
     if (!this.session || !hasUsableAccessToken(this.session)) return null;
     return {
       baseUrl: this.session.baseUrl,
       accessToken: this.session.tokens.accessToken,
+      sessionId,
       userId: this.session.user.id,
       headers: {
         ...(this.session.activeOrganizationId
@@ -385,6 +417,11 @@ class MaomaoAuthService {
 
   private async refreshIfNeeded(forceRefresh = false): Promise<void> {
     if (!this.session) return;
+    const sessionId = this.sessionId;
+    if (this.refreshInFlight?.sessionId === sessionId) {
+      await this.refreshInFlight.promise;
+      return;
+    }
     if (!hasUsableAccessToken(this.session)) {
       await this.saveSession(null);
       return;
@@ -399,21 +436,18 @@ class MaomaoAuthService {
       return;
     }
 
-    if (this.refreshInFlight) {
-      await this.refreshInFlight;
-      return;
-    }
-
-    this.refreshInFlight = this.refreshSession(this.session);
+    const session = this.session;
+    const promise = this.refreshSession(session).then(async (refreshed) => {
+      // Logout/login can complete while the refresh is in flight.
+      if (this.session !== session || this.sessionId !== sessionId) return;
+      await this.saveSession(refreshed);
+    });
+    const pending = { sessionId, promise };
+    this.refreshInFlight = pending;
     try {
-      const refreshed = await this.refreshInFlight;
-      if (refreshed) {
-        await this.saveSession(refreshed);
-      } else {
-        await this.saveSession(null);
-      }
+      await promise;
     } finally {
-      this.refreshInFlight = null;
+      if (this.refreshInFlight === pending) this.refreshInFlight = null;
     }
   }
 

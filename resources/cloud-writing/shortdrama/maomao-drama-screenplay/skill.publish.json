@@ -1,0 +1,11 @@
+{
+  "skillId": "maomao-drama-screenplay",
+  "displayName": "短剧分场剧本与台词",
+  "summary": "完整单集、开场集尾、可见动作与可演对白",
+  "description": "完整单集、开场集尾、可见动作与可演对白。候选内容版本1.1.0；按用户选择授权调用。",
+  "defaultChannel": "stable",
+  "entry": "SKILL.md",
+  "tags": ["毛毛写作", "短剧", "漫剧", "编剧技能"],
+  "remoteDependencies": [],
+  "offlineCapable": false
+}

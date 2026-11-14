@@ -44,7 +44,10 @@ vi.mock("./runtime", () => ({
   )
 }));
 
-vi.mock("@maomaoxiezuo/pi-runtime-adapter", () => ({
+vi.mock("@maomaoxiezuo/pi-runtime-adapter", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@maomaoxiezuo/pi-runtime-adapter")
+  >()),
   PiAgentRuntimeAdapter: class {
     describe(): {
       provider: string;

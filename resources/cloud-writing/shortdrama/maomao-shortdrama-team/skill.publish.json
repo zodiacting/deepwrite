@@ -1,0 +1,11 @@
+{
+  "skillId": "maomao-shortdrama-team",
+  "displayName": "短剧编剧室",
+  "summary": "参考长篇通用分工的17岗纯编剧团队与总编统筹方法",
+  "description": "参考长篇通用分工的17岗纯编剧团队与总编统筹方法。候选内容版本1.1.0；按用户选择授权调用。",
+  "defaultChannel": "stable",
+  "entry": "SKILL.md",
+  "tags": ["毛毛写作", "短剧", "漫剧", "编剧技能", "maomao-agent-team-v1"],
+  "remoteDependencies": [],
+  "offlineCapable": false
+}

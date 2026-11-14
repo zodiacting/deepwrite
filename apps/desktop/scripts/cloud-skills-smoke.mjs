@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { access, mkdtemp, readFile, rm } from "node:fs/promises";
+import { access, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,6 +44,11 @@ try {
     }
   });
   const environment = { ...process.env };
+  await symlink(
+    join(root, "apps/desktop/out/main/utilities"),
+    join(bundle, "utilities"),
+    process.platform === "win32" ? "junction" : "dir"
+  );
   delete environment.ELECTRON_RUN_AS_NODE;
   const child = spawn(
     binary,
@@ -76,6 +81,7 @@ try {
   assert.equal(exit, 0, output);
   assert.ok(output.includes("MAOMAOXIEZUO_CLOUD_SKILLS_SMOKE_OK"), output);
   assert.ok(output.includes("MAOMAOXIEZUO_CLOUD_TEAMS_SMOKE_OK"), output);
+  assert.ok(output.includes("MAOMAOXIEZUO_CLOUD_AUTH_SMOKE_OK"), output);
   if (closedStderr) {
     const diagnostics = await readFile(
       join(profile, "diagnostics/startup.log"),
@@ -85,7 +91,7 @@ try {
     assert.ok(!diagnostics.includes('"event":"main.uncaught-exception"'));
   }
   console.log(
-    "Cloud skills and native teams passed real Electron Preload/IPC privacy, large compressed references, in-memory preparation, sign-in and authorization checks with a disposable test server." +
+    "Cloud skills, native teams and continuous auth passed real Electron IPC privacy and Main/Agent credential recovery; five tool turns survived 401 without duplicate tool execution using a disposable test server." +
       (closedStderr
         ? " IPC remains usable with a disconnected stderr pipe."
         : "")

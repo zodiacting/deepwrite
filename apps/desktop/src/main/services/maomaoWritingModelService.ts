@@ -53,9 +53,11 @@ export class MaomaoWritingModelService {
   }
 
   private async fetchCatalog(epoch: number): Promise<MaomaoWritingCatalog> {
+    let rejectedAccessToken: string | undefined;
     for (const forceRefresh of [false, true]) {
       const credential = await maomaoAuthService.getBootstrapCredential({
-        forceRefresh
+        forceRefresh,
+        ...(rejectedAccessToken ? { rejectedAccessToken } : {})
       });
       if (!credential?.accessToken)
         throw new Error("毛毛登录已失效，请重新登录。");
@@ -71,6 +73,7 @@ export class MaomaoWritingModelService {
         }
       );
       if (response.status === 401 && !forceRefresh) {
+        rejectedAccessToken = credential.accessToken;
         await response.body?.cancel();
         continue;
       }
@@ -111,6 +114,7 @@ export class MaomaoWritingModelService {
       ...current,
       baseUrl: credential.baseUrl.replace(/\/+$/u, ""),
       apiKey: credential.accessToken,
+      cloudAuthSessionId: credential.sessionId,
       cloudAuthHeaders: credential.headers
     });
   }

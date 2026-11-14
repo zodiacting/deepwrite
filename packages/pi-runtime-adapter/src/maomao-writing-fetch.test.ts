@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentProviderRuntimeConfig } from "@maomaoxiezuo/contracts";
 import { buildProviderRuntime } from "./provider-runtime";
 import { createMaomaoWritingFetch } from "./maomao-writing-fetch";
+import { withMaomaoCredentialProvider } from "./maomao-auth-token";
 
 const config: AgentProviderRuntimeConfig = {
   id: "maomao-writing-test",
@@ -59,7 +60,7 @@ describe("Maomao writing transport through Pi", () => {
   );
 
   it.each(["openai-completions", "openai-responses"] as const)(
-    "parses %s SSE through the writing gateway without a Main-process token provider",
+    "parses %s SSE through the per-request Main credential bridge",
     async (api) => {
       const fetcher = vi.fn<typeof fetch>(async (input, init) => {
         expect(String(input)).toBe(
@@ -157,24 +158,36 @@ describe("Maomao writing transport through Pi", () => {
         );
       });
       vi.stubGlobal("fetch", fetcher);
-      const runtime = buildProviderRuntime({ ...config, api });
-      const stream = await runtime.streamFn(runtime.model, {
-        messages: [
-          {
-            role: "system",
-            content: "Test assistant",
-            timestamp: Date.now(),
-            toolsAdded: [
-              {
-                name: "lookup",
-                description: "Lookup",
-                parameters: { type: "object", properties: {} }
-              }
-            ]
-          },
-          { role: "user", content: "Reply OK", timestamp: Date.now() }
-        ]
+      const runtime = buildProviderRuntime({
+        ...config,
+        api,
+        cloudAuthSessionId: "00000000-0000-4000-8000-000000000001"
       });
+      const stream = await withMaomaoCredentialProvider(
+        async () => ({
+          baseUrl: config.baseUrl,
+          accessToken: config.apiKey,
+          headers: config.cloudAuthHeaders
+        }),
+        () =>
+          runtime.streamFn(runtime.model, {
+            messages: [
+              {
+                role: "system",
+                content: "Test assistant",
+                timestamp: Date.now(),
+                toolsAdded: [
+                  {
+                    name: "lookup",
+                    description: "Lookup",
+                    parameters: { type: "object", properties: {} }
+                  }
+                ]
+              },
+              { role: "user", content: "Reply OK", timestamp: Date.now() }
+            ]
+          })
+      );
       const result = await stream.result();
       expect(result, result.errorMessage).toMatchObject({ stopReason: "stop" });
       expect(result.content).toHaveLength(1);
@@ -202,7 +215,7 @@ describe("Maomao writing transport through Pi", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("forwards cancellation to the cloud request", async () => {
+  it("stops an already cancelled request before calling the cloud", async () => {
     const controller = new AbortController();
     controller.abort();
     const fetcher = vi.fn<typeof fetch>(async (_input, init) => {
@@ -219,6 +232,7 @@ describe("Maomao writing transport through Pi", () => {
         body: "{}",
         signal: controller.signal
       })
-    ).rejects.toThrow("Aborted");
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });

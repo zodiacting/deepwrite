@@ -6,6 +6,8 @@ import {
   type CloudWebSearchHit,
   type CloudWebSearchRequest
 } from "@maomaoxiezuo/contracts";
+import { fetchMaomaoAuthenticated } from "./maomao-authenticated-fetch";
+import { MaomaoCredentialError } from "./maomao-auth-token";
 
 const RESPONSE_LIMIT_BYTES = 2 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -84,31 +86,33 @@ export async function searchMaomaoCloud(
   input: CloudWebSearchRequest,
   options: MaomaoWebSearchClientOptions = {}
 ): Promise<CloudWebSearchHit[]> {
-  if (!isMaomaoWebSearchCompatible(config) || !config.apiKey.trim())
+  if (
+    !isMaomaoWebSearchCompatible(config) ||
+    (!config.apiKey.trim() && !config.cloudAuthSessionId)
+  )
     throw new Error("请先登录毛毛账号并选择云端 writing 模型。");
   const request = CloudWebSearchRequestSchema.safeParse(input);
   if (!request.success)
     throw new Error("搜索词须为 1–128 个字符，结果条数须为 1–10。");
   const endpoint = new URL("/api/desktop/writing/search", config.baseUrl);
-  const headers = new Headers();
-  for (const [key, value] of Object.entries(config.cloudAuthHeaders ?? {})) {
-    if (value) headers.set(key, value);
-  }
-  headers.set("Authorization", `Bearer ${config.apiKey}`);
-  headers.set("Content-Type", "application/json");
   const signal = AbortSignal.any([
     ...(options.signal ? [options.signal] : []),
     AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS)
   ]);
   try {
     signal.throwIfAborted();
-    const response = await (options.fetch ?? globalThis.fetch)(endpoint, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(request.data),
-      redirect: "error",
-      signal
-    });
+    const response = await fetchMaomaoAuthenticated(
+      config,
+      endpoint,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request.data),
+        redirect: "error",
+        signal
+      },
+      options.fetch
+    );
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
       // The server's error body can contain upstream data; never surface it.
@@ -123,7 +127,11 @@ export async function searchMaomaoCloud(
   } catch (error) {
     if (options.signal?.aborted) throw options.signal.reason;
     if (signal.aborted) throw failureFor(504);
-    if (error instanceof CloudWebSearchError) throw error;
+    if (
+      error instanceof CloudWebSearchError ||
+      error instanceof MaomaoCredentialError
+    )
+      throw error;
     throw new Error("云端搜索暂时不可用，本次没有获得搜索结果。");
   }
 }

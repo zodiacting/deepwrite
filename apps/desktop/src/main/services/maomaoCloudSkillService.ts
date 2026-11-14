@@ -87,13 +87,16 @@ export class MaomaoCloudSkillService {
     download = false
   ): Promise<Response> {
     const epoch = this.epoch;
+    let rejectedAccessToken: string | undefined;
     const send = async (forceRefresh: boolean): Promise<Response> => {
       const credential = await maomaoAuthService.getBootstrapCredential({
-        forceRefresh
+        forceRefresh,
+        ...(rejectedAccessToken ? { rejectedAccessToken } : {})
       });
       this.assertEpoch(epoch);
       if (!credential?.accessToken)
         throw new Error(nativeText("cloudSkillsLoginRequired"));
+      rejectedAccessToken = credential.accessToken;
       const base = credential.baseUrl.replace(/\/+$/u, "");
       const target = new URL(endpoint, base + "/");
       if (

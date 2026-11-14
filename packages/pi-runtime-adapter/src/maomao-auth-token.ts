@@ -1,3 +1,36 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import type {
+  MaomaoCloudCredential,
+  MaomaoCredentialRequest
+} from "@maomaoxiezuo/contracts";
+
+type MaomaoCredentialProvider = (
+  request: MaomaoCredentialRequest
+) => Promise<MaomaoCloudCredential>;
+const credentialProviders = new AsyncLocalStorage<MaomaoCredentialProvider>();
+
+/** Main's credential bridge returns sanitized, user-facing errors. */
+export class MaomaoCredentialError extends Error {}
+
+/** Bind the Main bridge to this command's async tasks, including parallel subagents. */
+export function withMaomaoCredentialProvider<T>(
+  provider: MaomaoCredentialProvider,
+  action: () => T
+): T {
+  return credentialProviders.run(provider, action);
+}
+
+export async function resolveMaomaoCredential(
+  request: MaomaoCredentialRequest
+): Promise<MaomaoCloudCredential> {
+  const provider = credentialProviders.getStore();
+  if (!provider)
+    throw new MaomaoCredentialError(
+      "毛毛登录凭证通道不可用，请重启应用后继续。"
+    );
+  return provider(request);
+}
+
 /**
  * Maomao authentication token injection for cloud API requests.
  * This module provides a way to inject authentication tokens into

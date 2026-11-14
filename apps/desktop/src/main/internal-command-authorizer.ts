@@ -18,6 +18,7 @@ export const AGENT_CORE_LONG_QUERY_COMMANDS = [
 ] as const satisfies readonly CommandEnvelope["type"][];
 
 export const AGENT_CORE_QUERY_COMMANDS = [
+  "agent.resolveCloudCredential",
   ...AGENT_CORE_LONG_QUERY_COMMANDS,
   "catalog.queryMaterials",
   "catalog.queryLibraryManagement",
@@ -83,6 +84,9 @@ export function authorizeMainInternalCommand(
       "Only Agent-to-Core internal commands are authorized."
     );
   }
+  // This Main-only command separately checks its unguessable per-login capability.
+  // It also serves connection tests, which do not create an active writing run.
+  if (message.command.type === "agent.resolveCloudCredential") return true;
   if (message.command.type === "longBookTransformation.submitUnit") {
     const command = message.command;
     const run = command.context.runId

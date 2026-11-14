@@ -1,0 +1,11 @@
+{
+  "skillId": "maomao-drama-quality-review",
+  "displayName": "短剧漫剧独立审稿",
+  "summary": "短剧文本的连续性、戏剧质量、完整交付与最小改稿审查",
+  "description": "短剧文本的连续性、戏剧质量、完整交付与最小改稿审查。候选内容版本1.1.0；按用户选择授权调用。",
+  "defaultChannel": "stable",
+  "entry": "SKILL.md",
+  "tags": ["毛毛写作", "短剧", "漫剧", "编剧技能"],
+  "remoteDependencies": [],
+  "offlineCapable": false
+}

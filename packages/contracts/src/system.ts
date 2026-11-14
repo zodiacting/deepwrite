@@ -1,4 +1,5 @@
 import { TransformationCommandSchemas } from "./long-book-transformation/commands";
+import { MaomaoResolveCredentialCommandEnvelopeSchema } from "./maomao-cloud-auth";
 import {
   CatalogPreviewLibraryStructureCommandEnvelopeSchema,
   CatalogApplyLibraryStructureCommandEnvelopeSchema,
@@ -403,7 +404,8 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   AgentUserInputResponseCommandEnvelopeSchema,
   AgentSteerCommandEnvelopeSchema,
   AgentModelTestCommandEnvelopeSchema,
-  AgentModelCapacityCommandEnvelopeSchema
+  AgentModelCapacityCommandEnvelopeSchema,
+  MaomaoResolveCredentialCommandEnvelopeSchema
 ]);
 export type CommandEnvelope = z.infer<typeof CommandEnvelopeSchema>;
 export type CommandType = CommandEnvelope["type"];

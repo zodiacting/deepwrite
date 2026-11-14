@@ -171,6 +171,8 @@ import {
 } from "../extras/book-identity/cover-protocol";
 import { handleBookIdentitySubmission } from "../extras/book-identity/submit-bridge";
 import { handleTeamManagementCommand } from "./team-management-bridge";
+import { handleMaomaoCredentialCommand } from "./maomao-credential-bridge";
+import { isForbiddenRendererCommand } from "./ipc/forbidden-commands";
 import { teamPromptReviews } from "./team-prompt-reviews";
 import { handleVoiceCommands } from "./ipc/voice-commands";
 import {
@@ -710,6 +712,7 @@ const supervisor: UtilitySupervisor = new UtilitySupervisor({
   internalCommandAuthorize: (context) =>
     authorizeMainInternalCommand(context, activeRuns),
   internalCommandHandle: async (context) =>
+    (await handleMaomaoCredentialCommand(context)) ??
     (await handleTeamManagementCommand(
       context,
       activeRuns,
@@ -1175,6 +1178,15 @@ function registerIpc(): void {
       }
 
       const command = parsed.data;
+      if (isForbiddenRendererCommand(command.type))
+        return {
+          status: "rejected",
+          requestId: command.id,
+          error: {
+            code: "ipc.forbidden_internal_command",
+            message: "Renderer cannot invoke internal commands."
+          }
+        };
       const cloudOnlyRejection = rejectLocalSkillCommand(command);
       if (cloudOnlyRejection && process.env.MAOMAOXIEZUO_SMOKE !== "1")
         return cloudOnlyRejection;

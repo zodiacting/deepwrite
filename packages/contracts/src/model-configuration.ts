@@ -236,6 +236,8 @@ export type ModelConfigInput = z.infer<typeof ModelConfigInputSchema>;
 export const AgentProviderRuntimeConfigSchema = ModelIdentitySchema.and(
   z.object({
     apiKey: z.string().max(16_000),
+    /** In-memory login capability for per-request Main credential resolution. */
+    cloudAuthSessionId: z.string().uuid().optional(),
     cloudAuthHeaders: z
       .object({
         "x-organization-id": z.string().max(240).optional(),

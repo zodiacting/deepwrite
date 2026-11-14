@@ -1,0 +1,313 @@
+{
+  "format": "maomao-cloud-writing-source",
+  "version": 1,
+  "contentVersion": "1.1.0",
+  "status": "published",
+  "checkedAt": "2026-11-15",
+  "teamReference": {
+    "skillId": "maomao-shortdrama-team",
+    "teamId": "maomao-shortdrama-room-v1"
+  },
+  "bundles": [
+    {
+      "skillId": "maomao-shortdrama-team",
+      "name": "短剧编剧室",
+      "purpose": "team"
+    },
+    {
+      "skillId": "maomao-drama-market-radar",
+      "name": "短剧漫剧选题雷达",
+      "purpose": "market"
+    },
+    {
+      "skillId": "maomao-drama-story-design",
+      "name": "短剧故事开发与分集",
+      "purpose": "story"
+    },
+    {
+      "skillId": "maomao-drama-screenplay",
+      "name": "短剧分场剧本与台词",
+      "purpose": "screenplay"
+    },
+    {
+      "skillId": "maomao-drama-quality-review",
+      "name": "短剧漫剧独立审稿",
+      "purpose": "review"
+    }
+  ],
+  "sources": [
+    {
+      "id": "drama-skills",
+      "url": "https://github.com/zenstory-ai/drama-skills",
+      "commit": "8cf7404981b7095b498e061832bb3c9ffd6a42be",
+      "license": "MIT"
+    },
+    {
+      "id": "short-drama-factory",
+      "url": "https://github.com/lixiaoxiao9888-create/short-drama-factory",
+      "commit": "33d9988f5b9d83963cf1010b49f321fc09ea5a22",
+      "license": "MIT"
+    }
+  ],
+  "copiedFiles": [
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/亲子隐秘.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/亲子隐秘.md",
+      "sha256": "3fd946103182c0c29d3d9f33ea9b75ea5faf1328815fbd3abd8e2154799d9130",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence; Markdown formatting normalized",
+      "adaptedSha256": "c3d441b67df6a40777488ebba2f75f943fe66107f5ab79424dfbeeeef0158edf"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/仙侠修真.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/仙侠修真.md",
+      "sha256": "23d2f87141c1344443f266a37a5fd003c2c0fbe0840efde1a053d02d143f58ea",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "087b3197dca1cb7e089c4304097545e33a16b97c0072c02c27659318de73a717"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/动作任务.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/动作任务.md",
+      "sha256": "8d89bdd2abb67e2006ca704d4f26484e56ec4e5e5a767a903cc10a0b7d250149",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "f289f5ad830ccbd99c8845119dffcf7cdfef7c7c1c8bc7d25b4d39c8fd658cc5"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/古装权谋.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/古装权谋.md",
+      "sha256": "d6c81c00746504d7791f7b3fda4a826eef7b0609492428e1d0bc894d1ec297c5",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "0dd013d0b26919df27b93579fc27491c537258d0ac7e8bba43997c635382a92e"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/复仇打脸.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/复仇打脸.md",
+      "sha256": "5c75b30de5fdf370238123cece03a443e9ca2152e995a31651322652e1fcfab3",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "bc48b536e5550695522778aad311b8d27bfbf765d453ac410401afb564a0edca"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/家庭关系.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/家庭关系.md",
+      "sha256": "00f0cb6ad5a4e5798b1a4e817438964635ae3b6b6853fbb31c77330e3ab2b48f",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "1d5cfe61fb4b1bba30562a4558eec515ce4cac55823e8ff83846cfb444857583"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/悬疑规则.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/悬疑规则.md",
+      "sha256": "f7b0147b70c44ec0a1b61e7ef7d443ccda5b832975f8d589e7364dffb55152fe",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "82c904df9c8aaed1c1a631f6e0ff99476f4d4c4dc302a691e119f680a9d7a592"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/生活流.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/生活流.md",
+      "sha256": "e24086e70d5f9aac383cf2b2b227bc66234dd9fb91dd358a1c3a6f2cf16f5252",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "59529bd899df1c2e1390ecc980880799dbd9b5f8fa2e63ff1c5b0c19b5aaa746"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/破镜重圆.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/破镜重圆.md",
+      "sha256": "33cdb89df155f85fa091dfc8cb3e8eabfe5cda15e245ff6bf5d9473eeb1d6a91",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence; Markdown formatting normalized",
+      "adaptedSha256": "e5d2326b2dba7485da5ab625173e17833042858831bb0209293d663cfe147f51"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/系统流.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/系统流.md",
+      "sha256": "71ba294a0aa1af72cbc2c9db25ffab1e1ee5270f99cf25e52231376e22054898",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "793afbed7f51c16f87d178b4713771bd01185395025a571d090f69c79f1eadd6"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/职场喜剧.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/职场喜剧.md",
+      "sha256": "45196bd2676f48fbd1a3515c476f49888e390e3f4a5e7c96ec8d26baf3943fc4",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "410ff6c093616e81b6d09e4d18e1c0a0963d76f825a988a21ece5d7b7f4f3848"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/豪门婚恋.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/豪门婚恋.md",
+      "sha256": "5d2a8d2f0bed4ce80ad8caee5478cfec14976021d002de69ba9772fa5a027ce6",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "02b2d1c6fe6a8a76a35441426bff987d92b809648cbb51babe8502b81581c2c0"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/身份错位.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/身份错位.md",
+      "sha256": "285007a8a3988f776f47cc8bc636a8ab74657f11e4375ad52dc00ea53764d970",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "0459bb0e77a78b777197d0d657ed76b334df85d7b467c53af70a0e56068620b9"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/逆袭.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/逆袭.md",
+      "sha256": "9769d19dab92a4ced38c1c275fa31cad1ac134f2c16723eddad702d6dbeef1c6",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "7df78cea8ba672ff03dab7a93e3becc56133c507adbea4de8b4eb142af643861"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/genre-cards/重生穿越.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/genre-cards/重生穿越.md",
+      "sha256": "efc28fac6abaeffd3a3757cd15fccbeaa18b2acc95051b9488fe3dc3baada800",
+      "adaptation": "Removed production-only section; story and character guidance retained; project runtime format takes precedence",
+      "adaptedSha256": "dfe6d09497795262c26fd7344df069346c22e5e70f3f47d73b28dc354be9581b"
+    },
+    {
+      "bundle": "maomao-drama-screenplay",
+      "path": "references/opening-hooks.md",
+      "source": "short-drama-factory",
+      "sourcePath": "references/golden-3s-hook-library.md",
+      "sha256": "eda040bff23940c8849bfec8e7e7c07100d13c26d0ab81d5d71b65660f4c7b53",
+      "adaptation": "Condensed/adapted hook mechanisms; removed fixed numeric mandates and copyable plot formulas",
+      "adaptedSha256": "df22f1b7a646124e10629dcbc6c859d9bdff55ea59bfabfd52d1b42d3d17c64f"
+    },
+    {
+      "bundle": "maomao-drama-screenplay",
+      "path": "references/ending-hooks.md",
+      "source": "short-drama-factory",
+      "sourcePath": "references/cliffhanger-master-formulas.md",
+      "sha256": "3c3819ce5108521f3dc0a963fd77cfdcb9434d46f3f52ccabaef88dcd9c5075b",
+      "adaptation": "Condensed/adapted causal cliffhanger methods; removed formulaic truncation, paywall and round-count rules",
+      "adaptedSha256": "ee1372cb93780da2661d8fe979f65b0ac50b6965b7c273bb45ded6962f044fb1"
+    },
+    {
+      "bundle": "maomao-drama-screenplay",
+      "path": "references/dialogue-repair.md",
+      "source": "short-drama-factory",
+      "sourcePath": "references/dialogue-doctor-anti-ai.md",
+      "sha256": "1b12fb606d6e18ae29fefd5f43e5a294426e3701cbb903e3e20a5b79386d5594",
+      "adaptation": "Condensed/adapted voice/tactic/concrete-stakes methods; removed fixed line lengths, quotas and action-frequency rules",
+      "adaptedSha256": "8176ad47b1e081fd8822b6b7cb061ae5289e3d4b7d2413f7d31006010955a41b"
+    },
+    {
+      "bundle": "maomao-drama-screenplay",
+      "path": "references/dialogue-craft.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-write/references/dialogue-craft.md",
+      "sha256": "1d057e2d15368a9415fc00c7d77bef9302cc7dd3a24bb489096f6342f62e2d29",
+      "adaptation": "Removed upstream rule catalog, external document dependencies and VO rhythm conventions; changed downstream storyboard phrase to dialogue pause; other craft text retained, project format takes precedence; Markdown formatting normalized",
+      "adaptedSha256": "231b187da5b85f409cc3b680f82e55f73429a47eb923285cbe2c7a1b822496c6"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/character-and-opposition.md",
+      "source": "short-drama-factory",
+      "sourcePath": "references/character-bible.md",
+      "sha256": "c631eebfaa1695662a152ae985150a1ac64eccea9adef4cd06d7954cbf69b1a1",
+      "adaptation": "Adapted character/antagonist/relationship methods; removed fixed cast quotas, mandatory secrets, uniform antagonist voice and round counts; added original examples",
+      "adaptedSha256": "bd81260c2ff752dcf49cb21f66739eaf7b7117e3df8d1d50600383ed2869d4ad"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/unit-escalation.md",
+      "source": "short-drama-factory",
+      "sourcePath": "references/emotion-flow-roundtrip.md",
+      "sha256": "e09ad6ae82ffde293f658abbf3d34ccee5b6a659be9b5b936af0d3f0dd216caa",
+      "adaptation": "Adapted unit payoff, escalating evidence/cost and causal seams; removed fixed six-round/episode/paywall prescriptions; Markdown formatting normalized",
+      "adaptedSha256": "e695b5c5546d19a8155f0be39f0b4b4d159de34dd9c85034c4b3f7c167eae87f"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/episode-design.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/episode-design.md",
+      "sha256": "627af4a28539a04a62ede57b9fb8472490a1e8f1fd7b8b54a33b23e7527c3c29",
+      "adaptation": "Rewritten screenplay-only episode design; removed upstream file/tool protocols, production rhythm fields and fixed numeric recommendations; retained state/causality method",
+      "adaptedSha256": "2c388e1fb96a7553d8c8f997c47f6266a4664fb06e7ec3e7aefc1d6d9b2fa504"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/adaptation-craft.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/adaptation-craft.md",
+      "sha256": "89fba935b04e70a5040b555c1e1f8e36f5ddba2433919d204570df1a4ee49201",
+      "adaptation": "Adapted source mapping, compression, causal compensation and addition tracking; removed production stages, upstream paths and OS/VO conventions; project format takes precedence",
+      "adaptedSha256": "a3ed074d9f41d63f8d53849b22531d3c2dbdaf75b335653da78b9d48e19ff761"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/reveal-and-payoff.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/reveal-reversal-payoff.md",
+      "sha256": "3a70d5afee742afaa51db1aa6604e86d7b28badf2eaada6f2e913901195f6f98",
+      "adaptation": "Adapted reveal/reversal/payoff/hook distinctions and fair clues; removed production concerns and upstream rule catalog dependencies; Markdown formatting normalized",
+      "adaptedSha256": "3a46722849780c05bbe2d4b87f4260025581d6c551020523fe4ab60fe31a6134"
+    },
+    {
+      "bundle": "maomao-drama-quality-review",
+      "path": "references/review-repair.md",
+      "source": "short-drama-factory",
+      "sourcePath": "references/script-doctor-protocol.md",
+      "sha256": "c79436902c55e8beebf59f227a5e3689d1ad7ee35953e2c192c9d3db8ffd35c2",
+      "adaptation": "Adapted evidence cards, independent review/repair, scope/coverage and regression checks; removed platform numeric gates and script dependencies",
+      "adaptedSha256": "a980a58b9e08cd7b134fb2d3daf62782bff336834b64526df6befbc7b6c34b4a"
+    },
+    {
+      "bundle": "maomao-drama-quality-review",
+      "path": "references/protective-counterexamples.md",
+      "source": "short-drama-factory",
+      "sourcePath": "references/protective-counterexamples.md",
+      "sha256": "3433acf0529e72a4fd1bc4efa952c2481b7c64cf424604b31dc8a5ac5dcb98d9",
+      "adaptation": "Adapted protective examples; removed external E-code validators, numeric platform mandates and production certification; Markdown formatting normalized",
+      "adaptedSha256": "1a9e39ba7ae012f4e53c0831bdd1ff9f1b5ef7491708047f0ebdcde7468d5ab7"
+    },
+    {
+      "bundle": "maomao-drama-story-design",
+      "path": "references/premise-devices.md",
+      "source": "drama-skills",
+      "sourcePath": "skills/short-drama-develop/references/premise-devices.md",
+      "sha256": "b4f80e79f6c9bec03f9489664a3dfea0225bdb9f4cb64c21bce58ef61151a961",
+      "adaptation": "Condensed device contract, limits and knowledge separation; uses project documents and screenplay text, without production workflow",
+      "adaptedSha256": "fd12f130c0a3e94c71f6ff83fa7401982c76f0a994a8d7e70415b3f00ad83ca5"
+    }
+  ],
+  "validation": {
+    "schemaAndRuntime": "passed: 5 skill validators; 27 original/adapted reference hash pairs; 1 integration suite / 3 tests covering 5 ZIPs and 17-member script catalog; Main TypeScript; targeted ESLint and Prettier",
+    "realModelWriting": "passed technical smoke: actual deepseek-v4-flash skill loading, writer + two parallel reviewers, final screenplay in conversation, no manuscript writes; 252 seconds; not a quality or market benchmark",
+    "humanReading": "pending",
+    "cloudPublication": "passed: five stable 1.0.0 releases, 64 source files byte-verified, defaults stable 1.0.2, grants and unrelated clients preserved",
+    "loginRuntime": "passed: authenticated desktop restart, six catalog teams, current shortdrama enabled; fresh profile defaults and reopened 17-member resolution; local identifiers only"
+  },
+  "releaseReceipt": "cloud-release-receipt.json",
+  "cloudReleases": {
+    "maomao-shortdrama-team": "1.0.0",
+    "maomao-drama-market-radar": "1.0.0",
+    "maomao-drama-story-design": "1.0.0",
+    "maomao-drama-screenplay": "1.0.0",
+    "maomao-drama-quality-review": "1.0.0"
+  },
+  "cloudDefaultsVersion": "1.0.2"
+}

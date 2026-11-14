@@ -16,6 +16,7 @@ export * from "./catalog";
 export * from "./chat-assistant";
 export * from "./cloud-backup";
 export * from "./cloud-skills";
+export * from "./maomao-cloud-auth";
 export * from "./envelope";
 export * from "./extras-agent";
 export * from "./external-control";

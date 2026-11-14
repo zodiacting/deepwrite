@@ -52,6 +52,7 @@ function auth() {
       accessToken: options?.forceRefresh
         ? "refreshed-test-token"
         : "invalid-test-token",
+      sessionId: "00000000-0000-4000-8000-000000000001",
       userId: "test-user",
       headers: { "x-team-id": "test-team" }
     })
@@ -105,7 +106,8 @@ describe("cloud writing catalog and Main-to-Agent credentials", () => {
       new Headers(fetcher.mock.calls[1]?.[1]?.headers).get("authorization")
     ).toBe("Bearer refreshed-test-token");
     expect(maomaoAuthService.getBootstrapCredential).toHaveBeenCalledWith({
-      forceRefresh: true
+      forceRefresh: true,
+      rejectedAccessToken: "invalid-test-token"
     });
     const config = await service.resolveRuntime(
       (await service.getCatalog()).models[0]!

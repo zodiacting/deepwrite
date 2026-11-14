@@ -1,4 +1,5 @@
 import { runCloudAgentTeamSmoke } from "./cloud-agent-teams-smoke";
+import { runCloudAuthSmoke } from "./cloud-auth-smoke";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
@@ -122,6 +123,7 @@ async function main() {
     const address = server.address();
     assert.ok(address && typeof address !== "string");
     const getCredential = async () => ({
+      sessionId: "00000000-0000-4000-8000-000000000001",
       baseUrl: `http://127.0.0.1:${address.port}`,
       accessToken: "invalid-cloud-smoke-token"
     });
@@ -242,6 +244,7 @@ async function main() {
       true
     );
     await runCloudAgentTeamSmoke(window, profile!);
+    await runCloudAuthSmoke(profile!);
     console.log("MAOMAOXIEZUO_CLOUD_SKILLS_SMOKE_OK");
   } catch (error) {
     console.log(error);

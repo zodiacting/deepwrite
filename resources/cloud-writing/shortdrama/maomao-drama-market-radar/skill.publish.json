@@ -1,0 +1,11 @@
+{
+  "skillId": "maomao-drama-market-radar",
+  "displayName": "短剧漫剧选题雷达",
+  "summary": "带平台、日期、样本口径和不确定性的最新题材调研",
+  "description": "带平台、日期、样本口径和不确定性的最新题材调研。候选内容版本1.1.0；按用户选择授权调用。",
+  "defaultChannel": "stable",
+  "entry": "SKILL.md",
+  "tags": ["毛毛写作", "短剧", "漫剧", "编剧技能"],
+  "remoteDependencies": [],
+  "offlineCapable": false
+}
