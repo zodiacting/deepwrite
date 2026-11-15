@@ -2,17 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.7.7",
-  "title": "毛毛写作 1.7.7",
-  "publishedAt": "2026-11-15T03:17:49.546Z",
+  "version": "1.7.8",
+  "title": "毛毛写作 1.7.8",
+  "publishedAt": "2026-11-15T07:15:02.650Z",
   "releaseNotes": [
-    "支持为团队成员选择独立云端模型，默认继承当前模型。",
-    "支持完整团队成果保存和分页回读，新增写作与审稿详细度设置及缺项提示。",
-    "长篇可直接启用剧本团队，作品已绑定团队仍优先。",
-    "完善剧本正文格式、正文密度与原著改编示例。"
+    "支持从原长篇创建关联剧本，交接规划对话、编剧团队成果及已选云端技能。",
+    "关联剧本可按需只读查询原著和拆书成果，规划与分集正文独立保存。",
+    "拆书完成页提供返回原书对话入口，创作空间在原书下展示关联剧本。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.7",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.8",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
