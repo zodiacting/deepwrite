@@ -2,15 +2,15 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.7.5",
-  "title": "毛毛写作 1.7.5",
-  "publishedAt": "2026-11-14T23:56:48.385Z",
+  "version": "1.7.6",
+  "title": "毛毛写作 1.7.6",
+  "publishedAt": "2026-11-15T00:51:55.207Z",
   "releaseNotes": [
-    "修复长对话和多轮工具调用中沿用过期凭证导致的 401，云端请求按需续期。",
-    "完善并发续期、账号切换隔离和登录失效提示，避免重放已完成工具。"
+    "支持长篇作品显式绑定短剧编剧团队，沿用小说上下文开展改编。",
+    "统一团队模式、成员引用和实际派工的成员解析，并完善未绑定提示与说明换行。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.5",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.6",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
