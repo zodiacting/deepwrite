@@ -2,15 +2,17 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.7.6",
-  "title": "毛毛写作 1.7.6",
-  "publishedAt": "2026-11-15T00:51:55.207Z",
+  "version": "1.7.7",
+  "title": "毛毛写作 1.7.7",
+  "publishedAt": "2026-11-15T03:17:49.546Z",
   "releaseNotes": [
-    "支持长篇作品显式绑定短剧编剧团队，沿用小说上下文开展改编。",
-    "统一团队模式、成员引用和实际派工的成员解析，并完善未绑定提示与说明换行。"
+    "支持为团队成员选择独立云端模型，默认继承当前模型。",
+    "支持完整团队成果保存和分页回读，新增写作与审稿详细度设置及缺项提示。",
+    "长篇可直接启用剧本团队，作品已绑定团队仍优先。",
+    "完善剧本正文格式、正文密度与原著改编示例。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.6",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.7",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
