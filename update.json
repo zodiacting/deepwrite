@@ -2,16 +2,17 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.7.8",
-  "title": "毛毛写作 1.7.8",
-  "publishedAt": "2026-11-15T07:15:02.650Z",
+  "version": "1.7.9",
+  "title": "毛毛写作 1.7.9",
+  "publishedAt": "2026-11-15T12:54:23.961Z",
   "releaseNotes": [
-    "支持从原长篇创建关联剧本，交接规划对话、编剧团队成果及已选云端技能。",
-    "关联剧本可按需只读查询原著和拆书成果，规划与分集正文独立保存。",
-    "拆书完成页提供返回原书对话入口，创作空间在原书下展示关联剧本。"
+    "拆书支持明确改编用途，完成后直接进入关联剧本对话。",
+    "素材与历史任务接续保存的原文、成果和规划。",
+    "对话工具交接复用已有剧本，保留跨会话规划，明确开写后走现有提案审批。",
+    "修复成功工具交接终态及原著查询工具兼容性。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.8",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.9",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
