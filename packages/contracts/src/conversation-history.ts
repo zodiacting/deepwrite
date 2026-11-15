@@ -6,6 +6,12 @@ import {
 } from "./conversation-history-scopes";
 export * from "./conversation-history-scopes";
 import { z } from "zod";
+import {
+  TeamResultReadQuerySchema,
+  TeamResultReadResultSchema,
+  type TeamResultReadQuery,
+  type TeamResultReadResult
+} from "./team-output";
 import { EnvelopeBaseSchema } from "./envelope";
 import {
   ConversationHistoryArchiveListQuerySchema,
@@ -58,6 +64,10 @@ export * from "./conversation-history-archive";
 
 export const ConversationHistoryCommandEnvelopeSchemas = [
   EnvelopeBaseSchema.extend({
+    type: z.literal("rendererState.history.teamResult"),
+    payload: TeamResultReadQuerySchema
+  }),
+  EnvelopeBaseSchema.extend({
     type: z.literal("rendererState.history.mergeScopes"),
     payload: ConversationHistoryMergeScopesQuerySchema
   }),
@@ -104,6 +114,7 @@ export const ConversationHistoryCommandEnvelopeSchemas = [
 ] as const;
 
 export const ConversationHistoryResultSchemas = {
+  "rendererState.history.teamResult": TeamResultReadResultSchema,
   "rendererState.history.mergeScopes":
     ConversationHistoryMergeScopesResultSchema,
   "rendererState.history.metadataDetail": ConversationHistoryDetailResultSchema,
@@ -120,6 +131,7 @@ export const ConversationHistoryResultSchemas = {
 } as const;
 
 export interface ConversationHistoryApi {
+  teamResult(query: TeamResultReadQuery): Promise<TeamResultReadResult>;
   mergeScopes(
     query: ConversationHistoryMergeScopesQuery
   ): Promise<ConversationHistoryMergeScopesResult>;

@@ -1,5 +1,6 @@
 import type { Agent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
+import type { TeamResultCapture } from "./team-result-capture";
 import { readAssistantText } from "./subagent-helpers";
 
 /** Continuations after replies cut at the model's output limit. */
@@ -18,9 +19,13 @@ export type SubagentReplyVerdict = "continue" | "cut-off" | "final";
  * the child is told to send less per call; an empty reply gets one nudge.
  * Once the allowance is spent the run ends and says why.
  */
-export function createSubagentReplyGuard(child: Agent) {
+export function createSubagentReplyGuard(
+  child: Agent,
+  capture?: TeamResultCapture
+) {
   let cuts = 0;
   let nudged = false;
+  let missingNudges = 0;
   const steer = (text: string) =>
     child.steer({
       role: "user",
@@ -34,9 +39,30 @@ export function createSubagentReplyGuard(child: Agent) {
       delivered: boolean
     ): SubagentReplyVerdict {
       if (message.stopReason === "length") {
-        if (cuts >= SUBAGENT_CUT_RECOVERIES) return "cut-off";
+        const text = readAssistantText(message);
+        const textOnly = !message.content.some(
+          (item) => item.type === "toolCall"
+        );
+        if (capture && textOnly && text && !capture.hasSections())
+          capture.appendFragment(text);
+        if (cuts >= (capture ? 8 : SUBAGENT_CUT_RECOVERIES)) return "cut-off";
         cuts++;
-        steer(CUT_NOTICE);
+        steer(
+          capture
+            ? `上一条触及模型单次输出上限。已提交单元与收到的文字片段均保留，不得改成极简版、重写已交内容或重新执行已成功工具。${capture.hasSections() ? `只补未交单元：${capture.missing().join("、") || "当前未完成的最后一段"}，每次 submit_team_result 交更短一段。` : textOnly && text ? "从上一条文字的结束位置直接续写，不重复开头；按原要求保持完整信息密度。" : "本条未执行的工具参数没有保存；拆成更小的一次提交，已经成功的提交不受影响。"}`
+            : CUT_NOTICE
+        );
+        return "continue";
+      }
+      if (
+        capture?.missing().length &&
+        !message.content.some((item) => item.type === "toolCall")
+      ) {
+        if (missingNudges >= 2) return "cut-off";
+        missingNudges++;
+        steer(
+          `尚未交齐本批单元：${capture.missing().join("、")}。用 submit_team_result 逐项提交完整内容；已保存的单元保留，只补缺项，不概括、不重复。`
+        );
         return "continue";
       }
       if (
@@ -52,6 +78,10 @@ export function createSubagentReplyGuard(child: Agent) {
       return "final";
     },
     cutOffMessage: () =>
-      `子智能体的回复连续 ${cuts + 1} 次超过模型单次输出上限被截断，没有保存任何内容。请调低思考强度、换用单次输出上限更大的模型，或把任务拆小后重试。`
+      missingNudges >= 2 && capture?.missing().length
+        ? `本批尚缺单元：${capture.missing().join("、")}。已有成果已保留，只需补交缺项。`
+        : capture
+          ? `子智能体达到分段续写次数上限；已有内容已保留，请从缺项或中断位置继续，保持原详细度。`
+          : `子智能体的回复连续 ${cuts + 1} 次超过模型单次输出上限被截断，没有保存任何内容。请调低思考强度、换用单次输出上限更大的模型，或把任务拆小后重试。`
   };
 }

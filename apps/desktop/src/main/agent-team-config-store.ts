@@ -1,4 +1,9 @@
 import { CloudAgentTeamReferences } from "./cloud-agent-team-references";
+import {
+  AgentTeamMemberModels,
+  type ResolveTeamMemberModel
+} from "./agent-team-member-models";
+import type { AgentTeamMemberModelInput } from "@maomaoxiezuo/contracts";
 import type { CloudTeamCatalogSource } from "./services/maomaoCloudTeamCatalog";
 import { withConfigurationLock } from "./configuration-lock";
 import {
@@ -75,6 +80,7 @@ export class AgentTeamConfigStore {
   private writeChain: Promise<void> = Promise.resolve();
 
   private readonly cloudReferences?: CloudAgentTeamReferences;
+  private readonly memberModels: AgentTeamMemberModels;
 
   get cloudOnly(): boolean {
     return Boolean(this.cloudReferences);
@@ -87,10 +93,18 @@ export class AgentTeamConfigStore {
       );
   }
 
-  constructor(userDataPath: string, cloud?: CloudTeamCatalogSource) {
+  constructor(
+    userDataPath: string,
+    cloud?: CloudTeamCatalogSource,
+    resolveModel?: ResolveTeamMemberModel
+  ) {
     const configRoot = join(userDataPath, "config");
     this.settingsPath = join(configRoot, "agent-team-profiles.json");
     this.bookBindingsPath = join(configRoot, "agent-team-book-bindings.json");
+    this.memberModels = new AgentTeamMemberModels(
+      join(configRoot, "agent-team-member-models.json"),
+      resolveModel
+    );
     this.legacyShortPath = join(configRoot, "agent-teams.json");
     this.legacyScriptPath = join(configRoot, "agent-teams-script.json");
     this.legacyLongPath = join(configRoot, "long-agent-teams.json");
@@ -144,23 +158,27 @@ export class AgentTeamConfigStore {
       return this.cloudReferences.save(snapshot.enabledTeamIds);
     // Bindings have their own file so the profiles file stays readable by
     // older versions, whose schema is strict.
-    const { bookBindings: _bookBindings, ...profiles } =
-      cloneSnapshot(snapshot);
+    const {
+      bookBindings: _bookBindings,
+      memberModelBindings: _memberModels,
+      ...profiles
+    } = cloneSnapshot(snapshot);
     await atomicWriteAgentTeamJson(this.settingsPath, {
       version: AGENT_TEAM_CATALOG_DISK_VERSION,
       ...profiles
     } satisfies AgentTeamDiskCatalog);
   }
 
-  private withBookBindings(
+  private async withBookBindings(
     snapshot: AgentTeamCatalogSnapshot,
     bookBindings: AgentTeamBookBindings
-  ): AgentTeamCatalogSnapshot {
-    return cloneSnapshot(
-      Object.keys(bookBindings).length > 0
-        ? { ...snapshot, bookBindings }
-        : snapshot
-    );
+  ): Promise<AgentTeamCatalogSnapshot> {
+    const memberModelBindings = await this.memberModels.forCatalog(snapshot);
+    return cloneSnapshot({
+      ...snapshot,
+      ...(Object.keys(bookBindings).length > 0 ? { bookBindings } : {}),
+      ...(memberModelBindings.length > 0 ? { memberModelBindings } : {})
+    });
   }
 
   private async queue<Result>(
@@ -266,7 +284,7 @@ export class AgentTeamConfigStore {
     const input = AgentTeamProfileTargetInputSchema.parse(rawInput);
     await this.mutate((snapshot) => {
       const team = this.requireTeam(snapshot, input.teamId);
-      if (snapshot.enabledTeamIds[team.workspaceType] === team.id) {
+      if (Object.values(snapshot.enabledTeamIds).includes(team.id)) {
         throw new Error("已启用的团队不能删除，请先关闭该团队。");
       }
       if (snapshot.teams.length === 1)
@@ -288,7 +306,8 @@ export class AgentTeamConfigStore {
       snapshot.enabledTeamIds = withAgentTeamEnabled(
         snapshot.enabledTeamIds,
         this.requireTeam(snapshot, input.teamId),
-        input.enabled
+        input.enabled,
+        input.workspaceType
       );
     });
   }
@@ -309,6 +328,19 @@ export class AgentTeamConfigStore {
         }
       }
       return withAgentTeamBookBinding(bindings, input.bookId, input.teamIds);
+    });
+  }
+
+  async setMemberModel(
+    input: AgentTeamMemberModelInput
+  ): Promise<AgentTeamCatalogSnapshot> {
+    return this.queue(async () => {
+      const snapshot = await this.readSnapshot();
+      await this.memberModels.set(snapshot, input);
+      return this.withBookBindings(
+        snapshot,
+        await readAgentTeamBookBindings(this.bookBindingsPath)
+      );
     });
   }
 
@@ -395,7 +427,8 @@ export class AgentTeamConfigStore {
     rawParentAgentId: WorkspaceAgentId | "long",
     bookId?: string
   ): Promise<ShortAgentSubagentDefinition[]> {
-    const active = activeAgentTeams(await this.list(), workspaceType, bookId);
+    const snapshot = await this.list();
+    const active = activeAgentTeams(snapshot, workspaceType, bookId);
     if (active.source === "enabled" && active.teams.length === 0) return [];
     const parentAgentId =
       workspaceType === "long"
@@ -403,6 +436,12 @@ export class AgentTeamConfigStore {
         : workspaceType === "script"
           ? ScriptWorkspaceAgentIdSchema.parse(rawParentAgentId)
           : ShortWorkspaceAgentIdSchema.parse(rawParentAgentId);
+    await this.memberModels.apply(
+      active,
+      parentAgentId,
+      snapshot.memberModelBindings,
+      this.cloudOnly
+    );
     const members = activeAgentTeamMembers(active, parentAgentId);
     if (active.source === "bound" && members.length === 0) {
       throw new Error(

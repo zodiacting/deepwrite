@@ -77,6 +77,8 @@ export function toSubagentRuntimeEvents(
           ...base,
           status: progress.status,
           summary: progress.summary,
+          ...(progress.output !== undefined ? { output: progress.output } : {}),
+          ...(progress.result ? { result: progress.result } : {}),
           ...(progress.errorMessage
             ? { errorMessage: progress.errorMessage }
             : {}),

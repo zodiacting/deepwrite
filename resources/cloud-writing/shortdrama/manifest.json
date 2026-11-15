@@ -254,8 +254,8 @@
       "source": "drama-skills",
       "sourcePath": "skills/short-drama-develop/references/adaptation-craft.md",
       "sha256": "89fba935b04e70a5040b555c1e1f8e36f5ddba2433919d204570df1a4ee49201",
-      "adaptation": "Adapted source mapping, compression, causal compensation and addition tracking; removed production stages, upstream paths and OS/VO conventions; project format takes precedence",
-      "adaptedSha256": "a3ed074d9f41d63f8d53849b22531d3c2dbdaf75b335653da78b9d48e19ff761"
+      "adaptation": "Adapted source mapping, compression, causal compensation and addition tracking; removed production stages, upstream paths and OS/VO conventions; project format takes precedence; added project-specific beat/carrier handoff, information density and source-boundary guidance",
+      "adaptedSha256": "28a113b5260b94c2265d87b89348633bf186c9afee4bfc4d08fae7087d638173"
     },
     {
       "bundle": "maomao-drama-story-design",
@@ -295,19 +295,27 @@
     }
   ],
   "validation": {
-    "schemaAndRuntime": "passed: 5 skill validators; 27 original/adapted reference hash pairs; 1 integration suite / 3 tests covering 5 ZIPs and 17-member script catalog; Main TypeScript; targeted ESLint and Prettier",
-    "realModelWriting": "passed technical smoke: actual deepseek-v4-flash skill loading, writer + two parallel reviewers, final screenplay in conversation, no manuscript writes; 252 seconds; not a quality or market benchmark",
+    "schemaAndRuntime": "passed 2026-11-15: 5 skill validators; 27 adapted reference hashes; 1 existing integration suite / 5 tests covering authorized ZIP roundtrip, all reference loading and 17-member catalog; targeted packaging ESLint/Prettier",
+    "realModelWriting": "historical (prior cloud release; not repeated for this candidate): passed technical smoke: actual deepseek-v4-flash skill loading, writer + two parallel reviewers, final screenplay in conversation, no manuscript writes; 252 seconds; not a quality or market benchmark",
     "humanReading": "pending",
-    "cloudPublication": "passed: five stable 1.0.0 releases, 64 source files byte-verified, defaults stable 1.0.2, grants and unrelated clients preserved",
-    "loginRuntime": "passed: authenticated desktop restart, six catalog teams, current shortdrama enabled; fresh profile defaults and reopened 17-member resolution; local identifiers only"
+    "cloudPublication": "passed 2026-11-15: four changed bundles stable 1.0.1; 63 source files byte-verified; client grants, unrelated catalogs, historical versions, defaults stable 1.0.2 and market stable 1.0.0 preserved",
+    "loginRuntime": "historical (prior cloud release; not repeated for this candidate): passed: authenticated desktop restart, six catalog teams, current shortdrama enabled; fresh profile defaults and reopened 17-member resolution; local identifiers only",
+    "adaptationUpdate": {
+      "date": "2026-11-15",
+      "technical": "passed: 5 skill validators; 5 existing package/runtime integration tests; reference links, 27 source attribution hashes, team schema; targeted ESLint/Prettier and diff whitespace check",
+      "modelReplay": "not run for this revision; behavior acceptance cases supplied",
+      "humanReading": "pending: continuous reading and read-aloud timing",
+      "cloudPublication": "passed: four stable 1.0.1 releases via existing administrator API; all 63 source files and the chapter-73 example verified from authenticated downloads",
+      "runtime": "passed: 65 runtime resources loaded without truncation; downloaded 17-member team schema, identities and default reference checked; active desktop not restarted"
+    }
   },
   "releaseReceipt": "cloud-release-receipt.json",
   "cloudReleases": {
-    "maomao-shortdrama-team": "1.0.0",
+    "maomao-shortdrama-team": "1.0.1",
     "maomao-drama-market-radar": "1.0.0",
-    "maomao-drama-story-design": "1.0.0",
-    "maomao-drama-screenplay": "1.0.0",
-    "maomao-drama-quality-review": "1.0.0"
+    "maomao-drama-story-design": "1.0.1",
+    "maomao-drama-screenplay": "1.0.1",
+    "maomao-drama-quality-review": "1.0.1"
   },
   "cloudDefaultsVersion": "1.0.2"
 }

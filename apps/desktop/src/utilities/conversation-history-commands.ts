@@ -11,6 +11,9 @@ export async function handleConversationHistoryCommand(
 ): Promise<CommandResult | undefined> {
   let payload: unknown;
   switch (command.type) {
+    case "rendererState.history.teamResult":
+      payload = await history.teamResult(command.payload);
+      break;
     case "rendererState.history.mergeScopes":
       payload = await history.mergeScopes(command.payload);
       break;

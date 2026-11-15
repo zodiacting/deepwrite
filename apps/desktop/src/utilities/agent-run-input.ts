@@ -1,3 +1,7 @@
+import {
+  createEnvelope,
+  TeamResultReadResultSchema
+} from "@maomaoxiezuo/contracts";
 import type {
   AgentPromptCommandPayload,
   CommandResult,
@@ -28,7 +32,8 @@ export function createCoreCommandExecutor(
         {
           type:
             | "catalog.readLibraryAgentLibrary"
-            | "catalog.previewLibraryStructure";
+            | "catalog.previewLibraryStructure"
+            | "rendererState.history.teamResult";
         }
       >
     | Parameters<LongCommandExecutor>[0]
@@ -134,6 +139,30 @@ export function createAgentRunInput(
       ? { subagentRuntimeConfigs: payload.subagentRuntimeConfigs }
       : {}),
     ...(payload.parallelSubagents ? { parallelSubagents: true } : {}),
+    ...(payload.teamOutputSettings
+      ? { teamOutputSettings: payload.teamOutputSettings }
+      : {}),
+    ...(context
+      ? {
+          readTeamResult: async (query, querySignal) => {
+            const command = createEnvelope(
+              "rendererState.history.teamResult",
+              query,
+              {
+                id: `team-result-${Date.now()}-${Math.random()}`,
+                context: { sessionId: payload.sessionId, runId }
+              }
+            );
+            const result = await createCoreCommandExecutor(context)(
+              command,
+              querySignal ? AbortSignal.any([signal, querySignal]) : signal
+            );
+            if (result.status === "rejected")
+              throw new Error(result.error.message);
+            return TeamResultReadResultSchema.parse(result.payload);
+          }
+        }
+      : {}),
     ...(payload.libraryManagement && context
       ? {
           libraryManagement: payload.libraryManagement,

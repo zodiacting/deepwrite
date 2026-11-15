@@ -12,10 +12,12 @@ import {
   AgentTeamBookBindingsSchema,
   AgentTeamBookIdSchema,
   AgentTeamProfileIdSchema,
-  LinkedAgentTeamIdsSchema
+  LinkedAgentTeamIdsSchema,
+  agentTeamSupportsBook
 } from "./agent-team-book-binding";
 import { EnvelopeBaseSchema } from "./envelope";
 import { LongAgentTeamSettingsSchema } from "./long-agent-team";
+import { AgentTeamMemberModelBindingsSchema } from "./agent-team-model-binding";
 
 export { AgentTeamProfileIdSchema };
 
@@ -84,12 +86,15 @@ export type EnabledAgentTeamIds = z.infer<typeof EnabledAgentTeamIdsSchema>;
 export function withAgentTeamEnabled(
   enabledTeamIds: EnabledAgentTeamIds,
   team: Pick<AgentTeamProfile, "id" | "workspaceType">,
-  enabled: boolean
+  enabled: boolean,
+  workspaceType: AgentTeamWorkspaceType = team.workspaceType
 ): EnabledAgentTeamIds {
+  if (!agentTeamSupportsBook(team, workspaceType)) {
+    throw new Error("该团队不支持当前写作类型。");
+  }
   const next = { ...enabledTeamIds };
-  if (enabled) next[team.workspaceType] = team.id;
-  else if (next[team.workspaceType] === team.id)
-    delete next[team.workspaceType];
+  if (enabled) next[workspaceType] = team.id;
+  else if (next[workspaceType] === team.id) delete next[workspaceType];
   return next;
 }
 
@@ -100,6 +105,7 @@ export const AgentTeamCatalogSnapshotSchema = z
       defaultBuiltinSubagentSettings
     ),
     teams: z.array(AgentTeamProfileSchema),
+    memberModelBindings: AgentTeamMemberModelBindingsSchema.optional(),
     /** Kept in its own device-local file; never part of the profiles file. */
     bookBindings: AgentTeamBookBindingsSchema.optional()
   })
@@ -130,7 +136,7 @@ export const AgentTeamCatalogSnapshotSchema = z
       const enabledId = value.enabledTeamIds[workspaceType];
       if (!enabledId) continue;
       const enabledTeam = value.teams.find((team) => team.id === enabledId);
-      if (!enabledTeam || enabledTeam.workspaceType !== workspaceType) {
+      if (!enabledTeam || !agentTeamSupportsBook(enabledTeam, workspaceType)) {
         context.addIssue({
           code: "custom",
           path: ["enabledTeamIds", workspaceType],
@@ -173,7 +179,9 @@ export type AgentTeamProfileTargetInput = z.infer<
 export const AgentTeamProfileSetEnabledInputSchema = z
   .object({
     teamId: AgentTeamProfileIdSchema,
-    enabled: z.boolean()
+    enabled: z.boolean(),
+    /** Omitted by older clients, which enable the team's native writing type. */
+    workspaceType: AgentTeamWorkspaceTypeSchema.optional()
   })
   .strict();
 export type AgentTeamProfileSetEnabledInput = z.infer<

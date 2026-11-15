@@ -2,6 +2,7 @@
 import { createScopedTranslator } from "../i18n";
 import type {
   AgentTeamCatalogView,
+  AgentTeamMemberModelInput,
   AgentTeamProfileCreateInput,
   AgentTeamProfileRenameInput,
   AgentTeamProfileSaveInput,
@@ -88,6 +89,9 @@ const emit = defineEmits<{
   updateShowContextUsage: [enabled: boolean];
   updateTextAttachmentMaxCharacters: [value: number];
   updateContextCompaction: [settings: ContextCompactionSettings];
+  updateTeamOutput: [
+    settings: import("@maomaoxiezuo/contracts").TeamOutputSettings
+  ];
   updateShowInMenuBar: [enabled: boolean];
   updateTaskNotification: [enabled: boolean];
   updateExternalControlEnabled: [enabled: boolean];
@@ -112,6 +116,7 @@ const emit = defineEmits<{
   downloadAgentTeam: [input: AgentTeamProfileTargetInput];
   installAgentTeam: [];
   setAgentTeamEnabled: [input: AgentTeamProfileSetEnabledInput];
+  setAgentTeamMemberModel: [input: AgentTeamMemberModelInput];
   saveAgentTeam: [input: AgentTeamProfileSaveInput];
   chooseWorkspaceDirectory: [];
   resetWorkspaceDirectory: [];
@@ -138,6 +143,8 @@ const emit = defineEmits<{
     :show-context-usage="module.showContextUsage"
     :text-attachment-max-characters="module.textAttachmentMaxCharacters"
     :context-compaction="module.contextCompaction"
+    :team-output="module.teamOutput"
+    @update-team-output="emit('updateTeamOutput', $event)"
     :show-in-menu-bar="module.showInMenuBar"
     :task-notification="module.taskNotification"
     :external-control-enabled="module.externalControlEnabled ?? false"
@@ -230,6 +237,7 @@ const emit = defineEmits<{
       @download="emit('downloadAgentTeam', $event)"
       @install="emit('installAgentTeam')"
       @set-enabled="emit('setAgentTeamEnabled', $event)"
+      @set-member-model="emit('setAgentTeamMemberModel', $event)"
       @save="emit('saveAgentTeam', $event)"
       @authoring-generate="generateWorkspaceFeatureSubagent(module, $event)"
       @authoring-stop="stopWorkspaceFeatureSubagent(module)"

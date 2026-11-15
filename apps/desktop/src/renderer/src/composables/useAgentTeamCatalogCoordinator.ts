@@ -2,6 +2,8 @@ import { formatError, getErrorDetail } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
 import {
   withAgentTeamEnabled,
+  withAgentTeamMemberModel,
+  type AgentTeamMemberModelInput,
   type AgentTeamProfileCreateInput,
   type AgentTeamProfileRenameInput,
   type AgentTeamProfileSaveInput,
@@ -25,7 +27,7 @@ export function useAgentTeamCatalogCoordinator(
   context: AgentTeamCatalogCoordinatorContext
 ) {
   const { settingsStore, notifications: uiMessage } = context;
-  let enabledRevision = 0;
+  let catalogRevision = 0;
 
   systemEventCenter.subscribe("agentTeams.prompt_saved", () => {
     const api = context.api();
@@ -117,18 +119,19 @@ export function useAgentTeamCatalogCoordinator(
       (candidate) => candidate.id === input.teamId
     );
     if (!api || !catalog || !team || settingsStore.agentTeamSaving) return;
-    const revision = ++enabledRevision;
+    const revision = ++catalogRevision;
     settingsStore.markLoaded("agentTeams", {
       ...catalog,
       enabledTeamIds: withAgentTeamEnabled(
         catalog.enabledTeamIds,
         team,
-        input.enabled
+        input.enabled,
+        input.workspaceType
       )
     });
     try {
       const snapshot = await api.agentTeams.setEnabled(input);
-      if (revision === enabledRevision) {
+      if (revision === catalogRevision) {
         settingsStore.markLoaded("agentTeams", snapshot);
       }
       uiMessage.success(
@@ -143,14 +146,17 @@ export function useAgentTeamCatalogCoordinator(
           t("settingsFeatureCoordinator.failedToUpdateTeamStatus")
         )
       );
-      await restoreAgentTeamCatalog(api);
+      if (revision === catalogRevision) await restoreAgentTeamCatalog(api);
     }
   }
 
   /** Drop the optimistic switch state by reading Main's authoritative catalog. */
   async function restoreAgentTeamCatalog(api: MaomaoxiezuoApi): Promise<void> {
+    const revision = catalogRevision;
     try {
-      settingsStore.markLoaded("agentTeams", await api.agentTeams.list());
+      const snapshot = await api.agentTeams.list();
+      if (revision === catalogRevision)
+        settingsStore.markLoaded("agentTeams", snapshot);
     } catch {
       // Keep the current view; the failure toast has already been shown.
     }
@@ -166,6 +172,35 @@ export function useAgentTeamCatalogCoordinator(
       t("settingsFeatureCoordinator.agentTeamSaved"),
       t("settingsFeatureCoordinator.failedToSaveAgentTeamSettings")
     );
+  }
+
+  async function setAgentTeamMemberModel(
+    input: AgentTeamMemberModelInput
+  ): Promise<void> {
+    const api = context.api();
+    const catalog = settingsStore.agentTeamCatalog;
+    if (!api || !catalog) return;
+    const revision = ++catalogRevision;
+    settingsStore.markLoaded("agentTeams", {
+      ...catalog,
+      memberModelBindings: withAgentTeamMemberModel(
+        catalog.memberModelBindings,
+        input
+      )
+    });
+    try {
+      const snapshot = await api.agentTeams.setMemberModel(input);
+      if (revision === catalogRevision)
+        settingsStore.markLoaded("agentTeams", snapshot);
+    } catch (error: unknown) {
+      uiMessage.error(
+        formatError(
+          error,
+          t("settingsFeatureCoordinator.failedToSaveAgentTeamSettings")
+        )
+      );
+      if (revision === catalogRevision) await restoreAgentTeamCatalog(api);
+    }
   }
 
   async function downloadAgentTeam(
@@ -227,6 +262,7 @@ export function useAgentTeamCatalogCoordinator(
     renameAgentTeam,
     deleteAgentTeam,
     setAgentTeamEnabled,
+    setAgentTeamMemberModel,
     saveAgentTeamSettings,
     downloadAgentTeam,
     installAgentTeam

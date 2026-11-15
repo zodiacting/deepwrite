@@ -41,6 +41,7 @@ void app.whenReady().then(async () => {
     );
     const base = { key, sessionId, expectedRevision: 0, generation: 0 };
     const chunk = "正文😀及工具详情\n".repeat(4000);
+    const teamOutput = "😀第一集完整动作与对白。\n".repeat(3000);
     const expected = createHash("sha256");
     await core.command("rendererState.history.stage", {
       ...base,
@@ -53,6 +54,33 @@ void app.whenReady().then(async () => {
         role: "assistant",
         status: "streaming",
         content: "",
+        subagentRuns: [
+          {
+            subagentRunId: "team-result-full",
+            name: "写手",
+            status: "completed",
+            output: teamOutput,
+            result: {
+              characterCount: teamOutput.length,
+              complete: true,
+              completedSections: ["ep1"],
+              missingSections: []
+            }
+          },
+          {
+            subagentRunId: "team-result-partial",
+            name: "写手",
+            status: "error",
+            output: "进度摘要",
+            resultSections: { ep2: "第二集已交正文" },
+            result: {
+              characterCount: 8,
+              complete: false,
+              completedSections: ["ep2"],
+              missingSections: ["ep3"]
+            }
+          }
+        ],
         unknown: { keep: true }
       }
     });
@@ -147,13 +175,45 @@ void app.whenReady().then(async () => {
     });
     assert.equal(recovered.messages[0].value.status, "stopped");
     assert.equal(session.messageCount, 1);
+    let teamReceived = "";
+    let teamOffset = 0;
+    do {
+      const result = await core.command("rendererState.history.teamResult", {
+        sessionId,
+        resultId: "team-result-full",
+        offset: teamOffset,
+        limit: 7999
+      });
+      assert.equal(result.complete, true);
+      teamReceived += result.content;
+      teamOffset = result.nextOffset;
+    } while (teamOffset !== null);
+    assert.equal(teamReceived, teamOutput);
+    const partial = await core.command("rendererState.history.teamResult", {
+      sessionId,
+      resultId: "team-result-partial",
+      offset: 0,
+      limit: 8000
+    });
+    assert.equal(partial.content, "第二集已交正文");
+    assert.equal(partial.complete, false);
+    assert.deepEqual(partial.missingSections, ["ep3"]);
+    assert.equal(
+      await core.command("rendererState.history.teamResult", {
+        sessionId: "other-session",
+        resultId: "team-result-full",
+        offset: 0,
+        limit: 8000
+      }),
+      null
+    );
     await verifyConversationSmokeExport(core, profile);
     await core.close();
     core = undefined;
     assert.equal(await readFile(legacyPath, "utf8"), legacy);
     await access(join(profile, "renderer-state/conversations.sqlite"));
     console.log(
-      `DEEPWRITE_CONVERSATION_SMOKE_OK ${JSON.stringify({ electron: process.versions.electron, node: process.versions.node, pages, exported: true })}`
+      `DEEPWRITE_CONVERSATION_SMOKE_OK ${JSON.stringify({ electron: process.versions.electron, node: process.versions.node, pages, teamResultCharacters: teamReceived.length, exported: true })}`
     );
     clearTimeout(timer);
     app.exit(0);

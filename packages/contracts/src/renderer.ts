@@ -553,7 +553,16 @@ export { ChatAssistantProjectRefSchema } from "./chat-assistant-base";
 export { ExtrasAgentTaskSchema } from "./extras-agent/tasks";
 
 export * from "./cloud-agent-teams";
+export type * from "./agent-team-model-binding";
+export {
+  AgentTeamMemberModelInputSchema,
+  AgentTeamMemberModelBindingsSchema,
+  agentTeamMemberModelKey,
+  withAgentTeamMemberModel
+} from "./agent-team-model-binding";
 
 export * from "./library-organization";
 
 export * from "./library-structure";
+
+export * from "./team-output";

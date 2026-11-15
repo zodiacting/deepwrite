@@ -332,3 +332,41 @@ describe("library structure preview authorization", () => {
     ).toMatchObject({ authorized: false });
   });
 });
+
+it("binds full team result reads to the accepted session and creating prompt", () => {
+  const command = createEnvelope(
+    "rendererState.history.teamResult",
+    { sessionId: SESSION_ID, resultId: "child", offset: 0, limit: 8000 },
+    {
+      id: "team-result-query",
+      context: { runId: RUN_ID, sessionId: SESSION_ID }
+    }
+  );
+  expect(
+    authorizeMainInternalCommand(authorizationContext(command), acceptedRun())
+  ).toBe(true);
+  for (const runs of [
+    new Map<string, MainInternalCommandActiveRun>(),
+    acceptedRun({ accepted: false }),
+    acceptedRun({ sessionId: "other" })
+  ])
+    expect(
+      authorizeMainInternalCommand(authorizationContext(command), runs)
+    ).toMatchObject({ authorized: false });
+  expect(
+    authorizeMainInternalCommand(
+      authorizationContext(command, { parentRequestId: "wrong" }),
+      acceptedRun()
+    )
+  ).toMatchObject({ authorized: false });
+  const crossSession = {
+    ...command,
+    payload: { ...command.payload, sessionId: "other" }
+  };
+  expect(
+    authorizeMainInternalCommand(
+      authorizationContext(crossSession),
+      acceptedRun()
+    )
+  ).toMatchObject({ authorized: false });
+});

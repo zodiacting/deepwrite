@@ -1,3 +1,8 @@
+import type {
+  TeamOutputSettings,
+  TeamResultMetadata
+} from "@maomaoxiezuo/contracts";
+import type { TeamResultStore } from "./team-result-store";
 import type { ContextPolicy } from "./kernel/context";
 import type {
   AfterToolCallContext,
@@ -53,6 +58,12 @@ export type SubagentProjectedActivity =
   | { type: "thinking_delta"; delta: string }
   | { type: "message_delta"; delta: string }
   | {
+      type: "result_checkpoint";
+      sectionId: string;
+      content: string;
+      result: TeamResultMetadata;
+    }
+  | {
       type: "tool_requested";
       toolCallId: string;
       toolName: string;
@@ -81,6 +92,9 @@ export interface SubagentTaskRequest {
   task: string;
   libraryId?: string;
   dependsOn: string[];
+  outputKind?: "writing" | "review";
+  resumeResultId?: string;
+  sections?: { id: string; task: string }[];
   /** Built-in managers own their tools and never run beside another task. */
   exclusive?: boolean;
   /** Present when the task runs as a draw; otherwise one ordinary run. */
@@ -92,6 +106,8 @@ export type SubagentTaskStatus = "completed" | "error" | "aborted" | "skipped";
 export interface SubagentTaskOutcome {
   status: SubagentTaskStatus;
   summary: string;
+  resultId?: string;
+  result?: TeamResultMetadata;
 }
 
 export interface SubagentBatchTaskRef {
@@ -144,6 +160,8 @@ export type SubagentToolProgress =
       type: "completed";
       status: SubagentTaskStatus;
       summary: string;
+      output?: string;
+      result?: TeamResultMetadata;
       errorMessage?: string;
       usage?: AgentUsage;
     })
@@ -189,6 +207,8 @@ export function isSubagentToolProgressDetails(
 
 export interface BuildSpawnSubagentToolInput {
   parentSessionId: string;
+  resultStore?: TeamResultStore;
+  teamOutputSettings?: TeamOutputSettings;
   /** Parent run lifetime, independent of the SDK's individual tool invocation. */
   parentSignal?: AbortSignal;
   /** Runtime attribution inherited by children using `modelMode: inherit`. */

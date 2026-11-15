@@ -24,6 +24,7 @@ import {
   type SubagentToolProgress
 } from "./subagent-runtime";
 import { inspectTranscript } from "./transcript.test-support";
+import type { TeamResultStore } from "./team-result-store";
 
 export const EVALUATOR_MARK = "【抽卡评估运行边界】";
 
@@ -79,6 +80,7 @@ export function harness(options: {
   draft?: (arrival: number) => AssistantMessage;
   evaluator?: Responder;
   answer?: (request: AgentUserInputRequest) => AgentUserInputAnswer;
+  resultStore?: TeamResultStore;
 }) {
   const faux = fauxProvider({
     api: `subagent-draw-${Math.random()}`,
@@ -134,7 +136,9 @@ export function harness(options: {
     thinkingLevel: "medium",
     streamFn,
     definitions: options.definitions,
-    buildChildTools: () => [],
+    buildChildTools: () =>
+      options.resultStore ? [options.resultStore.tool()] : [],
+    ...(options.resultStore ? { resultStore: options.resultStore } : {}),
     createRunId: () => `subrun_${++sequence}`,
     requestUserInput
   });

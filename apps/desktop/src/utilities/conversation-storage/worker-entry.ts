@@ -1,5 +1,6 @@
 import { parentPort, workerData } from "node:worker_threads";
 import {
+  TeamResultReadQuerySchema,
   ConversationHistoryBatchSchema,
   ConversationHistoryArchiveListQuerySchema,
   ConversationHistoryPurgeQuerySchema,
@@ -39,6 +40,11 @@ port.on(
     try {
       let result: unknown;
       switch (request.method) {
+        case "teamResult":
+          result = database.teamResult(
+            TeamResultReadQuerySchema.parse(request.payload)
+          );
+          break;
         case "mergeScopes":
           result = database.mergeScopes(
             ConversationHistoryMergeScopesQuerySchema.parse(request.payload)

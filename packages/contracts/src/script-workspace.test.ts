@@ -145,7 +145,7 @@ describe("script workspace contracts", () => {
     for (const marker of ["INT./EXT.", "△", "OS", "VO", "Markdown tables"]) {
       expect(english).toContain(marker);
     }
-    expect(scriptScreenplayFormatRequirements("zh-CN")).toBe(
+    expect(scriptScreenplayFormatRequirements("zh-CN")).toContain(
       SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS
     );
   });

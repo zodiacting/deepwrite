@@ -1,3 +1,8 @@
+import { readTeamResult } from "./team-result-query";
+import type {
+  TeamResultReadQuery,
+  TeamResultReadResult
+} from "@maomaoxiezuo/contracts";
 import type {
   ConversationHistoryArchiveListQuery,
   ConversationHistoryArchiveListResult,
@@ -28,6 +33,10 @@ export class ConversationQueries {
     protected readonly nodes: JsonNodes,
     protected readonly records: MessageRecords
   ) {}
+
+  teamResult(query: TeamResultReadQuery): TeamResultReadResult {
+    return readTeamResult(this.sql, this.nodes, this.records, query);
+  }
 
   session(
     query: ConversationHistorySessionQuery,

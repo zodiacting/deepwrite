@@ -1,3 +1,4 @@
+import { longScreenplayRequirements } from "./long-subagent-requirements";
 import {
   fauxAssistantMessage,
   fauxText,
@@ -89,6 +90,7 @@ export function planWorkspaceRun(
           buildEffectiveSystemPrompt(options.basePrompt, input),
           libraryManagementParentPrompt(input),
           teamManagementParentPrompt(input),
+          input.longAgentProfile ? longScreenplayRequirements(input) : "",
           input.longAgentProfile && input.workspaceContext?.longWorkspace
             ? buildLongRuntimeToolBoundary(tools, input.promptLocale)
             : ""

@@ -696,6 +696,9 @@ function createDeferredApi(): {
       }
     },
     agentTeams: {
+      async setMemberModel() {
+        return this.list();
+      },
       async saveBuiltins() {
         return this.list();
       },

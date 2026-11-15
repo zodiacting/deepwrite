@@ -69,6 +69,17 @@ export function handleSubagentEvent(
       }
       return;
     }
+    if (activity.type === "result_checkpoint") {
+      run.resultSections = {
+        ...run.resultSections,
+        [activity.sectionId]: activity.content
+      };
+      run.output = activity.result.completedSections
+        .map((id) => run.resultSections![id] ?? "")
+        .join("\n\n");
+      run.result = { ...activity.result };
+      return;
+    }
     if (!ctx.acceptsSubagentRetryActivity(event, run)) return;
     if (
       activity.type === "thinking_delta" ||
@@ -172,6 +183,11 @@ export function handleSubagentEvent(
     toolCall.isError = activity.isError;
     return;
   }
+  if (event.payload.output !== undefined) {
+    run.output = event.payload.output;
+    delete run.resultSections;
+  }
+  if (event.payload.result) run.result = { ...event.payload.result };
   run.status =
     event.payload.status === "aborted" ? "stopped" : event.payload.status;
   delete run.retry;

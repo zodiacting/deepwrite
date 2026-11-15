@@ -1,11 +1,16 @@
 {
   "skillId": "maomao-drama-story-design",
   "displayName": "短剧故事开发与分集",
-  "summary": "24类题材与人物、规则、单元、分集、悬念兑现及小说改编方法",
-  "description": "24类题材与人物、规则、单元、分集、悬念兑现及小说改编方法。候选内容版本1.1.0；按用户选择授权调用。",
+  "summary": "24类题材与人物、规则、分集及可追溯原著改编",
+  "description": "24类题材与人物、规则、分集及可追溯原著改编。内容版本1.1.0；按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
-  "tags": ["毛毛写作", "短剧", "漫剧", "编剧技能"],
+  "tags": [
+    "毛毛写作",
+    "短剧",
+    "漫剧",
+    "编剧技能"
+  ],
   "remoteDependencies": [],
   "offlineCapable": false
 }

@@ -38,6 +38,7 @@ function inProcessBackend(root: string): RendererStateBackend {
     return loaded;
   }
   return {
+    teamResult: async (value) => (await runtime()).database.teamResult(value),
     mergeScopes: async (value) => (await runtime()).database.mergeScopes(value),
     stage: async (value) => (await runtime()).database.stage(value),
     commit: async (value) => (await runtime()).database.commit(value),

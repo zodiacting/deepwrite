@@ -1,5 +1,9 @@
 import { z } from "zod";
 import {
+  TeamOutputSettingsSchema,
+  createDefaultTeamOutputSettings
+} from "./team-output";
+import {
   BodyTextFormatsSchema,
   createDefaultBodyTextFormats
 } from "./body-text-format";
@@ -62,6 +66,9 @@ export const GeneralSettingsSchema = z
       .min(1_000)
       .max(PROMPT_TEXT_ATTACHMENT_MAX_CONTENT_LENGTH)
       .default(PROMPT_TEXT_ATTACHMENT_DEFAULT_CONTENT_LENGTH),
+    teamOutput: TeamOutputSettingsSchema.default(
+      createDefaultTeamOutputSettings
+    ),
     contextCompaction: ContextCompactionSettingsSchema.default(
       createDefaultContextCompactionSettings
     ),
@@ -106,6 +113,7 @@ export function createDefaultGeneralSettings(): GeneralSettings {
     showContextUsage: true,
     textAttachmentMaxCharacters: PROMPT_TEXT_ATTACHMENT_DEFAULT_CONTENT_LENGTH,
     contextCompaction: createDefaultContextCompactionSettings(),
+    teamOutput: createDefaultTeamOutputSettings(),
     useNetworkProxy: false,
     workspacePaneLayout: "agent-editor",
     defaultTextViewMode: "edit",

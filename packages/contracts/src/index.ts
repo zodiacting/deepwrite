@@ -107,7 +107,10 @@ export * from "./https-base-url";
 export * from "./cloud-web-search";
 
 export * from "./cloud-agent-teams";
+export * from "./agent-team-model-binding";
 
 export * from "./library-organization";
 
 export * from "./library-structure";
+
+export * from "./team-output";

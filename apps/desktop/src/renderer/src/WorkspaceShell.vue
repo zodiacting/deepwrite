@@ -334,6 +334,7 @@ const {
   updateShowContextUsage,
   updateTextAttachmentMaxCharacters,
   updateContextCompaction,
+  updateTeamOutput,
   generalSwitchEvents,
   updateUseNetworkProxy,
   updateWorkspacePaneLayout
@@ -1434,6 +1435,7 @@ const {
   installAgentTeam,
   setAgentTeamEnabled,
   saveAgentTeamSettings,
+  setAgentTeamMemberModel,
   loadLibraryAgentSettings,
   saveLibraryAgentSettings,
   resetLibraryAgentSettings
@@ -2459,6 +2461,7 @@ onBeforeUnmount(() => {
     @update-show-context-usage="updateShowContextUsage"
     @update-text-attachment-max-characters="updateTextAttachmentMaxCharacters"
     @update-context-compaction="updateContextCompaction"
+    @update-team-output="updateTeamOutput"
     v-on="generalSwitchEvents"
     @update-use-network-proxy="updateUseNetworkProxy"
     @update-workspace-pane-layout="updateWorkspacePaneLayout"
@@ -2546,6 +2549,7 @@ onBeforeUnmount(() => {
       @download-agent-team="downloadAgentTeam"
       @install-agent-team="installAgentTeam"
       @set-agent-team-enabled="setAgentTeamEnabled"
+      @set-agent-team-member-model="setAgentTeamMemberModel"
       @save-agent-team="saveAgentTeamSettings"
       @choose-workspace-directory="featureHost.chooseWorkspaceDirectory"
       @reset-workspace-directory="featureHost.resetWorkspaceDirectory"

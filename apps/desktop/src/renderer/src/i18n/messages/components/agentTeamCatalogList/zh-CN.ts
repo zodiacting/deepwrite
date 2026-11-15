@@ -24,6 +24,9 @@ export default {
   parallelOn: "并行已开启",
   parallelOff: "并行已关闭",
   teamToggleLabel: "{action}{name}",
+  teamToggleForType: "为{type}{action}{name}",
+  novelTeamsHint:
+    "长篇可直接启用剧本团队进行小说改编，无需绑定作品。这里的开关仅影响长篇默认团队。",
   disable: "关闭",
   enable: "启用",
   disableTeam: "关闭团队",

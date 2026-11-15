@@ -199,6 +199,8 @@ export async function handleSessionCommands(
             ...(temperature !== undefined ? { temperature } : {}),
             ...(runtimeConfig ? { runtimeConfig } : {}),
             ...compaction,
+            teamOutputSettings: (await ctx.requireGeneralSettingsStore().list())
+              .settings.teamOutput,
             ...(agentProfile
               ? scriptWorkspace
                 ? { scriptAgentProfile: agentProfile }

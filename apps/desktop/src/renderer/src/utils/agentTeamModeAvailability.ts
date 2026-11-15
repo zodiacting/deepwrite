@@ -94,7 +94,7 @@ export function resolveAgentTeamModeAvailability(
         : input.workspaceType === "long" &&
             active.teams.length === 0 &&
             screenplayTeam
-          ? t("linkTheEnabledScreenplayTeamForAdaptation", {
+          ? t("enableTheScreenplayTeamForNovels", {
               name: screenplayTeam.name
             })
           : t("thisAgentHasNoEnabledTeamWithAvailableMembers")
@@ -110,6 +110,12 @@ export function resolveAgentTeamModeAvailability(
   }
   return {
     available: true,
-    description: t("allowThisMainAgentToCallSubagentsInEnabled")
+    description:
+      input.workspaceType === "long" &&
+      active.teams[0]?.workspaceType === "script"
+        ? t("useTheEnabledScreenplayTeamForNovels", {
+            name: active.teams[0].name
+          })
+        : t("allowThisMainAgentToCallSubagentsInEnabled")
   };
 }

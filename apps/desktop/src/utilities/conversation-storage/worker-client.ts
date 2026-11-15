@@ -8,6 +8,8 @@ import {
   type StorageFailure
 } from "./storage-failure";
 import type {
+  TeamResultReadQuery,
+  TeamResultReadResult,
   ConversationHistoryApi,
   ConversationHistoryArchiveListQuery,
   ConversationHistoryArchiveListResult,
@@ -168,6 +170,9 @@ export class ConversationStorageWorker implements ConversationHistoryApi {
     payload: ConversationHistoryMergeScopesQuery
   ): Promise<ConversationHistoryMergeScopesResult> {
     return this.request("mergeScopes", payload);
+  }
+  teamResult(payload: TeamResultReadQuery): Promise<TeamResultReadResult> {
+    return this.request("teamResult", payload);
   }
   metadataDetail(
     payload: ConversationHistoryMetadataDetailQuery

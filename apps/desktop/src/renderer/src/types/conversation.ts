@@ -309,6 +309,8 @@ export type AgentSubagentProcessingStep =
  * the child run from the conversation card and from restored display history.
  */
 export interface AgentSubagentRun {
+  result?: import("@maomaoxiezuo/contracts").TeamResultMetadata;
+  resultSections?: Record<string, string>;
   parentToolCallId: string;
   subagentRunId: string;
   subagentId: string;

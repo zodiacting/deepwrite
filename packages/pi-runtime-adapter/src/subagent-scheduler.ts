@@ -8,6 +8,7 @@ export interface SubagentHandoff {
   key: string;
   name: string;
   summary: string;
+  resultId?: string;
 }
 
 export interface RunSubagentTasksOptions {
@@ -67,7 +68,8 @@ export async function runSubagentTasks(
             {
               key,
               name: byKey.get(key)!.definition.name,
-              summary: outcome.summary
+              summary: outcome.summary,
+              ...(outcome.resultId ? { resultId: outcome.resultId } : {})
             }
           ]
         : [];

@@ -73,6 +73,79 @@ afterEach(async () => {
 });
 
 describe("short drama cloud writing delivery", () => {
+  it("runs 17 screenplay members as the novel default without creating any book binding", async () => {
+    const { profile } = CloudAgentTeamPackageSchema.parse(
+      await json("maomao-shortdrama-team/agent-team.json")
+    );
+    const root = await mkdtemp(join(tmpdir(), "maomao-direct-drama-team-"));
+    directories.push(root);
+    const cloud = {
+      load: async () => ({
+        teams: [profile],
+        enabledTeamIds: { script: profile.id },
+        builtinSubagents: defaultBuiltinSubagentSettings()
+      })
+    };
+    const store = new AgentTeamConfigStore(root, cloud);
+    const selected = await store.setEnabled({
+      teamId: profile.id,
+      enabled: true,
+      workspaceType: "long"
+    });
+    expect(selected.bookBindings).toBeUndefined();
+    expect(selected.enabledTeamIds).toEqual({
+      long: profile.id,
+      script: profile.id
+    });
+    const publicView = AgentTeamCatalogViewSchema.parse(selected);
+    expect(
+      resolveAgentTeamModeAvailability({
+        catalog: publicView,
+        workspaceType: "long",
+        parentAgentId: "long",
+        bookId: "novel",
+        loaded: true,
+        loading: false,
+        loadError: null
+      }).available
+    ).toBe(true);
+    const references = agentTeamMemberReferences(
+      publicView,
+      "long",
+      "long",
+      "novel"
+    );
+    expect(references).toHaveLength(17);
+    const runtime = await resolveAgentTeamRuntime(
+      "team",
+      { workspaceType: "long", parentAgentId: "long", bookId: "novel" },
+      {
+        resolveDefinitions: (...args) => store.resolve(...args),
+        resolveParallelSubagents: (...args) =>
+          store.parallelSubagentsEnabled(...args),
+        resolveModel: async () => undefined
+      }
+    );
+    expect(runtime.subagentDefinitions?.map((member) => member.id)).toEqual(
+      references.map((reference) => reference.id)
+    );
+    const reopened = new AgentTeamConfigStore(root, cloud);
+    expect(await reopened.resolve("long", "long", "another-novel")).toEqual(
+      runtime.subagentDefinitions
+    );
+    await expect(
+      readFile(join(root, "config/agent-team-book-bindings.json"))
+    ).rejects.toMatchObject({ code: "ENOENT" });
+    const disabled = await reopened.setEnabled({
+      teamId: profile.id,
+      enabled: false,
+      workspaceType: "long"
+    });
+    expect(disabled.enabledTeamIds).toEqual({ script: profile.id });
+    expect(await reopened.resolve("long", "long", "novel")).toEqual([]);
+    expect(await reopened.resolve("script", "script")).toHaveLength(17);
+  });
+
   it("resolves all 17 cloud screenplay members for a bound novel and respects revocation", async () => {
     const { profile } = CloudAgentTeamPackageSchema.parse(
       await json("maomao-shortdrama-team/agent-team.json")

@@ -1,4 +1,17 @@
 export default {
+  teamOutput: "Team output",
+  writing: "Writing and planning",
+  review: "Review and checks",
+  standard: "Standard",
+  detailed: "Detailed",
+  complete: "Complete delivery",
+  writingDescription:
+    "Preserve actions, full dialogue, reactions and continuity. Deliver long work in batches.",
+  reviewDescription:
+    "Include locations, evidence, impact and suggested changes, with access to full member results.",
+  teamOutputDescription:
+    "Applies to future delegations. Full results are saved and read in pages. Output limits reduce batch size, never the requested detail. All units received does not mean quality approved.",
+
   contextSettings: "Context",
   showContextUsage: "Show context usage",
   showTheCurrentModelSContextUsageInThe:

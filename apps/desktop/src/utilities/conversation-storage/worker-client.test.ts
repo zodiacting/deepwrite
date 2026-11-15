@@ -170,3 +170,56 @@ describe("Core-owned conversation worker", () => {
     ).toEqual([]);
   });
 });
+
+it("reads a complete team result through the actual Core-owned storage worker after restart", async () => {
+  const first = client("team-result");
+  const output = "😀完整剧本和对白。\n".repeat(3000);
+  await first.commit({
+    key: "conversation-history:team-result",
+    sessionId: "team-session",
+    batchId: "save",
+    expectedRevision: 0,
+    generation: 0,
+    sequence: 1,
+    operations: [
+      {
+        type: "putMessage",
+        messageId: "m",
+        position: 0,
+        value: {
+          role: "assistant",
+          status: "completed",
+          subagentRuns: [
+            {
+              subagentRunId: "child-result",
+              output,
+              result: {
+                characterCount: output.length,
+                complete: true,
+                completedSections: ["ep1"],
+                missingSections: []
+              }
+            }
+          ]
+        }
+      }
+    ]
+  });
+  await first.close();
+  const reopened = client("team-result");
+  let text = "",
+    offset = 0;
+  for (;;) {
+    const page = await reopened.teamResult({
+      sessionId: "team-session",
+      resultId: "child-result",
+      offset,
+      limit: 8000
+    });
+    expect(page?.complete).toBe(true);
+    text += page!.content;
+    if (page!.nextOffset === null) break;
+    offset = page!.nextOffset;
+  }
+  expect(text).toBe(output);
+});

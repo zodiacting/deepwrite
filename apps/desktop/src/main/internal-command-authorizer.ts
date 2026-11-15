@@ -19,6 +19,7 @@ export const AGENT_CORE_LONG_QUERY_COMMANDS = [
 
 export const AGENT_CORE_QUERY_COMMANDS = [
   "agent.resolveCloudCredential",
+  "rendererState.history.teamResult",
   ...AGENT_CORE_LONG_QUERY_COMMANDS,
   "catalog.queryMaterials",
   "catalog.queryLibraryManagement",
@@ -87,6 +88,24 @@ export function authorizeMainInternalCommand(
   // This Main-only command separately checks its unguessable per-login capability.
   // It also serves connection tests, which do not create an active writing run.
   if (message.command.type === "agent.resolveCloudCredential") return true;
+  if (message.command.type === "rendererState.history.teamResult") {
+    const command = message.command;
+    const run = command.context.runId
+      ? activeRuns.get(command.context.runId)
+      : undefined;
+    if (
+      !run?.accepted ||
+      !run.promptRequestId ||
+      message.parentRequestId !== run.promptRequestId ||
+      command.context.sessionId !== run.sessionId ||
+      command.payload.sessionId !== run.sessionId
+    )
+      return denied(
+        "main.team_result_not_authorized",
+        "团队成果只能读取 Main 接受的当前会话。"
+      );
+    return true;
+  }
   if (message.command.type === "longBookTransformation.submitUnit") {
     const command = message.command;
     const run = command.context.runId

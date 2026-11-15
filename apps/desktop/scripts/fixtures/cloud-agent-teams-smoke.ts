@@ -8,6 +8,7 @@ import {
   DEFAULT_LONG_AGENT_TEAM_SETTINGS,
   DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS,
   IPC_COMMAND_CHANNEL,
+  type AgentProviderRuntimeConfig,
   defaultBuiltinSubagentSettings
 } from "@maomaoxiezuo/contracts";
 import { AgentTeamConfigStore } from "../../src/main/agent-team-config-store";
@@ -177,9 +178,25 @@ export async function runCloudAgentTeamSmoke(
       userData: root,
       appVersion: () => "1.6.3"
     });
+    const memberModel: AgentProviderRuntimeConfig = {
+      id: "smoke-gpt",
+      label: "Smoke GPT",
+      provider: "openai",
+      api: "openai-responses",
+      modelId: "smoke-model",
+      baseUrl: "https://example.test/v1",
+      apiKey: "invalid-member-key",
+      reasoning: true,
+      defaultThinkingLevel: "low",
+      thinkingLevelOptions: ["low", "high"],
+      temperatureOptions: [0.2, 0.7, 1]
+    };
+    const resolveMemberModel = async (id: string) =>
+      id === memberModel.id ? memberModel : undefined;
     const store = new AgentTeamConfigStore(
       root,
-      new MaomaoCloudTeamCatalog(cloud)
+      new MaomaoCloudTeamCatalog(cloud),
+      resolveMemberModel
     );
     ipcMain.handle(IPC_COMMAND_CHANNEL, async (_event, raw) =>
       handleAgentTeamCommands(
@@ -216,6 +233,26 @@ export async function runCloudAgentTeamSmoke(
       (await store.resolve("long", "long"))[0]?.systemPrompt,
       "PRIVATE_NATIVE_TEAM_PROMPT"
     );
+    const direct = await evaluate(
+      "window.maomaoxiezuo.agentTeams.setEnabled({teamId:'script-team-smoke',enabled:true,workspaceType:'long'})"
+    );
+    assert.equal(direct.enabledTeamIds.long, scriptProfile.id);
+    assert.equal(direct.bookBindings, undefined);
+    assert.equal(
+      (await store.resolve("long", "long", "unbound-novel"))[0]?.id,
+      "drama-writer"
+    );
+    await evaluate(
+      "window.maomaoxiezuo.agentTeams.setEnabled({teamId:'script-team-smoke',enabled:true})"
+    );
+    await evaluate(
+      "window.maomaoxiezuo.agentTeams.setEnabled({teamId:'script-team-smoke',enabled:false,workspaceType:'long'})"
+    );
+    assert.equal((await store.list()).enabledTeamIds.script, scriptProfile.id);
+    assert.deepEqual(await store.resolve("long", "long", "unbound-novel"), []);
+    await evaluate(
+      "window.maomaoxiezuo.agentTeams.setEnabled({teamId:'team-smoke',enabled:true})"
+    );
     const linked = await evaluate(
       "window.maomaoxiezuo.agentTeams.setBookBinding({bookId:'novel-adaptation',workspaceType:'long',teamIds:['script-team-smoke']})"
     );
@@ -223,6 +260,30 @@ export async function runCloudAgentTeamSmoke(
       "novel-adaptation": [scriptProfile.id]
     });
     assert.ok(!JSON.stringify(linked).includes("systemPrompt"));
+    const memberSelection = await evaluate(
+      "window.maomaoxiezuo.agentTeams.setMemberModel({teamId:'script-team-smoke',parentAgentId:'script',memberId:'drama-writer',modelId:'smoke-gpt'})"
+    );
+    assert.deepEqual(memberSelection.memberModelBindings, [
+      {
+        teamId: scriptProfile.id,
+        parentAgentId: "script",
+        memberId: "drama-writer",
+        modelId: memberModel.id
+      }
+    ]);
+    assert.ok(
+      !JSON.stringify(memberSelection).includes("PRIVATE_NATIVE_TEAM_PROMPT")
+    );
+    assert.ok(!JSON.stringify(memberSelection).includes("invalid-member-key"));
+    const reopened = new AgentTeamConfigStore(
+      root,
+      new MaomaoCloudTeamCatalog(cloud),
+      resolveMemberModel
+    );
+    assert.equal(
+      (await reopened.resolve("long", "long", "novel-adaptation"))[0]?.modelId,
+      memberModel.id
+    );
     const runtime = await resolveAgentTeamRuntime(
       "team",
       {
@@ -234,7 +295,7 @@ export async function runCloudAgentTeamSmoke(
         resolveDefinitions: (...args) => store.resolve(...args),
         resolveParallelSubagents: (...args) =>
           store.parallelSubagentsEnabled(...args),
-        resolveModel: async () => undefined
+        resolveModel: resolveMemberModel
       }
     );
     assert.deepEqual(
@@ -242,6 +303,27 @@ export async function runCloudAgentTeamSmoke(
       ["drama-writer"]
     );
     assert.equal(runtime.parallelSubagents, true);
+    assert.equal(
+      runtime.subagentRuntimeConfigs[memberModel.id]?.api,
+      "openai-responses"
+    );
+    const modelFile = await readFile(
+      join(root, "config/agent-team-member-models.json"),
+      "utf8"
+    );
+    assert.ok(
+      !/PRIVATE_NATIVE_TEAM_PROMPT|apiKey|invalid-member-key|baseUrl/.test(
+        modelFile
+      )
+    );
+    const cleared = await evaluate(
+      "window.maomaoxiezuo.agentTeams.setMemberModel({teamId:'script-team-smoke',parentAgentId:'script',memberId:'drama-writer',modelId:null})"
+    );
+    assert.equal(cleared.memberModelBindings, undefined);
+    assert.equal(
+      (await store.resolve("long", "long", "novel-adaptation"))[0]?.modelMode,
+      "inherit"
+    );
     assert.equal(
       (await store.resolve("long", "long", "other-novel"))[0]?.id,
       "smoke-writer"
@@ -264,7 +346,7 @@ export async function runCloudAgentTeamSmoke(
     assert.deepEqual(stored, {
       version: 6,
       storage: "cloud",
-      enabledTeamIds: { long: "team-smoke" }
+      enabledTeamIds: { long: "team-smoke", script: "script-team-smoke" }
     });
     assert.deepEqual(await readdir(root), ["config"]);
     revoked = true;

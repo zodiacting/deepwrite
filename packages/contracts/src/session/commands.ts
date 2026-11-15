@@ -1,6 +1,7 @@
 import { LibraryManagementRuntimeContextSchema } from "../library-management";
 import { TeamManagementRuntimeContextSchema } from "../agent-team-management";
 import { z } from "zod";
+import { TeamOutputSettingsSchema } from "../team-output";
 import {
   ShortAgentSubagentDefinitionsSchema,
   subagentCustomModelIds
@@ -246,6 +247,7 @@ export const AgentPromptCommandPayloadSchema =
       .optional(),
     /** The enabled team runs independent delegated tasks concurrently. */
     parallelSubagents: z.literal(true).optional(),
+    teamOutputSettings: TeamOutputSettingsSchema.optional(),
     libraryAgentProfile: LibraryAgentProfileSchema.optional(),
     contextCompactionSettings: ContextCompactionRunSettingsSchema.optional(),
     /** Runtime-only config of the summary model when it differs from the run model. */

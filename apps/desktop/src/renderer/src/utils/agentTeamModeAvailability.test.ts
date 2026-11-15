@@ -131,7 +131,8 @@ describe("agent team mode availability", () => {
     expect(result.available).toBe(false);
     expect(result.description).toContain("长篇");
     expect(result.description).toContain("剧本团队");
-    expect(result.description).toContain("团队绑定");
+    expect(result.description).toContain("无需绑定作品");
+    expect(result.description).toContain("智能体团队页");
   });
 
   it("enables the novel's team mode for an explicitly linked screenplay team", () => {
@@ -150,6 +151,24 @@ describe("agent team mode availability", () => {
     });
     expect(result.available).toBe(true);
     expect(result.description).toContain("剧本团队");
+  });
+
+  it("uses a screenplay team enabled for novels without a book binding", () => {
+    const result = resolveAgentTeamModeAvailability({
+      catalog: {
+        ...catalogWithMember("script"),
+        enabledTeamIds: { long: "team-script" }
+      },
+      workspaceType: "long",
+      parentAgentId: "long",
+      bookId: "unbound-novel",
+      loaded: true,
+      loading: false,
+      loadError: null
+    });
+    expect(result.available).toBe(true);
+    expect(result.description).toContain("剧本团队");
+    expect(result.description).toContain("无需绑定作品");
   });
 
   it("enables team mode only for the current parent agent with an enabled member", () => {

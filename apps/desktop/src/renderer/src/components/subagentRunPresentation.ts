@@ -72,7 +72,7 @@ export function subagentDisplayItems(
       createdAt: run.startedAt
     });
   }
-  if (run.output) {
+  if (run.output && !run.result) {
     items.push({
       id: `${run.subagentRunId}_response`,
       type: "response",

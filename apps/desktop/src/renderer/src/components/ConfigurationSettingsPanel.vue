@@ -7,6 +7,7 @@ import type {
 } from "@maomaoxiezuo/contracts";
 import { maxTextAttachmentCharactersForBudget } from "@maomaoxiezuo/contracts/renderer";
 import ContextCompactionSettingsCard from "./ContextCompactionSettingsCard.vue";
+import TeamOutputSettingsCard from "./TeamOutputSettingsCard.vue";
 import PopupSelect from "./PopupSelect.vue";
 
 const t = createScopedTranslator("components.configurationSettingsPanel");
@@ -15,6 +16,7 @@ const props = defineProps<{
   showContextUsage: boolean;
   textAttachmentMaxCharacters: number;
   contextCompaction: ContextCompactionSettings;
+  teamOutput: import("@maomaoxiezuo/contracts").TeamOutputSettings;
   modelSettings: ModelSettings | null;
 }>();
 
@@ -46,6 +48,9 @@ const emit = defineEmits<{
   updateShowContextUsage: [enabled: boolean];
   updateTextAttachmentMaxCharacters: [value: number];
   updateContextCompaction: [settings: ContextCompactionSettings];
+  updateTeamOutput: [
+    settings: import("@maomaoxiezuo/contracts").TeamOutputSettings
+  ];
 }>();
 </script>
 
@@ -93,6 +98,11 @@ const emit = defineEmits<{
         />
       </div>
     </div>
+
+    <TeamOutputSettingsCard
+      :settings="teamOutput"
+      @update="emit('updateTeamOutput', $event)"
+    />
 
     <ContextCompactionSettingsCard
       :settings="contextCompaction"

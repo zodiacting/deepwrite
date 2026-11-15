@@ -1,3 +1,8 @@
+import type {
+  TeamOutputSettings,
+  TeamResultReadQuery,
+  TeamResultReadResult
+} from "@maomaoxiezuo/contracts";
 import type { LibraryAgentCommandExecutor } from "./library-agent-tools/domain-tools";
 import type {
   TeamManagementRuntimeContext,
@@ -74,6 +79,11 @@ export interface AgentRunInput {
   subagentRuntimeConfigs?: Readonly<Record<string, AgentProviderRuntimeConfig>>;
   /** The enabled team runs independent delegated tasks concurrently. */
   parallelSubagents?: boolean;
+  teamOutputSettings?: TeamOutputSettings;
+  readTeamResult?: (
+    query: TeamResultReadQuery,
+    signal?: AbortSignal
+  ) => Promise<TeamResultReadResult>;
   libraryAgentProfile?: LibraryAgentProfile;
   libraryAgentCommandExecutor?: LibraryAgentCommandExecutor;
   libraryManagement?: LibraryManagementRuntimeContext;

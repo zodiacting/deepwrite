@@ -10,15 +10,20 @@ import {
   type ScriptWorkspaceAgentId
 } from "./script-workspace";
 import { DEFAULT_SCRIPT_SYSTEM_PROMPT } from "./writing-agent-prompts";
+import {
+  SCREENPLAY_DELIVERY_EXAMPLE,
+  SCREENPLAY_DELIVERY_EXAMPLE_EN
+} from "./screenplay-example";
 import type { PromptLocale } from "./prompt-locale";
 
 export { DEFAULT_SCRIPT_SYSTEM_PROMPT } from "./writing-agent-prompts";
 
 /** Hard constraints appended after every customizable script prompt. */
 export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS = `剧本正文必须严格遵守以下格式：
-- 场景标题使用“序号. 内景/外景 地点 - 时间”；每次更换地点或时间都必须新开场次。
+- 场头优先使用“集号-场号 日/夜，内/外，具体地点”，例如“4-1 日，外，别墅门口”；场头下一行写“人物：角色名”。每次更换地点或时间新开场次。已有作品若使用“序号. 内景/外景 地点 - 时间”，保持其既有样式，除非用户要求统一。
 - 动作和画面描述独立成行并以“△”开头，只写镜头能够呈现的内容。
-- 对白先写角色名；表演提示放在角色名后的括号中。
+- 对白使用“角色名：逐字台词”；必要的表演、语气和动作提示放在角色名后的括号中。对白与△动作交替展开，写清行动、对方反应、人物走位和必要物件变化；不要以“二人争执”“她解释经过”等梗概跳过关键戏。
+- 用户要求完整单集时交付完整场景和逐字对白，不能只给分集梗概、事件清单或几句示意台词；信息密度参考下方示例。时长按实际朗读与动作核验，不靠机械字数填充。
 - OS 表示画面内人物的内心声音；VO 表示人物不在画面内，或来自电话、广播等外部声音。
 - 闪回、梦境等时空转换必须使用清晰且成对的开始/结束标记。
 - 通过 edit 写入 document=body 时，不得使用 Markdown 表格、分析标题或格式讲解，只能写可直接进入成稿的剧本正文。
@@ -26,9 +31,10 @@ export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS = `剧本正文必须严格�
 
 /** English counterpart of {@link SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS}. */
 export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN = `Screenplay pages must follow this format exactly:
-- Scene headings use "N. INT./EXT. LOCATION - TIME" (in a Chinese screenplay: "序号. 内景/外景 地点 - 时间"). Start a new scene whenever the location or time changes.
+- Prefer "episode-scene DAY/NIGHT, INT./EXT., LOCATION" (example: "4-1 DAY, EXT., VILLA ENTRANCE"), followed by a cast line ("CAST: ..."). Start a new scene whenever time or location changes. Preserve an existing work’s heading style unless the user requests a change.
 - Action and visual description go on their own lines starting with "△", and describe only what the camera can show.
-- Dialogue starts with the character's name; performance directions go in parentheses after the name.
+- Write each spoken line in full after the character’s name and a colon, with necessary performance cues in parentheses. Alternate dialogue with concrete action, reactions, blocking and prop changes. Do not replace key exchanges with a synopsis such as "they argue".
+- A requested complete episode requires all its scenes and word-for-word dialogue. Follow the density of the original sample below without copying its characters or story. Duration requires reading and performance checks; do not pad to a mechanical word count.
 - OS marks the inner voice of a character who is on screen; VO marks a character who is off screen, or a voice from outside such as a phone or broadcast.
 - Flashbacks, dreams and other shifts in time or space use clear, paired start and end markers.
 - When writing document=body through edit, never use Markdown tables, analysis headings or format explanations; write only screenplay text ready for the final draft.
@@ -38,8 +44,8 @@ export function scriptScreenplayFormatRequirements(
   locale: PromptLocale | undefined
 ): string {
   return locale === "en-US"
-    ? SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN
-    : SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS;
+    ? `${SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN}\n${SCREENPLAY_DELIVERY_EXAMPLE_EN}`
+    : `${SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS}\n${SCREENPLAY_DELIVERY_EXAMPLE}`;
 }
 
 export const DEFAULT_SCRIPT_WORKSPACE_AGENT_SYSTEM_PROMPTS: Record<

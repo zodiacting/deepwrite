@@ -3,6 +3,7 @@ import { constants as fsConstants } from "node:fs";
 import {
   AgentTeamCatalogSnapshotSchema,
   CloudAgentTeamReferencesSchema,
+  agentTeamSupportsBook,
   type AgentTeamCatalogSnapshot,
   type EnabledAgentTeamIds
 } from "@maomaoxiezuo/contracts";
@@ -40,7 +41,7 @@ function validEnabledTeamIds(
     if (
       !snapshot.teams.some(
         (team) =>
-          team.id === enabledTeamIds[type] && team.workspaceType === type
+          team.id === enabledTeamIds[type] && agentTeamSupportsBook(team, type)
       )
     )
       delete enabledTeamIds[type];

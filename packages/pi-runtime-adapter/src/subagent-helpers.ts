@@ -164,6 +164,8 @@ export function buildSubagentSystemPrompt(
           "没有出现在上面清单里的能力本轮不可用，不得声称已经执行。"
         ]
       : ["本轮没有可用工具，只能返回文字结论。"]),
-    `你的最终回复会原样返回给主智能体，并计入主智能体的上下文（超过 ${SUBAGENT_SUMMARY_MAX_LENGTH} 字会被截断）。只写主智能体真正需要的信息，不要整段粘贴文件原文。`
+    childTools.some((tool) => tool.name === "submit_team_result")
+      ? "成品使用 submit_team_result 分段交付，全文由会话保存。最后只写简短交接；主智能体通过 read_team_result 读取完整成果。不得为了缩短交接而降低成品信息密度。"
+      : `你的最终回复会返回给主智能体；超过摘要显示额度的成品应分成更小任务，不能以极简信息冒充完整交付。`
   ].join("\n");
 }

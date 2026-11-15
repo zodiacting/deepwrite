@@ -297,3 +297,67 @@ describe("agent conversation controller: multi-task delegation", () => {
     expect(restored?.errorMessage).toBeTruthy();
   });
 });
+
+it("keeps checkpointed prose, replaces it with the final full result, and restores partial receipts", async () => {
+  const runId = "run_full_result";
+  const { controller, sessionId } = await startedController(runId);
+  const base = { sessionId, runId, ...child(0, "c3") };
+  controller.handleEvent(
+    createEnvelope(
+      "subagent.started",
+      { ...base, task: "写第三集" },
+      eventOptions(sessionId, runId, "full-start")
+    )
+  );
+  const result = {
+    characterCount: 7,
+    complete: false,
+    completedSections: ["ep3"],
+    missingSections: ["ep4"]
+  };
+  controller.handleEvent(
+    createEnvelope(
+      "subagent.activity",
+      {
+        ...base,
+        activity: {
+          type: "result_checkpoint" as const,
+          sectionId: "ep3",
+          content: "第三集完整对白",
+          result
+        }
+      },
+      eventOptions(sessionId, runId, "full-checkpoint")
+    )
+  );
+  const run = () => controller.messages.value.at(-1)!.subagentRuns![0]!;
+  expect(run().output).toBe("第三集完整对白");
+  const restored = parseStoredSubagentRun(JSON.parse(JSON.stringify(run())));
+  expect(restored?.result).toMatchObject({
+    complete: false,
+    missingSections: ["ep4"]
+  });
+  expect(restored?.resultSections).toEqual({ ep3: "第三集完整对白" });
+  const output = "第三集完整对白\n第四集完整对白".repeat(2000);
+  controller.handleEvent(
+    createEnvelope(
+      "subagent.completed",
+      {
+        ...base,
+        status: "completed" as const,
+        summary: "两集已交齐",
+        output,
+        result: {
+          characterCount: output.length,
+          complete: true,
+          completedSections: ["ep3", "ep4"],
+          missingSections: []
+        }
+      },
+      eventOptions(sessionId, runId, "full-completed")
+    )
+  );
+  expect(run().output).toBe(output);
+  expect(run().resultSections).toBeUndefined();
+  expect(run().result?.complete).toBe(true);
+});

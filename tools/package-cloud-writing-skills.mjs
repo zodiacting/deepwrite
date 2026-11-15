@@ -98,8 +98,8 @@ export async function packageCloudWritingSkills(output) {
   if (releaseReceipt) deliveryEntries.push(releaseReceipt);
   const instructions = Buffer.from(
     (await readFile(join(repo, "docs/短剧编剧团队.md"), "utf8")).replaceAll(
-      "../resources/cloud-writing/shortdrama/cloud-release-receipt.json",
-      "cloud-release-receipt.json"
+      "../resources/cloud-writing/shortdrama/",
+      ""
     )
   );
   deliveryEntries.push({

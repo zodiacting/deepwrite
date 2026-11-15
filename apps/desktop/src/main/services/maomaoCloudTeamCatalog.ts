@@ -4,6 +4,7 @@ import {
   CLOUD_WRITING_DEFAULTS_ID,
   CloudAgentTeamPackageSchema,
   CloudWritingDefaultsSchema,
+  agentTeamSupportsBook,
   type AgentTeamCatalogSnapshot,
   type CloudSkillCatalog
 } from "@maomaoxiezuo/contracts";
@@ -72,7 +73,8 @@ export class MaomaoCloudTeamCatalog implements CloudTeamCatalogSource {
       if (
         !teams.some(
           (team) =>
-            team.id === enabledTeamIds[type] && team.workspaceType === type
+            team.id === enabledTeamIds[type] &&
+            agentTeamSupportsBook(team, type)
         )
       )
         delete enabledTeamIds[type];

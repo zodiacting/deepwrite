@@ -19,6 +19,7 @@ export function buildSettingsFeatureModule(
     textAttachmentMaxCharacters:
       settingsStore.generalSettings.textAttachmentMaxCharacters,
     contextCompaction: settingsStore.generalSettings.contextCompaction,
+    teamOutput: settingsStore.generalSettings.teamOutput,
     showInMenuBar: settingsStore.generalSettings.showInMenuBar,
     taskNotification: settingsStore.generalSettings.taskNotification,
     externalControlEnabled:

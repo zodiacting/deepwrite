@@ -53,13 +53,18 @@ export interface DrawEvaluatorContext {
   candidates: readonly DrawCandidate[];
 }
 
-const RUN_BOUNDARY = [
-  "【抽卡评估运行边界】",
-  "- 你只能看到任务原文和候选结果，看不到作品、素材和主对话。只依据这些内容判断，不要猜测候选之外的信息。",
-  `- 你唯一的工具是 ${SELECT_TOOL_NAME}。评估结束时必须调用它一次，提交候选编号和理由；只写文字回复不会被采纳。`,
-  "- 不要改写、合并或续写候选，你的工作只是选择。",
-  "- 标注“已截断”的候选超出了评估长度，只能依据可见部分判断。"
-].join("\n");
+const runBoundary = (fullResults: boolean): string =>
+  [
+    "【抽卡评估运行边界】",
+    "- 你只能看到任务原文和候选结果，看不到作品、素材和主对话。只依据这些内容判断，不要猜测候选之外的信息。",
+    fullResults
+      ? `- 使用 read_team_result 按本次候选 ID 逐页读到 nextOffset=null，含 continuedFrom 前文，再调用 ${SELECT_TOOL_NAME} 一次提交候选编号和理由；只写文字回复不会被采纳。`
+      : `- 你唯一的工具是 ${SELECT_TOOL_NAME}。评估结束时必须调用它一次，提交候选编号和理由；只写文字回复不会被采纳。`,
+    "- 不要改写、合并或续写候选，你的工作只是选择。",
+    fullResults
+      ? "- 候选消息仅为预览，全文另行保存。不得仅凭摘要冒充全文评审；原文无法读取或未读完时明确说明，不能将预览截短判为成品缺失。"
+      : "- 标注“已截断”的候选超出了评估长度，只能依据可见部分判断。"
+  ].join("\n");
 // The rules a user edits know nothing of per-draw requirements.
 const VARIANT_BOUNDARY =
   "- 候选标注的“侧重”是有意安排的差异方向。以原任务为准判断哪一份最合适：方向本身是否适合任务可以作为比较的一部分，但不要因为候选遵循了自己的侧重就判它偏离任务。";
@@ -81,7 +86,8 @@ export function drawCandidateCharBudget(
 export function drawEvaluatorTaskMessage(
   task: string,
   candidates: readonly DrawCandidate[],
-  perCandidateChars: number
+  perCandidateChars: number,
+  fullResults = false
 ): string {
   const numbers = candidates.map((candidate) => candidate.number).join("、");
   return [
@@ -93,7 +99,7 @@ export function drawEvaluatorTaskMessage(
       const truncated = candidate.summary.length > perCandidateChars;
       return [
         "",
-        `【候选 ${candidate.number}${candidate.variant ? `｜侧重：${candidate.variant}` : ""}】${truncated ? `（已截断，原文共 ${candidate.summary.length} 字）` : ""}`,
+        `【候选 ${candidate.number}${fullResults ? `｜完整成果 ID：${candidate.subagentRunId}` : ""}${candidate.variant ? `｜侧重：${candidate.variant}` : ""}】${fullResults ? "（仅展示预览，请按成果 ID 读取全文）" : truncated ? `（已截断，原文共 ${candidate.summary.length} 字）` : ""}`,
         truncated
           ? `${candidate.summary.slice(0, perCandidateChars)}…`
           : candidate.summary
@@ -153,7 +159,7 @@ function selectTool(
 
 /**
  * Runs the evaluator child of an auto draw. It sees only the task and the
- * candidates, owns a single select tool, and gets one reminder when it ends
+ * candidates, can read saved candidate pages, and gets one reminder when it ends
  * without calling it; anything short of a selection returns `failed`, and
  * the caller hands the choice to the user.
  */
@@ -194,9 +200,11 @@ export async function runDrawEvaluator(
     taskMessage = drawEvaluatorTaskMessage(
       request.task,
       candidates,
-      drawCandidateCharBudget(resolved.model, candidates.length)
+      drawCandidateCharBudget(resolved.model, candidates.length),
+      Boolean(input.resultStore)
     );
     const tools = [
+      ...(input.resultStore ? [input.resultStore.tool()] : []),
       selectTool(candidates, (candidate, reason) => {
         if (selection) return false;
         selection = { candidate, reason };
@@ -208,7 +216,7 @@ export async function runDrawEvaluator(
         systemPrompt: [
           (evaluator.prompt ?? DEFAULT_SUBAGENT_DRAW_EVALUATOR_PROMPT).trim(),
           "",
-          RUN_BOUNDARY,
+          runBoundary(Boolean(input.resultStore)),
           ...(hasVariants(candidates) ? [VARIANT_BOUNDARY] : [])
         ].join("\n"),
         model: resolved.model,

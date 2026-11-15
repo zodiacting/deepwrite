@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  TeamResultMetadataSchema,
+  TEAM_RESULT_MAX_CHARACTERS
+} from "../team-output";
 import { AgentUsageSchema } from "../agent-usage";
 import {
   AgentRetryScheduledFieldsSchema,
@@ -90,6 +94,12 @@ export const SubagentActivitySchema = z.discriminatedUnion("type", [
     delta: z.string()
   }),
   z.object({
+    type: z.literal("result_checkpoint"),
+    sectionId: z.string().min(1).max(120),
+    content: z.string().max(12_000),
+    result: TeamResultMetadataSchema
+  }),
+  z.object({
     type: z.literal("message_delta"),
     delta: z.string()
   }),
@@ -153,6 +163,8 @@ export const SubagentCompletedPayloadSchema = SubagentEventBaseSchema.extend({
   status: z.enum(["completed", "error", "aborted", "skipped"]),
   batchTask: SubagentBatchTaskSchema.optional(),
   summary: z.string().max(20_000),
+  output: z.string().max(TEAM_RESULT_MAX_CHARACTERS).optional(),
+  result: TeamResultMetadataSchema.optional(),
   errorMessage: z.string().min(1).max(4_000).optional(),
   usage: AgentUsageSchema.optional()
 });

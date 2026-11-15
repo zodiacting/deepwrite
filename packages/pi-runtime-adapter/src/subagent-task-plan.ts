@@ -22,6 +22,9 @@ interface RawSubagentTask {
   depends_on?: unknown;
   library_id?: unknown;
   draw_variants?: unknown;
+  output_kind?: unknown;
+  resume_result_id?: unknown;
+  sections?: unknown;
 }
 
 function stringArray(value: unknown, field: string, key: string): string[] {
@@ -154,12 +157,65 @@ export function planSubagentTasks(
       raw.draw_variants
     );
 
+    if (
+      raw.resume_result_id !== undefined &&
+      (typeof raw.resume_result_id !== "string" ||
+        !raw.resume_result_id ||
+        raw.resume_result_id.length > 200)
+    )
+      throw new Error("resume_result_id 必须是有效成果 ID。");
+    if (
+      raw.output_kind !== undefined &&
+      raw.output_kind !== "writing" &&
+      raw.output_kind !== "review"
+    )
+      throw new Error("output_kind 必须为 writing 或 review。");
+    let sections: { id: string; task: string }[] | undefined;
+    if (raw.sections !== undefined) {
+      if (
+        !Array.isArray(raw.sections) ||
+        !raw.sections.length ||
+        raw.sections.length > 60
+      )
+        throw new Error(
+          "sections 必须包含 1–60 个明确交付单元；更多单元请分多次调用。"
+        );
+      const seen = new Set<string>();
+      sections = raw.sections.map((value) => {
+        if (
+          !value ||
+          typeof value !== "object" ||
+          typeof value.id !== "string" ||
+          !value.id.trim() ||
+          value.id.length > 100 ||
+          value.id.includes("/part") ||
+          typeof value.task !== "string" ||
+          !value.task.trim() ||
+          value.task.length > 2_000
+        )
+          throw new Error(
+            "sections 中每项必须有唯一 id（1–100 字符）和 task（1–2000 字符）。"
+          );
+        if (seen.has(value.id)) throw new Error(`交付单元重复：${value.id}`);
+        seen.add(value.id);
+        return { id: value.id, task: value.task };
+      });
+    }
+    if (task.length > SUBAGENT_TASK_MAX_LENGTH)
+      throw new Error("子任务说明超过 20000 字符，请缩小背景与范围。");
     return {
       index,
       key,
       definition,
       task,
       dependsOn: stringList(raw.depends_on, "depends_on", key),
+      ...(raw.output_kind
+        ? { outputKind: raw.output_kind as "writing" | "review" }
+        : {}),
+      ...(sections ? { sections } : {}),
+      ...(typeof raw.resume_result_id === "string"
+        ? { resumeResultId: raw.resume_result_id }
+        : {}),
       ...(draw ? { draw } : {})
     };
   });

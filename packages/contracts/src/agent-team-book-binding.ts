@@ -38,7 +38,7 @@ export const AgentTeamBookBindingDiskSchema = z.object({
 type ActiveTeamProfile = AgentTeamCatalogSnapshot["teams"][number];
 type ActiveTeamBase = Pick<ActiveTeamProfile, "id" | "name" | "workspaceType">;
 
-/** Novels can explicitly link a screenplay team for adaptation in place. */
+/** Novels can select or link a screenplay team for adaptation in place. */
 export function agentTeamSupportsBook(
   team: Pick<ActiveTeamBase, "workspaceType">,
   workspaceType: ActiveTeamBase["workspaceType"]
@@ -97,7 +97,8 @@ export function activeAgentTeams<Team extends ActiveTeamBase>(
   return {
     source: "enabled",
     teams: catalog.teams.filter(
-      (team) => team.id === enabledId && team.workspaceType === workspaceType
+      (team) =>
+        team.id === enabledId && agentTeamSupportsBook(team, workspaceType)
     )
   };
 }

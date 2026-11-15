@@ -6,6 +6,7 @@ import {
 } from "./agent-team-catalog";
 import { AgentTeamBookBindingsSchema } from "./agent-team-book-binding";
 import { BuiltinSubagentSettingsSchema } from "./builtin-subagents";
+import { AgentTeamMemberModelBindingsSchema } from "./agent-team-model-binding";
 
 export const CLOUD_WRITING_DEFAULTS_ID = "maomao-writing-defaults";
 export const CLOUD_AGENT_TEAM_TAG = "maomao-agent-team-v1";
@@ -74,6 +75,7 @@ export const AgentTeamCatalogViewSchema = z.object({
   enabledTeamIds: EnabledAgentTeamIdsSchema,
   builtinSubagents: BuiltinSubagentSettingsSchema,
   teams: z.array(AgentTeamProfileViewSchema),
+  memberModelBindings: AgentTeamMemberModelBindingsSchema.optional(),
   bookBindings: AgentTeamBookBindingsSchema.optional()
 });
 export type AgentTeamCatalogView = z.infer<typeof AgentTeamCatalogViewSchema>;

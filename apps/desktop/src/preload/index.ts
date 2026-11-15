@@ -27,6 +27,7 @@ import {
   deleteAgentTeam,
   setAgentTeamEnabled,
   setAgentTeamBookBinding,
+  setAgentTeamMemberModel,
   saveAgentTeams,
   downloadAgentTeam,
   installAgentTeam,
@@ -1124,6 +1125,7 @@ const api: MaomaoxiezuoApi = {
     delete: deleteAgentTeam,
     setEnabled: setAgentTeamEnabled,
     setBookBinding: setAgentTeamBookBinding,
+    setMemberModel: setAgentTeamMemberModel,
     save: saveAgentTeams,
     download: downloadAgentTeam,
     install: installAgentTeam

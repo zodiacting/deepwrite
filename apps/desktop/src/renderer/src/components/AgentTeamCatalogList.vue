@@ -2,9 +2,13 @@
 import type {
   AgentTeamCatalogView,
   AgentTeamProfileView,
+  AgentTeamProfileSetEnabledInput,
   AgentTeamWorkspaceType
 } from "@maomaoxiezuo/contracts/renderer";
-import { agentTeamBoundBookCount } from "@maomaoxiezuo/contracts/renderer";
+import {
+  agentTeamBoundBookCount,
+  agentTeamSupportsBook
+} from "@maomaoxiezuo/contracts/renderer";
 import { computed, ref } from "vue";
 import { createScopedTranslator } from "../i18n";
 import AgentTeamBindingGuide from "./AgentTeamBindingGuide.vue";
@@ -23,8 +27,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   retry: [];
-  select: [teamId: string];
-  setEnabled: [input: { teamId: string; enabled: boolean }];
+  select: [teamId: string, workspaceType: AgentTeamWorkspaceType];
+  setEnabled: [input: AgentTeamProfileSetEnabledInput];
 }>();
 
 const WORKSPACE_TYPES = ["short", "script", "long"] as const;
@@ -33,11 +37,12 @@ type TypeFilter = AgentTeamWorkspaceType | "all";
 const typeFilter = ref<TypeFilter>("all");
 const busy = computed(() => props.saving || !props.runtimeAvailable);
 const teams = computed(() => props.catalog?.teams ?? []);
-const visibleTeams = computed(() =>
-  typeFilter.value === "all"
+const visibleTeams = computed(() => {
+  const type = typeFilter.value;
+  return type === "all"
     ? teams.value
-    : teams.value.filter((team) => team.workspaceType === typeFilter.value)
-);
+    : teams.value.filter((team) => agentTeamSupportsBook(team, type));
+});
 const filters = computed<{ value: TypeFilter; label: string }[]>(() => [
   { value: "all", label: t("all") },
   ...WORKSPACE_TYPES.map((value) => ({
@@ -49,7 +54,9 @@ const activeSlots = computed(() =>
   WORKSPACE_TYPES.map((type) => ({
     type,
     team: teams.value.find(
-      (team) => isEnabled(team) && team.workspaceType === type
+      (team) =>
+        team.id === props.catalog?.enabledTeamIds[type] &&
+        agentTeamSupportsBook(team, type)
     )
   }))
 );
@@ -63,7 +70,13 @@ function workspaceTypeLabel(type: AgentTeamWorkspaceType): string {
 }
 
 function isEnabled(team: AgentTeamProfileView): boolean {
-  return props.catalog?.enabledTeamIds[team.workspaceType] === team.id;
+  return props.catalog?.enabledTeamIds[targetWorkspaceType(team)] === team.id;
+}
+
+function targetWorkspaceType(
+  team: AgentTeamProfileView
+): AgentTeamWorkspaceType {
+  return typeFilter.value === "all" ? team.workspaceType : typeFilter.value;
 }
 
 function boundBookCount(team: AgentTeamProfileView): number {
@@ -115,7 +128,7 @@ function subagentCount(team: AgentTeamProfileView): number {
               v-if="slot.team"
               type="button"
               class="active-slot"
-              @click="emit('select', slot.team.id)"
+              @click="emit('select', slot.team.id, slot.type)"
             >
               <span class="type-badge">{{
                 workspaceTypeLabel(slot.type)
@@ -154,6 +167,10 @@ function subagentCount(team: AgentTeamProfileView): number {
           </div>
         </header>
 
+        <p v-if="typeFilter === 'long'" class="catalog-state">
+          {{ t("novelTeamsHint") }}
+        </p>
+
         <div v-if="!visibleTeams.length" class="catalog-state">
           <strong>{{ t("noTeamsYet") }}</strong>
           <p>{{ t("cloudEmpty") }}</p>
@@ -168,7 +185,7 @@ function subagentCount(team: AgentTeamProfileView): number {
             <button
               type="button"
               class="team-card-main"
-              @click="emit('select', team.id)"
+              @click="emit('select', team.id, targetWorkspaceType(team))"
             >
               <span class="team-title-row">
                 <strong>{{ team.name }}</strong>
@@ -196,20 +213,25 @@ function subagentCount(team: AgentTeamProfileView): number {
                   :model-value="isEnabled(team)"
                   :disabled="busy"
                   :label="
-                    t('teamToggleLabel', {
+                    t('teamToggleForType', {
                       action: isEnabled(team) ? t('disable') : t('enable'),
-                      name: team.name
+                      name: team.name,
+                      type: workspaceTypeLabel(targetWorkspaceType(team))
                     })
                   "
                   :title="
                     isEnabled(team)
                       ? t('disableTeam')
                       : t('enableThisValueTeam', {
-                          arg0: workspaceTypeLabel(team.workspaceType)
+                          arg0: workspaceTypeLabel(targetWorkspaceType(team))
                         })
                   "
                   @update:model-value="
-                    emit('setEnabled', { teamId: team.id, enabled: $event })
+                    emit('setEnabled', {
+                      teamId: team.id,
+                      enabled: $event,
+                      workspaceType: targetWorkspaceType(team)
+                    })
                   "
                 />
                 {{ isEnabled(team) ? t("enabled") : t("notEnabled") }}

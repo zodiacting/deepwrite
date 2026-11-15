@@ -48,6 +48,7 @@ import {
 } from "./agent-team-management";
 import { CatalogQueryLibraryManagementCommandEnvelopeSchema } from "./library-management";
 import { z } from "zod";
+import { AgentTeamsSetMemberModelCommandEnvelopeSchema } from "./agent-team-model-binding";
 import {
   DecompositionCommandSchemas,
   LongBookSourceCommandSchemas
@@ -385,6 +386,7 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   AgentTeamsSetEnabledCommandEnvelopeSchema,
   AgentTeamsSetBookBindingCommandEnvelopeSchema,
   AgentTeamsSaveCommandEnvelopeSchema,
+  AgentTeamsSetMemberModelCommandEnvelopeSchema,
   AgentTeamsExportPackageCommandEnvelopeSchema,
   AgentTeamsInstallPackageCommandEnvelopeSchema,
   WorkspaceDirectoryListCommandEnvelopeSchema,

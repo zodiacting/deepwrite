@@ -1,3 +1,5 @@
+import type { TeamResultCapture } from "./team-result-capture";
+import { teamResultHandoff } from "./team-result-store";
 import type { Agent, AgentEvent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, UserMessage } from "@earendil-works/pi-ai";
 import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
@@ -41,7 +43,8 @@ export async function runSubagentLifecycle(
    * A run that delivers its result through a terminating tool has no final
    * text reply; a returned string completes it with that summary instead.
    */
-  finalSummary?: () => string | undefined
+  finalSummary?: () => string | undefined,
+  resultCapture?: TeamResultCapture
 ): Promise<SubagentTaskOutcome> {
   const subagentRunId = progressBase.subagentRunId;
   const definition = { name: progressBase.name };
@@ -50,12 +53,18 @@ export async function runSubagentLifecycle(
   let terminalAborted = false;
   let acceptingActivity = true;
   let cutOff = false;
-  const replies = createSubagentReplyGuard(child);
+  const replies = createSubagentReplyGuard(child, resultCapture);
+  let lastReceivedText = "";
+  let lastStopReason = "";
   const failureHandoff = createSubagentFailureHandoff();
   // Declared before the handler so a cut-off reply can stop the child.
   let stopCutOff = (): void => {};
   const handleChildEvent = (event: AgentEvent): void => {
     if (!acceptingActivity) return;
+    if (event.type === "message_start" && isAssistantMessage(event.message)) {
+      lastReceivedText = "";
+      lastStopReason = "pending";
+    }
     failureHandoff.observe(event);
     if (event.type === "message_update" && isAssistantMessage(event.message)) {
       if (event.assistantMessageEvent.type === "thinking_delta") {
@@ -71,6 +80,7 @@ export async function runSubagentLifecycle(
           "子智能体正在思考。"
         );
       } else if (event.assistantMessageEvent.type === "text_delta") {
+        lastReceivedText += event.assistantMessageEvent.delta;
         emitProgress(
           {
             ...progressBase,
@@ -140,6 +150,8 @@ export async function runSubagentLifecycle(
     }
 
     if (event.type === "message_end" && isAssistantMessage(event.message)) {
+      lastReceivedText = readAssistantText(event.message);
+      lastStopReason = event.message.stopReason;
       if (event.message.stopReason === "aborted") {
         terminalAborted = true;
         terminalError = event.message.errorMessage || "子智能体运行已中止。";
@@ -390,6 +402,39 @@ export async function runSubagentLifecycle(
       );
   }
 
+  let savedResult: import("./team-result-store").StoredTeamResult | undefined;
+  if (resultCapture && input.resultStore) {
+    if (
+      !resultCapture.hasSections() &&
+      lastReceivedText &&
+      lastStopReason !== "length"
+    )
+      resultCapture.appendFragment(lastReceivedText);
+    if (resultCapture.exceeded()) {
+      status = "error";
+      errorMessage =
+        "本次成果超过 200 万字符保存上限；已保留限额内原文，结果不完整。请按集/章拆小任务后从断点续交。";
+    }
+    const text = resultCapture.text();
+    const metadata = resultCapture.metadata(status === "completed");
+    if (metadata.missingSections.length && status === "completed") {
+      status = "error";
+      errorMessage = `尚缺交付单元：${metadata.missingSections.join("、")}；已有成果保留。`;
+    }
+    if (text) {
+      savedResult = {
+        id: subagentRunId,
+        name: definition.name,
+        text,
+        metadata
+      };
+      input.resultStore.put(savedResult);
+      summary = [
+        status !== "completed" ? `${errorMessage ?? "任务未完成"}\n` : "",
+        teamResultHandoff(savedResult)
+      ].join("");
+    }
+  }
   const usage = terminalMessage
     ? normalizeUsage(terminalMessage.usage)
     : undefined;
@@ -400,6 +445,9 @@ export async function runSubagentLifecycle(
         type: "completed",
         status,
         summary,
+        ...(savedResult
+          ? { output: savedResult.text, result: savedResult.metadata }
+          : {}),
         ...(errorMessage ? { errorMessage: errorMessage.slice(0, 4_000) } : {}),
         ...(usage ? { usage } : {})
       },
@@ -409,7 +457,13 @@ export async function runSubagentLifecycle(
     );
     // Activity already retains the fragment in the UI. Include it in the
     // parent's tool result too, while leaving the terminal error unchanged.
-    return failureHandoff.forParent({ status, summary });
+    return failureHandoff.forParent({
+      status,
+      summary,
+      ...(savedResult
+        ? { resultId: savedResult.id, result: savedResult.metadata }
+        : {})
+    });
   } finally {
     // Timeout/abort remains visible immediately. The parent tool still owns
     // this child until its model, tools and retry listeners really finish.

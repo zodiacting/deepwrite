@@ -25,6 +25,9 @@ export default {
   parallelOn: "Parallel on",
   parallelOff: "Parallel off",
   teamToggleLabel: "{action} {name}",
+  teamToggleForType: "{action} {name} for {type}",
+  novelTeamsHint:
+    "Enable a screenplay team here to adapt novels without linking each book. These switches only change the default team for novels.",
   disable: "Disable",
   enable: "Enable",
   disableTeam: "Disable team",

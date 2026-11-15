@@ -1,4 +1,6 @@
 import {
+  TeamResultReadQuerySchema,
+  TeamResultReadResultSchema,
   ConversationHistoryMergeScopesQuerySchema,
   ConversationHistoryMergeScopesResultSchema,
   ConversationHistoryArchiveListQuerySchema,
@@ -31,6 +33,18 @@ function commandIdentity() {
 }
 
 export const conversationHistory: ConversationHistoryApi = {
+  async teamResult(input) {
+    const payload = TeamResultReadQuerySchema.parse(input);
+    return TeamResultReadResultSchema.parse(
+      await invokeCommand(
+        createEnvelope(
+          "rendererState.history.teamResult",
+          payload,
+          commandIdentity()
+        )
+      )
+    );
+  },
   async mergeScopes(input) {
     const payload = ConversationHistoryMergeScopesQuerySchema.parse(input);
     return ConversationHistoryMergeScopesResultSchema.parse(

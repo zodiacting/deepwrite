@@ -6,8 +6,8 @@ export async function startConversationSmokeCore(entry, profile, nonce) {
   const child = utilityProcess.fork(entry, [], {
     env: {
       ...process.env,
-      DEEPWRITE_USER_DATA_PATH: profile,
-      DEEPWRITE_MAIN_INSTANCE_ID: nonce
+      MAOMAOXIEZUO_USER_DATA_PATH: profile,
+      MAOMAOXIEZUO_MAIN_INSTANCE_ID: nonce
     },
     stdio: "pipe"
   });

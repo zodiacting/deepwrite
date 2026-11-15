@@ -1,6 +1,7 @@
 import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
 import { describe, expect, it } from "vitest";
 import { createConcurrencyLimiter } from "./concurrency-limiter";
+import { createTeamResultStore } from "./team-result-store";
 import {
   EVALUATOR_MARK,
   deferred,
@@ -12,6 +13,66 @@ import {
 } from "./subagent-draw-harness.test-support";
 
 describe("draw mode", () => {
+  it("reads every saved candidate page before selecting and retains the chosen full result", async () => {
+    const store = createTeamResultStore("parent-session");
+    const drafts = [1, 2].map(
+      (n) => `${"相同的正文开头。".repeat(3500)}候选${n}的独有结尾。`
+    );
+    const reads = [1, 2].flatMap((n) =>
+      [0, 12000, 24000].map((offset) => ({
+        result_id: `subrun_${n}`,
+        offset,
+        limit: 12000
+      }))
+    );
+    let turn = 0;
+    const { tool, contexts, requestUserInput } = harness({
+      definitions: [drawMember({ selection: "auto", count: 2 }, "pure-read")],
+      resultStore: store,
+      draft: (arrival) => fauxAssistantMessage(drafts[arrival - 1]!),
+      evaluator: () => {
+        const read = reads[turn++];
+        return fauxAssistantMessage(
+          read
+            ? fauxToolCall("read_team_result", read)
+            : fauxToolCall("select_candidate", {
+                candidate: 2,
+                reason: "全文结尾的冲突更充分"
+              }),
+          { stopReason: "toolUse" }
+        );
+      }
+    });
+    const { text, progress } = await run(tool, [
+      { subagent_id: "titler", task: "选择完整剧本" }
+    ]);
+    expect(requestUserInput).not.toHaveBeenCalled();
+    const evaluatorTurns = contexts.filter((c) =>
+      c.systemPrompt?.includes(EVALUATOR_MARK)
+    );
+    expect(evaluatorTurns).toHaveLength(7);
+    expect(evaluatorTurns[0]!.systemPrompt).not.toContain(
+      "只能依据可见部分判断"
+    );
+    expect(evaluatorTurns[0]!.systemPrompt).toContain(
+      "不得仅凭摘要冒充全文评审"
+    );
+    expect(evaluatorTurns[0]!.tools?.map((t) => t.name)).toEqual([
+      "read_team_result",
+      "select_candidate"
+    ]);
+    const finalContext = JSON.stringify(evaluatorTurns.at(-1));
+    expect(finalContext).toContain("候选1的独有结尾");
+    expect(finalContext).toContain("候选2的独有结尾");
+    expect(finalContext.match(/nextOffset\\":null/g)).toHaveLength(2);
+    expect(store.get("subrun_2")?.text).toBe(drafts[1]);
+    expect(text).toContain("评估助手选择第 2 份");
+    expect(text).toContain("成果 ID：subrun_2");
+    expect(drawUpdates(progress).at(-1)).toMatchObject({
+      selectedSubagentRunId: "subrun_2"
+    });
+  });
+
   it("runs every draw at once and hands only the user's pick to the parent", async () => {
     // Three arrivals must meet at the gate although the team is serial.
     const { tool, requests } = harness({

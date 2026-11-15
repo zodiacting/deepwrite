@@ -1,123 +1,222 @@
 {
   "contentVersion": "1.1.0",
-  "startedAt": "2026-11-14T16:34:34.236Z",
+  "startedAt": "2026-11-15T03:06:32.333Z",
   "bundles": [
     {
       "skillId": "maomao-shortdrama-team",
       "name": "短剧编剧室",
-      "version": "1.0.0",
-      "checksum": "dbeb397619a5031a480289d692830c479e803c48b943bea58c340932b9949373",
+      "previousVersion": "1.0.0",
+      "version": "1.0.1",
+      "checksum": "fae4236b902cdd2ca8c823deec13d87c01249e13c1c0ae32bc3af17495dccdaa",
       "files": 7,
       "clientAuthorized": true,
-      "allFileHashesVerified": true
-    },
-    {
-      "skillId": "maomao-drama-market-radar",
-      "name": "短剧漫剧选题雷达",
-      "version": "1.0.0",
-      "checksum": "6a18aac185e65c996eb63902c575d6cdaf3297010f257385c1fa8cd47573bae8",
-      "files": 3,
-      "clientAuthorized": true,
+      "archiveChecksumVerified": true,
       "allFileHashesVerified": true
     },
     {
       "skillId": "maomao-drama-story-design",
       "name": "短剧故事开发与分集",
-      "version": "1.0.0",
-      "checksum": "958e993903cb7632ce8b47341dbf715e358d7b2fef343a12146e612c6542ed20",
+      "previousVersion": "1.0.0",
+      "version": "1.0.1",
+      "checksum": "ccd1add32222e84f1cac8eed1e3dadc07feebdaf21eab740d8540d61d4440c3c",
       "files": 37,
       "clientAuthorized": true,
+      "archiveChecksumVerified": true,
       "allFileHashesVerified": true
     },
     {
       "skillId": "maomao-drama-screenplay",
       "name": "短剧分场剧本与台词",
-      "version": "1.0.0",
-      "checksum": "0518d24c4c821ff9e3afbcf4334fd16fc40a81fbf8bd25b12a37b564067ac8f1",
-      "files": 9,
+      "previousVersion": "1.0.0",
+      "version": "1.0.1",
+      "checksum": "a01cacc9d0ad3800515768d8ae408e74fee3ab17f0b43442f73704015af015ac",
+      "files": 11,
       "clientAuthorized": true,
+      "archiveChecksumVerified": true,
       "allFileHashesVerified": true
     },
     {
       "skillId": "maomao-drama-quality-review",
       "name": "短剧漫剧独立审稿",
-      "version": "1.0.0",
-      "checksum": "856d02b3b0644f8df18638618dcad7f9ae9b6c164b89b852e73cd7f7e7347ca1",
+      "previousVersion": "1.0.0",
+      "version": "1.0.1",
+      "checksum": "8348d9a4107eb593c072c26e27d46c256dc4291246715a6b90e7a6b5e28cb92d",
       "files": 8,
       "clientAuthorized": true,
+      "archiveChecksumVerified": true,
       "allFileHashesVerified": true
     }
   ],
-  "defaultsPreviousVersion": "1.0.1",
-  "defaults": {
-    "skillId": "maomao-writing-defaults",
-    "name": "maomao-writing-defaults",
-    "version": "1.0.2",
-    "checksum": "76cb6ed51e94bf9e29ac6f7426700f1937cd2d45ed76d25d170932a4544e61e3",
-    "files": 3,
-    "clientAuthorized": true,
-    "allFileHashesVerified": true
+  "operationalScope": {
+    "serverImageDeployment": false,
+    "desktopInstallerRelease": false,
+    "userManuscriptsModified": false,
+    "loginSessionFilesModified": false
   },
+  "unchangedBundles": [
+    {
+      "skillId": "maomao-writing-defaults",
+      "version": "1.0.2"
+    },
+    {
+      "skillId": "maomao-drama-market-radar",
+      "version": "1.0.0"
+    }
+  ],
   "verification": {
-    "at": "2026-11-14T16:34:37.770Z",
+    "at": "2026-11-15T03:06:33.073Z",
     "unrelatedItemsPreserved": true,
     "existingGrantsPreserved": true,
     "historicalVersionsPreserved": true,
     "otherClientsPreserved": true,
-    "scriptDefault": "maomao-shortdrama-room-v1",
-    "runtimeResources": 63,
-    "notices": []
+    "clientCatalogVerified": true,
+    "defaultsUnchanged": true,
+    "publishedCount": 4,
+    "sourceFilesByteVerified": 63,
+    "exampleByteVerified": true
   },
   "runtime": {
-    "at": "2026-11-14T16:37:17.799Z",
-    "freshProfileDefault": true,
-    "teamCount": 6,
+    "at": "2026-11-15T03:09:02.182Z",
+    "source": "authenticated published artifacts",
+    "runtimeResources": 65,
+    "allReferencesLoaded": true,
+    "referenceTruncation": false,
+    "exampleExactTextVerified": true,
     "scriptMembers": 17,
     "allPureRead": true,
-    "parallel": true,
-    "reopenedMembers": 17,
-    "localOnlyIdentifiers": true,
+    "modelsInherited": true,
+    "teamIdentityPreserved": true,
+    "defaultsReferenceValid": true,
     "publicPromptFields": 0,
-    "runtimeResources": 63
+    "currentDesktopRestarted": false
   },
-  "localDesktop": {
-    "restarted": true,
-    "authenticated": true,
-    "catalogVisibleTeams": 6,
-    "shortdramaVisibleMembers": 17,
-    "currentScriptTeamEnabled": true,
-    "localOnlyIdentifiers": true,
-    "companionSelection": "four explicitly selected on a new temporary script work"
-  },
-  "realWritingSmoke": {
-    "completed": true,
-    "case": "原创都市高武+系统漫剧，单场第1集；正文仅对话交付",
-    "model": "deepseek-v4-flash · 国模-特惠",
-    "boundSkills": [
-      "maomao-shortdrama-team",
-      "maomao-drama-story-design",
-      "maomao-drama-screenplay",
-      "maomao-drama-quality-review"
+  "previousPublication": {
+    "contentVersion": "1.1.0",
+    "startedAt": "2026-11-14T16:34:34.236Z",
+    "bundles": [
+      {
+        "skillId": "maomao-shortdrama-team",
+        "name": "短剧编剧室",
+        "version": "1.0.0",
+        "checksum": "dbeb397619a5031a480289d692830c479e803c48b943bea58c340932b9949373",
+        "files": 7,
+        "clientAuthorized": true,
+        "allFileHashesVerified": true
+      },
+      {
+        "skillId": "maomao-drama-market-radar",
+        "name": "短剧漫剧选题雷达",
+        "version": "1.0.0",
+        "checksum": "6a18aac185e65c996eb63902c575d6cdaf3297010f257385c1fa8cd47573bae8",
+        "files": 3,
+        "clientAuthorized": true,
+        "allFileHashesVerified": true
+      },
+      {
+        "skillId": "maomao-drama-story-design",
+        "name": "短剧故事开发与分集",
+        "version": "1.0.0",
+        "checksum": "958e993903cb7632ce8b47341dbf715e358d7b2fef343a12146e612c6542ed20",
+        "files": 37,
+        "clientAuthorized": true,
+        "allFileHashesVerified": true
+      },
+      {
+        "skillId": "maomao-drama-screenplay",
+        "name": "短剧分场剧本与台词",
+        "version": "1.0.0",
+        "checksum": "0518d24c4c821ff9e3afbcf4334fd16fc40a81fbf8bd25b12a37b564067ac8f1",
+        "files": 9,
+        "clientAuthorized": true,
+        "allFileHashesVerified": true
+      },
+      {
+        "skillId": "maomao-drama-quality-review",
+        "name": "短剧漫剧独立审稿",
+        "version": "1.0.0",
+        "checksum": "856d02b3b0644f8df18638618dcad7f9ae9b6c164b89b852e73cd7f7e7347ca1",
+        "files": 8,
+        "clientAuthorized": true,
+        "allFileHashesVerified": true
+      }
     ],
-    "observedSkillLoading": true,
-    "completedSubagents": ["drama_writer", "drama_continuity", "drama_review"],
-    "reviewersParallel": true,
-    "finalScreenplayDelivered": true,
-    "elapsedSeconds": 252,
-    "manuscriptCharactersAfter": 0,
-    "draftTitle": "代价账本",
-    "acceptanceWork": "短剧编剧室云端验收（临时）",
-    "evidence": "真实Electron页面观测技能读取、3名成员完成、审稿意见合并和最终正文；仅验证真实调用链",
-    "limitations": [
-      "时长为模型文本估算，未朗读实测",
-      "未证明商业效果或当日题材热度",
-      "多集连续阅读与主观质量仍需作者判断"
-    ]
+    "defaultsPreviousVersion": "1.0.1",
+    "defaults": {
+      "skillId": "maomao-writing-defaults",
+      "name": "maomao-writing-defaults",
+      "version": "1.0.2",
+      "checksum": "76cb6ed51e94bf9e29ac6f7426700f1937cd2d45ed76d25d170932a4544e61e3",
+      "files": 3,
+      "clientAuthorized": true,
+      "allFileHashesVerified": true
+    },
+    "verification": {
+      "at": "2026-11-14T16:34:37.770Z",
+      "unrelatedItemsPreserved": true,
+      "existingGrantsPreserved": true,
+      "historicalVersionsPreserved": true,
+      "otherClientsPreserved": true,
+      "scriptDefault": "maomao-shortdrama-room-v1",
+      "runtimeResources": 63,
+      "notices": []
+    },
+    "runtime": {
+      "at": "2026-11-14T16:37:17.799Z",
+      "freshProfileDefault": true,
+      "teamCount": 6,
+      "scriptMembers": 17,
+      "allPureRead": true,
+      "parallel": true,
+      "reopenedMembers": 17,
+      "localOnlyIdentifiers": true,
+      "publicPromptFields": 0,
+      "runtimeResources": 63
+    },
+    "localDesktop": {
+      "restarted": true,
+      "authenticated": true,
+      "catalogVisibleTeams": 6,
+      "shortdramaVisibleMembers": 17,
+      "currentScriptTeamEnabled": true,
+      "localOnlyIdentifiers": true,
+      "companionSelection": "four explicitly selected on a new temporary script work"
+    },
+    "realWritingSmoke": {
+      "completed": true,
+      "case": "原创都市高武+系统漫剧，单场第1集；正文仅对话交付",
+      "model": "deepseek-v4-flash · 国模-特惠",
+      "boundSkills": [
+        "maomao-shortdrama-team",
+        "maomao-drama-story-design",
+        "maomao-drama-screenplay",
+        "maomao-drama-quality-review"
+      ],
+      "observedSkillLoading": true,
+      "completedSubagents": [
+        "drama_writer",
+        "drama_continuity",
+        "drama_review"
+      ],
+      "reviewersParallel": true,
+      "finalScreenplayDelivered": true,
+      "elapsedSeconds": 252,
+      "manuscriptCharactersAfter": 0,
+      "draftTitle": "代价账本",
+      "acceptanceWork": "短剧编剧室云端验收（临时）",
+      "evidence": "真实Electron页面观测技能读取、3名成员完成、审稿意见合并和最终正文；仅验证真实调用链",
+      "limitations": [
+        "时长为模型文本估算，未朗读实测",
+        "未证明商业效果或当日题材热度",
+        "多集连续阅读与主观质量仍需作者判断"
+      ]
+    },
+    "operationalScope": {
+      "serverImageDeployment": false,
+      "desktopInstallerRelease": false,
+      "runtimePromptDiskCache": false,
+      "userManuscriptsModified": false
+    }
   },
-  "operationalScope": {
-    "serverImageDeployment": false,
-    "desktopInstallerRelease": false,
-    "runtimePromptDiskCache": false,
-    "userManuscriptsModified": false
-  }
+  "cloudDefaultsVersion": "1.0.2",
+  "humanReading": "pending; publication and runtime checks do not establish creative quality"
 }

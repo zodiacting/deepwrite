@@ -1,4 +1,14 @@
 export default {
+  continuedResult: "续补内容；前文成果 ID：{id}，请合并阅读。",
+  completeResult: "完整成果（交付已收齐）",
+  partialResult: "已保存的部分成果",
+  copyFullResult: "复制完整成果",
+  viewFullResult: "查看保存的全文",
+  resultCopied: "已复制保存的完整内容",
+  resultCopyFailed: "复制失败，请展开全文后手动复制",
+  resultCharacters: "已保存 {count} 字符",
+  missingResultSections: "待补单元：{sections}",
+
   subagentRuns: "子智能体执行记录",
   subtaskSummary: "子任务运行摘要",
   tools: "个工具",

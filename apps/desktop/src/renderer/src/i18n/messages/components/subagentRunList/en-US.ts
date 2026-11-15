@@ -1,4 +1,15 @@
 export default {
+  continuedResult:
+    "Continuation; previous result ID: {id}. Read both results together.",
+  completeResult: "Full result (all deliverables received)",
+  partialResult: "Saved partial result",
+  copyFullResult: "Copy full result",
+  viewFullResult: "View saved text",
+  resultCopied: "Saved text copied",
+  resultCopyFailed: "Copy failed. Expand the text to copy it manually.",
+  resultCharacters: "Saved {count} characters",
+  missingResultSections: "Missing units: {sections}",
+
   subagentRuns: "Subagent runs",
   subtaskSummary: "Subtask summary",
   tools: " tools",

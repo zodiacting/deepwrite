@@ -1,4 +1,5 @@
 import type { AgentTeamCatalogView } from "./cloud-agent-teams";
+import type { AgentTeamMemberModelInput } from "./agent-team-model-binding";
 import type {
   LibraryStructureRequest,
   LibraryStructurePlan
@@ -405,6 +406,9 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
     reset(agentId?: LongAgentId): Promise<LongAgentSettings>;
   };
   agentTeams: {
+    setMemberModel(
+      input: AgentTeamMemberModelInput
+    ): Promise<AgentTeamCatalogView>;
     saveBuiltins(input: BuiltinSubagentSettings): Promise<AgentTeamCatalogView>;
     list(): Promise<AgentTeamCatalogView>;
     create(input: AgentTeamProfileCreateInput): Promise<AgentTeamCatalogView>;

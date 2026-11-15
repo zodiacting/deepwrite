@@ -24,6 +24,19 @@ function text(value: unknown, max?: number): string | undefined {
   if (typeof value !== "string" || !value) return undefined;
   return max === undefined ? value : value.slice(0, max);
 }
+
+function subagentOutput(run: Json): string | undefined {
+  if (!record(run.resultSections)) return text(run.output);
+  const sections = run.resultSections;
+  const ids =
+    record(run.result) && Array.isArray(run.result.completedSections)
+      ? run.result.completedSections.filter(
+          (id): id is string => typeof id === "string"
+        )
+      : Object.keys(sections);
+  return text(ids.map((id) => text(sections[id]) ?? "").join("\n\n"));
+}
+
 function list(value: unknown): Json[] {
   return Array.isArray(value) ? value.filter(record) : [];
 }
@@ -154,7 +167,7 @@ export function desktopMessageRecord(
         ...(text(run.summary, 4000)
           ? { summary: text(run.summary, 4000) }
           : {}),
-        ...(text(run.output) ? { output: text(run.output) } : {})
+        ...(subagentOutput(run) ? { output: subagentOutput(run) } : {})
       })),
       ...(remote?.subagents ?? [])
     ]),

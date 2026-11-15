@@ -7,6 +7,14 @@ import {
   type StreamFn
 } from "@earendil-works/pi-agent-core";
 import type { AgentRuntimeRef, SubagentDrawRef } from "@maomaoxiezuo/contracts";
+import {
+  createTeamResultCapture,
+  type TeamResultCapture
+} from "./team-result-capture";
+import {
+  teamOutputInstruction,
+  teamSubmissionCharacters
+} from "./team-output-policy";
 import { runSubagentLifecycle } from "./subagent-lifecycle";
 import { waitForSubagentPreparation } from "./subagent-preparation";
 import { snapshotSubagentHistory } from "./subagent-history";
@@ -120,7 +128,7 @@ function handoffMessage(handoffs: readonly SubagentHandoff[]): AgentMessage {
       "【前置任务交接】本任务依赖的前置子任务已经完成，以下是它们的交接摘要，按需参考：",
       ...handoffs.map(
         (handoff) =>
-          `### ${handoff.key}（${handoff.name}）\n${handoff.summary.slice(0, HANDOFF_SUMMARY_MAX_LENGTH)}`
+          `### ${handoff.key}（${handoff.name}）${handoff.resultId ? `｜完整成果 ID：${handoff.resultId}，请用 read_team_result 读全文` : ""}\n${handoff.summary.slice(0, HANDOFF_SUMMARY_MAX_LENGTH)}`
       )
     ].join("\n\n"),
     timestamp: Date.now()
@@ -161,6 +169,7 @@ export async function runSubagentTask(
     mode
   );
   let child: Agent;
+  let resultCapture: TeamResultCapture | undefined;
   let childTask = request.task;
   try {
     const resolvedModel = resolveSubagentModel(
@@ -227,13 +236,46 @@ export async function runSubagentTask(
       input.parallel === true &&
       mode === "standard" &&
       input.workspaceAccess !== "none";
-    const childTools = sharesWorkspace
+    let childTools = sharesWorkspace
       ? applySubagentWriteLock(
           applySubagentAgentMode(builtTools, mode),
           context.writeLock,
           `「${definition.name}」（${request.key}）`
         )
       : applySubagentAgentMode(builtTools, mode);
+    if (input.resultStore && input.workspaceAccess !== "none") {
+      resultCapture = createTeamResultCapture(
+        mode === "pure-bare"
+          ? []
+          : (request.sections?.map((section) => section.id) ?? []),
+        teamSubmissionCharacters(input, request),
+        (sectionId, content, result) => {
+          input.resultStore!.put({
+            id: base.subagentRunId,
+            name: definition.name,
+            text: resultCapture!.text(),
+            metadata: result
+          });
+          emitProgress(
+            {
+              ...base,
+              type: "activity",
+              activity: {
+                type: "result_checkpoint",
+                sectionId,
+                content,
+                result
+              }
+            },
+            `已保存单元 ${sectionId}。`
+          );
+        },
+        request.resumeResultId
+      );
+      if (mode !== "pure-bare")
+        childTools = [...childTools, resultCapture.tool];
+      childTask += `\n\n${teamOutputInstruction(input, request, mode !== "pure-bare")}`;
+    }
     const childDefinition = prepared
       ? { ...definition, systemPrompt: prepared.systemPrompt }
       : definition;
@@ -295,6 +337,8 @@ export async function runSubagentTask(
     signal,
     () => {
       for (const listener of compactionListeners) listener();
-    }
+    },
+    undefined,
+    resultCapture
   );
 }

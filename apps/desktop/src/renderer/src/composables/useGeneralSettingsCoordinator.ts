@@ -317,6 +317,11 @@ export function useGeneralSettingsCoordinator(
     queueSave();
   }
 
+  function updateTeamOutput(teamOutput: GeneralSettings["teamOutput"]): void {
+    applyLocalPatch({ teamOutput });
+    queueSave();
+  }
+
   function updateContextCompaction(
     contextCompaction: GeneralSettings["contextCompaction"]
   ): void {
@@ -395,6 +400,7 @@ export function useGeneralSettingsCoordinator(
     updateShowContextUsage,
     updateTextAttachmentMaxCharacters,
     updateContextCompaction,
+    updateTeamOutput,
     updateShowInMenuBar,
     updateTaskNotification,
     updateUseNetworkProxy,

@@ -24,6 +24,7 @@ import {
 } from "./short-agent-tools";
 import { buildSubagentAuthoringTools } from "./subagent-authoring-tools";
 import { buildSubagentMaterialContext } from "./prompts-material";
+import { createTeamResultStore } from "./team-result-store";
 import { buildSpawnSubagentTool } from "./subagent-runtime";
 import { workspaceContextPolicy } from "./workspace-context-policy";
 import { longSubagentRequirements } from "./long-subagent-requirements";
@@ -187,7 +188,17 @@ export function buildRunTools(
       toolCompactors: parentPolicy.toolCompactors,
       ...(parentPolicy.rehydrate ? { rehydrate: parentPolicy.rehydrate } : {})
     };
+    const resultStore = createTeamResultStore(
+      input.sessionId,
+      input.readTeamResult
+    );
+    const resultReader = resultStore.tool();
+    tools.push(resultReader);
     const spawnTool = buildSpawnSubagentTool({
+      resultStore,
+      ...(input.teamOutputSettings
+        ? { teamOutputSettings: input.teamOutputSettings }
+        : {}),
       parentSessionId: input.sessionId,
       ...((options.parentSignal ?? input.signal)
         ? { parentSignal: options.parentSignal ?? input.signal }
@@ -227,7 +238,8 @@ export function buildRunTools(
         ...(longWorkspace && input.longAgentProfile
           ? buildLongTools(false, listener)
           : buildWritingTools(listener)),
-        ...webSearchTools
+        ...webSearchTools,
+        resultReader
       ],
       ...(scriptWorkspace || shortWorkspace
         ? writingSubagentContext(input, writingToolSharedState)

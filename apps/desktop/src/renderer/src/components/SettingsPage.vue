@@ -59,6 +59,7 @@ const props = defineProps<{
   showContextUsage: boolean;
   textAttachmentMaxCharacters: number;
   contextCompaction: ContextCompactionSettings;
+  teamOutput: import("@maomaoxiezuo/contracts").TeamOutputSettings;
   showInMenuBar: boolean;
   taskNotification: boolean;
   externalControlEnabled?: boolean;
@@ -100,6 +101,9 @@ const emit = defineEmits<{
   updateShowContextUsage: [enabled: boolean];
   updateTextAttachmentMaxCharacters: [value: number];
   updateContextCompaction: [settings: ContextCompactionSettings];
+  updateTeamOutput: [
+    settings: import("@maomaoxiezuo/contracts").TeamOutputSettings
+  ];
   updateShowInMenuBar: [enabled: boolean];
   updateTaskNotification: [enabled: boolean];
   updateExternalControlEnabled: [enabled: boolean];
@@ -329,6 +333,8 @@ async function selectCategory(id: string): Promise<void> {
           :show-context-usage="showContextUsage"
           :text-attachment-max-characters="textAttachmentMaxCharacters"
           :context-compaction="contextCompaction"
+          :team-output="teamOutput"
+          @update-team-output="emit('updateTeamOutput', $event)"
           :model-settings="modelSettings"
           @update-show-context-usage="emit('updateShowContextUsage', $event)"
           @update-text-attachment-max-characters="

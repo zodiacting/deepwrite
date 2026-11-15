@@ -255,6 +255,7 @@ describe("GeneralSettingsStore", () => {
         workspacePaneLayout: "agent-editor",
         defaultTextViewMode: "edit",
         bodyTextFormats: createDefaultGeneralSettings().bodyTextFormats,
+        teamOutput: createDefaultGeneralSettings().teamOutput,
         moreFeatures: createDefaultGeneralSettings().moreFeatures
       }
     });
@@ -454,4 +455,20 @@ describe("GeneralSettingsStore", () => {
       }
     });
   });
+});
+
+it("persists separate writing and review delivery preferences across reopen", async () => {
+  const { root, store } = await createStore();
+  const { settings } = await store.list();
+  expect(settings.teamOutput).toEqual({
+    writing: "complete",
+    review: "detailed"
+  });
+  await store.save({
+    ...settings,
+    teamOutput: { writing: "detailed", review: "standard" }
+  });
+  expect(
+    (await new GeneralSettingsStore(root).list()).settings.teamOutput
+  ).toEqual({ writing: "detailed", review: "standard" });
 });

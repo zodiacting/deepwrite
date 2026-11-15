@@ -2,7 +2,9 @@
 import { createScopedTranslator } from "../i18n";
 import {
   type AgentTeamCatalogView,
+  type AgentTeamMemberModelInput,
   type AgentTeamProfileSaveInput,
+  type AgentTeamProfileSetEnabledInput,
   type AgentTeamWorkspaceType,
   type ModelConfig,
   type SkillLibrary,
@@ -12,6 +14,7 @@ import {
 import { computed, ref, watch } from "vue";
 import AgentTeamCatalogList from "./AgentTeamCatalogList.vue";
 import AgentTeamSwitch from "./AgentTeamSwitch.vue";
+import AgentTeamMemberModelSelect from "./AgentTeamMemberModelSelect.vue";
 import AppIcon from "./AppIcon.vue";
 
 const t = createScopedTranslator("components.agentTeamCatalogFeature");
@@ -40,7 +43,8 @@ const emit = defineEmits<{
   delete: [input: { teamId: string }];
   download: [input: { teamId: string }];
   install: [];
-  setEnabled: [input: { teamId: string; enabled: boolean }];
+  setEnabled: [input: AgentTeamProfileSetEnabledInput];
+  setMemberModel: [input: AgentTeamMemberModelInput];
   save: [input: AgentTeamProfileSaveInput];
   authoringGenerate: [
     payload: { context: SubagentAuthoringRuntimeContext; modelId: string }
@@ -50,6 +54,7 @@ const emit = defineEmits<{
 }>();
 
 const selectedTeamId = ref<string | null>(null);
+const selectedWorkspaceType = ref<AgentTeamWorkspaceType | null>(null);
 const selectedTeam = computed(
   () =>
     props.catalog?.teams.find((team) => team.id === selectedTeamId.value) ??
@@ -57,13 +62,26 @@ const selectedTeam = computed(
 );
 const selectedTeamEnabled = computed(() =>
   selectedTeam.value
-    ? props.catalog?.enabledTeamIds[selectedTeam.value.workspaceType] ===
-      selectedTeam.value.id
+    ? props.catalog?.enabledTeamIds[
+        selectedWorkspaceType.value ?? selectedTeam.value.workspaceType
+      ] === selectedTeam.value.id
     : false
 );
 const members = computed(
   () =>
-    selectedTeam.value?.settings.teams.flatMap((group) => group.subagents) ?? []
+    selectedTeam.value?.settings.teams.flatMap((group) =>
+      group.subagents.map((member) => ({
+        ...member,
+        parentAgentId: group.parentAgentId,
+        modelId:
+          props.catalog?.memberModelBindings?.find(
+            (binding) =>
+              binding.teamId === selectedTeam.value?.id &&
+              binding.parentAgentId === group.parentAgentId &&
+              binding.memberId === member.id
+          )?.modelId ?? null
+      }))
+    ) ?? []
 );
 watch(
   () => props.navigationEpoch,
@@ -82,6 +100,15 @@ watch(
     </button>
     <header class="detail-header">
       <h2>{{ selectedTeam.name }}</h2>
+      <span v-if="selectedWorkspaceType" class="type-badge">{{
+        t(
+          selectedWorkspaceType === "long"
+            ? "novel"
+            : selectedWorkspaceType === "script"
+              ? "screenplay"
+              : "shortStory"
+        )
+      }}</span>
       <AgentTeamSwitch
         :model-value="selectedTeamEnabled"
         :disabled="saving || !runtimeAvailable"
@@ -92,17 +119,40 @@ watch(
           })
         "
         @update:model-value="
-          emit('setEnabled', { teamId: selectedTeam.id, enabled: $event })
+          emit('setEnabled', {
+            teamId: selectedTeam.id,
+            enabled: $event,
+            workspaceType: selectedWorkspaceType ?? selectedTeam.workspaceType
+          })
         "
       />
     </header>
     <p>{{ t("cloudManaged") }}</p>
-    <article v-for="member in members" :key="member.id" class="cloud-member">
+    <p>{{ t("memberModelHint") }}</p>
+    <article
+      v-for="member in members"
+      :key="`${member.parentAgentId}:${member.id}`"
+      class="cloud-member"
+    >
       <h3>
         {{ member.name }} ·
         {{ member.enabled ? t("enabled") : t("notEnabled") }}
       </h3>
       <p>{{ member.description }}</p>
+      <AgentTeamMemberModelSelect
+        :member-name="member.name"
+        :model-id="member.modelId"
+        :models="models"
+        :disabled="!runtimeAvailable"
+        @select="
+          emit('setMemberModel', {
+            teamId: selectedTeam.id,
+            parentAgentId: member.parentAgentId,
+            memberId: member.id,
+            modelId: $event
+          })
+        "
+      />
     </article>
   </div>
   <div v-else class="team-page">
@@ -113,7 +163,12 @@ watch(
       :load-error="loadError"
       :runtime-available="runtimeAvailable"
       @retry="emit('retry')"
-      @select="selectedTeamId = $event"
+      @select="
+        (teamId, workspaceType) => {
+          selectedTeamId = teamId;
+          selectedWorkspaceType = workspaceType;
+        }
+      "
       @set-enabled="emit('setEnabled', $event)"
     />
   </div>
@@ -125,11 +180,11 @@ watch(
   border-bottom: 1px solid var(--theme-line);
 }
 .cloud-member h3 {
-  font-size: 14px;
+  font-size: 1rem;
   margin: 0 0 6px;
 }
 .cloud-member p {
-  font-size: 13px;
+  font-size: 0.928571rem;
   white-space: pre-wrap;
   line-height: 1.6;
   margin: 0;

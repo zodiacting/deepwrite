@@ -20,6 +20,7 @@ interface DiskGeneralSettings extends Omit<
   | "showContextUsage"
   | "textAttachmentMaxCharacters"
   | "contextCompaction"
+  | "teamOutput"
   | "useNetworkProxy"
   | "moreFeatures"
 > {
@@ -33,6 +34,7 @@ interface DiskGeneralSettings extends Omit<
   showContextUsage?: boolean;
   textAttachmentMaxCharacters?: number;
   contextCompaction?: GeneralSettings["contextCompaction"];
+  teamOutput?: GeneralSettings["teamOutput"];
   useNetworkProxy?: boolean;
   moreFeatures?: GeneralSettings["moreFeatures"];
 }
@@ -104,6 +106,7 @@ export class GeneralSettingsStore {
         showContextUsage: candidate.showContextUsage,
         textAttachmentMaxCharacters: candidate.textAttachmentMaxCharacters,
         contextCompaction: candidate.contextCompaction,
+        teamOutput: candidate.teamOutput,
         useNetworkProxy: candidate.useNetworkProxy,
         workspacePaneLayout: candidate.workspacePaneLayout,
         defaultTextViewMode: candidate.defaultTextViewMode,

@@ -1,5 +1,6 @@
 import {
   DEFAULT_AGENT_TEAM_SETTINGS,
+  DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS,
   type AgentTeamCatalogSnapshot,
   type MaomaoxiezuoApi
 } from "@maomaoxiezuo/contracts";
@@ -39,6 +40,7 @@ function harness(initial = catalog("team_a")) {
   const agentTeams = {
     install: vi.fn(),
     setEnabled: vi.fn(),
+    setMemberModel: vi.fn(),
     list: vi.fn(async () => initial)
   };
   const notifications = {
@@ -55,7 +57,120 @@ function harness(initial = catalog("team_a")) {
   return { agentTeams, coordinator, notifications, settingsStore };
 }
 
+describe("useAgentTeamCatalogCoordinator.setAgentTeamMemberModel", () => {
+  const input = {
+    teamId: "team_a",
+    parentAgentId: "short",
+    memberId: "writer",
+    modelId: "model-gpt"
+  };
+
+  it("previews selections immediately, keeps unrelated controls enabled, and ignores stale replies", async () => {
+    const initial = catalog("team_a");
+    const { agentTeams, coordinator, settingsStore } = harness(initial);
+    const first = deferred<AgentTeamCatalogSnapshot>();
+    const second = deferred<AgentTeamCatalogSnapshot>();
+    agentTeams.setMemberModel
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+    const pendingFirst = coordinator.setAgentTeamMemberModel(input);
+    expect(settingsStore.agentTeamCatalog?.memberModelBindings).toEqual([
+      input
+    ]);
+    expect(settingsStore.agentTeamSaving).toBe(false);
+    const newer = { ...input, modelId: "model-claude" };
+    const pendingSecond = coordinator.setAgentTeamMemberModel(newer);
+    second.resolve({ ...initial, memberModelBindings: [newer] });
+    await pendingSecond;
+    first.resolve({ ...initial, memberModelBindings: [input] });
+    await pendingFirst;
+    expect(settingsStore.agentTeamCatalog?.memberModelBindings).toEqual([
+      newer
+    ]);
+    expect(agentTeams.setMemberModel).toHaveBeenLastCalledWith(newer);
+  });
+
+  it("returns to inheritance and restores the authoritative selection after failure", async () => {
+    const initial = { ...catalog("team_a"), memberModelBindings: [input] };
+    const { agentTeams, coordinator, settingsStore, notifications } =
+      harness(initial);
+    agentTeams.setMemberModel.mockRejectedValueOnce(Error("model unavailable"));
+    const pending = coordinator.setAgentTeamMemberModel({
+      ...input,
+      modelId: null
+    });
+    expect(settingsStore.agentTeamCatalog?.memberModelBindings).toEqual([]);
+    await pending;
+    expect(settingsStore.agentTeamCatalog?.memberModelBindings).toEqual([
+      input
+    ]);
+    expect(notifications.error).toHaveBeenCalledOnce();
+    expect(agentTeams.list).toHaveBeenCalledOnce();
+    expect(settingsStore.agentTeamSaving).toBe(false);
+  });
+
+  it("keeps a newer member selection when an older team switch fails", async () => {
+    const initial = catalog("team_a");
+    const { agentTeams, coordinator, settingsStore } = harness(initial);
+    const first = deferred<AgentTeamCatalogSnapshot>();
+    agentTeams.setEnabled.mockReturnValueOnce(first.promise);
+    const switchPending = coordinator.setAgentTeamEnabled({
+      teamId: "team_b",
+      enabled: true
+    });
+    agentTeams.setMemberModel.mockResolvedValueOnce({
+      ...initial,
+      memberModelBindings: [input]
+    });
+    await coordinator.setAgentTeamMemberModel(input);
+    first.reject(Error("switch failed"));
+    await switchPending;
+    expect(settingsStore.agentTeamCatalog?.memberModelBindings).toEqual([
+      input
+    ]);
+    expect(agentTeams.list).not.toHaveBeenCalled();
+  });
+});
+
 describe("useAgentTeamCatalogCoordinator.setAgentTeamEnabled", () => {
+  it("previews the requested novel slot without changing the screenplay slot", async () => {
+    const initial = catalog(undefined);
+    initial.teams.push({
+      id: "drama",
+      name: "短剧团队",
+      workspaceType: "script",
+      settings: DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS
+    });
+    initial.enabledTeamIds = { script: "drama" };
+    const { agentTeams, coordinator, settingsStore } = harness(initial);
+    const reply = deferred<AgentTeamCatalogSnapshot>();
+    agentTeams.setEnabled.mockReturnValue(reply.promise);
+    const pending = coordinator.setAgentTeamEnabled({
+      teamId: "drama",
+      enabled: true,
+      workspaceType: "long"
+    });
+    expect(settingsStore.agentTeamCatalog?.enabledTeamIds).toEqual({
+      long: "drama",
+      script: "drama"
+    });
+    expect(settingsStore.agentTeamSaving).toBe(false);
+    const settled = {
+      ...initial,
+      enabledTeamIds: { long: "drama", script: "drama" }
+    };
+    reply.resolve(settled);
+    await pending;
+    expect(agentTeams.setEnabled).toHaveBeenCalledWith({
+      teamId: "drama",
+      enabled: true,
+      workspaceType: "long"
+    });
+    expect(settingsStore.agentTeamCatalog?.enabledTeamIds).toEqual(
+      settled.enabledTeamIds
+    );
+  });
+
   it("shows the switch at once and never raises the page-wide saving flag", async () => {
     const { agentTeams, coordinator, settingsStore } = harness();
     const reply = deferred<AgentTeamCatalogSnapshot>();

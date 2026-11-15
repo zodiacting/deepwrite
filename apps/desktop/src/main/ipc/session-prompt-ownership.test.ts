@@ -264,3 +264,22 @@ it("gives reused Renderer request ids distinct owners and ignores old drainage f
     requestId: "reused"
   });
 });
+
+it("passes Main's delivery preferences into the private Agent prompt", async () => {
+  const f = fixture();
+  f.ctx.requireGeneralSettingsStore = (() => ({
+    list: async () => ({
+      settings: {
+        contextCompaction: { enabled: false, budgetTokens: 16000 },
+        teamOutput: { writing: "complete", review: "standard" }
+      }
+    })
+  })) as IpcCommandContext["requireGeneralSettingsStore"];
+  expect(
+    await handleSessionCommands(f.ctx, command("team-detail"))
+  ).toMatchObject({ status: "accepted" });
+  expect(f.requestCommand.mock.lastCall?.[1]).toMatchObject({
+    type: "agent.prompt",
+    payload: { teamOutputSettings: { writing: "complete", review: "standard" } }
+  });
+});

@@ -1,3 +1,4 @@
+import { TeamResultMetadataSchema } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../../i18n";
 import type {
   AgentSubagentProcessingStep,
@@ -110,7 +111,24 @@ export function parseStoredSubagentRun(
       )
     : toolCalls;
   const usage = parseStoredUsage(value.usage);
+  const result = TeamResultMetadataSchema.safeParse(value.result);
+  const resultSections = isRecord(value.resultSections)
+    ? Object.fromEntries(
+        Object.entries(value.resultSections).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string"
+        )
+      )
+    : undefined;
   return {
+    ...(result.success
+      ? {
+          result: {
+            ...result.data,
+            complete: result.data.complete && !restoredWhileRunning
+          }
+        }
+      : {}),
+    ...(resultSections ? { resultSections } : {}),
     parentToolCallId: value.parentToolCallId,
     subagentRunId: value.subagentRunId,
     subagentId: value.subagentId,

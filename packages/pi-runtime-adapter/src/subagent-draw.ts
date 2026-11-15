@@ -241,6 +241,12 @@ export async function runSubagentDrawTask(
     );
     return {
       status: "completed",
+      ...(outcomes[candidate.index]?.resultId
+        ? {
+            resultId: outcomes[candidate.index]!.resultId,
+            result: outcomes[candidate.index]!.result
+          }
+        : {}),
       summary: selectedSummary(
         count,
         candidates.length,

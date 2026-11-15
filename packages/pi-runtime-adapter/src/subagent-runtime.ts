@@ -8,6 +8,7 @@ import {
 } from "@maomaoxiezuo/contracts";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 import { StringEnum, Type, type Static } from "@earendil-works/pi-ai";
+import { batchTeamTasks, resumeTeamTasks } from "./team-output-policy";
 import { piStrictToolSampling } from "./pi-tool-schema";
 import {
   childRuntime,
@@ -52,7 +53,10 @@ const STATUS_LABELS: Record<SubagentTaskOutcome["status"], string> = {
   skipped: "已跳过"
 };
 
-function spawnParameters(definitions: readonly RuntimeSubagentDefinition[]) {
+function spawnParameters(
+  definitions: readonly RuntimeSubagentDefinition[],
+  hasResults: boolean
+) {
   const taskKey = Type.String({
     minLength: 1,
     maxLength: 40,
@@ -92,6 +96,33 @@ function spawnParameters(definitions: readonly RuntimeSubagentDefinition[]) {
         depends_on: Type.Optional(
           Type.Array(taskKey, { description: "必须先完成的任务 key。" })
         ),
+        ...(hasResults
+          ? {
+              resume_result_id: Type.Optional(
+                Type.String({
+                  minLength: 1,
+                  maxLength: 200,
+                  description:
+                    "补交失败任务时填写已有成果 ID；系统保留已交单元，只运行 sections 中尚未交齐的单元。"
+                })
+              ),
+              output_kind: Type.Optional(StringEnum(["writing", "review"])),
+              sections: Type.Optional(
+                Type.Array(
+                  Type.Object({
+                    id: Type.String({ minLength: 1, maxLength: 100 }),
+                    task: Type.String({ minLength: 1, maxLength: 2_000 })
+                  }),
+                  {
+                    minItems: 1,
+                    maxItems: 60,
+                    description:
+                      "长任务必须逐项列出交付单元，如第01集、第02集及各自要求。系统按成员模型输出预算自动拆成小批，每批保留原详细度。最多60个单元，更多分多次调用。"
+                  }
+                )
+              )
+            }
+          : {}),
         ...drawVariants
       }),
       // The count limit is checked at execution (planSubagentTasks): a schema
@@ -104,7 +135,8 @@ function spawnParameters(definitions: readonly RuntimeSubagentDefinition[]) {
 function spawnDescription(
   definitions: readonly RuntimeSubagentDefinition[],
   parallel: boolean,
-  workspaceWrites: boolean
+  workspaceWrites: boolean,
+  hasResults: boolean
 ): string {
   return [
     parallel
@@ -127,6 +159,11 @@ function spawnDescription(
     ...(subagentsAcceptDrawVariants(definitions)
       ? [
           `带［按需抽卡］标记的成员由你决定每次抽几份：用户指明了份数或差异方向，就照用户的写；只说了份数，由你拟定互不相同、贴合任务的方向；用户没提但任务明显值得多试（标题、开头、关键段落的不同处理），可以自行决定份数，宁少勿多。用户要的份数超过 ${SUBAGENT_DRAW_MAX_COUNT}，按 ${SUBAGENT_DRAW_MAX_COUNT} 份执行，并在回复里告诉用户。draw_variants 写的是同一任务的不同处理方向（语气、节奏、视角、切入点、篇幅），不同的任务拆成多个 task；不要在 task 里要求成员给几个版本。`
+        ]
+      : []),
+    ...(hasResults
+      ? [
+          "长篇成品、分集契约、逐集正文或多项审稿，请用 sections 显式列出要交付的单元，系统按模型输出预算自动拆批。output_kind 分 writing/review，分别沿用用户设置的详细度。完整结果通过成果 ID 用 read_team_result 分段读取；摘要不是成品。失败只补 missingSections，已交部分不得重写或改成极简版。"
         ]
       : []),
     "用户消息里写作 #成员名 的是点名：对应工作必须交给该成员，不要自己做或改派他人。",
@@ -166,6 +203,7 @@ function normalizeSpawnArguments(args: unknown): unknown {
   return {
     tasks: [
       {
+        ...legacy,
         subagent_id: legacy.subagent_id,
         task: legacy.task,
         ...(legacy.library_id !== undefined
@@ -195,7 +233,9 @@ function formatSpawnResult(
       const outcome = outcomes.get(task.key)!;
       const summary =
         outcome.summary.length > perTask
-          ? `${outcome.summary.slice(0, perTask)}…（已截断）`
+          ? outcome.resultId
+            ? `${outcome.summary.slice(0, Math.max(200, perTask - 220))}\n【预览到此】完整成果 ID：${outcome.resultId}；用 read_team_result 分段读取全文。`
+            : `${outcome.summary.slice(0, perTask)}…（已截断）`
           : outcome.summary;
       return `【${task.key}｜${task.definition.name}｜${STATUS_LABELS[outcome.status]}】\n${summary}`;
     })
@@ -216,12 +256,17 @@ export function buildSpawnSubagentTool(
   if (definitions.length === 0 || (input.depth ?? 0) > 0) return undefined;
   const parallel = input.parallel === true;
   const workspaceWrites = input.workspaceAccess !== "none";
-  const parameters = spawnParameters(definitions);
+  const parameters = spawnParameters(definitions, Boolean(input.resultStore));
 
   const tool: AgentTool<typeof parameters, SubagentToolDetails> = {
     name: "spawn_subagent",
     label: "调用子智能体",
-    description: spawnDescription(definitions, parallel, workspaceWrites),
+    description: spawnDescription(
+      definitions,
+      parallel,
+      workspaceWrites,
+      Boolean(input.resultStore)
+    ),
     parameters,
     ...piStrictToolSampling(parameters),
     prepareArguments: (args) =>
@@ -243,7 +288,14 @@ export function buildSpawnSubagentTool(
       const normalized = normalizeSpawnArguments(params) as {
         tasks?: unknown;
       };
-      const tasks = planSubagentTasks(normalized.tasks, definitions);
+      const plannedTasks = await resumeTeamTasks(
+        planSubagentTasks(normalized.tasks, definitions),
+        input,
+        signal
+      );
+      const tasks = input.resultStore
+        ? batchTeamTasks(plannedTasks, input)
+        : plannedTasks;
       if (tasks.length > 1) {
         // Queued cards show member names and final ordering at once.
         onUpdate?.(

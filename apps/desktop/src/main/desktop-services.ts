@@ -62,7 +62,8 @@ export function createDesktopServices(options: DesktopServiceOptions) {
     userDataPath,
     process.env.MAOMAOXIEZUO_SMOKE === "1"
       ? undefined
-      : new MaomaoCloudTeamCatalog(maomaoCloudSkillService)
+      : new MaomaoCloudTeamCatalog(maomaoCloudSkillService),
+    (modelId) => modelConfigStore.resolve(modelId)
   );
   return {
     imageService,

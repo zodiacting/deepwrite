@@ -7,6 +7,7 @@ import {
   CommandEnvelopeSchema,
   DEFAULT_AGENT_TEAM_SETTINGS,
   DEFAULT_LONG_AGENT_TEAM_SETTINGS,
+  DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS,
   createEnvelope,
   withAgentTeamEnabled
 } from "./index";
@@ -21,6 +22,43 @@ function shortProfile(id = "team_short", name = "短篇团队") {
 }
 
 describe("agent team catalog contracts", () => {
+  it("enables a screenplay team for novels independently of its native type", () => {
+    const team = {
+      id: "drama",
+      name: "短剧团队",
+      workspaceType: "script" as const,
+      settings: DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS
+    };
+    const enabled = withAgentTeamEnabled(
+      { script: "other-drama", long: "other-novel" },
+      team,
+      true,
+      "long"
+    );
+    expect(enabled).toEqual({ script: "other-drama", long: "drama" });
+    expect(
+      AgentTeamCatalogSnapshotSchema.parse({
+        enabledTeamIds: { script: "drama", long: "drama" },
+        teams: [team]
+      }).enabledTeamIds.long
+    ).toBe("drama");
+    expect(withAgentTeamEnabled(enabled, team, false, "long")).toEqual({
+      script: "other-drama"
+    });
+    expect(() => withAgentTeamEnabled({}, team, true, "short")).toThrow(
+      "不支持"
+    );
+    expect(
+      CommandEnvelopeSchema.safeParse(
+        createEnvelope(
+          "agentTeams.setEnabled",
+          { teamId: team.id, enabled: true, workspaceType: "long" },
+          { id: "enable-adaptation" }
+        )
+      ).success
+    ).toBe(true);
+  });
+
   it("allows all types to be disabled and validates enabled type references", () => {
     expect(
       AgentTeamCatalogSnapshotSchema.parse({

@@ -2,6 +2,7 @@
 import { createScopedTranslator } from "../i18n";
 import { formatModelProviderError } from "../i18n/errors";
 import { computed } from "vue";
+import { uiMessage } from "../ui-feedback";
 import {
   subagentRunDetailId,
   type AgentSubagentRun
@@ -19,6 +20,26 @@ const t = createScopedTranslator("components.subagentRunList");
 
 const props = defineProps<{ run: AgentSubagentRun }>();
 
+const fullOutput = computed(() =>
+  props.run.resultSections
+    ? (
+        props.run.result?.completedSections ??
+        Object.keys(props.run.resultSections)
+      )
+        .map((id) => props.run.resultSections![id] ?? "")
+        .join("\n\n")
+    : props.run.result
+      ? (props.run.output ?? "")
+      : ""
+);
+async function copyFullOutput() {
+  try {
+    await navigator.clipboard.writeText(fullOutput.value);
+    uiMessage.success(t("resultCopied"));
+  } catch {
+    uiMessage.error(t("resultCopyFailed"));
+  }
+}
 const summary = computed(() =>
   props.run.status === "error" && props.run.summary
     ? formatModelProviderError(props.run.summary)
@@ -49,6 +70,31 @@ const items = computed<SubagentProcessingDisplayItem[]>((previous) =>
     >
       <strong>{{ t("drawVariant") }}</strong>
       <p>{{ run.draw.variant }}</p>
+    </section>
+    <section v-if="fullOutput" class="subagent-run-handoff team-result">
+      <div class="team-result-heading">
+        <strong>{{
+          run.result?.complete ? t("completeResult") : t("partialResult")
+        }}</strong
+        ><button type="button" @click="copyFullOutput">
+          {{ t("copyFullResult") }}
+        </button>
+      </div>
+      <p v-if="run.result?.continuedFrom">
+        {{ t("continuedResult", { id: run.result.continuedFrom }) }}
+      </p>
+      <p>{{ t("resultCharacters", { count: fullOutput.length }) }}</p>
+      <p v-if="run.result?.missingSections.length">
+        {{
+          t("missingResultSections", {
+            sections: run.result.missingSections.join("、")
+          })
+        }}
+      </p>
+      <details>
+        <summary>{{ t("viewFullResult") }}</summary>
+        <StreamedContent :content="fullOutput" format="markdown" />
+      </details>
     </section>
     <ConversationRunClock v-slot="{ now }" :active="run.status === 'running'">
       <div v-if="subagentRetryStatus(run, now)" class="subagent-run-waiting">
@@ -98,3 +144,29 @@ const items = computed<SubagentProcessingDisplayItem[]>((previous) =>
     </section>
   </div>
 </template>
+
+<style scoped>
+.team-result-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.team-result button {
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border: 1px solid var(--theme-line);
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.team-result p {
+  color: var(--text-tertiary);
+  overflow-wrap: anywhere;
+}
+.team-result details > summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+</style>

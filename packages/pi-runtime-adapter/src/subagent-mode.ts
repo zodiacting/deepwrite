@@ -17,6 +17,7 @@ import type {
  */
 export const PURE_READ_TOOL_NAMES: ReadonlySet<string> = new Set([
   "read",
+  "read_team_result",
   "list",
   "query_linked_material_entries"
 ]);
