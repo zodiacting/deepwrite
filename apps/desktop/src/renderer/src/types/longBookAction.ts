@@ -5,6 +5,7 @@ export type LongBookResourceNodeAction =
   | "sync-legacy"
   | "rename"
   | "duplicate"
+  | "adapt-script"
   | "export"
   | "bind-skill"
   | "bind-material"

@@ -1163,6 +1163,9 @@ export function useLongBookLifecycleCoordinator(
     }
     const { longBookId: bookId } = payload.node;
     switch (payload.action) {
+      case "adapt-script":
+        // The shell owns the handoff between long and screenplay workspaces.
+        return Promise.resolve();
       case "resolve-conflicts":
         return resolveConflicts(payload.node.longBookId);
       case "duplicate":

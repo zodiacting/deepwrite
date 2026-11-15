@@ -1231,7 +1231,15 @@ export class LongBookTransformationService {
       const id = `book_trans_${hash(job.id).slice(0, 32)}`;
       const input: CreateScriptBookInput = {
         title: job.options.targetTitle,
-        genre: "其他"
+        genre: "其他",
+        ...(snapshot.adaptationSource
+          ? {
+              adaptation: {
+                source: snapshot.adaptationSource,
+                planningNotes: `# 改编规划\n\n${JSON.stringify(job.plan, null, 2)}`
+              }
+            }
+          : {})
       };
       const opened = await this.catalog.createManagedScriptBook(
         id,

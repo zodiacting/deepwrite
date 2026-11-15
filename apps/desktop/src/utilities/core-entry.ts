@@ -1,3 +1,4 @@
+import { prepareScriptAdaptationCreation } from "./script-adaptation-creation";
 import { withDecompositionCommands } from "./long-book-decomposition/commands";
 import { withBookIdentityCommands } from "./book-identity/commands";
 import { withLongMaterialPackCommands } from "./long-material-pack/commands";
@@ -260,7 +261,12 @@ async function handleCatalogCommand(
       };
     }
     if (command.type === "catalog.createScriptBook") {
-      const created = await catalogStore.createScriptBook(command.payload);
+      const created = await catalogStore.createScriptBook(
+        await prepareScriptAdaptationCreation(
+          command.payload,
+          longWorkspaceService
+        )
+      );
       return {
         status: "accepted",
         requestId: command.id,
@@ -280,7 +286,10 @@ async function handleCatalogCommand(
     }
     if (command.type === "catalog.createScriptBookAtPath") {
       const created = await catalogStore.createScriptBook(
-        command.payload.input,
+        await prepareScriptAdaptationCreation(
+          command.payload.input,
+          longWorkspaceService
+        ),
         command.payload.parentDirectory
       );
       return {

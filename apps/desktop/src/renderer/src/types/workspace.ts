@@ -203,6 +203,8 @@ export interface ResourceTreeNode {
   workspaceType?: "short" | "script" | "long";
   /** Long books use a separate store and intentionally do not inherit short-book actions. */
   longBookId?: string;
+  /** Nest this screenplay under its original novel in Creation Space. */
+  adaptationSourceBookId?: string;
   /** Long-form navigation nodes reuse the standard resource tree styling. */
   longWorkspaceSelection?: LongWorkspaceSelection;
   /** Identifies one of the fixed long-form character folders. */

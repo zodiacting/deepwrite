@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  type ScriptAdaptationSource,
   type TransformationSource,
   type TransformationSourceView,
   type LongBookAnalysisChapter
@@ -33,6 +34,7 @@ export interface SourceChapter {
   card: string;
 }
 export interface SourceSnapshot {
+  adaptationSource?: ScriptAdaptationSource;
   title: string;
   fingerprint: string;
   chapters: SourceChapter[];
@@ -143,6 +145,7 @@ export class TransformationSources {
       );
       return {
         title: opened.book.title,
+        adaptationSource: { bookId: source.bookId, title: opened.book.title },
         fingerprint: transformationHash({ chapters, context }),
         chapters,
         context,
@@ -161,6 +164,7 @@ export class TransformationSources {
       title: string,
       context = "";
     let cards = new Map<number, string>();
+    let adaptationSource: ScriptAdaptationSource | undefined;
     if (source.kind === "decomposition") {
       const state = new DecompositionJobStateStore(this.workspace),
         job = await state.load(source.jobId);
@@ -168,6 +172,8 @@ export class TransformationSources {
         throw new Error("请先完成整书拆解，再复用拆解成果。");
       ({ sourceId, sourceRevision, fingerprint, range } = job.source);
       title = job.source.title;
+      if (job.target?.kind === "long")
+        adaptationSource = { bookId: job.target.bookId, title };
       const reader = new DecompositionRecordsReader(
         this.longs,
         this.catalog,
@@ -215,6 +221,7 @@ export class TransformationSources {
       }),
       chapters,
       context,
+      ...(adaptationSource ? { adaptationSource } : {}),
       imported: { sourceId, sourceRevision, fingerprint }
     };
   }

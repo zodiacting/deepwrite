@@ -197,10 +197,25 @@ onMounted(() => {
         "
         class="analysis-card"
       >
+        <p v-if="controller.job.value.target?.kind === 'long'">
+          {{ t("adaptInWorkspaceHelp") }}
+        </p>
         <div class="analysis-run-actions">
           <button
+            v-if="controller.job.value.target?.kind === 'long'"
             type="button"
             class="analysis-primary-button"
+            @click="emit('openTarget', controller.job.value.target)"
+          >
+            {{ t("adaptInWorkspace") }}
+          </button>
+          <button
+            type="button"
+            :class="
+              controller.job.value.target?.kind === 'long'
+                ? 'analysis-secondary-button'
+                : 'analysis-primary-button'
+            "
             @click="emit('openTransformation', controller.job.value.id)"
           >
             {{ transformationT("continueProcessing") }}

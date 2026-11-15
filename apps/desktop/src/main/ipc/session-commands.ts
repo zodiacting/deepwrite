@@ -1,3 +1,4 @@
+import { prepareScriptAdaptationSource } from "../script-adaptation-run-context";
 import { acquireConversationOperation } from "./conversation-operation-guard";
 import { createId } from "@maomaoxiezuo/shared";
 import { resolveAgentTeamRuntime } from "../agent-team-run-mode";
@@ -186,6 +187,10 @@ export async function handleSessionCommands(
       const workspaceContext = await prepareMaomaoCloudSkillContext(
         materialWorkspaceContext || command.payload.workspaceContext
       );
+      const adaptationSource = await prepareScriptAdaptationSource(
+        workspaceContext,
+        (query) => ctx.supervisor.requestCommand("core", query, 60_000)
+      );
       const internalCommand = CommandEnvelopeSchema.parse(
         createEnvelope(
           "agent.prompt",
@@ -194,6 +199,7 @@ export async function handleSessionCommands(
             promptLocale: nativeLocale(),
             ...(libraryManagement ? { libraryManagement } : {}),
             ...(teamManagement ? { teamManagement } : {}),
+            ...(adaptationSource ? { adaptationSource } : {}),
             ...(workspaceContext ? { workspaceContext } : {}),
             ...(thinkingLevel ? { thinkingLevel } : {}),
             ...(temperature !== undefined ? { temperature } : {}),
@@ -292,6 +298,15 @@ export async function handleSessionCommands(
                 }
               : {}),
             usageContext,
+            ...(adaptationSource
+              ? {
+                  adaptationSourceBookId: adaptationSource.bookId,
+                  adaptationTargetBookId: scriptWorkspace!.id,
+                  ...(adaptationSource.sessionId
+                    ? { adaptationSourceSessionId: adaptationSource.sessionId }
+                    : {})
+                }
+              : {}),
             ...(longWorkspace ? { resourceId: longWorkspace.bookId } : {})
           });
         }

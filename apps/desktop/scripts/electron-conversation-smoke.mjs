@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { access, mkdtemp, rm } from "node:fs/promises";
+import { access, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +19,9 @@ const binary =
 const core = join(root, "apps/desktop/out/main/utilities/core-entry.js");
 await access(core);
 await access(join(dirname(core), "conversation-storage/worker-entry.js"));
-const profile = await mkdtemp(join(tmpdir(), "deepwrite-conversation-smoke-"));
+const profile = await realpath(
+  await mkdtemp(join(tmpdir(), "deepwrite-conversation-smoke-"))
+);
 try {
   const child = spawn(
     binary,

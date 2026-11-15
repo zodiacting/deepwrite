@@ -876,6 +876,9 @@ function createBookProjection(book: Book): {
       },
       workspaceType: book.bookType,
       catalogNodeType: "book",
+      ...(book.bookType === "script" && book.adaptationSource
+        ? { adaptationSourceBookId: book.adaptationSource.bookId }
+        : {}),
       ...(book.projectRevision === undefined
         ? {}
         : { projectRevision: book.projectRevision }),

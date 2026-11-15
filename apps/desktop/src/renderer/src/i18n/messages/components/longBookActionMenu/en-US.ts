@@ -1,4 +1,5 @@
 export default {
+  adaptScript: "Adapt to screenplay",
   manageStructure: "Manage structure",
   rename: "Rename",
   duplicate: "Duplicate",

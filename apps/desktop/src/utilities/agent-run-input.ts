@@ -1,5 +1,6 @@
 import {
   createEnvelope,
+  CatalogReadDocumentResultSchema,
   TeamResultReadResultSchema
 } from "@maomaoxiezuo/contracts";
 import type {
@@ -32,6 +33,7 @@ export function createCoreCommandExecutor(
         {
           type:
             | "catalog.readLibraryAgentLibrary"
+            | "catalog.readDocument"
             | "catalog.previewLibraryStructure"
             | "rendererState.history.teamResult";
         }
@@ -75,6 +77,7 @@ export function createAgentRunInput(
   signal: AbortSignal,
   context?: UtilityCommandHandlerContext
 ): AgentRunInput {
+  let adaptationPlanQuerySequence = 0;
   return {
     runId,
     sessionId: payload.sessionId,
@@ -126,7 +129,41 @@ export function createAgentRunInput(
     ...(payload.longAgentProfile
       ? { longAgentProfile: payload.longAgentProfile }
       : {}),
-    ...(payload.longAgentProfile && context
+    ...(payload.adaptationSource
+      ? { adaptationSource: payload.adaptationSource }
+      : {}),
+    ...(payload.adaptationSource &&
+    payload.workspaceContext?.scriptWorkspace &&
+    context
+      ? {
+          readAdaptationPlan: async (querySignal?: AbortSignal) => {
+            const projectId = payload.workspaceContext!.scriptWorkspace!.id;
+            const result = await createCoreCommandExecutor(context)(
+              createEnvelope(
+                "catalog.readDocument",
+                {
+                  projectId,
+                  target: "document" as const,
+                  documentId: "outline"
+                },
+                {
+                  id: `adaptation-plan-${runId}-${++adaptationPlanQuerySequence}`,
+                  context: {
+                    sessionId: payload.sessionId,
+                    runId,
+                    resourceId: projectId
+                  }
+                }
+              ),
+              querySignal ? AbortSignal.any([signal, querySignal]) : signal
+            );
+            if (result.status === "rejected")
+              throw new Error(result.error.message);
+            return CatalogReadDocumentResultSchema.parse(result.payload);
+          }
+        }
+      : {}),
+    ...((payload.longAgentProfile || payload.adaptationSource) && context
       ? { longCommandExecutor: createCoreCommandExecutor(context) }
       : {}),
     ...(payload.workspaceContext?.materialCatalog && context

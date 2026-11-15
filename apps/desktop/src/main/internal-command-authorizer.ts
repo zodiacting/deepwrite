@@ -22,6 +22,7 @@ export const AGENT_CORE_QUERY_COMMANDS = [
   "rendererState.history.teamResult",
   ...AGENT_CORE_LONG_QUERY_COMMANDS,
   "catalog.queryMaterials",
+  "catalog.readDocument",
   "catalog.queryLibraryManagement",
   "catalog.previewLibraryStructure",
   "catalog.readLibraryAgentLibrary",
@@ -44,6 +45,10 @@ export interface MainInternalCommandActiveRun {
   sessionId: string;
   /** Present only for a long-form run accepted from Main's session.prompt. */
   resourceId?: string;
+  /** Saved source association resolved from Core for a screenplay run. */
+  adaptationSourceBookId?: string;
+  adaptationTargetBookId?: string;
+  adaptationSourceSessionId?: string;
   /** Resources this run can change through external-control tools. */
   externalResourceIds?: string[];
   /** Main->Agent transport request that created the accepted run. */
@@ -98,11 +103,35 @@ export function authorizeMainInternalCommand(
       !run.promptRequestId ||
       message.parentRequestId !== run.promptRequestId ||
       command.context.sessionId !== run.sessionId ||
-      command.payload.sessionId !== run.sessionId
+      (command.payload.sessionId !== run.sessionId &&
+        command.payload.sessionId !== run.adaptationSourceSessionId)
     )
       return denied(
         "main.team_result_not_authorized",
         "团队成果只能读取 Main 接受的当前会话。"
+      );
+    return true;
+  }
+  if (message.command.type === "catalog.readDocument") {
+    const command = message.command;
+    const run = command.context.runId
+      ? activeRuns.get(command.context.runId)
+      : undefined;
+    if (
+      !run?.accepted ||
+      !run.adaptationSourceBookId ||
+      !run.adaptationTargetBookId ||
+      message.parentRequestId !== run.promptRequestId ||
+      !run.promptRequestId ||
+      command.context.sessionId !== run.sessionId ||
+      command.context.resourceId !== run.adaptationTargetBookId ||
+      command.payload.projectId !== run.adaptationTargetBookId ||
+      command.payload.target !== "document" ||
+      command.payload.documentId !== "outline"
+    )
+      return denied(
+        "main.adaptation_plan_not_authorized",
+        "仅允许读取当前关联剧本的改编大纲。"
       );
     return true;
   }
@@ -359,7 +388,8 @@ export function authorizeMainInternalCommand(
       "The long-form agent run is not active and accepted."
     );
   }
-  if (!run.resourceId) {
+  const allowedBookId = run.resourceId ?? run.adaptationSourceBookId;
+  if (!allowedBookId) {
     return denied(
       "main.run_not_long_form",
       "The active run is not bound to a long-form resource."
@@ -371,7 +401,7 @@ export function authorizeMainInternalCommand(
       "The internal command session does not match its active run."
     );
   }
-  if (run.resourceId !== resourceId) {
+  if (allowedBookId !== resourceId) {
     return denied(
       "main.resource_mismatch",
       "The internal command resource does not match its active run."

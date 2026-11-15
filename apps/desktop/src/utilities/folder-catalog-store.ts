@@ -6396,6 +6396,9 @@ async function writeResourceContents(
         status: book.status,
         linkedMaterialIdsByKind: book.linkedMaterialIdsByKind,
         linkedSkillIdsByKind: book.linkedSkillIdsByKind,
+        ...(book.bookType === "script" && book.adaptationSource
+          ? { adaptationSource: book.adaptationSource }
+          : {}),
         characterStructure: book.characterStructure,
         plotStages: book.plotStages,
         documents,
@@ -6543,6 +6546,9 @@ function indexBookFromManifest(
     status: manifest.status,
     linkedMaterialIdsByKind: manifest.linkedMaterialIdsByKind,
     linkedSkillIdsByKind: manifest.linkedSkillIdsByKind,
+    ...(manifest.bookType === "script" && "adaptationSource" in manifest
+      ? { adaptationSource: manifest.adaptationSource }
+      : {}),
     projectRevision: manifest.revision,
     documents: manifest.documents.map((document) => ({
       id: document.id,
@@ -6769,6 +6775,9 @@ async function hydrateResource(
         status: manifest.status,
         linkedMaterialIdsByKind: manifest.linkedMaterialIdsByKind,
         linkedSkillIdsByKind: manifest.linkedSkillIdsByKind,
+        ...(manifest.bookType === "script" && "adaptationSource" in manifest
+          ? { adaptationSource: manifest.adaptationSource }
+          : {}),
         characterStructure: manifest.characterStructure,
         plotStages: manifest.plotStages,
         projectRevision: manifest.revision,

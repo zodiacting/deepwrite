@@ -1,4 +1,7 @@
 export default {
+  adaptInWorkspace: "回原书，与编剧工作室一起改编",
+  adaptInWorkspaceHelp:
+    "原文和拆书成果已保存在原书。在原书对话中完善规划，再从原书菜单选择“改编为剧本”，规划和分集剧本将保存在原书下面，无需先建素材库。",
   noticeTitle: "拆书须知",
   noticeModel:
     "模型的上下文配置至少为 27 万 token，输出配置至少为 12 万 token。如果配置不足，请前往自己的模型，点击「高级配置」进行调整。",

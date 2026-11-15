@@ -1,3 +1,4 @@
+import { buildScriptAdaptationTools } from "./script-adaptation-tools";
 import type {
   AgentMessage,
   AgentTool,
@@ -239,7 +240,8 @@ export function buildRunTools(
           ? buildLongTools(false, listener)
           : buildWritingTools(listener)),
         ...webSearchTools,
-        resultReader
+        resultReader,
+        ...buildScriptAdaptationTools(input)
       ],
       ...(scriptWorkspace || shortWorkspace
         ? writingSubagentContext(input, writingToolSharedState)
@@ -259,5 +261,5 @@ export function buildRunTools(
     if (spawnTool) tools = [...tools, spawnTool];
   }
 
-  return [...tools, ...webSearchTools];
+  return [...tools, ...buildScriptAdaptationTools(input), ...webSearchTools];
 }

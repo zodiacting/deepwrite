@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { createScriptAdaptationHandoff } from "./composables/scriptAdaptationHandoff";
+import { selectedCloudSkillIds } from "./stores/cloudSkillSelection";
+import type { LongBookResourceNodeActionPayload } from "./types/workspace";
 import { useConversationSyncLease } from "./extras/device-sync/useConversationSyncLease";
 import { createDecompositionWorkspaceBridge } from "./composables/decompositionWorkspaceBridge";
 import { createTransformationWorkspaceBridge } from "./composables/transformationWorkspaceBridge";
@@ -2108,6 +2111,56 @@ const transformationWorkspace = createTransformationWorkspaceBridge({
   unavailable: () => uiMessage.warning(t("theTargetEntryNoLongerExists"))
 });
 
+const scriptAdaptation = createScriptAdaptationHandoff({
+  api: () => window.maomaoxiezuo,
+  source: (bookId) => longBooks.value.find((book) => book.id === bookId),
+  conversation: (bookId) => {
+    const conversation =
+      activeLongBookId.value === bookId ? activeLongConversation.value : null;
+    return conversation
+      ? {
+          sessionId: conversation.sessionId.value,
+          busy: conversation.isBusy.value,
+          pendingReview: conversation.hasPendingEditReview.value,
+          teamMode: conversation.agentTeamMode.value,
+          messages: conversation.messages.value,
+          cloudSkillIds: selectedCloudSkillIds(conversation.sessionId.value)
+        }
+      : undefined;
+  },
+  saveSource: (bookId) =>
+    activeLongBookId.value === bookId
+      ? saveActiveLongEditorChanges()
+      : Promise.resolve(true),
+  teamCatalogChanged: (catalog) =>
+    settingsStore.markLoaded("agentTeams", catalog),
+  open: async (book, teamMode) => {
+    await loadCatalogSnapshot();
+    const node = findResourceNodeWhere(
+      (candidate) =>
+        documentForResourceId(candidate.id)?.workspaceId === book.id &&
+        documentForResourceId(candidate.id)?.catalogDocumentId === "outline"
+    );
+    if (node) await selectResource(node);
+    else
+      await transformationWorkspace.openTarget({
+        kind: "script",
+        bookId: book.id,
+        title: book.title
+      });
+    if (teamMode) activeConversation.value?.selectAgentTeamMode(teamMode);
+  },
+  warn: (message) => uiMessage.warning(message),
+  success: (message) => uiMessage.success(message)
+});
+function handleLongBookMenuAction(
+  payload: LongBookResourceNodeActionPayload
+): Promise<void> {
+  return payload.action === "adapt-script"
+    ? scriptAdaptation.start(payload.node.longBookId)
+    : handleLongBookAction(payload);
+}
+
 function openLongBookTransformation(jobId: string): void {
   longBookTransformationLaunchJobId.value = jobId;
   void featureHost.openWorkspaceDialog("long-book-transformation");
@@ -2525,7 +2578,7 @@ onBeforeUnmount(() => {
       @resource-action="handleResourceAction"
       @resource-node-action="handleResourceNodeAction"
       @move-library-entry="requestCatalogLibraryEntryMove"
-      @long-book-action="handleLongBookAction"
+      @long-book-action="handleLongBookMenuAction"
       @create-expert-section="addExpertSection"
       @create-long-draft-section="requestCreateLongDraftSection"
       @long-draft-section-action="handleLongDraftSectionAction"

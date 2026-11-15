@@ -1,3 +1,4 @@
+import { ScriptAdaptationSourceSchema } from "../script-adaptation";
 import { LibraryManagementRuntimeContextSchema } from "../library-management";
 import { TeamManagementRuntimeContextSchema } from "../agent-team-management";
 import { z } from "zod";
@@ -234,6 +235,7 @@ export const AgentPromptCommandPayloadSchema =
     promptLocale: PromptLocaleSchema.optional(),
     agentProfile: ShortWorkspaceAgentProfileSchema.optional(),
     scriptAgentProfile: ScriptWorkspaceAgentProfileSchema.optional(),
+    adaptationSource: ScriptAdaptationSourceSchema.optional(),
     longAgentProfile: LongAgentProfileSchema.optional(),
     libraryManagement: LibraryManagementRuntimeContextSchema.optional(),
     teamManagement: TeamManagementRuntimeContextSchema.optional(),

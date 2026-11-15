@@ -22,6 +22,16 @@ function activateLongBookAction(action: LongBookResourceNodeAction): void {
       class="tree-node-action-menu-item"
       type="button"
       role="menuitem"
+      :disabled="pending"
+      @click.stop="activateLongBookAction('adapt-script')"
+    >
+      <AppIcon name="wand" :size="16" />
+      <span>{{ t("adaptScript") }}</span>
+    </button>
+    <button
+      class="tree-node-action-menu-item"
+      type="button"
+      role="menuitem"
       @click.stop="activateLongBookAction('manage-structure')"
     >
       <AppIcon name="settings" :size="16" />

@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import {
+  prepareScriptAdaptationSmoke,
+  verifyScriptAdaptationSmoke
+} from "./script-adaptation-smoke.mjs";
 import { app } from "electron";
 import { createHash } from "node:crypto";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -158,11 +162,16 @@ void app.whenReady().then(async () => {
     } while (offset !== null);
     assert.ok(pages > 1);
     assert.equal(actual.digest("hex"), expected.digest("hex"));
+    const adaptation = await prepareScriptAdaptationSmoke(core, profile);
     await core.close();
     core = await startConversationSmokeCore(
       entry,
       profile,
       "main_smoke_second"
+    );
+    const adaptationEvidence = await verifyScriptAdaptationSmoke(
+      core,
+      adaptation
     );
     session = await core.command("rendererState.history.session", {
       key,
@@ -213,7 +222,7 @@ void app.whenReady().then(async () => {
     assert.equal(await readFile(legacyPath, "utf8"), legacy);
     await access(join(profile, "renderer-state/conversations.sqlite"));
     console.log(
-      `DEEPWRITE_CONVERSATION_SMOKE_OK ${JSON.stringify({ electron: process.versions.electron, node: process.versions.node, pages, teamResultCharacters: teamReceived.length, exported: true })}`
+      `DEEPWRITE_CONVERSATION_SMOKE_OK ${JSON.stringify({ electron: process.versions.electron, node: process.versions.node, pages, teamResultCharacters: teamReceived.length, exported: true, adaptation: adaptationEvidence })}`
     );
     clearTimeout(timer);
     app.exit(0);

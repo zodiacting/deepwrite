@@ -1,4 +1,8 @@
 import {
+  ScriptAdaptationSourceSchema,
+  ScriptAdaptationInputSchema
+} from "./script-adaptation";
+import {
   CatalogPreviewLibraryStructureCommandEnvelopeSchema,
   CatalogApplyLibraryStructureCommandEnvelopeSchema
 } from "./library-structure";
@@ -705,6 +709,7 @@ const V2ShortBookSchema = CurrentShortBookSchema.omit({
 });
 
 export const CurrentScriptBookSchema = z.object({
+  adaptationSource: ScriptAdaptationSourceSchema.optional(),
   id: CatalogIdSchema,
   title: CatalogTitleSchema,
   bookType: z.literal("script"),
@@ -1378,6 +1383,7 @@ const CurrentShortBookProjectManifestObjectSchema = z
 
 const ScriptBookProjectManifestObjectSchema = z
   .object({
+    adaptationSource: ScriptAdaptationSourceSchema.optional(),
     ...CurrentBookProjectManifestSharedShape,
     bookType: z.literal("script"),
     genre: ScriptBookGenreSchema
@@ -1938,7 +1944,7 @@ export const CreateScriptBookInputSchema =
   /* @__PURE__ */ createBookCreationSchema(
     bookCreationSchemaFields,
     ScriptBookGenreSchema
-  );
+  ).extend({ adaptation: ScriptAdaptationInputSchema.optional() });
 export type CreateShortBookInput = z.infer<typeof CreateShortBookInputSchema>;
 export type CreateScriptBookInput = z.infer<typeof CreateScriptBookInputSchema>;
 

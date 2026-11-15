@@ -1,4 +1,7 @@
 export default {
+  adaptInWorkspace: "Continue adaptation with your studio",
+  adaptInWorkspaceHelp:
+    "The original and decomposition are saved in the novel. Refine the plan in its conversation, then choose Adapt to screenplay in the novel menu. Plans and episodes stay below the original in Creation Space; no material library is required.",
   noticeTitle: "Before decomposing",
   noticeModel:
     "Configure the model with a context window of at least 270,000 tokens and an output limit of at least 120,000 tokens. If either setting is lower, open your model and adjust it under Advanced configuration.",

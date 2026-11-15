@@ -1,3 +1,4 @@
+import { adaptationSourceRequirements } from "./script-adaptation-tools";
 import {
   scriptRuntimeSystemRequirements,
   shortRuntimeSystemRequirements
@@ -52,10 +53,14 @@ export function writingSubagentContext(
     systemPromptRequirements: () =>
       [
         standard(currentInput()),
+        adaptationSourceRequirements(input),
         ...(input.webSearchEnabled
           ? [renderCloudWebSearchCapabilityPrompt()]
           : [])
       ].join("\n\n"),
-    pureReadSystemPromptRequirements: () => readOnly(currentInput())
+    pureReadSystemPromptRequirements: () =>
+      [readOnly(currentInput()), adaptationSourceRequirements(input)]
+        .filter(Boolean)
+        .join("\n\n")
   };
 }

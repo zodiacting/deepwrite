@@ -1,3 +1,4 @@
+import { adaptationSourceRequirements } from "./script-adaptation-tools";
 import { longScreenplayRequirements } from "./long-subagent-requirements";
 import {
   fauxAssistantMessage,
@@ -90,6 +91,10 @@ export function planWorkspaceRun(
           buildEffectiveSystemPrompt(options.basePrompt, input),
           libraryManagementParentPrompt(input),
           teamManagementParentPrompt(input),
+          adaptationSourceRequirements(input),
+          input.workspaceContext?.longWorkspace
+            ? "【长篇改编流程】原长篇保留原文和拆书成果。若用户要求改成剧本，可从原书菜单“改编为剧本”进入原书下的关联剧本，自动承接当前会话；不要把建立素材库当作前置条件，也不要覆盖原著来存剧本。规划、分集和后续对话在关联剧本的现有写作工作台完成。"
+            : "",
           input.longAgentProfile ? longScreenplayRequirements(input) : "",
           input.longAgentProfile && input.workspaceContext?.longWorkspace
             ? buildLongRuntimeToolBoundary(tools, input.promptLocale)

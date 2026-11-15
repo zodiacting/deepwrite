@@ -47,6 +47,32 @@ export interface WorkspaceResourceTreeCoordinatorOptions {
   };
 }
 
+/** Keep screenplay identity and tools while grouping it below the source book. */
+export function nestAdaptationScripts(
+  catalogNodes: readonly ResourceTreeNode[],
+  longNodes: readonly ResourceTreeNode[]
+): ResourceTreeNode[] {
+  const parents = new Set(
+    longNodes.filter((node) => !node.unavailable).map((node) => node.longBookId)
+  );
+  const nested = catalogNodes.filter(
+    (node) =>
+      node.adaptationSourceBookId && parents.has(node.adaptationSourceBookId)
+  );
+  const nestedIds = new Set(nested.map((node) => node.id));
+  return [
+    ...catalogNodes.filter((node) => !nestedIds.has(node.id)),
+    ...longNodes.map((node) => {
+      const children = nested.filter(
+        (child) => child.adaptationSourceBookId === node.longBookId
+      );
+      return children.length
+        ? { ...node, children: [...(node.children ?? []), ...children] }
+        : node;
+    })
+  ];
+}
+
 function collectResourceNodeIds(node: ResourceTreeNode): string[] {
   return [node.id, ...(node.children?.flatMap(collectResourceNodeIds) ?? [])];
 }
@@ -154,7 +180,10 @@ export function useWorkspaceResourceTreeCoordinator(
       section.id === "creation"
         ? {
             ...section,
-            nodes: [...section.nodes, ...longBookResourceNodes.value]
+            nodes: nestAdaptationScripts(
+              section.nodes,
+              longBookResourceNodes.value
+            )
           }
         : section
     )

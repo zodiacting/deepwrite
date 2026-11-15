@@ -1,7 +1,7 @@
 {
   "format": "maomao-cloud-writing-source",
   "version": 1,
-  "contentVersion": "1.1.0",
+  "contentVersion": "1.1.1",
   "status": "published",
   "checkedAt": "2026-11-15",
   "teamReference": {
@@ -254,8 +254,8 @@
       "source": "drama-skills",
       "sourcePath": "skills/short-drama-develop/references/adaptation-craft.md",
       "sha256": "89fba935b04e70a5040b555c1e1f8e36f5ddba2433919d204570df1a4ee49201",
-      "adaptation": "Adapted source mapping, compression, causal compensation and addition tracking; removed production stages, upstream paths and OS/VO conventions; project format takes precedence; added project-specific beat/carrier handoff, information density and source-boundary guidance",
-      "adaptedSha256": "28a113b5260b94c2265d87b89348633bf186c9afee4bfc4d08fae7087d638173"
+      "adaptation": "Adapted source mapping, compression, causal compensation and addition tracking; removed production stages, upstream paths and OS/VO conventions; project format takes precedence; added project-specific beat/carrier handoff, information density and source-boundary guidance; default fidelity and original dialogue preservation, structural compression/reordering only within explicit user scope",
+      "adaptedSha256": "e658af3bc9de64f0dfaf7139e69b3538de8f675d76e94f6b1ddd9b6997abbced"
     },
     {
       "bundle": "maomao-drama-story-design",
@@ -295,10 +295,10 @@
     }
   ],
   "validation": {
-    "schemaAndRuntime": "passed 2026-11-15: 5 skill validators; 27 adapted reference hashes; 1 existing integration suite / 5 tests covering authorized ZIP roundtrip, all reference loading and 17-member catalog; targeted packaging ESLint/Prettier",
+    "schemaAndRuntime": "passed 2026-11-15 for content 1.1.1: 5 skill validators; 27 adapted reference hashes; 1 existing integration suite / 5 tests covering authorized ZIP roundtrip, reference loading and 17-member catalog",
     "realModelWriting": "historical (prior cloud release; not repeated for this candidate): passed technical smoke: actual deepseek-v4-flash skill loading, writer + two parallel reviewers, final screenplay in conversation, no manuscript writes; 252 seconds; not a quality or market benchmark",
     "humanReading": "pending",
-    "cloudPublication": "passed 2026-11-15: four changed bundles stable 1.0.1; 63 source files byte-verified; client grants, unrelated catalogs, historical versions, defaults stable 1.0.2 and market stable 1.0.0 preserved",
+    "cloudPublication": "passed 2026-11-15: four changed bundles stable 1.0.2; 63 source files byte-verified from authenticated downloads; existing grants, unrelated catalogs, historical versions, defaults stable 1.0.2 and market stable 1.0.0 preserved",
     "loginRuntime": "historical (prior cloud release; not repeated for this candidate): passed: authenticated desktop restart, six catalog teams, current shortdrama enabled; fresh profile defaults and reopened 17-member resolution; local identifiers only",
     "adaptationUpdate": {
       "date": "2026-11-15",
@@ -307,15 +307,23 @@
       "humanReading": "pending: continuous reading and read-aloud timing",
       "cloudPublication": "passed: four stable 1.0.1 releases via existing administrator API; all 63 source files and the chapter-73 example verified from authenticated downloads",
       "runtime": "passed: 65 runtime resources loaded without truncation; downloaded 17-member team schema, identities and default reference checked; active desktop not restarted"
+    },
+    "faithfulLightUpdate": {
+      "date": "2026-11-15",
+      "technical": "passed: 5 skill validators; 5 existing package/runtime integration tests; 27 adapted reference hashes; task diff whitespace check",
+      "modelReplay": "not run for this revision; acceptance cases supplied",
+      "humanReading": "pending: continuous reading and read-aloud timing",
+      "cloudPublication": "passed: four stable 1.0.2 releases via existing administrator API; all 63 source files match authenticated downloads",
+      "runtime": "passed: 65 runtime resources loaded without truncation; downloaded 17-member team schema, identities and defaults reference checked; active desktop not restarted"
     }
   },
   "releaseReceipt": "cloud-release-receipt.json",
   "cloudReleases": {
-    "maomao-shortdrama-team": "1.0.1",
+    "maomao-shortdrama-team": "1.0.2",
     "maomao-drama-market-radar": "1.0.0",
-    "maomao-drama-story-design": "1.0.1",
-    "maomao-drama-screenplay": "1.0.1",
-    "maomao-drama-quality-review": "1.0.1"
+    "maomao-drama-story-design": "1.0.2",
+    "maomao-drama-screenplay": "1.0.2",
+    "maomao-drama-quality-review": "1.0.2"
   },
   "cloudDefaultsVersion": "1.0.2"
 }

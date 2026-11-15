@@ -2,15 +2,10 @@
   "skillId": "maomao-drama-quality-review",
   "displayName": "短剧漫剧独立审稿",
   "summary": "原著改编、连续性、信息节拍与完整交付的独立审稿",
-  "description": "原著改编、连续性、信息节拍与完整交付的独立审稿。内容版本1.1.0；按用户选择授权调用。",
+  "description": "原著改编、连续性、信息节拍与完整交付的独立审稿。内容版本1.1.1；按用户选择授权调用。 原著默认贴近原文轻改，保留情节顺序、互动与原句台词。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
-  "tags": [
-    "毛毛写作",
-    "短剧",
-    "漫剧",
-    "编剧技能"
-  ],
+  "tags": ["毛毛写作", "短剧", "漫剧", "编剧技能"],
   "remoteDependencies": [],
   "offlineCapable": false
 }

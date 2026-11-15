@@ -1,5 +1,6 @@
 import type {
   TeamOutputSettings,
+  ScriptAdaptationSource,
   TeamResultReadQuery,
   TeamResultReadResult
 } from "@maomaoxiezuo/contracts";
@@ -74,6 +75,11 @@ export interface AgentRunInput {
   runtimeConfig?: AgentProviderRuntimeConfig;
   agentProfile?: ShortWorkspaceAgentProfile;
   scriptAgentProfile?: ScriptWorkspaceAgentProfile;
+  adaptationSource?: ScriptAdaptationSource;
+  /** The linked screenplay outline, read through the authorized Core bridge. */
+  readAdaptationPlan?: (
+    signal?: AbortSignal
+  ) => Promise<{ content: string; revision: string }>;
   longAgentProfile?: LongAgentProfile;
   subagentDefinitions?: ShortAgentSubagentDefinition[];
   subagentRuntimeConfigs?: Readonly<Record<string, AgentProviderRuntimeConfig>>;

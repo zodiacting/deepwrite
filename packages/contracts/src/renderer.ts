@@ -566,3 +566,5 @@ export * from "./library-organization";
 export * from "./library-structure";
 
 export * from "./team-output";
+
+export type * from "./script-adaptation";

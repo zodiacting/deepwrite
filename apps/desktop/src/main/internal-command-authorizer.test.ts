@@ -97,6 +97,135 @@ function acceptedRun(
   ]);
 }
 
+function acceptedScriptRun(
+  overrides: Partial<MainInternalCommandActiveRun> = {}
+) {
+  const runs = acceptedRun(overrides);
+  delete runs.get(RUN_ID)!.resourceId;
+  return runs;
+}
+
+describe("linked screenplay source authority", () => {
+  it("reads only the current screenplay outline through the source-plan bridge", () => {
+    const runs = acceptedScriptRun({
+      adaptationSourceBookId: BOOK_ID,
+      adaptationTargetBookId: "script-target"
+    });
+    const query = (projectId: string, documentId: string) =>
+      CommandEnvelopeSchema.parse(
+        createEnvelope(
+          "catalog.readDocument",
+          { projectId, target: "document", documentId },
+          {
+            id: "read-adaptation-plan",
+            context: {
+              runId: RUN_ID,
+              sessionId: SESSION_ID,
+              resourceId: "script-target"
+            }
+          }
+        )
+      );
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(query("script-target", "outline")),
+        runs
+      )
+    ).toBe(true);
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(query("script-target", "draft")),
+        runs
+      )
+    ).toMatchObject({ authorized: false });
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(query("other-work", "outline")),
+        runs
+      )
+    ).toMatchObject({ authorized: false });
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(query("script-target", "outline")),
+        acceptedScriptRun()
+      )
+    ).toMatchObject({ authorized: false });
+  });
+
+  it("allows source queries only under the accepted screenplay source binding", () => {
+    const runs = acceptedScriptRun({
+      adaptationSourceBookId: BOOK_ID
+    });
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(queryCommand("long.readDocument")),
+        runs
+      )
+    ).toBe(true);
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(
+          queryCommand("long.readDocument", {
+            bookId: "longbook_other",
+            resourceId: "longbook_other"
+          })
+        ),
+        runs
+      )
+    ).toMatchObject({ authorized: false });
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(queryCommand("long.readDocument"), {
+          parentRequestId: "forged-prompt"
+        }),
+        runs
+      )
+    ).toMatchObject({ authorized: false });
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(queryCommand("long.readDocument")),
+        acceptedScriptRun()
+      )
+    ).toMatchObject({ authorized: false });
+  });
+
+  it("allows only the linked planning session's saved team results", () => {
+    const runs = acceptedScriptRun({
+      adaptationSourceBookId: BOOK_ID,
+      adaptationSourceSessionId: "source-planning"
+    });
+    const query = (sessionId: string) =>
+      CommandEnvelopeSchema.parse(
+        createEnvelope(
+          "rendererState.history.teamResult",
+          { sessionId, resultId: "list", offset: 0, limit: 8000 },
+          {
+            id: "source-team-read",
+            context: { runId: RUN_ID, sessionId: SESSION_ID }
+          }
+        )
+      );
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(query("source-planning")),
+        runs
+      )
+    ).toBe(true);
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(query("unrelated-conversation")),
+        runs
+      )
+    ).toMatchObject({ authorized: false });
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(query("source-planning")),
+        acceptedRun()
+      )
+    ).toMatchObject({ authorized: false });
+  });
+});
+
 describe("Main internal command authorizer", () => {
   it("allows only the three long queries for the exact accepted run binding", () => {
     expect(AGENT_CORE_LONG_QUERY_COMMANDS).toEqual([

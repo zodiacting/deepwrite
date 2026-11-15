@@ -106,6 +106,7 @@ export function createNewScriptBook(
     id: createCatalogId("book"),
     title: input.title,
     bookType: "script",
+    ...(input.adaptation ? { adaptationSource: input.adaptation.source } : {}),
     genre: input.genre,
     status: "editing",
     linkedMaterialIdsByKind: linkedMaterialIdsFromInput(
@@ -123,7 +124,7 @@ export function createNewScriptBook(
         id === "character_design" && input.characterFormat === "list"
           ? "概览"
           : title,
-      content: "",
+      content: id === "outline" ? (input.adaptation?.planningNotes ?? "") : "",
       createdAt: now,
       updatedAt: now
     })),
@@ -187,7 +188,12 @@ export function applyGlobalPlotStagesToNewBook<Resource extends Book>(
   ];
   return {
     ...book,
-    plotStages,
+    plotStages:
+      book.bookType === "script" && book.adaptationSource
+        ? plotStages.map((stage) =>
+            stage.id === "outline" ? { ...stage, enabled: true } : stage
+          )
+        : plotStages,
     documents
   };
 }

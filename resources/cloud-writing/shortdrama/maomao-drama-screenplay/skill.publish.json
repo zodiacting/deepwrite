@@ -2,16 +2,10 @@
   "skillId": "maomao-drama-screenplay",
   "displayName": "短剧分场剧本与台词",
   "summary": "原著转完整分场剧本，含信息密度、台词画面与对照样例",
-  "description": "原著转完整分场剧本，含信息密度、台词画面与对照样例。内容版本1.1.0；按用户选择授权调用。",
+  "description": "原著转完整分场剧本，含信息密度、台词画面与对照样例。内容版本1.1.1；按用户选择授权调用。 原著默认贴近原文轻改，保留情节顺序、互动与原句台词。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
-  "tags": [
-    "毛毛写作",
-    "短剧",
-    "漫剧",
-    "编剧技能",
-    "原著改编"
-  ],
+  "tags": ["毛毛写作", "短剧", "漫剧", "编剧技能", "原著改编"],
   "remoteDependencies": [],
   "offlineCapable": false
 }
