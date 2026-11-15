@@ -13,6 +13,7 @@ import {
   type CreateDecompositionJobInput,
   type LongBookSummary,
   type LongBookDecompositionJob,
+  type DecompositionWritingIntent,
   type DecompositionRegistryData,
   type SystemEventEnvelope
 } from "@maomaoxiezuo/contracts/renderer";
@@ -63,6 +64,7 @@ export function useLongBookDecomposition(options: {
   const readingThinkingLevel = ref<ThinkingLevel>("off");
   const integrationThinkingLevel = ref<ThinkingLevel>("off");
   const loading = ref(false);
+  const writingIntentSaving = ref(false);
   const stopCapacityWatch = watch(
     [configuredModels, readingModelId, integrationModelId],
     () => {
@@ -124,7 +126,11 @@ export function useLongBookDecomposition(options: {
   async function create(
     input: Pick<
       CreateDecompositionJobInput,
-      "mode" | "targetSelection" | "autoContinue" | "reuseJobId"
+      | "mode"
+      | "writingIntent"
+      | "targetSelection"
+      | "autoContinue"
+      | "reuseJobId"
     >
   ) {
     if (
@@ -201,6 +207,7 @@ export function useLongBookDecomposition(options: {
     books,
     registry: registryBinding.registry,
     loading,
+    writingIntentSaving,
     readingModelId,
     integrationModelId,
     readingThinkingLevel,
@@ -209,6 +216,30 @@ export function useLongBookDecomposition(options: {
     confirm,
     create,
     selectJob,
+    async setWritingIntent(writingIntent: DecompositionWritingIntent) {
+      const current = engine.job.value;
+      if (
+        !current ||
+        current.status !== "completed" ||
+        writingIntentSaving.value
+      )
+        return;
+      writingIntentSaving.value = true;
+      try {
+        const updated = await api().longBookDecomposition.control({
+          jobId: current.id,
+          action: "set-writing-intent",
+          writingIntent
+        });
+        if (!updated || disposed) return;
+        jobs.value = jobs.value.map((job) =>
+          job.id === updated.id ? updated : job
+        );
+        if (engine.job.value?.id === current.id) engine.job.value = updated;
+      } finally {
+        writingIntentSaving.value = false;
+      }
+    },
     inspect,
     estimate,
     handleEvent(event: SystemEventEnvelope) {

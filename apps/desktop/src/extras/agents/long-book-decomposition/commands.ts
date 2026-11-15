@@ -42,6 +42,7 @@ export async function handleDecompositionCommands(
         confirmation,
         models,
         mode,
+        writingIntent,
         targetSelection,
         autoContinue,
         profileId,
@@ -127,6 +128,7 @@ export async function handleDecompositionCommands(
           createdAt: now,
           updatedAt: now,
           mode,
+          writingIntent,
           outputVersion: 1,
           targetSelection,
           source: {
@@ -191,6 +193,11 @@ export async function handleDecompositionCommands(
         recover: ![...context.activeRuns.values()].some(
           (run) => run.decompositionJobId === command.payload.jobId
         )
+      });
+    if (command.type === "longBookDecomposition.openWritingSource")
+      return await decompositionCore(context, command, {
+        operation: "writing-source",
+        jobId: command.payload.jobId
       });
     if (command.type === "longBookDecomposition.control")
       return await controlWithUsage(context, command, command.payload);

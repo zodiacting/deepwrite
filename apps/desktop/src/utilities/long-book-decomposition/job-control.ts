@@ -34,6 +34,14 @@ export async function controlDecompositionJob(
   usage?: DecompositionUsage
 ) {
   const job = await service.state.load(input.jobId);
+  if (input.action === "set-writing-intent") {
+    if (job.status !== "completed" || job.phase !== "done")
+      throw new Error("请先完成拆书，再切换后续写作用途。");
+    if (!input.writingIntent) throw new Error("请选择后续写作用途。");
+    job.writingIntent = input.writingIntent;
+    await service.state.save(job);
+    return job;
+  }
   // Usage Main observed since the last control call; kept for any action.
   if (usage && input.action !== "delete") {
     job.usage = addDecompositionUsage(job.usage, usage);

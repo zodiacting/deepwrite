@@ -49,6 +49,7 @@ export interface MainInternalCommandActiveRun {
   adaptationSourceBookId?: string;
   adaptationTargetBookId?: string;
   adaptationSourceSessionId?: string;
+  adaptationSourceSessionIds?: string[];
   /** Resources this run can change through external-control tools. */
   externalResourceIds?: string[];
   /** Main->Agent transport request that created the accepted run. */
@@ -104,7 +105,8 @@ export function authorizeMainInternalCommand(
       message.parentRequestId !== run.promptRequestId ||
       command.context.sessionId !== run.sessionId ||
       (command.payload.sessionId !== run.sessionId &&
-        command.payload.sessionId !== run.adaptationSourceSessionId)
+        command.payload.sessionId !== run.adaptationSourceSessionId &&
+        !run.adaptationSourceSessionIds?.includes(command.payload.sessionId))
     )
       return denied(
         "main.team_result_not_authorized",

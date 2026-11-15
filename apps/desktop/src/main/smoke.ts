@@ -75,7 +75,7 @@ export async function runApplicationSmoke(
       supervisor
     )) as { modes: Array<{ mode: string; jobId: string }> };
     const decompositionJobId = decomposition.modes.find(
-      ({ mode }) => mode === "continuation"
+      ({ mode }) => mode === "materials"
     )?.jobId;
     if (!decompositionJobId)
       throw new Error(

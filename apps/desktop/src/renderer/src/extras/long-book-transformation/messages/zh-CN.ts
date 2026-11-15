@@ -1,8 +1,20 @@
 export default {
+  conversationTitle: "和编剧工作室一起继续创作",
+  conversationHelp:
+    "基于原文和拆书成果，在正常写作对话中讨论、调整规划并开写。改编规划和分集剧本保存在原书下面。",
+  continueWriting: "续写或改编",
+  preparingConversation: "正在接续原文和拆书成果，请稍候…",
+  stopBeforeConversation:
+    "批量任务正在运行，请先停止，再携带已保存的规划和稿件进入对话。",
+  decomposeFirst: "先拆书，再继续对话",
+  savedTaskHelp:
+    "已有任务《{title}》的规划和已写内容会保留；选择相同来源时接续该任务。",
+  showBatch: "查看已有批量任务 / 批量处理",
+  hideBatch: "收起批量任务",
+
   title: "长篇改编与精编",
   description:
-    "复用整书拆解或已有长篇，审阅取舍方案，再生成完整剧本或精编长篇。",
-  continueProcessing: "继续加工：改编 / 精编",
+    "承接原文和拆书成果，与智能体在写作对话中完善规划、改编剧本或精编长篇。",
   source: "来源作品",
   chooseSource: "选择来源作品…",
   noSources: "请先导入并确认书籍、完成整书拆解，或在创作空间创建长篇。",

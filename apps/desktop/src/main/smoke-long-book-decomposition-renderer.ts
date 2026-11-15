@@ -241,16 +241,19 @@ export async function decompositionSmokeInRenderer(
   };
   const modes = realModel
     ? (["continuation"] as const)
-    : (["continuation", "materials"] as const);
+    : (["continuation", "adaptation", "materials"] as const);
   for (const mode of modes) {
     let job = await trialRequest("target-create", () =>
       api.longBookDecomposition.createJob({
-        mode,
+        mode: mode === "adaptation" ? "continuation" : mode,
+        ...(mode === "adaptation"
+          ? { writingIntent: "screenplay_adaptation" as const }
+          : {}),
         confirmation,
         profileId,
         targetSelection: {
           action: "create",
-          kind: mode === "continuation" ? "long" : "material-group",
+          kind: mode === "materials" ? "material-group" : "long",
           title: `冒烟样书 ${mode}`
         },
         models: {
@@ -311,6 +314,11 @@ export async function decompositionSmokeInRenderer(
       "job did not complete"
     );
     const restored = await api.longBookDecomposition.getJob(job.id);
+    ensure(
+      mode !== "adaptation" ||
+        restored.writingIntent === "screenplay_adaptation",
+      "adaptation intent was not persisted"
+    );
     ensure(
       Object.values(restored.units).every(({ status }) => status === "done"),
       "recovered target contents differ"

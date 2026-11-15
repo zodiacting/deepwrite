@@ -72,7 +72,10 @@ const emit = defineEmits<{
   openDecompositionTarget: [
     target: import("@maomaoxiezuo/contracts").DecompositionTarget
   ];
-  openTransformation: [jobId: string];
+  continueWriting: [
+    request: import("../composables/decompositionWritingContinuation").WritingContinuationRequest
+  ];
+  decomposeForWriting: [];
   openTransformationTarget: [
     target: import("@maomaoxiezuo/contracts/renderer").TransformationTarget
   ];
@@ -378,6 +381,8 @@ const emit = defineEmits<{
       :initial-job-id="module.initialJobId"
       @refresh-catalog="emit('refreshCatalog')"
       @open-target="emit('openTransformationTarget', $event)"
+      @continue-writing="emit('continueWriting', $event)"
+      @decompose="emit('decomposeForWriting')"
     />
   </WorkspaceFeatureFrame>
 
@@ -398,7 +403,7 @@ const emit = defineEmits<{
       @open="emit('openDecompositionRef', $event)"
       @open-target="emit('openDecompositionTarget', $event)"
       @open-material-pack="emit('openMaterialPack', $event)"
-      @open-transformation="emit('openTransformation', $event)"
+      @continue-writing="emit('continueWriting', $event)"
     />
   </WorkspaceFeatureFrame>
 

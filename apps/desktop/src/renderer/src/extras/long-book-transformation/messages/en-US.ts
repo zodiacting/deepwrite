@@ -1,9 +1,21 @@
 import type zhCN from "./zh-CN";
 export default {
+  conversationTitle: "Continue with the writing studio",
+  conversationHelp:
+    "Discuss, revise the plan and write in the regular conversation using the original text and decomposition. The screenplay stays under its source book.",
+  continueWriting: "Continue or adapt",
+  preparingConversation: "Preparing the original and saved decomposition…",
+  stopBeforeConversation:
+    "Stop the running batch task before continuing with its saved plan and manuscript in chat.",
+  decomposeFirst: "Decompose before continuing",
+  savedTaskHelp:
+    "The plan and manuscript of “{title}” are retained. Choosing the same source continues that task.",
+  showBatch: "View batch tasks / batch processing",
+  hideBatch: "Hide batch tasks",
+
   title: "Long-form Adaptation & Editing",
   description:
     "Reuse a decomposition or existing novel, review a restructuring plan, then generate a complete screenplay or condensed novel.",
-  continueProcessing: "Continue: adapt / condense",
   source: "Source work",
   chooseSource: "Choose a source…",
   noSources:

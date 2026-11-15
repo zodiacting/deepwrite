@@ -7,6 +7,7 @@ import {
   TransformationControlInputSchema,
   TransformationReadUnitInputSchema,
   TransformationJobSchema,
+  TransformationConversationSchema,
   TransformationSourceViewSchema,
   TransformationUnitRecordSchema,
   createEnvelope,
@@ -25,6 +26,14 @@ async function invoke(type: CommandEnvelope["type"], payload: unknown) {
 }
 
 export const longBookTransformation: LongBookTransformationApi = {
+  async prepareConversation(input) {
+    return TransformationConversationSchema.parse(
+      await invoke(
+        "longBookTransformation.prepareConversation",
+        TransformationReadUnitInputSchema.pick({ jobId: true }).parse(input)
+      )
+    );
+  },
   async listSources() {
     return TransformationSourceViewSchema.array().parse(
       await invoke("longBookTransformation.listSources", {})

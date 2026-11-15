@@ -64,6 +64,9 @@
 .decomposition-taskbar .analysis-run-actions {
   margin-left: auto;
 }
+.decomposition-taskbar-field.decomposition-writing-intent {
+  flex: 0 1 310px;
+}
 
 /* Status pills share one shape; tone comes from the theme tokens. */
 :is(.long-book-decomposition-page, .decomposition-subtask-dialog)

@@ -9,6 +9,8 @@ import proposals from "./zh-CN-proposals";
 
 export default {
   scriptAdaptation: {
+    stopBatch:
+      "这本书还有批量任务正在运行，请在“长篇改编与精编”中先停止，再接续已保存的规划和稿件。",
     teamBindingFailed: "剧本已保存，团队绑定未完成；可在剧本的团队绑定中重试。",
     handoffTitle: "# 《{title}》改编规划交接",
     handoffBoundary:

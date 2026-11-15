@@ -27,7 +27,7 @@ export function decompositionJobOption(
   });
   return {
     value: job.id,
-    label: `${title} · ${date} · ${job.mode === "continuation" ? t("continuation") : t("materials")}`,
+    label: `${title} · ${date} · ${job.mode === "materials" ? t("materials") : job.writingIntent === "screenplay_adaptation" ? t("adaptation") : t("continuation")}`,
     description: `${job.source.title} · ${job.phase === "registry" ? t("registryPhase") : t(job.phase)}`
   };
 }

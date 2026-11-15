@@ -9,7 +9,7 @@ import { writeDecompositionLongUnit } from "./long-unit-writer";
 
 export async function completeDecompositionCharacterOverview(
   job: LongBookDecompositionJob,
-  state: DecompositionJobStateStore,
+  state: Pick<DecompositionJobStateStore, "save">,
   longs: LongWorkspaceService,
   reader: DecompositionRecordsReader
 ): Promise<void> {

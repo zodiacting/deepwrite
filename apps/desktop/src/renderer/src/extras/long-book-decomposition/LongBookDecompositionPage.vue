@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import {
+  writingContinuationPending,
+  type WritingContinuationRequest
+} from "../../composables/decompositionWritingContinuation";
 import { ref, watch, onMounted } from "vue";
 import type {
   CatalogSnapshot,
@@ -26,7 +30,6 @@ import type { LongBookDecompositionController } from "./useLongBookDecomposition
 import { createScopedTranslator } from "../../i18n";
 import { getErrorPayload } from "../../i18n/errors";
 import { uiMessage } from "../../ui-feedback";
-import { transformationT } from "../long-book-transformation/labels";
 import "../long-book-analysis/long-book-analysis.css";
 import "./decomposition.css";
 import "./decomposition-tables.css";
@@ -42,7 +45,7 @@ const emit = defineEmits<{
   open: [ref: DecompositionContentRef];
   openTarget: [target: DecompositionTarget];
   openMaterialPack: [bookId: string];
-  openTransformation: [jobId: string];
+  continueWriting: [request: WritingContinuationRequest];
 }>();
 const wholeBook = () => ({
   start: 1,
@@ -83,7 +86,7 @@ async function action(operation: () => Promise<unknown>) {
 async function create(
   input: Pick<
     CreateDecompositionJobInput,
-    "mode" | "targetSelection" | "autoContinue" | "reuseJobId"
+    "mode" | "writingIntent" | "targetSelection" | "autoContinue" | "reuseJobId"
   >
 ) {
   await action(() => props.controller.create(input));
@@ -105,6 +108,18 @@ async function saveRegistry(data: DecompositionRegistryData, confirm: boolean) {
 }
 function newTask() {
   props.controller.job.value = null;
+}
+function openWritingTarget(target: DecompositionTarget) {
+  const job = props.controller.job.value;
+  if (job?.status === "completed")
+    emit("continueWriting", {
+      source: { kind: "decomposition", jobId: job.id }
+    });
+  else emit("openTarget", target);
+}
+function openMaterials(target: DecompositionTarget) {
+  if (target.kind === "long") emit("openMaterialPack", target.bookId);
+  else emit("openTarget", target);
 }
 /** With an open task refresh its progress; otherwise reload tasks and sources. */
 function refresh() {
@@ -183,45 +198,14 @@ onMounted(() => {
       <DecompositionProgress
         :controller="controller"
         :disabled="busy || controller.isBusy.value"
+        :writing-pending="writingContinuationPending"
         @control="control"
         @view="(unitId, title) => (viewing = { unitId, title })"
-        @open-target="emit('openTarget', $event)"
-        @open-material-pack="emit('openMaterialPack', $event)"
+        @open-target="openWritingTarget"
+        @open-materials="openMaterials"
         @run="controller.run()"
         @stop="action(() => controller.stop())"
       />
-      <section
-        v-if="
-          controller.job.value.phase === 'done' &&
-          controller.job.value.status === 'completed'
-        "
-        class="analysis-card"
-      >
-        <p v-if="controller.job.value.target?.kind === 'long'">
-          {{ t("adaptInWorkspaceHelp") }}
-        </p>
-        <div class="analysis-run-actions">
-          <button
-            v-if="controller.job.value.target?.kind === 'long'"
-            type="button"
-            class="analysis-primary-button"
-            @click="emit('openTarget', controller.job.value.target)"
-          >
-            {{ t("adaptInWorkspace") }}
-          </button>
-          <button
-            type="button"
-            :class="
-              controller.job.value.target?.kind === 'long'
-                ? 'analysis-secondary-button'
-                : 'analysis-primary-button'
-            "
-            @click="emit('openTransformation', controller.job.value.id)"
-          >
-            {{ transformationT("continueProcessing") }}
-          </button>
-        </div>
-      </section>
       <DecompositionRegistryEditor
         v-if="
           controller.job.value.phase === 'registry_review' &&

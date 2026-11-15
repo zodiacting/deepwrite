@@ -93,7 +93,7 @@ export function planWorkspaceRun(
           teamManagementParentPrompt(input),
           adaptationSourceRequirements(input),
           input.workspaceContext?.longWorkspace
-            ? "【长篇改编流程】原长篇保留原文和拆书成果。若用户要求改成剧本，可从原书菜单“改编为剧本”进入原书下的关联剧本，自动承接当前会话；不要把建立素材库当作前置条件，也不要覆盖原著来存剧本。规划、分集和后续对话在关联剧本的现有写作工作台完成。"
+            ? "【长篇改编流程】原长篇保留原文和拆书成果。用户明确要求改编、开写剧本或进入关联剧本时，主智能体调用 open_adaptation_workspace，客户端在本回合结束后创建或打开原书下面的关联剧本，承接当前规划和团队成果；随后在剧本里继续对话。不要仅在原书会话输出剧本后就声称已经保存，也不要要求作者自己找菜单或复制成稿。仅讨论方案或续写小说时保留当前原书。素材库不是前置条件，禁止覆盖原著存剧本。若作者要求进入后等待，不自动写正文。"
             : "",
           input.longAgentProfile ? longScreenplayRequirements(input) : "",
           input.longAgentProfile && input.workspaceContext?.longWorkspace

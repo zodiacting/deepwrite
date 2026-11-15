@@ -77,6 +77,14 @@ const model = z.object({
   contextWindow: z.number().int().min(16_000),
   maxTokens: z.number().int().positive().optional()
 });
+/** Writing destination is independent of the decomposition storage engine. */
+export const DecompositionWritingIntentSchema = z.enum([
+  "continuation",
+  "screenplay_adaptation"
+]);
+export type DecompositionWritingIntent = z.infer<
+  typeof DecompositionWritingIntentSchema
+>;
 export const LongBookDecompositionJobSchema = z
   .object({
     schemaVersion: z.literal(1),
@@ -84,6 +92,7 @@ export const LongBookDecompositionJobSchema = z
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
     mode: z.enum(["continuation", "materials"]),
+    writingIntent: DecompositionWritingIntentSchema.optional(),
     outputVersion: z.number().int().positive(),
     targetSelection: DecompositionTargetSelectionSchema,
     target: DecompositionTargetSchema.optional(),

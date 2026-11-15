@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LongBookDecompositionJobSchema } from "./job";
 import { DecompositionIdSchema } from "./limits";
 import { DecompositionContentRefSchema } from "./target";
 
@@ -59,3 +60,9 @@ export const DecompositionCompletionSchema = z
       .optional()
   })
   .strict();
+
+export const DecompositionWritingSnapshotSchema = z.object({
+  job: LongBookDecompositionJobSchema,
+  preparation: DecompositionTargetPreparationSchema,
+  completion: DecompositionCompletionSchema
+});

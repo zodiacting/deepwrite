@@ -1,14 +1,23 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { CatalogSnapshot } from "@maomaoxiezuo/contracts/renderer";
+import type {
+  CatalogSnapshot,
+  DecompositionWritingIntent
+} from "@maomaoxiezuo/contracts/renderer";
 import AppIcon from "../../components/AppIcon.vue";
 import PopupSelect from "../../components/PopupSelect.vue";
 import { createScopedTranslator } from "../../i18n";
 import { decompositionJobOption } from "./job-option";
+import { uiMessage } from "../../ui-feedback";
+import { formatError } from "../../i18n/errors";
+import { writingContinuationPending } from "../../composables/decompositionWritingContinuation";
 import type { LongBookDecompositionController } from "./useLongBookDecomposition";
 const t = createScopedTranslator("extras.longBookDecomposition");
 const props = defineProps<{
-  controller: Pick<LongBookDecompositionController, "job" | "jobs" | "books">;
+  controller: Pick<
+    LongBookDecompositionController,
+    "job" | "jobs" | "books" | "setWritingIntent" | "writingIntentSaving"
+  >;
   catalog: CatalogSnapshot | null;
   disabled: boolean;
 }>();
@@ -22,6 +31,15 @@ const options = computed(() =>
     decompositionJobOption(job, props.controller.books.value, props.catalog)
   )
 );
+async function setIntent(value: string | number) {
+  try {
+    await props.controller.setWritingIntent(
+      value as DecompositionWritingIntent
+    );
+  } catch (error) {
+    uiMessage.error(formatError(error, t("operationFailed")));
+  }
+}
 </script>
 <template>
   <section class="analysis-card decomposition-taskbar">
@@ -35,6 +53,29 @@ const options = computed(() =>
         :disabled="disabled || !options.length"
         :menu-min-width="320"
         @change="(value) => emit('select', String(value))"
+      />
+    </label>
+    <label
+      v-if="controller.job.value?.status === 'completed'"
+      class="decomposition-taskbar-field decomposition-writing-intent"
+    >
+      <span class="setup-field-label">{{ t("writingIntent") }}</span>
+      <PopupSelect
+        :model-value="controller.job.value.writingIntent ?? 'continuation'"
+        :options="[
+          { value: 'continuation', label: t('writingIntentContinuation') },
+          {
+            value: 'screenplay_adaptation',
+            label: t('writingIntentAdaptation')
+          }
+        ]"
+        :accessible-label="t('writingIntent')"
+        :disabled="
+          disabled ||
+          controller.writingIntentSaving.value ||
+          writingContinuationPending
+        "
+        @change="setIntent"
       />
     </label>
     <div v-if="controller.job.value" class="analysis-run-actions">

@@ -7,7 +7,10 @@ import type {
   ScriptBook
 } from "@maomaoxiezuo/contracts";
 import type { ChatMessage } from "../types/conversation";
-import { activeAgentTeams } from "@maomaoxiezuo/contracts/renderer";
+import {
+  activeAgentTeams,
+  createShortWorkspaceContentRevision
+} from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 import { formatError } from "../i18n/errors";
 
@@ -61,11 +64,22 @@ export function createScriptAdaptationHandoff(ports: {
   saveSource(bookId: string): Promise<boolean>;
   teamCatalogChanged(catalog: AgentTeamCatalogView): void;
   open(book: ScriptBook, teamMode?: AgentTeamRunMode): Promise<void>;
+  resume?(bookId: string, task: string): void;
   warn(message: string): void;
   success(message: string): void;
 }) {
   const pending = ref(false);
-  async function start(bookId: string): Promise<void> {
+  async function start(
+    bookId: string,
+    options: {
+      preferExisting?: boolean;
+      planningNotes?: string;
+      teamMode?: AgentTeamRunMode;
+      handoffId?: string;
+      isCurrent?: () => boolean;
+      writingTask?: string;
+    } = {}
+  ): Promise<void> {
     if (pending.value) return;
     const api = ports.api();
     if (!api) return ports.warn(t("desktopOnly"));
@@ -74,26 +88,85 @@ export function createScriptAdaptationHandoff(ports: {
       return ports.warn(t("finishRun"));
     const source = ports.source(bookId);
     if (!source) return ports.warn(t("sourceUnavailable"));
-    const planningNotes = adaptationPlanningNotes(
-      source.title,
-      conversation?.messages ?? []
-    );
+    const notes =
+      adaptationPlanningNotes(source.title, conversation?.messages ?? []) +
+      (options.planningNotes ? `\n\n${options.planningNotes}` : "");
+    const marker = `<!-- adaptation-handoff:${encodeURIComponent(conversation?.sessionId ?? bookId)}:${encodeURIComponent(options.handoffId ?? createShortWorkspaceContentRevision(notes))} -->`;
+    const snapshotMarker = `<!-- adaptation-plan:${encodeURIComponent(conversation?.sessionId ?? bookId)}:${createShortWorkspaceContentRevision(notes)} -->`;
+    const planningNotes = `${marker}\n${snapshotMarker}\n\n${notes}`;
     pending.value = true;
     let created: ScriptBook | null = null;
+    const isCurrent = () => options.isCurrent?.() ?? true;
     try {
       if (!(await ports.saveSource(bookId))) return;
+      if (!isCurrent()) return;
       const snapshot = await api.catalog.index();
+      if (!isCurrent()) return;
       const existing = snapshot.books.find(
         (book) =>
-          book.bookType === "script" &&
-          book.adaptationSource?.bookId === bookId &&
-          book.adaptationSource?.sessionId === conversation?.sessionId
+          book.bookType === "script" && book.adaptationSource?.bookId === bookId
       );
       if (existing?.bookType === "script") {
-        await ports.open(existing);
+        let projectRevision = existing.projectRevision;
+        if (conversation?.messages.length || options.planningNotes) {
+          const outline = await api.catalog.readDocument({
+            projectId: existing.id,
+            target: "document",
+            documentId: "outline"
+          });
+          if (!isCurrent()) return;
+          projectRevision = outline.projectRevision;
+          if (
+            !outline.content.includes(marker) &&
+            !outline.content.includes(snapshotMarker)
+          ) {
+            const saved = await api.catalog.saveDocument({
+              bookId: existing.id,
+              documentId: "outline",
+              content: [outline.content, planningNotes]
+                .filter(Boolean)
+                .join("\n\n"),
+              baseRevision: outline.revision,
+              baseProjectRevision: outline.projectRevision
+            });
+            projectRevision = saved?.projectRevision ?? projectRevision;
+          }
+        }
+        if (!isCurrent()) return;
+        if (
+          conversation &&
+          existing.adaptationSource?.sessionId !== conversation.sessionId
+        ) {
+          await api.catalog.updateBook({
+            bookId: existing.id,
+            baseProjectRevision: projectRevision,
+            adaptationSource: {
+              ...existing.adaptationSource!,
+              sessionId: conversation.sessionId,
+              sessionIds: [
+                ...new Set([
+                  ...(existing.adaptationSource?.sessionIds ?? []),
+                  ...(existing.adaptationSource?.sessionId
+                    ? [existing.adaptationSource.sessionId]
+                    : []),
+                  conversation.sessionId
+                ])
+              ]
+            }
+          });
+        }
+        if (isCurrent()) {
+          await ports.open(
+            existing,
+            options.teamMode ?? conversation?.teamMode ?? "team"
+          );
+          if (options.writingTask)
+            ports.resume?.(existing.id, options.writingTask);
+        }
         return;
       }
       const catalog = await api.agentTeams.list();
+      if (!isCurrent()) return;
       const teamIds = activeAgentTeams(catalog, "long", bookId)
         .teams.filter((team) => team.workspaceType === "script")
         .map((team) => team.id);
@@ -110,6 +183,9 @@ export function createScriptAdaptationHandoff(ports: {
         title: t("scriptTitle", { title: source.title }).slice(0, 240),
         genre: "其他",
         linkedSkillIdsByKind: skills,
+        ...(source.linkedMaterialIdsByKind
+          ? { linkedMaterialIdsByKind: source.linkedMaterialIdsByKind }
+          : {}),
         adaptation: {
           source: {
             bookId,
@@ -133,7 +209,12 @@ export function createScriptAdaptationHandoff(ports: {
           ports.warn(formatError(error, t("teamBindingFailed")));
         }
       }
-      await ports.open(created, conversation?.teamMode);
+      if (!isCurrent()) return;
+      await ports.open(
+        created,
+        options.teamMode ?? conversation?.teamMode ?? "team"
+      );
+      if (options.writingTask) ports.resume?.(created.id, options.writingTask);
       ports.success(t("created"));
     } catch (error) {
       ports.warn(

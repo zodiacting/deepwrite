@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import type {
   ModelConfig,
   TransformationTarget
 } from "@maomaoxiezuo/contracts/renderer";
+import TransformationConversationEntry from "./TransformationConversationEntry.vue";
+import type { WritingContinuationRequest } from "../../composables/decompositionWritingContinuation";
 import AnalysisPageShell from "../analysis-ui/AnalysisPageShell.vue";
 import AnalysisModelSettings from "../analysis-ui/AnalysisModelSettings.vue";
 import PopupSelect from "../../components/PopupSelect.vue";
@@ -25,9 +27,12 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   refreshCatalog: [];
+  continueWriting: [request: WritingContinuationRequest];
+  decompose: [];
   openTarget: [target: TransformationTarget];
 }>();
 const store = useLongBookTransformationStore();
+const showBatch = ref(false);
 const availableModels = computed(() =>
   props.models.filter((model) => model.enabled !== false)
 );
@@ -200,189 +205,202 @@ async function retryFailed() {
         </button>
       </div>
     </template>
-    <section
-      class="analysis-card transformation-card transformation-model-card"
-      :aria-label="t('model')"
+    <TransformationConversationEntry
+      @continue-writing="emit('continueWriting', $event)"
+      @decompose="emit('decompose')"
+    />
+    <button
+      type="button"
+      :aria-expanded="showBatch"
+      @click="showBatch = !showBatch"
     >
-      <h2>{{ t("model") }}</h2>
-      <AnalysisModelSettings
-        field
-        :model-id="job?.modelId ?? store.modelId"
-        :thinking-level="job?.thinkingLevel ?? store.thinkingLevel"
-        :models="availableModels"
-        :disabled="
-          busy || job?.status === 'running' || job?.status === 'completed'
-        "
-        :label="t('model')"
-        @update:modelId="selectModel"
-        @update:thinkingLevel="selectThinkingLevel"
-      />
-      <p class="transformation-muted">{{ t("modelHelp") }}</p>
-    </section>
-    <section
-      v-if="store.jobs.length"
-      class="analysis-card transformation-heading"
-    >
-      <h2>{{ t("previousJobs") }}</h2>
-      <PopupSelect
-        class="transformation-job-select"
-        :model-value="job?.id ?? ''"
-        :options="jobOptions"
-        :accessible-label="t('chooseJob')"
-        :placeholder="t('chooseJob')"
-        :disabled="busy"
-        @update:model-value="
-          store.protect(() => store.selectJob(String($event)))
-        "
-      />
-      <button type="button" :disabled="busy" @click="store.newJob()">
-        {{ t("newJob") }}
-      </button>
-    </section>
-
-    <template v-if="!job">
-      <TransformationSetup />
-    </template>
-
-    <template v-else>
-      <section class="analysis-card transformation-card">
-        <div class="transformation-heading">
-          <div>
-            <p class="analysis-eyebrow">
-              {{
-                t(
-                  job.kind === "screenplay_adaptation"
-                    ? "screenplay"
-                    : "condensation"
-                )
-              }}
-            </p>
-            <h2>{{ job.options.targetTitle }}</h2>
-          </div>
-          <span class="transformation-badge">{{ t(phaseKey) }}</span>
-        </div>
-        <p class="transformation-muted">
-          {{ t("source") }}：{{ job.sourceTitle }} ·
-          {{
-            t("sourceDetail", {
-              chapters: sourceChapterCount,
-              characters: job.sourceCharacters
-            })
-          }}
-        </p>
-        <p v-if="job.options.brief" class="transformation-readable">
-          {{ job.options.brief }}
-        </p>
-        <progress
-          class="transformation-progress"
-          :value="percent"
-          max="100"
-          :aria-label="
-            t('progress', { done: doneCount, total: unitEntries.length })
+      {{ t(showBatch ? "hideBatch" : "showBatch") }}
+    </button>
+    <template v-if="showBatch">
+      <section
+        class="analysis-card transformation-card transformation-model-card"
+        :aria-label="t('model')"
+      >
+        <h2>{{ t("model") }}</h2>
+        <AnalysisModelSettings
+          field
+          :model-id="job?.modelId ?? store.modelId"
+          :thinking-level="job?.thinkingLevel ?? store.thinkingLevel"
+          :models="availableModels"
+          :disabled="
+            busy || job?.status === 'running' || job?.status === 'completed'
+          "
+          :label="t('model')"
+          @update:modelId="selectModel"
+          @update:thinkingLevel="selectThinkingLevel"
+        />
+        <p class="transformation-muted">{{ t("modelHelp") }}</p>
+      </section>
+      <section
+        v-if="store.jobs.length"
+        class="analysis-card transformation-heading"
+      >
+        <h2>{{ t("previousJobs") }}</h2>
+        <PopupSelect
+          class="transformation-job-select"
+          :model-value="job?.id ?? ''"
+          :options="jobOptions"
+          :accessible-label="t('chooseJob')"
+          :placeholder="t('chooseJob')"
+          :disabled="busy"
+          @update:model-value="
+            store.protect(() => store.selectJob(String($event)))
           "
         />
-        <div class="transformation-heading">
-          <span>{{
-            t("progress", { done: doneCount, total: unitEntries.length })
-          }}</span
-          ><span>{{ percent }}%</span>
-        </div>
-        <p v-if="job.lastError" class="transformation-note">
-          {{ t("lastError") }}：{{ job.lastError }}
-        </p>
-        <div class="transformation-actions">
-          <button
-            v-if="job.status === 'running' || store.running"
-            type="button"
-            :disabled="store.stopping"
-            @click="store.protect(() => store.stop())"
-          >
-            {{ t("stop") }}
-          </button>
-          <button
-            v-else-if="
-              job.status !== 'completed' && job.phase !== 'plan_review'
-            "
-            type="button"
-            class="analysis-primary-button"
-            :disabled="busy"
-            @click="
-              unitEntries.some(({ status }) => status === 'failed')
-                ? retryFailed()
-                : run()
-            "
-          >
+        <button type="button" :disabled="busy" @click="store.newJob()">
+          {{ t("newJob") }}
+        </button>
+      </section>
+
+      <template v-if="!job">
+        <TransformationSetup />
+      </template>
+
+      <template v-else>
+        <section class="analysis-card transformation-card">
+          <div class="transformation-heading">
+            <div>
+              <p class="analysis-eyebrow">
+                {{
+                  t(
+                    job.kind === "screenplay_adaptation"
+                      ? "screenplay"
+                      : "condensation"
+                  )
+                }}
+              </p>
+              <h2>{{ job.options.targetTitle }}</h2>
+            </div>
+            <span class="transformation-badge">{{ t(phaseKey) }}</span>
+          </div>
+          <p class="transformation-muted">
+            {{ t("source") }}：{{ job.sourceTitle }} ·
             {{
-              unitEntries.some(({ status }) => status === "failed")
-                ? t("retry")
-                : t("resume")
+              t("sourceDetail", {
+                chapters: sourceChapterCount,
+                characters: job.sourceCharacters
+              })
             }}
-          </button>
-          <button
-            v-if="job.target"
-            type="button"
-            class="analysis-primary-button"
-            @click="emit('openTarget', job.target)"
-          >
-            {{ t("openTarget") }}
-          </button>
-        </div>
-        <TransformationWorkList
-          :units="unitEntries"
+          </p>
+          <p v-if="job.options.brief" class="transformation-readable">
+            {{ job.options.brief }}
+          </p>
+          <progress
+            class="transformation-progress"
+            :value="percent"
+            max="100"
+            :aria-label="
+              t('progress', { done: doneCount, total: unitEntries.length })
+            "
+          />
+          <div class="transformation-heading">
+            <span>{{
+              t("progress", { done: doneCount, total: unitEntries.length })
+            }}</span
+            ><span>{{ percent }}%</span>
+          </div>
+          <p v-if="job.lastError" class="transformation-note">
+            {{ t("lastError") }}：{{ job.lastError }}
+          </p>
+          <div class="transformation-actions">
+            <button
+              v-if="job.status === 'running' || store.running"
+              type="button"
+              :disabled="store.stopping"
+              @click="store.protect(() => store.stop())"
+            >
+              {{ t("stop") }}
+            </button>
+            <button
+              v-else-if="
+                job.status !== 'completed' && job.phase !== 'plan_review'
+              "
+              type="button"
+              class="analysis-primary-button"
+              :disabled="busy"
+              @click="
+                unitEntries.some(({ status }) => status === 'failed')
+                  ? retryFailed()
+                  : run()
+              "
+            >
+              {{
+                unitEntries.some(({ status }) => status === "failed")
+                  ? t("retry")
+                  : t("resume")
+              }}
+            </button>
+            <button
+              v-if="job.target"
+              type="button"
+              class="analysis-primary-button"
+              @click="emit('openTarget', job.target)"
+            >
+              {{ t("openTarget") }}
+            </button>
+          </div>
+          <TransformationWorkList
+            :units="unitEntries"
+            :records="store.records"
+            @open-unit="openUnit"
+            @keep-user="control('keep-user', $event)"
+            @regenerate="control('regenerate', $event)"
+          />
+        </section>
+
+        <section
+          v-if="job.phase === 'plan_review' && store.plan"
+          class="analysis-card transformation-card"
+        >
+          <div class="transformation-heading">
+            <h2>{{ t("planTitle") }}</h2>
+            <span v-if="store.planDirty" class="transformation-badge">{{
+              t("unsavedPlan")
+            }}</span>
+          </div>
+          <PlanEditor v-model="store.plan" :disabled="busy" />
+          <div class="transformation-actions">
+            <button
+              type="button"
+              :disabled="busy || !store.planDirty"
+              @click="store.discardEdits()"
+            >
+              {{ t("discardEdits") }}
+            </button>
+            <button
+              type="button"
+              :disabled="busy || !store.planDirty"
+              @click="store.protect(() => store.savePlan())"
+            >
+              {{ t("savePlan") }}
+            </button>
+            <button
+              type="button"
+              class="analysis-primary-button"
+              :disabled="busy"
+              @click="approve"
+            >
+              {{ t("approvePlan") }}
+            </button>
+          </div>
+        </section>
+
+        <TransformationOutcome
+          v-if="job.phase === 'completed'"
+          :review-complete="reviewComplete"
+          :review-issue-count="reviewIssueCount"
+          :review-results="reviewResults"
+          :drafts="drafts"
+          :sections="job.plan?.sections ?? []"
           :records="store.records"
           @open-unit="openUnit"
-          @keep-user="control('keep-user', $event)"
-          @regenerate="control('regenerate', $event)"
         />
-      </section>
-
-      <section
-        v-if="job.phase === 'plan_review' && store.plan"
-        class="analysis-card transformation-card"
-      >
-        <div class="transformation-heading">
-          <h2>{{ t("planTitle") }}</h2>
-          <span v-if="store.planDirty" class="transformation-badge">{{
-            t("unsavedPlan")
-          }}</span>
-        </div>
-        <PlanEditor v-model="store.plan" :disabled="busy" />
-        <div class="transformation-actions">
-          <button
-            type="button"
-            :disabled="busy || !store.planDirty"
-            @click="store.discardEdits()"
-          >
-            {{ t("discardEdits") }}
-          </button>
-          <button
-            type="button"
-            :disabled="busy || !store.planDirty"
-            @click="store.protect(() => store.savePlan())"
-          >
-            {{ t("savePlan") }}
-          </button>
-          <button
-            type="button"
-            class="analysis-primary-button"
-            :disabled="busy"
-            @click="approve"
-          >
-            {{ t("approvePlan") }}
-          </button>
-        </div>
-      </section>
-
-      <TransformationOutcome
-        v-if="job.phase === 'completed'"
-        :review-complete="reviewComplete"
-        :review-issue-count="reviewIssueCount"
-        :review-results="reviewResults"
-        :drafts="drafts"
-        :sections="job.plan?.sections ?? []"
-        :records="store.records"
-        @open-unit="openUnit"
-      />
+      </template>
     </template>
   </AnalysisPageShell>
 </template>

@@ -9,6 +9,8 @@ import proposals from "./en-US-proposals";
 
 export default {
   scriptAdaptation: {
+    stopBatch:
+      "A batch task for this source is still running. Stop it in Adaptation and Refinement before continuing with the saved plan and manuscript.",
     teamBindingFailed:
       "The screenplay is saved, but team binding failed. Retry from its team bindings.",
     handoffTitle: "# Adaptation handoff: {title}",

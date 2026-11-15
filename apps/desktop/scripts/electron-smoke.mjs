@@ -181,7 +181,7 @@ child.on("close", async (code) => {
     if (
       summary.decomposition?.status !== "ok" ||
       summary.decomposition?.modes?.length !==
-        (decompositionRealModel ? 1 : 2) ||
+        (decompositionRealModel ? 1 : 3) ||
       summary.decomposition?.runtime !==
         (decompositionRealModel ? "provider" : "local-faux") ||
       !(summary.decomposition?.targetEvents > 0) ||
@@ -199,7 +199,31 @@ child.on("close", async (code) => {
     if (!decompositionRealModel) {
       if (
         summary.decompositionUi?.status !== "ok" ||
-        summary.decompositionUi?.views?.length !== 4
+        summary.decompositionUi?.views?.length !== 4 ||
+        summary.decompositionUi?.writingContinuation?.status !== "ok" ||
+        summary.decompositionUi?.adaptationMode?.directScreenplay !== true ||
+        summary.decompositionUi?.adaptationMode?.legacyReused !== true ||
+        summary.decompositionUi?.adaptationMode?.materialReused !== true ||
+        summary.decompositionUi?.adaptationMode?.noModelRun !== true ||
+        summary.decompositionUi?.adaptationModeReopen?.directScreenplay !==
+          true ||
+        summary.decompositionUi?.adaptation?.status !== "ok" ||
+        summary.decompositionUi?.adaptation?.toolHandoff !== true ||
+        summary.decompositionUi?.adaptation?.nestedScript !== true ||
+        summary.decompositionUi?.adaptation?.planningReadback !== true ||
+        summary.decompositionUi?.adaptation?.repeatReused !== true ||
+        summary.decompositionUi?.adaptation?.inactiveMenuReused !== true ||
+        summary.decompositionUi?.adaptation?.originalPreserved !== true ||
+        summary.decompositionUi?.adaptation?.waitsWithoutWriting !== true ||
+        summary.decompositionUi?.adaptationWriting?.explicitTaskContinued !==
+          true ||
+        summary.decompositionUi?.adaptationWriting?.creationReviewed !== true ||
+        summary.decompositionUi?.adaptationWriting?.rejectionPreserved !==
+          true ||
+        summary.decompositionUi?.adaptationWriting?.editSaved !== true ||
+        summary.decompositionUi?.adaptationReopen?.reopenedAndContinued !==
+          true ||
+        summary.decompositionUi?.adaptationReopen?.originalPreserved !== true
       )
         throw new Error("Decomposition UI smoke incomplete.");
       console.log(

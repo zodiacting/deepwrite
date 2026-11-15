@@ -1,12 +1,10 @@
 export default {
-  adaptInWorkspace: "回原书，与编剧工作室一起改编",
-  adaptInWorkspaceHelp:
-    "原文和拆书成果已保存在原书。在原书对话中完善规划，再从原书菜单选择“改编为剧本”，规划和分集剧本将保存在原书下面，无需先建素材库。",
+  preparingWriting: "正在接续原文和拆书成果，请稍候…",
   noticeTitle: "拆书须知",
   noticeModel:
     "模型的上下文配置至少为 27 万 token，输出配置至少为 12 万 token。如果配置不足，请前往自己的模型，点击「高级配置」进行调整。",
   noticeMode:
-    "目前仅提供续写模式，将整书拆解结果写入创作空间。如需转为相关素材，可在「更多功能 → 书籍转素材」中进行转换。",
+    "续写模式进入原书对话，改编模式进入原书下的关联剧本对话；两者都保留原文和拆书成果。素材模式写入素材库，已完成任务可切换后续写作用途。",
   noticeResume: "遇到问题时，可以重新继续任务。",
   noticeTokens: "拆书会消耗大量 token，请在开始前谨慎决定。",
   unitReading: "第 {order} 章通读{part}",
@@ -50,6 +48,8 @@ export default {
   modeHelpContinuation:
     "续写模式把人物、剧情、章卡和世界观写入长篇，文风画像保存在任务里；已有内容的长篇不能作为目标。",
   modeHelpMaterials: "素材模式写入素材分组，并补齐五类长篇素材库。",
+  modeHelpAdaptation:
+    "与续写模式一样保留原文和拆书成果。完成后点击「续写或改编」，直接进入原书下的关联剧本对话，与编剧工作室规划、写分集；进入时不自动写正文。下方写入目标是保存原文的长篇。",
   createLong: "新建长篇",
   selectLong: "选择已有长篇",
   createGroup: "新建素材分组",
@@ -60,6 +60,10 @@ export default {
   existingGroup: "已有素材分组",
   choose: "请选择",
   continuation: "续写模式",
+  adaptation: "改编模式",
+  writingIntent: "后续写作",
+  writingIntentContinuation: "续写或精编长篇",
+  writingIntentAdaptation: "改编为剧本",
   materials: "素材模式",
   mode: "产出模式",
   target: "写入目标",
@@ -139,7 +143,7 @@ export default {
   registryHelp:
     "检查别名、人物等级与设定类别；龙套只保留在名册中，忽略项不会生成成品。",
   open: "打开",
-  openTarget: "打开写入目标",
+  openTarget: "续写或改编",
   convertToMaterials: "转为素材库",
   viewTarget: "在创作空间查看",
   recordLoading: "正在读取记录…",

@@ -91,6 +91,7 @@ export const TransformationCoreOperationSchema = z.discriminatedUnion(
   [
     z.object({ operation: z.literal("listSources") }).strict(),
     z.object({ operation: z.literal("list") }).strict(),
+    jobRef.extend({ operation: z.literal("prepareConversation") }),
     CreateTransformationInputSchema.extend({ operation: z.literal("create") }),
     jobRef.extend({
       operation: z.literal("get"),
@@ -145,6 +146,7 @@ export const TransformationPublicCommandSchemas = [
   envelope("longBookTransformation.list", z.object({}).strict()),
   envelope("longBookTransformation.create", CreateTransformationInputSchema),
   envelope("longBookTransformation.get", jobRef),
+  envelope("longBookTransformation.prepareConversation", jobRef),
   envelope(
     "longBookTransformation.savePlan",
     SaveTransformationPlanInputSchema

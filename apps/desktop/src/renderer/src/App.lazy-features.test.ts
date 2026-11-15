@@ -76,9 +76,7 @@ describe("App lazy feature mounting", () => {
     expect(featureModulesSource).toContain(
       "@open-target=\"emit('openTransformationTarget', $event)\""
     );
-    expect(source).toContain(
-      '@open-transformation="openLongBookTransformation"'
-    );
+    expect(source).toContain('@continue-writing="writingContinuation.start"');
     expect(source).toContain("v-if=\"activeFeature === 'long-workspace'\"");
     expect(source).not.toContain("<KeepAlive>");
     expect(source).toContain(

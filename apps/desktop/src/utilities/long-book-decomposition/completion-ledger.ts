@@ -20,7 +20,7 @@ import { decompositionSha } from "./content-guard";
  * without treating our own status derivation as an unrelated user edit. */
 export async function commitDecompositionLedger(
   job: LongBookDecompositionJob,
-  state: DecompositionJobStateStore,
+  state: Pick<DecompositionJobStateStore, "completion" | "saveCompletion">,
   longs: LongWorkspaceService
 ) {
   if (job.target?.kind !== "long") throw new Error("长篇目标未绑定。");

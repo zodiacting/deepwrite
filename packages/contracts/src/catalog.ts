@@ -1995,6 +1995,7 @@ export type ImportLegacyBookAtPathInput = z.infer<
 export const UpdateBookInputSchema = z
   .object({
     bookId: CatalogIdSchema,
+    adaptationSource: ScriptAdaptationSourceSchema.optional(),
     baseProjectRevision: z.number().int().nonnegative().optional(),
     force: z.boolean().optional(),
     title: CatalogTitleSchema.optional(),

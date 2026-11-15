@@ -67,7 +67,10 @@ function uniqueTitle(title: string, used: string[]) {
 }
 export async function prepareDecompositionTarget(
   job: LongBookDecompositionJob,
-  state: DecompositionJobStateStore,
+  state: Pick<
+    DecompositionJobStateStore,
+    "readPreparation" | "savePreparation" | "save"
+  >,
   longs: LongWorkspaceService,
   catalog: FolderCatalogStore,
   chapters: readonly LongBookAnalysisChapter[]

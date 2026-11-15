@@ -45,6 +45,7 @@ import type { AgentRunPlan } from "./run-plan";
 import { ToolDeltaStream } from "./tool-delta-stream";
 import { createRequiredOutputGuard } from "./required-output-guard";
 import { createRunSteering, type RunSteeringRegistry } from "./run-steering";
+import { createTerminatedToolCompletion } from "./terminated-tool-completion";
 
 export interface AgentRunKernelOptions {
   idleTimeoutMs: number;
@@ -380,6 +381,7 @@ export class AgentRunKernel {
       }
       let completedEvent:
         Extract<AgentRuntimeEvent, { type: "agent.completed" }> | undefined;
+      const terminatedToolCompletion = createTerminatedToolCompletion();
       await runAgentWithTurnRetries({
         agent,
         initialPrompt: runtimeUserMessage,
@@ -448,6 +450,7 @@ export class AgentRunKernel {
         },
         onEvent: (event) => {
           steering.observe(event);
+          const terminatedMessage = terminatedToolCompletion.observe(event);
           if (
             event.type === "message_end" &&
             isAssistantMessage(event.message)
@@ -467,7 +470,9 @@ export class AgentRunKernel {
             modelRequestInFlight = false;
           }
           for (const runtimeEvent of toRuntimeEvents(
-            event,
+            terminatedMessage
+              ? { type: "message_end", message: terminatedMessage }
+              : event,
             eventSource,
             runtime,
             messageId

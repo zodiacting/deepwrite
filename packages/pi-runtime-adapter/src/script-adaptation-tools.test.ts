@@ -6,6 +6,7 @@ import { applySubagentAgentMode } from "./subagent-mode";
 import { screenplayWorkspace, scriptAgentProfile } from "./index.test-support";
 import { fixtureIndex, indexResult } from "./long-agent-tools.test-support";
 import type { AgentRunInput } from "./runtime-types";
+import { assertProviderToolParameterSchema } from "./provider-tool-schema-compat";
 
 vi.mock("./subagent-runtime", async (original) => ({
   ...(await original<typeof import("./subagent-runtime")>()),
@@ -65,6 +66,8 @@ describe("screenplay adaptation runtime", () => {
       getParentMessages: () => [],
       portableToolSchemaProfile: "writing-workspace"
     } as unknown as Parameters<typeof buildRunTools>[1]);
+    for (const tool of tools.filter(Boolean))
+      assertProviderToolParameterSchema(tool.name, tool.parameters);
     expect(tools.map(({ name }) => name)).toContain("read_adaptation_source");
     expect(tools.map(({ name }) => name)).toEqual(
       expect.arrayContaining(["read", "create", "edit", "delete"])
@@ -129,5 +132,47 @@ describe("screenplay adaptation runtime", () => {
     );
     expect(JSON.stringify(result.content)).toContain("第80集规划");
     expect(longCommandExecutor).not.toHaveBeenCalled();
+  });
+
+  it("keeps old planning sessions readable after a new handoff and rejects unrelated sessions", async () => {
+    const readTeamResult = vi.fn(
+      async (_query: { sessionId: string; resultId: string }) => ({
+        results: []
+      })
+    );
+    const reader = buildScriptAdaptationTools({
+      sessionId: "script",
+      runId: "run",
+      prompt: "回读旧方案",
+      adaptationSource: {
+        bookId: "longbook_source",
+        title: "原书",
+        sessionId: "new-plan",
+        sessionIds: ["old-plan", "new-plan"]
+      },
+      longCommandExecutor: vi.fn(),
+      readTeamResult
+    } as unknown as AgentRunInput)[0]!;
+    const result = await reader.execute("list", { mode: "team_result" });
+    expect(JSON.stringify(result.content)).toContain("old-plan");
+    expect(readTeamResult.mock.calls[0]?.[0]).toMatchObject({
+      sessionId: "new-plan"
+    });
+    await reader.execute("old", {
+      mode: "team_result",
+      session_id: "old-plan",
+      id: "full-result"
+    });
+    expect(readTeamResult.mock.calls[1]?.[0]).toMatchObject({
+      sessionId: "old-plan",
+      resultId: "full-result"
+    });
+    await expect(
+      reader.execute("unrelated", {
+        mode: "team_result",
+        session_id: "unrelated"
+      })
+    ).rejects.toThrow("未关联");
+    expect(readTeamResult).toHaveBeenCalledTimes(2);
   });
 });

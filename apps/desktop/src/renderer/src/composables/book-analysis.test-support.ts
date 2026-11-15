@@ -9,6 +9,9 @@ export function createBookAnalysisTestApi(): Pick<
   };
   return {
     longBookDecomposition: {
+      openWritingSource: async () => {
+        throw new Error("not mocked");
+      },
       createJob: async () => unused(),
       listJobs: async () => unused(),
       getJob: async () => unused(),

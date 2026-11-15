@@ -10,11 +10,24 @@ import {
   DecompositionJobsSchema,
   DecompositionRegistrySchema,
   DecompositionResultsSchema,
+  DecompositionWritingSourceSchema,
   type LongBookDecompositionApi
 } from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
 
 export const longBookDecompositionApi: LongBookDecompositionApi = {
+  async openWritingSource(jobId) {
+    const id = browserId("cmd_decomposition_writing_source");
+    return DecompositionWritingSourceSchema.parse(
+      await invokeCommand(
+        createEnvelope(
+          "longBookDecomposition.openWritingSource",
+          DecompositionJobActionSchema.parse({ jobId }),
+          { id, correlationId: id }
+        )
+      )
+    );
+  },
   async createJob(raw) {
     const id = browserId("cmd_decomposition_create");
     return LongBookDecompositionJobSchema.parse(

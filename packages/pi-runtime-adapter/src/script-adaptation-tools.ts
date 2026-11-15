@@ -1,5 +1,5 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { Type } from "@earendil-works/pi-ai";
+import { StringEnum, Type } from "@earendil-works/pi-ai";
 import {
   createEnvelope,
   listLongWorkspaceFiles,
@@ -25,14 +25,10 @@ export function buildScriptAdaptationTools(input: AgentRunInput): AgentTool[] {
   if (!source || !executor) return [];
   const parameters = Type.Object(
     {
-      mode: Type.Union([
-        Type.Literal("list"),
-        Type.Literal("read"),
-        Type.Literal("team_result"),
-        Type.Literal("plan")
-      ]),
+      mode: StringEnum(["list", "read", "team_result", "plan"]),
       query: Type.Optional(Type.String({ maxLength: 256 })),
       id: Type.Optional(Type.String({ maxLength: 512 })),
+      session_id: Type.Optional(Type.String({ maxLength: 512 })),
       document: Type.Optional(Type.String({ maxLength: 120 })),
       offset: Type.Optional(Type.Integer({ minimum: 0 })),
       max_characters: Type.Optional(
@@ -89,7 +85,7 @@ export function buildScriptAdaptationTools(input: AgentRunInput): AgentTool[] {
     name: "read_adaptation_source",
     label: "读取改编原著",
     description:
-      "只读当前剧本关联的原著和拆书成果，不需要素材库。list 用 query 按标题/类型筛选（可为空），offset 按条目分页，每页40条；read 用列表中的 file id 读取原文，或 record id + document 按原长篇对象规则读取结构。plan 分页读取当前剧本的大纲交接记录；team_result 不填 id 列出原书规划会话的团队成果，填 id 按 nextOffset 回读完整成果。read 的 offset/max_characters 按 Unicode 字符分页，nextOffset 非空必须继续读取，不能声称已读全。",
+      "只读当前剧本关联的原著和拆书成果，不需要素材库。list 用 query 按标题/类型筛选（可为空），offset 按条目分页，每页40条；read 用列表中的 file id 读取原文，或 record id + document 按原长篇对象规则读取结构。plan 分页读取当前剧本的大纲交接记录；team_result 默认读取最近关联的规划会话，不填 id 列出成果，填 id 按 nextOffset 回读完整成果；返回 sourceSessionIds，可用 session_id 选择其中的旧会话。read 的 offset/max_characters 按 Unicode 字符分页，nextOffset 非空必须继续读取，不能声称已读全。",
     parameters,
     ...piStrictToolSampling(parameters),
     execute: async (_toolCallId, params, signal) => {
@@ -121,11 +117,21 @@ export function buildScriptAdaptationTools(input: AgentRunInput): AgentTool[] {
         };
       }
       if (params.mode === "team_result") {
-        if (!source.sessionId || !input.readTeamResult)
+        const sessionIds = [
+          ...new Set([
+            ...(source.sessionIds ?? []),
+            ...(source.sessionId ? [source.sessionId] : [])
+          ])
+        ];
+        const sessionId =
+          params.session_id ?? source.sessionId ?? sessionIds.at(-1);
+        if (!sessionId || !input.readTeamResult)
           throw new Error("没有关联的原书会话成果。");
+        if (!sessionIds.includes(sessionId))
+          throw new Error("不能读取未关联的规划会话。");
         const result = await input.readTeamResult(
           {
-            sessionId: source.sessionId,
+            sessionId,
             resultId: params.id ?? "list",
             offset: params.offset ?? 0,
             limit: params.max_characters ?? 8000
@@ -133,7 +139,16 @@ export function buildScriptAdaptationTools(input: AgentRunInput): AgentTool[] {
           signal
         );
         return {
-          content: [{ type: "text", text: JSON.stringify(result) }],
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                ...result,
+                sessionId,
+                sourceSessionIds: sessionIds
+              })
+            }
+          ],
           details: { kind: "none" }
         };
       }

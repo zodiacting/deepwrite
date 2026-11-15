@@ -1,12 +1,10 @@
 export default {
-  adaptInWorkspace: "Continue adaptation with your studio",
-  adaptInWorkspaceHelp:
-    "The original and decomposition are saved in the novel. Refine the plan in its conversation, then choose Adapt to screenplay in the novel menu. Plans and episodes stay below the original in Creation Space; no material library is required.",
+  preparingWriting: "Preparing the original and saved decomposition…",
   noticeTitle: "Before decomposing",
   noticeModel:
     "Configure the model with a context window of at least 270,000 tokens and an output limit of at least 120,000 tokens. If either setting is lower, open your model and adjust it under Advanced configuration.",
   noticeMode:
-    "Only continuation mode is currently available, saving the whole-book decomposition to the writing workspace. To convert the results into related materials, use More features → Book to materials.",
+    "Continue writing opens the original conversation; adaptation opens its linked screenplay conversation. Both preserve the original and decomposition. Material mode saves to libraries. Completed tasks can change their writing purpose.",
   noticeResume: "If a problem occurs, you can resume the task.",
   noticeTokens:
     "Decomposition consumes a large number of tokens. Consider the cost carefully before starting.",
@@ -53,6 +51,8 @@ export default {
     "Continue writing saves characters, plot, chapter cards and worldbuilding into a novel; the style profile stays with the task. A novel that already has content cannot be the destination.",
   modeHelpMaterials:
     "Material mode saves into a material group and fills in five novel material libraries.",
+  modeHelpAdaptation:
+    "Preserves the original and decomposition just like continuation mode. When complete, Continue or adapt opens the screenplay conversation under the original book for planning and episode writing with the studio. Opening it does not write an episode. The destination below stores the original novel.",
   createLong: "Create a novel",
   selectLong: "Use an existing novel",
   createGroup: "Create a material group",
@@ -63,6 +63,10 @@ export default {
   existingGroup: "Existing material group",
   choose: "Choose",
   continuation: "Continue writing",
+  adaptation: "Adaptation",
+  writingIntent: "Next writing step",
+  writingIntentContinuation: "Continue or refine novel",
+  writingIntentAdaptation: "Adapt to screenplay",
   materials: "Material libraries",
   mode: "Output mode",
   target: "Destination",
@@ -143,7 +147,7 @@ export default {
   registryHelp:
     "Check aliases, character tiers and world categories. Passersby remain in the registry; ignored entries receive no assets.",
   open: "Open",
-  openTarget: "Open destination",
+  openTarget: "Continue or adapt",
   convertToMaterials: "Convert to materials",
   viewTarget: "View in workspace",
   recordLoading: "Loading record…",

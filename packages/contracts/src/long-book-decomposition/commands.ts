@@ -9,6 +9,7 @@ import {
   SaveLongBookSourceInputSchema
 } from "./source-confirmation";
 import {
+  DecompositionWritingIntentSchema,
   DecompositionTaskInputSchema,
   LongBookDecompositionJobSchema
 } from "./job";
@@ -23,6 +24,7 @@ export const CreateDecompositionJobInputSchema = z
     confirmation: DecompositionSourceConfirmationSchema,
     profileId: DecompositionIdSchema,
     mode: z.enum(["continuation", "materials"]),
+    writingIntent: DecompositionWritingIntentSchema.optional(),
     targetSelection: DecompositionTargetSelectionSchema,
     models: z.object({
       reading: z.object({
@@ -57,24 +59,31 @@ export const DecompositionUnitActionSchema = z.object({
   jobId: DecompositionIdSchema,
   unitId: DecompositionIdSchema
 });
-export const DecompositionControlInputSchema = z.object({
-  jobId: DecompositionIdSchema,
-  action: z.enum([
-    "advance",
-    "stop",
-    "resume",
-    "finish-package",
-    "skip",
-    "retry",
-    "delete",
-    "resolve-conflict"
-  ]),
-  unitId: DecompositionIdSchema.optional(),
-  attemptId: DecompositionIdSchema.optional(),
-  failed: z.boolean().optional(),
-  error: z.string().max(2000).optional(),
-  conflictChoice: z.enum(["keep-user", "regenerate"]).optional()
-});
+export const DecompositionControlInputSchema = z
+  .object({
+    jobId: DecompositionIdSchema,
+    action: z.enum([
+      "advance",
+      "stop",
+      "resume",
+      "finish-package",
+      "skip",
+      "retry",
+      "delete",
+      "resolve-conflict",
+      "set-writing-intent"
+    ]),
+    unitId: DecompositionIdSchema.optional(),
+    attemptId: DecompositionIdSchema.optional(),
+    failed: z.boolean().optional(),
+    error: z.string().max(2000).optional(),
+    conflictChoice: z.enum(["keep-user", "regenerate"]).optional(),
+    writingIntent: DecompositionWritingIntentSchema.optional()
+  })
+  .refine(
+    (input) => input.action !== "set-writing-intent" || !!input.writingIntent,
+    "请选择后续写作用途。"
+  );
 export type DecompositionControlInput = z.infer<
   typeof DecompositionControlInputSchema
 >;
@@ -154,6 +163,10 @@ export const DecompositionPublicCommandSchemas = [
   ),
   envelope("longBookDecomposition.listJobs", z.object({})),
   envelope("longBookDecomposition.getJob", DecompositionJobActionSchema),
+  envelope(
+    "longBookDecomposition.openWritingSource",
+    DecompositionJobActionSchema
+  ),
   envelope("longBookDecomposition.control", DecompositionControlInputSchema),
   envelope("longBookDecomposition.getRegistry", DecompositionJobActionSchema),
   envelope(
@@ -182,6 +195,7 @@ export const DecompositionInternalCommandSchemas = [
         "control",
         "registry",
         "save-registry",
+        "writing-source",
         "results",
         "unit",
         "open"

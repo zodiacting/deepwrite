@@ -32,6 +32,7 @@ import { longSubagentRequirements } from "./long-subagent-requirements";
 import { writingSubagentContext } from "./writing-subagent-context";
 import { buildProviderRuntime, toPiThinkingLevel } from "./provider-runtime";
 import { buildCloudWebSearchTools } from "./maomao-web-search-tool";
+import { buildScriptAdaptationHandoffTools } from "./script-adaptation-handoff-tool";
 export interface BuildRunToolsOptions extends Pick<
   BuildSpawnSubagentToolInput,
   | "model"
@@ -261,5 +262,10 @@ export function buildRunTools(
     if (spawnTool) tools = [...tools, spawnTool];
   }
 
-  return [...tools, ...buildScriptAdaptationTools(input), ...webSearchTools];
+  return [
+    ...tools,
+    ...buildScriptAdaptationTools(input),
+    ...buildScriptAdaptationHandoffTools(input),
+    ...webSearchTools
+  ];
 }

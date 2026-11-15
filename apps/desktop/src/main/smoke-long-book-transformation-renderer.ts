@@ -305,6 +305,37 @@ export async function transformationSmokeInRenderer(
         decompositionDraft.result.body,
       "decomposition source target body differs from the accepted draft"
     );
+    const handoff = await api.longBookTransformation.prepareConversation({
+      jobId: decompositionJob.id
+    });
+    ensure(
+      handoff.target?.bookId === decompositionJob.target!.bookId,
+      "conversation lost the existing draft"
+    );
+    if (kind === "screenplay_adaptation") {
+      const script = (await api.catalog.index()).books.find(
+        ({ id }) => id === handoff.target!.bookId
+      );
+      ensure(
+        script?.bookType === "script" &&
+          script.adaptationSource?.bookId === handoff.sourceBookId,
+        "material screenplay did not link to the original"
+      );
+      const plan = await api.catalog.readDocument({
+        projectId: handoff.target!.bookId,
+        target: "document",
+        documentId: "outline"
+      });
+      ensure(
+        plan.content.includes(JSON.stringify(decompositionJob.plan, null, 2)),
+        "conversation lost the saved plan"
+      );
+    }
+    ensure(
+      (await readTargetBody(decompositionJob)) ===
+        decompositionDraft.result.body,
+      "conversation changed the draft body"
+    );
   }
 
   return {

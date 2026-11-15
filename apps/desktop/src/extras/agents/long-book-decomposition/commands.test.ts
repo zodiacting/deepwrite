@@ -94,6 +94,33 @@ function largeSourceTexts(characterCount: number): string[] {
   );
 }
 
+it("改编用途经公共契约和 Main 创建保留，仍复用续写目标与拆书引擎", async () => {
+  const f = fixture();
+  if (f.command.type !== "longBookDecomposition.createJob")
+    throw new Error("fixture");
+  const command = CommandEnvelopeSchema.parse({
+    ...f.command,
+    payload: { ...f.command.payload, writingIntent: "screenplay_adaptation" }
+  });
+  const result = await handleDecompositionCommands(
+    f.context,
+    f.config,
+    command
+  );
+  expect(result).toMatchObject({
+    status: "accepted",
+    payload: {
+      mode: "continuation",
+      writingIntent: "screenplay_adaptation",
+      targetSelection: { kind: "long" }
+    }
+  });
+  const sent = f.coreLong.mock.calls[0]![0];
+  expect(sent.payload).toMatchObject({
+    job: { mode: "continuation", writingIntent: "screenplay_adaptation" }
+  });
+});
+
 it.each([20_000_001, LONG_BOOK_ANALYSIS_MAX_TOTAL_CHARACTERS])(
   "%i 字符的合法来源能创建任务，并保留模型分片预算",
   async (characterCount) => {
@@ -204,6 +231,7 @@ it("Core 拒绝创建时仍附带任务 ID 和原始错误详情", async () => {
 it.each([
   ["get", undefined, true],
   ["save-registry", undefined, true],
+  ["writing-source", undefined, true],
   ["control", "resume", true],
   ["control", "advance", true],
   ["control", "stop", false],
@@ -247,4 +275,35 @@ it("未提供长任务通道的调用方仍可创建任务", async () => {
     await handleDecompositionCommands(f.context, f.config, f.command)
   ).toMatchObject({ status: "accepted" });
   expect(f.core).toHaveBeenCalledTimes(2);
+});
+
+it("对话接续只使用 Main 当前工作目录，不接受 Renderer 路径", async () => {
+  const f = fixture();
+  const command = CommandEnvelopeSchema.parse(
+    createEnvelope(
+      "longBookDecomposition.openWritingSource",
+      {
+        jobId: "ldjob_materials",
+        workspaceDirectory: "/untrusted-renderer-path"
+      },
+      { id: "cmd_open_writing" }
+    )
+  );
+  const result = await handleDecompositionCommands(
+    f.context,
+    f.config,
+    command
+  );
+  expect(result?.status).toBe("accepted");
+  expect(f.coreLong).toHaveBeenCalledWith(
+    expect.objectContaining({
+      type: "longBookDecomposition.coreAccess",
+      payload: {
+        workspaceDirectory: "/synthetic-workspace",
+        operation: "writing-source",
+        jobId: "ldjob_materials"
+      }
+    })
+  );
+  expect(f.core).not.toHaveBeenCalled();
 });

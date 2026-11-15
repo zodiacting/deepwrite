@@ -5,7 +5,10 @@ import type {
 } from "./commands";
 import { DecompositionRegistrySchema } from "./registry";
 import type { DecompositionRegistryData } from "./registry";
-import { LongBookDecompositionJobSchema } from "./job";
+import {
+  LongBookDecompositionJobSchema,
+  DecompositionWritingIntentSchema
+} from "./job";
 import { DecompositionContentRefSchema } from "./target";
 import { DECOMPOSITION_MAX_CHAPTERS } from "./limits";
 import { DecompositionRecordSchema } from "./records";
@@ -28,7 +31,17 @@ export const DecompositionJobsSchema = z
   .array(LongBookDecompositionJobSchema)
   .max(DECOMPOSITION_MAX_CHAPTERS);
 export type DecompositionResults = z.infer<typeof DecompositionResultsSchema>;
+export const DecompositionWritingSourceSchema = z.object({
+  bookId: z.string().min(1).max(120),
+  writingIntent: DecompositionWritingIntentSchema.optional()
+});
+export type DecompositionWritingSource = z.infer<
+  typeof DecompositionWritingSourceSchema
+>;
 export interface LongBookDecompositionApi {
+  openWritingSource(
+    jobId: string
+  ): Promise<z.infer<typeof DecompositionWritingSourceSchema>>;
   createJob(
     input: CreateDecompositionJobInput
   ): Promise<z.infer<typeof LongBookDecompositionJobSchema>>;

@@ -22,17 +22,21 @@ const emit = defineEmits<{
   create: [
     input: Pick<
       CreateDecompositionJobInput,
-      "mode" | "targetSelection" | "autoContinue" | "reuseJobId"
+      | "mode"
+      | "writingIntent"
+      | "targetSelection"
+      | "autoContinue"
+      | "reuseJobId"
     >
   ];
 }>();
-const mode = ref<"continuation" | "materials">("continuation");
+const mode = ref<"continuation" | "adaptation" | "materials">("continuation");
 const targetAction = ref<"create" | "select">("create");
 const targetId = ref("");
 const title = ref("");
 const autoContinue = ref(true);
 const reuseJobId = ref("");
-const isLong = computed(() => mode.value === "continuation");
+const isLong = computed(() => mode.value !== "materials");
 const targets = computed(() =>
   isLong.value
     ? props.controller.books.value.map(({ id, title }) => ({
@@ -112,7 +116,9 @@ function create() {
         ? { kind, action: "select", bookId: targetId.value }
         : { kind, action: "select", groupId: targetId.value };
   emit("create", {
-    mode: mode.value,
+    mode: isLong.value ? "continuation" : "materials",
+    writingIntent:
+      mode.value === "adaptation" ? "screenplay_adaptation" : "continuation",
     targetSelection,
     autoContinue: autoContinue.value,
     ...(reuseJobId.value ? { reuseJobId: reuseJobId.value } : {})
@@ -134,6 +140,7 @@ function create() {
           v-model="mode"
           :options="[
             { value: 'continuation', label: t('continuation') },
+            { value: 'adaptation', label: t('adaptation') },
             { value: 'materials', label: t('materials') }
           ]"
           :accessible-label="t('mode')"
@@ -210,7 +217,13 @@ function create() {
       </div>
     </div>
     <p class="analysis-help">
-      {{ isLong ? t("modeHelpContinuation") : t("modeHelpMaterials") }}
+      {{
+        mode === "adaptation"
+          ? t("modeHelpAdaptation")
+          : isLong
+            ? t("modeHelpContinuation")
+            : t("modeHelpMaterials")
+      }}
     </p>
     <div class="decomposition-options">
       <label class="setup-field">

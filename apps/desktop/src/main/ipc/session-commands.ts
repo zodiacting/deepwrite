@@ -302,6 +302,11 @@ export async function handleSessionCommands(
               ? {
                   adaptationSourceBookId: adaptationSource.bookId,
                   adaptationTargetBookId: scriptWorkspace!.id,
+                  ...(adaptationSource.sessionIds
+                    ? {
+                        adaptationSourceSessionIds: adaptationSource.sessionIds
+                      }
+                    : {}),
                   ...(adaptationSource.sessionId
                     ? { adaptationSourceSessionId: adaptationSource.sessionId }
                     : {})

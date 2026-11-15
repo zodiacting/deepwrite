@@ -72,7 +72,11 @@ export async function presetProtectionUiSmoke() {
           );
         }
       );
-    await until(findManager, "manager entry");
+    if (decomposition && !findManager()) {
+      const newTask = button("新任务");
+      if (newTask) await click(newTask);
+    }
+    await until(findManager, `${agentId} manager entry`);
     const original = await api.extrasAgents.profiles.list(agentId);
     const open = async () => {
       await click(findManager());

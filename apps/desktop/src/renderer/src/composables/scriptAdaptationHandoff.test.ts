@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type {
+  AgentTeamRunMode,
   LongBookSummary,
   MaomaoxiezuoApi,
   ScriptBook
@@ -24,6 +25,9 @@ function fixture() {
   } as unknown as LongBookSummary;
   let existing: ScriptBook | undefined;
   const createScriptBook = vi.fn(async (input) => {
+    outlineContent = [outlineContent, input.adaptation.planningNotes].join(
+      "\n\n"
+    );
     existing = {
       id: "script-target",
       bookType: "script",
@@ -33,10 +37,29 @@ function fixture() {
     return existing;
   });
   const index = vi.fn(async () => ({ books: existing ? [existing] : [] }));
+  let outlineContent = "作者原有规划，必须保留。";
+  const readDocument = vi.fn(async () => ({
+    content: outlineContent,
+    revision: "outline-revision",
+    projectRevision: "project-revision"
+  }));
+  const saveDocument = vi.fn(async (input) => {
+    outlineContent = input.content;
+  });
+  const updateBook = vi.fn(async (input) => {
+    existing = { ...existing!, ...input, id: existing!.id };
+    return existing;
+  });
   const bindingCatalog = { bookBindings: { "script-target": ["studio"] } };
   const setBookBinding = vi.fn(async () => bindingCatalog);
   const api = {
-    catalog: { index, createScriptBook },
+    catalog: {
+      index,
+      createScriptBook,
+      readDocument,
+      saveDocument,
+      updateBook
+    },
     agentTeams: {
       list: async () => ({
         enabledTeamIds: { long: "studio" },
@@ -53,7 +76,7 @@ function fixture() {
     sessionId: "planning-session",
     busy: false,
     pendingReview: false,
-    teamMode: "team" as const,
+    teamMode: "team" as AgentTeamRunMode,
     messages: [
       {
         id: "plan",
@@ -77,6 +100,9 @@ function fixture() {
   return {
     planning,
     createScriptBook,
+    readDocument,
+    saveDocument,
+    updateBook,
     setBookBinding,
     bindingCatalog,
     teamCatalogChanged,
@@ -89,6 +115,115 @@ function fixture() {
 }
 
 describe("adaptation handoff in the existing workspace", () => {
+  it("deduplicates the same planning snapshot across tool and menu entry", async () => {
+    const f = fixture();
+    await f.handoff.start("longbook_source", { handoffId: "tool-run" });
+    await f.handoff.start("longbook_source");
+    expect(f.createScriptBook).toHaveBeenCalledOnce();
+    expect(f.saveDocument).not.toHaveBeenCalled();
+    expect(f.open).toHaveBeenCalledTimes(2);
+  });
+  it("reuses the same screenplay across original sessions and preserves new menu planning exactly once", async () => {
+    const f = fixture();
+    await f.handoff.start("longbook_source");
+    f.conversation.sessionId = "second-planning";
+    f.conversation.messages = [
+      {
+        id: "next-plan",
+        role: "assistant",
+        content: "补充方案：第二集保留母女对话。",
+        createdAt: "2026-11-15T01:00:00Z"
+      }
+    ];
+    await f.handoff.start("longbook_source");
+    expect(f.createScriptBook).toHaveBeenCalledOnce();
+    expect(f.saveDocument).toHaveBeenCalledOnce();
+    expect((await f.readDocument()).content).toContain(
+      "补充方案：第二集保留母女对话。"
+    );
+    expect(f.updateBook).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookId: "script-target",
+        adaptationSource: expect.objectContaining({
+          sessionId: "second-planning",
+          sessionIds: ["planning-session", "second-planning"]
+        })
+      })
+    );
+    await f.handoff.start("longbook_source");
+    expect(f.createScriptBook).toHaveBeenCalledOnce();
+    expect(f.saveDocument).toHaveBeenCalledOnce();
+  });
+  it("appends the latest full plan to an existing screenplay once, preserving author text and using revision checks", async () => {
+    const f = fixture();
+    await f.handoff.start("longbook_source");
+    f.conversation.messages[0]!.content += "\n追加：第一集保留雨声。";
+    await f.handoff.start("longbook_source", {
+      preferExisting: true,
+      handoffId: "next-run",
+      teamMode: "team"
+    });
+    expect(f.createScriptBook).toHaveBeenCalledOnce();
+    expect(f.saveDocument).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        bookId: "script-target",
+        documentId: "outline",
+        baseRevision: "outline-revision",
+        baseProjectRevision: "project-revision"
+      })
+    );
+    const content = f.saveDocument.mock.calls[0]![0].content;
+    expect(content).toContain("作者原有规划，必须保留。");
+    expect(content).toContain(f.planning);
+    expect(content).toContain("adaptation-handoff:planning-session:next-run");
+    await f.handoff.start("longbook_source", {
+      preferExisting: true,
+      handoffId: "next-run"
+    });
+    expect(f.saveDocument).toHaveBeenCalledOnce();
+    expect(f.open).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps the current view and screenplay body intact when the planning revision conflicts", async () => {
+    const f = fixture();
+    await f.handoff.start("longbook_source");
+    f.open.mockClear();
+    const before = (await f.readDocument()).content;
+    f.conversation.messages[0]!.content += "\n需要保存的新规划。";
+    f.saveDocument.mockRejectedValueOnce(new Error("revision conflict"));
+    await f.handoff.start("longbook_source", {
+      preferExisting: true,
+      handoffId: "next-run"
+    });
+    expect(f.open).not.toHaveBeenCalled();
+    expect(f.warn).toHaveBeenCalled();
+    expect((await f.readDocument()).content).toBe(before);
+    expect(
+      f.saveDocument.mock.calls.every(
+        ([input]) => input.documentId === "outline"
+      )
+    ).toBe(true);
+  });
+
+  it("does not steal navigation if the author leaves while creation is in flight", async () => {
+    const f = fixture();
+    let current = true;
+    f.createScriptBook.mockImplementationOnce(async (input) => {
+      current = false;
+      return {
+        id: "script-target",
+        bookType: "script",
+        title: input.title
+      } as ScriptBook;
+    });
+    await f.handoff.start("longbook_source", {
+      handoffId: "next-run",
+      isCurrent: () => current
+    });
+    expect(f.createScriptBook).toHaveBeenCalledOnce();
+    expect(f.open).not.toHaveBeenCalled();
+    expect(f.handoff.pending.value).toBe(false);
+  });
   it("carries the full planning conversation, chosen skills and actual drama team without materials", async () => {
     const f = fixture();
     await f.handoff.start("longbook_source");
@@ -131,6 +266,23 @@ describe("adaptation handoff in the existing workspace", () => {
     expect(f.warn).toHaveBeenCalled();
     expect(f.teamCatalogChanged).not.toHaveBeenCalled();
     expect(f.handoff.pending.value).toBe(false);
+  });
+
+  it("uses the requested studio mode for both new and existing screenplays after a normal source conversation", async () => {
+    const f = fixture();
+    f.conversation.teamMode = "normal";
+    await f.handoff.start("longbook_source", { teamMode: "team" });
+    await f.handoff.start("longbook_source", {
+      preferExisting: true,
+      teamMode: "team"
+    });
+    expect(f.createScriptBook).toHaveBeenCalledOnce();
+    expect(f.open).toHaveBeenCalledTimes(2);
+    for (const call of f.open.mock.calls)
+      expect(call).toEqual([
+        expect.objectContaining({ id: "script-target" }),
+        "team"
+      ]);
   });
 
   it("does not hand off a live run or unresolved proposals", async () => {

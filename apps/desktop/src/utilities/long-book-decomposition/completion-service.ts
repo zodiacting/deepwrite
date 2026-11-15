@@ -9,13 +9,18 @@ import { currentDecompositionRefs } from "./content-guard";
 
 export async function finalizeDecomposition(
   job: LongBookDecompositionJob,
-  state: DecompositionJobStateStore,
+  state: Pick<
+    DecompositionJobStateStore,
+    "save" | "completion" | "saveCompletion"
+  >,
   longs: LongWorkspaceService,
   catalog: FolderCatalogStore,
-  reader: DecompositionRecordsReader
+  reader: DecompositionRecordsReader,
+  options: { sourceOnly?: boolean } = {}
 ) {
   if (!job.target) throw new Error("目标尚未绑定。");
-  await completeDecompositionCharacterOverview(job, state, longs, reader);
+  if (!options.sourceOnly)
+    await completeDecompositionCharacterOverview(job, state, longs, reader);
   const completion = await state.completion(job.id);
   if (
     job.target.kind === "long" &&
@@ -59,7 +64,7 @@ export async function finalizeDecomposition(
       unit.outputRefs = receipt.refs;
     }
   });
-  if (job.target.kind === "long") {
+  if (job.target.kind === "long" && !options.sourceOnly) {
     if (
       Object.entries(job.units).some(
         ([id, unit]) => id.startsWith("reading:") && unit.status === "skipped"
@@ -67,7 +72,7 @@ export async function finalizeDecomposition(
     )
       throw new Error("续写模式必须补齐所有章节梗概后才能完成账本。");
     await commitDecompositionLedger(job, state, longs);
-  } else {
+  } else if (job.target.kind === "material-group") {
     const snapshot = await catalog.indexSnapshot();
     for (const libraryId of Object.values(job.target.libraryIds)) {
       if (!snapshot.materials.some(({ id }) => id === libraryId))

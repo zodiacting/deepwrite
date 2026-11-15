@@ -35,7 +35,9 @@ export async function decompositionCore(
   const longOperation =
     request.type === "longBookDecomposition.coreCreate" ||
     (request.type === "longBookDecomposition.coreAccess" &&
-      (["get", "save-registry"].includes(request.payload.operation) ||
+      (["get", "save-registry", "writing-source"].includes(
+        request.payload.operation
+      ) ||
         (request.payload.operation === "control" &&
           ["resume", "advance"].includes(
             request.payload.control?.action ?? ""
@@ -52,6 +54,12 @@ export async function controlWithUsage(
   command: CommandEnvelope,
   control: DecompositionControlInput
 ): Promise<CommandResult> {
+  if (control.action === "set-writing-intent")
+    return decompositionCore(context, command, {
+      operation: "control",
+      jobId: control.jobId,
+      control
+    });
   const usage = takeDecompositionUsage(control.jobId);
   try {
     const result = await decompositionCore(context, command, {

@@ -1,3 +1,4 @@
+import { prepareTransformationConversation } from "./conversation-handoff";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import {
@@ -32,6 +33,7 @@ type MainContext = Pick<
 
 const LONG_OPERATIONS = new Set([
   "listSources",
+  "prepareConversation",
   "create",
   "savePlan",
   "approvePlan",
@@ -92,6 +94,12 @@ export function withLongBookTransformationCommands(
           value = job;
           break;
         }
+        case "prepareConversation":
+          value = await prepareTransformationConversation(
+            service,
+            request.jobId
+          );
+          break;
         case "get":
           value = await service.get(request.jobId, request.recover ?? true);
           break;

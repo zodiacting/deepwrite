@@ -109,6 +109,26 @@ describe("source novel to linked screenplay", () => {
       content: screenplay,
       baseRevision: createShortWorkspaceContentRevision("")
     });
+    const latest = await f.catalog.readDocument({
+      projectId: f.created.resource.id,
+      target: "document",
+      documentId: "outline"
+    });
+    await f.catalog.updateBook({
+      bookId: f.created.resource.id,
+      baseProjectRevision: latest.projectRevision,
+      adaptationSource: {
+        ...f.created.resource.adaptationSource!,
+        sessionId: "next-plan",
+        sessionIds: ["source-planning", "next-plan"]
+      }
+    });
+    await expect(
+      f.catalog.updateBook({
+        bookId: f.created.resource.id,
+        adaptationSource: { bookId: "other-book", title: "无关原著" }
+      })
+    ).rejects.toThrow("source association");
     const restarted = new FolderCatalogStore({ userDataPath: f.userDataPath });
     const snapshot = await restarted.snapshot();
     expect(snapshot.materials).toEqual([]);
@@ -118,6 +138,9 @@ describe("source novel to linked screenplay", () => {
     expect(book.bookType === "script" && book.adaptationSource?.bookId).toBe(
       f.source.book.id
     );
+    expect(
+      book.bookType === "script" && book.adaptationSource?.sessionIds
+    ).toEqual(["source-planning", "next-plan"]);
     expect(book.documents.find((doc) => doc.id === "outline")?.content).toBe(
       f.notes
     );

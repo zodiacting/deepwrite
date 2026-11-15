@@ -316,6 +316,9 @@ function createDeferredApi(): {
       })
     },
     longBookTransformation: {
+      prepareConversation: vi.fn(async () => {
+        throw new Error("not mocked");
+      }),
       listSources: vi.fn(async () => []),
       list: vi.fn(async () => []),
       create: vi.fn(async () => {

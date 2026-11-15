@@ -1,3 +1,4 @@
+import { openDecompositionWritingSource } from "./writing-source";
 import { decompositionTargetEvent } from "./target-event";
 import { createDecompositionSettledEvents } from "./settled-event";
 import { join } from "node:path";
@@ -110,6 +111,11 @@ export function withDecompositionCommands(
             payload = await service.recover(
               await service.state.load(jobId),
               command.payload.recover
+            );
+          else if (operation === "writing-source")
+            payload = await runLongBookAnalysisSourceOperation(
+              workspaceDirectory,
+              () => openDecompositionWritingSource(service, jobId)
             );
           else if (operation === "control" && command.payload.control)
             payload = await service.control(

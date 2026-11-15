@@ -1613,12 +1613,23 @@ export class FolderCatalogStore {
         opened.projectDirectory,
         input.bookId
       );
+      if (
+        input.adaptationSource &&
+        (manifest.bookType !== "script" ||
+          manifest.adaptationSource?.bookId !== input.adaptationSource.bookId)
+      )
+        throw new Error(
+          "Only the saved screenplay source association can be refreshed."
+        );
       if (!input.force) {
         assertBaseRevision(input.baseProjectRevision, manifest.revision);
       }
       const now = this.now();
       const next = {
         ...manifest,
+        ...(manifest.bookType === "script" && input.adaptationSource
+          ? { adaptationSource: input.adaptationSource }
+          : {}),
         revision: manifest.revision + 1,
         title: input.title ?? manifest.title,
         genre: input.genre ?? manifest.genre,

@@ -42,7 +42,7 @@ export function createDecompositionWorkspaceBridge(ports: {
     },
     materials: ports.loadCatalog
   });
-  async function openLongBook(bookId: string): Promise<void> {
+  async function openLongBook(bookId: string): Promise<boolean> {
     await ports.loadBooks();
     const node = ports.find(
       (node) =>
@@ -51,8 +51,12 @@ export function createDecompositionWorkspaceBridge(ports: {
         !node.unavailable &&
         !node.missing
     );
-    if (node) await ports.select(node);
-    else ports.unavailable();
+    if (node) {
+      await ports.select(node);
+      return ports.activeBookId.value === bookId;
+    }
+    ports.unavailable();
+    return false;
   }
   async function openGroup(groupId: string): Promise<void> {
     await ports.loadCatalog();

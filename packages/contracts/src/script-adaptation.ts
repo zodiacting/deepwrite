@@ -5,7 +5,9 @@ export const ScriptAdaptationSourceSchema = z
   .object({
     bookId: z.string().trim().min(1).max(512),
     title: z.string().trim().min(1).max(256),
-    sessionId: z.string().min(1).max(512).optional()
+    sessionId: z.string().min(1).max(512).optional(),
+    /** Prior planning sessions remain readable when the author starts another chat. */
+    sessionIds: z.array(z.string().min(1).max(512)).optional()
   })
   .strict();
 export type ScriptAdaptationSource = z.infer<

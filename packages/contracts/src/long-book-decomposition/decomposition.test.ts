@@ -16,7 +16,10 @@ import {
   decompositionAssetProse
 } from "./records";
 import { DecompositionReadingCardSchema } from "./cards";
-import { CreateDecompositionJobInputSchema } from "./commands";
+import {
+  CreateDecompositionJobInputSchema,
+  DecompositionControlInputSchema
+} from "./commands";
 import { DecompositionReceiptSchema } from "./target";
 import { estimateDecomposition } from "./estimate";
 import type { LongBookAnalysisChapter } from "../long-book-analysis-sources";
@@ -36,6 +39,34 @@ const chapter = (
 });
 
 describe("整书拆解纯契约", () => {
+  it("后续用途更新必须显式选择有效用途，旧控制请求保持兼容", () => {
+    expect(
+      DecompositionControlInputSchema.parse({
+        jobId: "job_1",
+        action: "resume"
+      })
+    ).toEqual({ jobId: "job_1", action: "resume" });
+    expect(
+      DecompositionControlInputSchema.safeParse({
+        jobId: "job_1",
+        action: "set-writing-intent"
+      }).success
+    ).toBe(false);
+    expect(
+      DecompositionControlInputSchema.safeParse({
+        jobId: "job_1",
+        action: "set-writing-intent",
+        writingIntent: "invented"
+      }).success
+    ).toBe(false);
+    expect(
+      DecompositionControlInputSchema.parse({
+        jobId: "job_1",
+        action: "set-writing-intent",
+        writingIntent: "screenplay_adaptation"
+      }).writingIntent
+    ).toBe("screenplay_adaptation");
+  });
   it.each([
     [20_000_000, true],
     [20_000_001, true],

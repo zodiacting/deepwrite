@@ -13,7 +13,7 @@ export async function decompositionUiStep(
     if (!condition) throw new Error(`Decomposition UI: ${reason}`);
   };
   async function until<T>(
-    read: () => T,
+    read: () => T | Promise<T>,
     reason: string
   ): Promise<NonNullable<T>> {
     const deadline = Date.now() + 8000;
@@ -25,12 +25,12 @@ export async function decompositionUiStep(
       document
         .querySelector<HTMLButtonElement>(".startup-alert-close")
         ?.click();
-      const value = read();
+      const value = await read();
       if (value) return value as NonNullable<T>;
       await pause();
     }
     throw new Error(
-      `Decomposition UI timeout: ${reason}${feedback.size ? ` (${[...feedback].join("; ")})` : ""}`
+      `Decomposition UI timeout: ${reason}${feedback.size ? ` (${[...feedback].join("; ")})` : ""}; hint=${document.querySelector(".decomposition-run-hint")?.textContent}; buttons=${[...document.querySelectorAll<HTMLButtonElement>(".decomposition-setup button")].map((node) => `${node.textContent?.trim()}:${node.disabled}`).join("|")}`
     );
   }
   async function click(selector: string) {
@@ -161,26 +161,6 @@ export async function decompositionUiStep(
   }
 
   if (step === "setup") {
-    await api.models.save({
-      defaultModelId: "decomposition_smoke_model",
-      models: [
-        {
-          id: "decomposition_smoke_model",
-          label: "Faux 整书拆解",
-          provider: "decomposition-smoke",
-          modelId: "faux",
-          api: "openai-completions",
-          baseUrl: "https://example.test/v1",
-          apiKey: "invalid-smoke-placeholder",
-          reasoning: false,
-          defaultThinkingLevel: "off",
-          thinkingLevelOptions: ["low"],
-          temperatureOptions: [0.1, 0.7, 1],
-          contextWindow: 128_000,
-          maxTokens: 8192
-        }
-      ]
-    });
     await click('.popup-select-trigger[aria-label="选择已导入长篇"]');
     await option("冒烟自写样书");
     await button("查看与校正");
@@ -194,6 +174,20 @@ export async function decompositionUiStep(
       () => document.querySelector(".decomposition-range .is-success"),
       "source confirmed"
     );
+    await click('.popup-select-trigger[aria-label="产出模式"]');
+    ensure(
+      [...document.querySelectorAll(".popup-select-option")]
+        .map((node) => node.textContent?.trim())
+        .join("|") === "续写模式|改编模式|素材模式",
+      "three modes in the approved order"
+    );
+    await option("改编模式");
+    ensure(
+      document
+        .querySelector(".decomposition-setup")
+        ?.textContent?.includes("直接进入原书下的关联剧本对话"),
+      "adaptation help"
+    );
     await button("方案管理");
     await click(".analysis-preset-modal .preset-summary");
     await until(
@@ -206,6 +200,46 @@ export async function decompositionUiStep(
       () => !document.querySelector(".analysis-preset-modal"),
       "profile saved"
     );
+    const titleInput = document.querySelector<HTMLInputElement>(
+      ".decomposition-setup .setup-grid input"
+    );
+    ensure(titleInput, "new original title");
+    titleInput!.value = "改编模式界面创建";
+    titleInput!.dispatchEvent(new Event("input", { bubbles: true }));
+    await button("创建拆解任务");
+    const created = await until(
+      async () =>
+        (await api.longBookDecomposition.listJobs()).find(
+          (job) =>
+            job.targetSelection.action === "create" &&
+            job.targetSelection.title === "改编模式界面创建"
+        ),
+      "UI adaptation task created"
+    );
+    ensure(
+      created.mode === "continuation" &&
+        created.writingIntent === "screenplay_adaptation",
+      "UI adaptation mapping"
+    );
+    await until(
+      () => document.querySelector(".decomposition-progress"),
+      "created task rendered"
+    );
+    const writingButton = document.querySelector<HTMLButtonElement>(
+      ".decomposition-progress .analysis-run-actions button:first-child"
+    );
+    ensure(
+      writingButton?.disabled,
+      "unfinished adaptation must not open original"
+    );
+    await button("新任务");
+    await api.longBookDecomposition.control({
+      jobId: created.id,
+      action: "delete"
+    });
+    await click(".analysis-refresh-button");
+    await click('.popup-select-trigger[aria-label="产出模式"]');
+    await option("改编模式");
   } else if (step === "progress") {
     await click('.popup-select-trigger[aria-label="已保存任务"]');
     await option("素材模式");
@@ -231,7 +265,7 @@ export async function decompositionUiStep(
     ensure(targetJob?.target?.kind === "material-group", "material target");
     const target = targetJob!.target!;
     if (target.kind !== "material-group") throw new Error("material target");
-    await button("打开写入目标");
+    await button("转为素材库");
     await until(
       () =>
         !document.querySelector(".analysis-workbench") &&

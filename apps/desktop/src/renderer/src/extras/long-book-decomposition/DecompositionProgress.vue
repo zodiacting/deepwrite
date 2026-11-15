@@ -18,6 +18,7 @@ const PAGE_SIZE = 100;
 const props = defineProps<{
   controller: LongBookDecompositionController;
   disabled: boolean;
+  writingPending?: boolean;
 }>();
 const emit = defineEmits<{
   control: [
@@ -27,7 +28,7 @@ const emit = defineEmits<{
   ];
   view: [unitId: string, title: string];
   openTarget: [target: DecompositionTarget];
-  openMaterialPack: [bookId: string];
+  openMaterials: [target: DecompositionTarget];
   run: [];
   stop: [];
 }>();
@@ -105,14 +106,26 @@ watch(
         <button
           v-if="job.target"
           type="button"
+          :disabled="
+            writingPending ||
+            controller.writingIntentSaving.value ||
+            ((job.mode === 'materials' ||
+              job.writingIntent === 'screenplay_adaptation') &&
+              job.status !== 'completed')
+          "
           @click="emit('openTarget', job.target)"
         >
           {{ t("openTarget") }}
         </button>
         <button
-          v-if="finished && job.target?.kind === 'long'"
+          v-if="
+            finished &&
+            job.target &&
+            (job.target.kind === 'long' || job.status === 'completed')
+          "
           type="button"
-          @click="emit('openMaterialPack', job.target.bookId)"
+          :disabled="writingPending"
+          @click="emit('openMaterials', job.target)"
         >
           {{ t("convertToMaterials") }}
         </button>
@@ -130,6 +143,7 @@ watch(
         </button>
       </div>
     </header>
+    <p v-if="writingPending" role="status">{{ t("preparingWriting") }}</p>
     <div class="decomposition-progress-meta">
       <span class="decomposition-pill" :class="`is-${phaseTone}`">{{
         phase

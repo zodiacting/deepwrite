@@ -192,7 +192,8 @@ describe("linked screenplay source authority", () => {
   it("allows only the linked planning session's saved team results", () => {
     const runs = acceptedScriptRun({
       adaptationSourceBookId: BOOK_ID,
-      adaptationSourceSessionId: "source-planning"
+      adaptationSourceSessionId: "source-planning",
+      adaptationSourceSessionIds: ["older-planning", "source-planning"]
     });
     const query = (sessionId: string) =>
       CommandEnvelopeSchema.parse(
@@ -208,6 +209,12 @@ describe("linked screenplay source authority", () => {
     expect(
       authorizeMainInternalCommand(
         authorizationContext(query("source-planning")),
+        runs
+      )
+    ).toBe(true);
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(query("older-planning")),
         runs
       )
     ).toBe(true);

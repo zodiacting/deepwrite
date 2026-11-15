@@ -135,3 +135,12 @@
   - **根源：**读取名册时重新生成的 `updatedAt` 被纳入来源内容指纹；仅测试 TXT 导入没有覆盖这条来源链路。
   - **守则：**内容指纹排除读取时生成的时间等瞬态元数据，保留实际名册、章节、正文及版本变化校验；Core 与 Agent 使用同一证据预算函数。参考 `long-book-transformation/source.ts`、`commands.ts` 与 Agent 的 `longMaterialGuideEvidenceTokens()`。
   - **验证：**覆盖每种来源与改编/精编模式，至少验证连续读取、服务重启、方案审批、正文落盘回读和真实来源变化拒绝；参考 `decomposition-source.test.ts` 与 `smoke-long-book-transformation-renderer.ts`。源码通过不得等同安装包通过，报告时核对安装包构建来源。
+
+- **补了新入口，用户原来的按钮仍回旧任务页：**
+  - **现象：**原书菜单能对话改编，但拆书完成页“继续改编 / 精编”、素材模式历史任务或更多功能仍打开批量进度页，规划与写作再次断链。
+  - **根源：**只验证新入口或续写模式，未追踪用户实际点击按钮的组件事件、Shell 路由和历史来源类型。
+  - **守则：**所有对话接续复用 `decompositionWritingContinuation.ts`；素材任务复用 Core `writing-source.ts` 保留原文及成果，不重跑模型、不覆盖原素材或原任务。旧批量任务显式停止后再用 `conversation-handoff.ts` 携带规划及已有目标，不丢稿、不重复建稿。
+  - **显式改编用途：**界面“改编模式”复用续写拆书引擎，用可选 `writingIntent` 单独保存后续目的，不能通过聊天文字或素材写入类型猜测。Core 返回权威用途；改编完成按钮直接进入原书下剧本，先用现有会话 registry 恢复来源规划，避免导航到原书才能取到上下文。已完成历史任务只改用途，不重拆或修改回执；完成区仍恰好两个按钮。复用 `smoke-decomposition-adaptation-renderer.ts` 验证三种来源、重开、重复进入及不开写。
+  - **验证：**必须点击真实的素材任务完成页按钮并覆盖重复进入、更多功能及旧任务；源码断言或单独测试原书菜单不能替代入口验收。复用 `smoke-writing-continuation-renderer.ts` 和现有拆书/改编桌面冒烟，人工连续创作判断仍由作者完成。
+  - **对话交接：**仅接通菜单不能算原书到剧本闭环。主智能体必须能用 `open_adaptation_workspace` 交接，`scriptAdaptationRequests.ts` 只在成功工具和原回合完成后复用 `scriptAdaptationHandoff.ts`；停止、错误、切换作品不误跳。追加规划校验版本并防重复，正文仍走普通提案。用 `smoke-script-adaptation-renderer.ts` 验证真实对话工具、原书下的剧本、规划回读、重复进入和等待命令，不能让模型的“已创建”文字冒充落盘。
+  - **跨会话与正文：**关联剧本按原书复用，不能用当前规划会话 ID 决定再建一部；菜单与工具交接都要保存新增规划，保留前后会话成果的授权关联。作者明确要求开写时用 `writing_task` 接续既有消息队列，要求等待则省略。复用 `smoke-script-adaptation-writing-renderer.ts` 实际验证创建分集、接受/拒绝、Core 回读及重载续写，并显式设置夹具的审批模式；进入空间或聊天里有正文不等于已保存。

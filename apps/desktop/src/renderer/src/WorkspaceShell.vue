@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { createDecompositionWritingContinuation } from "./composables/decompositionWritingContinuation";
 import { createScriptAdaptationHandoff } from "./composables/scriptAdaptationHandoff";
+import { createScriptAdaptationRequests } from "./composables/scriptAdaptationRequests";
 import { selectedCloudSkillIds } from "./stores/cloudSkillSelection";
 import type { LongBookResourceNodeActionPayload } from "./types/workspace";
 import { useConversationSyncLease } from "./extras/device-sync/useConversationSyncLease";
@@ -81,10 +83,7 @@ import { useWorkspaceFeatureHostCoordinator } from "./composables/useWorkspaceFe
 import { useChatAssistant } from "./features/chat-assistant/useChatAssistant";
 import { uiMessage } from "./ui-feedback";
 import { externalTeamAvailable } from "./extras/external-control/team-availability";
-import {
-  longBookTransformationLaunchJobId,
-  longBookTransformationRunning
-} from "./extras/long-book-transformation/activity";
+import { longBookTransformationRunning } from "./extras/long-book-transformation/activity";
 import { useExternalControlBridge } from "./extras/external-control/useExternalControlBridge";
 import { prepareLibraryProjects } from "./composables/libraryProjectPreparation";
 import { resourceSections } from "./data/demoWorkspace";
@@ -2115,8 +2114,10 @@ const scriptAdaptation = createScriptAdaptationHandoff({
   api: () => window.maomaoxiezuo,
   source: (bookId) => longBooks.value.find((book) => book.id === bookId),
   conversation: (bookId) => {
-    const conversation =
-      activeLongBookId.value === bookId ? activeLongConversation.value : null;
+    const conversation = conversationForKey(
+      longConversationKey(bookId, "draft"),
+      `long:${bookId}`
+    );
     return conversation
       ? {
           sessionId: conversation.sessionId.value,
@@ -2148,24 +2149,104 @@ const scriptAdaptation = createScriptAdaptationHandoff({
         bookId: book.id,
         title: book.title
       });
-    if (teamMode) activeConversation.value?.selectAgentTeamMode(teamMode);
+    await nextTick();
+    await conversationRuntimeRegistry.drain();
+    if (
+      teamMode &&
+      !isLongWorkspaceActive.value &&
+      activeDocument.value.workspaceId === book.id
+    )
+      activeConversation.value?.selectAgentTeamMode(teamMode);
+  },
+  resume: (bookId, task) => {
+    const conversation = activeConversation.value;
+    if (
+      !conversation ||
+      isLongWorkspaceActive.value ||
+      activeDocument.value.workspaceId !== bookId
+    )
+      return;
+    const draft = conversation.draft.value;
+    conversation.draft.value = task;
+    conversation.followUps.enqueue([]);
+    conversation.draft.value = draft;
   },
   warn: (message) => uiMessage.warning(message),
   success: (message) => uiMessage.success(message)
 });
-function handleLongBookMenuAction(
+const scriptAdaptationRequests = createScriptAdaptationRequests({
+  source: () => {
+    const bookId = activeLongBookId.value;
+    const conversation = activeLongConversation.value;
+    return activeFeature.value === "long-workspace" && bookId && conversation
+      ? { bookId, conversation }
+      : undefined;
+  },
+  start: scriptAdaptation.start,
+  warn: (error) =>
+    uiMessage.warning(
+      formatError(
+        error,
+        createScopedTranslator("workspace.scriptAdaptation")("failed")
+      )
+    )
+});
+async function handleLongBookMenuAction(
   payload: LongBookResourceNodeActionPayload
 ): Promise<void> {
-  return payload.action === "adapt-script"
-    ? scriptAdaptation.start(payload.node.longBookId)
-    : handleLongBookAction(payload);
+  if (payload.action !== "adapt-script") return handleLongBookAction(payload);
+  const bookId = payload.node.longBookId;
+  if (activeLongBookId.value !== bookId || !isLongWorkspaceActive.value) {
+    if (!(await decompositionWorkspace.openLongBook(bookId))) return;
+    await nextTick();
+    await conversationRuntimeRegistry.drain();
+    if (activeLongBookId.value !== bookId || !isLongWorkspaceActive.value)
+      return;
+  }
+  await scriptAdaptation.start(bookId);
 }
 
-function openLongBookTransformation(jobId: string): void {
-  longBookTransformationLaunchJobId.value = jobId;
-  void featureHost.openWorkspaceDialog("long-book-transformation");
-}
-
+const writingContinuation = createDecompositionWritingContinuation({
+  api: () => window.maomaoxiezuo,
+  async openOriginal(bookId) {
+    const opened = await decompositionWorkspace.openLongBook(bookId);
+    await nextTick();
+    if (opened) await conversationRuntimeRegistry.drain();
+    return opened;
+  },
+  async openTarget(target) {
+    await transformationWorkspace.openTarget(target);
+    await nextTick();
+    await conversationRuntimeRegistry.drain();
+    if (
+      target.kind === "script" &&
+      !isLongWorkspaceActive.value &&
+      activeDocument.value.workspaceId === target.bookId
+    )
+      activeConversation.value?.selectAgentTeamMode("team");
+  },
+  async adapt(bookId, options) {
+    await loadLongBookList({ force: true });
+    conversationForKey(longConversationKey(bookId, "draft"), `long:${bookId}`);
+    await conversationRuntimeRegistry.drain();
+    await scriptAdaptation.start(bookId, { ...options, teamMode: "team" });
+  },
+  async decompose(source) {
+    if (source) {
+      const controller = await longBookDecompositionFeature.ensureLoaded();
+      await controller.loadSavedSource(source.sourceId);
+      controller.job.value = null;
+    }
+    await featureHost.openWorkspaceDialog("long-book-decomposition");
+  },
+  warn: (error) =>
+    uiMessage.warning(
+      formatError(
+        error,
+        createScopedTranslator("workspace.scriptAdaptation")("failed")
+      )
+    )
+});
 async function prepareEditorEntrySearch(): Promise<void> {
   await ensureCatalogDocumentsLoaded(
     editorEntrySearchDocuments(
@@ -2358,6 +2439,7 @@ function startWorkspaceSystemEvents(): () => void {
   const removeNativeListener = window.maomaoxiezuo?.events.subscribe(
     (event) => {
       systemEventCenter.publish(event);
+      scriptAdaptationRequests.handleEvent(event);
     }
   );
   let stopped = false;
@@ -2492,6 +2574,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  scriptAdaptationRequests.dispose();
   void workspaceLifecycle.dispose();
 });
 </script>
@@ -2614,7 +2697,10 @@ onBeforeUnmount(() => {
       @create-identity-book="featureHost.showConversation"
       @open-decomposition-ref="decompositionWorkspace.openRef"
       @open-decomposition-target="decompositionWorkspace.openTarget"
-      @open-transformation="openLongBookTransformation"
+      @continue-writing="writingContinuation.start"
+      @decompose-for-writing="
+        featureHost.openWorkspaceDialog('long-book-decomposition')
+      "
       @open-transformation-target="transformationWorkspace.openTarget"
       @open-material-group="decompositionWorkspace.openGroup"
       @open-material-entry="decompositionWorkspace.openEntry"
