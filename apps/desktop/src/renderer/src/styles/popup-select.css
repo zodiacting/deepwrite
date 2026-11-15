@@ -223,6 +223,11 @@
   text-overflow: ellipsis;
 }
 
+.has-wrapped-descriptions .popup-select-option-copy > small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .popup-select-option:hover:not(:disabled),
 .popup-select-option:focus-visible {
   background: var(--surface-hover, #ececea);

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { AgentTeamWorkspaceType } from "@maomaoxiezuo/contracts";
+import { agentTeamSupportsBook } from "@maomaoxiezuo/contracts/renderer";
 import { useBookAgentTeamCatalog } from "../composables/useBookAgentTeamBinding";
 import { createScopedTranslator } from "../i18n";
 import AppIcon from "./AppIcon.vue";
@@ -17,15 +18,21 @@ const emit = defineEmits<{ "update:modelValue": [teamIds: string[]] }>();
 
 const { catalog, loaded } = useBookAgentTeamCatalog();
 const teams = computed(() =>
-  (catalog.value?.teams ?? []).filter(
-    (team) => team.workspaceType === props.workspaceType
+  (catalog.value?.teams ?? []).filter((team) =>
+    agentTeamSupportsBook(team, props.workspaceType)
   )
 );
 const options = computed(() => [
   { value: "", label: t("addATeam") },
   ...teams.value
     .filter((team) => !props.modelValue.includes(team.id))
-    .map((team) => ({ value: team.id, label: team.name }))
+    .map((team) => ({
+      value: team.id,
+      label: team.name,
+      ...(team.workspaceType !== props.workspaceType
+        ? { description: t("screenplayTeamForNovelAdaptation") }
+        : {})
+    }))
 ]);
 const enabledTeamName = computed(() => {
   const enabledId = catalog.value?.enabledTeamIds[props.workspaceType];
@@ -71,7 +78,15 @@ function remove(id: string): void {
       /></span>
       <div>
         <h3 id="book-agent-team-heading">{{ t("bindAgentTeams") }}</h3>
-        <p>{{ t("optionalBindOneOrMoreTeams") }}</p>
+        <p>
+          {{
+            t(
+              workspaceType === "long"
+                ? "novelsCanBindScreenplayTeams"
+                : "optionalBindOneOrMoreTeams"
+            )
+          }}
+        </p>
       </div>
     </div>
 

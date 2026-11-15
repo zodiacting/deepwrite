@@ -3,6 +3,9 @@ export default {
   bindAgentTeams: "绑定智能体团队（可选）",
   optionalBindOneOrMoreTeams:
     "可绑定一个或多个团队。绑定后，这部作品的团队模式只使用这些团队。",
+  novelsCanBindScreenplayTeams:
+    "可绑定长篇团队，也可选择剧本团队将当前小说改编为短剧。团队模式只使用绑定的团队。",
+  screenplayTeamForNovelAdaptation: "剧本团队 · 用于当前小说改编",
   addATeam: "添加团队",
   unbindValue: "解除绑定 {name}",
   unavailableTeam: "已失效的团队",

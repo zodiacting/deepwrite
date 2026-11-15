@@ -26,6 +26,7 @@ import {
   activeAgentTeamMembers,
   activeAgentTeams,
   activeAgentTeamsParallel,
+  agentTeamSupportsBook,
   withoutAgentTeamBindings,
   type AgentTeamBookBindingInput,
   type AgentTeamBookBindings,
@@ -299,8 +300,10 @@ export class AgentTeamConfigStore {
     return this.updateBookBindings((bindings, snapshot) => {
       for (const teamId of input.teamIds) {
         if (
-          this.requireTeam(snapshot, teamId).workspaceType !==
-          input.workspaceType
+          !agentTeamSupportsBook(
+            this.requireTeam(snapshot, teamId),
+            input.workspaceType
+          )
         ) {
           throw new Error("绑定的团队与作品的写作类型不一致。");
         }

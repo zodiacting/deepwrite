@@ -20,6 +20,10 @@ import {
 import { buildCloudSkillRuntime } from "./maomaoCloudSkillContent";
 import { MaomaoCloudTeamCatalog } from "./maomaoCloudTeamCatalog";
 import { resolveAttachedSkill } from "../../../../../packages/pi-runtime-adapter/src/resolve-attached-skill";
+import { AgentTeamConfigStore } from "../agent-team-config-store";
+import { resolveAgentTeamRuntime } from "../agent-team-run-mode";
+import { resolveAgentTeamModeAvailability } from "../../renderer/src/utils/agentTeamModeAvailability";
+import { agentTeamMemberReferences } from "../../renderer/src/utils/agentTeamMemberReferences";
 import {
   cloudWritingBundleEntries,
   cloudWritingSource,
@@ -69,6 +73,106 @@ afterEach(async () => {
 });
 
 describe("short drama cloud writing delivery", () => {
+  it("resolves all 17 cloud screenplay members for a bound novel and respects revocation", async () => {
+    const { profile } = CloudAgentTeamPackageSchema.parse(
+      await json("maomao-shortdrama-team/agent-team.json")
+    );
+    const root = await mkdtemp(join(tmpdir(), "maomao-drama-adaptation-"));
+    directories.push(root);
+    let authorized = true;
+    const cloud = {
+      load: async () => {
+        if (!authorized) throw new Error("fixture access revoked");
+        return {
+          teams: [profile],
+          enabledTeamIds: { script: profile.id },
+          builtinSubagents: defaultBuiltinSubagentSettings()
+        };
+      }
+    };
+    const store = new AgentTeamConfigStore(root, cloud);
+    expect(await store.resolve("long", "long", "novel")).toEqual([]);
+    await store.setBookBinding({
+      bookId: "novel",
+      workspaceType: "long",
+      teamIds: [profile.id]
+    });
+
+    const publicView = AgentTeamCatalogViewSchema.parse(await store.list());
+    expect(
+      resolveAgentTeamModeAvailability({
+        catalog: publicView,
+        workspaceType: "long",
+        parentAgentId: "long",
+        bookId: "novel",
+        loaded: true,
+        loading: false,
+        loadError: null
+      })
+    ).toMatchObject({ available: true });
+    const references = agentTeamMemberReferences(
+      publicView,
+      "long",
+      "long",
+      "novel"
+    );
+    expect(references).toHaveLength(17);
+    expect(JSON.stringify(publicView)).not.toContain("systemPrompt");
+
+    const runtime = await resolveAgentTeamRuntime(
+      "team",
+      {
+        workspaceType: "long",
+        parentAgentId: "long",
+        bookId: "novel"
+      },
+      {
+        resolveDefinitions: (...args) => store.resolve(...args),
+        resolveParallelSubagents: (...args) =>
+          store.parallelSubagentsEnabled(...args),
+        resolveModel: async () => {
+          throw new Error("inherited model must not be resolved");
+        }
+      }
+    );
+    expect(runtime.subagentDefinitions?.map((member) => member.id)).toEqual(
+      references.map((reference) => reference.id)
+    );
+    expect(runtime.parallelSubagents).toBe(true);
+    expect(
+      await new AgentTeamConfigStore(root, cloud).resolve(
+        "long",
+        "long",
+        "novel"
+      )
+    ).toEqual(runtime.subagentDefinitions);
+    expect(await store.resolve("long", "long", "other-novel")).toEqual([]);
+    expect(await store.resolve("script", "script")).toHaveLength(17);
+    expect(
+      JSON.parse(
+        await readFile(
+          join(root, "config/agent-team-book-bindings.json"),
+          "utf8"
+        )
+      )
+    ).toEqual({ version: 1, bindings: { novel: [profile.id] } });
+    expect(
+      await readFile(join(root, "config/agent-team-profiles.json"), "utf8")
+    ).not.toContain("systemPrompt");
+
+    authorized = false;
+    await expect(store.resolve("long", "long", "novel")).rejects.toThrow(
+      "fixture access revoked"
+    );
+    authorized = true;
+    await store.setBookBinding({
+      bookId: "novel",
+      workspaceType: "long",
+      teamIds: []
+    });
+    expect(await store.resolve("long", "long", "novel")).toEqual([]);
+  });
+
   it("roundtrips every delivered ZIP through the real authorized runtime format", async () => {
     const output = await mkdtemp(join(tmpdir(), "maomao-drama-delivery-"));
     directories.push(output);

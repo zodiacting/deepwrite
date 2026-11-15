@@ -3,6 +3,9 @@ export default {
   bindAgentTeams: "Link agent teams (optional)",
   optionalBindOneOrMoreTeams:
     "Link one or more teams. Team mode for this book then uses only these teams.",
+  novelsCanBindScreenplayTeams:
+    "Link novel teams or choose screenplay teams to adapt this novel into a short drama. Team mode uses only the linked teams.",
+  screenplayTeamForNovelAdaptation: "Screenplay team · Adapt this novel",
   addATeam: "Add a team",
   unbindValue: "Unlink {name}",
   unavailableTeam: "Unavailable team",

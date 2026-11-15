@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AgentTeamCatalogSnapshotSchema,
   DEFAULT_AGENT_TEAM_SETTINGS,
+  DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS,
   ShortAgentSubagentDefinitionsSchema,
   activeAgentTeamMembers,
   activeAgentTeams,
@@ -113,6 +114,25 @@ describe("activeAgentTeams", () => {
       "book-1"
     );
     expect(active).toEqual({ source: "bound", teams: [] });
+  });
+
+  it("uses a screenplay team for a novel only when explicitly linked", () => {
+    const settings = structuredClone(DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS);
+    settings.teams[0]!.subagents = [member()];
+    const snapshot = catalog({
+      teams: [
+        { id: "drama", name: "短剧团队", workspaceType: "script", settings }
+      ],
+      enabledTeamIds: { script: "drama" },
+      bookBindings: { adaptation: ["drama"] }
+    });
+    const active = activeAgentTeams(snapshot, "long", "adaptation");
+    expect(active.teams.map((item) => item.id)).toEqual(["drama"]);
+    expect(activeAgentTeamMembers(active, "long")).toEqual([member()]);
+    expect(activeAgentTeams(snapshot, "long", "other").teams).toEqual([]);
+    expect(activeAgentTeams(snapshot, "long", undefined).teams).toEqual([]);
+    expect(activeAgentTeams(snapshot, "short", "adaptation").teams).toEqual([]);
+    expect(activeAgentTeamMembers(active, "character")).toEqual([]);
   });
 });
 

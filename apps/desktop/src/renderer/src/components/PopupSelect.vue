@@ -18,6 +18,7 @@ const props = withDefaults(
     menuMinWidth?: number;
     menuMaxHeight?: number;
     menuZIndex?: number;
+    wrapDescriptions?: boolean;
     multiple?: boolean;
     selectedValues?: readonly PopupSelectValue[];
     /** Trigger text for a multiple selection; defaults to a model count. */
@@ -32,6 +33,7 @@ const props = withDefaults(
     menuMinWidth: 190,
     menuMaxHeight: 320,
     menuZIndex: 1000,
+    wrapDescriptions: false,
     multiple: false,
     selectedValues: () => [],
     selectedSummary: ""
@@ -134,6 +136,7 @@ defineExpose({ openMenu, closeMenu, trigger, open });
           class="popup-select-menu"
           :class="{
             'is-compact-menu': variant === 'compact',
+            'has-wrapped-descriptions': wrapDescriptions,
             'has-groups': optionGroups.some((group) => group.group)
           }"
           :style="menuStyle"

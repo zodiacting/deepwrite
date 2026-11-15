@@ -6,6 +6,7 @@ import { ipcMain, type BrowserWindow } from "electron";
 import {
   CommandEnvelopeSchema,
   DEFAULT_LONG_AGENT_TEAM_SETTINGS,
+  DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS,
   IPC_COMMAND_CHANNEL,
   defaultBuiltinSubagentSettings
 } from "@maomaoxiezuo/contracts";
@@ -16,6 +17,7 @@ import { maomaoAuthService } from "../../src/main/services/maomaoAuthService";
 import { handleAgentTeamCommands } from "../../src/main/ipc/agent-team-commands";
 import { createZip } from "../../src/main/zip-writer";
 import { cloudSkillDigest } from "../../src/main/services/maomaoCloudSkillArchive";
+import { resolveAgentTeamRuntime } from "../../src/main/agent-team-run-mode";
 
 /** Real sandbox Preload → Main → authorized HTTP → in-memory native team resolution. */
 export async function runCloudAgentTeamSmoke(
@@ -44,31 +46,61 @@ export async function runCloudAgentTeamSmoke(
       }))
     }
   };
+  const scriptProfile = {
+    ...profile,
+    id: "script-team-smoke",
+    name: "短剧烟测团队",
+    workspaceType: "script",
+    settings: {
+      ...DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS,
+      parallelSubagents: true,
+      teams: DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS.teams.map((group) => ({
+        ...group,
+        subagents: [
+          { ...profile.settings.teams[0]!.subagents[0]!, id: "drama-writer" }
+        ]
+      }))
+    }
+  };
   const defaults = {
     format: "maomao-writing-defaults",
     version: 1,
     enabledTeamIds: {},
     builtinSubagents: defaultBuiltinSubagentSettings(),
-    teams: [{ skillId: "native-team", teamId: profile.id }]
+    teams: [
+      { skillId: "native-team", teamId: profile.id },
+      { skillId: "script-team", teamId: scriptProfile.id }
+    ]
   };
   const item = (id: string) => ({
     skillId: id,
     slug: id,
     name: id,
     summary: "隔离测试",
-    tags: id === "native-team" ? ["maomao-agent-team-v1"] : [],
+    tags: id.endsWith("-team") ? ["maomao-agent-team-v1"] : [],
     status: "published",
     enabledClients: ["maomaoxiezuo"],
     defaultChannel: "stable",
     latestByChannel: { stable: "1.0.0" }
   });
-  const packages = new Map([
+  const packages = new Map<string, { name: string; value: unknown }>([
     ["maomao-writing-defaults", { name: "defaults.json", value: defaults }],
     [
       "native-team",
       {
         name: "agent-team.json",
         value: { format: "maomao-cloud-agent-team", version: 1, profile }
+      }
+    ],
+    [
+      "script-team",
+      {
+        name: "agent-team.json",
+        value: {
+          format: "maomao-cloud-agent-team",
+          version: 1,
+          profile: scriptProfile
+        }
       }
     ]
   ]);
@@ -172,7 +204,7 @@ export async function runCloudAgentTeamSmoke(
     const publicCatalog = await evaluate(
       "window.maomaoxiezuo.agentTeams.list()"
     );
-    assert.equal(publicCatalog.teams.length, 1);
+    assert.equal(publicCatalog.teams.length, 2);
     assert.ok(
       !JSON.stringify(publicCatalog).includes("PRIVATE_NATIVE_TEAM_PROMPT")
     );
@@ -183,6 +215,36 @@ export async function runCloudAgentTeamSmoke(
     assert.equal(
       (await store.resolve("long", "long"))[0]?.systemPrompt,
       "PRIVATE_NATIVE_TEAM_PROMPT"
+    );
+    const linked = await evaluate(
+      "window.maomaoxiezuo.agentTeams.setBookBinding({bookId:'novel-adaptation',workspaceType:'long',teamIds:['script-team-smoke']})"
+    );
+    assert.deepEqual(linked.bookBindings, {
+      "novel-adaptation": [scriptProfile.id]
+    });
+    assert.ok(!JSON.stringify(linked).includes("systemPrompt"));
+    const runtime = await resolveAgentTeamRuntime(
+      "team",
+      {
+        workspaceType: "long",
+        parentAgentId: "long",
+        bookId: "novel-adaptation"
+      },
+      {
+        resolveDefinitions: (...args) => store.resolve(...args),
+        resolveParallelSubagents: (...args) =>
+          store.parallelSubagentsEnabled(...args),
+        resolveModel: async () => undefined
+      }
+    );
+    assert.deepEqual(
+      runtime.subagentDefinitions?.map((member) => member.id),
+      ["drama-writer"]
+    );
+    assert.equal(runtime.parallelSubagents, true);
+    assert.equal(
+      (await store.resolve("long", "long", "other-novel"))[0]?.id,
+      "smoke-writer"
     );
     assert.equal(
       await evaluate(
@@ -213,6 +275,18 @@ export async function runCloudAgentTeamSmoke(
       true
     );
     await assert.rejects(store.resolve("long", "long"), /HTTP 403/);
+    await assert.rejects(
+      store.resolve("long", "long", "novel-adaptation"),
+      /HTTP 403/
+    );
+    revoked = false;
+    await evaluate(
+      "window.maomaoxiezuo.agentTeams.setBookBinding({bookId:'novel-adaptation',workspaceType:'long',teamIds:[]})"
+    );
+    assert.equal(
+      (await store.resolve("long", "long", "novel-adaptation"))[0]?.id,
+      "smoke-writer"
+    );
     console.log("MAOMAOXIEZUO_CLOUD_TEAMS_SMOKE_OK");
   } finally {
     ipcMain.removeHandler(IPC_COMMAND_CHANNEL);

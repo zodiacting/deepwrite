@@ -78,6 +78,8 @@ export default {
     agentTeamConfigurationHasNotLoadedYet: "智能体团队配置尚未加载。",
     thisAgentHasNoEnabledTeamWithAvailableMembers:
       "当前智能体没有已启用且含可用成员的团队，请先到智能体团队设置中配置。",
+    linkTheEnabledScreenplayTeamForAdaptation:
+      "当前作品是长篇。已启用的“{name}”是剧本团队；改编短剧请在作品菜单的“团队绑定”中选择它。",
     allowThisMainAgentToCallSubagentsInEnabled:
       "允许当前主智能体调用已启用团队中的子智能体。",
     useTheTeamsBoundToThisBook: "使用本作品绑定的团队：{names}。",

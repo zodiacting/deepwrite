@@ -84,6 +84,7 @@ function updateMode(value: string | number): void {
     variant="compact"
     align="end"
     :menu-min-width="300"
+    wrap-descriptions
     @update:model-value="updateMode"
   >
     <template #prefix>

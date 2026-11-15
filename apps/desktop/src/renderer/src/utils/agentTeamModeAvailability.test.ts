@@ -118,6 +118,40 @@ describe("agent team mode availability for bound books", () => {
 });
 
 describe("agent team mode availability", () => {
+  it("explains how to use an enabled screenplay team for a novel adaptation", () => {
+    const result = resolveAgentTeamModeAvailability({
+      catalog: catalogWithMember("script"),
+      workspaceType: "long",
+      parentAgentId: "long",
+      bookId: "novel",
+      loaded: true,
+      loading: false,
+      loadError: null
+    });
+    expect(result.available).toBe(false);
+    expect(result.description).toContain("长篇");
+    expect(result.description).toContain("剧本团队");
+    expect(result.description).toContain("团队绑定");
+  });
+
+  it("enables the novel's team mode for an explicitly linked screenplay team", () => {
+    const result = resolveAgentTeamModeAvailability({
+      catalog: {
+        ...catalogWithMember("script"),
+        enabledTeamIds: {},
+        bookBindings: { novel: ["team-script"] }
+      },
+      workspaceType: "long",
+      parentAgentId: "long",
+      bookId: "novel",
+      loaded: true,
+      loading: false,
+      loadError: null
+    });
+    expect(result.available).toBe(true);
+    expect(result.description).toContain("剧本团队");
+  });
+
   it("enables team mode only for the current parent agent with an enabled member", () => {
     for (const [workspaceType, parentAgentId] of [
       ["short", "short"],

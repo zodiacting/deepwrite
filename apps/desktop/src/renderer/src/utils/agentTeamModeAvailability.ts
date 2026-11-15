@@ -1,5 +1,8 @@
 import { createScopedTranslator } from "../i18n";
-import { activeAgentTeams } from "@maomaoxiezuo/contracts/renderer";
+import {
+  activeAgentTeams,
+  agentTeamMemberParentId
+} from "@maomaoxiezuo/contracts/renderer";
 import type {
   AgentTeamCatalogView,
   AgentTeamWorkspaceType,
@@ -36,7 +39,10 @@ export function enabledTeamMembers(
   return activeAgentTeams(catalog, workspaceType, bookId).teams.flatMap(
     (team) =>
       team.settings.teams
-        .find((group) => group.parentAgentId === parentAgentId)
+        .find(
+          (group) =>
+            group.parentAgentId === agentTeamMemberParentId(team, parentAgentId)
+        )
         ?.subagents.filter((member) => member.enabled) ?? []
   );
 }
@@ -76,11 +82,22 @@ export function resolveAgentTeamModeAvailability(
       input.bookId
     ).length === 0
   ) {
+    const screenplayTeam = input.catalog.teams.find(
+      (team) =>
+        team.workspaceType === "script" &&
+        team.id === input.catalog!.enabledTeamIds.script
+    );
     return {
       available: false,
       description: bound
         ? t("theTeamsBoundToThisBookHaveNoAvailableMembers")
-        : t("thisAgentHasNoEnabledTeamWithAvailableMembers")
+        : input.workspaceType === "long" &&
+            active.teams.length === 0 &&
+            screenplayTeam
+          ? t("linkTheEnabledScreenplayTeamForAdaptation", {
+              name: screenplayTeam.name
+            })
+          : t("thisAgentHasNoEnabledTeamWithAvailableMembers")
     };
   }
   if (bound) {

@@ -3,6 +3,7 @@ import {
   AgentTeamCatalogSnapshotSchema,
   DEFAULT_LONG_AGENT_TEAM_SETTINGS,
   DEFAULT_AGENT_TEAM_SETTINGS,
+  DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS,
   type AgentTeamCatalogSnapshot
 } from "@maomaoxiezuo/contracts";
 import { agentTeamMemberReferences } from "./agentTeamMemberReferences";
@@ -40,6 +41,26 @@ function shortCatalog(enabled: boolean): AgentTeamCatalogSnapshot {
 }
 
 describe("agent team member references", () => {
+  it("lists screenplay members for the novel they are linked to", () => {
+    const settings = structuredClone(DEFAULT_SCRIPT_AGENT_TEAM_SETTINGS);
+    settings.teams[0]!.subagents = members;
+    const catalog = AgentTeamCatalogSnapshotSchema.parse({
+      enabledTeamIds: {},
+      teams: [
+        { id: "drama", name: "短剧团队", workspaceType: "script", settings }
+      ],
+      bookBindings: { novel: ["drama"] }
+    });
+    expect(
+      agentTeamMemberReferences(catalog, "long", "long", "novel").map(
+        (option) => option.id
+      )
+    ).toEqual(["style_polisher"]);
+    expect(agentTeamMemberReferences(catalog, "long", "long", "other")).toEqual(
+      []
+    );
+  });
+
   it("lists the enabled members of the bound team with one-line details", () => {
     expect(
       agentTeamMemberReferences(shortCatalog(true), "short", "short")

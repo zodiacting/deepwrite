@@ -231,7 +231,9 @@ export {
   activeAgentTeamMembers,
   activeAgentTeams,
   activeAgentTeamsParallel,
-  agentTeamBoundBookCount
+  agentTeamBoundBookCount,
+  agentTeamSupportsBook,
+  agentTeamMemberParentId
 } from "./agent-team-book-binding";
 export {
   CATALOG_LIBRARY_ENTRY_MAX_CHARACTERS,

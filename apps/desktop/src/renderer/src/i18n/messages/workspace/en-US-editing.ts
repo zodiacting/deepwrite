@@ -84,6 +84,8 @@ export default {
       "Agent team configuration has not loaded yet.",
     thisAgentHasNoEnabledTeamWithAvailableMembers:
       "This agent has no enabled team with available members. Configure one in Agent Teams first.",
+    linkTheEnabledScreenplayTeamForAdaptation:
+      "This book is a novel. The enabled team “{name}” is a screenplay team. To adapt this novel, select it from the book's Agent team links menu.",
     allowThisMainAgentToCallSubagentsInEnabled:
       "Allow this main agent to call subagents in enabled teams.",
     useTheTeamsBoundToThisBook: "Use the teams linked to this book: {names}.",

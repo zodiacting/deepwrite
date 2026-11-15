@@ -37,6 +37,28 @@ export const AgentTeamBookBindingDiskSchema = z.object({
 
 type ActiveTeamProfile = AgentTeamCatalogSnapshot["teams"][number];
 type ActiveTeamBase = Pick<ActiveTeamProfile, "id" | "name" | "workspaceType">;
+
+/** Novels can explicitly link a screenplay team for adaptation in place. */
+export function agentTeamSupportsBook(
+  team: Pick<ActiveTeamBase, "workspaceType">,
+  workspaceType: ActiveTeamBase["workspaceType"]
+): boolean {
+  return (
+    team.workspaceType === workspaceType ||
+    (workspaceType === "long" && team.workspaceType === "script")
+  );
+}
+
+/** The screenplay main agent's members serve the novel's adaptation run. */
+export function agentTeamMemberParentId(
+  team: Pick<ActiveTeamBase, "workspaceType">,
+  parentAgentId: string
+): string {
+  return team.workspaceType === "script" && parentAgentId === "long"
+    ? "script"
+    : parentAgentId;
+}
+
 type ActiveTeamCatalog<Team extends ActiveTeamBase> = {
   enabledTeamIds: AgentTeamCatalogSnapshot["enabledTeamIds"];
   teams: Team[];
@@ -66,7 +88,7 @@ export function activeAgentTeams<Team extends ActiveTeamBase>(
       source: "bound",
       teams: boundIds.flatMap((id) =>
         catalog.teams.filter(
-          (team) => team.id === id && team.workspaceType === workspaceType
+          (team) => team.id === id && agentTeamSupportsBook(team, workspaceType)
         )
       )
     };
@@ -122,7 +144,8 @@ export function activeAgentTeamMembers(
       subagents: readonly ShortAgentSubagentDefinition[];
     }[] = team.settings.teams;
     const subagents = candidates.find(
-      (candidate) => candidate.parentAgentId === parentAgentId
+      (candidate) =>
+        candidate.parentAgentId === agentTeamMemberParentId(team, parentAgentId)
     )?.subagents;
     for (const member of subagents ?? []) {
       if (!member.enabled) continue;
