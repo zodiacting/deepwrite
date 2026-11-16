@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.7.9",
-  "title": "毛毛写作 1.7.9",
-  "publishedAt": "2026-11-15T12:54:23.961Z",
+  "version": "1.8.0",
+  "title": "毛毛写作 1.8.0",
+  "publishedAt": "2026-11-16T06:38:56.775Z",
   "releaseNotes": [
-    "拆书支持明确改编用途，完成后直接进入关联剧本对话。",
-    "素材与历史任务接续保存的原文、成果和规划。",
-    "对话工具交接复用已有剧本，保留跨会话规划，明确开写后走现有提案审批。",
-    "修复成功工具交接终态及原著查询工具兼容性。"
+    "编剧工作室统一AI剧正文格式：中文集标题、地点时间场头、出场人物、△动作与固定集尾。",
+    "统一总编、17个岗位及配套技能的正文规范，明确OS/VO、首次亮相字幕和转场承接。",
+    "每集保持纯剧本，简介、人设、审稿分析与拍摄执行表留在正文之外。",
+    "保留原著轻改及局部修订边界，英文界面沿用同一中文剧本格式。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.7.9",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.8.0",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
