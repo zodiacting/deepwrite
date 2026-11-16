@@ -2,17 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.8.0",
-  "title": "毛毛写作 1.8.0",
-  "publishedAt": "2026-11-16T06:38:56.775Z",
+  "version": "1.8.1",
+  "title": "毛毛写作 1.8.1",
+  "publishedAt": "2026-11-16T12:46:48.248Z",
   "releaseNotes": [
-    "编剧工作室统一AI剧正文格式：中文集标题、地点时间场头、出场人物、△动作与固定集尾。",
-    "统一总编、17个岗位及配套技能的正文规范，明确OS/VO、首次亮相字幕和转场承接。",
-    "每集保持纯剧本，简介、人设、审稿分析与拍摄执行表留在正文之外。",
-    "保留原著轻改及局部修订边界，英文界面沿用同一中文剧本格式。"
+    "修复四个编剧技能同时使用时，正文规范和末尾审稿参考被64项资源上限截断的问题；四包54项、选五包57项可完整加载。",
+    "全局64项上限保持不变，云端ZIP继续完整保留并校验许可证、发布登记、通知和参考文件。",
+    "云端技能加载提示改为准确描述加载提示，不再把资源容量提示误报为技能不可用。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.8.0",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.8.1",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
