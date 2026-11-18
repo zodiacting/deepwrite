@@ -14,6 +14,8 @@ import {
   SCRIPT_BOOK_GENRES,
   ScriptBookSchema,
   ScriptBookProjectManifestSchema,
+  SCRIPT_ADAPTATION_RECORDS_ID,
+  SCRIPT_ADAPTATION_PROGRESS_ID,
   createDefaultCreativePlotStages,
   createCatalogDraftDirectory,
   createDefaultScriptDraft,
@@ -193,6 +195,84 @@ describe("script catalog contracts", () => {
     expect(
       CurrentBookProjectManifestSchema.parse(scriptManifest()).bookType
     ).toBe("script");
+  });
+  it("allows only linked screenplay adaptation stages outside the global stage catalog", () => {
+    const localIds = [
+      SCRIPT_ADAPTATION_RECORDS_ID,
+      SCRIPT_ADAPTATION_PROGRESS_ID
+    ];
+    const baseBook = ScriptBookSchema.parse(scriptBook());
+    const book = {
+      ...baseBook,
+      adaptationSource: { bookId: "source-novel", title: "原著" },
+      documents: [
+        ...baseBook.documents,
+        ...localIds.map((id) => ({
+          id,
+          title: id,
+          content: "",
+          createdAt: timestamp,
+          updatedAt: timestamp
+        }))
+      ],
+      plotStages: localIds.map((id) => ({
+        id,
+        title: id,
+        description: "剧本专属改编资料",
+        enabled: true
+      }))
+    };
+    const snapshot = {
+      schemaVersion: 1,
+      revision: 1,
+      creativePlotStages: createDefaultCreativePlotStages(),
+      books: [book],
+      materials: [],
+      materialGroups: [],
+      skills: [],
+      skillGroups: [],
+      updatedAt: timestamp
+    };
+    expect(CatalogSnapshotSchema.safeParse(snapshot).success).toBe(true);
+    expect(
+      CatalogSnapshotSchema.safeParse({
+        ...snapshot,
+        books: [{ ...book, adaptationSource: undefined }]
+      }).success
+    ).toBe(false);
+    expect(
+      CatalogSnapshotSchema.safeParse({
+        ...snapshot,
+        books: [{ ...book, bookType: "short" }]
+      }).success
+    ).toBe(false);
+    expect(
+      CatalogSnapshotSchema.safeParse({
+        ...snapshot,
+        books: [
+          {
+            ...book,
+            plotStages: [
+              {
+                ...book.plotStages[0],
+                id: "unknown-local-stage",
+                title: "Unknown"
+              }
+            ],
+            documents: [
+              ...baseBook.documents,
+              {
+                id: "unknown-local-stage",
+                title: "Unknown",
+                content: "",
+                createdAt: timestamp,
+                updatedAt: timestamp
+              }
+            ]
+          }
+        ]
+      }).success
+    ).toBe(false);
   });
 
   it("accepts create-script inputs and command envelopes", () => {

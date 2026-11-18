@@ -32,7 +32,8 @@ export function createDecompositionWritingContinuation(ports: {
     options: { preferExisting: boolean; planningNotes: string }
   ): Promise<void>;
   decompose(
-    source?: Extract<TransformationSource, { kind: "imported" }>
+    source?: Extract<TransformationSource, { kind: "imported" }>,
+    kind?: TransformationKind
   ): Promise<void>;
   warn(error: unknown): void;
 }) {
@@ -50,7 +51,7 @@ export function createDecompositionWritingContinuation(ports: {
       let savedJobId = "jobId" in request ? request.jobId : undefined;
       if ("source" in request) {
         if (request.source.kind === "imported") {
-          await ports.decompose(request.source);
+          await ports.decompose(request.source, request.kind);
           return;
         }
         kind = request.kind;

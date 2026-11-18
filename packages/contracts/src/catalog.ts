@@ -1,6 +1,7 @@
 import {
   ScriptAdaptationSourceSchema,
-  ScriptAdaptationInputSchema
+  ScriptAdaptationInputSchema,
+  isScriptAdaptationStageId
 } from "./script-adaptation";
 import {
   CatalogPreviewLibraryStructureCommandEnvelopeSchema,
@@ -1674,7 +1675,10 @@ function migrateCatalogSnapshotCreativePlotStages(value: unknown): unknown {
       ) {
         continue;
       }
-      if (!definitions.has(candidate.id)) {
+      if (
+        !isScriptAdaptationStageId(candidate.id) &&
+        !definitions.has(candidate.id)
+      ) {
         definitions.set(candidate.id, {
           id: candidate.id,
           title: candidate.title,
@@ -1736,7 +1740,14 @@ export const CatalogSnapshotSchema = z
         });
       }
       for (const [stageIndex, stage] of book.plotStages.entries()) {
-        if (!globalIds.has(stage.id)) {
+        if (
+          !globalIds.has(stage.id) &&
+          !(
+            book.bookType === "script" &&
+            book.adaptationSource &&
+            isScriptAdaptationStageId(stage.id)
+          )
+        ) {
           context.addIssue({
             code: "custom",
             path: ["books", bookIndex, "plotStages", stageIndex, "id"],
@@ -2733,6 +2744,13 @@ export const CatalogImportLegacyBookAtPathCommandEnvelopeSchema =
     payload: ImportLegacyBookAtPathInputSchema
   });
 
+/** Core resolves the saved source; the client cannot submit replacement records. */
+export const CatalogPrepareScriptAdaptationCommandEnvelopeSchema =
+  EnvelopeBaseSchema.extend({
+    type: z.literal("catalog.prepareScriptAdaptation"),
+    payload: z.object({ bookId: CatalogIdSchema }).strict()
+  });
+
 export const CatalogUpdateBookCommandEnvelopeSchema = EnvelopeBaseSchema.extend(
   {
     type: z.literal("catalog.updateBook"),
@@ -2873,6 +2891,7 @@ export const CatalogCommandEnvelopeSchema =
     CatalogCreateLibraryAtPathCommandEnvelopeSchema,
     CatalogCreateLibraryGroupAtPathCommandEnvelopeSchema,
     CatalogOpenProjectAtPathCommandEnvelopeSchema,
+    CatalogPrepareScriptAdaptationCommandEnvelopeSchema,
     CatalogUpdateBookCommandEnvelopeSchema,
     CatalogMutatePlotStructureCommandEnvelopeSchema,
     CatalogMutateCharacterStructureCommandEnvelopeSchema,

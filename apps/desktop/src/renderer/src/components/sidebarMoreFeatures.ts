@@ -57,16 +57,6 @@ export const moreFeatures: Array<{
     icon: "book"
   },
   {
-    id: "long-book-transformation",
-    get label() {
-      return t("longBookTransformation");
-    },
-    get description() {
-      return t("longBookTransformationDescription");
-    },
-    icon: "sparkles"
-  },
-  {
     id: "long-material-pack",
     get label() {
       return packT("title");

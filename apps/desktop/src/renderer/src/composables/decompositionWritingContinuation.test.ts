@@ -171,6 +171,10 @@ describe("decomposition conversation entry routing", () => {
       kind: "screenplay_adaptation"
     });
     expect(f.decompose).toHaveBeenCalledOnce();
+    expect(f.decompose).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "imported", sourceId: "source" }),
+      "screenplay_adaptation"
+    );
   });
   it("keeps the current page when source preparation or navigation fails and releases the busy state", async () => {
     const f = fixture();

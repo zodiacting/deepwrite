@@ -1,3 +1,4 @@
+import { SCRIPT_ADAPTATION_WORKFLOW } from "@maomaoxiezuo/contracts";
 import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -5,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   AgentTeamCatalogViewSchema,
+  ATTACHED_CONTEXT_MAX_ITEMS,
   CloudAgentTeamPackageSchema,
   CloudSkillCatalogItemSchema,
   CloudWritingDefaultsSchema,
@@ -24,6 +26,10 @@ import { AgentTeamConfigStore } from "../agent-team-config-store";
 import { resolveAgentTeamRuntime } from "../agent-team-run-mode";
 import { resolveAgentTeamModeAvailability } from "../../renderer/src/utils/agentTeamModeAvailability";
 import { agentTeamMemberReferences } from "../../renderer/src/utils/agentTeamMemberReferences";
+import {
+  AI_DRAMA_BODY_REQUIREMENTS,
+  AI_DRAMA_DELIVERY_REFERENCE
+} from "../../../../../packages/contracts/src/screenplay-delivery";
 import {
   cloudWritingBundleEntries,
   cloudWritingSource,
@@ -257,6 +263,7 @@ describe("short drama cloud writing delivery", () => {
     expect(
       receipt.bundles.map((entry: { purpose: string }) => entry.purpose)
     ).toEqual(["team", "market", "story", "screenplay", "review"]);
+    const runtimeCounts: Array<{ purpose: string; count: number }> = [];
     for (const entry of receipt.bundles) {
       const bytes = await readFile(join(output, entry.filename));
       expect(digest(bytes)).toBe(entry.sha256);
@@ -265,6 +272,12 @@ describe("short drama cloud writing delivery", () => {
       expect(metadata.displayName).toBe(entry.name);
       expect(metadata.offlineCapable).toBe(false);
       expect(metadata.remoteDependencies).toEqual([]);
+      if (entry.purpose !== "market") {
+        expect(metadata.description).toContain(
+          `内容版本${manifest.contentVersion}`
+        );
+        expect(metadata.description).toContain("字数");
+      }
       const item = catalogItem(
         entry.skillId,
         metadata.displayName,
@@ -276,13 +289,192 @@ describe("short drama cloud writing delivery", () => {
         entry.files.map((f: { path: string }) => f.path)
       );
       const bundle = await unpackCloudSkill(resolved, bytes);
+      const distributableFiles = bundle.resources.filter(
+        (resource) =>
+          resource.name === "skill.publish.json" ||
+          /^LICENSE-[^/]+\.txt$/u.test(resource.name)
+      );
+      const expectedMetadata = entry.files.filter(
+        (file: { path: string }) =>
+          file.path === "skill.publish.json" ||
+          /^LICENSE-[^/]+\.txt$/u.test(file.path)
+      );
+      expect(distributableFiles.map((file) => file.name).sort()).toEqual(
+        expectedMetadata.map((file: { path: string }) => file.path).sort()
+      );
+      for (const file of distributableFiles) {
+        const metadata = entry.files.find(
+          (candidate: { path: string }) => candidate.path === file.name
+        )!;
+        expect(digest(Buffer.from(file.content))).toBe(metadata.sha256);
+      }
+      expect(
+        bundle.resources.find((resource) => resource.name === "NOTICE.md")
+      ).toBeDefined();
+      if (entry.purpose !== "market") {
+        const skillText = bundle.resources.find(
+          (resource) => resource.name === "SKILL.md"
+        )!.content;
+        expect(skillText).toMatch(/不设[^。\n]{0,24}字数/u);
+        expect(skillText).not.toMatch(/轻量精简|略微精简/u);
+      }
+      expect(
+        bundle.resources.find(
+          (resource) => resource.name === "references/ai-drama-delivery.md"
+        )?.content
+      ).toBe(
+        AI_DRAMA_DELIVERY_REFERENCE +
+          (entry.purpose === "market"
+            ? ""
+            : "\n\n" + SCRIPT_ADAPTATION_WORKFLOW)
+      );
+      if (entry.purpose === "team") {
+        const team = CloudAgentTeamPackageSchema.parse(
+          JSON.parse(
+            bundle.resources.find(
+              (resource) => resource.name === "agent-team.json"
+            )!.content
+          )
+        );
+        const members = team.profile.settings.teams.flatMap(
+          (group) => group.subagents
+        );
+        const designatedReviewers = members.filter((member) =>
+          member.systemPrompt.startsWith("【唯一独立监督】")
+        );
+        expect(designatedReviewers.map((member) => member.id)).toEqual([
+          "drama_review"
+        ]);
+        const continuityMember = members.find(
+          (member) => member.id === "drama_continuity"
+        )!;
+        expect(continuityMember.name).toBe("16 连续性事实记录员");
+        expect(continuityMember.systemPrompt).toContain("不出审稿问题卡");
+        expect(continuityMember.systemPrompt).toContain("复核由17号唯一负责");
+        expect(continuityMember.systemPrompt).not.toContain("复查读新版");
+        const teamSkill = bundle.resources.find(
+          (resource) => resource.name === "SKILL.md"
+        )!.content;
+        expect(teamSkill).toContain(
+          "每份写作交付只设17号整体质量审稿人为独立监督者"
+        );
+        expect(teamSkill).toContain(
+          "只有用户明确要求台词润色、改写或专项对白处理时才调用10号"
+        );
+        expect(teamSkill).toContain("不作通过/阻断判断");
+        expect(teamSkill).not.toContain("连续性与整体审查可以并行");
+        const roomContract = bundle.resources.find(
+          (resource) => resource.name === "references/room-contract.md"
+        )!.content;
+        expect(roomContract).toContain(
+          "每份写作交付唯一的独立监督、问题卡和复核"
+        );
+        expect(roomContract).toContain(
+          "只有用户明确要求台词润色、改写或专项对白处理时才派10"
+        );
+        expect(roomContract).toContain("不判断稿件是否通过");
+        expect(
+          members.find((member) => member.id === "drama_dialogue")?.description
+        ).toContain("仅在用户明确要求台词润色、改写或专项对白处理时派发");
+        for (const member of team.profile.settings.teams.flatMap(
+          (group) => group.subagents
+        )) {
+          expect(member.systemPrompt).toContain(AI_DRAMA_BODY_REQUIREMENTS);
+          expect(member.systemPrompt).toContain(SCRIPT_ADAPTATION_WORKFLOW);
+          expect(member.systemPrompt).toContain("情绪是戏要让观众经历的核心");
+          expect(member.systemPrompt).toContain("原著是故事基础和默认事实来源");
+          expect(member.systemPrompt).toContain("删减不是默认步骤");
+          expect(member.systemPrompt).toContain(
+            "不设剧本字数、压缩率或原文保留率"
+          );
+          expect(member.systemPrompt).toContain(
+            "模型单次输出容量不足时按完整场次"
+          );
+          expect(member.systemPrompt).not.toContain("超时先减冗余叙述");
+          expect(member.systemPrompt).not.toContain("轻量精简");
+          expect(
+            member.systemPrompt.split("【AI剧正文交付契约（由共享源生成）】")
+          ).toHaveLength(2);
+        }
+        for (const memberId of [
+          "drama_emotion",
+          "drama_adaptation",
+          "drama_writer",
+          "drama_review"
+        ]) {
+          expect(
+            members.find((member) => member.id === memberId)?.systemPrompt
+          ).toContain("情绪动作");
+        }
+      }
+      if (entry.purpose === "review") {
+        const acceptanceCases = bundle.resources.find(
+          (resource) => resource.name === "references/acceptance-cases.md"
+        )!.content;
+        expect(acceptanceCases).toContain("原文写父亲嘴角微扬、泪水落下");
+        expect(acceptanceCases).toContain("原文情绪段落含混、跳接");
+        expect(acceptanceCases).toContain("同章多处独立情绪拍");
+        expect(acceptanceCases).toContain("输出容量不足");
+        expect(acceptanceCases).toContain("更有戏剧性");
+        expect(acceptanceCases).toContain("其余不变");
+      }
       const runtime = buildCloudSkillRuntime(item, resolved, bundle);
+      runtimeCounts.push({ purpose: entry.purpose, count: runtime.length });
+      expect(
+        runtime.some(
+          (resource) =>
+            resource.title.endsWith(" / skill.publish.json") ||
+            / \/ LICENSE-[^/]+\.txt$/u.test(resource.title)
+        )
+      ).toBe(false);
+      expect(
+        runtime.some((resource) => resource.title.endsWith(" / NOTICE.md"))
+      ).toBe(true);
+      if (entry.purpose !== "market") {
+        expect(
+          runtime.some((resource) =>
+            resource.title.endsWith(" / references/ai-drama-delivery.md")
+          )
+        ).toBe(true);
+      }
+      const references = bundle.resources.filter((resource) =>
+        resource.name.startsWith("references/")
+      );
+      const runtimeReferences = runtime.filter((resource) =>
+        resource.title.includes(" / references/")
+      );
+      expect(runtimeReferences).toHaveLength(references.length);
+      for (const reference of references) {
+        expect(
+          runtimeReferences.some(
+            (resource) =>
+              resource.title.endsWith(` / ${reference.name}`) &&
+              resource.content === reference.content
+          )
+        ).toBe(true);
+      }
       const loaded = resolveAttachedSkill(
         `cloud:${item.skillId}`,
         runtime,
         () => true
       );
       expect(loaded.status).toBe("found");
+      const contract = runtime.find((resource) =>
+        resource.title.endsWith(" / references/ai-drama-delivery.md")
+      );
+      expect(contract).toBeDefined();
+      const loadedContract = resolveAttachedSkill(
+        contract!.id,
+        runtime,
+        () => true
+      );
+      expect(loadedContract.status).toBe("found");
+      if (entry.purpose !== "market")
+        expect(contract!.content).toContain(SCRIPT_ADAPTATION_WORKFLOW);
+      expect(loadedContract).toEqual({ status: "found", skill: contract });
+      expect(
+        resolveAttachedSkill(contract!.id, runtime, () => false).status
+      ).not.toBe("found");
       expect(runtime.some((resource) => !resource.content.trim())).toBe(false);
       expect(
         runtime.some((resource) => resource.title.includes("agent-team.json"))
@@ -291,16 +483,46 @@ describe("short drama cloud writing delivery", () => {
         expect(
           resolveAttachedSkill(reference.id, runtime, () => true).status
         ).toBe("found");
+      const expected = await cloudWritingBundleEntries(
+        join(cloudWritingSource, entry.skillId)
+      );
+      expect(
+        (
+          await cloudWritingBundleEntries(
+            join(cloudWritingSource, entry.skillId)
+          )
+        ).map((file) => digest(file.data))
+      ).toEqual(expected.map((file) => digest(file.data)));
       for (const file of entry.files) {
-        const content = await readFile(
-          join(cloudWritingSource, entry.skillId, file.path)
-        );
+        const content = expected.find(
+          (candidate) => candidate.name === file.path
+        )!.data;
         expect(digest(content)).toBe(file.sha256);
       }
       await expect(
         unpackCloudSkill({ ...resolved, checksum: "0".repeat(64) }, bytes)
       ).rejects.toThrow("Checksum mismatch");
     }
+    expect(runtimeCounts).toEqual([
+      { purpose: "team", count: 4 },
+      { purpose: "market", count: 3 },
+      { purpose: "story", count: 35 },
+      { purpose: "screenplay", count: 9 },
+      { purpose: "review", count: 6 }
+    ]);
+    const fourWritingPackageResources = runtimeCounts
+      .filter((bundle) => bundle.purpose !== "market")
+      .reduce((total, bundle) => total + bundle.count, 0);
+    const allPackageResources = runtimeCounts.reduce(
+      (total, bundle) => total + bundle.count,
+      0
+    );
+    expect(fourWritingPackageResources).toBe(54);
+    expect(fourWritingPackageResources).toBeLessThanOrEqual(
+      ATTACHED_CONTEXT_MAX_ITEMS
+    );
+    expect(allPackageResources).toBe(57);
+    expect(allPackageResources).toBeLessThanOrEqual(ATTACHED_CONTEXT_MAX_ITEMS);
   });
 
   it("keeps metadata, frontmatter, local references and source attribution complete", async () => {

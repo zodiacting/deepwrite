@@ -76,6 +76,7 @@ const emit = defineEmits<{
     request: import("../composables/decompositionWritingContinuation").WritingContinuationRequest
   ];
   decomposeForWriting: [];
+  openLegacyTransformation: [];
   openTransformationTarget: [
     target: import("@maomaoxiezuo/contracts/renderer").TransformationTarget
   ];
@@ -372,7 +373,7 @@ const emit = defineEmits<{
     class="long-book-analysis-main-view"
     :left-collapsed="leftCollapsed"
     expand-button-class="long-book-analysis-expand-sidebar"
-    :label="t('longBookTransformation')"
+    :label="decompositionT('legacyTransformationTasks')"
     @expand-left="emit('expandLeft')"
   >
     <LongBookTransformationPage
@@ -404,6 +405,7 @@ const emit = defineEmits<{
       @open-target="emit('openDecompositionTarget', $event)"
       @open-material-pack="emit('openMaterialPack', $event)"
       @continue-writing="emit('continueWriting', $event)"
+      @open-legacy-transformation="emit('openLegacyTransformation')"
     />
   </WorkspaceFeatureFrame>
 

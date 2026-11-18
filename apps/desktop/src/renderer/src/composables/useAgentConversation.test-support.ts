@@ -525,6 +525,7 @@ function createDeferredApi(): {
       }
     },
     catalog: {
+      prepareScriptAdaptation: vi.fn(),
       createUnboundEntry: vi.fn(),
       reorderLibrary: vi.fn(),
       previewLibraryStructure: vi.fn(),

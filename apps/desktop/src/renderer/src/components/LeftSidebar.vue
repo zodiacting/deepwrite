@@ -35,7 +35,6 @@ const props = defineProps<{
   selectedId: string;
   longBookAnalysisRunning?: boolean;
   longBookDecompositionRunning?: boolean;
-  longBookTransformationRunning?: boolean;
   shortBookAnalysisRunning?: boolean;
   revisionAnalysisRunning?: boolean;
   libraryEntryClipboardDomain?: "skill" | "material" | undefined;
@@ -152,7 +151,6 @@ function activateMoreFeature(
     | "chat-assistant"
     | "long-book-analysis"
     | "long-book-decomposition"
-    | "long-book-transformation"
     | "long-material-pack"
     | "revision-analysis"
     | "short-book-analysis"
@@ -190,10 +188,6 @@ function activateMoreFeature(
   }
   if (id === "long-book-decomposition") {
     emit("openDialog", "long-book-decomposition");
-    return;
-  }
-  if (id === "long-book-transformation") {
-    emit("openDialog", "long-book-transformation");
     return;
   }
   if (id === "long-material-pack") {
@@ -353,8 +347,6 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
                   props.shortBookAnalysisRunning) ||
                 (feature.id === 'long-book-analysis' &&
                   props.longBookAnalysisRunning) ||
-                (feature.id === 'long-book-transformation' &&
-                  props.longBookTransformationRunning) ||
                 (feature.id === 'book-identity' && bookIdentityRunning) ||
                 (feature.id === 'long-material-pack' &&
                   longMaterialPackRunning) ||
@@ -365,15 +357,13 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
               :title="
                 feature.id === 'book-identity'
                   ? identityT('backgroundRunning')
-                  : feature.id === 'long-book-transformation'
-                    ? t('longBookTransformationIsRunningInTheBackground')
-                    : feature.id === 'long-material-pack'
-                      ? packT('backgroundRunning')
-                      : feature.id === 'revision-analysis'
-                        ? t('revisionAnalysisIsRunningInTheBackground')
-                        : feature.id === 'short-book-analysis'
-                          ? t('shortStoryAnalysisIsRunningInTheBackground')
-                          : t('novelAnalysisIsRunningInTheBackground')
+                  : feature.id === 'long-material-pack'
+                    ? packT('backgroundRunning')
+                    : feature.id === 'revision-analysis'
+                      ? t('revisionAnalysisIsRunningInTheBackground')
+                      : feature.id === 'short-book-analysis'
+                        ? t('shortStoryAnalysisIsRunningInTheBackground')
+                        : t('novelAnalysisIsRunningInTheBackground')
               "
             >
               <i aria-hidden="true" />{{ t("inBackground") }}

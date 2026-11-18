@@ -568,3 +568,15 @@ export * from "./library-structure";
 export * from "./team-output";
 
 export type * from "./script-adaptation";
+export {
+  readAdaptationCheckpoint,
+  writeAdaptationCheckpoint,
+  preserveAdaptationCheckpoint,
+  adaptationPlanEvidence,
+  adaptationTrialEvidence,
+  sameAdaptationEvidence
+} from "./script-adaptation-progress";
+export type {
+  AdaptationCheckpoint,
+  AdaptationGuideBook
+} from "./script-adaptation-progress";

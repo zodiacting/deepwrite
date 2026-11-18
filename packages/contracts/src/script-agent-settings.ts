@@ -15,37 +15,40 @@ import {
   SCREENPLAY_DELIVERY_EXAMPLE_EN
 } from "./screenplay-example";
 import type { PromptLocale } from "./prompt-locale";
+import {
+  AI_DRAMA_BODY_REQUIREMENTS,
+  AI_DRAMA_DELIVERY_SCOPE
+} from "./screenplay-delivery";
 
 export { DEFAULT_SCRIPT_SYSTEM_PROMPT } from "./writing-agent-prompts";
 
 /** Hard constraints appended after every customizable script prompt. */
-export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS = `剧本正文必须严格遵守以下格式：
-- 场头优先使用“集号-场号 日/夜，内/外，具体地点”，例如“4-1 日，外，别墅门口”；场头下一行写“人物：角色名”。每次更换地点或时间新开场次。已有作品若使用“序号. 内景/外景 地点 - 时间”，保持其既有样式，除非用户要求统一。
-- 动作和画面描述独立成行并以“△”开头，只写镜头能够呈现的内容。
-- 对白使用“角色名：逐字台词”；必要的表演、语气和动作提示放在角色名后的括号中。对白与△动作交替展开，写清行动、对方反应、人物走位和必要物件变化；不要以“二人争执”“她解释经过”等梗概跳过关键戏。
-- 用户要求完整单集时交付完整场景和逐字对白，不能只给分集梗概、事件清单或几句示意台词；信息密度参考下方示例。时长按实际朗读与动作核验，不靠机械字数填充。
-- OS 表示画面内人物的内心声音；VO 表示人物不在画面内，或来自电话、广播等外部声音。
-- 闪回、梦境等时空转换必须使用清晰且成对的开始/结束标记。
-- 通过 edit 写入 document=body 时，不得使用 Markdown 表格、分析标题或格式讲解，只能写可直接进入成稿的剧本正文。
-`;
+export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS = AI_DRAMA_BODY_REQUIREMENTS;
 
 /** English counterpart of {@link SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS}. */
 export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN = `Screenplay pages must follow this format exactly:
-- Prefer "episode-scene DAY/NIGHT, INT./EXT., LOCATION" (example: "4-1 DAY, EXT., VILLA ENTRANCE"), followed by a cast line ("CAST: ..."). Start a new scene whenever time or location changes. Preserve an existing work’s heading style unless the user requests a change.
+- UI language does not change the requested Chinese AI-drama syntax. Put a Chinese-numeral episode heading on its own line ("第一集"), then a separate scene heading ("1-1 地点 日 外"), then "出场人物：甲，乙" with Chinese commas and no final full stop. Number scenes from 1 within each episode; the scene episode number matches its title. Start a new scene whenever location, time or interior/exterior changes. Include every on-screen or speaking character, including OS and VO voices; list individual speakers separately from groups.
 - Action and visual description go on their own lines starting with "△", and describe only what the camera can show.
+- Introduce each major character with brief visual details and a name subtitle ("【字幕：人物名】") on the same action line. Use one main action, dialogue or sound per line.
 - Write each spoken line in full after the character’s name and a colon, with necessary performance cues in parentheses. Alternate dialogue with concrete action, reactions, blocking and prop changes. Do not replace key exchanges with a synopsis such as "they argue".
 - A requested complete episode requires all its scenes and word-for-word dialogue. Follow the density of the original sample below without copying its characters or story. Duration requires reading and performance checks; do not pad to a mechanical word count.
-- OS marks the inner voice of a character who is on screen; VO marks a character who is off screen, or a voice from outside such as a phone or broadcast.
-- Flashbacks, dreams and other shifts in time or space use clear, paired start and end markers.
+- Use "人物（OS）：inner monologue" for a named inner voice; "【VO】人物（低声）：dialogue" for a named off-screen voice; "【VO】sound" for environmental sound. Identify system/phone/broadcast sources. Never use an anonymous OS marker or mix OS and VO on one line.
+- Temporary flashbacks and dreams use clear, paired start and end markers and identify the return location. After a subjective view or black screen, make the return clear when resuming the current scene; an episode-ending black screen need not add another scene.
+- Use full-width Chinese technical brackets only when narratively needed, e.g. "【快闪】△...", without shot lists, camera plans or production notes. Subtitles use "【字幕：内容】" and only appear once per fact. Carry only one to three necessary lines over from the previous episode; ordinary within-scene actions do not need transition labels.
+- End every episode with the exact separate line "（本集完）", never an English equivalent. Finish on a clear action, danger, reveal or relationship development; keep the agreed finale instead of adding a new subplot just to force a hook.
 - When writing document=body through edit, never use Markdown tables, analysis headings or format explanations; write only screenplay text ready for the final draft.
+- New pages and final submissions follow the requested template. For local edits to old pages, protect everything outside the authorized scope; use ordinary proposals for whole-draft format changes.
 `;
+
+const AI_DRAMA_DELIVERY_SCOPE_EN = `AI-drama manuscript scope: implement the screenplay-body rules from the supplied template. Each episode body contains only that episode's pages. Do not display or require title/IP details, synopsis, outline or character biographies in every episode. Missing IP identifiers or synopsis cannot block an otherwise supported episode-writing task. Assemble front matter only when the user explicitly requests a full submission attachment.
+Episode writing, local dialogue edits and reviews keep their authorized scope; do not reformat unrelated existing pages. Split long work into episodes and read full results. Report unfinished or unread scope outside the pages, never substitute summaries or placeholders for a complete script. Do not wrap manuscript text in Markdown code fences or add a section-13 explanation heading. Keep reviews, source mappings, timing, revision history, office notes, comments, market analysis and production plans outside the manuscript. An independent reviewer checks format, playable action, necessary information and continuity; continuous reading and performance remain the author's judgment.`;
 
 export function scriptScreenplayFormatRequirements(
   locale: PromptLocale | undefined
 ): string {
   return locale === "en-US"
-    ? `${SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN}\n${SCREENPLAY_DELIVERY_EXAMPLE_EN}`
-    : `${SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS}\n${SCREENPLAY_DELIVERY_EXAMPLE}`;
+    ? `${AI_DRAMA_DELIVERY_SCOPE_EN}\n${SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN}\n${SCREENPLAY_DELIVERY_EXAMPLE_EN}`
+    : `${AI_DRAMA_DELIVERY_SCOPE}\n${SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS}\n${SCREENPLAY_DELIVERY_EXAMPLE}`;
 }
 
 export const DEFAULT_SCRIPT_WORKSPACE_AGENT_SYSTEM_PROMPTS: Record<

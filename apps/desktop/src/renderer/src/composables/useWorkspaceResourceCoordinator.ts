@@ -68,6 +68,7 @@ export interface WorkspaceResourceCatalogPort {
     "documentsById" | "ensureLoaded" | "ensureOne" | "contextSnapshot"
   >;
   findBook(bookId: string): Book | undefined;
+  prepareAdaptation?(bookId: string): Promise<void>;
 }
 
 export interface WorkspaceResourceTreePort {
@@ -746,6 +747,24 @@ export function useWorkspaceResourceCoordinator(
         ? draftFileDocument(directory, node.expertSectionId, "body")
         : documentForResourceId(node.id);
     if (!document) return;
+    const owner = document.workspaceId
+      ? catalog.findBook(document.workspaceId)
+      : undefined;
+    if (
+      owner?.bookType === "script" &&
+      owner.adaptationSource &&
+      !owner.adaptationSource.preparedAt &&
+      catalog.prepareAdaptation
+    ) {
+      try {
+        await catalog.prepareAdaptation(owner.id);
+      } catch (error) {
+        notifications.error(
+          error instanceof Error ? error.message : String(error)
+        );
+      }
+      if (!navigationRequestIsCurrent(requestId)) return;
+    }
     const loadedDocument = await ensureCatalogDocumentLoaded(document);
     if (
       !navigationRequestIsCurrent(requestId) ||

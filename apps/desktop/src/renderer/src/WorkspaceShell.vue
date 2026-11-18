@@ -83,7 +83,6 @@ import { useWorkspaceFeatureHostCoordinator } from "./composables/useWorkspaceFe
 import { useChatAssistant } from "./features/chat-assistant/useChatAssistant";
 import { uiMessage } from "./ui-feedback";
 import { externalTeamAvailable } from "./extras/external-control/team-availability";
-import { longBookTransformationRunning } from "./extras/long-book-transformation/activity";
 import { useExternalControlBridge } from "./extras/external-control/useExternalControlBridge";
 import { prepareLibraryProjects } from "./composables/libraryProjectPreparation";
 import { resourceSections } from "./data/demoWorkspace";
@@ -806,6 +805,10 @@ const {
     projection: catalogProjection,
     reconciledProjection: reconciledCatalogProjection,
     loader: catalogDocumentLoader,
+    prepareAdaptation: async (bookId) => {
+      await window.maomaoxiezuo?.catalog.prepareScriptAdaptation({ bookId });
+      await loadCatalogSnapshot();
+    },
     findBook: catalogBook
   },
   tree: {
@@ -2231,11 +2234,15 @@ const writingContinuation = createDecompositionWritingContinuation({
     await conversationRuntimeRegistry.drain();
     await scriptAdaptation.start(bookId, { ...options, teamMode: "team" });
   },
-  async decompose(source) {
+  async decompose(source, kind) {
     if (source) {
       const controller = await longBookDecompositionFeature.ensureLoaded();
       await controller.loadSavedSource(source.sourceId);
       controller.job.value = null;
+      controller.entryWritingIntent.value =
+        kind === "screenplay_adaptation"
+          ? "screenplay_adaptation"
+          : "continuation";
     }
     await featureHost.openWorkspaceDialog("long-book-decomposition");
   },
@@ -2254,6 +2261,39 @@ async function prepareEditorEntrySearch(): Promise<void> {
       activeDocument.value
     )
   );
+}
+
+const activeAdaptationBook = computed(() => {
+  const book = catalogSnapshot.value?.books.find(
+    ({ id }) => id === writingConversationContext.value.agentBookId
+  );
+  return book?.bookType === "script" && book.adaptationSource
+    ? book
+    : undefined;
+});
+const adaptationOriginal = computed(() =>
+  longBooks.value.find(
+    ({ id }) => id === activeAdaptationBook.value?.adaptationSource?.bookId
+  )
+);
+const adaptationDirty = computed(() =>
+  documents.value.some(
+    (document) =>
+      document.workspaceId === activeAdaptationBook.value?.id &&
+      editorDrafts.value[document.id]?.dirty
+  )
+);
+async function openAdaptationDocument(documentId: string): Promise<void> {
+  if (!activeAdaptationBook.value) return;
+  const node = findResourceNodeWhere((candidate) => {
+    const document = documentForResourceId(candidate.id);
+    return (
+      document?.workspaceId === activeAdaptationBook.value?.id &&
+      document?.catalogDocumentId === documentId
+    );
+  });
+  if (node) await selectResource(node);
+  else uiMessage.warning(t("theTargetEntryNoLongerExists"));
 }
 
 const disposeLazyApprovalNavigationCoordinator = approvalNavigation.dispose;
@@ -2636,7 +2676,6 @@ onBeforeUnmount(() => {
       :more-features-settings="generalSettings.moreFeatures"
       :long-book-analysis-running="longBookAnalysisRunning"
       :long-book-decomposition-running="longBookDecompositionRunning"
-      :long-book-transformation-running="longBookTransformationRunning"
       :revision-analysis-running="revisionAnalysisRunning"
       :short-book-analysis-running="shortBookAnalysisRunning"
       :library-entry-clipboard-domain="libraryEntryClipboardDomain"
@@ -2700,6 +2739,9 @@ onBeforeUnmount(() => {
       @continue-writing="writingContinuation.start"
       @decompose-for-writing="
         featureHost.openWorkspaceDialog('long-book-decomposition')
+      "
+      @open-legacy-transformation="
+        featureHost.openWorkspaceDialog('long-book-transformation')
       "
       @open-transformation-target="transformationWorkspace.openTarget"
       @open-material-group="decompositionWorkspace.openGroup"
@@ -2790,6 +2832,28 @@ onBeforeUnmount(() => {
       :editor="writingEditorViewModel"
       :right-pane="writingRightPaneViewModel"
       :pane-layout="generalSettings.workspacePaneLayout"
+      :adaptation-book="activeAdaptationBook"
+      :adaptation-source-available="Boolean(adaptationOriginal)"
+      :adaptation-source-changed="
+        Boolean(
+          adaptationOriginal &&
+          activeAdaptationBook?.adaptationSource?.preparedSourceUpdatedAt &&
+          adaptationOriginal.updatedAt >
+            activeAdaptationBook.adaptationSource.preparedSourceUpdatedAt
+        )
+      "
+      :adaptation-dirty="adaptationDirty"
+      :refresh-adaptation="loadCatalogSnapshot"
+      @adaptation-document="openAdaptationDocument"
+      @adaptation-source="
+        activeAdaptationBook?.adaptationSource &&
+        decompositionWorkspace.openLongBook(
+          activeAdaptationBook.adaptationSource.bookId
+        )
+      "
+      @restore-adaptation-source="openExistingLongBook"
+      @configure-adaptation="featureHost.openAgentTeams"
+      @configure-adaptation-models="featureHost.openSettings('custom-models')"
       @update:draft="updateComposerDraft"
       @new-conversation="featureHost.newConversation"
       @select-conversation="selectConversation"

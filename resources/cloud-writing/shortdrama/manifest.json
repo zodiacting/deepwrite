@@ -1,9 +1,9 @@
 {
   "format": "maomao-cloud-writing-source",
   "version": 1,
-  "contentVersion": "1.1.1",
+  "contentVersion": "1.2.4",
   "status": "published",
-  "checkedAt": "2026-11-15",
+  "checkedAt": "2026-11-17",
   "teamReference": {
     "skillId": "maomao-shortdrama-team",
     "teamId": "maomao-shortdrama-room-v1"
@@ -246,7 +246,7 @@
       "sourcePath": "skills/short-drama-develop/references/episode-design.md",
       "sha256": "627af4a28539a04a62ede57b9fb8472490a1e8f1fd7b8b54a33b23e7527c3c29",
       "adaptation": "Rewritten screenplay-only episode design; removed upstream file/tool protocols, production rhythm fields and fixed numeric recommendations; retained state/causality method",
-      "adaptedSha256": "2c388e1fb96a7553d8c8f997c47f6266a4664fb06e7ec3e7aefc1d6d9b2fa504"
+      "adaptedSha256": "e8d99ed18410d326d0558679231090d6d6f5febf9727de16f124e8bbe3a4a673"
     },
     {
       "bundle": "maomao-drama-story-design",
@@ -254,8 +254,8 @@
       "source": "drama-skills",
       "sourcePath": "skills/short-drama-develop/references/adaptation-craft.md",
       "sha256": "89fba935b04e70a5040b555c1e1f8e36f5ddba2433919d204570df1a4ee49201",
-      "adaptation": "Adapted source mapping, compression, causal compensation and addition tracking; removed production stages, upstream paths and OS/VO conventions; project format takes precedence; added project-specific beat/carrier handoff, information density and source-boundary guidance; default fidelity and original dialogue preservation, structural compression/reordering only within explicit user scope",
-      "adaptedSha256": "e658af3bc9de64f0dfaf7139e69b3538de8f675d76e94f6b1ddd9b6997abbced"
+      "adaptation": "Adapted source mapping, compression, causal compensation and addition tracking; removed production stages, upstream paths and OS/VO conventions; project format takes precedence; added project-specific beat/carrier handoff, information density and source-boundary guidance; default fidelity and original dialogue preservation, structural compression/reordering only within explicit user scope; named OS inner voice without an on-screen-only restriction; clarified emotion-first beat design, clear-source fidelity, context-based clarification and the scope of explicitly authorized changes",
+      "adaptedSha256": "63b00186aba7573fd8f833e17f27116c6240ee9e1f8330a6a0ffcbb2458b6152"
     },
     {
       "bundle": "maomao-drama-story-design",
@@ -298,7 +298,7 @@
     "schemaAndRuntime": "passed 2026-11-15 for content 1.1.1: 5 skill validators; 27 adapted reference hashes; 1 existing integration suite / 5 tests covering authorized ZIP roundtrip, reference loading and 17-member catalog",
     "realModelWriting": "historical (prior cloud release; not repeated for this candidate): passed technical smoke: actual deepseek-v4-flash skill loading, writer + two parallel reviewers, final screenplay in conversation, no manuscript writes; 252 seconds; not a quality or market benchmark",
     "humanReading": "pending",
-    "cloudPublication": "passed 2026-11-15: four changed bundles stable 1.0.2; 63 source files byte-verified from authenticated downloads; existing grants, unrelated catalogs, historical versions, defaults stable 1.0.2 and market stable 1.0.0 preserved",
+    "cloudPublication": "passed 2026-11-16 for content 1.2.0: five stable releases; 71 unpacked files byte-verified against audited generated delivery; downloaded ZIP checksums verified separately; grants, other clients, 61 unrelated entries, 207 historical releases and defaults 1.0.2 preserved",
     "loginRuntime": "historical (prior cloud release; not repeated for this candidate): passed: authenticated desktop restart, six catalog teams, current shortdrama enabled; fresh profile defaults and reopened 17-member resolution; local identifiers only",
     "adaptationUpdate": {
       "date": "2026-11-15",
@@ -315,15 +315,67 @@
       "humanReading": "pending: continuous reading and read-aloud timing",
       "cloudPublication": "passed: four stable 1.0.2 releases via existing administrator API; all 63 source files match authenticated downloads",
       "runtime": "passed: 65 runtime resources loaded without truncation; downloaded 17-member team schema, identities and defaults reference checked; active desktop not restarted"
+    },
+    "bodyTemplateUpdate": {
+      "date": "2026-11-16",
+      "scope": "AI-drama template section 13 only: clean episode screenplay across runtime, 17 members and cloud skills; front matter is not a writing prerequisite",
+      "technical": "passed: 6 targeted suites / 29 tests; 5 skill validators; generated contract and 17-member ZIP roundtrip, authorized resource reads and revocation; all references, 27 adapted hashes, targeted ESLint/Prettier and diff whitespace check",
+      "modelReplay": "not run against application model for this revision; isolated supervisor candidates recorded separately",
+      "humanReading": "pending continuous reading and read-aloud",
+      "cloudPublication": "passed: team/story/screenplay/review stable 1.0.3; market stable 1.0.1; 71 unpacked file bytes match audited generated packages; published archives separately match cloud registry SHA256; defaults stable 1.0.2 unchanged",
+      "supervisorReplay": "passed 3 isolated agent-generated candidates / 12 mechanical checks: complete original episode, faithful source adaptation without IP metadata, and one-line dialogue edit; not an application-model or human quality benchmark",
+      "clientChecks": "passed: full typecheck, production build and performance budgets, renderer boundary and i18n; final pure-text build recheck handled by primary agent",
+      "runtime": "passed from authenticated published artifacts: 70 runtime resources, 65 references loaded and denied after revocation, 5 shared contracts exact, 17 member identities and inherited models preserved, isolated fresh/reopened profile resolution and prompt-free public/local views; real account not accessed"
+    },
+    "sourceFidelityUpdate": {
+      "date": "2026-11-16",
+      "scope": "runtime source guidance and three existing team/screenplay/review packages; target source coverage, exact dialogue and causal evidence review; one independent supervisor",
+      "technical": "passed: 2 targeted suites / 11 tests (including cross-page Unicode source read and shared main/pure-read prompt), full typecheck/ESLint, changed-file Prettier, i18n, renderer boundary; independent supervisor found no blocker",
+      "modelReplay": "passed 3 isolated independent agent samples with exact SMS/dialogue, authorized changes and causal judgement; not application-model continuous writing",
+      "humanReading": "pending continuous reading and read-aloud",
+      "cloudPublication": "passed: three stable 1.0.4 releases; all 29 files byte-identical to audited generated bundles; authenticated ZIP checksum verified; 66 entries, 212 historical releases, defaults 1.0.2 and other grants/clients unchanged; actual client runtime verification passed",
+      "clientRelease": "passed: Windows 1.8.2 production build, NSIS package/sourceDigest checks, COS installer full SHA256 and three manifest byte matches; update.json only commit fa9f3e33; no Git push",
+      "supervisorReview": "passed; 16 facts only, 17 single independent supervisor; judgement strength limited by source; source coverage scoped to target and necessary context",
+      "runtime": "passed from authenticated published artifacts through actual client service: four skills 54 resources, five skills 57, zero notices/truncation, all references complete; 17 pure-read inherited-model members; fresh/reopened isolated profile, revocation and prompt-free public/local views"
+    },
+    "emotionAndFidelityUpdate": {
+      "date": "2026-11-17",
+      "scope": "source fidelity and emotion throughout all 17 roles; clear source emotion retained, ambiguous expression clarified without changing story facts; existing team/story/screenplay/review methods and acceptance cases",
+      "technical": "passed: 3 targeted suites / 17 tests; 5 skill validators; all 17 shared prompts and 71 packaged files verified against source/generated contract; changed-file Prettier and diff whitespace check",
+      "modelReplay": "not run for this revision; acceptance cases supplied",
+      "humanReading": "pending continuous reading and read-aloud",
+      "cloudPublication": "passed 2026-11-17: team/screenplay/review stable 1.0.5; story stable 1.0.4; 67 authenticated file bytes equal audited candidates; registry 66 entries and 216 prior versions preserved, now 220; grants/other clients/market/defaults unchanged",
+      "rollback": "set stable team/story/screenplay/review to 1.0.4/1.0.3/1.0.4/1.0.4 using existing admin channel API; retain histories, grants and defaults; authenticated backups in 短剧编剧云端交付-20261115/.operations/情绪原著忠实-20261117/before/",
+      "runtime": "passed: authenticated artifacts replayed through actual client; four packages 54 resources and five 57, 47 intact references, no notices/truncation; 17 identities/pure-read/inherited models preserved; fresh/reopened isolated profiles and revocation passed; real account/model/current desktop untouched",
+      "publicationChecks": "passed this turn: 5 targeted package integration tests and 1 actual-client artifact runtime replay; changed-file format and diff whitespace checks; seven service start times unchanged"
+    },
+    "screenplayDeliveryCapacityUpdate": {
+      "date": "2026-11-17",
+      "scope": "Remove ambiguous default-light-trimming language; preserve functional source material through filmable/audible transformation; delete only proven repetition; split by complete scenes when duration or output capacity is insufficient",
+      "technical": "passed: 4 skill validators; 1 package integration suite / 5 tests; all 17 prompts carry no-word-quota and complete-scene continuation rules; all 67 published files match candidates; changed-file ESLint, Prettier and diff checks",
+      "modelReplay": "not run against the application model",
+      "humanReading": "pending continuous screenplay reading and read-aloud",
+      "cloudPublication": "passed: team/screenplay/review stable 1.0.6 and story stable 1.0.5; registry 66 items, historical releases 220 to 224; grants, other client catalogs, radar and defaults unchanged",
+      "runtime": "passed: four writing packages produce 54 runtime resources, five packages produce 57, below the 64-item limit; all 46 references intact and no truncation",
+      "rollback": "restore team/screenplay/review stable to 1.0.5 and story stable to 1.0.4; retain histories, grants and defaults"
+    },
+    "adaptationWorkspaceUpdate": {
+      "date": "2026-11-17",
+      "scope": "Native source character/plot/foreshadowing handoff, persisted screenplay decisions and episode mapping, idempotent legacy preparation; shared runtime and 17-role workflow",
+      "technical": "passed: 69 targeted core/runtime/client/package/contract regressions, 17 transformation/handoff/recovery cases, four skill validators, typecheck and static boundaries; isolated Electron verified native cards and mapping, three source-linked screenplays, repeated entry/reload, reviewed episode writes and restart-safe Core preparation without a material library or paid model",
+      "cloudPublication": "passed: team/screenplay/review stable 1.0.8 and story stable 1.0.7; 67 authenticated file bytes match audited packages; 17 shared-role workflows and actual client runtime/team loading verified; registry 66 entries and 224 prior versions preserved, now 232 including four publication-label corrections; grants, other clients, radar and defaults preserved",
+      "humanReading": "pending continuous adaptation and read-aloud",
+      "runtime": "passed: actual client offline replay of authenticated archives; 54 four-package / 57 five-package resources, 47 references complete, 17 roles, first/reopen and revoke; no real account or model calls",
+      "desktopPublication": "passed: Windows x64 1.8.3 uploaded to existing COS feed; production build/performance, 381 packaged entries / 369 runtime contents and matching sourceDigest, final NSIS content, public full-installer SHA-256/size and three direct manifest byte checks; Windows device install/upgrade remains manual"
     }
   },
   "releaseReceipt": "cloud-release-receipt.json",
   "cloudReleases": {
-    "maomao-shortdrama-team": "1.0.2",
-    "maomao-drama-market-radar": "1.0.0",
-    "maomao-drama-story-design": "1.0.2",
-    "maomao-drama-screenplay": "1.0.2",
-    "maomao-drama-quality-review": "1.0.2"
+    "maomao-shortdrama-team": "1.0.8",
+    "maomao-drama-market-radar": "1.0.1",
+    "maomao-drama-story-design": "1.0.7",
+    "maomao-drama-screenplay": "1.0.8",
+    "maomao-drama-quality-review": "1.0.8"
   },
   "cloudDefaultsVersion": "1.0.2"
 }

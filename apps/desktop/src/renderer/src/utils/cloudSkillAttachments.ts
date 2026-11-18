@@ -41,7 +41,7 @@ export async function loadMaomaoCloudSkillAttachments(
     const result = await api.loadRuntimeSkills({ skillIds: [...skillIds] });
     if (result.notices.length) {
       warning?.(
-        t("unavailable", {
+        t("loadingNotices", {
           count: result.notices.length,
           detail: result.notices[0]!
         })

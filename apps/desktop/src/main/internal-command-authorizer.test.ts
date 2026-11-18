@@ -106,7 +106,7 @@ function acceptedScriptRun(
 }
 
 describe("linked screenplay source authority", () => {
-  it("reads only the current screenplay outline through the source-plan bridge", () => {
+  it("reads only the current screenplay outline, source handoff and progress through the adaptation bridge", () => {
     const runs = acceptedScriptRun({
       adaptationSourceBookId: BOOK_ID,
       adaptationTargetBookId: "script-target"
@@ -132,6 +132,20 @@ describe("linked screenplay source authority", () => {
         runs
       )
     ).toBe(true);
+    for (const documentId of ["adaptation_sources", "adaptation_progress"]) {
+      expect(
+        authorizeMainInternalCommand(
+          authorizationContext(query("script-target", documentId)),
+          runs
+        )
+      ).toBe(true);
+      expect(
+        authorizeMainInternalCommand(
+          authorizationContext(query("other-work", documentId)),
+          runs
+        )
+      ).toMatchObject({ authorized: false });
+    }
     expect(
       authorizeMainInternalCommand(
         authorizationContext(query("script-target", "draft")),

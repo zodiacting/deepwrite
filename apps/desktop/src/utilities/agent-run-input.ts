@@ -136,7 +136,10 @@ export function createAgentRunInput(
     payload.workspaceContext?.scriptWorkspace &&
     context
       ? {
-          readAdaptationPlan: async (querySignal?: AbortSignal) => {
+          readAdaptationPlan: async (
+            querySignal?: AbortSignal,
+            documentId = "outline"
+          ) => {
             const projectId = payload.workspaceContext!.scriptWorkspace!.id;
             const result = await createCoreCommandExecutor(context)(
               createEnvelope(
@@ -144,7 +147,7 @@ export function createAgentRunInput(
                 {
                   projectId,
                   target: "document" as const,
-                  documentId: "outline"
+                  documentId
                 },
                 {
                   id: `adaptation-plan-${runId}-${++adaptationPlanQuerySequence}`,

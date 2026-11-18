@@ -1,8 +1,40 @@
 export default {
+  legacyTransformationTasks: "旧版批量任务",
+  legacyTransformationHelp:
+    "查看、停止或接续以前的批量改编/精编任务；新的改编从整书拆解完成后进入。",
   preparingWriting: "正在接续原文和拆书成果，请稍候…",
   noticeTitle: "拆书须知",
   noticeModel:
-    "模型的上下文配置至少为 27 万 token，输出配置至少为 12 万 token。如果配置不足，请前往自己的模型，点击「高级配置」进行调整。",
+    "为通读模型和整合模型填写服务实际支持的上下文与输出能力，系统据此分块。容量不足时按具体提示调整模型高级配置或更换模型，不要把配置值填高于服务真实上限。",
+  workflowTitle: "从小说到剧本，怎么操作",
+  workflowImport: "第1步：准备原著",
+  workflowImportHelp:
+    "用右上方导入TXT、章节文件夹或选择已导入小说。已有完整长篇与资料也可从原书菜单直接改编，不必重复拆书。",
+  workflowRange: "第2步：确认章节与范围",
+  workflowRangeHelp:
+    "核对章节顺序与本次范围；改过章节先“保存校对”，再“确认章节与范围”。",
+  workflowSetup: "第3步：选择用途、模型与目标",
+  workflowSetupHelp:
+    "小说改编选“改编模式”，选择通读/整合模型，写入目标通常选“新建长篇”用于保存原文和拆书成果；检查预估后创建并开始任务。这一步还不写剧本。",
+  workflowRegistry: "第4步：名册等待你确认",
+  workflowRegistryHelp:
+    "核对人物正式名、别名归并与设定类别，再点“确认名册并继续”。若启用自动继续，仍可在成果中核对这些信息。",
+  workflowRunning: "正在整理来源资料",
+  workflowRunningHelp:
+    "下方显示真实单元进度，可以查看已完成结果。需要暂停时点“停止”，之后在同一任务继续，已有结果保留。",
+  workflowResume: "有待处理事项，已有结果保留",
+  workflowResumeHelp:
+    "名册待审需确认；失败单元可“重试”；编辑冲突先选择保留手改或明确重生成；额度或模型问题处理后“继续任务”。无需重建同书任务。",
+  workflowStart: "任务已准备，可开始或继续",
+  workflowStartHelp:
+    "在下方进度区点击“开始拆解”或“继续任务”，完成已有任务的剩余单元。",
+  workflowDone: "来源资料已保存，选择下一步",
+  workflowDoneHelp:
+    "“后续写作”选择“改编为剧本”，再点“续写或改编”；只需素材时点“转为素材库”。改编沿用原文与拆书成果，进入剧本后继续规划、写审和接受保存。",
+  destinationAdaptation:
+    "“续写或改编”将进入原书下的关联剧本，复用已有规划与资料，不会自动写正文。",
+  destinationContinuation:
+    "“续写或改编”将进入原书对话。要改编剧本，请先把“后续写作”改为“改编为剧本”。",
   noticeMode:
     "续写模式进入原书对话，改编模式进入原书下的关联剧本对话；两者都保留原文和拆书成果。素材模式写入素材库，已完成任务可切换后续写作用途。",
   noticeResume: "遇到问题时，可以重新继续任务。",

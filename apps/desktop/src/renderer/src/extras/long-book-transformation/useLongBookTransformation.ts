@@ -130,11 +130,16 @@ export const useLongBookTransformationStore = defineStore(
       records.value = {};
       selectSource(sourceKey(source));
     }
-    async function load(preferredJobId?: string) {
+    async function load(
+      preferredJobId?: string,
+      options: { historyOnly?: boolean } = {}
+    ) {
       loading.value = true;
       try {
         const [nextSources, nextJobs] = await Promise.all([
-          api().longBookTransformation.listSources(),
+          options.historyOnly
+            ? Promise.resolve([])
+            : api().longBookTransformation.listSources(),
           api().longBookTransformation.list()
         ]);
         sources.value = nextSources;

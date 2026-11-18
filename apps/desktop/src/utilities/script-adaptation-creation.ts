@@ -11,11 +11,16 @@ export async function prepareScriptAdaptationCreation(
     bookId: input.adaptation.source.bookId
   });
   if (!result.metadata) throw new Error("改编原书不可用，请重新打开原长篇。");
+  const {
+    preparedAt: _preparedAt,
+    preparedSourceUpdatedAt: _preparedSourceUpdatedAt,
+    ...source
+  } = input.adaptation.source;
   return {
     ...input,
     adaptation: {
       ...input.adaptation,
-      source: { ...input.adaptation.source, title: result.metadata.title }
+      source: { ...source, title: result.metadata.title }
     }
   };
 }

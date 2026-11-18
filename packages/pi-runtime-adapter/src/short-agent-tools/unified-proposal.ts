@@ -1,4 +1,5 @@
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
+import { preserveAdaptationCheckpoint } from "@maomaoxiezuo/contracts";
 import { appendWritingContentCounts } from "../writing-content-counts";
 import { AUTO_APPROVE_PROPOSAL_SUBMITTED } from "../write-approval";
 import {
@@ -38,6 +39,11 @@ export function formShortContentProposal(
   content: string,
   rawSummary: string
 ): AgentToolResult<ShortWorkspaceToolDetails> {
+  if (
+    input.workspaceType === "script" &&
+    target.documentId === "adaptation_progress"
+  )
+    content = preserveAdaptationCheckpoint(target.content, content);
   const summary = rawSummary.trim();
   const baseRevision = target.revision;
   const revision = updateShortUnifiedTarget(sharedState, target, content);

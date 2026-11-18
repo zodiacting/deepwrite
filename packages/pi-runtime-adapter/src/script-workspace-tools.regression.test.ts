@@ -1,6 +1,8 @@
 import {
   DEFAULT_SCRIPT_WORKSPACE_AGENT_PROFILES,
   createShortWorkspaceContentRevision,
+  readAdaptationCheckpoint,
+  writeAdaptationCheckpoint,
   type ScriptWorkspaceSnapshot
 } from "@maomaoxiezuo/contracts";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
@@ -30,6 +32,61 @@ function resultText(result: AgentToolResult<unknown>): string {
 }
 
 describe("script workspace tool regression", () => {
+  it("preserves author checkpoints and strips model-generated confirmations from progress proposals", async () => {
+    const author = {
+      version: 1 as const,
+      plan: {
+        at: "2026-11-18T01:00:00.000Z",
+        evidence: { outline: "fs-v1:author" }
+      }
+    };
+    for (const before of [
+      "# 作者进度",
+      writeAdaptationCheckpoint("# 作者进度", author)
+    ]) {
+      const workspace = screenplayWorkspace();
+      const stage = {
+        ...workspace.stages.find(({ stageId }) => stageId === "plot_design")!,
+        stageId: "adaptation_progress",
+        content: before,
+        revision: createShortWorkspaceContentRevision(before)
+      };
+      workspace.stages.push(stage);
+      workspace.plotStages.push({
+        id: "adaptation_progress",
+        title: "改编进度",
+        description: "实际保存证据"
+      });
+      const tools = buildScriptWorkspaceTools({
+        workspace: {
+          ...workspace,
+          activeStageId: "adaptation_progress",
+          activeAgentId: "script"
+        },
+        profile: DEFAULT_SCRIPT_WORKSPACE_AGENT_PROFILES[0]!
+      });
+      await toolByName(tools, "read").execute("read-progress", {
+        kind: "plot_stage",
+        id: "adaptation_progress"
+      });
+      const proposed = writeAdaptationCheckpoint("# 新的实际保存进度", {
+        ...author,
+        readThrough: author.plan
+      });
+      const result = await toolByName(tools, "edit").execute("edit-progress", {
+        kind: "plot_stage",
+        id: "adaptation_progress",
+        content: proposed,
+        allow_overwrite_existing: true,
+        summary: "更新保存证据"
+      });
+      const content = (result.details as { text: string }).text;
+      expect(content).toContain("新的实际保存进度");
+      expect(readAdaptationCheckpoint(content)).toEqual(
+        readAdaptationCheckpoint(before)
+      );
+    }
+  });
   it("uses the unified four tools in every script stage", () => {
     const { activeSectionId: _activeSectionId, ...draftWorkspace } =
       screenplayWorkspace();

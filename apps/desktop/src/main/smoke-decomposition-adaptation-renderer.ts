@@ -18,7 +18,7 @@ export async function decompositionAdaptationUiSmoke() {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
     throw new Error(
-      `Adaptation mode UI: ${label}; ${[...document.querySelectorAll(".toast-message__content")].map((node) => node.textContent).join("; ")}`
+      `Adaptation mode UI: ${label}; ${[...document.querySelectorAll(".toast-message__content")].map((node) => node.textContent).join("; ")}; selected=${[...document.querySelectorAll<HTMLElement>(".tree-row.is-selected")].map((row) => row.dataset.resourceId).join(",")}; analysis=${document.querySelectorAll(".analysis-workbench").length}; composers=${document.querySelectorAll(".composer textarea").length}`
     );
   }
   async function click(selector: string) {
@@ -53,6 +53,12 @@ export async function decompositionAdaptationUiSmoke() {
     await click('[data-feature-id="long-book-decomposition"]');
     await click('.popup-select-trigger[aria-label="已保存任务"]');
     await option(title);
+    await until(() => {
+      const trigger = document.querySelector<HTMLButtonElement>(
+        '.popup-select-trigger[aria-label="已保存任务"]'
+      );
+      return trigger?.textContent?.includes(title) && !trigger.disabled;
+    }, `saved task loaded: ${title}`);
     await until(() => {
       const buttons = [
         ...document.querySelectorAll<HTMLButtonElement>(
@@ -143,7 +149,7 @@ export async function decompositionAdaptationUiSmoke() {
             document.querySelector(".composer textarea")
             ? row
             : undefined;
-        }, "direct screenplay conversation");
+        }, `direct screenplay conversation: ${job.id}, visit ${visit}`);
         const root = document.querySelector(
           `[data-resource-id="long-book:${bookId}"]`
         );

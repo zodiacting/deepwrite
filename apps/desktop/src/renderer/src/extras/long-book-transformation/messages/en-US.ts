@@ -1,9 +1,25 @@
 import type zhCN from "./zh-CN";
 export default {
+  legacyTitle: "Legacy batch tasks",
+  legacyHelp:
+    "Manage existing tasks here; plans and drafts are retained. For new adaptations, return to whole-book decomposition, then enter the linked screenplay.",
+  backToDecomposition: "Back to whole-book decomposition",
+  legacyEmpty:
+    "No legacy batch tasks. Start a new adaptation from whole-book decomposition.",
+  continueSavedTask: "Continue writing with saved plans and drafts",
   conversationTitle: "Continue with the writing studio",
   conversationHelp:
     "Discuss, revise the plan and write in the regular conversation using the original text and decomposition. The screenplay stays under its source book.",
   continueWriting: "Continue or adapt",
+  conversationPurpose: "What would you like to do next?",
+  purposeAdaptation: "Adapt into a screenplay",
+  purposeNovel: "Continue or edit the novel",
+  destinationScript:
+    "Create or open the screenplay under its source novel, carrying over saved plans and materials. You decide when to start writing.",
+  destinationNovel:
+    "Open the original novel’s conversation to continue or discuss editing. Existing text and drafts are preserved.",
+  destinationDecomposition:
+    "This source needs decomposition first. The next page will preselect your purpose; confirm chapters, models and destination before starting.",
   preparingConversation: "Preparing the original and saved decomposition…",
   stopBeforeConversation:
     "Stop the running batch task before continuing with its saved plan and manuscript in chat.",

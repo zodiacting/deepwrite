@@ -3,6 +3,7 @@ import type { CommandEnvelope } from "@maomaoxiezuo/contracts";
 export const CATALOG_INTERACTIVE_COMMAND_TIMEOUT_MS = 60_000;
 
 const CATALOG_INTERACTIVE_WRITE_COMMANDS = new Set<CommandEnvelope["type"]>([
+  "catalog.prepareScriptAdaptation",
   "catalog.saveDocument",
   "catalog.writeWritingContext",
   "catalog.updateLibrary",

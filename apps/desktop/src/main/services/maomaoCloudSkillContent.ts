@@ -17,7 +17,9 @@ export function buildCloudSkillRuntime(
   for (const [index, resource] of bundle.resources
     .filter(
       (resource) =>
-        !["agent-team.json", "defaults.json"].includes(resource.name)
+        !["agent-team.json", "defaults.json", "skill.publish.json"].includes(
+          resource.name
+        ) && !/^LICENSE-[^/]+\.txt$/u.test(resource.name)
     )
     .entries()) {
     const chunks: string[] = [];

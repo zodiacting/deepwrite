@@ -65,6 +65,7 @@ export function useLongBookDecomposition(options: {
   const integrationThinkingLevel = ref<ThinkingLevel>("off");
   const loading = ref(false);
   const writingIntentSaving = ref(false);
+  const entryWritingIntent = ref<DecompositionWritingIntent | null>(null);
   const stopCapacityWatch = watch(
     [configuredModels, readingModelId, integrationModelId],
     () => {
@@ -208,6 +209,7 @@ export function useLongBookDecomposition(options: {
     registry: registryBinding.registry,
     loading,
     writingIntentSaving,
+    entryWritingIntent,
     readingModelId,
     integrationModelId,
     readingThinkingLevel,

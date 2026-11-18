@@ -1,8 +1,23 @@
 export default {
+  legacyTitle: "旧版批量任务",
+  legacyHelp:
+    "这里只管理已有任务，规划和稿件保留。新改编请返回整书拆解，完成后进入关联剧本。",
+  backToDecomposition: "返回整书拆解",
+  legacyEmpty: "没有旧版批量任务。请从整书拆解开始新的改编。",
+  continueSavedTask: "携带规划和稿件进入写作",
   conversationTitle: "和编剧工作室一起继续创作",
   conversationHelp:
     "基于原文和拆书成果，在正常写作对话中讨论、调整规划并开写。改编规划和分集剧本保存在原书下面。",
   continueWriting: "续写或改编",
+  conversationPurpose: "接下来做什么",
+  purposeAdaptation: "改编为剧本",
+  purposeNovel: "续写或精编长篇",
+  destinationScript:
+    "将创建或打开原书下面的关联剧本，承接已有规划和资料，进入后由你决定何时开写。",
+  destinationNovel:
+    "将进入原书写作对话，继续小说或讨论精编；已有原文和稿件保留。",
+  destinationDecomposition:
+    "这份来源尚未拆书，将先进入长篇整书拆解并预选用途。确认章节、模型和目标后开始，已有原文保留。",
   preparingConversation: "正在接续原文和拆书成果，请稍候…",
   stopBeforeConversation:
     "批量任务正在运行，请先停止，再携带已保存的规划和稿件进入对话。",

@@ -100,12 +100,15 @@ describe("cloud skills in writing messages", () => {
 
   it("reports partial preparation and attachment capacity limits", async () => {
     const warning = vi.fn();
+    const resourceLimitNotice =
+      "Cloud skill resource limit reached; 6 resources were omitted";
     vi.stubGlobal("window", {
       maomaoxiezuo: {
         maomaoCloudSkills: {
-          loadRuntimeSkills: vi
-            .fn()
-            .mockResolvedValue({ skills: [cloud], notices: ["缺少外部工具"] })
+          loadRuntimeSkills: vi.fn().mockResolvedValue({
+            skills: [cloud],
+            notices: [resourceLimitNotice]
+          })
         }
       }
     });
@@ -114,6 +117,10 @@ describe("cloud skills in writing messages", () => {
     ]);
     expect(skills).toEqual([{ ...cloud, content: "" }]);
     expect(warning).toHaveBeenCalledOnce();
+    expect(warning.mock.calls[0]![0]).toContain("云端技能加载提示");
+    expect(warning.mock.calls[0]![0]).toContain("（1）");
+    expect(warning.mock.calls[0]![0]).toContain(resourceLimitNotice);
+    expect(warning.mock.calls[0]![0]).not.toContain("不可用");
     const local = Array.from({ length: 64 }, (_, index) => ({
       ...cloud,
       id: "local-" + index

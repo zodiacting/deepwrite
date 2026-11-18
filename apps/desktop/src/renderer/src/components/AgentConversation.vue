@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
-import { computed, inject, ref } from "vue";
+import { computed, inject, nextTick, ref } from "vue";
 import {
   type AgentTeamRunMode,
   type AgentUserInputAnswer,
@@ -219,6 +219,41 @@ const {
 });
 
 const composer = ref<{ focusInput: () => void }>();
+const pane = ref<HTMLElement>();
+async function focusWorkflowTarget(
+  kind: "review" | "question" | "model" | "composer" = "composer"
+): Promise<void> {
+  if (kind === "review") {
+    const group = pane.value?.querySelector<HTMLButtonElement>(
+      '.file-change-summary[data-review-pending="true"] .file-change-summary-header[aria-expanded="false"]'
+    );
+    if (group) {
+      group.click();
+      await nextTick();
+    }
+  }
+  if (kind !== "composer") {
+    const selector =
+      kind === "model"
+        ? ".conversation-model-config-trigger"
+        : kind === "question"
+          ? ".agent-user-input-option, .agent-user-input-submit"
+          : '.file-change-row[data-review-status="action"] .file-change-row-toggle, .edit-proposal-card.is-pending .edit-review-button, .edit-proposal-card.is-conflict .edit-review-button, .edit-proposal-card.is-error .edit-review-button';
+    const target = pane.value?.querySelector<HTMLElement>(selector);
+    if (target) {
+      target.scrollIntoView({ block: "center" });
+      target.focus();
+      if (
+        kind === "model" ||
+        target.matches('.file-change-row-toggle[aria-expanded="false"]')
+      )
+        target.click();
+      return;
+    }
+  }
+  composer.value?.focusInput();
+}
+defineExpose({ focusWorkflowTarget });
 const welcomeContent = computed(() =>
   resolveAgentWelcome(
     props.agentId,
@@ -247,7 +282,12 @@ const {
 </script>
 
 <template>
-  <main class="conversation-pane" :aria-label="t('agentConversation')">
+  <main
+    ref="pane"
+    class="conversation-pane"
+    :class="{ 'has-workflow': Boolean($slots.workflow) }"
+    :aria-label="t('agentConversation')"
+  >
     <header class="conversation-header">
       <div class="conversation-heading-start">
         <button
@@ -335,6 +375,8 @@ const {
         </button>
       </div>
     </header>
+
+    <slot name="workflow" />
 
     <div
       class="conversation-body"
@@ -467,6 +509,22 @@ const {
 
 html[data-platform="darwin"] .conversation-pane {
   grid-template-rows: 52px minmax(0, 1fr);
+}
+
+.conversation-pane.has-workflow {
+  grid-template-rows: 50px auto minmax(0, 1fr);
+}
+html[data-platform="darwin"] .conversation-pane.has-workflow {
+  grid-template-rows: 52px auto minmax(0, 1fr);
+}
+.has-workflow .conversation-body.is-welcome {
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: 0;
+  padding-top: 0;
+  overflow: hidden;
+}
+.has-workflow :deep(.conversation-empty) {
+  display: none;
 }
 
 .conversation-body {

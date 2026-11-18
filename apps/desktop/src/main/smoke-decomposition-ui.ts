@@ -79,9 +79,15 @@ export async function runDecompositionUiSmoke(window: BrowserWindow) {
     join(tmpdir(), "deepwrite-decomposition-actions.png"),
     (await window.capturePage()).toPNG()
   );
-  const adaptationMode = await window.webContents.executeJavaScript(
-    `(${decompositionAdaptationUiSmoke.toString()})()`
-  );
+  const adaptationMode = await window.webContents
+    .executeJavaScript(`(${decompositionAdaptationUiSmoke.toString()})()`)
+    .catch(async (error: unknown) => {
+      await writeFile(
+        join(tmpdir(), "deepwrite-decomposition-adaptation-failure.png"),
+        (await window.capturePage()).toPNG()
+      );
+      throw error;
+    });
   await writeFile(
     join(tmpdir(), "deepwrite-decomposition-adaptation.png"),
     (await window.capturePage()).toPNG()

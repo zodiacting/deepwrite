@@ -2122,6 +2122,7 @@ function registerIpc(): void {
         command.type === "catalog.snapshot" ||
         command.type === "catalog.loadDraftRecovery" ||
         command.type === "catalog.saveDraftRecovery" ||
+        command.type === "catalog.prepareScriptAdaptation" ||
         command.type === "catalog.updateBook" ||
         command.type === "catalog.mutateCharacterStructure" ||
         command.type === "catalog.mutatePlotStructure" ||
@@ -2236,6 +2237,7 @@ function registerIpc(): void {
                 result.payload
               );
               break;
+            case "catalog.prepareScriptAdaptation":
             case "catalog.updateBook":
             case "catalog.mutateCharacterStructure":
             case "catalog.mutatePlotStructure":

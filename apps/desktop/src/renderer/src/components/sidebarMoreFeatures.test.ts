@@ -30,7 +30,7 @@ describe("sidebar more features configuration", () => {
 
   it("includes newly added features when the live settings snapshot predates them", () => {
     const legacy = createDefaultMoreFeaturesSettings()
-      .filter(({ id }) => id !== "long-book-transformation")
+      .filter(({ id }) => id !== "long-material-pack")
       .reverse()
       .map((entry) => ({ ...entry, visible: false }));
 
@@ -39,9 +39,9 @@ describe("sidebar more features configuration", () => {
       configured.slice(0, -1).map(({ id, visible }) => ({ id, visible }))
     ).toEqual(legacy);
     expect(configured.at(-1)).toMatchObject({
-      id: "long-book-transformation",
+      id: "long-material-pack",
       visible: true,
-      feature: { id: "long-book-transformation" }
+      feature: { id: "long-material-pack" }
     });
   });
 });

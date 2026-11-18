@@ -24,7 +24,7 @@ export default {
     writingModels: "Maomao cloud writing models",
     refreshModels: "Refresh model list",
     accountAuth: "Uses your Maomao account",
-    unavailable: "{count} cloud skills are unavailable: {detail}",
+    loadingNotices: "Cloud skill loading notices ({count}): {detail}",
     requestFailed:
       "Cloud skills could not be loaded. Local writing can continue. {detail}",
     capacity:

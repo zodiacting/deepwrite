@@ -1,3 +1,4 @@
+import { prepareScriptAdaptationWorkspace } from "./script-adaptation-preparation";
 import { mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -67,6 +68,8 @@ async function fixture() {
         source: {
           bookId: source.book.id,
           title: "过期标题",
+          preparedAt: "2000-01-01T00:00:00.000Z",
+          preparedSourceUpdatedAt: "2000-01-01T00:00:00.000Z",
           sessionId: "source-planning"
         },
         planningNotes: notes
@@ -230,8 +233,33 @@ describe("source novel to linked screenplay", () => {
         }
       }
     );
+    await prepareScriptAdaptationWorkspace(
+      f.catalog,
+      f.longs,
+      f.created.resource.id
+    );
     const tools = buildScriptAdaptationTools(runtimeInput);
     const reader = applySubagentAgentMode(tools, "pure-read")[0]!;
+    const progress = JSON.parse(
+      resultText(await reader.execute("workspace", { mode: "workspace" }))
+    );
+    expect(progress.documentId).toBe("adaptation_progress");
+    expect(progress.content).toContain("当前仅完成资料承接");
+    const sources = JSON.parse(
+      resultText(
+        await reader.execute("workspace-source", {
+          mode: "workspace",
+          document: "adaptation_sources"
+        })
+      )
+    );
+    expect(sources.content).toContain("拆书成果：误会在本章解除");
+    await expect(
+      reader.execute("forbidden-workspace", {
+        mode: "workspace",
+        document: "../other"
+      })
+    ).rejects.toThrow();
     const listing = JSON.parse(
       resultText(await reader.execute("list", { mode: "list", query: "draft" }))
     );

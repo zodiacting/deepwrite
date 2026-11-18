@@ -1,8 +1,10 @@
+import { SCRIPT_ADAPTATION_WORKFLOW } from "../packages/contracts/src/script-adaptation.ts";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createZip } from "../apps/desktop/src/main/zip-writer.ts";
+import { AI_DRAMA_DELIVERY_REFERENCE } from "../packages/contracts/src/screenplay-delivery.ts";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const cloudWritingSource = join(
@@ -10,6 +12,15 @@ export const cloudWritingSource = join(
   "resources/cloud-writing/shortdrama"
 );
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const generatedContractName = "references/ai-drama-delivery.md";
+const teamContractMarker = "【AI剧正文交付契约（由共享源生成）】";
+const writingBundleIds = new Set([
+  "maomao-shortdrama-team",
+  "maomao-drama-market-radar",
+  "maomao-drama-story-design",
+  "maomao-drama-screenplay",
+  "maomao-drama-quality-review"
+]);
 
 /** Source packages only: never touches app data, credentials or the network. */
 export async function cloudWritingBundleEntries(directory, prefix = "") {
@@ -32,6 +43,38 @@ export async function cloudWritingBundleEntries(directory, prefix = "") {
     } else {
       throw new Error(`Unexpected cloud writing source: ${name}`);
     }
+  }
+  if (!prefix && writingBundleIds.has(basename(directory))) {
+    if (entries.some((entry) => entry.name === generatedContractName))
+      throw new Error(
+        "AI-drama contract is generated; remove the duplicate source."
+      );
+    entries.push({
+      name: generatedContractName,
+      data: Buffer.from(
+        AI_DRAMA_DELIVERY_REFERENCE +
+          (basename(directory) === "maomao-drama-market-radar"
+            ? ""
+            : "\n\n" + SCRIPT_ADAPTATION_WORKFLOW)
+      )
+    });
+    const teamEntry = entries.find((entry) => entry.name === "agent-team.json");
+    if (teamEntry) {
+      const team = JSON.parse(teamEntry.data.toString("utf8"));
+      for (const group of team.profile.settings.teams)
+        for (const member of group.subagents)
+          member.systemPrompt = `${member.systemPrompt.split(teamContractMarker)[0].trim()}\n\n${teamContractMarker}\n${AI_DRAMA_DELIVERY_REFERENCE}\n\n${SCRIPT_ADAPTATION_WORKFLOW}`;
+      teamEntry.data = Buffer.from(JSON.stringify(team, null, 2) + "\n");
+    }
+    if (
+      !entries
+        .find((entry) => entry.name === "SKILL.md")
+        ?.data.toString("utf8")
+        .includes(`](${generatedContractName})`)
+    )
+      throw new Error(
+        "Every writing entry must link its generated body contract."
+      );
   }
   return entries;
 }

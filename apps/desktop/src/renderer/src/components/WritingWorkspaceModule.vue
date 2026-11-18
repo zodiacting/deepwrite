@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { t } from "../i18n";
+import { defineAsyncComponent, nextTick, ref } from "vue";
+import type { AdaptationGuideBook } from "@maomaoxiezuo/contracts/renderer";
+import { appendAdaptationPrompt } from "../utils/scriptAdaptationGuide";
 import type {
   AgentTeamRunMode,
   ThinkingLevel,
@@ -14,6 +17,15 @@ import type { AgentConversationController } from "../composables/useAgentConvers
 import { AgentConversation } from "./lazyAppComponents";
 import RightEditorPane from "./RightEditorPane.vue";
 import type { EditorCompositionChange } from "../composables/useEditorComposition";
+
+const ScriptAdaptationGuide = defineAsyncComponent(
+  () => import("../features/script-adaptation/ScriptAdaptationGuide.vue")
+);
+const conversationView = ref<{
+  focusWorkflowTarget(
+    kind?: "review" | "question" | "model" | "composer"
+  ): Promise<void>;
+}>();
 
 type AgentConversationPublicProps = InstanceType<
   typeof AgentConversation
@@ -74,11 +86,16 @@ type WritingEditorViewModel = Readonly<
   >
 >;
 
-defineProps<{
+const props = defineProps<{
   conversationController: AgentConversationController;
   conversationContext: WritingConversationContext;
   editor: WritingEditorViewModel;
   paneLayout: WorkspacePaneLayout;
+  adaptationBook?: AdaptationGuideBook | undefined;
+  adaptationSourceAvailable?: boolean;
+  adaptationSourceChanged?: boolean;
+  adaptationDirty?: boolean;
+  refreshAdaptation?: () => Promise<unknown>;
   rightPane: Readonly<{
     collapsed: boolean;
     minWidth: number;
@@ -127,11 +144,26 @@ const emit = defineEmits<{
   prepareEntrySearch: [];
   resizeStart: [event: PointerEvent];
   resizeKeydown: [event: KeyboardEvent];
+  adaptationDocument: [documentId: string];
+  adaptationSource: [];
+  restoreAdaptationSource: [];
+  configureAdaptation: [];
+  configureAdaptationModels: [];
 }>();
+
+async function prepareAdaptationPrompt(value: string): Promise<void> {
+  emit(
+    "update:draft",
+    appendAdaptationPrompt(props.conversationController.draft.value, value)
+  );
+  await nextTick();
+  conversationView.value?.focusWorkflowTarget();
+}
 </script>
 
 <template>
   <AgentConversation
+    ref="conversationView"
     v-if="paneLayout === 'agent-editor' || !rightPane.collapsed"
     v-bind="conversationContext"
     :right-pane="paneLayout === 'editor-agent'"
@@ -174,7 +206,27 @@ const emit = defineEmits<{
     @remove-editor-reference="emit('removeEditorReference', $event)"
     @locate-editor-reference="emit('locateEditorReference', $event)"
     @submit-user-input="conversationController.submitUserInput($event)"
-  />
+  >
+    <template v-if="adaptationBook && refreshAdaptation" #workflow>
+      <ScriptAdaptationGuide
+        :key="adaptationBook.id"
+        :book="adaptationBook"
+        :controller="conversationController"
+        :source-available="Boolean(adaptationSourceAvailable)"
+        :source-changed="Boolean(adaptationSourceChanged)"
+        :dirty="Boolean(adaptationDirty)"
+        :refresh="refreshAdaptation"
+        @prompt="prepareAdaptationPrompt"
+        @document="emit('adaptationDocument', $event)"
+        @source="emit('adaptationSource')"
+        @restore-source="emit('restoreAdaptationSource')"
+        @configure="emit('configureAdaptation')"
+        @models="emit('configureAdaptationModels')"
+        @review="conversationView?.focusWorkflowTarget('review')"
+        @focus-composer="conversationView?.focusWorkflowTarget($event)"
+      />
+    </template>
+  </AgentConversation>
 
   <RightEditorPane
     v-if="paneLayout === 'editor-agent' || !rightPane.collapsed"

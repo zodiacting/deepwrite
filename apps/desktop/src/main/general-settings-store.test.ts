@@ -80,14 +80,16 @@ describe("GeneralSettingsStore", () => {
     const { root, store } = await createStore();
     const settings = createDefaultGeneralSettings();
     const legacyFeatures: Array<{ id: string; visible: boolean }> =
-      settings.moreFeatures
-        .filter(({ id }) => id !== "long-book-transformation")
-        .map((entry) => ({
-          ...entry,
-          visible: entry.id !== "chat-assistant"
-        }));
+      settings.moreFeatures.map((entry) => ({
+        ...entry,
+        visible: entry.id !== "chat-assistant"
+      }));
     legacyFeatures.splice(3, 0, {
       id: "agent-team-marketplace",
+      visible: true
+    });
+    legacyFeatures.splice(1, 0, {
+      id: "long-book-transformation",
       visible: true
     });
     await mkdir(join(root, "config"));
@@ -104,10 +106,9 @@ describe("GeneralSettingsStore", () => {
     const loaded = await store.list();
     expect(loaded.persisted).toBe(true);
     expect(loaded.settings.autoSave).toBe(false);
-    expect(loaded.settings.moreFeatures).toContainEqual({
-      id: "long-book-transformation",
-      visible: true
-    });
+    expect(loaded.settings.moreFeatures).not.toContainEqual(
+      expect.objectContaining({ id: "long-book-transformation" })
+    );
     expect(loaded.settings.moreFeatures).not.toContainEqual(
       expect.objectContaining({ id: "agent-team-marketplace" })
     );

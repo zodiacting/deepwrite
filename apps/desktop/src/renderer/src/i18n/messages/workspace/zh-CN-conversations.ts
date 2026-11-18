@@ -22,7 +22,7 @@ export default {
     writingModels: "毛毛云端 writing 模型",
     refreshModels: "刷新模型列表",
     accountAuth: "使用毛毛登录账号调用",
-    unavailable: "有 {count} 条云端技能暂不可用：{detail}",
+    loadingNotices: "云端技能加载提示（{count}）：{detail}",
     requestFailed: "云端技能暂未加载，本地写作可继续。{detail}",
     capacity: "技能附件已达到本轮上限，另有 {count} 条未加入。"
   },

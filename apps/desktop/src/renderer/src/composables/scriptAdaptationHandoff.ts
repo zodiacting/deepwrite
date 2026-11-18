@@ -12,7 +12,7 @@ import {
   createShortWorkspaceContentRevision
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
-import { formatError } from "../i18n/errors";
+import { formatError, getErrorDetail } from "../i18n/errors";
 
 const t = createScopedTranslator("workspace.scriptAdaptation");
 
@@ -102,11 +102,18 @@ export function createScriptAdaptationHandoff(ports: {
       if (!isCurrent()) return;
       const snapshot = await api.catalog.index();
       if (!isCurrent()) return;
-      const existing = snapshot.books.find(
+      const existingIndex = snapshot.books.find(
         (book) =>
           book.bookType === "script" && book.adaptationSource?.bookId === bookId
       );
-      if (existing?.bookType === "script") {
+      if (existingIndex?.bookType === "script") {
+        const prepared = await api.catalog.prepareScriptAdaptation({
+          bookId: existingIndex.id
+        });
+        if (!isCurrent()) return;
+        if (prepared.bookType !== "script")
+          throw new Error(t("sourceUnavailable"));
+        const existing = prepared;
         let projectRevision = existing.projectRevision;
         if (conversation?.messages.length || options.planningNotes) {
           const outline = await api.catalog.readDocument({
@@ -217,8 +224,13 @@ export function createScriptAdaptationHandoff(ports: {
       if (options.writingTask) ports.resume?.(created.id, options.writingTask);
       ports.success(t("created"));
     } catch (error) {
+      const message = formatError(
+        error,
+        t(created ? "createdButOpenFailed" : "failed")
+      );
+      const detail = getErrorDetail(error);
       ports.warn(
-        formatError(error, t(created ? "createdButOpenFailed" : "failed"))
+        detail && detail !== message ? `${message}：${detail}` : message
       );
     } finally {
       pending.value = false;

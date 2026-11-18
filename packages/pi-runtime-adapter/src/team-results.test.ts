@@ -202,9 +202,11 @@ describe("complete team delivery", () => {
   it("gives the parent and both member modes the same screenplay example without changing ordinary novel tasks", () => {
     const script = scriptScreenplayFormatRequirements("zh-CN");
     for (const marker of [
-      "人物：沈宁",
-      "1-1 日，外",
-      "1-2 日，内",
+      "出场人物：沈宁，周成，保安",
+      "第一集",
+      "1-1 社区服务站门口 日 外",
+      "1-2 服务站受理窗口 日 内",
+      "（本集完）",
       "沈宁（看着周成）：",
       "△",
       "不代表整集长度"

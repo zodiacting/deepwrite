@@ -78,7 +78,8 @@ export interface AgentRunInput {
   adaptationSource?: ScriptAdaptationSource;
   /** The linked screenplay outline, read through the authorized Core bridge. */
   readAdaptationPlan?: (
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    documentId?: string
   ) => Promise<{ content: string; revision: string }>;
   longAgentProfile?: LongAgentProfile;
   subagentDefinitions?: ShortAgentSubagentDefinition[];

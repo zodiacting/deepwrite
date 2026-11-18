@@ -56,6 +56,7 @@ function fixture() {
     catalog: {
       index,
       createScriptBook,
+      prepareScriptAdaptation: vi.fn(async () => existing),
       readDocument,
       saveDocument,
       updateBook
@@ -115,6 +116,18 @@ function fixture() {
 }
 
 describe("adaptation handoff in the existing workspace", () => {
+  it("shows the actionable Core failure instead of only a generic handoff message", async () => {
+    const f = fixture();
+    f.createScriptBook.mockRejectedValueOnce({
+      code: "catalog.command_failed",
+      message: "原著资料超出容量，请整理后重试。"
+    });
+    await f.handoff.start("longbook_source");
+    expect(f.warn.mock.calls[0]?.[0]).toContain(
+      "原著资料超出容量，请整理后重试。"
+    );
+    expect(f.open).not.toHaveBeenCalled();
+  });
   it("deduplicates the same planning snapshot across tool and menu entry", async () => {
     const f = fixture();
     await f.handoff.start("longbook_source", { handoffId: "tool-run" });

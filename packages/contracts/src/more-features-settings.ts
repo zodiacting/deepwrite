@@ -6,7 +6,6 @@ export const MORE_FEATURE_IDS = [
   "short-book-analysis",
   "long-book-analysis",
   "long-book-decomposition",
-  "long-book-transformation",
   "long-material-pack",
   "revision-analysis",
   "style-comparison",
@@ -49,7 +48,7 @@ const ActiveMoreFeaturesSettingsSchema = z
     ];
   });
 
-// Drop retired marketplace entries before validation, retaining other choices.
+// Drop retired standalone entries before validation, retaining other choices.
 export const MoreFeaturesSettingsSchema = z.preprocess(
   (value) =>
     Array.isArray(value)
@@ -58,7 +57,8 @@ export const MoreFeaturesSettingsSchema = z.preprocess(
             !entry ||
             typeof entry !== "object" ||
             (entry.id !== "upstream-marketplace" &&
-              entry.id !== "agent-team-marketplace")
+              entry.id !== "agent-team-marketplace" &&
+              entry.id !== "long-book-transformation")
         )
       : value,
   ActiveMoreFeaturesSettingsSchema

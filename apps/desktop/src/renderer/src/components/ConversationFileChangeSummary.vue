@@ -100,6 +100,7 @@ const overall = computed<{ label: string; tone: string }>(() => {
 <template>
   <section
     class="file-change-summary"
+    :data-review-pending="summary.counts.action > 0"
     :class="{ 'is-open': !collapsed }"
     :aria-label="
       translate('components.conversationMessageItem.approvalCardsForThisTurn')

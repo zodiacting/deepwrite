@@ -1,5 +1,6 @@
 import {
   BookSchema,
+  CatalogPrepareScriptAdaptationCommandEnvelopeSchema,
   CatalogDraftRecoverySaveResultSchema,
   CatalogDraftRecoverySchema,
   CatalogDraftSectionSchema,
@@ -528,4 +529,17 @@ export async function duplicateProject(
       })
     )
   );
+}
+
+export async function prepareScriptAdaptation(input: {
+  bookId: string;
+}): Promise<Book> {
+  const id = browserId("cmd_prepare_script_adaptation");
+  const command = CatalogPrepareScriptAdaptationCommandEnvelopeSchema.parse(
+    createEnvelope("catalog.prepareScriptAdaptation", input, {
+      id,
+      correlationId: id
+    })
+  );
+  return BookSchema.parse(await invokeCommand<Book>(command));
 }

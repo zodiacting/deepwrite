@@ -118,13 +118,13 @@ describe("script workspace contracts", () => {
 
   it("exports one screenplay-format contract bound to the current draft tools", () => {
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain(
-      "序号. 内景/外景 地点 - 时间"
+      "集号-场号 地点 时间 内外景"
     );
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("“△”开头");
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("OS");
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("VO");
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain(
-      "成对的开始/结束标记"
+      "开始、结束和返回位置"
     );
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("edit");
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("edit");
@@ -142,7 +142,15 @@ describe("script workspace contracts", () => {
     expect(profile.systemPrompt).toContain("剧本格式要求");
 
     const english = scriptScreenplayFormatRequirements("en-US");
-    for (const marker of ["INT./EXT.", "△", "OS", "VO", "Markdown tables"]) {
+    for (const marker of [
+      "第一集",
+      "出场人物：",
+      "（本集完）",
+      "△",
+      "OS",
+      "VO",
+      "Markdown tables"
+    ]) {
       expect(english).toContain(marker);
     }
     expect(scriptScreenplayFormatRequirements("zh-CN")).toContain(

@@ -26,6 +26,7 @@ import DecompositionDialog from "./DecompositionDialog.vue";
 import DecompositionRecordDialog from "./DecompositionRecordDialog.vue";
 import DecompositionRefreshButton from "./DecompositionRefreshButton.vue";
 import DecompositionNotice from "./DecompositionNotice.vue";
+import DecompositionWorkflowGuide from "./DecompositionWorkflowGuide.vue";
 import type { LongBookDecompositionController } from "./useLongBookDecomposition";
 import { createScopedTranslator } from "../../i18n";
 import { getErrorPayload } from "../../i18n/errors";
@@ -46,6 +47,7 @@ const emit = defineEmits<{
   openTarget: [target: DecompositionTarget];
   openMaterialPack: [bookId: string];
   continueWriting: [request: WritingContinuationRequest];
+  openLegacyTransformation: [];
 }>();
 const wholeBook = () => ({
   start: 1,
@@ -53,6 +55,7 @@ const wholeBook = () => ({
 });
 const range = ref(wholeBook());
 const busy = ref(false);
+const hasLegacyTasks = ref(false);
 const profilesOpen = ref(false);
 const deleting = ref(false);
 const viewing = ref<{ unitId: string; title: string } | null>(null);
@@ -123,14 +126,30 @@ function openMaterials(target: DecompositionTarget) {
 }
 /** With an open task refresh its progress; otherwise reload tasks and sources. */
 function refresh() {
+  void loadLegacyTasks();
   return action(() =>
     props.controller.job.value
       ? props.controller.inspect()
       : props.controller.load()
   );
 }
+async function loadLegacyTasks() {
+  const api = globalThis.window?.maomaoxiezuo;
+  if (!api) return;
+  try {
+    hasLegacyTasks.value = (await api.longBookTransformation.list()).length > 0;
+  } catch (error) {
+    // A history read failure must not block decomposition or hide recovery.
+    hasLegacyTasks.value = true;
+    uiMessage.error(
+      getErrorPayload(error)?.message ??
+        (error instanceof Error ? error.message : t("operationFailed"))
+    );
+  }
+}
 onMounted(() => {
   void action(() => props.controller.load());
+  void loadLegacyTasks();
 });
 </script>
 <template>
@@ -160,7 +179,17 @@ onMounted(() => {
           @click="refresh"
         />
       </div>
+      <button
+        v-if="hasLegacyTasks"
+        data-action="legacy-transformation"
+        type="button"
+        :title="t('legacyTransformationHelp')"
+        @click="emit('openLegacyTransformation')"
+      >
+        {{ t("legacyTransformationTasks") }}
+      </button>
     </template>
+    <DecompositionWorkflowGuide :controller="controller" />
     <DecompositionTaskBar
       v-if="controller.jobs.value.length || controller.job.value"
       :controller="controller"
@@ -198,6 +227,7 @@ onMounted(() => {
       <DecompositionProgress
         :controller="controller"
         :disabled="busy || controller.isBusy.value"
+        :task-pending="busy"
         :writing-pending="writingContinuationPending"
         @control="control"
         @view="(unitId, title) => (viewing = { unitId, title })"

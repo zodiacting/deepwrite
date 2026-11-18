@@ -1,6 +1,7 @@
 import {
   createDefaultCreativePlotStages,
   CreativePlotStagesSchema,
+  isScriptAdaptationStageId,
   type CreativePlotStage
 } from "@maomaoxiezuo/contracts";
 import type { FolderCatalogRegistry } from "./registry-types";
@@ -35,6 +36,9 @@ export function mergeCreativePlotStageDefinitions(
   const definitions = new Map<string, CreativePlotStage>();
   for (const group of groups) {
     for (const stage of group) {
+      // These Core-owned documents belong to a linked screenplay. Promoting
+      // them to global defaults creates empty collisions in the next book.
+      if (isScriptAdaptationStageId(stage.id)) continue;
       if (!definitions.has(stage.id)) {
         definitions.set(stage.id, {
           id: stage.id,

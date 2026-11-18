@@ -63,6 +63,10 @@ export async function writingContinuationUiSmoke() {
       "more features"
     );
     if (more.getAttribute("aria-expanded") !== "true") more.click();
+    if (document.querySelector('[data-feature-id="long-book-transformation"]'))
+      throw new Error(
+        "Writing continuation UI: retired standalone entry is still visible"
+      );
     await click(`[data-feature-id="${id}"]`);
   }
   async function completedActions() {
@@ -128,23 +132,67 @@ export async function writingContinuationUiSmoke() {
       document.querySelector(".tree-row.is-selected"),
     "existing material group"
   );
-  await feature("long-book-transformation");
+  await selectJob("素材模式");
+  if (document.querySelector('[data-action="legacy-transformation"]'))
+    throw new Error(
+      "Writing continuation UI: history entry shown without legacy tasks"
+    );
+  if ((await api.longBookTransformation.list()).length !== batchCount)
+    throw new Error(
+      "Writing continuation UI: normal continuation created a batch task"
+    );
+  const legacyJob = await api.longBookTransformation.create({
+    source: { kind: "long", bookId: sourceBookId! },
+    kind: "condensation",
+    options: {
+      targetTitle: "旧版精编接续验证",
+      brief: "仅在隔离环境验证旧任务入口和接续，不调用模型。",
+      fidelity: "faithful",
+      preserveCharacters: [],
+      preservePlotLines: [],
+      targetUnits: 1,
+      targetCharacters: 5000
+    },
+    modelId: "decomposition_smoke_model",
+    thinkingLevel: "off",
+    profileId: "transformation-general"
+  });
+  await button("转为素材库");
   await until(
-    () => document.querySelector(".transformation-page"),
-    "transformation entry"
+    () => !document.querySelector(".analysis-workbench"),
+    "leave decomposition before history check"
   );
-  if (document.querySelector(".transformation-model-card"))
-    throw new Error("Writing continuation UI: batch mode was the default");
-  await click('.popup-select-trigger[aria-label="选择来源作品…"]');
-  await option("创作空间长篇");
-  await button("续写或改编");
+  await selectJob("素材模式");
+  await click('[data-action="legacy-transformation"]');
+  await until(
+    () => document.querySelector(".transformation-model-card"),
+    "legacy task selected automatically"
+  );
+  if (
+    document.querySelector(
+      '.transformation-page .popup-select-trigger[aria-label="选择来源作品…"]'
+    ) ||
+    [...document.querySelectorAll(".transformation-page button")].some(
+      (node) => node.textContent?.trim() === "新任务"
+    )
+  )
+    throw new Error(
+      "Writing continuation UI: history still offers new batch tasks"
+    );
+  await button("返回整书拆解");
+  await until(
+    () => document.querySelector(".long-book-decomposition-page"),
+    "return to decomposition"
+  );
+  await click('[data-action="legacy-transformation"]');
+  await button("携带规划和稿件进入写作");
   await until(
     () =>
       !document.querySelector(".analysis-workbench") &&
       document.querySelector(".long-agent-column .composer textarea"),
-    "more-feature normal conversation"
+    "legacy task writing conversation"
   );
-  if ((await api.longBookTransformation.list()).length !== batchCount)
+  if ((await api.longBookTransformation.list()).length !== batchCount + 1)
     throw new Error(
       "Writing continuation UI: entering chat created a batch task"
     );
@@ -165,7 +213,10 @@ export async function writingContinuationUiSmoke() {
     materialJobId: material.id,
     sourceBookId: bookId,
     repeatEntry: true,
-    moreFeatureEntry: true,
+    standaloneEntryRemoved: true,
+    conditionalLegacyEntry: true,
+    legacyTaskId: legacyJob.id,
+    legacyContinuation: true,
     noBatchCreated: true,
     noScriptCreated: true,
     twoActions: true,

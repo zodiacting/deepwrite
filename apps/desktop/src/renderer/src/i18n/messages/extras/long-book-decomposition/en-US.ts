@@ -1,8 +1,40 @@
 export default {
+  legacyTransformationTasks: "Legacy batch tasks",
+  legacyTransformationHelp:
+    "View, stop, or continue existing adaptation/condensation tasks. Start new adaptations after whole-book decomposition.",
   preparingWriting: "Preparing the original and saved decomposition…",
   noticeTitle: "Before decomposing",
   noticeModel:
-    "Configure the model with a context window of at least 270,000 tokens and an output limit of at least 120,000 tokens. If either setting is lower, open your model and adjust it under Advanced configuration.",
+    "Configure the reading and integration models with their actual context and output limits. Work is chunked to fit. Follow capacity errors to adjust settings or change models; do not exceed the provider’s supported limits.",
+  workflowTitle: "How to go from novel to screenplay",
+  workflowImport: "Step 1: Prepare the source",
+  workflowImportHelp:
+    "Import TXT, a chapter folder or a previously imported novel using the controls above. Existing complete novels and materials can adapt from the source book menu without repeating decomposition.",
+  workflowRange: "Step 2: Confirm chapters and scope",
+  workflowRangeHelp:
+    "Check chapter order and scope. Save chapter corrections, then confirm the chapters and range.",
+  workflowSetup: "Step 3: Choose purpose, models and destination",
+  workflowSetupHelp:
+    "For adaptation, choose Adaptation mode and reading/integration models. Usually create a novel to hold the original and analysis. Check estimates, create and start the task. Screenplay writing comes later.",
+  workflowRegistry: "Step 4: The registry needs your confirmation",
+  workflowRegistryHelp:
+    "Check names, aliases and setting categories, then confirm the registry to continue. With auto-continue enabled, check these details in the results.",
+  workflowRunning: "Organizing source materials",
+  workflowRunningHelp:
+    "The units below show actual progress and completed results. Stop if needed, then continue the same task; saved work is preserved.",
+  workflowResume: "Resolve the pending item; saved work is preserved",
+  workflowResumeHelp:
+    "Confirm a pending registry, retry a failed unit, or resolve edited-file conflicts. Address model or quota problems before continuing. Do not recreate the same task.",
+  workflowStart: "The task is ready to start or resume",
+  workflowStartHelp:
+    "Use Start decomposition or Resume task in the progress area to run the remaining units.",
+  workflowDone: "Source materials saved; choose the next step",
+  workflowDoneHelp:
+    "Set Writing purpose to Adapt into a screenplay, then Continue or adapt. Convert to material libraries if you only need reusable materials. Continue planning, writing, review and acceptance in the linked screenplay.",
+  destinationAdaptation:
+    "Continue or adapt opens the linked screenplay under the novel, reusing saved plans and sources. It does not start drafting automatically.",
+  destinationContinuation:
+    "Continue or adapt opens the original novel’s conversation. To write a screenplay, first change Writing purpose to Adapt into a screenplay.",
   noticeMode:
     "Continue writing opens the original conversation; adaptation opens its linked screenplay conversation. Both preserve the original and decomposition. Material mode saves to libraries. Completed tasks can change their writing purpose.",
   noticeResume: "If a problem occurs, you can resume the task.",

@@ -59,7 +59,7 @@ function longWorkspace(): LongWorkspaceRuntimeContext {
 }
 
 describe("system prompt language", () => {
-  it("builds the screenplay prompt entirely in English for en-US", () => {
+  it("localizes screenplay guidance while preserving the Chinese AI-drama syntax for en-US", () => {
     const workspace = screenplayWorkspace();
     const profile = {
       ...scriptAgentProfile(),
@@ -81,6 +81,14 @@ describe("system prompt language", () => {
     expect(prompt).toContain(
       scriptScreenplayFormatRequirements("en-US").trim()
     );
+    for (const marker of [
+      "第一集",
+      "出场人物：",
+      "【字幕：",
+      "【VO】",
+      "（本集完）"
+    ])
+      expect(scriptScreenplayFormatRequirements("en-US")).toContain(marker);
     const workData = [
       profile.label,
       workspace.title,
@@ -95,7 +103,10 @@ describe("system prompt language", () => {
       "未写入"
     ];
     expect(
-      runtimeLines(prompt, workData).filter((line) => CJK.test(line))
+      runtimeLines(
+        prompt.replace(scriptScreenplayFormatRequirements("en-US").trim(), ""),
+        workData
+      ).filter((line) => CJK.test(line))
     ).toEqual([]);
   });
 

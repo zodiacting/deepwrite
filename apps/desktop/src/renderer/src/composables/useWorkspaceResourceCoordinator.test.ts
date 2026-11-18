@@ -1,4 +1,5 @@
 import type {
+  Book,
   CatalogSnapshot,
   LongBookSummary,
   LongWorkspaceIndexSnapshot,
@@ -239,6 +240,7 @@ function createHarness(
     coordinator,
     documents,
     nodes,
+    options,
     notifications,
     rightCollapsed,
     reconciledCatalogProjection,
@@ -368,5 +370,44 @@ describe("useWorkspaceResourceCoordinator", () => {
     harness.reconciledCatalogProjection.value = nextProjection;
     expect(harness.selectedResourceId.value).toBe("resource-b");
     expect(harness.activeCreationResourceId.value).toBe("resource-b");
+  });
+});
+
+describe("legacy adaptation document navigation", () => {
+  it("prepares the saved screenplay before loading its native document", async () => {
+    const f = createHarness();
+    const order: string[] = [];
+    const script = {
+      id: "book-1",
+      bookType: "script",
+      adaptationSource: { bookId: "longbook_source", title: "原著" }
+    } as Book;
+    f.options.catalog.findBook = () => script;
+    f.options.catalog.prepareAdaptation = async (id) => {
+      order.push("prepare:" + id);
+    };
+    const load = f.options.catalog.loader.ensureOne;
+    f.options.catalog.loader.ensureOne = async (...args) => {
+      order.push("read");
+      return load(...args);
+    };
+    await f.coordinator.selectResource(f.nodes[0]!);
+    expect(order).toEqual(["prepare:book-1", "read"]);
+    expect(f.selectedResourceId.value).toBe(f.nodes[0]!.id);
+  });
+  it("keeps old manuscript navigation available if its source cannot be prepared", async () => {
+    const f = createHarness();
+    f.options.catalog.findBook = () =>
+      ({
+        id: "book-1",
+        bookType: "script",
+        adaptationSource: { bookId: "longbook_source", title: "原著" }
+      }) as Book;
+    f.options.catalog.prepareAdaptation = async () => {
+      throw new Error("原书暂不可用");
+    };
+    await f.coordinator.selectResource(f.nodes[0]!);
+    expect(f.notifications.error).toHaveBeenCalledWith("原书暂不可用");
+    expect(f.selectedResourceId.value).toBe(f.nodes[0]!.id);
   });
 });

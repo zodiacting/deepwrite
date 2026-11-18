@@ -1,3 +1,7 @@
+import {
+  SCRIPT_ADAPTATION_RECORDS_ID,
+  SCRIPT_ADAPTATION_PROGRESS_ID
+} from "@maomaoxiezuo/contracts";
 import { chatAssistantProjectKey } from "@maomaoxiezuo/contracts";
 import type { TransformationRunScope } from "./transformation-run-scope";
 import type { BookIdentityRunRegistration } from "../extras/book-identity/run-registration";
@@ -129,11 +133,15 @@ export function authorizeMainInternalCommand(
       command.context.resourceId !== run.adaptationTargetBookId ||
       command.payload.projectId !== run.adaptationTargetBookId ||
       command.payload.target !== "document" ||
-      command.payload.documentId !== "outline"
+      ![
+        "outline",
+        SCRIPT_ADAPTATION_RECORDS_ID,
+        SCRIPT_ADAPTATION_PROGRESS_ID
+      ].includes(command.payload.documentId)
     )
       return denied(
         "main.adaptation_plan_not_authorized",
-        "仅允许读取当前关联剧本的改编大纲。"
+        "仅允许读取当前关联剧本的大纲、改编资料与进度。"
       );
     return true;
   }

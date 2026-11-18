@@ -18,6 +18,7 @@ const PAGE_SIZE = 100;
 const props = defineProps<{
   controller: LongBookDecompositionController;
   disabled: boolean;
+  taskPending?: boolean;
   writingPending?: boolean;
 }>();
 const emit = defineEmits<{
@@ -107,6 +108,7 @@ watch(
           v-if="job.target"
           type="button"
           :disabled="
+            taskPending ||
             writingPending ||
             controller.writingIntentSaving.value ||
             ((job.mode === 'materials' ||
@@ -124,7 +126,7 @@ watch(
             (job.target.kind === 'long' || job.status === 'completed')
           "
           type="button"
-          :disabled="writingPending"
+          :disabled="taskPending || writingPending"
           @click="emit('openMaterials', job.target)"
         >
           {{ t("convertToMaterials") }}
@@ -144,6 +146,15 @@ watch(
       </div>
     </header>
     <p v-if="writingPending" role="status">{{ t("preparingWriting") }}</p>
+    <p v-if="job.status === 'completed'" class="decomposition-destination">
+      {{
+        t(
+          job.writingIntent === "screenplay_adaptation"
+            ? "destinationAdaptation"
+            : "destinationContinuation"
+        )
+      }}
+    </p>
     <div class="decomposition-progress-meta">
       <span class="decomposition-pill" :class="`is-${phaseTone}`">{{
         phase

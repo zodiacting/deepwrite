@@ -1,3 +1,4 @@
+import { prepareScriptAdaptationWorkspace } from "./script-adaptation-preparation";
 import { prepareScriptAdaptationCreation } from "./script-adaptation-creation";
 import { withDecompositionCommands } from "./long-book-decomposition/commands";
 import { withBookIdentityCommands } from "./book-identity/commands";
@@ -267,10 +268,21 @@ async function handleCatalogCommand(
           longWorkspaceService
         )
       );
+      if (created.resource.adaptationSource) {
+        await prepareScriptAdaptationWorkspace(
+          catalogStore,
+          longWorkspaceService,
+          created.resource.id
+        );
+      }
+      const book = created.resource.adaptationSource
+        ? (await catalogStore.openBookProject(created.projectDirectory, false))
+            .resource
+        : created.resource;
       return {
         status: "accepted",
         requestId: command.id,
-        payload: ScriptBookSchema.parse(created.resource)
+        payload: ScriptBookSchema.parse(book)
       };
     }
     if (command.type === "catalog.createShortBookAtPath") {
@@ -292,10 +304,21 @@ async function handleCatalogCommand(
         ),
         command.payload.parentDirectory
       );
+      if (created.resource.adaptationSource) {
+        await prepareScriptAdaptationWorkspace(
+          catalogStore,
+          longWorkspaceService,
+          created.resource.id
+        );
+      }
+      const book = created.resource.adaptationSource
+        ? (await catalogStore.openBookProject(created.projectDirectory, false))
+            .resource
+        : created.resource;
       return {
         status: "accepted",
         requestId: command.id,
-        payload: ScriptBookSchema.parse(created.resource)
+        payload: ScriptBookSchema.parse(book)
       };
     }
     if (command.type === "catalog.createLibraryAtPath") {
@@ -344,6 +367,21 @@ async function handleCatalogCommand(
           id: opened.resource.id,
           title: opened.resource.title
         })
+      };
+    }
+    if (command.type === "catalog.prepareScriptAdaptation") {
+      await prepareScriptAdaptationWorkspace(
+        catalogStore,
+        longWorkspaceService,
+        command.payload.bookId
+      );
+      const book = (await catalogStore.indexSnapshot()).books.find(
+        (item) => item.id === command.payload.bookId
+      );
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: BookSchema.parse(book)
       };
     }
     if (command.type === "catalog.updateBook") {

@@ -43,7 +43,9 @@ describe("more features settings", () => {
     ["upstream-marketplace", true],
     ["upstream-marketplace", false],
     ["agent-team-marketplace", true],
-    ["agent-team-marketplace", false]
+    ["agent-team-marketplace", false],
+    ["long-book-transformation", true],
+    ["long-book-transformation", false]
   ] as const)(
     "drops the retired %s entry (visible=%s) without resetting other preferences",
     (id, visible) => {
@@ -65,42 +67,9 @@ describe("more features settings", () => {
       ).toEqual(active);
       expect(MORE_FEATURE_IDS).not.toContain("upstream-marketplace");
       expect(MORE_FEATURE_IDS).not.toContain("agent-team-marketplace");
+      expect(MORE_FEATURE_IDS).not.toContain("long-book-transformation");
     }
   );
-
-  it.each([true, false])(
-    "preserves transformation visibility (visible=%s) and custom order",
-    (visible) => {
-      const active = createDefaultMoreFeaturesSettings()
-        .filter(({ id }) => id !== "long-book-transformation")
-        .reverse()
-        .map((entry) => ({
-          ...entry,
-          visible: entry.id !== "chat-assistant"
-        }));
-      const settings = MoreFeaturesSettingsSchema.parse([
-        { id: "long-book-transformation", visible },
-        ...active
-      ]);
-
-      expect(settings).toEqual([
-        { id: "long-book-transformation", visible },
-        ...active
-      ]);
-    }
-  );
-
-  it("restores transformation as visible for preferences saved by 1.6.9 without resetting other choices", () => {
-    const legacy = createDefaultMoreFeaturesSettings()
-      .filter(({ id }) => id !== "long-book-transformation")
-      .reverse()
-      .map((entry) => ({ ...entry, visible: false }));
-
-    expect(MoreFeaturesSettingsSchema.parse(legacy)).toEqual([
-      ...legacy,
-      { id: "long-book-transformation", visible: true }
-    ]);
-  });
 
   it("rejects duplicates, unknown features and invalid visibility values", () => {
     for (const preferences of [

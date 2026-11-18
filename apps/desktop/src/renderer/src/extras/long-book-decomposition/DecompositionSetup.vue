@@ -30,7 +30,13 @@ const emit = defineEmits<{
     >
   ];
 }>();
-const mode = ref<"continuation" | "adaptation" | "materials">("continuation");
+const mode = ref<"continuation" | "adaptation" | "materials">(
+  props.controller.entryWritingIntent?.value === "screenplay_adaptation"
+    ? "adaptation"
+    : "continuation"
+);
+if (props.controller.entryWritingIntent)
+  props.controller.entryWritingIntent.value = null;
 const targetAction = ref<"create" | "select">("create");
 const targetId = ref("");
 const title = ref("");

@@ -1,3 +1,4 @@
+import { prepareScriptAdaptation } from "./catalog-api";
 import {
   reorderLibrary,
   createUnboundEntry,
@@ -1076,6 +1077,7 @@ const api: MaomaoxiezuoApi = {
     updateLibrary,
     createLibraryGroup,
     openProject,
+    prepareScriptAdaptation,
     updateBook,
     mutateCharacterStructure,
     mutatePlotStructure,

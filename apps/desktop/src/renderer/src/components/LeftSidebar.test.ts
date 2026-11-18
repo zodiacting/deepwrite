@@ -75,21 +75,13 @@ describe("LeftSidebar account controls", () => {
     expect(source).toContain("'page'");
   });
 
-  it("opens long-book transformation from more features with a background marker", () => {
-    const primaryNavigation = sidebarSource.slice(
-      sidebarSource.indexOf("const navItems:"),
-      sidebarSource.indexOf("const moreExpanded =")
-    );
-    expect(primaryNavigation).not.toContain('id: "long-book-transformation"');
-    expect(moreFeaturesSource).toContain('id: "long-book-transformation"');
-    expect(moreFeaturesSource).toContain('t("longBookTransformation")');
-    expect(sidebarSource).toContain(
+  it("keeps decomposition as the adaptation entry without a separate transformation item", () => {
+    expect(moreFeaturesSource).toContain('id: "long-book-decomposition"');
+    expect(moreFeaturesSource).not.toContain('id: "long-book-transformation"');
+    expect(sidebarSource).not.toContain("longBookTransformationRunning");
+    expect(sidebarSource).not.toContain(
       'emit("openDialog", "long-book-transformation")'
     );
-    expect(sidebarSource).toContain(
-      "feature.id === 'long-book-transformation'"
-    );
-    expect(sidebarSource).toContain("props.longBookTransformationRunning");
   });
 
   it("no longer offers the retired learning-imitation feature", () => {

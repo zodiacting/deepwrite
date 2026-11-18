@@ -319,6 +319,7 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
     openProject(
       domain: CatalogProjectDomain
     ): Promise<CatalogOpenProjectResult | null>;
+    prepareScriptAdaptation(input: { bookId: string }): Promise<Book>;
     updateBook(input: UpdateBookInput): Promise<Book>;
     mutateCharacterStructure(
       input: MutateCharacterStructureInput

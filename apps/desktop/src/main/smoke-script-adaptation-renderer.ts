@@ -121,6 +121,23 @@ export async function scriptAdaptationUiSmoke(sourceBookId: string) {
         ),
       "persisted associated screenplay"
     );
+    if (script.bookType !== "script" || !script.adaptationSource?.preparedAt)
+      throw new Error("Adaptation UI: missing persisted source handoff");
+    if (script.characterStructure.format !== "list")
+      throw new Error("Adaptation UI: missing native character list");
+    for (const id of ["adaptation_sources", "adaptation_progress"]) {
+      if (!script.plotStages.some((stage) => stage.id === id && stage.enabled))
+        throw new Error(
+          "Adaptation UI: missing native adaptation document " + id
+        );
+      const content = await api.catalog.readDocument({
+        projectId: script.id,
+        target: "document",
+        documentId: id
+      });
+      if (!content.content.trim())
+        throw new Error("Adaptation UI: empty adaptation document " + id);
+    }
     const selected = await until(() => {
       const node = document.querySelector<HTMLButtonElement>(
         ".tree-row.is-selected"
@@ -134,6 +151,50 @@ export async function scriptAdaptationUiSmoke(sourceBookId: string) {
     )!;
     if (!originalRow.closest("li")?.contains(selected))
       throw new Error("Adaptation UI: screenplay is not under original");
+    const characterDirectory = await until(
+      () =>
+        document.querySelector<HTMLButtonElement>(
+          `[data-resource-id="catalog:book-category:${script.id}:character"]`
+        ),
+      "native screenplay character directory"
+    );
+    if (characterDirectory.getAttribute("aria-expanded") !== "true")
+      characterDirectory.click();
+    for (const character of source.book.workspaceIndex.characters) {
+      const card = script.characterStructure.items.find(
+        (item) => item.title === character.name
+      );
+      if (!card)
+        throw new Error(
+          "Adaptation UI: missing source character " + character.name
+        );
+      await until(
+        () =>
+          document.querySelector(
+            `[data-resource-id="catalog:book-document:${script.id}:${card.id}"]`
+          ),
+        "visible native character card"
+      );
+    }
+    for (const id of ["adaptation_sources", "adaptation_progress", "outline"]) {
+      const row = await until(
+        () =>
+          document.querySelector<HTMLButtonElement>(
+            `[data-resource-id="catalog:book-document:${script.id}:${id}"]`
+          ),
+        "visible screenplay document " + id
+      );
+      if (!originalRow.closest("li")?.contains(row))
+        throw new Error("Adaptation UI: screenplay document escaped original");
+      if (id === "outline") row.click();
+    }
+    await until(
+      () =>
+        document.querySelector(
+          `[data-resource-id="catalog:book-document:${script.id}:outline"].is-selected`
+        ),
+      "outline restored after native cards"
+    );
     const outline = await api.catalog.readDocument({
       projectId: script.id,
       target: "document",
@@ -246,6 +307,7 @@ export async function scriptAdaptationUiSmoke(sourceBookId: string) {
       toolHandoff: true,
       nestedScript: true,
       planningReadback: true,
+      nativeSourceCardsVisible: true,
       repeatReused: true,
       inactiveMenuReused: true,
       originalPreserved: true,

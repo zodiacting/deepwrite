@@ -11,9 +11,16 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type {
   CloudSkillCatalogItem,
+  CloudSkillRuntimeSkill,
   CloudSkillResolveResult
 } from "@maomaoxiezuo/contracts";
 import { createZip } from "../zip-writer";
+import {
+  cloudWritingSource,
+  packageCloudWritingSkills
+} from "../../../../../tools/package-cloud-writing-skills.mjs";
+import { buildCloudSkillRuntime } from "./maomaoCloudSkillContent";
+import { unpackCloudSkill } from "./maomaoCloudSkillArchive";
 
 vi.mock("electron", () => ({
   app: {
@@ -213,6 +220,93 @@ describe("毛毛 cloud skill preparation", () => {
       )
     ).rejects.toThrow();
     expect(await readdir(directory)).toEqual([]);
+  });
+
+  it("keeps four writing packages and all five packages within the runtime resource cap", async () => {
+    const output = path.join(directory, "packages");
+    await packageCloudWritingSkills(output);
+    const receipt = JSON.parse(
+      await readFile(path.join(output, "delivery-manifest.json"), "utf8")
+    );
+    const runtimes = new Map<string, CloudSkillRuntimeSkill[]>();
+    const items: CloudSkillCatalogItem[] = [];
+    for (const entry of receipt.bundles) {
+      const bytes = await readFile(path.join(output, entry.filename));
+      const publishMetadata = JSON.parse(
+        await readFile(
+          path.join(cloudWritingSource, entry.skillId, "skill.publish.json"),
+          "utf8"
+        )
+      );
+      const catalogItem: CloudSkillCatalogItem = {
+        skillId: entry.skillId,
+        slug: entry.skillId,
+        name: publishMetadata.displayName,
+        summary: publishMetadata.summary,
+        tags: publishMetadata.tags,
+        status: "published",
+        enabledClients: ["maomaoxiezuo"],
+        defaultChannel: "stable",
+        latestByChannel: { stable: "1.2.0" }
+      };
+      const resolved: CloudSkillResolveResult = {
+        skillId: entry.skillId,
+        channel: "stable",
+        resolvedVersion: "1.2.0",
+        artifactUrl: "/fixture.zip",
+        checksum: cloudSkillDigest(bytes),
+        manifest: {
+          entry: "SKILL.md",
+          assets: entry.files.map((file: { path: string }) => file.path),
+          remoteDependencies: []
+        },
+        catalog: catalogItem
+      };
+      const bundle = await unpackCloudSkill(resolved, bytes);
+      items.push(catalogItem);
+      runtimes.set(
+        entry.skillId,
+        buildCloudSkillRuntime(catalogItem, resolved, bundle)
+      );
+    }
+    vi.spyOn(service, "syncCatalog").mockResolvedValue({
+      items,
+      skills: items
+    });
+    vi.spyOn(service, "ensureInstalled").mockImplementation(async (skillId) => {
+      const runtime = runtimes.get(skillId);
+      if (!runtime) throw new Error("Missing packaged runtime fixture");
+      return runtime;
+    });
+
+    const writingIds = receipt.bundles
+      .filter((entry: { purpose: string }) => entry.purpose !== "market")
+      .map((entry: { skillId: string }) => entry.skillId);
+    const fourPackages = await service.readRuntimeSkills(writingIds);
+    expect(fourPackages.skills).toHaveLength(54);
+    expect(fourPackages.notices).toEqual([]);
+    for (const skillId of writingIds)
+      expect(
+        fourPackages.skills.some(
+          (resource) =>
+            resource.skillId === skillId &&
+            resource.title.endsWith(" / references/ai-drama-delivery.md")
+        )
+      ).toBe(true);
+
+    const allPackageIds = receipt.bundles.map(
+      (entry: { skillId: string }) => entry.skillId
+    );
+    const allPackages = await service.readRuntimeSkills(allPackageIds);
+    expect(allPackages.skills).toHaveLength(57);
+    expect(allPackages.notices).toEqual([]);
+    expect(
+      allPackages.skills.some(
+        (resource) =>
+          resource.skillId === "maomao-drama-quality-review" &&
+          resource.title.endsWith(" / references/acceptance-cases.md")
+      )
+    ).toBe(true);
   });
 
   it("does not prepare releases authorized only for another client", async () => {

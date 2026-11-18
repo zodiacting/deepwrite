@@ -581,6 +581,34 @@ export class FolderCatalogStore {
       if (!operations.length) return result;
       manifest.revision += 1;
       manifest.updatedAt = this.now();
+      assertJsonByteLength(manifest, this.maxManifestBytes);
+      const writes = new Map(
+        operations
+          .filter((op) => op.action !== "delete" && op.action !== "check")
+          .map((op) => [op.path, op])
+      );
+      let projectedBytes = 0;
+      for (const file of manifestContentItems(manifest)) {
+        const write = writes.get(file.path);
+        if (write && "content" in write) {
+          assertTextByteLength(
+            write.content,
+            this.maxMarkdownBytes,
+            "Markdown content"
+          );
+          projectedBytes += Buffer.byteLength(write.content, "utf8");
+        } else {
+          projectedBytes += Number(
+            (
+              await stat(
+                await secureExistingProjectPath(root, file.path, false)
+              )
+            ).size
+          );
+        }
+      }
+      if (projectedBytes > this.maxProjectContentBytes)
+        throw new Error("作品资料超出容量，未改动现有文档，请整理后重试。");
       await commitProjectTransaction({
         projectRoot: root,
         maxFileBytes: this.maxProjectContentBytes,
@@ -1628,7 +1656,14 @@ export class FolderCatalogStore {
       const next = {
         ...manifest,
         ...(manifest.bookType === "script" && input.adaptationSource
-          ? { adaptationSource: input.adaptationSource }
+          ? {
+              adaptationSource: {
+                ...input.adaptationSource,
+                preparedAt: manifest.adaptationSource?.preparedAt,
+                preparedSourceUpdatedAt:
+                  manifest.adaptationSource?.preparedSourceUpdatedAt
+              }
+            }
           : {}),
         revision: manifest.revision + 1,
         title: input.title ?? manifest.title,
