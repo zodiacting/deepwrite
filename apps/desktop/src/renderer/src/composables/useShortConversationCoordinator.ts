@@ -1,10 +1,7 @@
 import { builtinAgentLabel } from "../i18n/builtinLabels";
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
-import {
-  creationSkillReferences,
-  creationMaterialReferences
-} from "../utils/shortLibraryReferences";
+import { creationMaterialReferences } from "../utils/shortLibraryReferences";
 import { createConversationHistorySelection } from "./conversationHistorySelection";
 import {
   withoutMaterialBindings,
@@ -49,7 +46,10 @@ import {
   loadMaomaoCloudSkillAttachments,
   mergeCloudSkillAttachments
 } from "../utils/cloudSkillAttachments";
-import { selectedCloudSkillIds } from "../stores/cloudSkillSelection";
+import {
+  cloudSkillReferences,
+  selectedCloudSkillIds
+} from "../stores/cloudSkillSelection";
 import { scopeBookLibrariesToReadAccess } from "../utils/shortWorkspaceLibraryScope";
 import { createConversationHistoryRewriteDispatcher } from "./agent-conversation/history-rewrite-dispatcher";
 
@@ -351,20 +351,16 @@ export function useShortConversationCoordinator(
       : undefined;
   });
   const availableSkillReferences = computed<ComposerReferenceOption[]>(() => {
-    if (activeLibraryDomain.value) {
-      return (activeLibraryAgentProfile.value?.readAccess.skills ?? [])
-        .slice(0, ATTACHED_CONTEXT_MAX_ITEMS)
-        .map((skill) => ({
-          id: `library-agent-skill:${skill.id}`,
-          label: skill.name,
-          detail: t("shortConversationCoordinator.methodsLoadedOnDemand")
-        }));
-    }
     const workspaceId = activeDescriptor.value.workspaceId;
-    return creationSkillReferences(
-      options.catalog.snapshot.value,
-      workspaceId ? options.catalog.findBook(workspaceId) : undefined,
-      activeShortAgentProfile.value?.readAccess?.skill ?? []
+    const book = workspaceId
+      ? options.catalog.findBook(workspaceId)
+      : undefined;
+    return cloudSkillReferences(
+      cloudSkillIdsForBook(
+        book?.linkedSkillIdsByKind,
+        selectedCloudSkillIds(activeConversation.value.sessionId.value),
+        activeShortAgentProfile.value?.readAccess?.skill ?? []
+      )
     );
   });
   const availableMaterialReferences = computed<ComposerReferenceOption[]>(

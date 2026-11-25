@@ -11,6 +11,8 @@ import { ConversationDatabase } from "./conversation-storage/database";
 import { JsonNodes } from "./conversation-storage/json-nodes";
 import { createConversationHistoryWrite } from "../renderer/src/utils/conversationHistoryWriter";
 import { useAgentConversation } from "../renderer/src/composables/useAgentConversation";
+import { selectCloudSkills } from "../renderer/src/stores/cloudSkillSelection";
+import { loadConversationHistoryRecord } from "../renderer/src/utils/conversationHistoryRecordLoader";
 import {
   createDeferredApi,
   document,
@@ -92,6 +94,32 @@ function full(database, sessionId, messageId) {
   }
 }
 describe("controller → incremental writer → SQLite", () => {
+  it("retains supplemental skill IDs and cancellation through SQLite metadata without rewriting messages", async () => {
+    const { database, api } = await storage();
+    const controller = useAgentConversation({
+      api: () => undefined,
+      initialMessages: [message("skill-choice", "只保留测试消息")]
+    });
+    cleanup.push(() => controller.dispose());
+    const sessionId = controller.sessionId.value;
+    selectCloudSkills(sessionId, ["screenwriter", "reviewer"]);
+    const flush = flushing(api, () => controller);
+    await flush();
+    const loaded = await loadConversationHistoryRecord(api, key, sessionId);
+    expect(loaded.selectedCloudSkillIds).toEqual(["screenwriter", "reviewer"]);
+    selectCloudSkills(sessionId, []);
+    const changes = controller.capturePersistenceChanges();
+    expect(changes.conversations[0].operations).toEqual([]);
+    await flush();
+    expect(
+      (await loadConversationHistoryRecord(api, key, sessionId))
+        .selectedCloudSkillIds
+    ).toEqual([]);
+    expect(full(database, sessionId, "skill-choice").content).toBe(
+      "只保留测试消息"
+    );
+  });
+
   it("stages a draft larger than one IPC budget and retains its receipt through retry", async () => {
     const { database, api } = await storage();
     const controller = useAgentConversation({ api: () => undefined });

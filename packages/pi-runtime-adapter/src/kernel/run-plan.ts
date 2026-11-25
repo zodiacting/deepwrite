@@ -69,6 +69,11 @@ export interface AgentRunBuildContext {
 export interface AgentRunAssembly {
   systemPrompt: string;
   tools: AgentTool[];
+  /** Execute runtime-owned reads before any model request; return private instructions. */
+  prepareInstructions?(context: {
+    signal: AbortSignal;
+    emit(event: AgentRuntimeEvent): void;
+  }): Promise<string>;
 }
 
 /**

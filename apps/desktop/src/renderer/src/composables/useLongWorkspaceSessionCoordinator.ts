@@ -395,7 +395,8 @@ export function useLongWorkspaceSessionCoordinator<TimerHandle>(
     cancelCatalogRetry();
     seenCatalogDiagnosticKeys.clear();
     editor.value = null;
-    store.dispose();
+    // Pinia owns this shared store. A remounted shell must be able to reuse it;
+    // its onScopeDispose hook performs terminal cleanup with the Pinia scope.
   }
 
   return {

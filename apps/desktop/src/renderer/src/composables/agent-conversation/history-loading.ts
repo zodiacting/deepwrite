@@ -1,5 +1,6 @@
 import { createScopedTranslator } from "../../i18n";
 import { cloneMessage } from "./clone";
+import { restoreCloudSkillSelection } from "../../stores/cloudSkillSelection";
 import type { AgentConversationContext } from "./context";
 import { parsePersistenceRecord } from "./persistence-snapshot";
 import type {
@@ -53,6 +54,7 @@ export function applyHistoryRecord(
   record: AgentConversationPersistenceRecord
 ) {
   ctx.resetTransientConversationState();
+  restoreCloudSkillSelection(record.sessionId, record.selectedCloudSkillIds);
   ctx.sessionId.value = record.sessionId;
   ctx.messageMutations.replaceLoaded(record.messages.map(cloneMessage));
   ctx.draft.value = record.draft;

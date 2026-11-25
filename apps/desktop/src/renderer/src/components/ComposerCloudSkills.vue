@@ -6,7 +6,8 @@ import { formatError } from "../i18n/errors";
 import { uiMessage } from "../ui-feedback";
 import {
   selectedCloudSkillIds,
-  selectCloudSkills
+  selectCloudSkills,
+  updateCloudSkillCatalog
 } from "../stores/cloudSkillSelection";
 import AppIcon from "./AppIcon.vue";
 import PopupSelect from "./PopupSelect.vue";
@@ -32,6 +33,7 @@ async function refresh(): Promise<void> {
   loading.value = true;
   try {
     items.value = (await api.syncCatalog()).items;
+    updateCloudSkillCatalog(items.value);
     if (wasEmpty) await picker.value?.openMenu();
   } catch (error) {
     uiMessage.warning(formatError(error, t("syncFailed")));
@@ -50,6 +52,7 @@ onMounted(async () => {
     items.value =
       (await window.maomaoxiezuo?.maomaoCloudSkills?.listCatalog())?.items ??
       [];
+    updateCloudSkillCatalog(items.value);
   } catch {
     // Refresh on opening the picker can recover an unavailable local catalog.
   }

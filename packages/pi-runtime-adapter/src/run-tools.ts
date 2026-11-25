@@ -25,6 +25,7 @@ import {
 } from "./short-agent-tools";
 import { buildSubagentAuthoringTools } from "./subagent-authoring-tools";
 import { buildSubagentMaterialContext } from "./prompts-material";
+import { selectedSkillMethods } from "./workspace-selected-skills";
 import { createTeamResultStore } from "./team-result-store";
 import { buildSpawnSubagentTool } from "./subagent-runtime";
 import { workspaceContextPolicy } from "./workspace-context-policy";
@@ -214,6 +215,7 @@ export function buildRunTools(
       getParentMessages: options.getParentMessages,
       ...(childContextPolicy ? { contextPolicy: childContextPolicy } : {}),
       materialContext: buildSubagentMaterialContext(input),
+      skillContext: selectedSkillMethods(input),
       ...(input.subagentRuntimeConfigs
         ? { subagentRuntimeConfigs: input.subagentRuntimeConfigs }
         : {}),

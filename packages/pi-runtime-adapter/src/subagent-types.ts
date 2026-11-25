@@ -224,6 +224,8 @@ export interface BuildSpawnSubagentToolInput {
   pureReadSystemPromptRequirements?: string | (() => string);
   /** Material directory for ordinary team members, never library managers. */
   materialContext?: string;
+  /** Authorized selected skill entry methods, separate from parent conversation history. */
+  skillContext?: string;
   /**
    * Resolved provider configs keyed by model config id, for subagents with
    * `modelMode: "custom"`.

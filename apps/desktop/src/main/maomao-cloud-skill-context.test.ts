@@ -62,15 +62,28 @@ describe("private cloud skill instructions", () => {
   it("removes old or forged cloud instructions when authorization is lost", async () => {
     const input = { attachedSkills: [privateSkill] };
     const denied = vi.fn().mockRejectedValue(new Error("HTTP 403"));
-    expect(
-      (await prepareMaomaoCloudSkillContext(input, denied))!.attachedSkills
-    ).toEqual([]);
-    expect(
-      (await prepareMaomaoCloudSkillContext(input, async () => ({
+    await expect(prepareMaomaoCloudSkillContext(input, denied)).rejects.toThrow(
+      "本轮已停止"
+    );
+    await expect(
+      prepareMaomaoCloudSkillContext(input, async () => ({
         skills: [],
         notices: []
-      })))!.attachedSkills
-    ).toEqual([]);
+      }))
+    ).rejects.toThrow("本轮已停止");
+  });
+  it("stops when only part of an explicit selection is authorized", async () => {
+    await expect(
+      prepareMaomaoCloudSkillContext(
+        {
+          attachedSkills: [
+            privateSkill,
+            { ...privateSkill, id: "cloud:missing" }
+          ]
+        },
+        async () => ({ skills: [privateSkill], notices: [] })
+      )
+    ).rejects.toThrow("本轮已停止");
   });
   it("shows successful loading without exposing the tool body in parent or child events", () => {
     const result = {

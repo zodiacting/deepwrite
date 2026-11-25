@@ -1,5 +1,6 @@
 import type { AgentConversationContext } from "./context";
 import { cloneMessage } from "./clone";
+import { restoreCloudSkillSelection } from "../../stores/cloudSkillSelection";
 import {
   capturePersistenceSnapshot as captureConversationHistory,
   storeCurrentConversation as storeConversationHistory
@@ -173,6 +174,11 @@ export async function restorePersistenceSnapshot(
   }
   ctx.applyingPersistenceSnapshot = true;
   try {
+    for (const record of parsed.conversations)
+      restoreCloudSkillSelection(
+        record.sessionId,
+        record.selectedCloudSkillIds
+      );
     ctx.resetTransientConversationState();
     ctx.storedConversations.value = parsed.conversations.map(
       (conversation) => ({

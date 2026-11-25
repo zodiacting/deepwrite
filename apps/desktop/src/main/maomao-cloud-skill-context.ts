@@ -19,18 +19,30 @@ export async function prepareMaomaoCloudSkillContext(
   const requested = (context.attachedSkills || []).filter((skill) =>
     isCloudSkillId(skill.id)
   );
-  // The Renderer preflight handles account failures and notices. No public body is trusted.
+  // Recheck in Main: a Renderer preflight is not authorization for this send.
   if (!requested.length) return { ...context, attachedSkills: [] };
   const selected = new Set(requested.map((skill) => skill.id.split(":")[1]!));
   try {
     const { skills } = await prepare([...selected]);
+    const authorized = skills
+      .filter((skill) => selected.has(skill.skillId))
+      .slice(0, ATTACHED_CONTEXT_MAX_ITEMS);
+    if (
+      [...selected].some(
+        (id) =>
+          !authorized.some(
+            (skill) => skill.id === `cloud:${id}` && skill.content.trim()
+          )
+      )
+    )
+      throw new Error("Selected skill unavailable");
     return {
       ...context,
-      attachedSkills: skills
-        .filter((skill) => selected.has(skill.skillId))
-        .slice(0, ATTACHED_CONTEXT_MAX_ITEMS)
+      attachedSkills: authorized
     };
   } catch {
-    return { ...context, attachedSkills: [] };
+    throw new Error(
+      "所选云端技能未能全部加载或授权已失效，本轮已停止。请检查技能选择或登录状态后重试。"
+    );
   }
 }

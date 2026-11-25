@@ -1,4 +1,5 @@
 import { cloneJsonRecord, cloneMessageForPersistence } from "./clone";
+import { selectedCloudSkillIds } from "../../stores/cloudSkillSelection";
 import type { AgentConversationContext } from "./context";
 import type {
   AgentConversationPersistenceRecord,
@@ -22,6 +23,7 @@ export function currentStoredConversation(
 ): AgentConversationPersistenceRecord {
   return {
     sessionId: ctx.sessionId.value,
+    selectedCloudSkillIds: [...selectedCloudSkillIds(ctx.sessionId.value)],
     messages: ctx.messages.value
       .filter((message) => !message.activityOnly || Boolean(message.runId))
       .map(cloneMessageForPersistence),

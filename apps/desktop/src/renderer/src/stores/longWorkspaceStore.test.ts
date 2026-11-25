@@ -104,6 +104,22 @@ beforeEach(() => {
 });
 
 describe("long workspace store", () => {
+  it("performs terminal cleanup when the owning Pinia store scope is disposed", () => {
+    const store = useLongWorkspaceStore();
+    store.publishBook(summary("book-a"), index("book-a"));
+    store.$dispose();
+    expect(store.longBooks).toEqual([]);
+    expect(store.activeBookId).toBeNull();
+    expect(() => store.activateBook("book-a")).toThrow("disposed");
+
+    const replacement = useLongWorkspaceStore();
+    expect(replacement).not.toBe(store);
+    expect(replacement.publishBook(summary("book-a"), index("book-a"))).toBe(
+      true
+    );
+    expect(replacement.activeBookId).toBe("book-a");
+  });
+
   it("publishes a book, index and selection as shallow values", () => {
     const store = useLongWorkspaceStore();
     const book = summary("book-a", 4, 7);

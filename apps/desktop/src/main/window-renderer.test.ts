@@ -1,5 +1,10 @@
+import { EventEmitter } from "node:events";
+import type { BrowserWindow } from "electron";
 import { describe, expect, it, vi } from "vitest";
-import { loadWindowRenderer } from "./window-renderer";
+import {
+  loadWindowRenderer,
+  recoverDevelopmentRenderer
+} from "./window-renderer";
 
 function windowStub() {
   return {
@@ -79,5 +84,106 @@ describe("window renderer loading", () => {
     await expect(
       loadWindowRenderer(window, "/test/index.html", true)
     ).rejects.toThrow("ERR_FILE_NOT_FOUND");
+  });
+});
+
+describe("development reload recovery", () => {
+  function setup() {
+    const window = Object.assign(new EventEmitter(), windowStub(), {
+      webContents: new EventEmitter()
+    });
+    const log = { path: "/test/startup.log", write: vi.fn() };
+    const onFailure = vi.fn();
+    recoverDevelopmentRenderer(window as unknown as BrowserWindow, {
+      indexPath: "/test/index.html",
+      developmentUrl: "http://example.test:5173/",
+      log,
+      onFailure
+    });
+    const fail = (
+      code = -102,
+      url = "http://example.test:5173/",
+      mainFrame = true
+    ) =>
+      window.webContents.emit(
+        "did-fail-load",
+        {},
+        code,
+        "failed",
+        url,
+        mainFrame
+      );
+    return { window, log, onFailure, fail };
+  }
+
+  it("recovers a later failed main-frame reload to the local build", async () => {
+    const { window, log, onFailure, fail } = setup();
+    window.webContents.emit("did-finish-load");
+    fail();
+    await vi.waitFor(() =>
+      expect(log.write).toHaveBeenCalledWith("renderer.recovery.completed", {
+        rendererSource: "local"
+      })
+    );
+    expect(window.loadFile).toHaveBeenCalledExactlyOnceWith("/test/index.html");
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [-3, "http://example.test:5173/", true],
+    [-102, "http://example.test:5173/", false],
+    [-102, "https://example.test:5173/", true],
+    [-102, "http://example.test:5173/another-page", true],
+    [-102, "file:///test/index.html", true]
+  ] as const)(
+    "ignores unrelated or cancelled loads: %s %s %s",
+    async (code, url, mainFrame) => {
+      const { window, fail } = setup();
+      fail(code, url, mainFrame);
+      await Promise.resolve();
+      expect(window.loadFile).not.toHaveBeenCalled();
+    }
+  );
+
+  it("deduplicates concurrent failures and never loops on the local fallback", async () => {
+    const { window, log, fail } = setup();
+    fail(-102, "http://example.test:5173/#workspace");
+    fail();
+    await vi.waitFor(() =>
+      expect(log.write).toHaveBeenCalledWith("renderer.recovery.completed", {
+        rendererSource: "local"
+      })
+    );
+    fail(-6, "file:///test/index.html");
+    fail();
+    expect(window.loadFile).toHaveBeenCalledOnce();
+  });
+
+  it("reports a broken fallback without unhandled rejection or recursive reload", async () => {
+    const { window, log, onFailure, fail } = setup();
+    const error = Object.assign(new Error("not found"), {
+      code: "ERR_FILE_NOT_FOUND"
+    });
+    window.loadFile.mockRejectedValue(error);
+    fail();
+    await vi.waitFor(() =>
+      expect(onFailure).toHaveBeenCalledExactlyOnceWith(error)
+    );
+    fail(-6, "file:///test/index.html");
+    expect(window.loadFile).toHaveBeenCalledOnce();
+    expect(log.write).toHaveBeenCalledWith("renderer.recovery.failed", {
+      error
+    });
+  });
+
+  it("cancels a queued recovery and removes listeners when the window closes", async () => {
+    const { window, fail, onFailure } = setup();
+    fail();
+    window.isDestroyed.mockReturnValue(true);
+    window.emit("closed");
+    await Promise.resolve();
+    expect(window.loadFile).not.toHaveBeenCalled();
+    expect(window.webContents.listenerCount("did-fail-load")).toBe(0);
+    expect(onFailure).not.toHaveBeenCalled();
   });
 });

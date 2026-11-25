@@ -1,4 +1,7 @@
-import { selectCloudSkills } from "../stores/cloudSkillSelection";
+import {
+  selectCloudSkills,
+  updateCloudSkillCatalog
+} from "../stores/cloudSkillSelection";
 import {
   getDefaultLongAgentProfile,
   type CatalogIndexSnapshot,
@@ -23,6 +26,14 @@ import type { LibraryAttachmentBuildResult } from "../utils/libraryAttachments";
 
 const BOOK_ID = "long-book-one";
 const NOW = "2026-08-14T00:00:00.000Z";
+const cloudCatalogDefaults = {
+  slug: "",
+  summary: "",
+  tags: [],
+  status: "published" as const,
+  defaultChannel: "stable" as const,
+  latestByChannel: {}
+};
 
 function deferred<Value>() {
   let resolve!: (value: Value) => void;
@@ -353,9 +364,47 @@ async function waitForCall(mock: ReturnType<typeof vi.fn>): Promise<void> {
 afterEach(() => {
   vi.unstubAllGlobals();
   selectCloudSkills("session-one", []);
+  updateCloudSkillCatalog([]);
 });
 
 describe("useLongConversationCoordinator", () => {
+  it("keeps cloud references in the same scope as sending, without selecting the catalog", () => {
+    const test = createHarness();
+    const items = ["bound", "extra", "hidden", "unselected"].map((skillId) => ({
+      ...cloudCatalogDefaults,
+      skillId,
+      name: `方法 ${skillId}`,
+      summary: "按需加载"
+    }));
+    updateCloudSkillCatalog(items);
+    expect(test.coordinator.availableSkillReferences.value).toEqual([]);
+    test.summary.value = {
+      ...test.summary.value!,
+      linkedSkillIdsByKind: {
+        general: ["cloud:bound"],
+        plot: [],
+        style: ["cloud:hidden"],
+        other: []
+      }
+    };
+    test.profile.value = {
+      ...test.profile.value!,
+      readAccess: { ...test.profile.value!.readAccess, skillKinds: ["general"] }
+    };
+    selectCloudSkills("session-one", ["bound", "extra"]);
+    expect(
+      test.coordinator.availableSkillReferences.value.map((item) => item.id)
+    ).toEqual(["cloud:bound", "cloud:extra"]);
+    test.conversation.sessionId.value = "session-new";
+    expect(
+      test.coordinator.availableSkillReferences.value.map((item) => item.id)
+    ).toEqual(["cloud:bound"]);
+    selectCloudSkills("session-one", []);
+    test.conversation.sessionId.value = "session-one";
+    expect(test.coordinator.availableSkillReferences.value).toHaveLength(1);
+    test.coordinator.dispose();
+  });
+
   it.each(["send", "resend"] as const)(
     "attaches prepared cloud skills from book bindings on %s without a conversation selection",
     async (mode) => {
@@ -375,6 +424,16 @@ describe("useLongConversationCoordinator", () => {
       });
       const test = createHarness();
       test.summary.value!.linkedSkillIdsByKind.general = ["cloud:test-method"];
+      updateCloudSkillCatalog([
+        {
+          ...cloudCatalogDefaults,
+          skillId: "test-method",
+          name: "测试方法"
+        }
+      ]);
+      expect(test.coordinator.availableSkillReferences.value).toEqual([
+        { id: "cloud:test-method", label: "测试方法", detail: "" }
+      ]);
       if (mode === "send") {
         await test.coordinator.sendLongMessage();
         expect(test.conversation.sendLongMessage).toHaveBeenCalledWith(
@@ -467,13 +526,7 @@ describe("useLongConversationCoordinator", () => {
       ]
     } as unknown as CatalogIndexSnapshot;
 
-    expect(test.coordinator.availableSkillReferences.value).toEqual([
-      {
-        id: "skill:skill-library:skill-entry",
-        label: "剧情方法 · 冲突升级",
-        detail: "剧情设计技能库 · 当前长篇已绑定"
-      }
-    ]);
+    expect(test.coordinator.availableSkillReferences.value).toEqual([]);
     expect(test.coordinator.availableMaterialReferences.value).toEqual([
       {
         id: "material:material-library:material-entry",

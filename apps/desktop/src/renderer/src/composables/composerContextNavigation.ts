@@ -20,10 +20,21 @@ export function createComposerContextNavigation(options: {
   error(message: string): void;
 }): ComposerContextNavigation {
   const busy = ref(false);
+  function isBookRoot(node: ResourceTreeNode): boolean {
+    return ["book", "long-book", "library"].includes(
+      node.catalogNodeType ?? ""
+    );
+  }
+  // Adaptations are visually nested under their original, but own their
+  // documents and navigation context independently.
   function contains(node: ResourceTreeNode, id: string): boolean {
     return (
       node.id === id ||
-      Boolean(node.children?.some((child) => contains(child, id)))
+      Boolean(
+        node.children?.some(
+          (child) => !isBookRoot(child) && contains(child, id)
+        )
+      )
     );
   }
   const roots = computed(() => {
@@ -31,12 +42,11 @@ export function createComposerContextNavigation(options: {
     const seen = new Set<string>();
     function visit(nodes: ResourceTreeNode[], domain: string): void {
       for (const node of nodes) {
-        if (
-          ["book", "long-book", "library"].includes(node.catalogNodeType ?? "")
-        ) {
+        if (isBookRoot(node)) {
           if (!seen.has(node.id)) result.push({ node, domain });
           seen.add(node.id);
-        } else visit(node.children ?? [], domain);
+        }
+        visit(node.children ?? [], domain);
       }
     }
     for (const section of options.sections.value)
@@ -53,6 +63,7 @@ export function createComposerContextNavigation(options: {
     if (node.unavailable || node.missing) return undefined;
     if (options.canSelect(node)) return node;
     for (const child of node.children ?? []) {
+      if (isBookRoot(child)) continue;
       const found = target(child);
       if (found) return found;
     }
@@ -80,6 +91,7 @@ export function createComposerContextNavigation(options: {
     const result: { node: ResourceTreeNode; detail: string }[] = [];
     function visit(nodes: ResourceTreeNode[], path: string[]): void {
       for (const node of nodes) {
+        if (isBookRoot(node)) continue;
         if (options.canSelect(node) || !node.children?.length) {
           result.push({ node, detail: path.join(" / ") });
         } else visit(node.children, [...path, node.label]);

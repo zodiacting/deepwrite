@@ -37,7 +37,7 @@ function renderChineseRules(options: WritingRulesOptions): string {
     "【毛毛写作 当前工具边界】",
     `${kind}工作区只使用 read、create、edit、delete；素材使用 query_linked_material_entries，技能使用 load_skill，需要用户确认或补充信息时使用 ask_user_question${
       options.hasSubagents ? "，团队委派使用 spawn_subagent" : ""
-    }${options.webToolNames ? `，联网查证公开资料使用 ${options.webToolNames}` : ""}。工具以本轮实际清单为准；query_linked_material_entries 只查当前作品已关联的素材，load_skill 只加载当前作品已关联的方法，没有必要时不调用。`,
+    }${options.webToolNames ? `，联网查证公开资料使用 ${options.webToolNames}` : ""}。工具以本轮实际清单为准；query_linked_material_entries 只查当前作品已关联的素材。用户所选云端技能入口由运行时先行加载，按任务采用相关方法，参考内容通过 load_skill 按需补读；不得用技能名称或格式正确代替实际读取。`,
     "ask_user_question 只在确实需要简短确认、选择或补充缺失事实时使用：一次最多三个问题，问题和选项使用稳定 id；上下文已经足够时直接执行，不要用它重复客户端的写入审批。用户跳过且关键信息仍然不足时，不得猜测目标或内容。",
     "",
     "【作品对象定位】",
@@ -78,7 +78,7 @@ function renderEnglishRules(options: WritingRulesOptions): string {
     "[Maomao Writing tool boundary]",
     `The ${kind} workspace uses only read, create, edit and delete. Use query_linked_material_entries for materials, load_skill for skills and ask_user_question when you need the user to confirm or supply information${
       options.hasSubagents ? "; delegate team work with spawn_subagent" : ""
-    }${options.webToolNames ? `; verify public facts online with ${options.webToolNames}` : ""}. The tool list for this turn is authoritative. query_linked_material_entries only covers materials linked to this work and load_skill only loads methods linked to it; do not call them without need.`,
+    }${options.webToolNames ? `; verify public facts online with ${options.webToolNames}` : ""}. The tool list for this turn is authoritative. query_linked_material_entries only covers materials linked to this work. The runtime loads selected cloud skill entries first; apply relevant methods and use load_skill for references as needed. A skill name or correct formatting is not evidence of reading it.`,
     "Use ask_user_question only when a short confirmation, a choice or a missing fact is genuinely needed: at most three focused questions at once, with stable ids for questions and options. When the context is sufficient, act directly, and never use it to duplicate the client's write approval. If the user skips and key information is still missing, do not guess the target or the content.",
     "",
     "[Addressing work objects]",

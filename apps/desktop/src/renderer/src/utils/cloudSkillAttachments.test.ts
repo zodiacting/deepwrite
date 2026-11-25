@@ -82,7 +82,7 @@ describe("cloud skills in writing messages", () => {
     expect(JSON.stringify(result[0])).not.toContain("规则正文");
   });
 
-  it("surfaces installation failures while keeping a local writing session usable", async () => {
+  it("stops an explicit selection instead of continuing without its instructions", async () => {
     const warning = vi.fn();
     vi.stubGlobal("window", {
       maomaoxiezuo: {
@@ -91,11 +91,29 @@ describe("cloud skills in writing messages", () => {
         }
       }
     });
-    expect(
-      await loadMaomaoCloudSkillAttachments(warning, ["test-skill"])
-    ).toEqual([]);
-    expect(warning).toHaveBeenCalledOnce();
-    expect(warning.mock.calls[0]![0]).toContain("HTTP 403");
+    await expect(
+      loadMaomaoCloudSkillAttachments(warning, ["test-skill"])
+    ).rejects.toThrow("本轮已停止");
+    expect(warning).not.toHaveBeenCalled();
+  });
+
+  it("rejects missing selected entries even when the cloud responds successfully", async () => {
+    vi.stubGlobal("window", {
+      maomaoxiezuo: {
+        maomaoCloudSkills: {
+          loadRuntimeSkills: vi
+            .fn()
+            .mockResolvedValue({ skills: [cloud], notices: [] })
+        }
+      }
+    });
+    await expect(
+      loadMaomaoCloudSkillAttachments(undefined, ["test-skill", "missing"])
+    ).rejects.toThrow("本轮已停止");
+    vi.stubGlobal("window", {});
+    await expect(
+      loadMaomaoCloudSkillAttachments(undefined, ["test-skill"])
+    ).rejects.toThrow("本轮已停止");
   });
 
   it("reports partial preparation and attachment capacity limits", async () => {

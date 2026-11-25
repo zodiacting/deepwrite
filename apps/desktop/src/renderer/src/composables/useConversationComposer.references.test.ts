@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { ComposerReferenceOption } from "../types/conversation";
 import { useConversationComposer } from "./useConversationComposer";
 
-function createHarness() {
+function createHarness(
+  availableSkills: () => ComposerReferenceOption[] = () => []
+) {
   const scope = effectScope();
   const draft = ref("");
   const materials = Array.from({ length: 80 }, (_, index) => ({
@@ -20,7 +22,7 @@ function createHarness() {
       canSendAttachments: () => true,
       runtimeAvailable: () => true,
       libraryDomain: () => undefined,
-      availableSkills: () => [],
+      availableSkills,
       availableMaterials: () => availableMaterials.value,
       availableTeamMembers: () => null,
       editorReferences: () => [],
@@ -52,6 +54,31 @@ function createHarness() {
 }
 
 describe("composer material references", () => {
+  it("searches and inserts cloud skill names with the existing slash menu", async () => {
+    const skills = ref([
+      { id: "cloud:screenwriter", label: "分场写作", detail: "场景与对白" },
+      { id: "cloud:review", label: "独立审稿", detail: "质量检查" }
+    ]);
+    const test = createHarness(() => skills.value);
+    try {
+      test.input("/");
+      expect(test.composer.filteredReferenceOptions.value).toHaveLength(2);
+      test.input("/对白");
+      expect(
+        test.composer.filteredReferenceOptions.value.map((item) => item.id)
+      ).toEqual(["cloud:screenwriter"]);
+      test.key("Enter");
+      await nextTick();
+      expect(test.draft.value).toBe("/分场写作 ");
+      expect(test.emitSend).not.toHaveBeenCalled();
+      test.input("/");
+      skills.value = [];
+      expect(test.composer.filteredReferenceOptions.value).toEqual([]);
+    } finally {
+      test.scope.stop();
+    }
+  });
+
   it("lists all materials and can search and insert entries after the twelfth result", async () => {
     const test = createHarness();
     try {

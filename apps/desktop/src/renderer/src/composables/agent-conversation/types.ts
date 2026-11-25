@@ -73,6 +73,8 @@ export interface AgentRunSettings {
 }
 export interface AgentConversationPersistenceRecord {
   sessionId: string;
+  /** Supplemental choices only; never skill instructions or authorization. */
+  selectedCloudSkillIds?: string[];
   messages: ChatMessage[];
   draft: string;
   approvalMode: AgentApprovalMode;

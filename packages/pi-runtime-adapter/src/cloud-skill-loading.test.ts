@@ -59,12 +59,20 @@ const run = {
 
 describe("cloud skill discovery and invocation", () => {
   it("sends a short unbound conversation without preloading the entire cloud library", async () => {
-    const skills = Array.from({ length: 9 }, (_, index) => ({
+    const entries = Array.from({ length: 9 }, (_, index) => ({
       ...cloudSkill,
       id: `cloud:test-method-${index}`,
       title: `云端技能 · 方法 ${index}`,
-      content: `PRIVATE_METHOD_${index}\n${"方法正文".repeat(8_000)}`
+      content: `SELECTED_METHOD_${index}`
     }));
+    const skills = [
+      ...entries,
+      ...entries.map((entry, index) => ({
+        ...entry,
+        id: `${entry.id}:ref:example`,
+        content: `PRIVATE_REFERENCE_${index}\n${"方法参考".repeat(8_000)}`
+      }))
+    ];
     const input: AgentRunInput = {
       ...run,
       prompt: "输入测试".repeat(450),
@@ -81,7 +89,8 @@ describe("cloud skill discovery and invocation", () => {
     expect(prompt).toContain(localSkill.content);
     expect(prompt).toContain(skills[0]!.id);
     expect(prompt).toContain(cloudSkill.description);
-    expect(prompt).not.toContain("PRIVATE_METHOD_");
+    expect(prompt).not.toContain("SELECTED_METHOD_");
+    expect(prompt).not.toContain("PRIVATE_REFERENCE_");
 
     const events: AgentRuntimeEvent[] = [];
     const runtime = new PiAgentRuntimeAdapter({
@@ -95,7 +104,15 @@ describe("cloud skill discovery and invocation", () => {
       (event) => event.type === "agent.evaluation_snapshot"
     );
     expect(JSON.stringify(snapshot)).toContain("load_skill");
-    expect(JSON.stringify(snapshot)).not.toContain("PRIVATE_METHOD_");
+    expect(JSON.stringify(snapshot)).toContain("SELECTED_METHOD_0");
+    expect(JSON.stringify(snapshot)).not.toContain("PRIVATE_REFERENCE_");
+    expect(
+      events.filter(
+        (event) =>
+          event.type === "agent.tool_completed" &&
+          event.payload.toolName === "load_skill"
+      )
+    ).toHaveLength(9);
   });
 
   it("loads only the requested cloud method in an unbound conversation", async () => {

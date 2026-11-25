@@ -32,6 +32,57 @@ afterEach(() => {
 });
 
 describe("long workspace session coordinator", () => {
+  it("keeps the shared store usable when the workspace shell remounts", async () => {
+    const book = summary("longbook_a");
+    const workspaceIndex = index(book.id);
+    const previous = createHarness();
+    previous.store.publishBook(book, workspaceIndex);
+    previous.coordinator.dispose();
+
+    const current = createHarness({
+      list: vi.fn(async () => listResult([book])),
+      getWorkspaceIndex: vi.fn(async () => ({
+        bookId: book.id,
+        workspaceIndex
+      }))
+    });
+    expect(current.store).toBe(previous.store);
+    expect(current.refs.longBooks.value).toEqual([book]);
+    expect(current.refs.activeBookId.value).toBe(book.id);
+    await current.coordinator.loadBookList({ force: true });
+    await expect(
+      current.coordinator.openBook(book.id)
+    ).resolves.toBeUndefined();
+    expect(current.refs.workspaceIndex.value?.bookId).toBe(book.id);
+    expect(current.notifications.error).not.toHaveBeenCalled();
+  });
+
+  it("does not let a disposed shell's late refresh overwrite the remounted workspace", async () => {
+    const pending = deferred<{
+      bookId: string;
+      workspaceIndex: LongWorkspaceIndexSnapshot;
+    }>();
+    const previous = createHarness({
+      getWorkspaceIndex: vi.fn(() => pending.promise)
+    });
+    previous.store.publishBook(summary("longbook_a"), index("longbook_a"));
+    const refreshing =
+      previous.coordinator.refreshActiveWorkspace("longbook_a");
+    await flushMicrotasks();
+    previous.coordinator.dispose();
+
+    const current = createHarness();
+    const latestIndex = index("longbook_a", 3);
+    current.store.publishBook(summary("longbook_a", 3), latestIndex);
+    pending.resolve({
+      bookId: "longbook_a",
+      workspaceIndex: index("longbook_a", 2)
+    });
+    await refreshing;
+    expect(current.refs.workspaceIndex.value).toBe(latestIndex);
+    expect(current.notifications.error).not.toHaveBeenCalled();
+  });
+
   it.each(["response", "index", "metadata", "version"])(
     "preserves the current workspace when the refreshed %s does not match",
     async (mismatch) => {

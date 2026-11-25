@@ -69,6 +69,9 @@ export default {
   migrationIncomplete: "User Data Migration Incomplete",
   workspaceRejected: "Workspace Folder Changed",
   startupFailure: "毛毛写作 Could Not Start",
+  rendererRecoveryFailed: "毛毛写作 Could Not Restore the Window",
+  rendererRecoveryFailedDetail:
+    "The window could not reload. This has not stopped background tasks. Keep the app running and contact the developer to avoid interrupting tasks with a forced quit.",
   downloadTeam: "Download Team",
   installTeam: "Import Team",
   exportHere: "Export Here",

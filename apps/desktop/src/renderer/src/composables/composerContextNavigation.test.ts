@@ -73,6 +73,48 @@ function setup() {
   });
   return { navigation, selectedResourceId, selectResource, sections, error };
 }
+
+function setupAdaptation() {
+  const script: ResourceTreeNode = {
+    id: "adaptation",
+    label: "关联剧本",
+    catalogNodeType: "book",
+    children: [
+      {
+        id: "script-plot",
+        label: "剧情",
+        children: [{ id: "script-outline", label: "大纲" }]
+      }
+    ]
+  };
+  const original: ResourceTreeNode = {
+    id: "original",
+    label: "原书",
+    catalogNodeType: "long-book",
+    selectableBranch: true,
+    children: [
+      { id: "chapter", label: "第一章" },
+      { id: "adaptations", label: "关联剧本", children: [script] }
+    ]
+  };
+  const sections = ref<ResourceTreeSection[]>([
+    { id: "creation", label: "创作", icon: "book", nodes: [original] }
+  ]);
+  const selectedResourceId = ref("script-outline");
+  const selectResource = vi.fn(async (node: ResourceTreeNode) => {
+    selectedResourceId.value = node.id;
+  });
+  const navigation = createComposerContextNavigation({
+    sections,
+    selectedResourceId,
+    selectResource,
+    error: vi.fn(),
+    canSelect: (node) =>
+      Boolean(node.selectableBranch || !node.children?.length)
+  });
+  return { navigation, selectedResourceId, selectResource, sections };
+}
+
 describe("composer context navigation", () => {
   it("collects grouped libraries once and marks the owning book for a nested selection", () => {
     const { navigation } = setup();
@@ -150,5 +192,55 @@ describe("composer context navigation", () => {
     expect(navigation.currentBook.value).toBeUndefined();
     expect(navigation.stages.value).toEqual([]);
     expect(await navigation.select("book", "library")).toBe(false);
+  });
+  it("treats a nested adaptation as its own book and scopes stages to its owner", () => {
+    const { navigation, selectedResourceId } = setupAdaptation();
+    expect(
+      navigation.books.value.map(({ id, current }) => ({ id, current }))
+    ).toEqual([
+      { id: "original", current: false },
+      { id: "adaptation", current: true }
+    ]);
+    expect(navigation.currentBook.value?.id).toBe("adaptation");
+    expect(navigation.stages.value.map(({ id }) => id)).toEqual([
+      "script-outline"
+    ]);
+    selectedResourceId.value = "chapter";
+    expect(navigation.currentBook.value?.id).toBe("original");
+    expect(navigation.stages.value.map(({ id }) => id)).toEqual(["chapter"]);
+  });
+  it("navigates from the adaptation to its original and back without resetting a current stage", async () => {
+    const { navigation, selectedResourceId, selectResource } =
+      setupAdaptation();
+    expect(await navigation.select("book", "original")).toBe(true);
+    expect(selectResource).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: "original" })
+    );
+    expect(selectedResourceId.value).toBe("original");
+    expect(await navigation.select("stage", "chapter")).toBe(true);
+    expect(await navigation.select("book", "adaptation")).toBe(true);
+    expect(selectedResourceId.value).toBe("script-outline");
+    expect(await navigation.select("book", "adaptation")).toBe(true);
+    expect(selectResource).toHaveBeenCalledTimes(3);
+  });
+  it("does not report a blocked original selection as success while still in its adaptation", async () => {
+    const { navigation, selectedResourceId, selectResource } =
+      setupAdaptation();
+    selectResource.mockImplementationOnce(async () => {});
+    expect(await navigation.select("book", "original")).toBe(false);
+    expect(selectResource).toHaveBeenCalledTimes(1);
+    expect(selectedResourceId.value).toBe("script-outline");
+  });
+  it("does not use a nested adaptation as the opening document of an empty original", async () => {
+    const { navigation, sections, selectResource } = setupAdaptation();
+    const original = sections.value[0]!.nodes[0]!;
+    original.selectableBranch = false;
+    original.children = original.children!.slice(1);
+    expect(
+      navigation.books.value.find(({ id }) => id === "original")?.disabled
+    ).toBe(true);
+    expect(await navigation.select("book", "original")).toBe(false);
+    expect(selectResource).not.toHaveBeenCalled();
+    expect(navigation.currentBook.value?.id).toBe("adaptation");
   });
 });

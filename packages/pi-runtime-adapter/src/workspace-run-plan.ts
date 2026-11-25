@@ -26,6 +26,7 @@ import { buildRunTools } from "./run-tools";
 import type { AgentRunInput } from "./runtime-types";
 import type { AgentToolExecutionHooks } from "./subagent-runtime";
 import { workspaceContextPolicy } from "./workspace-context-policy";
+import { selectedSkillPreparation } from "./workspace-selected-skills";
 
 export interface WorkspaceRunPlanOptions {
   /** Overrides the localized ground rules; normally omitted. */
@@ -86,7 +87,13 @@ export function planWorkspaceRun(
         getParentMessages: context.getParentMessages,
         onContextCompacted: context.onContextCompacted
       });
+      const prepareInstructions = selectedSkillPreparation(
+        input,
+        tools,
+        context.runtime
+      );
       return {
+        ...(prepareInstructions ? { prepareInstructions } : {}),
         systemPrompt: [
           buildEffectiveSystemPrompt(options.basePrompt, input),
           libraryManagementParentPrompt(input),

@@ -6,6 +6,10 @@ import { createPersistenceJournal } from "./agent-conversation/persistence-journ
 import { createHistoryLoader } from "./agent-conversation/history-loading";
 import { createHistoryManagement } from "./agent-conversation/history-management";
 import { computed } from "vue";
+import {
+  selectedCloudSkillIds,
+  restoreCloudSkillSelection
+} from "../stores/cloudSkillSelection";
 import { createConversationStopper } from "./agent-conversation/run-stopping";
 import {
   createAgentConversationState,
@@ -40,6 +44,8 @@ export function useAgentConversation(
   options: UseAgentConversationOptions
 ): AgentConversationController {
   const ctx = createAgentConversationState(options) as AgentConversationContext;
+  for (const record of ctx.storedEnvelope?.conversations ?? [])
+    restoreCloudSkillSelection(record.sessionId, record.selectedCloudSkillIds);
   bindConversationOperations(ctx);
   ctx.userInput = createAgentUserInputController({
     api: options.api,
@@ -112,7 +118,8 @@ export function useAgentConversation(
       ctx.selectedModelId,
       ctx.thinkingLevel,
       ctx.temperature,
-      ctx.webSearchEnabled
+      ctx.webSearchEnabled,
+      () => selectedCloudSkillIds(ctx.sessionId.value)
     ],
     (mutation) => {
       if (

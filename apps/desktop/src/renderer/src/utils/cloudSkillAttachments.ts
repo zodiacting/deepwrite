@@ -29,16 +29,28 @@ export function cloudSkillIdsForBook(
   return [...new Set([...bound, ...conversationIds])];
 }
 
-/** Cloud preparation failures are visible without blocking local writing. */
+/** An explicit skill choice must not silently degrade into writing without it. */
 export async function loadMaomaoCloudSkillAttachments(
   warning?: Warning,
   skillIds: readonly string[] = []
 ): Promise<AttachedSkill[]> {
-  if (!skillIds.length || typeof window === "undefined") return [];
-  const api = window.maomaoxiezuo?.maomaoCloudSkills;
-  if (!api) return [];
+  if (!skillIds.length) return [];
   try {
+    const api =
+      typeof window === "undefined"
+        ? undefined
+        : window.maomaoxiezuo?.maomaoCloudSkills;
+    if (!api) throw new Error(t("serviceUnavailable"));
     const result = await api.loadRuntimeSkills({ skillIds: [...skillIds] });
+    const selected = new Set(skillIds);
+    const skills = result.skills.filter((skill) => selected.has(skill.skillId));
+    if (
+      [...selected].some(
+        (id) => !skills.some((skill) => skill.id === `cloud:${id}`)
+      )
+    ) {
+      throw new Error(t("selectionUnavailable"));
+    }
     if (result.notices.length) {
       warning?.(
         t("loadingNotices", {
@@ -47,13 +59,11 @@ export async function loadMaomaoCloudSkillAttachments(
         })
       );
     }
-    const selected = new Set(skillIds);
-    return result.skills
-      .filter((skill) => selected.has(skill.skillId))
-      .map((skill) => ({ ...skill, content: "" }));
+    return skills.map((skill) => ({ ...skill, content: "" }));
   } catch (error) {
-    warning?.(t("requestFailed", { detail: getErrorDetail(error) || "" }));
-    return [];
+    throw new Error(
+      t("requestFailed", { detail: getErrorDetail(error) || "" })
+    );
   }
 }
 

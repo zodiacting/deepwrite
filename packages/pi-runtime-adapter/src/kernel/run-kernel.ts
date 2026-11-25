@@ -127,7 +127,7 @@ export class AgentRunKernel {
     assertAttachmentsSupported(target, model, runtime);
     let prepared: Agent | undefined = reusableConversationAgent;
     const compactedListeners = new Set<() => void>();
-    const { systemPrompt, tools } = plan.build({
+    const assembly = plan.build({
       model,
       thinkingLevel,
       runtime,
@@ -137,6 +137,33 @@ export class AgentRunKernel {
       getParentMessages: () => prepared?.state.messages ?? [],
       onContextCompacted: (listener) => compactedListeners.add(listener)
     });
+    const { tools } = assembly;
+    let systemPrompt = assembly.systemPrompt;
+    if (assembly.prepareInstructions) {
+      try {
+        const instructions = await assembly.prepareInstructions({
+          signal: target.signal ?? lifecycle.signal,
+          emit: (event) => queue.push(event)
+        });
+        if (instructions) systemPrompt += `\n\n${instructions}`;
+      } catch (error) {
+        queue.push({
+          type: "agent.error",
+          runId: target.runId,
+          sessionId: target.sessionId,
+          payload: {
+            code: "pi_agent.preparation_failed",
+            message:
+              error instanceof Error ? error.message : "智能体准备失败。",
+            runtime
+          }
+        });
+        queue.close();
+        lifecycle.dispose();
+        for await (const event of queue) yield event;
+        return;
+      }
+    }
     let emitToolCallEvent: (
       event: ToolCallAssistantEvent,
       assistantTurnIndex: number

@@ -143,7 +143,9 @@ describe("subagent agent modes in a short workspace", () => {
     const context = await runMember(shortInput(), "pure-read");
     expect(toolNames(context).sort()).toEqual([
       "query_linked_material_entries",
-      "read"
+      "read",
+      "read_team_result",
+      "submit_team_result"
     ]);
     expect(JSON.stringify(context.messages)).toContain(MATERIAL_TITLE);
     expect(context.systemPrompt).toContain("【当前剧情结构配置");
@@ -189,7 +191,13 @@ describe("subagent agent modes in a long workspace", () => {
     expect(names).toContain("read");
     expect(
       names.every((name) =>
-        ["read", "list", "query_linked_material_entries"].includes(name)
+        [
+          "read",
+          "list",
+          "query_linked_material_entries",
+          "read_team_result",
+          "submit_team_result"
+        ].includes(name)
       )
     ).toBe(true);
     expect(context.systemPrompt).toContain("单层只读子任务");
@@ -249,7 +257,8 @@ describe("handoffs reach a bare child", () => {
       thinkingLevel: "off",
       definitions: [member("standard"), member("pure-bare")],
       buildChildTools: () => [],
-      materialContext: "不应出现的素材目录"
+      materialContext: "不应出现的素材目录",
+      skillContext: "不应出现的技能资料"
     })!;
     await spawn.execute("call", {
       tasks: [
@@ -266,5 +275,6 @@ describe("handoffs reach a bare child", () => {
     expect(bare).toContain("【前置任务交接】");
     expect(bare).toContain("第 1 个完成");
     expect(bare).not.toContain("不应出现的素材目录");
+    expect(bare).not.toContain("不应出现的技能资料");
   });
 });

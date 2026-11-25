@@ -11,7 +11,7 @@ export default {
     choose: "选择当前对话可用的云端技能",
     selected: "云端技能 · 已选 {count}",
     selectionHint:
-      "作品绑定的技能持续生效；这里可为当前对话补选技能，再次点击可取消补选。",
+      "选择随本对话保存，重开自动恢复。发送时加载所选技能，参考按需读取；再次点击可取消补选。",
     sync: "刷新云端技能",
     syncing: "正在同步",
     syncFailed: "云端技能同步失败，请重试。",
@@ -23,7 +23,9 @@ export default {
     refreshModels: "刷新模型列表",
     accountAuth: "使用毛毛登录账号调用",
     loadingNotices: "云端技能加载提示（{count}）：{detail}",
-    requestFailed: "云端技能暂未加载，本地写作可继续。{detail}",
+    requestFailed: "所选云端技能未能加载，本轮已停止。{detail}",
+    serviceUnavailable: "云端技能服务不可用，请重试。",
+    selectionUnavailable: "部分所选技能不可用，请检查选择或登录状态后重试。",
     capacity: "技能附件已达到本轮上限，另有 {count} 条未加入。"
   },
   conversationPreferenceState: {

@@ -1,12 +1,16 @@
 import { installWindowFrame, usesCustomWindowFrame } from "./window-frame";
-import { app, BrowserWindow, screen, shell } from "electron";
+import { app, BrowserWindow, dialog, screen, shell } from "electron";
 import { join } from "node:path";
 import type { AppearanceSettings } from "@maomaoxiezuo/contracts";
 import {
   applyNativeAppearanceChrome,
   resolveNativeBackgroundColor
 } from "./native-appearance-chrome";
-import { loadWindowRenderer } from "./window-renderer";
+import {
+  loadWindowRenderer,
+  recoverDevelopmentRenderer
+} from "./window-renderer";
+import { nativeText } from "./native-i18n";
 import { installTextContextMenu } from "./text-context-menu";
 import { guardWindowStartup } from "./window-startup";
 import { resolveStartupWindowSize } from "./startup-window-size";
@@ -128,18 +132,27 @@ export function createDesktopWindow(
     show: process.env.MAOMAOXIEZUO_SMOKE !== "1"
   });
 
-  void loadWindowRenderer(
-    window,
-    join(__dirname, "../renderer/index.html"),
-    app.isPackaged,
-    process.env.ELECTRON_RENDERER_URL
-  )
+  const indexPath = join(__dirname, "../renderer/index.html");
+  const developmentUrl = process.env.ELECTRON_RENDERER_URL;
+  void loadWindowRenderer(window, indexPath, app.isPackaged, developmentUrl)
     .then((rendererSource) => {
       if (!rendererSource) return;
       startup.log.write("renderer.loaded", {
         rendererSource,
         appVersion: app.getVersion()
       });
+      if (rendererSource === "development" && developmentUrl) {
+        recoverDevelopmentRenderer(window, {
+          indexPath,
+          developmentUrl,
+          log: startup.log,
+          onFailure: () =>
+            dialog.showErrorBox(
+              nativeText("rendererRecoveryFailed"),
+              nativeText("rendererRecoveryFailedDetail")
+            )
+        });
+      }
     })
     .catch(loading.fail);
 

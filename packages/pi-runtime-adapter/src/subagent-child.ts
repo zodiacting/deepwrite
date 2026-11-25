@@ -155,6 +155,13 @@ export async function runSubagentTask(
       timestamp: Date.now()
     });
   }
+  if (mode !== "pure-bare" && input.skillContext?.trim()) {
+    childMessages.push({
+      role: "user",
+      content: input.skillContext,
+      timestamp: Date.now()
+    });
+  }
   if (handoffs.length > 0) childMessages.push(handoffMessage(handoffs));
   const base = progressBase(input, context);
   const emitProgress = emitter(context);

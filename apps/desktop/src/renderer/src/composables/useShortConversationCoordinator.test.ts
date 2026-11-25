@@ -1,4 +1,7 @@
-import { selectCloudSkills } from "../stores/cloudSkillSelection";
+import {
+  selectCloudSkills,
+  updateCloudSkillCatalog
+} from "../stores/cloudSkillSelection";
 import {
   DEFAULT_SHORT_WORKSPACE_AGENT_SETTINGS,
   CatalogSnapshotSchema,
@@ -15,6 +18,15 @@ import {
 } from "./useShortConversationCoordinator";
 import type { ChatMessage } from "../types/conversation";
 import type { WorkspaceDocument } from "../types/workspace";
+
+const cloudCatalogDefaults = {
+  slug: "",
+  summary: "",
+  tags: [],
+  status: "published" as const,
+  defaultChannel: "stable" as const,
+  latestByChannel: {}
+};
 
 function deferred<Value>() {
   let resolve!: (value: Value) => void;
@@ -209,9 +221,57 @@ function createHarness(
 afterEach(() => {
   vi.unstubAllGlobals();
   selectCloudSkills("session-one", []);
+  updateCloudSkillCatalog([]);
 });
 
 describe("useShortConversationCoordinator", () => {
+  it.each(["short", "script", "material", "skill"] as const)(
+    "lists the four selected cloud skills in %s and reacts to deselection and session changes",
+    (kind) => {
+      const test = createHarness();
+      const document = workspaceDocument(
+        kind === "short" || kind === "script"
+          ? { workspaceType: kind }
+          : { domain: kind }
+      );
+      if (kind === "material" || kind === "skill") {
+        delete document.workspaceType;
+        delete document.workspaceId;
+        delete document.stageId;
+        delete document.shortAgentId;
+      }
+      test.activeDocument.value = document;
+      const items = Array.from({ length: 5 }, (_, index) => ({
+        ...cloudCatalogDefaults,
+        skillId: `method-${index}`,
+        name: `云端方法 ${index}`,
+        summary: "按需调用"
+      }));
+      updateCloudSkillCatalog(items);
+      const references = () =>
+        test.coordinator.conversationContext.value.availableSkills;
+      expect(references()).toEqual([]);
+      selectCloudSkills(
+        "session-one",
+        items.slice(0, 4).map((item) => item.skillId)
+      );
+      expect(references().map((item) => item.label)).toEqual(
+        items.slice(0, 4).map((item) => item.name)
+      );
+      selectCloudSkills("session-one", ["method-1"]);
+      expect(references().map((item) => item.id)).toEqual(["cloud:method-1"]);
+      test.conversation.sessionId.value = "session-new";
+      expect(references()).toEqual([]);
+      test.conversation.sessionId.value = "session-one";
+      expect(references()).toHaveLength(1);
+      updateCloudSkillCatalog(
+        items.filter((item) => item.skillId !== "method-1")
+      );
+      expect(references()).toEqual([]);
+      test.coordinator.dispose();
+    }
+  );
+
   it.each(["send", "resend"] as const)(
     "attaches prepared cloud skills from book bindings on %s without a conversation selection",
     async (mode) => {
@@ -269,6 +329,16 @@ describe("useShortConversationCoordinator", () => {
           ]
         }).books[0]
       );
+      updateCloudSkillCatalog([
+        {
+          ...cloudCatalogDefaults,
+          skillId: "test-method",
+          name: "测试方法"
+        }
+      ]);
+      expect(
+        test.coordinator.conversationContext.value.availableSkills
+      ).toEqual([{ id: "cloud:test-method", label: "测试方法", detail: "" }]);
       if (mode === "send") {
         await test.coordinator.sendMessage();
         expect(test.conversation.sendMessage).toHaveBeenCalledWith(
@@ -295,6 +365,23 @@ describe("useShortConversationCoordinator", () => {
       });
     }
   );
+
+  it("does not send a selected-skill writing request after cloud preparation fails", async () => {
+    vi.stubGlobal("window", {
+      maomaoxiezuo: {
+        maomaoCloudSkills: {
+          loadRuntimeSkills: vi.fn().mockRejectedValue(new Error("HTTP 403"))
+        }
+      }
+    });
+    const test = createHarness();
+    selectCloudSkills("session-one", ["selected-method"]);
+    await test.coordinator.sendMessage();
+    expect(test.conversation.sendMessage).not.toHaveBeenCalled();
+    expect(test.notifications.error).toHaveBeenCalledOnce();
+    expect(test.notifications.error.mock.calls[0]![0]).toContain("本轮已停止");
+    test.coordinator.dispose();
+  });
 
   it("cancels a send if the resource changes while cloud skills are loading", async () => {
     const gate = deferred<{ skills: []; notices: [] }>();

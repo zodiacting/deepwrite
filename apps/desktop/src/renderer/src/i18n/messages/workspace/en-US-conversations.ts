@@ -12,7 +12,7 @@ export default {
     choose: "Choose cloud skills for this conversation",
     selected: "Cloud skills · {count} selected",
     selectionHint:
-      "Book bindings remain available. Add skills for this conversation here, or click again to remove the extra selection.",
+      "Selections are saved with this conversation and restored on reopening. Selected skills load before each reply; references are read as needed. Click again to remove a selection.",
     sync: "Refresh cloud skills",
     syncing: "Syncing",
     syncFailed: "Cloud skill sync failed. Please retry.",
@@ -26,7 +26,10 @@ export default {
     accountAuth: "Uses your Maomao account",
     loadingNotices: "Cloud skill loading notices ({count}): {detail}",
     requestFailed:
-      "Cloud skills could not be loaded. Local writing can continue. {detail}",
+      "Selected cloud skills could not be loaded. This turn was stopped. {detail}",
+    serviceUnavailable: "The cloud skill service is unavailable. Please retry.",
+    selectionUnavailable:
+      "Some selected skills are unavailable. Check your selection or sign-in status and retry.",
     capacity:
       "The skill attachment limit was reached; {count} additional skills were omitted."
   },

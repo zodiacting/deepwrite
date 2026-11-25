@@ -1,4 +1,5 @@
 import type { ConversationHistoryOperation } from "@maomaoxiezuo/contracts";
+import { selectedCloudSkillIds } from "../../stores/cloudSkillSelection";
 import type { AgentConversationContext } from "./context";
 import type { MessageMutation } from "./message-mutations";
 import {
@@ -63,6 +64,7 @@ export function createPersistenceJournal(ctx: JournalContext) {
     if (sessionId === ctx.sessionId.value)
       return {
         sessionId,
+        selectedCloudSkillIds: [...selectedCloudSkillIds(sessionId)],
         messages: ctx.messages.value,
         draft: ctx.draft.value,
         approvalMode: ctx.approvalMode.value,

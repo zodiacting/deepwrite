@@ -65,6 +65,9 @@ export default {
   migrationIncomplete: "用户数据迁移未完成",
   workspaceRejected: "工作目录已更换",
   startupFailure: "毛毛写作 无法启动",
+  rendererRecoveryFailed: "毛毛写作 界面恢复失败",
+  rendererRecoveryFailedDetail:
+    "界面未能重新加载，后台任务尚未因此停止。请保留当前程序并联系开发者，避免强制退出中断任务。",
   downloadTeam: "下载团队",
   installTeam: "导入团队",
   exportHere: "导出到这里",

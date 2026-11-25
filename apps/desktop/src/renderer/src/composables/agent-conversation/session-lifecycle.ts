@@ -1,6 +1,7 @@
 import { createScopedTranslator } from "../../i18n";
 import type { AgentConversationContext } from "./context";
 import { cloneMessage } from "./clone";
+import { restoreCloudSkillSelection } from "../../stores/cloudSkillSelection";
 import { finalizeUnfinishedMessageTools } from "./attempt-state";
 import { id } from "./shared";
 
@@ -137,6 +138,10 @@ export function selectConversation(
       (conversation) => conversation.sessionId === nextSessionId
     );
     if (!selectedConversation) return;
+    restoreCloudSkillSelection(
+      selectedConversation.sessionId,
+      selectedConversation.selectedCloudSkillIds
+    );
     ctx.resetTransientConversationState();
     ctx.sessionId.value = selectedConversation.sessionId;
     ctx.messageMutations.replaceLoaded(

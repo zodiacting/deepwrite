@@ -172,11 +172,23 @@ export async function runCloudAuthSmoke(profile: string): Promise<void> {
         events.filter((event) => event.type === "agent.error"),
         []
       );
+      const completed = events.filter(
+        (event) => event.type === "tool.execution_completed"
+      );
+      assert.equal(completed.length, 2, "one preparation and one model tool");
       assert.equal(
-        events.filter((event) => event.type === "tool.execution_completed")
-          .length,
+        completed.filter((event) =>
+          event.payload.toolCallId.includes(":selected-skill:")
+        ).length,
         1,
-        "401 must not repeat the completed tool"
+        "selected method must load once per run"
+      );
+      assert.equal(
+        completed.filter((event) =>
+          event.payload.toolCallId.startsWith("test-tool-")
+        ).length,
+        1,
+        "401 must not repeat the completed model tool"
       );
       assert.ok(JSON.stringify(events).includes("auth smoke completed"));
       assert.ok(!JSON.stringify(events).includes("invalid-auth-smoke"));

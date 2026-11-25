@@ -25,7 +25,8 @@ const RECORD_FIELDS = new Set([
   "updatedAt",
   "draft",
   "approvalMode",
-  "temperature"
+  "temperature",
+  "selectedCloudSkillIds"
 ]);
 
 function setLoadedField(

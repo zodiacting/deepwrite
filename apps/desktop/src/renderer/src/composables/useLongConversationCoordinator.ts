@@ -1,9 +1,6 @@
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
-import {
-  longSkillReferences,
-  longMaterialReferences
-} from "../utils/longLibraryReferences";
+import { longMaterialReferences } from "../utils/longLibraryReferences";
 import { createConversationHistorySelection } from "./conversationHistorySelection";
 import {
   withoutMaterialBindings,
@@ -40,7 +37,10 @@ import {
   loadMaomaoCloudSkillAttachments,
   mergeCloudSkillAttachments
 } from "../utils/cloudSkillAttachments";
-import { selectedCloudSkillIds } from "../stores/cloudSkillSelection";
+import {
+  cloudSkillReferences,
+  selectedCloudSkillIds
+} from "../stores/cloudSkillSelection";
 import { createConversationHistoryRewriteDispatcher } from "./agent-conversation/history-rewrite-dispatcher";
 
 const t = createScopedTranslator("workspace.longConversationCoordinator");
@@ -221,13 +221,16 @@ export function useLongConversationCoordinator(
     conversation: () => activeConversation.value,
     dispatch: (request) => sendLongMessage([], undefined, request)
   });
-  const availableSkillReferences = computed(() =>
-    longSkillReferences(
-      options.catalog.indexSnapshot.value,
-      options.state.activeBookSummary.value,
-      options.state.activeAgentProfile.value
-    )
-  );
+  const availableSkillReferences = computed(() => {
+    const conversation = activeConversation.value;
+    return cloudSkillReferences(
+      cloudSkillIdsForBook(
+        options.state.activeBookSummary.value?.linkedSkillIdsByKind,
+        conversation ? selectedCloudSkillIds(conversation.sessionId.value) : [],
+        options.state.activeAgentProfile.value?.readAccess.skillKinds ?? []
+      )
+    );
+  });
   const availableMaterialReferences = computed(() =>
     longMaterialReferences(
       options.catalog.indexSnapshot.value,

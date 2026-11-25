@@ -6,6 +6,7 @@ import type {
 } from "./types";
 import { isRecord, validDate } from "./shared";
 import { parseStoredMessage } from "./parse";
+import { parseSelectedCloudSkillIds } from "../../stores/cloudSkillSelection";
 
 /** Destructive migration is allowed only when every original record is readable. */
 export function isCompletePersistenceSnapshot(value: unknown): boolean {
@@ -45,6 +46,13 @@ export function parsePersistenceRecord(
   if (messages.length !== value.messages.length) return undefined;
   return {
     sessionId: value.sessionId,
+    ...(value.selectedCloudSkillIds !== undefined
+      ? {
+          selectedCloudSkillIds: parseSelectedCloudSkillIds(
+            value.selectedCloudSkillIds
+          )
+        }
+      : {}),
     messages,
     draft: typeof value.draft === "string" ? value.draft : "",
     approvalMode:
