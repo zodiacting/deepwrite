@@ -126,6 +126,28 @@ describe("extras language changes", () => {
     expect(presetLabel({ ...preset, builtin: false })).toBe("剧情结构");
   });
 
+  it("localizes the commercial preset and preserves edited metadata", () => {
+    const preset: LongBookAnalysisPreset = {
+      id: "commercial-webnovel",
+      builtin: true,
+      name: "商业网文拆书",
+      description:
+        "按商业网文视角拆解黄金三章、核心梗与金手指、爽点循环、断章钩子、人物功能位与可迁移文风指纹。",
+      systemPrompt: "Author content",
+      output: { domain: "material", kind: "plot", stageId: "pacing" }
+    };
+    expect(presetLabel(preset)).toBe("商业网文拆书");
+    locale.value = "en-US";
+    expect(presetLabel(preset)).toBe("Commercial web novel analysis");
+    expect(presetLabel(preset, "description")).toContain("payoff cycles");
+    expect(presetLabel({ ...preset, name: "Custom" })).toBe("Custom");
+    expect(
+      presetLabel({ ...preset, description: "Custom" }, "description")
+    ).toBe("Custom");
+    locale.value = "zh-CN";
+    expect(presetLabel(preset)).toBe("商业网文拆书");
+  });
+
   it("uses English plural forms and preserves names through interpolation", () => {
     locale.value = "en-US";
     expect(t("extras.analysisUi.recordCount", { count: 1 })).toBe("1 record");

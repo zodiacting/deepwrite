@@ -18,8 +18,14 @@ export function buildQueryLinkedMaterialEntriesTool(
   const allowedKinds = input.profile.readAccess.material;
   return defineTool({
     name: "query_linked_material_entries",
-    label: "查询关联素材条目",
-    description: MATERIAL_QUERY_DESCRIPTION,
+    label:
+      input.promptLocale === "en-US"
+        ? "Query linked materials"
+        : "查询关联素材条目",
+    description:
+      input.promptLocale === "en-US"
+        ? "List, search or read material linked to this work within the current read scope. Prefer entry_id; a unique entry_name also works."
+        : MATERIAL_QUERY_DESCRIPTION,
     parameters: Type.Object({
       mode: Type.Union([
         Type.Literal("list"),
@@ -42,7 +48,9 @@ export function buildQueryLinkedMaterialEntriesTool(
       const items = (input.attachedMaterials ?? []).filter(
         (item) => item.kind !== undefined && allowedKinds.includes(item.kind)
       );
-      return textResult(queryAttachedMaterials(items, params));
+      return textResult(
+        queryAttachedMaterials(items, params, input.promptLocale === "en-US")
+      );
     }
   });
 }
@@ -56,6 +64,7 @@ export function buildLoadSkillTool(
     (item: LoadSkillCandidate) =>
       isCloudSkillId(item.id) ||
       (item.kind !== undefined &&
-        (allowedKinds as readonly string[]).includes(item.kind))
+        (allowedKinds as readonly string[]).includes(item.kind)),
+    input.promptLocale === "en-US"
   );
 }

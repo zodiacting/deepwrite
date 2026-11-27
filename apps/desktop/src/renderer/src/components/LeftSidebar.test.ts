@@ -52,6 +52,13 @@ describe("LeftSidebar account controls", () => {
     expectSourceToContain(source, "{{ displayedUserName }}");
   });
 
+  it("keeps account actions on Maomao auth without upstream login or feedback", () => {
+    expect(profileSource).toContain("window.maomaoxiezuo?.maomaoAuth");
+    expect(profileSource).not.toContain("requireMarketplaceLogin");
+    expect(profileSource).not.toContain("FeedbackDialog");
+    expect(profileSource).not.toContain("marketplaceSignedIn");
+  });
+
   it("shows a background-running marker for running analyses", () => {
     expect(source).toContain("revisionAnalysisRunning");
     expect(source).toContain("nav-background-status");
@@ -88,7 +95,7 @@ describe("LeftSidebar account controls", () => {
     expect(moreFeaturesSource).not.toContain("短篇学习仿写");
     expect(moreFeaturesSource).not.toContain('"imitation"');
     expect(source).not.toContain("imitation");
-    expect(source).toContain("feature.id === props.activePrimaryFeature");
+    expect(source).toContain("feature.id === activeMoreFeature");
     expectSourceToContain(
       source,
       "feature.id === 'long-book-analysis' && props.longBookAnalysisRunning"
@@ -96,7 +103,7 @@ describe("LeftSidebar account controls", () => {
   });
 
   it("includes marketplace features without the runtime settings entry", () => {
-    expectSourceToContain(source, "skillMarketplace");
+    expectSourceToContain(source, "marketplace");
     expect(source).toContain('emit("openMarketplace")');
     expectSourceToContain(source, "cloudBackup");
     expect(source).toContain('emit("openCloudBackup")');

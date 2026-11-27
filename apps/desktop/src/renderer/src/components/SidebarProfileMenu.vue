@@ -22,7 +22,7 @@ const AnnouncementDialog = defineAsyncComponent(
   () => import("./AnnouncementDialog.vue")
 );
 const props = defineProps<{ marketplaceDisplayName?: string | undefined }>();
-const emit = defineEmits<{ openSettings: [] }>();
+const emit = defineEmits<{ openSettings: []; openWebnovelOnboarding: [] }>();
 
 const accountMenuRoot = ref<HTMLElement | null>(null);
 const accountMenuOpen = ref(false);
@@ -68,6 +68,11 @@ function toggleAccountMenu(): void {
 function openAnnouncementDialog(): void {
   accountMenuOpen.value = false;
   profileDialog.value = "announcement";
+}
+
+function openWebnovelGuide(): void {
+  accountMenuOpen.value = false;
+  emit("openWebnovelOnboarding");
 }
 
 async function openUpdateDialog(): Promise<void> {
@@ -234,6 +239,10 @@ onBeforeUnmount(() => {
           <button type="button" role="menuitem" @click="openSettings">
             <AppIcon name="settings" :size="16" />
             <span>{{ t("settings") }}</span>
+          </button>
+          <button type="button" role="menuitem" @click="openWebnovelGuide">
+            <AppIcon name="sparkles" :size="16" />
+            <span>{{ t("webnovelGuide") }}</span>
           </button>
           <button type="button" role="menuitem" @click="openAnnouncementDialog">
             <AppIcon name="bell" :size="16" />

@@ -23,6 +23,8 @@ import {
   renderDeepSeekWebSearchNetworkBoundary
 } from "./deepseek-web-search";
 
+import { bookImagePreservationRule } from "./prompts-book-images";
+
 export { buildDeepWriteSystemPrompt } from "./prompts-base";
 
 function appendWorkspaceWebSearchPrompt(
@@ -78,7 +80,8 @@ function buildSubagentAuthoringPrompt(
 
 function buildWorkspaceAgentSystemPrompt(
   basePrompt: string,
-  input: AgentRunInput
+  input: AgentRunInput,
+  toolNames?: readonly string[]
 ): string {
   if (input.workspaceContext?.subagentAuthoring) {
     return buildSubagentAuthoringPrompt(basePrompt, input);
@@ -107,30 +110,36 @@ function buildWorkspaceAgentSystemPrompt(
         : `【当前长篇智能体：${longProfile.label}】`,
       longProfile.systemPrompt.trim(),
       "",
-      buildLongWorkspaceRules(locale),
+      buildLongWorkspaceRules(locale, toolNames),
       "",
       writeApprovalBoundary(input.writeApprovalMode, locale)
     ].join("\n");
   }
-  return buildWritingSystemPrompt(basePrompt, input);
+  return buildWritingSystemPrompt(basePrompt, input, toolNames);
 }
 
 /**
- * Layers: ground rules → editable role prompt → non-editable workspace rules
- * and write approval → optional web search. `basePrompt` overrides the ground
+ * Layers: ground rules → editable role prompt → short/script AGENTS.md →
+ * non-editable workspace rules and write approval → optional web search. `basePrompt` overrides the ground
  * rules (tests and embedders); otherwise they follow the run's language.
  *
  * @internal Exported for workspace-type prompt regression tests.
  */
 export function buildEffectiveSystemPrompt(
   basePrompt: string | undefined,
-  input: AgentRunInput
+  input: AgentRunInput,
+  toolNames?: readonly string[]
 ): string {
   return appendWorkspaceWebSearchPrompt(
-    buildWorkspaceAgentSystemPrompt(
-      basePrompt ?? buildDeepWriteSystemPrompt(promptLocaleOf(input)),
-      input
-    ),
+    [
+      buildWorkspaceAgentSystemPrompt(
+        basePrompt ?? buildDeepWriteSystemPrompt(promptLocaleOf(input)),
+        input,
+        toolNames
+      ),
+      "",
+      bookImagePreservationRule(promptLocaleOf(input))
+    ].join("\n"),
     input.webSearchEnabled === true,
     input.runtimeConfig,
     promptLocaleOf(input)

@@ -12,7 +12,6 @@ import {
 interface DiskGeneralSettings extends Omit<
   GeneralSettings,
   | "permissionMode"
-  | "autoApproveCrossStageOperations"
   | "taskNotification"
   | "externalControlEnabled"
   | "defaultTextViewMode"
@@ -23,10 +22,10 @@ interface DiskGeneralSettings extends Omit<
   | "teamOutput"
   | "useNetworkProxy"
   | "moreFeatures"
+  | "versionHistoryEnabled"
 > {
   version: 1 | 2;
   permissionMode: GeneralSettings["permissionMode"] | "full-access";
-  autoApproveCrossStageOperations?: boolean;
   taskNotification?: boolean;
   externalControlEnabled?: boolean;
   bodyTextFormats?: GeneralSettings["bodyTextFormats"];
@@ -37,6 +36,7 @@ interface DiskGeneralSettings extends Omit<
   teamOutput?: GeneralSettings["teamOutput"];
   useNetworkProxy?: boolean;
   moreFeatures?: GeneralSettings["moreFeatures"];
+  versionHistoryEnabled?: boolean;
 }
 
 function isNodeError(error: unknown, code: string): boolean {
@@ -96,8 +96,6 @@ export class GeneralSettingsStore {
           : candidate.permissionMode;
       const parsed = GeneralSettingsSchema.safeParse({
         permissionMode,
-        autoApproveCrossStageOperations:
-          candidate.autoApproveCrossStageOperations,
         autoSave: candidate.autoSave,
         language: candidate.language,
         showInMenuBar: candidate.showInMenuBar,
@@ -111,7 +109,8 @@ export class GeneralSettingsStore {
         workspacePaneLayout: candidate.workspacePaneLayout,
         defaultTextViewMode: candidate.defaultTextViewMode,
         bodyTextFormats: candidate.bodyTextFormats,
-        moreFeatures: candidate.moreFeatures
+        moreFeatures: candidate.moreFeatures,
+        versionHistoryEnabled: candidate.versionHistoryEnabled
       });
       if (!parsed.success) {
         return GeneralSettingsSnapshotSchema.parse({
@@ -123,7 +122,6 @@ export class GeneralSettingsStore {
       if (candidate.version === 1) {
         // Apply the new approval defaults once; later user choices stay intact.
         settings.permissionMode = "auto-approve";
-        settings.autoApproveCrossStageOperations = true;
         await atomicWriteJson(this.settingsPath, { version: 2, ...settings });
       }
       return GeneralSettingsSnapshotSchema.parse({

@@ -67,11 +67,11 @@ export default {
     overview: "Overview",
     characters: "Characters",
     otherDocuments: "{value} · Other documents",
-    characterState: "Character state",
+    characterState: "State",
     message: "{value} · {value2}",
     episodeScript: "Episode script",
     sectionManuscript: "Section manuscript",
-    characterState2: "{value} · Character state",
+    characterState2: "{value} · State",
     libraryIntroduction: "Library introduction",
     material: "Material",
     libraryIntroduction2: "{title} · Library introduction",
@@ -347,6 +347,17 @@ export default {
       "Failed to load the novel lifecycle coordinator."
   },
   libraryPackageCoordinator: {
+    cloudSkillsCannotExport:
+      "Cloud skills are available for authorized use only and cannot be exported.",
+    exportMaterial: "Export material library",
+    exportSkill: "Export skill library",
+    exportGroup: "Export group",
+    exportLibraryScope: "Export every entry in this library.",
+    exportGroupScope: "Export every entry from the libraries in this group.",
+    exportGroupScopeWithCount:
+      "Export every entry from the {count} libraries in this group.",
+    exportZipFormat: "Markdown archive (.zip)",
+    exportZipDescription: "One readable Markdown file per entry",
     desktopNeedsRestart:
       "Library import and export are not ready. Fully quit and restart 毛毛写作, then try again.",
     browserPreviewCannotExport:
@@ -400,6 +411,7 @@ export default {
     failedToOpenLocalProject: "Failed to open local project."
   },
   shortBookLifecycleCoordinator: {
+    exportedWithMissingImages: "Exported; {count} missing images were skipped.",
     theCurrentHasNoVersionIdentifierCannotSafelyPerform:
       "The current {value} has no version identifier. Cannot safely perform: {operationLabel}.",
     theConfigurationWasUpdatedElsewhereReopenTheDialogBefore:

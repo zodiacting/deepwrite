@@ -22,7 +22,6 @@ describe("LongWorkspaceEditor internal pane resizing", () => {
     expect(source).toContain("currentUsesRightCharacterList.value");
     expect(source).toContain("currentUsesRightBookLineList.value");
     expect(source).toContain("currentUsesRightPlotPointList.value");
-    expect(source).toContain("currentUsesRightChapterCardList.value");
     expect(source).toContain("currentUsesRightContinuityList.value");
     expect(source).toContain('v-if="currentUsesAnyRightEntryList"');
   });
@@ -36,16 +35,12 @@ describe("LongWorkspaceEditor internal pane resizing", () => {
     expect(paneResizeSource).toContain(
       "saveLongEditorPanePreferences(window.localStorage"
     );
-    expect(paneResizeSource).toContain("new ResizeObserver");
+    expect(paneResizeSource).not.toContain("new ResizeObserver");
     expect(paneResizeSource).toContain(
-      'window.addEventListener("resize", reconcileLongEditorPaneWidths)'
+      "onBeforeUnmount(stopLongEditorPaneResize)"
     );
     expect(paneResizeSource).toContain(
       'window.removeEventListener("pointermove", handleLongEditorPaneResizeMove)'
-    );
-    expect(paneResizeSource).toContain("entryListResizeObserver?.disconnect()");
-    expect(paneResizeSource).toContain(
-      "storyPlotListResizeObserver?.disconnect()"
     );
   });
 

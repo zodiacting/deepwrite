@@ -147,7 +147,8 @@ describe("live writing-workspace directories across subagents", () => {
     const result = await spawn.execute("second-spawn", {
       tasks: [{ subagent_id: "reader", task: "读取人物。" }]
     });
-    expect(resultText(result)).toBe("读取完成。");
+    expect(resultText(result)).toContain("读取完成。");
+    expect(resultText(result)).toMatch(/成果 ID：subrun_/u);
     expect(runtime.contexts).toHaveLength(4);
   });
 

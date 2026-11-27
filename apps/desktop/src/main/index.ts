@@ -1,5 +1,20 @@
 import { rejectLocalSkillCommand } from "./cloud-only-skill-policy";
 import {
+  installBookImageProtocolHandler,
+  registerBookImageScheme
+} from "./book-images/protocol";
+import { pickBookImages, BookImageError } from "./book-images/pick";
+import { createBookImageExportLoader } from "./book-images/export-assets";
+import {
+  appendSubagentCallJournal,
+  publicSubagentCallEvent
+} from "./subagent-call-journal";
+import { activeRunResourceIds } from "./active-resource-runs";
+import {
+  filterVersionOrigin,
+  handleDocumentVersionCommands
+} from "./ipc/document-version-commands";
+import {
   LibraryOrganizationSchema,
   CreateUnboundEntryResultSchema,
   LibraryStructurePlanSchema,
@@ -42,7 +57,6 @@ import {
 import { releaseDrainedAgentRun } from "./ipc/agent-run-drain";
 import { releaseTransformationAttempt } from "./transformation-attempt-release";
 import { createRendererStateFlushCoordinator } from "./renderer-state-flush";
-import { createConversationSyncLeaseCoordinator } from "../extras/device-sync/conversations/lease";
 import {
   EXTERNAL_CONTROL_LAUNCH_FLAG,
   createExternalControl,
@@ -64,6 +78,7 @@ import { initMaomaoAuthBridge } from "./bridge/maomaoAuthBridge";
 import { maomaoCloudSkillService } from "./services/maomaoCloudSkillService";
 import { initMaomaoCloudSkillsBridge } from "./bridge/maomaoCloudSkillsBridge";
 import {
+  protocol,
   app,
   BrowserWindow,
   Menu,
@@ -205,6 +220,10 @@ import {
 import { WorkspaceAgentConfigStore } from "./workspace-agent-config-store";
 import { WorkspaceDirectoryStore } from "./workspace-directory-store";
 import { UpdateService } from "./update-service";
+import {
+  confirmUpdateInstall,
+  showFailedUpdateNotice
+} from "./update-install-guard";
 import { AppAlertStore } from "./app-alert-store";
 import {
   CloudBackupService,
@@ -233,8 +252,16 @@ import {
 } from "./appearance-font-protocol";
 import { registerMarketplaceIpc } from "./ipc/marketplace-ipc";
 
-registerAppearanceFontScheme();
-registerCoverScheme();
+const privilegedSchemes: Electron.CustomScheme[] = [];
+const schemeCollector = {
+  registerSchemesAsPrivileged: (schemes: Electron.CustomScheme[]) => {
+    privilegedSchemes.push(...schemes);
+  }
+};
+registerAppearanceFontScheme(schemeCollector);
+registerCoverScheme(schemeCollector);
+registerBookImageScheme(schemeCollector);
+protocol.registerSchemesAsPrivileged(privilegedSchemes);
 const hasSingleInstanceLock = acquireStorageInstanceLock(app);
 // A second instance must not write diagnostics into a profile being migrated.
 if (!hasSingleInstanceLock) app.exit(0);
@@ -299,9 +326,6 @@ let appAlertStore: AppAlertStore | undefined;
 let cloudBackupService: CloudBackupService | undefined;
 let deviceSyncService: ReturnType<typeof createDesktopDeviceSync> | undefined;
 const rendererStateFlush = createRendererStateFlushCoordinator();
-const conversationSyncLease = createConversationSyncLeaseCoordinator(
-  () => mainWindow
-);
 const continuationImportPreviews = new ContinuationImportPreviewRegistry();
 const libraryPackagePreviews =
   new ImportPreviewRegistry<LibraryPackagePreviewSource>({
@@ -329,14 +353,7 @@ const externalControl = createExternalControl({
         !mainWindow.webContents.isLoading()
       ),
     activeRunCount: () => activeRuns.size,
-    activeResourceIds: () =>
-      new Set(
-        [...activeRuns.values()].flatMap((run) =>
-          run.externalResourceIds?.length
-            ? run.externalResourceIds
-            : [run.resourceId ?? "*"]
-        )
-      ),
+    activeResourceIds: () => activeRunResourceIds(activeRuns.values()),
     generalSettings: () => cachedGeneralSettings,
     core: (command, timeoutMs) =>
       supervisor.requestCommand("core", command, timeoutMs),
@@ -392,8 +409,8 @@ const gracefulShutdown = createGracefulShutdown({
       await rendererStateFlush.request(mainWindow);
     mainWindow?.close();
   },
-  shutdownUtilities: async () => {
-    await externalControl.stop();
+  shutdownUtilities: async (installUpdate) => {
+    await externalControl.stop({ updating: installUpdate });
     await supervisor.shutdownAll();
   },
   flushUsage: () => modelUsageStore?.flush(),
@@ -536,9 +553,22 @@ function handleUtilityEvent(
     return;
   }
 
-  const validated = SystemEventEnvelopeSchema.parse(
-    event
-  ) as SystemEventEnvelope;
+  const validated = publicSubagentCallEvent(
+    SystemEventEnvelopeSchema.parse(event) as SystemEventEnvelope
+  );
+  if (
+    validated.type === "subagent.activity" &&
+    validated.payload.activity.type === "model_call"
+  ) {
+    try {
+      appendSubagentCallJournal(
+        join(app.getPath("userData"), "diagnostics"),
+        validated
+      );
+    } catch (error) {
+      console.error("毛毛写作 model call journal write failed:", error);
+    }
+  }
   if (validated.type === "agent.user_input_requested")
     teamPromptReviews.receive(validated.payload);
   if (validated.type === "decomposition.job_settled") {
@@ -1086,9 +1116,9 @@ function registerIpc(): void {
   ipcMain.handle(UPDATE_DOWNLOAD_CHANNEL, (event): Promise<UpdateState> =>
     requireUpdateService(event).download()
   );
-  ipcMain.handle(UPDATE_INSTALL_CHANNEL, (event): void => {
-    requireUpdateService(event).install();
-  });
+  ipcMain.handle(UPDATE_INSTALL_CHANNEL, (event): Promise<void> =>
+    requireUpdateService(event).install()
+  );
   const requireAppAlertStore = (
     event: Electron.IpcMainInvokeEvent
   ): AppAlertStore => {
@@ -1177,7 +1207,7 @@ function registerIpc(): void {
         };
       }
 
-      const command = parsed.data;
+      let command = parsed.data;
       if (isForbiddenRendererCommand(command.type))
         return {
           status: "rejected",
@@ -1293,13 +1323,73 @@ function registerIpc(): void {
         };
       }
 
+      if (
+        command.type.startsWith("versions.") ||
+        command.type === "catalog.saveDocument" ||
+        command.type === "catalog.createDraftSections" ||
+        command.type === "long.applyOperations" ||
+        command.type === "long.commitChapter"
+      ) {
+        const settings = (await requireGeneralSettingsStore().list()).settings;
+        command = filterVersionOrigin(command, settings.versionHistoryEnabled);
+        const versionResult = await handleDocumentVersionCommands(
+          {
+            supervisor,
+            activeRuns,
+            versionHistoryEnabled: settings.versionHistoryEnabled
+          },
+          command
+        );
+        if (versionResult) return versionResult;
+      }
+      if (command.type === "bookImages.pick") {
+        if (event.senderFrame !== event.sender.mainFrame)
+          return {
+            status: "rejected",
+            requestId: command.id,
+            error: {
+              code: "image.untrusted_frame",
+              message: "图片操作仅允许从应用主界面发起。"
+            }
+          };
+        try {
+          return {
+            status: "accepted",
+            requestId: command.id,
+            payload: await pickBookImages(
+              mainWindow,
+              command.payload,
+              (coreCommand) => supervisor.requestCommand("core", coreCommand, 0)
+            )
+          };
+        } catch (error) {
+          return {
+            status: "rejected",
+            requestId: command.id,
+            error: {
+              code:
+                error instanceof BookImageError
+                  ? error.code
+                  : "book_image.write_failed",
+              message: error instanceof Error ? error.message : "图片写入失败。"
+            }
+          };
+        }
+      }
+
       if (command.type === "manuscript.exportShort") {
         try {
           return {
             status: "accepted",
             requestId: command.id,
             payload: ExportShortManuscriptResultSchema.parse(
-              await exportShortManuscript(mainWindow, command.payload)
+              await exportShortManuscript(
+                mainWindow,
+                command.payload,
+                createBookImageExportLoader((coreCommand) =>
+                  supervisor.requestCommand("core", coreCommand, 0)
+                )
+              )
             )
           };
         } catch (error: unknown) {
@@ -1307,7 +1397,10 @@ function registerIpc(): void {
             status: "rejected",
             requestId: command.id,
             error: {
-              code: "manuscript.export_failed",
+              code:
+                error instanceof BookImageError
+                  ? error.code
+                  : "manuscript.export_failed",
               message:
                 error instanceof Error ? error.message : "导出正文失败。",
               details: safeErrorDetails(error)
@@ -1322,7 +1415,13 @@ function registerIpc(): void {
             status: "accepted",
             requestId: command.id,
             payload: ExportLongManuscriptResultSchema.parse(
-              await exportLongManuscript(mainWindow, command.payload)
+              await exportLongManuscript(
+                mainWindow,
+                command.payload,
+                createBookImageExportLoader((coreCommand) =>
+                  supervisor.requestCommand("core", coreCommand, 0)
+                )
+              )
             )
           };
         } catch (error: unknown) {
@@ -1330,7 +1429,10 @@ function registerIpc(): void {
             status: "rejected",
             requestId: command.id,
             error: {
-              code: "manuscript.export_failed",
+              code:
+                error instanceof BookImageError
+                  ? error.code
+                  : "manuscript.export_failed",
               message:
                 error instanceof Error ? error.message : "导出长篇失败。",
               details: safeErrorDetails(error)
@@ -2088,11 +2190,6 @@ function registerIpc(): void {
         command
       );
       if (rendererFlushResult) return rendererFlushResult;
-      const conversationLeaseResult = conversationSyncLease.handleCommand(
-        event.sender.id,
-        command
-      );
-      if (conversationLeaseResult) return conversationLeaseResult;
 
       const rendererStateResult = await handleRendererStateCommands(
         { supervisor, activeRuns },
@@ -2614,8 +2711,8 @@ if (!hasSingleInstanceLock) {
         appVersion: app.getVersion(),
         command: (command) => supervisor.requestCommand("core", command, 0),
         busy: () => activeRuns.size > 0,
-        conversationLease: conversationSyncLease,
-        installUpdate: () => beginGracefulShutdown({ installUpdate: true })
+        installUpdate: () => beginGracefulShutdown({ installUpdate: true }),
+        confirmUpdateInstall: () => confirmUpdateInstall(mainWindow)
       })
     );
     ({
@@ -2658,6 +2755,9 @@ if (!hasSingleInstanceLock) {
       });
     }
     installAppearanceFontProtocolHandler(appearanceService);
+    installBookImageProtocolHandler((command) =>
+      supervisor.requestCommand("core", command, 0)
+    );
     installCoverProtocolHandler((command) =>
       supervisor.requestCommand("core", command, 0)
     );
@@ -2697,6 +2797,8 @@ if (!hasSingleInstanceLock) {
     await desktopStartup.step("window", () => {
       mainWindow = createMainWindow();
     });
+    const failedUpdate = updateService.takeFailedInstall();
+    if (failedUpdate) showFailedUpdateNotice(mainWindow, failedUpdate);
     mainWindowStartupGate.markReady();
     void externalControl.sync(cachedGeneralSettings.externalControlEnabled);
 

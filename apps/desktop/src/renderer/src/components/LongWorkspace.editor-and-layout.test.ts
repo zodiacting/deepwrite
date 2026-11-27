@@ -16,7 +16,6 @@ import {
   longWorkspaceSessionSource,
   longWorkspaceStoreSource,
   longWorkspaceTypeSource,
-  manuscriptNavigationSource,
   resourceTreeCoordinatorSource,
   storyPlotDeleteSource,
   workspaceDialogLayerSource,
@@ -169,17 +168,12 @@ describe("long-form renderer vertical slice: editor-and-layout", () => {
     expect(editorSource).toContain("currentUsesRightContinuityList");
     expect(editorSource).toContain("currentUsesRightBookLineList");
     expect(editorSource).toContain("currentUsesRightPlotPointList");
-    expect(editorSource).toContain("currentUsesRightChapterCardList");
     expect(editorSource).toContain("currentUsesLeftTreeCharacter");
     expect(editorSource).toContain("currentUsesLeftTreePlot");
     expect(editorSource).toContain("currentUsesLeftTreeContinuity");
     expect(continuityNavigationSource).toContain("continuityLedgerFiles");
     expect(editorSource).toContain("overallStorylineList");
     expect(editorSource).toContain("plotPoints");
-    expect(manuscriptNavigationSource).toContain("chapterCards");
-    expect(manuscriptNavigationSource).toContain("toggleActionMenu");
-    expect(manuscriptNavigationSource).toContain("runMenuAction");
-    expect(editorStructureSource).toContain('type: "chapter.reorder"');
     expect(editorSource).not.toContain("isChapterCardCommitted");
     expect(editorSource).toContain("!currentUsesRightContinuityList.value");
     expect(editorSource).toContain("long-entry-list-pane");
@@ -276,8 +270,14 @@ describe("long-form renderer vertical slice: editor-and-layout", () => {
   it("uses the shared writing-editor layout without exposing internal revisions", () => {
     expect(editorSource).not.toContain('class="long-editor-breadcrumbs"');
     expect(editorSource).toContain("<EditorPaneToggle");
-    expect(editorSource).toContain('class="long-editor-file-tabs"');
-    expect(editorSource).toContain('class="long-editor-view-tabs"');
+    const fileTabs = editorSource.indexOf('class="editor-file-tabs-bar"');
+    const toolbar = editorSource.indexOf('class="editor-toolbar"');
+    expect(fileTabs).toBeGreaterThan(-1);
+    expect(toolbar).toBeGreaterThan(fileTabs);
+    expect(editorSource.slice(fileTabs, toolbar)).toContain(
+      'class="draft-file-tabs"'
+    );
+    expect(editorSource.slice(toolbar)).toContain('class="view-tabs"');
     expect(editorSource).toContain('class="long-document-title"');
     expect(editorSource).toContain('class="long-editor-footer"');
     expect(editorSource).toContain("<LongEditorFooterMeta");
@@ -322,9 +322,7 @@ describe("long-form renderer vertical slice: editor-and-layout", () => {
     expect(workspaceDocumentSource).toContain(
       'workspaceType?: "short" | "script";'
     );
-    expect(workspaceDocumentSource).not.toContain(
-      'workspaceType?: "short" | "script" | "long";'
-    );
+    expect(workspaceDocumentSource).not.toMatch(/workspaceType\?:[^;]*"long"/u);
   });
 
   it("keeps the first long-form entry on a stable two-column shell", () => {
@@ -347,9 +345,6 @@ describe("long-form renderer vertical slice: editor-and-layout", () => {
     expect(longWorkspaceModuleSource).toContain('<template v-if="book">');
     expect(longWorkspaceModuleSource).toContain(
       "<LongWorkspacePanePlaceholder"
-    );
-    expect(longWorkspaceModuleSource).toContain(
-      '<template v-if="workspaceIndex">'
     );
   });
 });

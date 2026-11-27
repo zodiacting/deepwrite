@@ -1,4 +1,5 @@
 export default {
+  bindings: "绑定",
   copy: "复制",
   episode: "剧集",
   section: "小节",

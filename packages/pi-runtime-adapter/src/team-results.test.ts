@@ -11,7 +11,7 @@ import { planSubagentTasks } from "./subagent-task-plan";
 import type { BuildSpawnSubagentToolInput } from "./subagent-types";
 import {
   longScreenplayRequirements,
-  longSubagentRequirements
+  longSubagentContext
 } from "./long-subagent-requirements";
 import type { AgentRunInput } from "./runtime-types";
 import { scriptScreenplayFormatRequirements } from "@maomaoxiezuo/contracts";
@@ -199,7 +199,7 @@ describe("complete team delivery", () => {
     );
   });
 
-  it("gives the parent and both member modes the same screenplay example without changing ordinary novel tasks", () => {
+  it("gives the parent and both member modes the same screenplay example without changing ordinary novel tasks", async () => {
     const script = scriptScreenplayFormatRequirements("zh-CN");
     for (const marker of [
       "出场人物：沈宁，周成，保安",
@@ -214,11 +214,14 @@ describe("complete team delivery", () => {
       expect(script).toContain(marker);
     const run = { subagentDefinitions: [definition] } as AgentRunInput;
     expect(longScreenplayRequirements(run)).toContain(script);
-    expect(longSubagentRequirements(run).systemPromptRequirements).toContain(
-      script
-    );
+    const context = longSubagentContext(run, undefined);
     expect(
-      longSubagentRequirements(run).pureReadSystemPromptRequirements
+      await (context.systemPromptRequirements as () => Promise<string>)()
+    ).toContain(script);
+    expect(
+      await (
+        context.pureReadSystemPromptRequirements as () => Promise<string>
+      )()
     ).toContain(script);
     expect(
       longScreenplayRequirements({

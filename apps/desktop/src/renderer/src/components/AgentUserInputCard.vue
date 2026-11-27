@@ -254,8 +254,8 @@ function recommended(label: string): boolean {
     class="agent-user-input-card"
     :class="{ 'is-prompt-review': !!request.promptReview }"
     :aria-label="
-      request.source === 'cross_stage_write'
-        ? t('confirmOperationAcrossStages')
+      request.source === 'plot_structure_change'
+        ? t('confirmPlotStructureChange')
         : t('agentQuestion')
     "
   >

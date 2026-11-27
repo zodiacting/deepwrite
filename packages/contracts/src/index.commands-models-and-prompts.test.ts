@@ -48,6 +48,7 @@ describe("DeepWrite desktop contracts: commands-models-and-prompts", () => {
     const envelope = createEnvelope(
       "manuscript.exportShort",
       {
+        book: { projectType: "short", projectId: "book_test" },
         title: "雨夜来信",
         format: "epub" as const,
         sections: [
@@ -65,7 +66,8 @@ describe("DeepWrite desktop contracts: commands-models-and-prompts", () => {
     expect(
       ExportShortManuscriptResultSchema.parse({
         status: "saved",
-        filePath: "/tmp/雨夜来信.epub"
+        filePath: "/tmp/雨夜来信.epub",
+        missingImages: 0
       })
     ).toMatchObject({ status: "saved" });
   });
@@ -336,7 +338,7 @@ describe("DeepWrite desktop contracts: commands-models-and-prompts", () => {
     expect("apiKey" in (settings.models[0] ?? {})).toBe(false);
   });
 
-  it("accepts current, enabled, and deprecated free-model state", () => {
+  it("accepts legacy current and deprecated free-model state", () => {
     const freeModel = {
       id: "deepwrite-free-writer",
       label: "Free Writer",
@@ -361,11 +363,9 @@ describe("DeepWrite desktop contracts: commands-models-and-prompts", () => {
       models: [freeModel],
       defaultModelId: freeModel.id,
       deepwriteFreeModels: [freeModel],
-      deepwriteFreeEnabledModelIds: [freeModel.id],
       deepwriteFreeDeprecatedModels: [deprecatedModel]
     });
 
-    expect(settings.deepwriteFreeEnabledModelIds).toEqual([freeModel.id]);
     expect(settings.deepwriteFreeDeprecatedModels).toEqual([
       expect.objectContaining({
         id: deprecatedModel.id,

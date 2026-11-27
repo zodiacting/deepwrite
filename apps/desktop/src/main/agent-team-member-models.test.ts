@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -227,8 +227,73 @@ describe("team member model bindings", () => {
     ).rejects.toThrow("成员不存在");
     expect((await store.resolve("long", "long"))[0]?.modelId).toBe("gpt");
     expect((await store.list()).memberModelBindings).toEqual([
-      { ...target, modelId: "gpt" }
+      { ...target, modelId: "gpt", thinkingLevel: "high" }
     ]);
+  });
+
+  it("saves a validated batch atomically with normalized local run settings", async () => {
+    const { store } = harness();
+    await store.setMemberModels({
+      bindings: [
+        {
+          ...target,
+          modelId: "gpt",
+          thinkingLevel: "off",
+          temperature: 1
+        },
+        {
+          ...target,
+          memberId: "planner",
+          modelId: "deepseek",
+          thinkingLevel: "low"
+        }
+      ]
+    });
+    expect((await store.list()).memberModelBindings).toEqual([
+      {
+        ...target,
+        modelId: "gpt",
+        thinkingLevel: "off",
+        temperature: 1
+      },
+      {
+        ...target,
+        memberId: "planner",
+        modelId: "deepseek",
+        thinkingLevel: "low"
+      }
+    ]);
+
+    await expect(
+      store.setMemberModels({
+        bindings: [
+          { ...target, modelId: "claude" },
+          { ...target, memberId: "reviewer", modelId: "missing" }
+        ]
+      })
+    ).rejects.toThrow("模型不可用");
+    expect((await store.list()).memberModelBindings).toHaveLength(2);
+  });
+
+  it("falls back to current model defaults when persisted parameters stop being supported", async () => {
+    const { store } = harness();
+    await mkdir(join(directory, "config"), { recursive: true });
+    await writeFile(
+      join(directory, "config/agent-team-member-models.json"),
+      JSON.stringify({
+        version: 1,
+        bindings: [
+          { ...target, modelId: "gpt", thinkingLevel: "off", temperature: 0.3 }
+        ]
+      })
+    );
+    const member = (await store.resolve("long", "long"))[0];
+    expect(member).toMatchObject({
+      modelId: "gpt",
+      modelMode: "custom",
+      thinkingLevel: "high"
+    });
+    expect(member).not.toHaveProperty("temperature");
   });
 
   it("preserves cloud authority and validates the public command without leaking prompts or keys", async () => {

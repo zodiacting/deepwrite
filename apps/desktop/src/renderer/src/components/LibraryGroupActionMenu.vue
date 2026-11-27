@@ -3,7 +3,7 @@ import { createScopedTranslator } from "../i18n";
 import type { CatalogResourceNodeAction } from "../types/workspace";
 import AppIcon from "./AppIcon.vue";
 
-defineProps<{ unavailable?: boolean }>();
+defineProps<{ domain: "material" | "skill"; unavailable?: boolean }>();
 defineEmits<{ action: [action: CatalogResourceNodeAction] }>();
 
 const t = createScopedTranslator("components.treeNodeItem");
@@ -30,7 +30,7 @@ const t = createScopedTranslator("components.treeNodeItem");
     <span>{{ t("duplicate") }}</span>
   </button>
   <button
-    v-if="!unavailable"
+    v-if="domain !== 'skill' && !unavailable"
     class="tree-node-action-menu-item"
     type="button"
     role="menuitem"

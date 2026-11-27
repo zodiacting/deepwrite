@@ -57,6 +57,13 @@ export function cloneSubagentRun(run: AgentSubagentRun): AgentSubagentRun {
         }
       : {}),
     ...(run.draw ? { draw: { ...run.draw } } : {}),
+    ...(run.modelCalls
+      ? {
+          modelCalls: run.modelCalls.map(
+            ({ snapshot: _snapshot, ...call }) => ({ ...call })
+          )
+        }
+      : {}),
     toolCalls: run.toolCalls.map((toolCall) => ({ ...toolCall })),
     processingSteps: run.processingSteps.map((step) => ({ ...step }))
   };

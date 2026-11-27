@@ -73,6 +73,7 @@ export function createExternalControl(options: ExternalControlOptions) {
   let settingsKnown = false;
   let launchRequested = false;
   let stopped = false;
+  let updating = false;
   let accessEpoch = 0;
   let server: ExternalControlServer | undefined;
   let queue: Promise<void> = Promise.resolve();
@@ -195,6 +196,12 @@ export function createExternalControl(options: ExternalControlOptions) {
           ...identity,
           status: "disabled"
         });
+      else if (updating)
+        await writeExternalControlState(options.paths.stateFile, {
+          ...identity,
+          status: "updating",
+          startedAt: now()
+        });
       else await removeExternalControlState(options.paths.stateFile);
     }
   }
@@ -249,9 +256,10 @@ export function createExternalControl(options: ExternalControlOptions) {
         };
       }
     },
-    stop(): Promise<void> {
+    stop(input: { updating?: boolean } = {}): Promise<void> {
       accessEpoch += 1;
       stopped = true;
+      updating = input.updating === true;
       return enqueue();
     }
   };

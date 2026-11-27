@@ -19,6 +19,7 @@ const LAUNCH_WAIT_MS = 20_000;
 const LAUNCH_POLL_MS = 200;
 /** Answers before a client's own 60 second tool timeout hides the reason. */
 const CALL_TIMEOUT_MS = 50_000;
+const UPDATE_HOLD_MS = 10 * 60_000;
 
 interface BridgeConnectionOptions {
   readState(): Promise<ExternalControlStateFile | undefined>;
@@ -28,6 +29,7 @@ interface BridgeConnectionOptions {
   launchWaitMs?: number;
   launchPollMs?: number;
   callTimeoutMs?: number;
+  now?: () => number;
 }
 
 interface PendingCall {
@@ -56,6 +58,15 @@ function appUnavailable(detail?: string): ExternalControlError {
     "external.app_unavailable",
     `无法连接 毛毛写作${detail ? `（${detail}）` : ""}。请让用户手动打开软件后重试。`
   );
+}
+
+export class AppUpdatingError extends ExternalControlError {
+  constructor() {
+    super(
+      "external.app_unavailable",
+      "毛毛写作 正在安装更新，暂时不能操作。请等待更新完成、用户重新打开软件后再试。"
+    );
+  }
 }
 
 function disabled(): ExternalControlError {
@@ -155,6 +166,7 @@ export function createBridgeConnection(options: BridgeConnectionOptions) {
   const launchWaitMs = options.launchWaitMs ?? LAUNCH_WAIT_MS;
   const launchPollMs = options.launchPollMs ?? LAUNCH_POLL_MS;
   const callTimeoutMs = options.callTimeoutMs ?? CALL_TIMEOUT_MS;
+  const now = options.now ?? Date.now;
   let session: Session | undefined;
   let opening: Promise<Session> | undefined;
 
@@ -164,6 +176,8 @@ export function createBridgeConnection(options: BridgeConnectionOptions) {
   ): Promise<Session | undefined> {
     if (!state || !isAlive(state.pid)) return undefined;
     if (state.status === "disabled") throw disabled();
+    if (state.status === "updating") return undefined;
+    if (state.status !== "ready") return undefined;
     let socket: Socket;
     try {
       socket = await openSocket(state.endpoint);
@@ -192,7 +206,14 @@ export function createBridgeConnection(options: BridgeConnectionOptions) {
   }
 
   async function open(): Promise<Session> {
-    const existing = await tryState(await options.readState());
+    const state = await options.readState();
+    if (
+      state?.status === "updating" &&
+      now() - Date.parse(state.startedAt) < UPDATE_HOLD_MS
+    ) {
+      throw new AppUpdatingError();
+    }
+    const existing = await tryState(state);
     if (existing) return existing;
 
     let launch: AppLaunch;

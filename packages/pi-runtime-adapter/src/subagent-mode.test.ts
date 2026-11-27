@@ -133,7 +133,13 @@ describe("subagent agent modes in a short workspace", () => {
   it("keeps the full working surface in standard mode", async () => {
     const context = await runMember(shortInput(), "standard");
     expect(toolNames(context)).toEqual(
-      expect.arrayContaining(["read", "create", "edit", "delete"])
+      expect.arrayContaining(["read", "load_skill", "create", "edit", "delete"])
+    );
+    expect(context.systemPrompt).toContain(
+      `本轮可用工具：${toolNames(context).join("、")}。`
+    );
+    expect(context.systemPrompt).not.toMatch(
+      /ask_user_question|spawn_subagent/u
     );
     expect(JSON.stringify(context.messages)).toContain(MATERIAL_TITLE);
     expect(context.systemPrompt).toContain("【写入审批方式：用户审批】");
@@ -142,6 +148,7 @@ describe("subagent agent modes in a short workspace", () => {
   it("gives pure-read only reading tools and read-only rules", async () => {
     const context = await runMember(shortInput(), "pure-read");
     expect(toolNames(context).sort()).toEqual([
+      "load_skill",
       "query_linked_material_entries",
       "read",
       "read_team_result",
@@ -193,7 +200,9 @@ describe("subagent agent modes in a long workspace", () => {
       names.every((name) =>
         [
           "read",
+          "load_skill",
           "list",
+          "search",
           "query_linked_material_entries",
           "read_team_result",
           "submit_team_result"
@@ -209,6 +218,7 @@ describe("subagent mode helpers", () => {
     const names = [
       "read",
       "list",
+      "search",
       "query_linked_material_entries",
       "create",
       "edit",
@@ -217,10 +227,10 @@ describe("subagent mode helpers", () => {
       "future_tool"
     ];
     const tools = names.map((name) => ({ name }) as AgentTool);
-    expect(applySubagentAgentMode(tools, "standard")).toHaveLength(8);
+    expect(applySubagentAgentMode(tools, "standard")).toHaveLength(9);
     expect(
       applySubagentAgentMode(tools, "pure-read").map((tool) => tool.name)
-    ).toEqual(["read", "list", "query_linked_material_entries"]);
+    ).toEqual(["read", "list", "search", "query_linked_material_entries"]);
     expect(applySubagentAgentMode(tools, "pure-bare")).toEqual([]);
   });
 

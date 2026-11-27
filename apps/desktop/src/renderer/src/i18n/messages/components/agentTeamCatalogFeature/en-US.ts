@@ -1,7 +1,8 @@
 export default {
   memberModelHint:
-    "Members inherit the current conversation model by default. Choose a model to override it. Changes are saved on this device for the next run; overrides use the selected model’s default parameters.",
+    "Members inherit the current model or use local model and parameter overrides.",
   memberModel: "Model",
+  thinkingDepth: "Reasoning depth",
   memberModelLabel: "Model for {name}",
   inheritCurrentModel: "Inherit current model",
   unavailableModel: "Selected model unavailable; choose another",
@@ -15,5 +16,15 @@ export default {
   notEnabled: "Not enabled",
   teamToggleLabel: "{action} {name}",
   disable: "Disable",
-  enable: "Enable"
+  enable: "Enable",
+  dualModelTitle: "Quick dual-model split",
+  dualModelExplanation:
+    "Plan with a reasoning model and draft with a prose model; fine-tune below.",
+  planningModel: "Planning and review model",
+  draftingModel: "Drafting and polishing model",
+  planningMemberCount: "Applies to {count} planning/review roles",
+  draftingMemberCount: "Applies to {count} drafting roles",
+  applyRoleSplit: "Apply role split",
+  resetMemberModels: "Restore inheritance for all",
+  openBeginnerGuide: "Starter guide"
 };

@@ -1,5 +1,7 @@
 import type { AgentTeamCatalogView } from "./cloud-agent-teams";
 import type { AgentTeamMemberModelInput } from "./agent-team-model-binding";
+import type { AgentTeamMemberModelsBatchInput } from "./agent-team-model-binding";
+import type { DocumentVersionsApi } from "./document-versions";
 import type {
   LibraryStructureRequest,
   LibraryStructurePlan
@@ -211,6 +213,7 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
     logout(): Promise<{ success: boolean; msg?: string }>;
   };
   voice: import("./voice").VoiceApi;
+  bookImages: import("./book-images").BookImagesApi;
   bookIdentity: import("./book-identity").BookIdentityApi;
   longMaterialPack: import("./long-material-pack").LongMaterialPackApi;
   longBookTransformation: import("./long-book-transformation").LongBookTransformationApi;
@@ -266,15 +269,6 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
     request(
       input: import("./device-sync").SyncRequest
     ): Promise<import("./device-sync").SyncResponse>;
-    onConversationLease?(
-      handler: (request: {
-        requestId: string;
-        keys: string[];
-      }) => Promise<string[]>
-    ): () => void;
-    onConversationsChanged?(
-      handler: (result: { requestId: string; changed: string[] }) => void
-    ): () => void;
   };
   cloudBackup: {
     status(): Promise<CloudBackupStatus>;
@@ -371,6 +365,7 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
     ): Promise<DuplicateCatalogProjectResult>;
   };
   long: LongPreloadApi;
+  versions: DocumentVersionsApi;
   session: {
     prompt(
       payload: SessionPromptCommandPayload
@@ -409,6 +404,9 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
   agentTeams: {
     setMemberModel(
       input: AgentTeamMemberModelInput
+    ): Promise<AgentTeamCatalogView>;
+    setMemberModels(
+      input: AgentTeamMemberModelsBatchInput
     ): Promise<AgentTeamCatalogView>;
     saveBuiltins(input: BuiltinSubagentSettings): Promise<AgentTeamCatalogView>;
     list(): Promise<AgentTeamCatalogView>;

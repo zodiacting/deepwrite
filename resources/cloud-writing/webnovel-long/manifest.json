@@ -1,0 +1,34 @@
+{
+  "format": "maomao-cloud-writing-source",
+  "version": 1,
+  "suite": "webnovel-long",
+  "contentVersion": "1.0.0",
+  "status": "ready",
+  "checkedAt": "2026-11-26",
+  "teamReference": {
+    "skillId": "maomao-webnovel-long-team",
+    "teamId": "maomao-webnovel-long-room-v1"
+  },
+  "bundles": [
+    {
+      "skillId": "maomao-webnovel-long-team",
+      "name": "长篇商业网文编辑室",
+      "purpose": "team"
+    },
+    {
+      "skillId": "maomao-webnovel-long-market",
+      "name": "长篇网文平台与题材打法",
+      "purpose": "market"
+    },
+    {
+      "skillId": "maomao-webnovel-long-pacing",
+      "name": "长篇网文爽点节奏与分卷设计",
+      "purpose": "pacing"
+    },
+    {
+      "skillId": "maomao-webnovel-long-prose",
+      "name": "长篇网文商业正文与去AI味",
+      "purpose": "prose"
+    }
+  ]
+}

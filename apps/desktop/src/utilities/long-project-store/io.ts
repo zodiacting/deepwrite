@@ -12,6 +12,7 @@ import {
   commitProjectTransaction,
   projectTransactionContentSha256,
   projectTransactionFileIdentity,
+  type ProjectTransactionFileOperation,
   type CommitProjectTransactionInput
 } from "../project-transaction";
 import { encodeUtf8Strict } from "./utf8";
@@ -46,7 +47,9 @@ export function unknownRecord(value: unknown): Record<string, unknown> | null {
 }
 
 export async function commitLongProjectTransaction(
-  input: CommitProjectTransactionInput
+  input: CommitProjectTransactionInput,
+  afterCommit?: Parameters<typeof commitProjectTransaction>[1],
+  preservePreconditions = false
 ) {
   for (const operation of input.operations) {
     if (operation.action === "delete" || operation.action === "check") {
@@ -75,17 +78,25 @@ export async function commitLongProjectTransaction(
   // recovery, but long-form callers must not turn hashes captured while
   // reading into a user-visible optimistic-concurrency boundary. A null
   // precondition is retained only for files that are being created.
-  const operations = input.operations.flatMap((operation) => {
-    if (operation.action === "check") return [];
-    if (operation.expectedSha256 === null) return [operation];
-    const { expectedSha256: _expectedSha256, ...lastWriteWins } = operation;
-    return [lastWriteWins];
-  });
-  return await commitProjectTransaction({
-    ...input,
-    operations,
-    maxFileBytes: MAX_LEDGER_RECORD_BYTES
-  });
+  // Version restores and combined continuity commits retain their CAS checks.
+  const operations = input.operations.flatMap<ProjectTransactionFileOperation>(
+    (operation) => {
+      if (operation.action === "check")
+        return preservePreconditions ? [operation] : [];
+      if (preservePreconditions || operation.expectedSha256 === null)
+        return [operation];
+      const { expectedSha256: _expectedSha256, ...lastWriteWins } = operation;
+      return [lastWriteWins];
+    }
+  );
+  return await commitProjectTransaction(
+    {
+      ...input,
+      operations,
+      maxFileBytes: MAX_LEDGER_RECORD_BYTES
+    },
+    afterCommit
+  );
 }
 
 export async function readPortableBundleSource(

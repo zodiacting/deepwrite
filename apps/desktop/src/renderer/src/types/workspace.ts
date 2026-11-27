@@ -52,6 +52,7 @@ export type IconName =
   | "trash"
   | "undo"
   | "user"
+  | "logout"
   | "wand";
 
 import type {
@@ -65,6 +66,8 @@ import type {
   SkillKind
 } from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceSelection } from "./longWorkspace";
+
+export type DraftFileKind = "body" | "character-state";
 
 export type ResourceDomain = "creation" | "skill" | "material";
 
@@ -140,8 +143,84 @@ export type {
   LongBookResourceNodeActionPayload
 } from "./longBookAction";
 
+export type CreationTreeReorderPayload =
+  | {
+      kind: "short-plot-stage";
+      bookId: string;
+      stageId: string;
+      anchorId: string;
+      position: "before" | "after";
+    }
+  | {
+      kind: "short-character-item";
+      bookId: string;
+      itemId: string;
+      anchorId: string;
+      position: "before" | "after";
+    }
+  | {
+      kind: "short-draft-section";
+      bookId: string;
+      sectionId: string;
+      anchorSectionId: string;
+      position: "before" | "after";
+    }
+  | {
+      kind: "long-worldbuilding-category";
+      bookId: string;
+      categoryId: string;
+      anchorId: string;
+      position: "before" | "after";
+    }
+  | {
+      kind: "long-worldbuilding-item";
+      bookId: string;
+      categoryId: string;
+      itemId: string;
+      anchorId: string;
+      position: "before" | "after";
+    }
+  | {
+      kind: "long-character-group";
+      bookId: string;
+      groupId: string;
+      anchorId: string;
+      position: "before" | "after";
+    }
+  | {
+      kind: "long-character";
+      bookId: string;
+      groupId: string;
+      characterId: string;
+      anchorId: string;
+      position: "before" | "after";
+    }
+  | {
+      kind: "long-volume";
+      bookId: string;
+      volumeId: string;
+      anchorId: string;
+      position: "before" | "after";
+    }
+  | {
+      kind: "long-plot-point";
+      bookId: string;
+      volumeId: string;
+      plotPointId: string;
+      anchorId: string;
+      position: "before" | "after";
+    }
+  | {
+      kind: "long-draft-chapter";
+      bookId: string;
+      volumeId: string;
+      chapterCardId: string;
+      anchorId: string;
+      position: "before" | "after";
+    };
+
 export type LongTreeCollectionKind =
-  "worldbuilding-item" | "character" | "volume" | "plot-point" | "chapter-card";
+  "worldbuilding-item" | "character" | "volume" | "plot-point";
 
 export interface LongTreeCollectionTarget {
   kind: LongTreeCollectionKind;
@@ -181,6 +260,8 @@ export interface ResourceTreeNode {
   expertSectionId?: string;
   /** Identifies a short/script character item represented by this node. */
   characterItemId?: string;
+  /** Enabled short/script plot stage represented by this row. */
+  plotStageId?: string;
   /** Marks the selectable character directory in list mode. */
   characterDirectory?: boolean;
   /** Identifies the virtual draft directory represented by this navigation node. */
@@ -210,6 +291,9 @@ export interface ResourceTreeNode {
   /** Identifies one of the fixed long-form character folders. */
   longCharacterGroup?: LongCharacterGroup;
   /** Identifies a long-form draft volume folder that can add a manuscript section. */
+  longDraftChapterRecorded?: boolean;
+  longVolumeHasRecordedChapters?: boolean;
+  longWorldbuildingCategoryId?: string;
   longDraftVolumeId?: string;
   /** Identifies a left-tree collection whose parent row can create an item. */
   longTreeCollection?: LongTreeCollectionTarget;
@@ -258,6 +342,8 @@ export interface WorkspaceDocument {
   shortAgentId?: WorkspaceAgentId;
   expertSectionId?: string;
   characterItemId?: string;
+  /** Enabled short/script plot stage represented by this row. */
+  plotStageId?: string;
   characterItemOrder?: number;
   characterFileKind?: "overview" | "item";
   expertSectionOrder?: number;

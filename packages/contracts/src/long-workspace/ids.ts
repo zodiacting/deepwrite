@@ -1,3 +1,7 @@
+import {
+  WRITING_CONTEXT_MAX_CHARACTERS,
+  writingContextCharacterCount
+} from "../writing-context-limits";
 import { z } from "zod";
 
 import { LongTimestampSchema } from "./primitives";
@@ -6,7 +10,7 @@ export const LONG_WORKSPACE_SCHEMA_VERSION = 1 as const;
 export const LONG_PROJECT_MANIFEST_SCHEMA_VERSION = 1 as const;
 export const LONG_WORKSPACE_INDEX_PATH = "long/index.json" as const;
 export const LONG_AGENTS_MD_PATH = "AGENTS.md" as const;
-export const LONG_AGENTS_MD_MAX_CHARACTERS = 10_000;
+export const LONG_AGENTS_MD_MAX_CHARACTERS = WRITING_CONTEXT_MAX_CHARACTERS;
 
 export const DEFAULT_LONG_AGENTS_MD = `# 长篇上下文
 
@@ -120,7 +124,7 @@ export const DEFAULT_LONG_AGENTS_MD = `# 长篇上下文
 `;
 
 export function longAgentsMdCharacterCount(content: string): number {
-  return Array.from(content).length;
+  return writingContextCharacterCount(content);
 }
 
 export const LongWorkspaceSchemaVersionSchema = z.literal(

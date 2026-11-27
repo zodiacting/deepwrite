@@ -1,0 +1,254 @@
+.workspace-dialog.book-bindings-dialog {
+  width: min(900px, calc(100vw - 32px));
+  max-height: min(760px, calc(100vh - 32px));
+  display: flex;
+  flex-direction: column;
+}
+.book-bindings-form {
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.book-bindings-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: 0;
+}
+.book-bindings-overview {
+  overflow: auto;
+  padding: 14px;
+  border-right: 1px solid var(--theme-line-soft);
+}
+.book-bindings-overview h3 {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+}
+.book-bindings-overview section {
+  padding: 8px 0;
+  border-top: 1px solid var(--theme-line-soft);
+}
+.book-bindings-section-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  color: var(--text-primary);
+  background: transparent;
+  text-align: left;
+  font-weight: 600;
+}
+.book-bindings-section-button span:first-child {
+  flex: 1;
+}
+.book-bindings-section-button small {
+  color: var(--text-tertiary);
+}
+.book-bindings-current {
+  margin: 5px 0 0;
+  padding-left: 22px;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+.book-bindings-current li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.book-bindings-current li > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.book-bindings-current li > small {
+  flex: none;
+}
+.book-bindings-current li > button {
+  flex: none;
+  padding: 3px;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.book-bindings-current .is-missing {
+  color: var(--text-tertiary);
+}
+.book-bindings-editor {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+}
+.book-bindings-editor h3,
+.book-bindings-editor p {
+  margin: 0;
+}
+.book-bindings-editor h3 {
+  font-size: 1rem;
+}
+.book-bindings-editor p {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+.book-bindings-kind-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.book-bindings-kind-tabs button {
+  padding: 5px 8px;
+  border: 1px solid var(--theme-line);
+  border-radius: 5px;
+  background: var(--surface-main);
+  color: var(--text-secondary);
+}
+.book-bindings-kind-tabs button[aria-pressed="true"] {
+  background: var(--surface-selected);
+  color: var(--text-primary);
+}
+.book-bindings-editor-note {
+  padding-top: 2px;
+}
+.book-bindings-search {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 1px solid var(--theme-line);
+  border-radius: 6px;
+  background: var(--surface-main);
+  color: var(--text-primary);
+}
+.book-bindings-picker {
+  display: grid;
+  gap: 4px;
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  max-height: 380px;
+}
+.book-bindings-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.book-bindings-option:hover {
+  background: var(--surface-hover);
+}
+.book-bindings-option input {
+  flex: none;
+  accent-color: var(--accent);
+}
+.book-bindings-option-copy {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.book-bindings-option-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.book-bindings-option-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-tertiary);
+}
+.book-bindings-option-tag {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+.book-bindings-option.is-missing .book-bindings-option-title {
+  color: var(--text-tertiary);
+}
+.book-bindings-empty {
+  padding: 14px 8px;
+  color: var(--text-tertiary);
+}
+.book-bindings-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+.book-bindings-error button {
+  padding: 4px 8px;
+  border: 1px solid var(--theme-line);
+  border-radius: 5px;
+  background: var(--surface-main);
+  color: var(--text-primary);
+}
+.book-bindings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--theme-line-soft);
+}
+@media (max-width: 640px) {
+  .book-bindings-layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .book-bindings-overview {
+    flex: none;
+    max-height: min(190px, 25vh);
+    border-right: 0;
+    border-bottom: 1px solid var(--theme-line-soft);
+  }
+  .book-bindings-editor {
+    flex: 1;
+    padding: 12px;
+  }
+  .book-bindings-picker {
+    max-height: 260px;
+  }
+  .book-bindings-actions {
+    padding: 10px 12px;
+  }
+}
+
+.book-bindings-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.book-bindings-groups button {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 7px;
+  border: 1px solid var(--theme-line);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  background: var(--surface-main);
+}
+.book-bindings-groups button[aria-pressed="true"] {
+  color: var(--text-primary);
+  background: var(--surface-selected);
+}
+.book-bindings-error span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.book-bindings-section-button[aria-current="true"] {
+  color: var(--accent);
+}

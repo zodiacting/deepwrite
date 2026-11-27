@@ -92,7 +92,10 @@ describe("UpdateService character version ordering", () => {
   });
 
   it("admits and downloads 1.6.4 from 1.6.303 through the real updater", async () => {
-    const service = new UpdateService(() => undefined);
+    const service = new UpdateService(() => undefined, {
+      installMarkerPath: "unused-test-marker.json",
+      confirmInstall: async () => true
+    });
 
     expect(await service.check()).toMatchObject({
       status: "available",
@@ -113,7 +116,10 @@ describe("UpdateService character version ordering", () => {
     "blocks character-older or equal %s before reaching the updater",
     async (version) => {
       runtime.manifestVersion = version;
-      const service = new UpdateService(() => undefined);
+      const service = new UpdateService(() => undefined, {
+        installMarkerPath: "unused-test-marker.json",
+        confirmInstall: async () => true
+      });
 
       expect(await service.check()).toMatchObject({
         status: "not-available",
@@ -125,7 +131,10 @@ describe("UpdateService character version ordering", () => {
   );
 
   it("clears native downgrade permission for a subsequent numeric upgrade", async () => {
-    const service = new UpdateService(() => undefined);
+    const service = new UpdateService(() => undefined, {
+      installMarkerPath: "unused-test-marker.json",
+      confirmInstall: async () => true
+    });
     await service.check();
     expect(autoUpdater.allowDowngrade).toBe(true);
 
@@ -137,7 +146,10 @@ describe("UpdateService character version ordering", () => {
 
   it("uses character order to enforce the minimum supported version", async () => {
     runtime.minimumSupportedVersion = "1.6.4";
-    const service = new UpdateService(() => undefined);
+    const service = new UpdateService(() => undefined, {
+      installMarkerPath: "unused-test-marker.json",
+      confirmInstall: async () => true
+    });
     expect(await service.check()).toMatchObject({
       status: "available",
       mandatory: true
@@ -146,7 +158,10 @@ describe("UpdateService character version ordering", () => {
 
   it("requires matching release metadata before enabling downloads", async () => {
     runtime.feedVersion = "1.6.5";
-    const service = new UpdateService(() => undefined);
+    const service = new UpdateService(() => undefined, {
+      installMarkerPath: "unused-test-marker.json",
+      confirmInstall: async () => true
+    });
 
     expect(await service.check()).toMatchObject({
       status: "error",
@@ -157,7 +172,10 @@ describe("UpdateService character version ordering", () => {
 
   it("keeps downloads disabled when the native updater rejects the update", async () => {
     runtime.supported = false;
-    const service = new UpdateService(() => undefined);
+    const service = new UpdateService(() => undefined, {
+      installMarkerPath: "unused-test-marker.json",
+      confirmInstall: async () => true
+    });
 
     expect(await service.check()).toMatchObject({
       status: "error",
@@ -168,7 +186,10 @@ describe("UpdateService character version ordering", () => {
 
   it("keeps updates disabled when the manifest is disabled", async () => {
     runtime.enabled = false;
-    const service = new UpdateService(() => undefined);
+    const service = new UpdateService(() => undefined, {
+      installMarkerPath: "unused-test-marker.json",
+      confirmInstall: async () => true
+    });
     expect(await service.check()).toMatchObject({ status: "not-available" });
     expect(autoUpdater.setFeedURL).not.toHaveBeenCalled();
   });

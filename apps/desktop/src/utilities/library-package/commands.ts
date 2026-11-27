@@ -26,6 +26,8 @@ async function run(
 ): Promise<unknown> {
   switch (command.type) {
     case "catalog.readLibraryPackageSource":
+      if (command.payload.domain === "skill")
+        throw new Error("云端技能仅供授权调用，不支持导出。");
       return LibraryPackageExportSourceSchema.parse(
         await (await requireCatalog()).readLibraryPackageSource(command.payload)
       );

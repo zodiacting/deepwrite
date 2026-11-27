@@ -158,3 +158,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.revision-book-rules {
+  border-top: 1px solid var(--theme-line-soft);
+  padding-top: 16px;
+  min-width: 0;
+}

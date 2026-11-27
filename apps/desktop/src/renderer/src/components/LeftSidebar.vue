@@ -7,6 +7,7 @@ import type {
   BookResourceDialogMode,
   CatalogResourceNodeActionPayload,
   CatalogLibraryEntryDragPayload,
+  CreationTreeReorderPayload,
   DialogMode,
   LongBookResourceNodeActionPayload,
   LongTreeItemAction,
@@ -22,9 +23,8 @@ import SidebarResourceList from "./SidebarResourceList.vue";
 import SidebarProfileMenu from "./SidebarProfileMenu.vue";
 import { createTransientScrollbarController } from "../utils/transientScrollbar";
 import { useSidebarSelectionReveal } from "../composables/useSidebarSelectionReveal";
-import { BookAgentTeamDialog } from "./lazyAppComponents";
-import { bookAgentTeamBindingTarget } from "../stores/bookAgentTeamBindingDialog";
 import { SIDEBAR_SELECTION_ACTIVE } from "../composables/sidebarSelectionContext";
+import { resourceTreeOwnerId } from "../utils/resourceTreeLookup";
 
 const identityT = createScopedTranslator("extras.bookIdentity");
 const packT = createScopedTranslator("extras.longMaterialPack");
@@ -61,7 +61,8 @@ const emit = defineEmits<{
   openCloudBackup: [];
   openDeviceSync: [];
   openZhuqueDetection: [];
-  openSettings: [];
+  openSettings: [category?: string];
+  openWebnovelOnboarding: [];
   selectResource: [node: ResourceTreeNode];
   bookAction: [mode: BookResourceDialogMode, node: ResourceTreeNode];
   exportBook: [node: ResourceTreeNode];
@@ -69,6 +70,7 @@ const emit = defineEmits<{
   resourceAction: [payload: ResourceSectionActionPayload];
   resourceNodeAction: [payload: CatalogResourceNodeActionPayload];
   moveLibraryEntry: [payload: CatalogLibraryEntryDragPayload];
+  reorderCreationTreeNode: [payload: CreationTreeReorderPayload];
   createExpertSection: [node: ResourceTreeNode];
   createLongDraftSection: [node: ResourceTreeNode];
   longDraftSectionAction: [
@@ -92,12 +94,19 @@ const emit = defineEmits<{
 
 const sidebarScrollbar = createTransientScrollbarController();
 const sidebarScroll = ref<HTMLElement | null>(null);
+const activeMoreFeature = computed(() => props.activePrimaryFeature);
 const selectionActive = computed(
   () => props.activePrimaryFeature === undefined
 );
 provide(SIDEBAR_SELECTION_ACTIVE, selectionActive);
+const visibleSelectedId = computed(() =>
+  resourceTreeOwnerId(
+    props.sections.flatMap(({ nodes }) => nodes),
+    props.selectedId
+  )
+);
 const { revealSelection, preferCenteredReveal } = useSidebarSelectionReveal({
-  selectedId: () => props.selectedId,
+  selectedId: () => visibleSelectedId.value,
   sections: () => props.sections,
   selectionActive,
   scroller: sidebarScroll
@@ -323,12 +332,12 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
             v-for="feature in visibleMoreFeatures"
             :key="feature.id"
             class="more-feature-row"
-            :class="{ 'is-active': feature.id === props.activePrimaryFeature }"
+            :class="{ 'is-active': feature.id === activeMoreFeature }"
             type="button"
             :data-feature-id="feature.id"
             :title="feature.description"
             :aria-current="
-              feature.id === props.activePrimaryFeature ? 'page' : undefined
+              feature.id === activeMoreFeature ? 'page' : undefined
             "
             @click="activateMoreFeature(feature.id)"
           >
@@ -369,12 +378,28 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
               <i aria-hidden="true" />{{ t("inBackground") }}
             </span>
           </button>
+          <button
+            class="more-feature-row"
+            type="button"
+            data-more-features-settings
+            :aria-label="t('configureMoreFeatures')"
+            :title="t('configureMoreFeatures')"
+            @click="emit('openSettings', 'more-features')"
+          >
+            <span class="more-feature-icon"
+              ><AppIcon name="more" :size="15"
+            /></span>
+            <span class="more-feature-copy">
+              <strong>{{ t("enableMoreFeatures") }}</strong>
+              <small>{{ t("enableMoreFeaturesDescription") }}</small>
+            </span>
+          </button>
         </div>
       </nav>
 
       <SidebarResourceList
         :sections="sections.filter((section) => section.id !== 'skill')"
-        :selected-id="selectedId"
+        :selected-id="visibleSelectedId"
         :long-tree-actions-disabled="longTreeActionsDisabled"
         :library-entry-clipboard-domain="libraryEntryClipboardDomain"
         @select-resource="emit('selectResource', $event)"
@@ -384,6 +409,7 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
         @resource-action="emit('resourceAction', $event)"
         @resource-node-action="emit('resourceNodeAction', $event)"
         @move-library-entry="emit('moveLibraryEntry', $event)"
+        @reorder-creation-tree-node="emit('reorderCreationTreeNode', $event)"
         @create-expert-section="emit('createExpertSection', $event)"
         @create-long-draft-section="emit('createLongDraftSection', $event)"
         @long-draft-section-action="
@@ -410,7 +436,7 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
     <SidebarProfileMenu
       :marketplace-display-name="marketplaceDisplayName"
       @open-settings="emit('openSettings')"
+      @open-webnovel-onboarding="emit('openWebnovelOnboarding')"
     />
-    <BookAgentTeamDialog v-if="bookAgentTeamBindingTarget" />
   </aside>
 </template>

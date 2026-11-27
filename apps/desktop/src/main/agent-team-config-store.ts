@@ -3,7 +3,10 @@ import {
   AgentTeamMemberModels,
   type ResolveTeamMemberModel
 } from "./agent-team-member-models";
-import type { AgentTeamMemberModelInput } from "@maomaoxiezuo/contracts";
+import type {
+  AgentTeamMemberModelInput,
+  AgentTeamMemberModelsBatchInput
+} from "@maomaoxiezuo/contracts";
 import type { CloudTeamCatalogSource } from "./services/maomaoCloudTeamCatalog";
 import { withConfigurationLock } from "./configuration-lock";
 import {
@@ -337,6 +340,19 @@ export class AgentTeamConfigStore {
     return this.queue(async () => {
       const snapshot = await this.readSnapshot();
       await this.memberModels.set(snapshot, input);
+      return this.withBookBindings(
+        snapshot,
+        await readAgentTeamBookBindings(this.bookBindingsPath)
+      );
+    });
+  }
+
+  async setMemberModels(
+    input: AgentTeamMemberModelsBatchInput
+  ): Promise<AgentTeamCatalogSnapshot> {
+    return this.queue(async () => {
+      const snapshot = await this.readSnapshot();
+      await this.memberModels.setBatch(snapshot, input);
       return this.withBookBindings(
         snapshot,
         await readAgentTeamBookBindings(this.bookBindingsPath)

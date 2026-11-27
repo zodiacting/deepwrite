@@ -1,3 +1,4 @@
+import { ChatAssistantProjectRefSchema } from "./chat-assistant-base";
 import { z } from "zod";
 import { EnvelopeBaseSchema } from "./envelope";
 
@@ -14,9 +15,18 @@ export type LongManuscriptExportSection = z.infer<
   typeof LongManuscriptExportSectionSchema
 >;
 
-export const LongManuscriptExportModeSchema = z.enum(["folder", "single-txt"]);
+export const LongManuscriptExportModeSchema = z.enum([
+  "folder",
+  "single-file",
+  "single-txt"
+]);
 export type LongManuscriptExportMode = z.infer<
   typeof LongManuscriptExportModeSchema
+>;
+
+export const LongManuscriptExportFormatSchema = z.enum(["txt", "md"]);
+export type LongManuscriptExportFormat = z.infer<
+  typeof LongManuscriptExportFormatSchema
 >;
 
 export const LongManuscriptExportFileSchema = z
@@ -33,8 +43,10 @@ export const LONG_MANUSCRIPT_EXPORT_MAX_CHARACTERS = 256 * 1024 * 1024;
 
 export const ExportLongManuscriptInputSchema = z
   .object({
+    book: ChatAssistantProjectRefSchema,
     title: z.string().trim().min(1).max(256),
     mode: LongManuscriptExportModeSchema.optional(),
+    format: LongManuscriptExportFormatSchema.optional(),
     sections: z.array(LongManuscriptExportSectionSchema).min(1).max(4),
     files: z.array(LongManuscriptExportFileSchema).max(500_000)
   })
@@ -68,11 +80,13 @@ export const ExportLongManuscriptResultSchema = z.union([
   z.object({ status: z.literal("cancelled") }),
   z.object({
     status: z.literal("saved"),
+    missingImages: z.number().int().nonnegative(),
     directoryPath: z.string().min(1),
     fileCount: z.number().int().nonnegative()
   }),
   z.object({
     status: z.literal("saved"),
+    missingImages: z.number().int().nonnegative(),
     filePath: z.string().min(1),
     fileCount: z.literal(1)
   })

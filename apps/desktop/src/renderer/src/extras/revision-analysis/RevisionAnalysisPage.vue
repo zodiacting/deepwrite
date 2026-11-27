@@ -14,6 +14,7 @@ import AnalysisRefreshButton from "../analysis-ui/AnalysisRefreshButton.vue";
 import AnalysisRunStatus from "../analysis-ui/AnalysisRunStatus.vue";
 import { uiMessage } from "../../ui-feedback";
 import RevisionDiffList from "./RevisionDiffList.vue";
+import type { WritableBook } from "../../utils/bookAgentsMd";
 import RevisionResultPanel from "./RevisionResultPanel.vue";
 import type { RevisionAnalysisController } from "./useRevisionAnalysis";
 import "./revision-analysis.css";
@@ -24,6 +25,8 @@ const props = defineProps<{
   controller: RevisionAnalysisController;
   models: readonly ModelConfig[];
   catalogSnapshot: CatalogSnapshot | null;
+  writableBooks?: readonly WritableBook[] | undefined;
+  activeBookKey?: string | undefined;
 }>();
 const emit = defineEmits<{
   refreshCatalog: [];
@@ -242,6 +245,8 @@ onMounted(() => {
       <RevisionResultPanel
         @open-entry="emit('openEntry', $event)"
         :controller="c"
+        :writable-books="writableBooks"
+        :active-book-key="activeBookKey"
         :catalog-snapshot="catalogSnapshot"
         @refresh-catalog="emit('refreshCatalog')"
       />

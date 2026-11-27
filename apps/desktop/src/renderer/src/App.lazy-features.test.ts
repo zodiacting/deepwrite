@@ -40,6 +40,17 @@ describe("App lazy feature mounting", () => {
       lazyComponentsSource,
       '() => import("./WorkspaceDirectoryFeature.vue")'
     );
+    expectSourceToContain(
+      featureImportsSource,
+      'import("./WebnovelOnboardingDialog.vue")'
+    );
+    expect(source).not.toContain(
+      'import WebnovelOnboardingDialog from "./components/WebnovelOnboardingDialog.vue"'
+    );
+    expectSourceToContain(
+      lazyComponentsSource,
+      "features.loadWebnovelOnboardingDialog()"
+    );
     expect(source).not.toContain(
       'import SettingsPage from "./components/SettingsPage.vue"'
     );
@@ -64,7 +75,8 @@ describe("App lazy feature mounting", () => {
     expect(featureHostSource).toContain(
       "const workspaceFeatureModule = computed"
     );
-    expect(featureModulesSource).toContain(
+    expectSourceToContain(
+      featureModulesSource,
       "v-else-if=\"module.kind === 'marketplace'\""
     );
     expect(featureModulesSource).toContain(

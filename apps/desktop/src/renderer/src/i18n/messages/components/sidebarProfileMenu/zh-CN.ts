@@ -9,6 +9,9 @@ export default {
   couldNotStartUpdateInstallation: "启动更新安装失败",
   updateNotification: "版本更新提醒",
   settings: "设置",
+  announcementHistory: "历史公告",
+  localAnnouncementHistory: "仅保留本机收到的公告",
+  announcementReceivedAt: "收到时间：{time}",
   announcements: "公告",
   signOut: "退出登录",
   signingOut: "正在退出登录…",
@@ -16,5 +19,6 @@ export default {
   loadingAnnouncements: "正在加载最新公告…",
   noAnnouncements: "暂无公告",
   couldNotLoadAnnouncements: "加载公告失败，请稍后重试",
-  updates: "版本更新"
+  updates: "版本更新",
+  webnovelGuide: "新手写作引导"
 };

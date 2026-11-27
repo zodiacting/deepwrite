@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEVICE_SYNC_IPC_CHANNEL } from "@maomaoxiezuo/contracts";
+import {
+  CommandEnvelopeSchema,
+  DEVICE_SYNC_IPC_CHANNEL,
+  SystemEventEnvelopeSchema,
+  createEnvelope,
+  syncDisplayTextSchema,
+  syncRequestSchema
+} from "@maomaoxiezuo/contracts";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("electron", () => ({ ipcRenderer: { invoke } }));
@@ -7,6 +14,55 @@ import { deviceSync } from "../../preload/device-sync-api";
 
 describe("device sync preload boundary", () => {
   beforeEach(() => invoke.mockReset());
+
+  it("retires conversation requests, commands and leases at every public boundary", () => {
+    expect(Object.keys(deviceSync)).toEqual(["request"]);
+    expect(
+      syncRequestSchema.safeParse({
+        operation: "configure-conversations",
+        keys: ["book:fixture"]
+      }).success
+    ).toBe(false);
+    for (const [type, payload] of [
+      ["deviceSync.conversations", { operation: "inventory", keys: [] }],
+      [
+        "deviceSync.conversationLeaseResult",
+        { requestId: "lease", released: [] }
+      ]
+    ] as const)
+      expect(
+        CommandEnvelopeSchema.safeParse(
+          createEnvelope(type, payload, {
+            id: "retired-command",
+            correlationId: "retired-command"
+          })
+        ).success
+      ).toBe(false);
+    for (const [type, payload] of [
+      ["deviceSync.conversationLease", { keys: [] }],
+      ["deviceSync.conversationsChanged", { requestId: "lease", changed: [] }]
+    ] as const)
+      expect(
+        SystemEventEnvelopeSchema.safeParse(
+          createEnvelope(type, payload, {
+            id: "retired-event",
+            correlationId: "retired-event"
+          })
+        ).success
+      ).toBe(false);
+  });
+
+  it("keeps display codes used by historical sync issues readable", () => {
+    for (const code of [
+      "syncingConversations",
+      "conversationsBusy",
+      "conversationsChanged",
+      "conversationsFailed",
+      "conversationsUnreadable",
+      "conversationsWorkMissing"
+    ])
+      expect(syncDisplayTextSchema.safeParse({ code }).success).toBe(true);
+  });
 
   it("validates requests and unwraps a validated response", async () => {
     invoke.mockResolvedValue({ ok: true, value: { kind: "cancelled" } });

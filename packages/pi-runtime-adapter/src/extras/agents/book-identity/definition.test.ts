@@ -145,6 +145,7 @@ describe("book identity agents", () => {
     expect(tools.map((tool) => tool.name)).toEqual([
       "list",
       "read",
+      "search",
       "submit_book_identity_candidates"
     ]);
     for (const tool of tools)

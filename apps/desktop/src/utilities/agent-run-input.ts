@@ -32,6 +32,7 @@ export function createCoreCommandExecutor(
         CommandEnvelope,
         {
           type:
+            | "catalog.readWritingWorkspace"
             | "catalog.readLibraryAgentLibrary"
             | "catalog.readDocument"
             | "catalog.previewLibraryStructure"
@@ -128,6 +129,11 @@ export function createAgentRunInput(
       : {}),
     ...(payload.longAgentProfile
       ? { longAgentProfile: payload.longAgentProfile }
+      : {}),
+    ...((payload.workspaceContext?.shortWorkspace ||
+      payload.workspaceContext?.scriptWorkspace) &&
+    context
+      ? { writingCommandExecutor: createCoreCommandExecutor(context) }
       : {}),
     ...(payload.adaptationSource
       ? { adaptationSource: payload.adaptationSource }

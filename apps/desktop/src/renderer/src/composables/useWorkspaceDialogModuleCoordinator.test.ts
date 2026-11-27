@@ -160,6 +160,11 @@ function createHarness() {
     shallowRef<
       WorkspaceDialogModuleCoordinatorOptions["library"]["externalLibraryImportDialog"]["value"]
     >(null);
+  const packageExportDialog =
+    shallowRef<
+      WorkspaceDialogModuleCoordinatorOptions["library"]["packageExportDialog"]["value"]
+    >(null);
+  const packageExporting = shallowRef(false);
   const packageImportDialog =
     shallowRef<
       WorkspaceDialogModuleCoordinatorOptions["library"]["packageImportDialog"]["value"]
@@ -242,6 +247,8 @@ function createHarness() {
       removalDialog,
       projectDialog,
       externalLibraryImportDialog,
+      packageExportDialog,
+      packageExporting,
       packageImportDialog,
       packageChoosing,
       packageImporting,
@@ -302,6 +309,8 @@ function createHarness() {
       removalDialog,
       projectDialog,
       externalLibraryImportDialog,
+      packageExportDialog,
+      packageExporting,
       packageImportDialog,
       entryMove,
       groupDialog,
@@ -439,27 +448,6 @@ function setKindActive(
         ? { bookId: "long-1", source: "book-line" }
         : null;
       return;
-    case "long-bindings":
-      state.bindingsMode.value = active ? "skill" : null;
-      state.activeBookSummary.value = active
-        ? fixture({
-            title: "长篇测试书",
-            linkedMaterialIdsByKind: {
-              character: [],
-              gimmick: [],
-              plot: [],
-              draft: [],
-              other: []
-            },
-            linkedSkillIdsByKind: {
-              general: [],
-              plot: [],
-              style: [],
-              other: []
-            }
-          })
-        : state.activeBookSummary.value;
-      return;
     case "long-rename":
       state.renameTarget.value = active
         ? { bookId: "long-1", title: "长篇测试书" }
@@ -517,6 +505,15 @@ function setKindActive(
     case "external-library-import":
       state.externalLibraryImportDialog.value = active
         ? { domain: "skill", preselectedLibraryId: "skill-1" }
+        : null;
+      return;
+    case "library-package-export":
+      state.packageExportDialog.value = active
+        ? {
+            domain: "material",
+            target: { type: "library", id: "material-1" },
+            title: "素材库"
+          }
         : null;
       return;
     case "library-package-import":

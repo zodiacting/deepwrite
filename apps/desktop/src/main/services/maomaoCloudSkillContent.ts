@@ -22,6 +22,10 @@ export function buildCloudSkillRuntime(
         ) && !/^LICENSE-[^/]+\.txt$/u.test(resource.name)
     )
     .entries()) {
+    const referenceTitle =
+      index && resource.name.startsWith("references/")
+        ? /^#\s+(.+)$/mu.exec(resource.content)?.[1]?.trim()
+        : undefined;
     const chunks: string[] = [];
     let remaining = resource.content;
     do {
@@ -57,7 +61,7 @@ export function buildCloudSkillRuntime(
               240
             ),
           description: (index
-            ? `「${item.name}」的参考资料：${resource.name}`
+            ? `「${item.name}」的参考资料：${resource.name}${referenceTitle ? `；${referenceTitle}` : ""}`
             : item.summary || bundle.description || item.description || ""
           ).slice(0, 2000),
           content: content + note,

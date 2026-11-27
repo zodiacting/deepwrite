@@ -1,7 +1,9 @@
 import {
   CommandEnvelopeSchema,
   AgentTeamMemberModelInputSchema,
+  AgentTeamMemberModelsBatchInputSchema,
   type AgentTeamMemberModelInput,
+  type AgentTeamMemberModelsBatchInput,
   createEnvelope,
   AgentTeamCatalogViewSchema,
   AgentTeamPackageExportResultSchema,
@@ -42,6 +44,7 @@ async function mutateAgentTeams(
     | "agentTeams.setEnabled"
     | "agentTeams.setBookBinding"
     | "agentTeams.setMemberModel"
+    | "agentTeams.setMemberModels"
     | "agentTeams.save"
     | "agentTeams.saveBuiltins",
   payload: object
@@ -85,6 +88,13 @@ export const setAgentTeamMemberModel = (input: AgentTeamMemberModelInput) =>
   mutateAgentTeams(
     "agentTeams.setMemberModel",
     AgentTeamMemberModelInputSchema.parse(input)
+  );
+export const setAgentTeamMemberModels = (
+  input: AgentTeamMemberModelsBatchInput
+) =>
+  mutateAgentTeams(
+    "agentTeams.setMemberModels",
+    AgentTeamMemberModelsBatchInputSchema.parse(input)
   );
 export const saveAgentTeams = (input: AgentTeamProfileSaveInput) =>
   mutateAgentTeams(

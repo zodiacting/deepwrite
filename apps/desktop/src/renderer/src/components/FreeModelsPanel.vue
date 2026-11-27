@@ -34,9 +34,7 @@ const deprecatedModels = computed(() =>
     (model) => !currentModelIds.value.has(model.id)
   )
 );
-const enabledModelIds = computed(
-  () => new Set(props.settings?.deepwriteFreeEnabledModelIds ?? [])
-);
+const enabledModelIds = new Set<string>();
 
 function toggleModel(model: ModelConfig, event: Event): void {
   emit("setModelEnabled", {

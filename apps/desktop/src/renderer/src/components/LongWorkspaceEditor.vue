@@ -2,6 +2,7 @@
 import { createScopedTranslator } from "../i18n";
 import {
   computed,
+  defineAsyncComponent,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -23,9 +24,10 @@ import {
 import { LONG_EDITOR_LIST_MIN_WIDTH } from "../utils/longEditorPanePreferences";
 import { longDeletionDescription } from "../utils/longDeletionImpact";
 import { longImpactConfirmationDescription } from "../utils/longImpactConfirmation";
-import { countNonWhitespaceCharacters } from "../utils/boundedTextHistory";
+import { countDocumentCharacters } from "../utils/bookImageText";
 import { handleHorizontalOverflowWheel } from "../utils/horizontalOverflow";
 import { revealTextareaOffset } from "../utils/textareaMirror";
+import { richMarkdownEditorAt } from "../utils/richMarkdownBridge";
 import { resolveEditorTextReferenceRange } from "../utils/editorTextReferences";
 import type { EditorTextReference } from "../types/conversation";
 import {
@@ -38,21 +40,33 @@ import {
 import AppIcon from "./AppIcon.vue";
 import EditorPaneToggle from "./EditorPaneToggle.vue";
 import EditorTextTools from "./EditorTextTools.vue";
+import { useEditorDocumentVersions } from "../composables/useEditorDocumentVersions";
 import { useBodyTextFormatting } from "../composables/useBodyTextFormatting";
 import { longBodyTextKind } from "../utils/bodyTextTarget";
 import EditorSearchHighlight from "./EditorSearchHighlight.vue";
 import LongCharacterNavigation from "./LongCharacterNavigation.vue";
 import LongChapterPlotBinding from "./LongChapterPlotBinding.vue";
+import LongChapterPlotChip from "./LongChapterPlotChip.vue";
 import LongContinuityLedgerNavigation from "./LongContinuityLedgerNavigation.vue";
 import LongEditorFooterMeta from "./LongEditorFooterMeta.vue";
 import LongEditorDeleteDialogs from "./LongEditorDeleteDialogs.vue";
 import LongEditorFindReplaceBar from "./LongEditorFindReplaceBar.vue";
 import LongForeshadowingWorkspace from "./LongForeshadowingWorkspace.vue";
+import WebnovelPolishMenu from "./WebnovelPolishMenu.vue";
+import {
+  useWebnovelPolishSelection,
+  type WebnovelPolishRequest
+} from "../composables/useWebnovelPolishSelection";
 import LongManuscriptEditor from "./LongManuscriptEditor.vue";
-import LongManuscriptNavigation from "./LongManuscriptNavigation.vue";
 import LongPlotStoryListPane from "./LongPlotStoryListPane.vue";
 import LongWorldbuildingNavigation from "./LongWorldbuildingNavigation.vue";
-import MarkdownContent from "./MarkdownContent.vue";
+import EditableMarkdownPreview from "./EditableMarkdownPreview.vue";
+import {
+  applyMarkdownSourceEdit,
+  type MarkdownSourceEdit
+} from "../utils/bookImageInsertion";
+import { useBookImageResolver } from "../composables/bookImageContext";
+import { useBookImageInsertion } from "../composables/useBookImageInsertion";
 import PreviewOutlinePopover from "./PreviewOutlinePopover.vue";
 import {
   useLongEditorDeleteDialogs,
@@ -82,7 +96,10 @@ import {
 import { useTextViewMode } from "../composables/useTextViewMode";
 import { useLongEntryReorder } from "../composables/useLongEntryReorder";
 import { vLongPressReorder } from "../directives/longPressReorder";
-import { orderLongChapterNavigationItems } from "../utils/orderLongChapterNavigationItems";
+
+const DocumentVersionDialog = defineAsyncComponent(
+  () => import("./DocumentVersionDialog.vue")
+);
 
 const t = createScopedTranslator("components.longWorkspaceEditor");
 
@@ -91,6 +108,7 @@ const props = defineProps<{
   selection: LongWorkspaceSelection | null;
   workspaceIndex: LongWorkspaceIndexSnapshot | null;
   locked?: boolean;
+  polishBusy?: boolean;
   lockedReason?: string | undefined;
   rightPane?: boolean;
   rightPaneCollapsed?: boolean;
@@ -103,6 +121,7 @@ const emit = defineEmits<{
   toggleRight: [];
   saved: [result: LongWriteDocumentResult];
   insertSelection: [reference: EditorTextReference];
+  polish: [request: WebnovelPolishRequest];
   contextChange: [
     context: {
       bookId: string;
@@ -114,7 +133,6 @@ const emit = defineEmits<{
     done?: (accepted: boolean) => void
   ];
   selectPlotPoint: [plotPointId: LongArcId];
-  selectChapterCard: [chapterCardId: LongChapterCardId];
   selectEntrySearchResult: [fileId: string];
   renameCharacter: [
     input: { characterId: LongCharacterId; name: string },
@@ -131,7 +149,6 @@ const emit = defineEmits<{
   createCharacter: [];
   createWorldbuildingItem: [];
   createPlotPoint: [];
-  createChapterCard: [];
   createVolume: [];
   previewDeleteStructure: [
     input: {
@@ -203,11 +220,6 @@ const currentIsPlotPointWorkspace = computed(
     Boolean(props.selection?.key.startsWith("plot-design:plot-points:")) &&
     props.selection?.root === "plot_design"
 );
-const currentIsChapterCardWorkspace = computed(
-  () =>
-    Boolean(props.selection?.key.startsWith("plot-design:chapter-cards:")) &&
-    props.selection?.root === "plot_design"
-);
 const currentIsForeshadowingWorkspace = computed(
   () =>
     props.selection?.key === "plot-design:foreshadowing" &&
@@ -228,7 +240,7 @@ const currentEmptyCollection = computed<{
   title: string;
   description: string;
   buttonLabel: string;
-  action: "character" | "plotPoint" | "chapterCard";
+  action: "character" | "plotPoint";
 } | null>(() => {
   const selection = props.selection;
   if (currentIsCharacterGroup.value && selection?.characterTabs?.length === 0) {
@@ -258,20 +270,6 @@ const currentEmptyCollection = computed<{
       action: "plotPoint"
     };
   }
-  if (
-    currentIsChapterCardWorkspace.value &&
-    selection?.chapterCardTabs?.length === 0
-  ) {
-    return {
-      icon: "file",
-      title: t("noChapterCardsYet"),
-      description: currentUsesLeftTreePlot.value
-        ? t("createAChapterCardThenSelectItInThe")
-        : t("createAChapterCardThenUseEntryNavigationTo"),
-      buttonLabel: t("createFirstChapterCard"),
-      action: "chapterCard"
-    };
-  }
   return null;
 });
 
@@ -281,8 +279,6 @@ function createFirstCollectionItem(): void {
     emit("createCharacter");
   } else if (action === "plotPoint") {
     emit("createPlotPoint");
-  } else if (action === "chapterCard") {
-    emit("createChapterCard");
   }
 }
 const currentStructureTitleTarget = computed<LongStructureTitleTarget | null>(
@@ -305,11 +301,7 @@ const currentStructureTitleTarget = computed<LongStructureTitleTarget | null>(
         emptyMessage: t("volumeNameIsRequired")
       };
     }
-    if (
-      (currentIsChapterCardWorkspace.value ||
-        props.selection?.root === "draft") &&
-      props.selection?.chapterCardId
-    ) {
+    if (props.selection?.root === "draft" && props.selection?.chapterCardId) {
       const chapter = props.workspaceIndex?.plot.chapterCards.find(
         ({ id }) => id === props.selection?.chapterCardId
       );
@@ -377,7 +369,7 @@ const currentChapterCard = computed(
 const showChapterPlotBinding = computed(
   () =>
     Boolean(currentChapterCard.value && props.workspaceIndex) &&
-    (currentIsChapterCardWorkspace.value || props.selection?.root === "draft")
+    props.selection?.root === "draft"
 );
 const chapterPlotBinding = ref<InstanceType<
   typeof LongChapterPlotBinding
@@ -425,20 +417,6 @@ const currentNavigationDeleteTarget =
         description: longDeletionDescription(index, "plotPoint", plotPoint.id)
       };
     }
-    if (currentIsChapterCardWorkspace.value && currentChapterCard.value) {
-      const chapterCard = currentChapterCard.value;
-      return {
-        kind: "chapterCard",
-        id: chapterCard.id,
-        title: chapterCard.title,
-        label: t("chapterCard"),
-        description: longDeletionDescription(
-          index,
-          "chapterCard",
-          chapterCard.id
-        )
-      };
-    }
     return null;
   });
 const currentVolumeOutlineDraft = computed(() => {
@@ -470,13 +448,11 @@ const currentChapterCardCommitted = computed(() => {
 const currentIsCommittedEditableDocument = computed(
   () =>
     currentChapterCardCommitted.value &&
-    ((props.selection?.root === "draft" &&
-      currentSelectionFile.value?.role === "body") ||
-      (currentIsChapterCardWorkspace.value &&
-        currentSelectionFile.value?.role === "card"))
+    (currentSelectionFile.value?.role === "body" ||
+      currentSelectionFile.value?.role === "card")
 );
 const currentCommittedEditNotice = computed(() =>
-  currentIsChapterCardWorkspace.value
+  currentSelectionFile.value?.role === "card"
     ? t("thisChapterCardHasContinuityRecordsItCanStill")
     : t("thisChapterHasContinuityRecordsTheyAreForReference")
 );
@@ -534,7 +510,7 @@ const currentForeshadowingVolumeId = computed(() => {
   return undefined;
 });
 const currentIsChapterCardContent = computed(
-  () => currentIsChapterCardWorkspace.value && currentChapterCard.value !== null
+  () => currentSelectionFile.value?.role === "card"
 );
 const currentIsStructuredText = computed(
   () => currentIsVolumeOutline.value || currentIsPlotPointSummary.value
@@ -644,9 +620,7 @@ const currentUsesLeftTreeCharacter = computed(
 );
 const currentUsesLeftTreePlot = computed(
   () =>
-    (currentIsBookLineWorkspace.value ||
-      currentIsPlotPointWorkspace.value ||
-      currentIsChapterCardWorkspace.value) &&
+    (currentIsBookLineWorkspace.value || currentIsPlotPointWorkspace.value) &&
     currentPlotItemLayout.value === "left-tree"
 );
 const currentUsesLeftTreeContinuity = computed(
@@ -669,9 +643,7 @@ const currentCharacterNavigationItems = computed(
 );
 const currentUsesTopPlotTabs = computed(
   () =>
-    (currentIsBookLineWorkspace.value ||
-      currentIsPlotPointWorkspace.value ||
-      currentIsChapterCardWorkspace.value) &&
+    (currentIsBookLineWorkspace.value || currentIsPlotPointWorkspace.value) &&
     currentPlotItemLayout.value === "top-tabs"
 );
 const currentUsesRightBookLineList = computed(
@@ -682,11 +654,6 @@ const currentUsesRightBookLineList = computed(
 const currentUsesRightPlotPointList = computed(
   () =>
     currentIsPlotPointWorkspace.value &&
-    currentPlotItemLayout.value === "right-list"
-);
-const currentUsesRightChapterCardList = computed(
-  () =>
-    currentIsChapterCardWorkspace.value &&
     currentPlotItemLayout.value === "right-list"
 );
 const currentUsesTopContinuityTabs = computed(
@@ -713,7 +680,6 @@ const currentUsesAnyRightEntryList = computed(
     currentUsesRightCharacterList.value ||
     currentUsesRightBookLineList.value ||
     currentUsesRightPlotPointList.value ||
-    currentUsesRightChapterCardList.value ||
     currentUsesRightContinuityList.value
 );
 const showGenericFileTabs = computed(
@@ -722,10 +688,21 @@ const showGenericFileTabs = computed(
     !currentIsWorldbuildingList.value &&
     !currentIsPlotPointWorkspace.value &&
     !currentIsBookLineWorkspace.value &&
-    !currentIsChapterCardWorkspace.value &&
     !currentUsesTopContinuityTabs.value &&
     !currentUsesRightContinuityList.value &&
     !currentUsesLeftTreeContinuity.value
+);
+const showRelatedFileTabs = computed(
+  () =>
+    Boolean(
+      (currentIsBookLineWorkspace.value && currentBookLineVolume.value) ||
+      (currentIsPlotPointWorkspace.value && currentPlotPoint.value)
+    ) ||
+    currentUsesTopContinuityTabs.value ||
+    showGenericFileTabs.value
+);
+const showToolbarTextTools = computed(
+  () => !currentIsForeshadowingView.value && !currentIsPlotPointStoryline.value
 );
 const currentWorldbuildingListState = computed<{
   items: Array<{ id: string; title: string }>;
@@ -765,9 +742,6 @@ const currentDocumentTitle = computed(
     (currentIsWorldbuildingList.value &&
     activeWorldbuildingItemId.value === null
       ? t("overview")
-      : undefined) ??
-    (currentIsChapterCardWorkspace.value
-      ? currentChapterCard.value?.title
       : undefined) ??
     (currentIsPlotPointWorkspace.value
       ? currentPlotPoint.value?.title
@@ -951,13 +925,12 @@ let volumeDraftBookId = "";
 const {
   longEditorDocumentElement,
   storyPlotLayoutElement,
-  entryListWidth,
-  storyPlotListWidth,
-  entryListMaxWidth,
-  storyPlotListMaxWidth,
+  entryListRange,
+  storyPlotListRange,
   resizingLongEditorPane,
   entryListGridStyle,
   storyPlotListGridStyle,
+  refreshLongEditorPaneRange,
   startLongEditorPaneResize,
   handleLongEditorPaneResizeKeydown
 } = useLongEditorPaneResize({
@@ -1016,7 +989,6 @@ const {
   confirmStoryPlotDelete,
   toggleStoryPlotActionMenu,
   closeStoryPlotActionMenu,
-  reorderChapterCard,
   runStoryPlotMenuAction,
   saveCharacterName,
   handleCharacterNameKeydown,
@@ -1068,10 +1040,6 @@ const entryNavigation = computed(() => ({
     "plotPoint",
     props.selection?.plotPointTabs ?? []
   ),
-  chapter: previewEntryOrder(
-    "chapter",
-    orderLongChapterNavigationItems(props.selection?.chapterCardTabs ?? [])
-  ).map((chapter, index) => ({ ...chapter, narrativeOrder: index + 1 })),
   storyPlot: previewEntryOrder("storyPlot", currentStoryPlots.value)
 }));
 
@@ -1095,6 +1063,7 @@ const {
   volumeOutlineDrafts,
   plotPointSummaryDrafts,
   currentSelectionFile,
+  pendingFileId,
   currentReadOnly,
   currentDirty,
   currentIsStructuredText,
@@ -1113,6 +1082,39 @@ const {
   clearRecoveryRecordForKey,
   persistRecoveryForKey
 });
+const {
+  visible: versionVisible,
+  open: versionOpen,
+  dialogProps: versionDialogProps
+} = useEditorDocumentVersions({
+  target: () =>
+    currentSelectionFile.value &&
+    isEditableLongFile(currentSelectionFile.value.file) &&
+    !currentIsStructuredText.value &&
+    !currentIsForeshadowingView.value &&
+    !currentIsPlotPointStoryline.value
+      ? {
+          workspace: "long",
+          bookId: props.bookId,
+          fileId: currentSelectionFile.value.file.id
+        }
+      : null,
+  title: () => currentDocumentTitle.value,
+  content: () => currentState.value?.content ?? "",
+  unsaved: () => currentDirty.value || workspaceSavePending.value,
+  autoSave: () => props.autoSaveEnabled,
+  locked: () => Boolean(props.locked),
+  restoreDisabledReason: () =>
+    currentReadOnly.value && !props.locked ? t("readOnlyContent") : "",
+  prepareRestore: () => saveAllChanges(),
+  async applyRestore(result) {
+    if (result.workspace !== "long") return;
+    emit("saved", result.document);
+    await loadSelectedDocument(true);
+    resetEditorHistory();
+  }
+});
+
 const activeEditorScrollMemoryKey = computed(() =>
   longEditorScrollMemoryKey({
     bookId: props.bookId,
@@ -1135,8 +1137,8 @@ const currentReferenceDocumentId = computed(
 );
 const {
   closeSelectionAction,
-  handleEditorContextMenu,
-  handlePreviewContextMenu
+  handleEditorContextMenu: handleSelectionEditorContextMenu,
+  handlePreviewContextMenu: handleSelectionPreviewContextMenu
 } = useEditorSelectionInsertion({
   history: {
     canUndo: () => canUndo.value,
@@ -1160,6 +1162,31 @@ const {
   },
   insert: (reference) => emit("insertSelection", reference)
 });
+const polishSelection = useWebnovelPolishSelection({
+  source: () =>
+    props.selection &&
+    longBodyTextKind(props.selection.root, currentSelectionFile.value?.role)
+      ? {
+          resourceId: `${props.bookId}:${props.selection.key}`,
+          document: {
+            id: currentReferenceDocumentId.value,
+            title: currentDocumentTitle.value,
+            path: props.selection.breadcrumbs,
+            content: currentVisibleContent.value
+          }
+        }
+      : undefined,
+  textarea: () => editorInput.value,
+  preview: () => (viewMode.value === "preview" ? documentPreview.value : null),
+  disabled: () =>
+    Boolean(
+      currentReadOnly.value ||
+      isDocumentContentBusy.value ||
+      props.locked ||
+      props.polishBusy
+    ),
+  dispatch: (request) => emit("polish", request)
+});
 const {
   handleScroll: handleEditorScroll,
   rememberScroll: rememberCurrentEditorScroll,
@@ -1171,7 +1198,7 @@ const {
   documentPreview
 });
 const characterCount = ref(
-  countNonWhitespaceCharacters(currentVisibleContent.value)
+  countDocumentCharacters(currentVisibleContent.value)
 );
 let countedVisibleContent = currentVisibleContent.value;
 watch(
@@ -1179,7 +1206,7 @@ watch(
   (nextContent) => {
     if (nextContent === countedVisibleContent) return;
     countedVisibleContent = nextContent;
-    characterCount.value = countNonWhitespaceCharacters(nextContent);
+    characterCount.value = countDocumentCharacters(nextContent);
   },
   { flush: "post" }
 );
@@ -1211,6 +1238,7 @@ const {
   viewMode,
   editorInput,
   composition: editorComposition,
+  preview: () => richMarkdownEditorAt(documentPreview.value),
   characterCount,
   stateKey,
   updateVisibleContent: (content) => historyHost.updateVisibleContent(content),
@@ -1218,6 +1246,49 @@ const {
   clearRecoveryRecordForKey,
   scheduleRecoveryWrite
 });
+
+const resolveImage = useBookImageResolver();
+const imageInsertion = useBookImageInsertion({
+  documentKey: () => activeEditorScrollMemoryKey.value,
+  content: () => currentVisibleContent.value,
+  editable: () => !currentReadOnly.value && !isDocumentContentBusy.value,
+  history: {
+    canUndo: () => canUndo.value,
+    canRedo: () => canRedo.value,
+    undo,
+    redo
+  },
+  applyEdit: applyPreviewEdit
+});
+function handleEditorContextMenu(event: MouseEvent): void {
+  handleSelectionEditorContextMenu(event);
+  imageInsertion.handleContextMenu(event);
+}
+function handlePreviewContextMenu(event: MouseEvent): void {
+  handleSelectionPreviewContextMenu(event);
+  imageInsertion.handleContextMenu(event);
+}
+function applyPreviewEdit(edit: MarkdownSourceEdit): void {
+  if (currentReadOnly.value || isDocumentContentBusy.value) return;
+  const nextContent = applyMarkdownSourceEdit(
+    currentVisibleContent.value,
+    edit
+  );
+  const delta = recordProgrammaticChange(
+    nextContent,
+    {
+      start: edit.start + edit.text.length,
+      end: edit.start + edit.text.length
+    },
+    edit.input
+  );
+  historyHost.updateVisibleContent(nextContent);
+  updateVisibleCharacterCount(nextContent, delta);
+}
+function handlePreviewCompositionChange(composing: boolean): void {
+  if (composing) editorComposition.start();
+  else editorComposition.finish(() => {});
+}
 
 const {
   visible: bodyFormatVisible,
@@ -1266,6 +1337,7 @@ const {
   readOnly: () => currentReadOnly.value,
   canOpen: () => canUseTextTools.value,
   editorInput: () => editorInput.value,
+  preview: () => richMarkdownEditorAt(documentPreview.value),
   showEditor: () => setViewMode("edit"),
   replaceContent: (nextContent, selectionAfter) => {
     const delta = recordProgrammaticChange(nextContent, selectionAfter);
@@ -1311,8 +1383,7 @@ const {
   openNavigationDelete,
   closeNavigationDelete,
   handleNavigationDeleteKeydown,
-  confirmNavigationDelete,
-  openChapterCardDelete
+  confirmNavigationDelete
 } = useLongEditorDeleteDialogs({
   props,
   currentReadOnly,
@@ -1544,11 +1615,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <DocumentVersionDialog
+    v-if="versionOpen && versionVisible"
+    v-bind="versionDialogProps"
+    @close="versionOpen = false"
+  />
   <section
     v-long-press-reorder="entryReorder"
     class="long-workspace-editor"
     :class="{
-      'has-chapter-binding': showChapterPlotBinding,
       'has-navigation-tabs':
         currentUsesTopCharacterTabs ||
         currentUsesTopPlotTabs ||
@@ -1696,24 +1771,6 @@ onBeforeUnmount(() => {
         </button>
       </nav>
 
-      <LongManuscriptNavigation
-        v-if="currentIsChapterCardWorkspace && currentUsesTopPlotTabs"
-        mode="top-tabs"
-        :label="
-          t('valueChapterCards', {
-            arg0: selection.breadcrumbs[3] ?? t('currentVolume')
-          })
-        "
-        :items="entryNavigation.chapter"
-        :active-chapter-id="selection.chapterCardId ?? null"
-        :locked="locked"
-        :committed="currentChapterCardCommitted"
-        @select-chapter="emit('selectChapterCard', $event)"
-        @create-chapter="emit('createChapterCard')"
-        @delete-chapter="openChapterCardDelete"
-        @reorder-chapter="reorderChapterCard"
-      />
-
       <LongWorldbuildingNavigation
         v-if="currentUsesTopWorldbuildingTabs"
         mode="top-tabs"
@@ -1729,189 +1786,210 @@ onBeforeUnmount(() => {
         @delete-item="openWorldbuildingItemDelete"
       />
 
-      <div class="long-editor-toolbar">
-        <div
-          v-if="currentIsBookLineWorkspace && currentBookLineVolume"
-          class="long-editor-file-tabs"
-          role="tablist"
-          :aria-label="
-            t('valueContent', {
-              arg0: currentBookLineVolume.title
-            })
-          "
+      <header
+        class="long-editor-controls"
+        :class="{
+          'has-file-controls-only': showRelatedFileTabs && !showToolbarTextTools
+        }"
+      >
+        <nav
+          v-if="showRelatedFileTabs"
+          class="editor-file-tabs-bar"
+          @wheel="handleHorizontalOverflowWheel"
         >
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeBookLineContentTab === 'outline'"
-            :class="{
-              'is-active': activeBookLineContentTab === 'outline'
-            }"
-            @click="selectBookLineContentTab('outline')"
-          >
-            {{ t("volumeOutline") }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeBookLineContentTab === 'foreshadowing'"
-            :class="{
-              'is-active': activeBookLineContentTab === 'foreshadowing'
-            }"
-            @click="selectBookLineContentTab('foreshadowing')"
-          >
-            {{ t("volumeForeshadowing") }}
-          </button>
-        </div>
-        <div
-          v-if="currentIsPlotPointWorkspace && currentPlotPoint"
-          class="long-editor-file-tabs"
-          role="tablist"
-          :aria-label="
-            t('valueContent', {
-              arg0: currentPlotPoint?.title ?? t('currentPlotPoint')
-            })
-          "
-        >
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activePlotPointTab === 'summary'"
-            :class="{ 'is-active': activePlotPointTab === 'summary' }"
-            @click="selectPlotPointTab('summary')"
-          >
-            {{ t("summary") }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activePlotPointTab === 'storyline'"
-            :class="{ 'is-active': activePlotPointTab === 'storyline' }"
-            @click="selectPlotPointTab('storyline')"
-          >
-            {{ t("storyEvent") }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activePlotPointTab === 'foreshadowing'"
-            :class="{
-              'is-active': activePlotPointTab === 'foreshadowing'
-            }"
-            @click="selectPlotPointTab('foreshadowing')"
-          >
-            {{ t("foreshadowingTouchpoints") }}
-          </button>
-        </div>
-        <LongContinuityLedgerNavigation
-          v-if="currentUsesTopContinuityTabs"
-          mode="top-tabs"
-          :title="selection.title"
-          :items="currentContinuityNavigationItems"
-          :active-file-id="currentSelectionFile?.file.id ?? null"
-          :pending-file-id="pendingFileId"
-          @select-file="selectWorkspaceFile"
-        />
-        <div
-          v-if="showGenericFileTabs"
-          class="long-editor-file-tabs"
-          role="tablist"
-          :aria-label="
-            t('valueFile', {
-              arg0: selection.title
-            })
-          "
-        >
-          <button
-            v-for="file in selection.files"
-            :key="file.file.id"
-            type="button"
-            role="tab"
-            :aria-selected="currentSelectionFile?.file.id === file.file.id"
-            :class="{
-              'is-active': currentSelectionFile?.file.id === file.file.id,
-              'is-loading': pendingFileId === file.file.id
-            }"
-            :aria-busy="pendingFileId === file.file.id"
-            @click="selectWorkspaceFile(file.file.id)"
-          >
-            {{ file.label }}
-          </button>
-        </div>
-        <span
-          v-if="
-            !currentIsForeshadowingView &&
-            !currentIsPlotPointStoryline &&
-            ((currentIsBookLineWorkspace && currentBookLineVolume) ||
-              (currentIsPlotPointWorkspace && currentPlotPoint) ||
-              (currentIsChapterCardWorkspace && currentChapterCard) ||
-              currentUsesTopContinuityTabs ||
-              showGenericFileTabs)
-          "
-          class="long-toolbar-separator"
-        />
-        <div
-          v-if="!currentIsForeshadowingView && !currentIsPlotPointStoryline"
-          class="long-editor-view-tabs"
-          role="tablist"
-          :aria-label="t('textView')"
-        >
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="viewMode === 'edit'"
-            :class="{ 'is-active': viewMode === 'edit' }"
-            :disabled="!canUseTextTools || currentReadOnly"
-            @click="setViewMode('edit')"
-          >
-            {{ t("edit") }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="viewMode === 'preview'"
-            :class="{ 'is-active': viewMode === 'preview' }"
-            :disabled="!canUseTextTools"
-            @click="setViewMode('preview')"
-          >
-            {{ t("preview") }}
-          </button>
-        </div>
-        <span
-          v-if="!currentIsForeshadowingView && !currentIsPlotPointStoryline"
-          class="long-toolbar-separator"
-        />
-        <div
-          v-if="!currentIsForeshadowingView && !currentIsPlotPointStoryline"
-          class="long-editor-text-tools"
-          role="group"
-          :aria-label="t('textActions')"
-        >
-          <EditorTextTools
-            :can-undo="canUndo"
-            :can-redo="canRedo"
-            :disabled="!canUseTextTools"
-            :find-panel-open="findPanelOpen"
-            :find-panel-mode="findPanelMode"
-            :format-visible="bodyFormatVisible"
-            :format-disabled="bodyFormatDisabled"
-            @undo="undo"
-            @redo="redo"
-            @toggle-find="toggleFindPanel"
-            @format="formatBody"
-          />
-          <PreviewOutlinePopover
-            v-if="viewMode === 'preview' && canUseTextTools"
-            icon-only
-            :content="currentVisibleContent"
-            :preview-element="documentPreview"
-            :document-key="
-              currentSelectionFile?.file.id ?? selection?.key ?? ''
+          <div
+            v-if="currentIsBookLineWorkspace && currentBookLineVolume"
+            class="draft-file-tabs"
+            role="tablist"
+            :aria-label="
+              t('valueContent', {
+                arg0: currentBookLineVolume.title
+              })
             "
+          >
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activeBookLineContentTab === 'outline'"
+              :class="{
+                'is-active': activeBookLineContentTab === 'outline'
+              }"
+              @click="selectBookLineContentTab('outline')"
+            >
+              {{ t("volumeOutline") }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activeBookLineContentTab === 'foreshadowing'"
+              :class="{
+                'is-active': activeBookLineContentTab === 'foreshadowing'
+              }"
+              @click="selectBookLineContentTab('foreshadowing')"
+            >
+              {{ t("volumeForeshadowing") }}
+            </button>
+          </div>
+          <div
+            v-if="currentIsPlotPointWorkspace && currentPlotPoint"
+            class="draft-file-tabs"
+            role="tablist"
+            :aria-label="
+              t('valueContent', {
+                arg0: currentPlotPoint?.title ?? t('currentPlotPoint')
+              })
+            "
+          >
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activePlotPointTab === 'summary'"
+              :class="{ 'is-active': activePlotPointTab === 'summary' }"
+              @click="selectPlotPointTab('summary')"
+            >
+              {{ t("summary") }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activePlotPointTab === 'storyline'"
+              :class="{ 'is-active': activePlotPointTab === 'storyline' }"
+              @click="selectPlotPointTab('storyline')"
+            >
+              {{ t("storyEvent") }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activePlotPointTab === 'foreshadowing'"
+              :class="{
+                'is-active': activePlotPointTab === 'foreshadowing'
+              }"
+              @click="selectPlotPointTab('foreshadowing')"
+            >
+              {{ t("foreshadowingTouchpoints") }}
+            </button>
+          </div>
+          <LongContinuityLedgerNavigation
+            v-if="currentUsesTopContinuityTabs"
+            mode="top-tabs"
+            :title="selection.title"
+            :items="currentContinuityNavigationItems"
+            :active-file-id="currentSelectionFile?.file.id ?? null"
+            :pending-file-id="pendingFileId"
+            @select-file="selectWorkspaceFile"
           />
+          <div
+            v-if="showGenericFileTabs"
+            class="draft-file-tabs"
+            role="tablist"
+            :aria-label="
+              t('valueFile', {
+                arg0: selection.title
+              })
+            "
+          >
+            <button
+              v-for="file in selection.files"
+              :key="file.file.id"
+              type="button"
+              role="tab"
+              :aria-selected="currentSelectionFile?.file.id === file.file.id"
+              :class="{
+                'is-active': currentSelectionFile?.file.id === file.file.id,
+                'is-loading': pendingFileId === file.file.id
+              }"
+              :aria-busy="pendingFileId === file.file.id"
+              @click="selectWorkspaceFile(file.file.id)"
+            >
+              {{ file.label }}
+            </button>
+          </div>
+        </nav>
 
+        <div
+          v-if="
+            showToolbarTextTools || rightPane !== false || rightPaneCollapsed
+          "
+          class="editor-toolbar"
+        >
+          <div
+            v-if="showToolbarTextTools"
+            class="editor-toolbar-actions"
+            @wheel="handleHorizontalOverflowWheel"
+          >
+            <WebnovelPolishMenu
+              v-if="
+                longBodyTextKind(selection?.root, currentSelectionFile?.role)
+              "
+              :disabled="currentReadOnly || isDocumentContentBusy || locked"
+              :busy="polishBusy"
+              @capture="polishSelection.capture"
+              @action="polishSelection.select"
+            />
+            <span v-if="showRelatedFileTabs" class="toolbar-separator" />
+            <div class="view-tabs" role="tablist" :aria-label="t('textView')">
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="viewMode === 'edit'"
+                :class="{ 'is-active': viewMode === 'edit' }"
+                :disabled="!canUseTextTools || currentReadOnly"
+                @click="setViewMode('edit')"
+              >
+                {{ t("edit") }}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="viewMode === 'preview'"
+                :class="{ 'is-active': viewMode === 'preview' }"
+                :disabled="!canUseTextTools"
+                @click="setViewMode('preview')"
+              >
+                {{ t("preview") }}
+              </button>
+            </div>
+            <span class="toolbar-separator" />
+            <div
+              class="long-editor-text-tools"
+              role="group"
+              :aria-label="t('textActions')"
+            >
+              <EditorTextTools
+                :can-undo="canUndo"
+                :can-redo="canRedo"
+                :disabled="!canUseTextTools"
+                :find-panel-open="findPanelOpen"
+                :find-panel-mode="findPanelMode"
+                :version-visible="versionVisible"
+                :format-visible="bodyFormatVisible"
+                :format-disabled="bodyFormatDisabled"
+                @undo="undo"
+                @redo="redo"
+                @toggle-find="toggleFindPanel"
+                @format="formatBody"
+                @versions="versionOpen = true"
+              />
+              <PreviewOutlinePopover
+                v-if="viewMode === 'preview' && canUseTextTools"
+                icon-only
+                :content="currentVisibleContent"
+                :preview-element="documentPreview"
+                :document-key="
+                  currentSelectionFile?.file.id ?? selection?.key ?? ''
+                "
+              />
+            </div>
+          </div>
+          <EditorPaneToggle
+            :right-pane="rightPane"
+            :right-pane-collapsed="rightPaneCollapsed"
+            @collapse="emit('collapse')"
+            @toggle-right="emit('toggleRight')"
+          />
           <LongEditorFindReplaceBar
-            v-if="findPanelOpen"
+            v-if="showToolbarTextTools && findPanelOpen"
             v-model:find-panel-element="findPanelElement"
             v-model:find-input="findInput"
             :find-panel-mode="findPanelMode"
@@ -1937,13 +2015,7 @@ onBeforeUnmount(() => {
             @select-entry-search="selectEntrySearchResult"
           />
         </div>
-        <EditorPaneToggle
-          :right-pane="rightPane"
-          :right-pane-collapsed="rightPaneCollapsed"
-          @collapse="emit('collapse')"
-          @toggle-right="emit('toggleRight')"
-        />
-      </div>
+      </header>
 
       <LongChapterPlotBinding
         v-if="showChapterPlotBinding && workspaceIndex && currentChapterCard"
@@ -1953,7 +2025,6 @@ onBeforeUnmount(() => {
         :chapter-card-id="currentChapterCard.id"
         :snapshot="workspaceIndex"
         :locked="locked"
-        :show-trigger="!currentUsesRightChapterCardList"
         @preview-mutation="forwardPreviewMutation"
         @mutation="forwardForeshadowingMutation"
       />
@@ -1964,6 +2035,7 @@ onBeforeUnmount(() => {
         :style="entryListGridStyle"
         :class="{
           'is-entry-right-list': currentUsesAnyRightEntryList,
+          'is-plot-point-storyline': currentIsPlotPointStoryline,
           'is-resizing-entry-list': resizingLongEditorPane === 'entry-list'
         }"
       >
@@ -2039,9 +2111,10 @@ onBeforeUnmount(() => {
               :aria-label="t('resizeCurrentPlotPointEventList')"
               aria-orientation="vertical"
               :aria-valuemin="LONG_EDITOR_LIST_MIN_WIDTH"
-              :aria-valuemax="storyPlotListMaxWidth"
-              :aria-valuenow="storyPlotListWidth ?? LONG_EDITOR_LIST_MIN_WIDTH"
+              :aria-valuemax="storyPlotListRange.max"
+              :aria-valuenow="storyPlotListRange.width"
               tabindex="0"
+              @focus="refreshLongEditorPaneRange('story-plot-list')"
               @pointerdown="
                 startLongEditorPaneResize('story-plot-list', $event)
               "
@@ -2085,7 +2158,7 @@ onBeforeUnmount(() => {
                 />
                 <div class="long-story-plot-text-toolbar">
                   <div
-                    class="long-editor-view-tabs"
+                    class="view-tabs"
                     role="tablist"
                     :aria-label="t('textView')"
                   >
@@ -2110,7 +2183,7 @@ onBeforeUnmount(() => {
                       {{ t("preview") }}
                     </button>
                   </div>
-                  <span class="long-toolbar-separator" />
+                  <span class="toolbar-separator" />
                   <div
                     class="long-editor-text-tools"
                     role="group"
@@ -2122,12 +2195,14 @@ onBeforeUnmount(() => {
                       :disabled="!canUseTextTools"
                       :find-panel-open="findPanelOpen"
                       :find-panel-mode="findPanelMode"
+                      :version-visible="versionVisible"
                       :format-visible="bodyFormatVisible"
                       :format-disabled="bodyFormatDisabled"
                       @undo="undo"
                       @redo="redo"
                       @toggle-find="toggleFindPanel"
                       @format="formatBody"
+                      @versions="versionOpen = true"
                     />
                     <PreviewOutlinePopover
                       v-if="viewMode === 'preview'"
@@ -2204,14 +2279,27 @@ onBeforeUnmount(() => {
                   @contextmenu="handlePreviewContextMenu"
                   @scroll="handleEditorScroll"
                 >
-                  <MarkdownContent
-                    v-if="currentVisibleContent.trim()"
+                  <EditableMarkdownPreview
                     :content="currentVisibleContent"
+                    :document-key="activeEditorScrollMemoryKey"
+                    :max-length="
+                      currentIsStructuredText
+                        ? 200000
+                        : currentIsWorldbuildingList &&
+                            !currentWorldbuildingListState.error
+                          ? 1000000
+                          : undefined
+                    "
+                    :editable="!currentReadOnly && !isDocumentContentBusy"
+                    :resolve-image="resolveImage"
+                    :empty-text="t('noStoryEventManuscriptYet')"
                     annotate-headings
+                    @edit="applyPreviewEdit"
+                    @keydown="handleEditorKeydown"
+                    @composition-change="handlePreviewCompositionChange"
+                    @undo="undo"
+                    @redo="redo"
                   />
-                  <p v-else class="is-empty">
-                    {{ t("noStoryEventManuscriptYet") }}
-                  </p>
                 </article>
               </div>
               <div v-else class="long-story-plot-detail-empty">
@@ -2245,6 +2333,7 @@ onBeforeUnmount(() => {
         <LongManuscriptEditor
           v-else-if="
             selection.root === 'draft' &&
+            !currentIsChapterCardContent &&
             (currentState?.loaded ||
               Boolean(currentState?.content) ||
               isDocumentSwitchPending)
@@ -2255,6 +2344,7 @@ onBeforeUnmount(() => {
           :title-read-only="currentStructureTitleReadOnly"
           :format="currentDocumentFormat"
           :content="currentVisibleContent"
+          :document-key="activeEditorScrollMemoryKey"
           :composing="editorComposition.isComposing.value"
           :view-mode="viewMode"
           :read-only="currentReadOnly"
@@ -2271,17 +2361,35 @@ onBeforeUnmount(() => {
           @keydown="handleEditorKeydown"
           @contextmenu="handleEditorContextMenu"
           @preview-contextmenu="handlePreviewContextMenu"
+          @preview-edit="applyPreviewEdit"
+          @preview-composition-change="handlePreviewCompositionChange"
+          @undo="undo"
+          @redo="redo"
           @editor-element-change="setEditorInputElement"
           @preview-element-change="setDocumentPreviewElement"
           @editor-scroll="handleEditorScroll"
-        />
+        >
+          <template
+            v-if="
+              showChapterPlotBinding && workspaceIndex && currentChapterCard
+            "
+            #title-aside
+          >
+            <LongChapterPlotChip
+              :chapter-card-id="currentChapterCard.id"
+              :snapshot="workspaceIndex"
+              editable
+              :disabled="locked"
+              @edit="editChapterPlotBinding(currentChapterCard.id)"
+            />
+          </template>
+        </LongManuscriptEditor>
         <div
           v-else-if="
             currentState?.loaded ||
             Boolean(currentState?.content) ||
             isDocumentSwitchPending ||
-            currentIsWorldbuildingList ||
-            (currentIsChapterCardWorkspace && currentChapterCard)
+            currentIsWorldbuildingList
           "
           class="long-editor-writing-surface"
           :class="{
@@ -2319,50 +2427,62 @@ onBeforeUnmount(() => {
             </button>
           </div>
           <template v-else>
-            <input
-              v-if="
-                currentIsWorldbuildingList &&
-                !currentWorldbuildingListState.error &&
-                currentWorldbuildingItem
-              "
-              :value="currentWorldbuildingItem.title"
-              class="long-document-title-input"
-              :readonly="currentReadOnly || locked || isDocumentContentBusy"
-              maxlength="256"
-              autocomplete="off"
-              :aria-label="t('worldbuildingEntryName')"
-              @change="
-                updateWorldbuildingItemTitle(
-                  currentWorldbuildingItem.id,
-                  $event
-                )
-              "
-            />
-            <input
-              v-else-if="currentIsCharacterDocument"
-              v-model="characterNameDraft"
-              class="long-document-title-input"
-              :readonly="locked || characterNameSaving"
-              maxlength="256"
-              autocomplete="off"
-              :aria-label="t('characterName')"
-              @change="saveCharacterName"
-              @keydown="handleCharacterNameKeydown"
-            />
-            <input
-              v-else-if="currentStructureTitleTarget"
-              v-model="structureTitleDraft"
-              class="long-document-title-input"
-              :readonly="currentStructureTitleReadOnly"
-              maxlength="256"
-              autocomplete="off"
-              :aria-label="currentStructureTitleTarget.inputLabel"
-              @change="saveStructureTitle"
-              @keydown="handleStructureTitleKeydown"
-            />
-            <h1 v-else class="long-document-title">
-              {{ currentDocumentTitle }}
-            </h1>
+            <div class="long-document-heading">
+              <input
+                v-if="
+                  currentIsWorldbuildingList &&
+                  !currentWorldbuildingListState.error &&
+                  currentWorldbuildingItem
+                "
+                :value="currentWorldbuildingItem.title"
+                class="long-document-title-input"
+                :readonly="currentReadOnly || locked || isDocumentContentBusy"
+                maxlength="256"
+                autocomplete="off"
+                :aria-label="t('worldbuildingEntryName')"
+                @change="
+                  updateWorldbuildingItemTitle(
+                    currentWorldbuildingItem.id,
+                    $event
+                  )
+                "
+              />
+              <input
+                v-else-if="currentIsCharacterDocument"
+                v-model="characterNameDraft"
+                class="long-document-title-input"
+                :readonly="locked || characterNameSaving"
+                maxlength="256"
+                autocomplete="off"
+                :aria-label="t('characterName')"
+                @change="saveCharacterName"
+                @keydown="handleCharacterNameKeydown"
+              />
+              <input
+                v-else-if="currentStructureTitleTarget"
+                v-model="structureTitleDraft"
+                class="long-document-title-input"
+                :readonly="currentStructureTitleReadOnly"
+                maxlength="256"
+                autocomplete="off"
+                :aria-label="currentStructureTitleTarget.inputLabel"
+                @change="saveStructureTitle"
+                @keydown="handleStructureTitleKeydown"
+              />
+              <h1 v-else class="long-document-title">
+                {{ currentDocumentTitle }}
+              </h1>
+              <LongChapterPlotChip
+                v-if="
+                  showChapterPlotBinding && workspaceIndex && currentChapterCard
+                "
+                :chapter-card-id="currentChapterCard.id"
+                :snapshot="workspaceIndex"
+                editable
+                :disabled="locked"
+                @edit="editChapterPlotBinding(currentChapterCard.id)"
+              />
+            </div>
             <EditorSearchHighlight
               v-if="viewMode === 'edit'"
               :content="currentVisibleContent"
@@ -2411,24 +2531,37 @@ onBeforeUnmount(() => {
               @contextmenu="handlePreviewContextMenu"
               @scroll="handleEditorScroll"
             >
-              <MarkdownContent
-                v-if="currentVisibleContent.trim()"
+              <EditableMarkdownPreview
                 :content="currentVisibleContent"
-                annotate-headings
-              />
-              <p v-else class="is-empty">
-                {{
+                :document-key="activeEditorScrollMemoryKey"
+                :max-length="
+                  currentIsStructuredText
+                    ? 200000
+                    : currentIsWorldbuildingList &&
+                        !currentWorldbuildingListState.error
+                      ? 1000000
+                      : undefined
+                "
+                :editable="!currentReadOnly && !isDocumentContentBusy"
+                :resolve-image="resolveImage"
+                :empty-text="
                   currentIsPlotPointStoryline
-                    ? t("noStoryEventsYet")
+                    ? t('noStoryEventsYet')
                     : currentIsPlotPointSummary
-                      ? t("noSummaryYet")
+                      ? t('noSummaryYet')
                       : currentIsChapterCardContent
-                        ? t("noChapterCardContentYet")
+                        ? t('noChapterCardContentYet')
                         : currentIsVolumeOutline
-                          ? t("noVolumeOutlineYet")
-                          : t("noManuscriptYet")
-                }}
-              </p>
+                          ? t('noVolumeOutlineYet')
+                          : t('noManuscriptYet')
+                "
+                annotate-headings
+                @edit="applyPreviewEdit"
+                @keydown="handleEditorKeydown"
+                @composition-change="handlePreviewCompositionChange"
+                @undo="undo"
+                @redo="redo"
+              />
             </article>
           </template>
         </div>
@@ -2469,9 +2602,10 @@ onBeforeUnmount(() => {
           :aria-label="t('resizeRightEntryList')"
           aria-orientation="vertical"
           :aria-valuemin="LONG_EDITOR_LIST_MIN_WIDTH"
-          :aria-valuemax="entryListMaxWidth"
-          :aria-valuenow="entryListWidth ?? LONG_EDITOR_LIST_MIN_WIDTH"
+          :aria-valuemax="entryListRange.max"
+          :aria-valuenow="entryListRange.width"
           tabindex="0"
+          @focus="refreshLongEditorPaneRange('entry-list')"
           @pointerdown="startLongEditorPaneResize('entry-list', $event)"
           @keydown="handleLongEditorPaneResizeKeydown('entry-list', $event)"
         />
@@ -2642,20 +2776,6 @@ onBeforeUnmount(() => {
             </article>
           </div>
         </aside>
-        <LongManuscriptNavigation
-          v-if="currentUsesRightChapterCardList"
-          mode="right-list"
-          :label="t('chapterCards')"
-          :items="entryNavigation.chapter"
-          :active-chapter-id="selection.chapterCardId ?? null"
-          :locked="locked"
-          :committed="currentChapterCardCommitted"
-          @select-chapter="emit('selectChapterCard', $event)"
-          @create-chapter="emit('createChapterCard')"
-          @edit-chapter="editChapterPlotBinding"
-          @delete-chapter="openChapterCardDelete"
-          @reorder-chapter="reorderChapterCard"
-        />
         <LongContinuityLedgerNavigation
           v-if="currentUsesRightContinuityList"
           mode="right-list"
@@ -2764,80 +2884,21 @@ onBeforeUnmount(() => {
     minmax(0, 1fr) minmax(36px, auto);
 }
 
-.long-workspace-editor.has-chapter-binding {
-  grid-template-rows:
-    minmax(40px, auto) auto
-    minmax(0, 1fr) minmax(36px, auto);
-}
-
-.long-workspace-editor.has-navigation-tabs.has-chapter-binding {
-  grid-template-rows:
-    minmax(42px, auto) minmax(40px, auto) auto
-    minmax(0, 1fr) minmax(36px, auto);
-}
-
-.long-editor-toolbar {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 3px;
+.long-editor-controls {
   min-width: 0;
-  padding: 5px 13px;
-  border-bottom: 1px solid var(--theme-line-soft);
-  background: var(--surface-muted);
 }
 
-.long-editor-file-tabs,
-.long-editor-view-tabs {
+.long-editor-controls.has-file-controls-only {
   display: flex;
-  align-items: center;
-  padding: 2px;
-  border-radius: 7px;
-  background: var(--surface-hover);
 }
 
-.long-editor-file-tabs {
-  max-width: 48%;
-  overflow-x: auto;
-  scrollbar-width: none;
+.long-editor-controls.has-file-controls-only > .editor-file-tabs-bar {
+  flex: 1 1 auto;
 }
 
-.long-editor-file-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.long-editor-file-tabs button,
-.long-editor-view-tabs button {
+.long-editor-controls.has-file-controls-only > .editor-toolbar {
   flex: 0 0 auto;
-  height: max(25px, 1.85em);
-  padding: 0 9px;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text-tertiary);
-  font-size: 0.714286rem;
-  cursor: pointer;
-}
-
-.long-editor-file-tabs button.is-active,
-.long-editor-view-tabs button.is-active {
-  background: var(--surface-main);
-  color: var(--text-primary);
-  box-shadow: 0 1px 2px rgb(24 26 28 / 8%);
-}
-
-.long-editor-file-tabs button:disabled,
-.long-editor-view-tabs button:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-
-.long-toolbar-separator {
-  flex: 0 0 auto;
-  width: 1px;
-  height: 19px;
-  margin: 0 4px;
-  background: var(--theme-line);
+  padding-left: 0;
 }
 
 .long-footer-spacer {
@@ -2879,10 +2940,19 @@ onBeforeUnmount(() => {
 }
 
 .long-editor-document.is-entry-right-list {
+  --long-entry-content-min: 240px;
   display: grid;
   grid-template-columns:
     minmax(0, 1fr) 7px
-    minmax(170px, var(--long-entry-list-width, 38%));
+    clamp(
+      170px,
+      round(nearest, var(--long-entry-list-width), 1px),
+      min(1600px, round(down, 100% - var(--long-entry-content-min) - 7px, 1px))
+    );
+}
+
+.long-editor-document.is-plot-point-storyline {
+  --long-entry-content-min: calc(320px + 170px + 7px);
 }
 
 .long-editor-document.is-entry-right-list
@@ -2951,7 +3021,7 @@ onBeforeUnmount(() => {
   grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
   min-height: 0;
-  padding: 28px 0 18px;
+  padding-bottom: 18px;
   overflow: hidden;
   background: var(--surface-main);
 }
@@ -2969,7 +3039,6 @@ onBeforeUnmount(() => {
 .long-document-title-input,
 .long-document-title {
   width: 100%;
-  margin: 8px 0 13px;
   padding: 0 var(--long-document-inline-padding);
   border: 0;
   outline: 0;
@@ -2980,6 +3049,25 @@ onBeforeUnmount(() => {
   font-weight: 600;
   line-height: 1.28;
   letter-spacing: -0.025em;
+}
+
+.long-document-heading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-bottom: 13px;
+}
+
+.long-document-heading > .long-document-title-input,
+.long-document-heading > .long-document-title {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.long-document-heading
+  > :not(.long-document-title-input, .long-document-title) {
+  margin-right: var(--long-document-inline-padding);
 }
 
 .long-document-title {
@@ -3190,19 +3278,18 @@ onBeforeUnmount(() => {
 }
 
 @container (max-width: 38rem) {
-  .long-editor-toolbar {
-    flex-wrap: wrap;
-    padding-inline: 8px;
-  }
-
-  .long-editor-file-tabs {
-    flex: 1 1 100%;
-    max-width: 100%;
-  }
-
   .long-editor-writing-surface {
     --long-document-inline-padding: clamp(14px, 4cqw, 20px);
-    padding-top: 18px;
+  }
+
+  .long-document-heading {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .long-document-heading
+    > :not(.long-document-title-input, .long-document-title) {
+    margin-left: var(--long-document-inline-padding);
   }
 
   .long-document-title-input,
@@ -3295,7 +3382,11 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns:
     minmax(0, 1fr) 7px
-    minmax(170px, var(--long-story-plot-list-width, 38%));
+    clamp(
+      170px,
+      round(nearest, var(--long-story-plot-list-width), 1px),
+      min(1600px, round(down, 100% - 320px - 7px, 1px))
+    );
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -3346,7 +3437,7 @@ onBeforeUnmount(() => {
   flex: 1 1 auto;
   height: 100%;
   min-height: 0;
-  padding: 14px 0 0;
+  padding-top: 14px;
   overflow: hidden;
   background: var(--surface-main);
 }
@@ -3357,7 +3448,7 @@ onBeforeUnmount(() => {
 
 .long-story-plot-title-input {
   width: 100%;
-  margin: 6px 0 8px;
+  margin: 0 0 8px;
   padding: 0 var(--long-document-inline-padding);
   border: 0;
   outline: 0;

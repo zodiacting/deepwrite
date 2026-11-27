@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { t } from "../i18n";
-import { defineAsyncComponent, nextTick, ref } from "vue";
+import { computed, defineAsyncComponent, nextTick, ref } from "vue";
 import type { AdaptationGuideBook } from "@maomaoxiezuo/contracts/renderer";
 import { appendAdaptationPrompt } from "../utils/scriptAdaptationGuide";
+import { provideBookImageContext } from "../composables/bookImageContext";
 import type {
   AgentTeamRunMode,
   ThinkingLevel,
@@ -15,7 +15,9 @@ import type {
 } from "../types/conversation";
 import type { AgentConversationController } from "../composables/useAgentConversation";
 import { AgentConversation } from "./lazyAppComponents";
+import type { WebnovelPolishRequest } from "../composables/useWebnovelPolishSelection";
 import RightEditorPane from "./RightEditorPane.vue";
+import WorkspacePaneResizer from "./WorkspacePaneResizer.vue";
 import type { EditorCompositionChange } from "../composables/useEditorComposition";
 
 const ScriptAdaptationGuide = defineAsyncComponent(
@@ -96,13 +98,24 @@ const props = defineProps<{
   adaptationSourceChanged?: boolean;
   adaptationDirty?: boolean;
   refreshAdaptation?: () => Promise<unknown>;
-  rightPane: Readonly<{
-    collapsed: boolean;
-    minWidth: number;
-    maxWidth: number;
-    width: number;
-  }>;
+  rightCollapsed: boolean;
+  polishBusy?: boolean;
 }>();
+const rightPane = computed(() => ({ collapsed: props.rightCollapsed }));
+
+provideBookImageContext(() => {
+  const document = props.editor.document;
+  return document.domain === "creation" &&
+    document.workspaceType &&
+    document.workspaceId
+    ? {
+        book: {
+          projectType: document.workspaceType,
+          projectId: document.workspaceId
+        }
+      }
+    : undefined;
+});
 
 const emit = defineEmits<{
   "update:draft": [value: string];
@@ -121,6 +134,7 @@ const emit = defineEmits<{
   selectTemperature: [temperature: number];
   selectApproval: [mode: AgentApprovalMode];
   selectAgentTeamMode: [mode: AgentTeamRunMode];
+  openWebnovelOnboarding: [];
   reviewEdit: [
     payload: {
       runId: string;
@@ -136,14 +150,13 @@ const emit = defineEmits<{
   compositionChange: [change: EditorCompositionChange];
   formatAllBodies: [];
   insertSelection: [reference: EditorTextReference];
+  polish: [request: WebnovelPolishRequest];
   selectSection: [sectionId: string];
   createSection: [];
   deleteSection: [];
   selectDraftFile: [fileKind: "body" | "character-state"];
   selectEntrySearchResult: [documentId: string];
   prepareEntrySearch: [];
-  resizeStart: [event: PointerEvent];
-  resizeKeydown: [event: KeyboardEvent];
   adaptationDocument: [documentId: string];
   adaptationSource: [];
   restoreAdaptationSource: [];
@@ -164,7 +177,7 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
 <template>
   <AgentConversation
     ref="conversationView"
-    v-if="paneLayout === 'agent-editor' || !rightPane.collapsed"
+    v-if="paneLayout === 'agent-editor' || !rightCollapsed"
     v-bind="conversationContext"
     :right-pane="paneLayout === 'editor-agent'"
     :messages="conversationController.messages.value"
@@ -185,6 +198,10 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     :agent-team-mode="conversationController.agentTeamMode.value"
     :user-input-request="conversationController.pendingUserInput.value"
     :user-input-submitting="conversationController.submittingUserInput.value"
+    :write-approval-items="conversationController.writeApprovalItems.value"
+    :write-approval-submit-failed="
+      conversationController.writeApprovalSubmitFailed.value
+    "
     @update:draft="emit('update:draft', $event)"
     @new-conversation="emit('newConversation')"
     @select-conversation="emit('selectConversation', $event)"
@@ -199,6 +216,7 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     @select-temperature="emit('selectTemperature', $event)"
     @select-approval="emit('selectApproval', $event)"
     @select-agent-team-mode="emit('selectAgentTeamMode', $event)"
+    @open-webnovel-onboarding="emit('openWebnovelOnboarding')"
     @review-edit="emit('reviewEdit', $event)"
     @locate-edit-proposal="emit('locateEditProposal', $event)"
     @discard-edit-proposal="emit('discardEditProposal', $event)"
@@ -206,6 +224,7 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     @remove-editor-reference="emit('removeEditorReference', $event)"
     @locate-editor-reference="emit('locateEditorReference', $event)"
     @submit-user-input="conversationController.submitUserInput($event)"
+    @retry-write-approval="conversationController.retryWriteApproval()"
   >
     <template v-if="adaptationBook && refreshAdaptation" #workflow>
       <ScriptAdaptationGuide
@@ -229,8 +248,10 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
   </AgentConversation>
 
   <RightEditorPane
-    v-if="paneLayout === 'editor-agent' || !rightPane.collapsed"
+    v-if="paneLayout === 'editor-agent' || !rightCollapsed"
     v-bind="editor"
+    :polish-busy="polishBusy || conversationController.isBusy.value"
+    @polish="emit('polish', $event)"
     :right-pane="paneLayout === 'agent-editor'"
     :right-pane-collapsed="rightPane.collapsed"
     @collapse="emit('collapse')"
@@ -248,17 +269,5 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     @prepare-entry-search="emit('prepareEntrySearch')"
   />
 
-  <div
-    v-if="!rightPane.collapsed"
-    class="pane-resizer pane-resizer-right"
-    role="separator"
-    :aria-label="t('components.writingWorkspaceModule.resizeRightPane')"
-    aria-orientation="vertical"
-    :aria-valuemin="rightPane.minWidth"
-    :aria-valuemax="rightPane.maxWidth"
-    :aria-valuenow="rightPane.width"
-    tabindex="0"
-    @pointerdown="emit('resizeStart', $event)"
-    @keydown="emit('resizeKeydown', $event)"
-  />
+  <WorkspacePaneResizer />
 </template>

@@ -21,7 +21,7 @@ import {
   removeDeprecatedFreeSecrets,
   reservedFreeModelIds,
   resolveCurrentFreeModel
-} from "./free-model-settings-projection";
+} from "./free-model-settings-policy";
 import type {
   DiskModelSecrets,
   ModelConfigState

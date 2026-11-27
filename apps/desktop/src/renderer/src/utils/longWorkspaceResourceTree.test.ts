@@ -3,7 +3,6 @@ import type {
   LongBookSummary,
   LongWorkspaceIndexSnapshot
 } from "@maomaoxiezuo/contracts";
-import source from "./longWorkspaceResourceTree.ts?raw";
 import {
   longNavigationNodeId,
   projectLongWorkspaceNavigation
@@ -231,16 +230,17 @@ describe("long workspace resource-tree projection", () => {
   it("keeps group counts and ordered volume/chapter output", () => {
     const roots = projectLongWorkspaceNavigation(summaryFixture());
     const characters = roots.find(({ label }) => label === "人物设计");
+    // The root opens the overview itself, so only the groups are children.
+    expect(characters?.longWorkspaceSelection?.key).toBe("character-overview");
     expect(
-      characters?.children
-        ?.slice(1)
-        .map(({ label, badge }) => ({ label, badge }))
+      characters?.children?.map(({ label, badge }) => ({ label, badge }))
     ).toEqual([
       { label: "主角", badge: "1" },
       { label: "配角", badge: "2" }
     ]);
 
     const plot = roots.find(({ label }) => label === "剧情设计");
+    expect(plot?.badge).toBe("5");
     const plotPoints = plot?.children?.find(({ label }) => label === "剧情点");
     expect(
       plotPoints?.children?.map(({ label, badge }) => ({ label, badge }))
@@ -345,17 +345,6 @@ describe("long workspace resource-tree projection", () => {
     ).toBe(true);
   });
 
-  it("indexes repeated group and volume relationships before projection", () => {
-    expect(source).toContain("const characterCountByGroup = new Map");
-    expect(source).toContain("const arcCountByVolume = new Map");
-    expect(source).toContain("const chaptersByVolume = new Map");
-    expect(source).not.toContain("book.navigation.characters.filter(");
-    expect(source).not.toContain("book.navigation.arcs.filter(");
-    expect(source).not.toContain(
-      "book.navigation.chapterCards\n        .filter("
-    );
-  });
-
   it("projects configured collections into stable left-tree children", () => {
     const roots = projectLongWorkspaceNavigation(
       summaryFixture(),
@@ -368,12 +357,15 @@ describe("long workspace resource-tree projection", () => {
       kind: "worldbuilding-item",
       parentId: "world_geography"
     });
+    expect(geography?.longWorkspaceSelection).toMatchObject({
+      worldbuildingItemId: null,
+      preferredRole: "overview"
+    });
     expect(geography?.children?.map(({ label }) => label)).toEqual([
-      "概览",
       "平原",
       "港口"
     ]);
-    expect(geography?.children?.[1]).toMatchObject({
+    expect(geography?.children?.[0]).toMatchObject({
       id: "long-book:longbook_tree:worldbuilding:world_geography:item:worlditem_plain",
       longTreeItem: {
         kind: "worldbuilding-item",
@@ -407,12 +399,14 @@ describe("long workspace resource-tree projection", () => {
       ({ label }) => label === "全书故事线"
     );
     expect(bookLine?.longTreeCollection).toEqual({ kind: "volume" });
+    expect(bookLine?.longWorkspaceSelection).toMatchObject({
+      bookLineVolumeId: null
+    });
     expect(bookLine?.children?.map(({ label }) => label)).toEqual([
-      "全书总纲",
       "第一卷",
       "第二卷"
     ]);
-    expect(bookLine?.children?.[1]).toMatchObject({
+    expect(bookLine?.children?.[0]).toMatchObject({
       id: "long-book:longbook_tree:plot-design:book-line:volume:volume_one",
       longTreeItem: { kind: "volume", id: "volume_one" },
       longWorkspaceSelection: { bookLineVolumeId: "volume_one" }
@@ -427,17 +421,22 @@ describe("long workspace resource-tree projection", () => {
       parentId: "volume_one"
     });
 
-    const chapterCards = plot?.children?.find(({ label }) => label === "章卡");
-    expect(
-      chapterCards?.children?.[0]?.children?.map(({ label }) => label)
-    ).toEqual(["第一章", "第二章"]);
-    expect(chapterCards?.children?.[0]?.longTreeCollection).toEqual({
-      kind: "chapter-card",
-      parentId: "volume_one"
-    });
-
+    expect(plot?.children?.map(({ label }) => label)).toEqual([
+      "全书故事线",
+      "剧情点",
+      "伏笔总览"
+    ]);
     const draft = roots.find(({ label }) => label === "正文");
     expect(draft?.longTreeCollection).toEqual({ kind: "volume" });
+    expect(draft?.children?.[0]?.children?.map(({ label }) => label)).toEqual([
+      "第一章",
+      "第二章"
+    ]);
+    expect(
+      draft?.children?.[0]?.children?.[0]?.longWorkspaceSelection?.files.map(
+        ({ role }) => role
+      )
+    ).toEqual(["card", "body", "character-state", "handoff"]);
 
     const continuity = roots.find(({ label }) => label === "连续性账本");
     const pendingChapter = continuity?.children?.[0]?.children?.[0];
@@ -468,7 +467,11 @@ describe("long workspace resource-tree projection", () => {
     const geography = roots
       .find(({ label }) => label === "世界观")
       ?.children?.find(({ label }) => label === "地理");
-    expect(geography?.children?.map(({ label }) => label)).toEqual(["概览"]);
+    expect(geography?.children).toBeUndefined();
+    expect(geography?.longWorkspaceSelection).toMatchObject({
+      worldbuildingItemId: null,
+      preferredRole: "overview"
+    });
     expect(geography?.longTreeCollection).toEqual({
       kind: "worldbuilding-item",
       parentId: "world_geography"

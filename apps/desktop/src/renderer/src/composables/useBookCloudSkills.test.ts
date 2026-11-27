@@ -61,10 +61,12 @@ describe("book cloud skill discovery", () => {
     await first;
     expect(state.loading.value).toBe(false);
     expect(state.items.value).toEqual([]);
+    expect(state.error.value).toBeInstanceOf(Error);
     syncCatalog.mockResolvedValue({
       items: [{ skillId: "recovered", name: "已恢复", summary: "" }]
     });
     await state.refresh();
     expect(state.options.value[0]?.value).toBe("cloud:recovered");
+    expect(state.error.value).toBeNull();
   });
 });

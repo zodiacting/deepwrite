@@ -3,14 +3,22 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { createZip } from "../apps/desktop/src/main/zip-writer.ts";
 import { AI_DRAMA_DELIVERY_REFERENCE } from "../packages/contracts/src/screenplay-delivery.ts";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const cloudWritingSource = join(
-  repo,
-  "resources/cloud-writing/shortdrama"
-);
+export const CLOUD_WRITING_SUITES = Object.freeze([
+  "shortdrama",
+  "webnovel-long",
+  "webnovel-short"
+]);
+export function cloudWritingSourceForSuite(suite) {
+  if (!CLOUD_WRITING_SUITES.includes(suite))
+    throw new Error(`Unknown cloud writing suite: ${suite}`);
+  return join(repo, "resources/cloud-writing", suite);
+}
+export const cloudWritingSource = cloudWritingSourceForSuite("shortdrama");
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const generatedContractName = "references/ai-drama-delivery.md";
 const teamContractMarker = "【AI剧正文交付契约（由共享源生成）】";
@@ -79,25 +87,54 @@ export async function cloudWritingBundleEntries(directory, prefix = "") {
   return entries;
 }
 
-export async function packageCloudWritingSkills(output) {
+export function packageCloudWritingSkills(output) {
+  return packageCloudWritingSuite("shortdrama", output);
+}
+
+export async function packageCloudWritingSuite(suite, output) {
+  const source = cloudWritingSourceForSuite(suite);
+  const novel = suite !== "shortdrama";
   const target = resolve(output);
   if (
-    target === cloudWritingSource ||
-    target.startsWith(cloudWritingSource + "/")
+    target === source ||
+    target.startsWith(source + "/") ||
+    (novel &&
+      CLOUD_WRITING_SUITES.some(
+        (name) =>
+          target === cloudWritingSourceForSuite(name) ||
+          target.startsWith(cloudWritingSourceForSuite(name) + "/")
+      ))
   ) {
     throw new Error("Output must be outside the source packages.");
   }
   const manifest = JSON.parse(
-    await readFile(join(cloudWritingSource, "manifest.json"), "utf8")
+    await readFile(join(source, "manifest.json"), "utf8")
   );
+  const validation = novel
+    ? await import("./cloud-writing-suite-validation.mjs")
+    : undefined;
+  const reference = novel
+    ? JSON.parse(
+        await readFile(join(source, "defaults-team-reference.json"), "utf8")
+      )
+    : undefined;
+  validation?.validateCloudWritingManifest(suite, manifest, reference);
   const built = [];
   const deliveryEntries = [];
-  const modifiedAt = new Date("2026-11-15T00:00:00Z");
+  // ZIP stores a timezone-free DOS calendar. New suites use fixed midnight in
+  // every build timezone; retain the legacy timestamp bytes for shortdrama.
+  const modifiedAt = novel
+    ? new Date(2026, 10, 15, 0, 0, 0)
+    : new Date("2026-11-15T00:00:00Z");
   for (const item of manifest.bundles) {
     if (!/^[a-z0-9-]+$/u.test(item.skillId))
       throw new Error("Invalid package ID");
-    const entries = await cloudWritingBundleEntries(
-      join(cloudWritingSource, item.skillId)
+    const entries = await cloudWritingBundleEntries(join(source, item.skillId));
+    await validation?.validateCloudWritingBundle(
+      suite,
+      item,
+      entries,
+      reference
     );
     const zip = createZip(entries, modifiedAt);
     const filename = `${item.skillId}-${manifest.contentVersion}.zip`;
@@ -118,6 +155,7 @@ export async function packageCloudWritingSkills(output) {
   }
   const receipt = {
     format: "maomao-cloud-writing-delivery",
+    ...(novel ? { suite } : {}),
     contentVersion: manifest.contentVersion,
     status: manifest.status,
     validation: manifest.validation,
@@ -127,23 +165,26 @@ export async function packageCloudWritingSkills(output) {
   for (const filename of ["manifest.json", "defaults-team-reference.json"])
     deliveryEntries.push({
       name: filename,
-      data: await readFile(join(cloudWritingSource, filename))
+      data: await readFile(join(source, filename))
     });
   const releaseReceipt =
     manifest.releaseReceipt === "cloud-release-receipt.json"
       ? {
           name: manifest.releaseReceipt,
-          data: await readFile(
-            join(cloudWritingSource, manifest.releaseReceipt)
-          )
+          data: await readFile(join(source, manifest.releaseReceipt))
         }
       : undefined;
   if (releaseReceipt) deliveryEntries.push(releaseReceipt);
   const instructions = Buffer.from(
-    (await readFile(join(repo, "docs/短剧编剧团队.md"), "utf8")).replaceAll(
-      "../resources/cloud-writing/shortdrama/",
-      ""
-    )
+    (
+      await readFile(
+        join(
+          repo,
+          novel ? "docs/网文创作团队与技能包.md" : "docs/短剧编剧团队.md"
+        ),
+        "utf8"
+      )
+    ).replaceAll("../resources/cloud-writing/shortdrama/", "")
   );
   deliveryEntries.push({
     name: "上传与使用说明.md",
@@ -158,9 +199,9 @@ export async function packageCloudWritingSkills(output) {
   await writeFile(join(target, "delivery-manifest.json"), receiptBytes);
   await writeFile(
     join(target, "defaults-team-reference.json"),
-    await readFile(join(cloudWritingSource, "defaults-team-reference.json"))
+    await readFile(join(source, "defaults-team-reference.json"))
   );
-  const allName = `短剧编剧云端技能包-${manifest.contentVersion}.zip`;
+  const allName = `${novel ? (suite === "webnovel-long" ? "长篇网文" : "短篇网文") : "短剧编剧"}云端技能包-${manifest.contentVersion}.zip`;
   const all = createZip(
     [
       ...deliveryEntries,
@@ -182,9 +223,21 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  if (!process.argv[2])
+  const { values, positionals } = parseArgs({
+    options: { suite: { type: "string", default: "shortdrama" } },
+    allowPositionals: true
+  });
+  if (positionals.length !== 1)
     throw new Error(
-      `Usage: node tools/${basename(fileURLToPath(import.meta.url))} <output-directory>`
+      `Usage: node tools/${basename(fileURLToPath(import.meta.url))} [--suite shortdrama|webnovel-long|webnovel-short|all] <output-directory>`
     );
-  console.log(JSON.stringify(await packageCloudWritingSkills(process.argv[2])));
+  const result =
+    values.suite === "all"
+      ? await Promise.all(
+          CLOUD_WRITING_SUITES.map((suite) =>
+            packageCloudWritingSuite(suite, join(positionals[0], suite))
+          )
+        )
+      : await packageCloudWritingSuite(values.suite, positionals[0]);
+  console.log(JSON.stringify(result));
 }

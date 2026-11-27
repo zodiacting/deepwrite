@@ -24,8 +24,8 @@ describe("FreeModelsPanel", () => {
     expect(source).toContain("chooseWhichFreeModelsAppearInModelSettingsAnd");
   });
 
-  it("uses the persisted enabled ids for switches", () => {
-    expect(source).toContain("deepwriteFreeEnabledModelIds");
+  it("does not enable excluded free models", () => {
+    expect(source).not.toContain("deepwriteFreeEnabledModelIds");
     expect(source).toContain(':checked="enabledModelIds.has(model.id)"');
     expect(source).toContain('emit("setModelEnabled"');
   });

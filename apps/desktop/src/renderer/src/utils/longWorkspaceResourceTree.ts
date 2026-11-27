@@ -14,7 +14,6 @@ import { createLongPlotLookup } from "../types/longIndexedPlot";
 import { createLongCharacterLookup } from "../types/longIndexedCharacter";
 import { createLongWorldbuildingLookup } from "../types/longIndexedWorldbuilding";
 import {
-  createLongChapterCardVolumeSelection,
   isLongMigrationEvidenceCategoryId,
   longBookResourceId,
   longCharacterGroupLabel,
@@ -57,7 +56,7 @@ export const LONG_WORKSPACE_ROOT_DESCRIPTIONS: Record<
   },
   get plot_design() {
     return t(
-      "longWorkspaceResourceTree.manageTheOverallStorylineVolumesPlotPointsAndChapter"
+      "longWorkspaceResourceTree.manageStorylinePlotPointsAndForeshadowing"
     );
   },
   get draft() {
@@ -195,6 +194,17 @@ export function projectLongWorkspaceNavigation(
   const sortedVolumes = [...book.navigation.volumes].sort(
     (left, right) => left.order - right.order || left.id.localeCompare(right.id)
   );
+  const recordedVolumeIds = new Set<string>();
+  if (index) {
+    for (const card of index.plot.chapterCards) {
+      const entry = lookup
+        ? lookup.entries.get(card.id)
+        : index.chapters.find(({ chapterCardId }) => chapterCardId === card.id);
+      if (entry && entry.commitId !== null) {
+        recordedVolumeIds.add(card.volumeId);
+      }
+    }
+  }
   const worldbuildingUsesLeftTree =
     index?.featureSettings.worldbuildingItemLayout === "left-tree";
   const characterAndContinuityUseLeftTree =
@@ -242,66 +252,55 @@ export function projectLongWorkspaceNavigation(
               ? t("longWorkspaceResourceTree.listBasedWorldbuilding")
               : t("longWorkspaceResourceTree.textBasedWorldbuilding")
         };
-        const selection = reconcile(baseSelection);
         const indexedCategory = worldbuildingLookup?.categoriesById.get(
           category.id
         );
         const readonly = isLongMigrationEvidenceCategoryId(category.id);
-        const itemChildren =
-          worldbuildingUsesLeftTree && indexedCategory?.format === "list"
-            ? [
-                ...(() => {
-                  const overviewSelection = reconcile({
-                    ...baseSelection,
-                    worldbuildingItemId: null,
-                    preferredRole: "overview"
-                  });
-                  return overviewSelection
-                    ? [
-                        node(overviewSelection, {
-                          nodeKey: `worldbuilding:${category.id}:overview`,
-                          icon: "file",
-                          label: t("catalogWorkspace.overview"),
-                          readOnly: readonly
-                        })
-                      ]
-                    : [];
-                })(),
-                ...[...indexedCategory.items]
-                  .sort(
-                    (left, right) =>
-                      left.order - right.order ||
-                      left.id.localeCompare(right.id)
-                  )
-                  .flatMap((item) => {
-                    const itemSelection = reconcile({
-                      ...baseSelection,
-                      worldbuildingItemId: item.id,
-                      preferredFileId: item.file.id,
-                      preferredRole: "content"
-                    });
-                    return itemSelection
-                      ? [
-                          node(itemSelection, {
-                            nodeKey: `worldbuilding:${category.id}:item:${item.id}`,
-                            icon: "file",
-                            label: item.title,
-                            readOnly: readonly,
-                            ...(!readonly
-                              ? {
-                                  longTreeItem: {
-                                    kind: "worldbuilding-item" as const,
-                                    id: item.id,
-                                    parentId: category.id
-                                  }
-                                }
-                              : {})
-                          })
-                        ]
-                      : [];
-                  })
-              ]
-            : undefined;
+        const listUsesLeftTree =
+          worldbuildingUsesLeftTree && indexedCategory?.format === "list";
+        // In the left tree the category itself opens its overview, so the
+        // items are its only children.
+        const selection = listUsesLeftTree
+          ? (reconcile({
+              ...baseSelection,
+              worldbuildingItemId: null,
+              preferredRole: "overview"
+            }) ?? reconcile(baseSelection))
+          : reconcile(baseSelection);
+        const itemChildren = listUsesLeftTree
+          ? [...indexedCategory.items]
+              .sort(
+                (left, right) =>
+                  left.order - right.order || left.id.localeCompare(right.id)
+              )
+              .flatMap((item) => {
+                const itemSelection = reconcile({
+                  ...baseSelection,
+                  worldbuildingItemId: item.id,
+                  preferredFileId: item.file.id,
+                  preferredRole: "content"
+                });
+                return itemSelection
+                  ? [
+                      node(itemSelection, {
+                        nodeKey: `worldbuilding:${category.id}:item:${item.id}`,
+                        icon: "file",
+                        label: item.title,
+                        readOnly: readonly,
+                        ...(!readonly
+                          ? {
+                              longTreeItem: {
+                                kind: "worldbuilding-item" as const,
+                                id: item.id,
+                                parentId: category.id
+                              }
+                            }
+                          : {})
+                      })
+                    ]
+                  : [];
+              })
+          : undefined;
         return selection
           ? [
               node(selection, {
@@ -310,10 +309,11 @@ export function projectLongWorkspaceNavigation(
                   category.format === "list"
                     ? t("longWorkspaceResourceTree.list")
                     : t("longWorkspaceResourceTree.text"),
+                longWorldbuildingCategoryId: category.id,
+                ...(readonly ? { readOnly: true } : {}),
                 ...(itemChildren ? { children: itemChildren } : {}),
-                ...(worldbuildingUsesLeftTree &&
-                indexedCategory?.format === "list" &&
-                !readonly
+                ...(listUsesLeftTree ? { selectableBranch: true } : {}),
+                ...(listUsesLeftTree && !readonly
                   ? {
                       longTreeCollection: {
                         kind: "worldbuilding-item" as const,
@@ -422,17 +422,6 @@ export function projectLongWorkspaceNavigation(
           : {})
       });
     });
-  const characterChildren = [
-    ...(characterOverviewSelection
-      ? [
-          node(characterOverviewSelection, {
-            icon: "file",
-            label: t("catalogWorkspace.overview")
-          })
-        ]
-      : []),
-    ...characterGroupChildren
-  ];
 
   const bookLineBaseSelection: LongWorkspaceSelection = {
     key: "plot-design:book-line",
@@ -451,44 +440,31 @@ export function projectLongWorkspaceNavigation(
     ...bookLineBaseSelection,
     ...(plotUsesLeftTree ? { bookLineVolumeId: null } : {})
   });
+  // The storyline node itself opens the full outline; volumes are its children.
   const bookLineChildren = plotUsesLeftTree
-    ? [
-        ...(() => {
-          const overviewSelection = reconcile({
-            ...bookLineBaseSelection,
-            bookLineVolumeId: null
-          });
-          return overviewSelection
-            ? [
-                node(overviewSelection, {
-                  nodeKey: "plot-design:book-line:overview",
-                  icon: "file",
-                  label: t("longWorkspaceResourceTree.overallOutline")
-                })
-              ]
-            : [];
-        })(),
-        ...sortedVolumes.flatMap((volume) => {
-          const volumeSelection = reconcile({
-            ...bookLineBaseSelection,
-            bookLineVolumeId: volume.id,
-            title: volume.title
-          });
-          return volumeSelection
-            ? [
-                node(volumeSelection, {
-                  nodeKey: `plot-design:book-line:volume:${volume.id}`,
-                  icon: "file",
-                  label: volume.title,
-                  longTreeItem: {
-                    kind: "volume",
-                    id: volume.id
-                  }
-                })
-              ]
-            : [];
-        })
-      ]
+    ? sortedVolumes.flatMap((volume) => {
+        const volumeSelection = reconcile({
+          ...bookLineBaseSelection,
+          bookLineVolumeId: volume.id,
+          title: volume.title
+        });
+        return volumeSelection
+          ? [
+              node(volumeSelection, {
+                nodeKey: `plot-design:book-line:volume:${volume.id}`,
+                icon: "file",
+                label: volume.title,
+                ...(recordedVolumeIds.has(volume.id)
+                  ? { longVolumeHasRecordedChapters: true }
+                  : {}),
+                longTreeItem: {
+                  kind: "volume",
+                  id: volume.id
+                }
+              })
+            ]
+          : [];
+      })
     : undefined;
   const foreshadowingSelection = reconcile({
     key: "plot-design:foreshadowing",
@@ -561,96 +537,14 @@ export function projectLongWorkspaceNavigation(
         badge: t("longWorkspaceResourceTree.points", {
           plotPointCount: plotPointCount
         }),
+        ...(recordedVolumeIds.has(volume.id)
+          ? { longVolumeHasRecordedChapters: true }
+          : {}),
         ...(children ? { children } : {}),
         ...(plotUsesLeftTree
           ? {
               longTreeCollection: {
                 kind: "plot-point" as const,
-                parentId: volume.id
-              }
-            }
-          : {})
-      });
-    }
-  );
-
-  const chapterCardManagementChildren: ResourceTreeNode[] = sortedVolumes.map(
-    (volume) => {
-      const chapters = chaptersByVolume.get(volume.id) ?? [];
-      const fallbackSelection: LongWorkspaceSelection = {
-        key: `plot-design:chapter-cards:${volume.id}`,
-        root: "plot_design",
-        chapterCardVolumeId: volume.id,
-        ...(chapters[0] ? { chapterCardId: chapters[0].id } : {}),
-        chapterCardTabs: chapters.map((chapter) => ({
-          id: chapter.id,
-          label: chapter.title,
-          narrativeOrder: chapter.narrativeOrder
-        })),
-        title: chapters[0]?.title ?? volume.title,
-        breadcrumbs: [
-          book.title,
-          t("catalogWorkspace.plotDesign"),
-          t("longImpactConfirmation.chapterCard"),
-          volume.title,
-          ...(chapters[0] ? [chapters[0].title] : [])
-        ],
-        files: [],
-        preferredRole: "book-line",
-        description: chapters.length
-          ? `${volume.title} · ${chapters[0]!.title}`
-          : t(
-              "longWorkspaceResourceTree.hasNoChapterCardsYetUseThePlusButton",
-              { title: volume.title }
-            )
-      };
-      const selection =
-        (index
-          ? createLongChapterCardVolumeSelection(
-              book,
-              index,
-              volume.id,
-              undefined,
-              lookup
-            )
-          : undefined) ?? fallbackSelection;
-      const children =
-        plotUsesLeftTree && index
-          ? chapters.flatMap((chapter) => {
-              const chapterSelection = createLongChapterCardVolumeSelection(
-                book,
-                index,
-                volume.id,
-                chapter.id,
-                lookup
-              );
-              return chapterSelection
-                ? [
-                    node(chapterSelection, {
-                      nodeKey: `plot-design:chapter-card:${chapter.id}`,
-                      icon: "file",
-                      label: chapter.title,
-                      longTreeItem: {
-                        kind: "chapter-card",
-                        id: chapter.id,
-                        parentId: volume.id
-                      }
-                    })
-                  ]
-                : [];
-            })
-          : undefined;
-      return node(selection, {
-        icon: "folder",
-        label: volume.title,
-        badge: t("longWorkspaceResourceTree.chapters", {
-          length: chapters.length
-        }),
-        ...(children ? { children } : {}),
-        ...(plotUsesLeftTree
-          ? {
-              longTreeCollection: {
-                kind: "chapter-card" as const,
                 parentId: volume.id
               }
             }
@@ -666,6 +560,7 @@ export function projectLongWorkspaceNavigation(
             icon: "file",
             badge: t("longWorkspaceResourceTree.storyline"),
             ...(bookLineChildren ? { children: bookLineChildren } : {}),
+            ...(plotUsesLeftTree ? { selectableBranch: true } : {}),
             ...(plotUsesLeftTree
               ? {
                   longTreeCollection: {
@@ -705,29 +600,7 @@ export function projectLongWorkspaceNavigation(
             badge: String(book.navigation.counts.foreshadowingThreads)
           })
         ]
-      : []),
-    node(
-      {
-        key: "root:plot-chapter-cards",
-        root: "plot_design",
-        title: t("longImpactConfirmation.chapterCard"),
-        breadcrumbs: [
-          book.title,
-          t("catalogWorkspace.plotDesign"),
-          t("longImpactConfirmation.chapterCard")
-        ],
-        files: [],
-        preferredRole: "book-line",
-        description: t(
-          "longWorkspaceResourceTree.manageNovelChapterCardsHereEditProseInManuscript"
-        )
-      },
-      {
-        icon: "file",
-        badge: String(book.navigation.counts.chapterCards),
-        children: chapterCardManagementChildren
-      }
-    )
+      : [])
   ];
 
   const draftChildren = projectLongWorkspaceDraftTree({
@@ -736,6 +609,7 @@ export function projectLongWorkspaceNavigation(
     volumes: sortedVolumes,
     chaptersByVolume,
     lookup,
+    recordedVolumeIds,
     nodeId: (key) => longNavigationNodeId(book.id, key)
   });
 
@@ -752,14 +626,22 @@ export function projectLongWorkspaceNavigation(
       badge: String(counts.worldbuildingCategories),
       children: worldChildren
     }),
-    node(createLongRootSelection(book, "character_design"), {
-      icon: "user",
-      badge: String(counts.characters),
-      children: characterChildren
-    }),
+    // The character root opens the overview; groups are its only children.
+    node(
+      characterOverviewSelection ??
+        createLongRootSelection(book, "character_design"),
+      {
+        nodeKey: "root:character_design",
+        icon: "user",
+        label: LONG_WORKSPACE_ROOT_LABELS.character_design,
+        badge: String(counts.characters),
+        children: characterGroupChildren,
+        selectableBranch: true
+      }
+    ),
     node(createLongRootSelection(book, "plot_design"), {
       icon: "history",
-      badge: String(counts.arcs + counts.volumes + counts.chapterCards),
+      badge: String(counts.arcs + counts.volumes),
       children: plotChildren
     }),
     node(createLongRootSelection(book, "draft"), {

@@ -10,6 +10,8 @@ const t = createScopedTranslator("workspace.cloudSkills");
 export function useBookCloudSkills() {
   const items = ref<CloudSkillCatalogItem[]>([]);
   const loading = ref(false);
+  const loaded = ref(false);
+  const error = ref<unknown>(null);
   let pending: Promise<void> | undefined;
   function refresh(): Promise<void> {
     if (pending) return pending;
@@ -22,9 +24,11 @@ export function useBookCloudSkills() {
     pending = (async () => {
       try {
         items.value = (await api.syncCatalog()).items;
-      } catch (error) {
-        items.value = [];
-        uiMessage.warning(formatError(error, t("syncFailed")));
+        error.value = null;
+        loaded.value = true;
+      } catch (cause) {
+        error.value = cause;
+        uiMessage.warning(formatError(cause, t("syncFailed")));
       } finally {
         loading.value = false;
         pending = undefined;
@@ -36,6 +40,8 @@ export function useBookCloudSkills() {
   return {
     items,
     loading,
+    loaded,
+    error,
     refresh,
     options: computed(() =>
       items.value.map((item) => ({

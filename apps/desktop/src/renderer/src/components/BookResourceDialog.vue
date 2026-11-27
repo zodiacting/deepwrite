@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
-import { useBookResourceBindings } from "../composables/useBookResourceBindings";
 import {
   computed,
   nextTick,
@@ -9,80 +8,26 @@ import {
   ref,
   watch
 } from "vue";
-import type {
-  LinkedMaterialIdsByKind,
-  LinkedSkillIdsByKind,
-  MaterialLibraryGroup,
-  SkillLibraryGroup
-} from "@maomaoxiezuo/contracts";
-import type {
-  BookResourceDialogMode,
-  ResourceTreeNode
-} from "../types/workspace";
+import type { ResourceTreeNode } from "../types/workspace";
 import { uiMessage } from "../ui-feedback";
 import AppIcon from "./AppIcon.vue";
-import PopupSelect from "./PopupSelect.vue";
-import BookCloudSkillBindings from "./BookCloudSkillBindings.vue";
 
 const t = createScopedTranslator("components.bookResourceDialog");
 
-const props = withDefaults(
-  defineProps<{
-    mode: BookResourceDialogMode | null;
-    book: ResourceTreeNode | null;
-    skillLibraries: ResourceTreeNode[];
-    materialLibraries: ResourceTreeNode[];
-    materialGroups?: readonly MaterialLibraryGroup[];
-    skillGroups?: readonly SkillLibraryGroup[];
-    loading?: boolean;
-    submitting?: boolean;
-  }>(),
-  {
-    materialGroups: () => [],
-    skillGroups: () => [],
-    loading: false,
-    submitting: false
-  }
-);
-
-type BindingPayload =
-  | { bookId: string; domain: "skill"; linksByKind: LinkedSkillIdsByKind }
-  | {
-      bookId: string;
-      domain: "material";
-      linksByKind: LinkedMaterialIdsByKind;
-    };
+const props = defineProps<{
+  mode: "rename" | "remove" | "delete" | null;
+  book: ResourceTreeNode | null;
+  submitting?: boolean;
+  backdropClass?: string | undefined;
+}>();
 
 const emit = defineEmits<{
   close: [];
   rename: [payload: { bookId: string; label: string }];
   remove: [bookId: string];
   delete: [bookId: string];
-  updateBindings: [payload: BindingPayload];
 }>();
 
-const {
-  MATERIAL_KINDS,
-  bindingMode,
-  selectedGroupId,
-  selectedMaterialIds,
-  bindingDomain,
-  materialKindDescription,
-  materialGroupLinks,
-  availableGroups,
-  selectedMaterialGroup,
-  groupOptions,
-  materialOptions,
-  selectedMaterialLinks,
-  resetBindingDraft
-} = useBookResourceBindings(props);
-
-const cloudSkillLinks = ref<LinkedSkillIdsByKind>({
-  general: [],
-  plot: [],
-  style: [],
-  other: []
-});
 const nameDraft = ref("");
 const nameInput = ref<HTMLInputElement | null>(null);
 
@@ -98,26 +43,13 @@ const title = computed(() => {
     return t("removeValue", {
       arg0: bookTypeLabel.value
     });
-  if (props.mode === "delete")
-    return t("deleteValue", {
-      arg0: bookTypeLabel.value
-    });
-  if (props.mode === "bind-skill") return t("skillLibraryLinks");
-  return t("materialLibraryLinks");
+  return t("deleteValue", { arg0: bookTypeLabel.value });
 });
 
 watch(
   () => [props.mode, props.book] as const,
   () => {
     nameDraft.value = props.book?.label ?? "";
-    resetBindingDraft();
-    const bound = props.book?.boundSkillLibraryIdsByKind;
-    cloudSkillLinks.value = {
-      general: [...(bound?.general ?? [])],
-      plot: [...(bound?.plot ?? [])],
-      style: [...(bound?.style ?? [])],
-      other: [...(bound?.other ?? [])]
-    };
     if (props.mode === "rename") {
       void nextTick(() => {
         nameInput.value?.focus();
@@ -148,22 +80,6 @@ function submit(): void {
     emit("delete", props.book.id);
     return;
   }
-  if (bindingDomain.value === "material") {
-    emit("updateBindings", {
-      bookId: props.book.id,
-      domain: "material",
-      linksByKind:
-        bindingMode.value === "group"
-          ? materialGroupLinks(selectedMaterialGroup.value)
-          : selectedMaterialLinks()
-    });
-  } else if (bindingDomain.value === "skill") {
-    emit("updateBindings", {
-      bookId: props.book.id,
-      domain: "skill",
-      linksByKind: cloudSkillLinks.value
-    });
-  }
 }
 
 function requestClose(): void {
@@ -183,18 +99,20 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
     <div
       v-if="mode && book"
       class="dialog-backdrop"
+      :class="backdropClass"
       @mousedown.self="requestClose"
     >
       <section
         class="workspace-dialog book-resource-dialog"
-        :class="{ 'book-binding-dialog': bindingDomain }"
         role="dialog"
         aria-modal="true"
         :aria-labelledby="`book-resource-dialog-${mode}`"
       >
         <header>
           <div>
-            <span class="dialog-eyebrow">{{ book.label }}</span>
+            <span v-if="!backdropClass" class="dialog-eyebrow">{{
+              book.label
+            }}</span>
             <h2 :id="`book-resource-dialog-${mode}`">{{ title }}</h2>
           </div>
           <button
@@ -208,11 +126,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
           </button>
         </header>
 
-        <form
-          class="dialog-content"
-          :class="{ 'create-short-book-form': bindingDomain }"
-          @submit.prevent="submit"
-        >
+        <form class="dialog-content" @submit.prevent="submit">
           <template v-if="mode === 'rename'">
             <label class="book-resource-name-field">
               <span>{{
@@ -262,136 +176,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
             </div>
           </template>
 
-          <BookCloudSkillBindings
-            v-else-if="bindingDomain === 'skill'"
-            v-model="cloudSkillLinks"
-            :disabled="submitting"
-          />
-          <section
-            v-else
-            class="create-short-binding-panel"
-            :aria-labelledby="`book-binding-heading-${mode}`"
-          >
-            <div class="create-short-binding-heading">
-              <span class="create-short-binding-icon">
-                <AppIcon name="archive" :size="17" />
-              </span>
-              <div>
-                <h3 :id="`book-binding-heading-${mode}`">
-                  {{ t("linkMaterialLibraries") }}
-                </h3>
-                <p>
-                  {{ t("linkedMaterialsCanBeLoadedAsNeededAtAny") }}
-                </p>
-              </div>
-            </div>
-
-            <div
-              class="create-short-binding-modes"
-              role="radiogroup"
-              :aria-label="t('materialLibraryLinking')"
-            >
-              <label :class="{ 'is-selected': bindingMode === 'single' }">
-                <input
-                  v-model="bindingMode"
-                  type="radio"
-                  value="single"
-                  :disabled="submitting"
-                />
-                {{ t("chooseByCategory") }}
-              </label>
-              <label
-                :class="{ 'is-selected': bindingMode === 'group' }"
-                :title="
-                  availableGroups.length
-                    ? ''
-                    : t('noValueGroupsAvailable', {
-                        arg0: t('material')
-                      })
-                "
-              >
-                <input
-                  v-model="bindingMode"
-                  type="radio"
-                  value="group"
-                  :disabled="submitting || availableGroups.length === 0"
-                />
-                {{ t("selectGroup") }}
-              </label>
-            </div>
-
-            <div v-if="bindingMode === 'single'" class="create-short-kind-grid">
-              <label
-                v-for="kind in MATERIAL_KINDS"
-                :key="kind.id"
-                class="create-short-kind-field"
-              >
-                <span
-                  ><strong>{{ kind.label }}</strong
-                  ><small>{{ materialKindDescription(kind) }}</small></span
-                >
-                <PopupSelect
-                  :model-value="selectedMaterialIds[kind.id]"
-                  :options="materialOptions(kind.id)"
-                  :accessible-label="kind.label"
-                  size="large"
-                  :disabled="loading || submitting"
-                  :menu-min-width="260"
-                  @update:model-value="
-                    selectedMaterialIds[kind.id] = String($event)
-                  "
-                />
-              </label>
-            </div>
-            <div v-else class="create-short-group-picker">
-              <label class="create-short-book-field">
-                <span>{{ t("materialGroup") }}</span>
-                <PopupSelect
-                  :model-value="selectedGroupId"
-                  :options="groupOptions"
-                  :accessible-label="t('materialGroup')"
-                  size="large"
-                  :disabled="loading || submitting"
-                  :menu-min-width="260"
-                  @update:model-value="selectedGroupId = String($event)"
-                />
-              </label>
-              <div
-                v-if="selectedMaterialGroup"
-                class="create-short-group-members"
-              >
-                <span v-for="kind in MATERIAL_KINDS" :key="kind.id">
-                  <small>{{ kind.label }}</small>
-                  <strong>{{
-                    materialLibraries.find(
-                      (library) =>
-                        library.id === selectedMaterialGroup?.members[kind.id]
-                    )?.label ?? t("notConfigured")
-                  }}</strong>
-                </span>
-              </div>
-              <p v-else class="create-short-stable-hint">
-                {{
-                  t("selectingAGroupWillAllConfiguredCategoriesMessage", {
-                    arg0: t("linkLabel"),
-                    arg1: t("materialLibrary")
-                  })
-                }}
-              </p>
-            </div>
-          </section>
-
-          <div
-            class="dialog-actions"
-            :class="{ 'create-short-book-actions': bindingDomain }"
-          >
-            <span
-              v-if="bindingDomain && loading"
-              class="dialog-action-status"
-              aria-live="polite"
-            >
-              {{ t("loadingMaterialAndSkillLibraries") }}
-            </span>
+          <div class="dialog-actions">
             <button
               class="dialog-secondary-button"
               type="button"
@@ -404,7 +189,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
               class="dialog-primary-button"
               :class="{ 'is-danger': mode === 'delete' }"
               type="submit"
-              :disabled="loading || submitting"
+              :disabled="submitting"
             >
               {{
                 submitting
@@ -415,9 +200,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                     ? t("deleteLabel")
                     : mode === "remove"
                       ? t("confirmRemoval")
-                      : mode === "rename"
-                        ? t("saveName")
-                        : t("saveLinks")
+                      : t("saveName")
               }}
             </button>
           </div>

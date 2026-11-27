@@ -31,6 +31,7 @@ import type {
   ContextCompactionRunSettings,
   ConversationCheckpoint,
   AgentUserInputDraw,
+  AgentUserInputWriteApproval,
   AgentUserInputQuestion,
   AgentUserInputSource,
   SessionUserInputResponsePayload,
@@ -69,7 +70,6 @@ export interface AgentRunInput {
   promptLocale?: PromptLocale;
   /** Outcomes of earlier proposals, rendered into this turn's user message. */
   proposalSettlements?: ProposalSettlements;
-  autoApproveCrossStageOperations?: boolean;
   thinkingLevel?: ConfiguredThinkingLevel;
   temperature?: number;
   runtimeConfig?: AgentProviderRuntimeConfig;
@@ -102,6 +102,10 @@ export interface AgentRunInput {
    * Narrow Agent Utility -> Core query bridge for the active long-form book.
    * Proposal tools never use this callback for mutation commands.
    */
+  writingCommandExecutor?: (
+    command: import("@maomaoxiezuo/contracts").WritingReadCommand,
+    signal?: AbortSignal
+  ) => Promise<import("@maomaoxiezuo/contracts").CommandResult>;
   longCommandExecutor?: LongCommandExecutor;
   materialCommandExecutor?: MaterialCommandExecutor;
   signal?: AbortSignal;
@@ -120,6 +124,8 @@ export interface AgentUserInputRequest {
   /** Candidates of a `subagent_draw` request. */
   draw?: AgentUserInputDraw;
   promptReview?: AgentTeamPromptReview;
+  /** Tool calls whose proposals a `write_approval` wait covers. */
+  writeApproval?: AgentUserInputWriteApproval;
 }
 
 export type AgentUserInputRequester = (
@@ -282,6 +288,7 @@ export type AgentRuntimeEvent =
         questions: AgentUserInputQuestion[];
         draw?: AgentUserInputDraw;
         promptReview?: AgentTeamPromptReview;
+        writeApproval?: AgentUserInputWriteApproval;
         runtime: AgentRuntimeRef;
       };
     }
@@ -389,6 +396,7 @@ export type AgentRuntimeEvent =
             }
           | {
               kind: "expert-draft-section-rename";
+              change?: import("@maomaoxiezuo/contracts").DraftSectionChange;
               sectionId: string;
               previousTitle: string;
               title: string;
@@ -512,6 +520,7 @@ export type AgentRuntimeEvent =
         bookId: string;
         agentId: import("@maomaoxiezuo/contracts").LongAgentId;
         input: import("@maomaoxiezuo/contracts").LongCommitChapterInput;
+        files?: import("@maomaoxiezuo/contracts").LongContinuityFileChange[];
         summary: string;
         runtime: AgentRuntimeRef;
       };

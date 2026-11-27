@@ -32,7 +32,7 @@ describe("library group menus and confirmation", () => {
   it("places permanent group deletion directly after dissolve", async () => {
     const html = await renderToString(
       createSSRApp({
-        render: () => h(LibraryGroupActionMenu)
+        render: () => h(LibraryGroupActionMenu, { domain: "material" })
       })
     );
     const labels = [...html.matchAll(/<span>([^<]+)<\/span>/gu)].map(
@@ -45,6 +45,18 @@ describe("library group menus and confirmation", () => {
       "解散分组",
       "删除分组"
     ]);
+  });
+
+  it("omits skill group export while retaining material group export", async () => {
+    for (const domain of ["skill", "material"] as const) {
+      const html = await renderToString(
+        createSSRApp({
+          render: () => h(LibraryGroupActionMenu, { domain })
+        })
+      );
+      expect(html.includes("导出")).toBe(domain === "material");
+      expect(html).toContain("解散分组");
+    }
   });
 
   it.each(["material", "skill"] as const)(

@@ -132,6 +132,7 @@ export interface LongBookLifecycleCoordinatorOptions {
 }
 
 export interface LongBookBindingsUpdate {
+  onSaved?(): void;
   readonly linkedMaterialIdsByKind: LinkedMaterialIdsByKind;
   readonly linkedSkillIdsByKind: LinkedSkillIdsByKind;
   readonly linkedResourceStageScopes?: LongLinkedResourceStageScopes;

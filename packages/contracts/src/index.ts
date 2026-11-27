@@ -70,6 +70,7 @@ export * from "./subagent-authoring";
 export * from "./system";
 export * from "./utility";
 export * from "./update";
+export * from "./writing-workspace-read";
 export * from "./workspace";
 export * from "./workspace-directory";
 export * from "./writing-agent-prompts";
@@ -82,7 +83,6 @@ export { LibraryManagementScopeSchema } from "./library-management-scope";
 
 export * from "./device-sync";
 export * from "./device-sync-commands";
-export * from "./device-sync-conversation-commands";
 
 export * from "./conversation-history";
 
@@ -117,3 +117,14 @@ export * from "./team-output";
 
 export * from "./script-adaptation";
 export * from "./script-adaptation-progress";
+export * from "./document-versions";
+
+export * from "./book-images";
+
+export {
+  AI_DRAMA_DELIVERY_SCOPE,
+  AI_DRAMA_BODY_REQUIREMENTS
+} from "./screenplay-delivery";
+export { SCREENPLAY_DELIVERY_EXAMPLE } from "./screenplay-example";
+
+export * from "./writing-context-anchors";

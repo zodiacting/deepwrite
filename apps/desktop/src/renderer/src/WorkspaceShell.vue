@@ -3,8 +3,8 @@ import { createDecompositionWritingContinuation } from "./composables/decomposit
 import { createScriptAdaptationHandoff } from "./composables/scriptAdaptationHandoff";
 import { createScriptAdaptationRequests } from "./composables/scriptAdaptationRequests";
 import { selectedCloudSkillIds } from "./stores/cloudSkillSelection";
+import type { CreationTreeReorderPayload } from "./types/workspace";
 import type { LongBookResourceNodeActionPayload } from "./types/workspace";
-import { useConversationSyncLease } from "./extras/device-sync/useConversationSyncLease";
 import { createDecompositionWorkspaceBridge } from "./composables/decompositionWorkspaceBridge";
 import { createTransformationWorkspaceBridge } from "./composables/transformationWorkspaceBridge";
 import { formatError } from "./i18n/errors";
@@ -22,20 +22,33 @@ import {
   watch
 } from "vue";
 import { storeToRefs } from "pinia";
-import type { GeneralPermissionMode } from "@maomaoxiezuo/contracts";
+import type {
+  AgentTeamMemberModelInput,
+  GeneralPermissionMode
+} from "@maomaoxiezuo/contracts";
 import { createShortWorkspaceContentRevision } from "@maomaoxiezuo/contracts";
+import {
+  activeAgentTeams,
+  agentTeamMemberParentId,
+  classifyAgentTeamMemberRole
+} from "@maomaoxiezuo/contracts/renderer";
 import type {
   BookTransferAction,
   BookTransferDialogMode
 } from "./components/BookTransferDialog.vue";
 import LeftSidebar from "./components/LeftSidebar.vue";
 import ToastHost from "./components/ToastHost.vue";
+import { useWebnovelPolishActions } from "./composables/useWebnovelPolishActions";
+import type { UserPromptAttachment } from "@maomaoxiezuo/contracts/renderer";
+import { writableBookKey, type WritableBook } from "./utils/bookAgentsMd";
 import WritingWorkspaceModule from "./components/WritingWorkspaceModule.vue";
 import { registerWorkspaceSystemEventRoutes } from "./events/registerWorkspaceSystemEventRoutes";
 import { systemEventCenter } from "./events/systemEventCenter";
 import {
   ChatAssistantOverlay,
+  BookBindingsDialog,
   LongWorkspaceModule,
+  WebnovelOnboardingDialog,
   WorkspaceDialogLayer,
   WorkspaceFeatureModules
 } from "./components/lazyAppComponents";
@@ -81,6 +94,7 @@ import { useWorkspaceStageNavigator } from "./composables/useWorkspaceStageNavig
 import { useWorkspaceDialogModuleCoordinator } from "./composables/useWorkspaceDialogModuleCoordinator";
 import { useWorkspaceFeatureHostCoordinator } from "./composables/useWorkspaceFeatureHostCoordinator";
 import { useChatAssistant } from "./features/chat-assistant/useChatAssistant";
+import { useDualModelStageRouting } from "./composables/useDualModelStageRouting";
 import { uiMessage } from "./ui-feedback";
 import { externalTeamAvailable } from "./extras/external-control/team-availability";
 import { useExternalControlBridge } from "./extras/external-control/useExternalControlBridge";
@@ -115,9 +129,16 @@ import {
 } from "./utils/editorEntrySearch";
 import {
   resolveAgentActivityDescriptor,
+  parseLongAgentActivityKey,
   resolveAgentActivityNavigationNode
 } from "./utils/agentActivityDescriptors";
 import { loadGeneralPreferences } from "./utils/generalPreferences";
+import {
+  stageCategoryForLongRoot,
+  stageCategoryForShortStage,
+  updateDualModelWorkflowPreferences,
+  useDualModelWorkflowPreferences
+} from "./utils/dualModelWorkflowPreferences";
 import { longNavigationNodeId } from "./utils/longWorkspaceResourceTree";
 import { useCreativeBookCreation } from "./composables/useCreativeBookCreation";
 import {
@@ -129,6 +150,8 @@ import { useSettingsStore } from "./stores/settingsStore";
 import { useCatalogIndexStore } from "./stores/catalogIndexStore";
 import { useConversationStore } from "./stores/conversationStore";
 import { useLongWorkspaceStore } from "./stores/longWorkspaceStore";
+import { bookBindingsTarget } from "./stores/bookBindingsDialog";
+import { bindingsT } from "./components/bookBindingsLabels";
 
 const t = createScopedTranslator("components.workspaceShell");
 
@@ -144,8 +167,7 @@ const {
   desktopShell,
   leftPaneWidth,
   shellClasses,
-  shellStyle,
-  writingRightPaneViewModel
+  shellStyle
 } = storeToRefs(layoutStore);
 const {
   reconcilePaneWidths,
@@ -157,6 +179,7 @@ const {
 const selectedResourceId = ref("");
 const leftSidebar = ref<InstanceType<typeof LeftSidebar> | null>(null);
 const activeCreationResourceId = ref("");
+const webnovelOnboardingOpen = ref(false);
 // Catalog documents are immutable snapshots replaced as a unit. Avoid creating
 // deep reactive proxies for every document body in a potentially large library.
 const documents = shallowRef<WorkspaceDocument[]>([
@@ -325,7 +348,6 @@ const {
   dispose: disposeGeneralSettings,
   drain: drainGeneralSettings,
   load: loadGeneralSettings,
-  updateAutoApproveCrossStageOperations,
   updateAutoSave: updateEditorAutoSave,
   updateDefaultTextViewMode,
   updateBodyTextFormat,
@@ -485,8 +507,6 @@ const conversationRuntimeRegistry = useConversationRuntimeRegistryCoordinator({
   createController: (hooks) =>
     useAgentConversation({
       api: () => window.maomaoxiezuo,
-      autoApproveCrossStageOperations: () =>
-        generalSettings.value.autoApproveCrossStageOperations,
       contextCompactionBudgetTokens: () =>
         generalSettings.value.contextCompaction.budgetTokens,
       onContextWarning: (message) => uiMessage.warning(message),
@@ -613,6 +633,7 @@ const longWorkspacePresentation = useLongWorkspacePresentationCoordinator({
 });
 const {
   activeLongRoot,
+  activeLongAgentRoot,
   activeLongAgentProfile,
   activeLongRuntimeContext,
   longEditorLocked,
@@ -677,7 +698,6 @@ const {
   selectWorkspaceFile: selectLongWorkspaceFile,
   selectCharacterTab: selectLongCharacterTab,
   selectPlotPointTab: selectLongPlotPointTab,
-  selectChapterCardTab: selectLongChapterCardTab,
   handleFileContextChange: handleLongFileContextChange,
   handleDocumentSaved: handleLongDocumentSaved,
   retryActiveRefresh: retryActiveLongWorkspaceRefresh,
@@ -941,11 +961,11 @@ const {
 
 const {
   longWorldbuildingSyncBookOptions,
-  openLongChapterCardCreate,
   requestCreateLongDraftSection,
   handleLongDraftSectionAction,
   handleCreateLongTreeItem,
   handleLongTreeItemAction,
+  handleReorderLongTreeNode,
   confirmDeleteLongTreeItem,
   confirmDeleteLongDraftSection,
   renameLongCharacter,
@@ -1001,7 +1021,6 @@ const {
     refreshActiveWorkspace: refreshActiveLongWorkspace,
     refreshWorkspaceAfterProposal: refreshLongProposalWorkspace,
     selectWorkspaceFile: selectLongWorkspaceFile,
-    selectChapterCardTab: selectLongChapterCardTab,
     editor: longWorkspaceEditor
   },
   resources: {
@@ -1045,6 +1064,7 @@ const {
   confirmCreateExpertSection,
   addExpertSectionFromEditor,
   moveExpertSection,
+  reorderShortTreeNode,
   removeExpertSectionFromEditor,
   requestRemoveExpertSection,
   closeRemoveExpertSectionDialog,
@@ -1109,6 +1129,18 @@ const {
   refreshWorkspaceDirectory: featureHost.loadWorkspaceDirectory,
   notifications: uiMessage
 });
+
+function handleReorderCreationTreeNode(
+  payload: CreationTreeReorderPayload
+): void {
+  void import("./composables/dispatchCreationTreeReorder").then(
+    ({ dispatchCreationTreeReorder }) =>
+      dispatchCreationTreeReorder(payload, {
+        reorderShortTreeNode,
+        handleReorderLongTreeNode
+      })
+  );
+}
 
 const shortBookConversationEntries = createBookConversationEntries(
   () => conversations.entries(),
@@ -1228,17 +1260,28 @@ const shortBookLifecycle = useLazyShortBookLifecycleCoordinator({
     updateBindings(target, payload) {
       updateBookPreference(
         target.bookId,
-        payload.domain === "skill"
+        payload.domain === "all"
           ? {
               skillLibraryIds: [
-                ...new Set(Object.values(payload.linksByKind).flat())
-              ]
-            }
-          : {
+                ...new Set(Object.values(payload.linkedSkillIdsByKind).flat())
+              ],
               materialLibraryIds: [
-                ...new Set(Object.values(payload.linksByKind).flat())
+                ...new Set(
+                  Object.values(payload.linkedMaterialIdsByKind).flat()
+                )
               ]
             }
+          : payload.domain === "skill"
+            ? {
+                skillLibraryIds: [
+                  ...new Set(Object.values(payload.linksByKind).flat())
+                ]
+              }
+            : {
+                materialLibraryIds: [
+                  ...new Set(Object.values(payload.linksByKind).flat())
+                ]
+              }
       );
     },
     remove(target) {
@@ -1276,6 +1319,53 @@ const {
   exportBookManuscript,
   dispose: disposeShortBookLifecycle
 } = shortBookLifecycle;
+function openUnifiedBookAction(
+  mode: import("./types/workspace").BookResourceDialogMode,
+  node: ResourceTreeNode
+): void {
+  if (mode !== "bind-skill" && mode !== "bind-material") {
+    void openBookDialog(mode, node);
+    return;
+  }
+  void openBookDialog(mode, node);
+  const bookId = activeBook.value?.bookId;
+  if (!bookId) return;
+  bookBindingsTarget.value = {
+    bookId,
+    title: node.label,
+    workspaceType: node.workspaceType === "script" ? "script" : "short",
+    initialSkills: node.boundSkillLibraryIdsByKind ?? {
+      general: [],
+      plot: [],
+      style: [],
+      other: []
+    },
+    initialMaterials: node.boundMaterialLibraryIdsByKind ?? {
+      character: [],
+      gimmick: [],
+      plot: [],
+      draft: [],
+      other: []
+    },
+    saveLibraries: async (change) => {
+      let saved = false;
+      await openBookDialog(mode, resourceNode(node.id) ?? node);
+      await updateBookBindings({
+        bookId,
+        domain: "all",
+        ...change,
+        onSaved: () => {
+          saved = true;
+        }
+      });
+      if (!saved) throw new Error(bindingsT("failed"));
+    },
+    close: () => {
+      bookBindingsTarget.value = null;
+      closeBookDialog();
+    }
+  };
+}
 const skillLibraries = computed<ResourceTreeNode[]>(() => {
   if (catalogSnapshot.value) {
     return catalogSnapshot.value.skills.map((library) => ({
@@ -1395,6 +1485,8 @@ const workspaceDialogModule = useWorkspaceDialogModuleCoordinator({
     removalDialog: libraryRemovalDialog,
     projectDialog: libraryProjectDialog,
     externalLibraryImportDialog: externalLibraryImport.dialog,
+    packageExportDialog: libraryPackage.exportDialog,
+    packageExporting: libraryPackage.exporting,
     packageImportDialog: libraryPackage.importDialog,
     packageChoosing: libraryPackage.choosing,
     packageImporting: libraryPackage.importing,
@@ -1441,6 +1533,7 @@ const {
   setAgentTeamEnabled,
   saveAgentTeamSettings,
   setAgentTeamMemberModel,
+  setAgentTeamMemberModels,
   loadLibraryAgentSettings,
   saveLibraryAgentSettings,
   resetLibraryAgentSettings
@@ -1455,12 +1548,6 @@ const {
 });
 
 conversationForKey("general");
-useConversationSyncLease({
-  api: () => window.maomaoxiezuo?.deviceSync,
-  store: conversationStore,
-  registry: conversationRuntimeRegistry
-});
-
 const chatAssistant = useChatAssistant({
   ensureModelSettingsLoaded: loadModelSettings,
   persistenceAdapter: conversationPersistenceAdapter
@@ -1489,7 +1576,7 @@ const {
     workspaceIndex: activeLongWorkspaceIndex,
     selection: activeLongSelection,
     fileContext: activeLongFileContext,
-    activeRoot: activeLongRoot,
+    activeRoot: activeLongAgentRoot,
     activeAgentProfile: activeLongAgentProfile,
     activeRuntimeContext: activeLongRuntimeContext,
     sendPreflightPending: longSendPreflightPending,
@@ -1593,6 +1680,102 @@ const {
   showConversation: featureHost.showConversation,
   notifications: uiMessage
 });
+const { preferences: dualModelPreferences } = useDualModelWorkflowPreferences();
+const activeDualModelStage = computed(() => {
+  if (isLongWorkspaceActive.value)
+    return stageCategoryForLongRoot(activeLongAgentRoot.value);
+  const document = activeAgentDocument.value;
+  return document.domain === "creation" &&
+    (document.workspaceType === "short" || document.workspaceType === "script")
+    ? stageCategoryForShortStage(document.stageId)
+    : null;
+});
+const activeDualModelConversation = computed(() =>
+  isLongWorkspaceActive.value
+    ? activeLongConversation.value
+    : activeConversation.value
+);
+const dualModelTeamTargets = computed(() => {
+  const catalog = settingsStore.agentTeamCatalog;
+  const document = activeAgentDocument.value;
+  const workspaceType = isLongWorkspaceActive.value
+    ? "long"
+    : document.workspaceType;
+  const parentAgentId = isLongWorkspaceActive.value
+    ? activeLongAgentRoot.value
+    : document.shortAgentId;
+  if (
+    !catalog ||
+    !parentAgentId ||
+    (workspaceType !== "long" &&
+      workspaceType !== "short" &&
+      workspaceType !== "script")
+  )
+    return [];
+  const bookId = isLongWorkspaceActive.value
+    ? activeLongBookId.value
+    : document.workspaceId;
+  const active = activeAgentTeams(catalog, workspaceType, bookId ?? undefined);
+  return active.teams.flatMap((team) => {
+    const teamParentId = agentTeamMemberParentId(team, parentAgentId);
+    const group = team.settings.teams.find(
+      (candidate) => candidate.parentAgentId === teamParentId
+    );
+    return (group?.subagents ?? [])
+      .filter((member) => member.enabled)
+      .map((member) => ({
+        teamId: team.id,
+        parentAgentId: teamParentId,
+        memberId: member.id,
+        role: classifyAgentTeamMemberRole(member)
+      }));
+  });
+});
+const dualModelRouter = useDualModelStageRouting({
+  stageCategory: () => activeDualModelStage.value,
+  conversation: () => activeDualModelConversation.value,
+  selectModel: (modelId) =>
+    isLongWorkspaceActive.value
+      ? selectLongModel(modelId)
+      : selectModel(modelId),
+  selectThinking: (level) =>
+    isLongWorkspaceActive.value
+      ? selectLongThinking(level)
+      : selectThinking(level),
+  selectTemperature: (temperature) =>
+    isLongWorkspaceActive.value
+      ? selectLongTemperature(temperature)
+      : selectTemperature(temperature)
+});
+
+function openWebnovelOnboarding(): void {
+  webnovelOnboardingOpen.value = true;
+}
+
+function saveWebnovelOnboarding(payload: {
+  preferences: import("./utils/dualModelWorkflowPreferences").DualModelWorkflowPreferences;
+  teamBindings: AgentTeamMemberModelInput[];
+}): void {
+  const stored = updateDualModelWorkflowPreferences(payload.preferences);
+  if (!stored) uiMessage.warning(t("dualModelPreferencesCouldNotBeSaved"));
+  if (payload.preferences.enabled) dualModelRouter.applyCurrent();
+  if (payload.teamBindings.length) {
+    void setAgentTeamMemberModels(payload.teamBindings);
+  } else {
+    uiMessage.success(t("webnovelOnboardingSaved"));
+  }
+  webnovelOnboardingOpen.value = false;
+}
+
+async function useOnboardingPrompt(prompt: string): Promise<void> {
+  if (isLongWorkspaceActive.value) useLongSuggestion(prompt);
+  else useSuggestion(prompt);
+  await nextTick();
+  document
+    .querySelector<HTMLTextAreaElement>(".conversation-pane textarea")
+    ?.focus();
+}
+
 const shortAgentActivityResourceId = computed(
   () =>
     resourceTreeLookup.value.resourceIdByDocumentId.get(
@@ -1626,7 +1809,7 @@ const currentAgentActivityView = useCurrentAgentActivityView({
   longProfile: activeLongAgentProfile,
   longBook: activeLongBookSummary,
   longSelection: activeLongSelection,
-  longRoot: activeLongRoot
+  longRoot: activeLongAgentRoot
 });
 const activityContext = computed(() => ({
   documents: documents.value,
@@ -1650,8 +1833,20 @@ const agentActivity = useAgentActivityCoordinator({
     );
     if (!node) return "missing";
     leftSidebar.value?.preferCenteredReveal();
-    await selectResource(node);
-    if (item.chapterCardId) await selectLongChapterCardTab(item.chapterCardId);
+    const selection = node.longWorkspaceSelection;
+    const openCard =
+      selection?.key.startsWith("chapter:") &&
+      (item.chapterCardView === "card" ||
+        parseLongAgentActivityKey(item.conversationKey)?.root ===
+          "plot_design");
+    await selectResource(
+      openCard && selection
+        ? {
+            ...node,
+            longWorkspaceSelection: { ...selection, preferredRole: "card" }
+          }
+        : node
+    );
     const navigated =
       selectedResourceId.value === node.id ||
       (item.chapterCardId !== undefined &&
@@ -2209,6 +2404,49 @@ async function handleLongBookMenuAction(
   await scriptAdaptation.start(bookId);
 }
 
+async function handleUnifiedLongBookAction(
+  payload: LongBookResourceNodeActionPayload
+): Promise<void> {
+  if (payload.action !== "bind-skill" && payload.action !== "bind-material") {
+    await handleLongBookMenuAction(payload);
+    return;
+  }
+  await handleLongBookAction(payload);
+  const summary = activeLongBookSummary.value;
+  if (
+    !summary ||
+    summary.id !== payload.node.longBookId ||
+    !longBindingsDialogMode.value
+  )
+    return;
+  bookBindingsTarget.value = {
+    bookId: summary.id,
+    title: summary.title,
+    workspaceType: "long",
+    initialSkills: summary.linkedSkillIdsByKind,
+    initialMaterials: summary.linkedMaterialIdsByKind,
+    saveLibraries: async (change) => {
+      let saved = false;
+      await handleLongBookAction(payload);
+      await updateLongBookBindings({
+        ...change,
+        linkedResourceStageScopes: summary.linkedResourceStageScopes ?? {
+          materials: {},
+          skills: {}
+        },
+        onSaved: () => {
+          saved = true;
+        }
+      });
+      if (!saved) throw new Error(bindingsT("failed"));
+    },
+    close: () => {
+      bookBindingsTarget.value = null;
+      closeLongBookBindingsDialog();
+    }
+  };
+}
+
 const writingContinuation = createDecompositionWritingContinuation({
   api: () => window.maomaoxiezuo,
   async openOriginal(bookId) {
@@ -2263,6 +2501,60 @@ async function prepareEditorEntrySearch(): Promise<void> {
   );
 }
 
+const shortPolishActions = useWebnovelPolishActions({
+  book: () => {
+    const document = activeDocument.value;
+    return document.domain === "creation" &&
+      document.workspaceId &&
+      document.workspaceType
+      ? {
+          id: document.workspaceId,
+          title: document.workspaceTitle ?? document.title,
+          workspaceType: document.workspaceType
+        }
+      : null;
+  },
+  controller: () => activeConversation.value,
+  busy: () =>
+    Boolean(
+      activeConversation.value.isBusy.value ||
+      writingEditorViewModel.value.locked ||
+      !writingConversationContext.value.canRewriteHistory
+    ),
+  send: (attachments) => sendMessage(attachments)
+});
+const writableBooks = computed<WritableBook[]>(() => [
+  ...(catalogSnapshot.value?.books ?? []).map((book) => ({
+    id: book.id,
+    title: book.title,
+    workspaceType: book.bookType
+  })),
+  ...longBooks.value.map((book) => ({
+    id: book.id,
+    title: book.title,
+    workspaceType: "long" as const
+  }))
+]);
+const activeWritableBookKey = computed(() => {
+  const id = activeLongBookId.value ?? activeDocument.value.workspaceId;
+  const type = activeLongBookId.value
+    ? "long"
+    : activeDocument.value.workspaceType;
+  const book = writableBooks.value.find(
+    (book) => book.id === id && book.workspaceType === type
+  );
+  return book ? writableBookKey(book) : undefined;
+});
+async function sendLongPolishMessage(
+  attachments: UserPromptAttachment[],
+  complete: () => void
+) {
+  try {
+    await sendLongMessage(attachments);
+  } finally {
+    complete();
+  }
+}
 const activeAdaptationBook = computed(() => {
   const book = catalogSnapshot.value?.books.find(
     ({ id }) => id === writingConversationContext.value.agentBookId
@@ -2629,9 +2921,6 @@ onBeforeUnmount(() => {
     @choose-workspace-directory="featureHost.chooseWorkspaceDirectory"
     @reset-workspace-directory="featureHost.resetWorkspaceDirectory"
     @update-permission-mode="updatePermissionMode"
-    @update-auto-approve-cross-stage-operations="
-      updateAutoApproveCrossStageOperations
-    "
     @update-auto-save="updateEditorAutoSave"
     @update-language="updateAppLanguage"
     @update-show-context-usage="updateShowContextUsage"
@@ -2694,13 +2983,15 @@ onBeforeUnmount(() => {
       @open-device-sync="featureHost.openDeviceSync"
       @open-zhuque-detection="featureHost.openZhuqueDetection"
       @open-settings="featureHost.openSettings"
+      @open-webnovel-onboarding="openWebnovelOnboarding"
       @select-resource="selectResource"
-      @book-action="openBookDialog"
+      @book-action="openUnifiedBookAction"
       @export-book="openBookExportDialog"
       @resource-action="handleResourceAction"
       @resource-node-action="handleResourceNodeAction"
+      @reorder-creation-tree-node="handleReorderCreationTreeNode"
       @move-library-entry="requestCatalogLibraryEntryMove"
-      @long-book-action="handleLongBookMenuAction"
+      @long-book-action="handleUnifiedLongBookAction"
       @create-expert-section="addExpertSection"
       @create-long-draft-section="requestCreateLongDraftSection"
       @long-draft-section-action="handleLongDraftSectionAction"
@@ -2713,6 +3004,8 @@ onBeforeUnmount(() => {
       @character-item-action="handleCharacterItemAction"
     />
     <WorkspaceFeatureModules
+      :writable-books="writableBooks"
+      :active-book-key="activeWritableBookKey"
       v-if="workspaceFeatureModule"
       :module="workspaceFeatureModule"
       :left-collapsed="leftCollapsed"
@@ -2725,6 +3018,8 @@ onBeforeUnmount(() => {
       @install-agent-team="installAgentTeam"
       @set-agent-team-enabled="setAgentTeamEnabled"
       @set-agent-team-member-model="setAgentTeamMemberModel"
+      @set-agent-team-member-models="setAgentTeamMemberModels"
+      @open-webnovel-onboarding="openWebnovelOnboarding"
       @save-agent-team="saveAgentTeamSettings"
       @choose-workspace-directory="featureHost.chooseWorkspaceDirectory"
       @reset-workspace-directory="featureHost.resetWorkspaceDirectory"
@@ -2772,7 +3067,7 @@ onBeforeUnmount(() => {
       :editor-locked-reason="longEditorLockedReason"
       :loading="longWorkspaceLoading"
       :left-collapsed="leftCollapsed"
-      :right-pane="writingRightPaneViewModel"
+      :right-collapsed="rightCollapsed"
       :pane-layout="generalSettings.workspacePaneLayout"
       :default-text-view-mode="generalSettings.defaultTextViewMode"
       :auto-save-enabled="editorAutoSaveEnabled"
@@ -2782,11 +3077,11 @@ onBeforeUnmount(() => {
       @toggle-left="leftCollapsed = !leftCollapsed"
       @toggle-right="rightCollapsed = !rightCollapsed"
       @collapse-right="rightCollapsed = true"
-      @resize-start="startPaneResize('right', $event)"
-      @resize-keydown="handleResizeKeydown('right', $event)"
       @new-conversation="newLongConversation"
       @select-conversation="selectLongConversation"
       @send="sendLongMessage"
+      @polish-send="sendLongPolishMessage"
+      @open-webnovel-onboarding="openWebnovelOnboarding"
       @stop="stopLongGeneration"
       @suggestion="useLongSuggestion"
       @select-model="selectLongModel"
@@ -2806,7 +3101,6 @@ onBeforeUnmount(() => {
       @context-change="handleLongFileContextChange"
       @select-character="selectLongCharacterTab"
       @select-plot-point="selectLongPlotPointTab"
-      @select-chapter-card="selectLongChapterCardTab"
       @select-entry-search-result="
         selectLongEntrySearchResult($event, navigateToApprovalTarget)
       "
@@ -2815,7 +3109,6 @@ onBeforeUnmount(() => {
       @create-character="openLongCharacterCreate"
       @create-worldbuilding-item="openLongWorldbuildingItemCreate"
       @create-plot-point="openLongPlotPointCreate"
-      @create-chapter-card="openLongChapterCardCreate"
       @create-volume="openLongVolumeCreate"
       @preview-delete-structure="previewActiveLongNavigationStructure"
       @delete-structure="deleteActiveLongNavigationStructure"
@@ -2830,7 +3123,9 @@ onBeforeUnmount(() => {
       :conversation-controller="activeConversation"
       :conversation-context="writingConversationContext"
       :editor="writingEditorViewModel"
-      :right-pane="writingRightPaneViewModel"
+      :polish-busy="shortPolishActions.pending.value"
+      @polish="shortPolishActions.dispatch"
+      :right-collapsed="rightCollapsed"
       :pane-layout="generalSettings.workspacePaneLayout"
       :adaptation-book="activeAdaptationBook"
       :adaptation-source-available="Boolean(adaptationOriginal)"
@@ -2860,6 +3155,7 @@ onBeforeUnmount(() => {
       @send="sendMessage"
       @stop="stopGeneration"
       @suggestion="useSuggestion"
+      @open-webnovel-onboarding="openWebnovelOnboarding"
       @toggle-left="leftCollapsed = !leftCollapsed"
       @toggle-right="rightCollapsed = !rightCollapsed"
       @select-model="selectModel"
@@ -2887,8 +3183,6 @@ onBeforeUnmount(() => {
         selectEditorEntrySearchResult($event, navigateToApprovalTarget)
       "
       @prepare-entry-search="prepareEditorEntrySearch"
-      @resize-start="startPaneResize('right', $event)"
-      @resize-keydown="handleResizeKeydown('right', $event)"
     />
 
     <div
@@ -2918,6 +3212,11 @@ onBeforeUnmount(() => {
     />
   </Teleport>
 
+  <BookBindingsDialog
+    v-if="bookBindingsTarget"
+    :key="bookBindingsTarget.bookId"
+  />
+
   <WorkspaceDialogLayer
     v-if="workspaceDialogModule"
     :module="workspaceDialogModule"
@@ -2925,7 +3224,6 @@ onBeforeUnmount(() => {
     @rename-book="renameBook"
     @remove-book="removeBook"
     @delete-book="deleteBook"
-    @update-book-bindings="updateBookBindings"
     @close-plot-structure="closeShortStructureDialog"
     @plot-structure-mutation="mutatePlotStructure"
     @character-structure-mutation="mutateCharacterStructure"
@@ -2967,8 +3265,6 @@ onBeforeUnmount(() => {
     @confirm-delete-long-ledger-commit="confirmDeleteLongLedgerCommit"
     @close-create-long-volume="closeLongVolumeCreate"
     @submit-create-long-volume="createLongVolume"
-    @close-long-bindings="closeLongBookBindingsDialog"
-    @submit-long-bindings="updateLongBookBindings"
     @close-long-rename="closeLongBookRenameDialog"
     @submit-long-rename="renameLongBook"
     @close-long-removal="closeLongBookRemovalDialog"
@@ -2979,6 +3275,8 @@ onBeforeUnmount(() => {
     @rename-library="renameCatalogLibrary"
     @rename-library-entry="renameCatalogLibraryEntry"
     @remove-library-entry="removeCatalogLibraryEntry"
+    @close-library-package-export="libraryPackage.closeExport"
+    @submit-library-package-export="libraryPackage.submitExport"
     @close-library-package-import="libraryPackage.closeImport"
     @choose-library-package-source="libraryPackage.chooseSource"
     @restart-library-package-import="libraryPackage.restartImport"
@@ -2998,5 +3296,21 @@ onBeforeUnmount(() => {
     @close-delete-expert-section="closeRemoveExpertSectionDialog"
     @confirm-delete-expert-section="confirmRemoveExpertSection"
     @close-startup-alert="closeStartupAlert"
+  />
+
+  <WebnovelOnboardingDialog
+    v-if="webnovelOnboardingOpen"
+    :open="webnovelOnboardingOpen"
+    :models="
+      activeDualModelConversation?.configuredModels.value ??
+      modelSettings?.models ??
+      []
+    "
+    :preferences="dualModelPreferences"
+    :current-category="activeDualModelStage"
+    :team-targets="dualModelTeamTargets"
+    @close="webnovelOnboardingOpen = false"
+    @save="saveWebnovelOnboarding"
+    @starter-prompt="useOnboardingPrompt"
   />
 </template>

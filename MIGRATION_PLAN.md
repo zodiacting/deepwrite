@@ -1,5 +1,210 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+## 2026-11-27 提交并发布 1.8.5（进行中）
+
+- 任务契约：提交当前长篇写作、导出/版本、设备同步清理、模型/团队配置、网文能力及相关桌面界面增量，将 1.8.4 递增至 1.8.5，构建 Windows x64 NSIS 并上传既有 COS 更新源。沿用当前仓库已有实现，不新增发布框架或云端部署。
+- 复用与验收：复用 `cos-auto-update-release` 技能、项目发布手册和 `pnpm release:win:full` 默认流程。按用户固定约定不跑全量测试、不使用 `--verify`；源码先提交，执行 Renderer 边界/本地化、生产构建、性能预算、包内容/构建溯源、最终 EXE SHA-512、公网完整下载 SHA-256/大小及三份清单一致性校验。成功后单独提交根目录 `update.json`，版本文件保留在工作树。
+- 依赖、风险与回滚：依赖现有 COS 和本地发布凭据，云端技能内容仅随源码维护，不在本轮重复发布。原工作区增量、未跟踪文件和线上 1.8.4 清单已备份于 `/tmp/maomaoxiezuo-release-1.8.5/`，旧安装包保留；回滚仅恢复匹配版本/清单或逐项撤回本轮提交，不覆盖真实作品、账号及其他改动。Windows 实机安装升级、真实模型连续写作和长篇连读体验仍由作者验收。
+
+## 2026-11-26 Wave 2A：长篇现场状态预取、文风锚点与商业拆书档案
+
+- 任务契约：为日更写作准备纯契约合并 helper、长篇只读现场卡和第四个商业拆书档案；只交付后端及展示标签基础，Wave 2B 再接 Renderer 操作。云端唯一权威、完整读取后编辑、真实稿件和旧档案行为均沿用现有边界，不发布、不操作真实登录或稿件。
+- 调研与选择：检查 README、AGENTS、本记录、writing-context/long-workspace 契约、latestCommittedContinuityChapter、draftingContextPreparation、ExtrasAgentConfigStore 与 i18n 标签约定；复用 Core 读桥、最新已提交连续性排序、5 秒预取预算和档案缺失恢复，不新增依赖、协议或存储。MDN Array.from 文档联网请求因本机代理不可达失败；字符计数以现有实现与契约测试为依据，不宣称外部资料已核实。
+- 实现：抽出零外部依赖的 writing-context-limits，共享短篇/剧本/长篇 10000 码点上限。writing-context-anchors 提供 1500 码点文风锚点替换和 1200 码点改稿规则追加/同标题更新，返回截断和溢出信息；根入口及 Renderer 安全入口同时导出。现场卡读取最多 3 人最新已提交状态，每人最多 280 码点读预览/2 条知情边界，内联最多 4 条未结伏笔及 300 字符交接，卡片不超过 1500、总预览不超过 6500 字符；索引每轮只读一次，失败放行，英文内置标签无 CJK，不写 fullyReadDocuments。
+- 档案：新增 commercial-webnovel（商业网文拆书），覆盖卖点/平台倾向与金手指、黄金三章、分卷爽点循环与断章、人物/反派筹码、文风指纹与防毒点；输出固定 material/plot/pacing。保留三个中性档案，持久化余量从 53 增至 54，中英标签仅翻译未编辑默认元数据；旧配置恢复、新档案重置和 50 个自定义档案的重启回读有隔离测试。
+- 验收：指定命令通过 **248 文件 / 1817 项**；额外商业档案容量/恢复与 Renderer 标签本地化通过 **2 文件 / 8 项**，合计 **250 文件 / 1825 项**（不重复计算补跑）。提示词格式化及围栏变量判空修正后，相关 **5 文件 / 35 项**补跑通过。pnpm typecheck、pnpm lint:boundary、pnpm lint:i18n、全部本轮 TypeScript ESLint 与 Prettier、提示词 Markdown Prettier、增量差异空白检查通过。真实模型长期遵守、桌面连续写作体验不属于本轮自动化验收。
+- Wave 2B 接口：Renderer 从 @maomaoxiezuo/contracts/renderer 导入 upsertStyleAnchorInAgentsMd / appendRevisionPreferenceToAgentsMd 与三个上限；先处理 ok/reason、截断和总量，再复用现有 AGENTS.md 读写入口及冲突处理，helper 不自行保存。commercial-webnovel 通过现有 Main 档案解析和 extrasAgent.run 发送，UI 仅传 profileId；现场卡无需 Renderer 传入人物正文、知识或私有提示词。
+- 回滚：本轮前文件副本、文件清单和增量 diff 保存在 /private/tmp/maomao-wave2a/；按清单仅反向应用本轮增量，新增文件单独移除，不覆盖既有未提交变更、不 reset/clean。预算可能裁短单项预览，仍须按需正式读取，不将预取当作全部事实或编辑授权。
+
+本轮修改/新增文件：
+
+```text
+MIGRATION_PLAN.md
+apps/desktop/src/extras/agents/config-store.commercial.test.ts
+apps/desktop/src/extras/agents/config-store.test.ts
+apps/desktop/src/extras/agents/profile-catalogs.ts
+apps/desktop/src/extras/agents/prompts/long-book-analysis/commercial-webnovel.txt
+apps/desktop/src/renderer/src/extras/analysis-ui/localization.test.ts
+apps/desktop/src/renderer/src/extras/analysis-ui/preset-labels.ts
+apps/desktop/src/renderer/src/i18n/messages/extras/en-US.ts
+apps/desktop/src/renderer/src/i18n/messages/extras/zh-CN.ts
+packages/contracts/src/index.ts
+packages/contracts/src/long-book-analysis-limits.ts
+packages/contracts/src/long-workspace/ids.ts
+packages/contracts/src/renderer.ts
+packages/contracts/src/writing-context-anchors.test.ts
+packages/contracts/src/writing-context-anchors.ts
+packages/contracts/src/writing-context-limits.ts
+packages/contracts/src/writing-context.ts
+packages/pi-runtime-adapter/src/drafting-context-prefetch.test.ts
+packages/pi-runtime-adapter/src/drafting-context-prefetch.ts
+packages/pi-runtime-adapter/src/drafting-long-state.integration.test.ts
+packages/pi-runtime-adapter/src/drafting-long-state.test.ts
+packages/pi-runtime-adapter/src/drafting-long-state.ts
+```
+
+## 2026-11-26 商业网文 Phase 1+2：运行时与云包集成（已完成）
+
+- 任务契约：增强短篇/长篇商业网文方法、授权技能的加载与成员读取、每轮写作现场参考、L1 压缩和长篇项目聊天检索，并接通 long/short 云端网文包的可复现打包及授权链路回归。自动测试验收边界与运行行为，作者保留真实模型连续创作质量判断；云端唯一授权、pure-bare 零工具/零上下文、完整读取后编辑及本地化约束不变。
+- 调研与取舍：复用 selectedSkillPreparation、prepareInstructions、createWritingReader、Core long.readDocument、WORKSPACE_TOOL_COMPACTORS、现有 ZIP 工具、YAML/Markdown 解析器及 CloudAgentTeamPackageSchema；CLI 通过已安装 Vite 的 jiti 读取同一 TS schema，关闭磁盘缓存。网络代理不可达，本轮依据现有实现、锁定依赖与契约测试，不把外部资料视为已核实。无新增依赖、平行存储或本地技能安装/离线回退。
+- Phase 1：中英提示词加入商业节拍、防毒点和去 AI 味规则；standard/pure-read 可按授权 load_skill，pure-bare 保持隔离；主入口强制加载，参考按主题匹配最多两份/8000 字符；长篇后续回合保留技能可见性，成员提示去重保留动态来源事实。写作现场预览只读、有界、失败放行，不能授予完整读取凭据；技能准备仍失败停止。L1 压缩与长篇聊天 search 恢复，并补齐长篇 genre 转发及 load_skill 主/子工具日志脱敏。
+- Phase 2：packageCloudWritingSkills 默认仍为 shortdrama；新增 suite API 和 --suite shortdrama|webnovel-long|webnovel-short|all。网文包校验 frontmatter、全部相对 Markdown 链接、团队 schema/身份/四名 pure-read inherit 成员，拒绝混入 AI 剧契约，生成固定 2026-11-15 午夜 ZIP、摘要清单、默认团队引用、说明和聚合包。两套既有资源无需改写；仅修正指南资源数及操作说明。私有运行时参考描述补充已有一级标题，使中文题材能匹配英文文件名；评分去掉父包标题，避免同包无关卡片误命中。
+- 兼容与验收证据：shortdrama 本轮前后 10 个交付文件逐字节相同；长篇/短篇分别 23/14 个运行时资源，合计 37 < 64；23 条相对 Markdown 链接全部有效。每个 ZIP 均经 unpackCloudSkill → buildCloudSkillRuntime → resolveAttachedSkill，团队经 MaomaoCloudTeamCatalog → AgentTeamConfigStore；公开视图与磁盘均无 systemPrompt。真实卡片验证玄幻/黄金三章、追妻/去AI味命中及无关/未选卡片保持惰性；云端撤权后不再解析成员。
+- 最终验证：下列两组 Vitest 分别 **5 文件 / 49 项通过**、**243 文件 / 1776 项通过**（Contracts 670、Pi 1106），失败 0；pnpm typecheck、pnpm lint:boundary、修改代码的 Prettier 与 ESLint、指南 Prettier、定向 git diff --check 通过。CLI 冷启动集成测试显式使用 30 秒超时，覆盖 all、默认兼容、跨时区确定性及坏包拒绝。
+
+```sh
+pnpm exec vitest run apps/desktop/src/main/services/maomaoCloudWritingPackages.test.ts apps/desktop/src/main/services/maomaoCloudWebnovelPackages.test.ts apps/desktop/src/main/services/maomaoCloudSkillService.test.ts apps/desktop/src/main/cloud-agent-team-references.test.ts apps/desktop/src/main/maomao-cloud-skill-context.test.ts
+pnpm exec vitest run packages/contracts packages/pi-runtime-adapter
+pnpm typecheck
+pnpm lint:boundary
+```
+
+- 范围与交付边界：未上传云端、未发布、未操作真实账号或稿件，未改变题材常量、云端权威与本地缓存边界。实际云端上架仍需按指南追加 defaults 引用及 native-team 标签，保留用户既有选择；真实模型遵守程度和连读体验仍由作者验收。
+- 回滚与清理：仅按以下本轮清单核对并反向恢复对应增量，保留工作区原有及并行 worker 变更；不使用 reset/clean 或目录覆盖。按要求删除 /tmp/maomao-webnovel-phase1-baseline 临时副本。已有变更交叠的文件须逐段核对本轮差异后回退。
+
+本轮修改/新增文件清单（Phase 1+2；云包资源目录由并行 worker 提供，本轮验证但未修改）：
+
+```text
+MIGRATION_PLAN.md
+packages/contracts/src/agent-prompts/short.ts
+packages/contracts/src/agent-prompts/long.ts
+packages/contracts/src/subagent-authoring.ts
+packages/pi-runtime-adapter/src/subagent-child.ts
+packages/pi-runtime-adapter/src/subagent-mode.ts
+packages/pi-runtime-adapter/src/workspace-selected-skills.ts
+packages/pi-runtime-adapter/src/workspace-selected-skills.test.ts
+packages/pi-runtime-adapter/src/prompts-writing-readonly.ts
+packages/pi-runtime-adapter/src/prompts-long-rules.ts
+packages/pi-runtime-adapter/src/subagent-authoring-tools.ts
+packages/pi-runtime-adapter/src/subagent-helpers.ts
+packages/pi-runtime-adapter/src/subagent-runtime.test.ts
+packages/pi-runtime-adapter/src/prompts.ts
+packages/pi-runtime-adapter/src/workspace-run-plan.ts
+packages/pi-runtime-adapter/src/workspace-context-policy.ts
+packages/pi-runtime-adapter/src/extras/tools/chat-project-tools.ts
+packages/pi-runtime-adapter/src/extras/agents/book-identity/definition.test.ts
+packages/pi-runtime-adapter/src/extras/agents/chat-project.test.ts
+packages/contracts/src/index.ts
+packages/pi-runtime-adapter/src/long-subagent-requirements.ts
+packages/pi-runtime-adapter/src/subagent-mode.test.ts
+packages/pi-runtime-adapter/src/subagent-material-context.test.ts
+packages/contracts/src/long-workspace-runtime/context.ts
+apps/desktop/src/renderer/src/composables/useLongWorkspacePresentationCoordinator.ts
+packages/pi-runtime-adapter/src/event-mapping.ts
+packages/pi-runtime-adapter/src/subagent-lifecycle.ts
+packages/pi-runtime-adapter/src/long-subagent-context.test.ts
+packages/pi-runtime-adapter/src/drafting-context-prefetch.ts
+packages/pi-runtime-adapter/src/drafting-context-preview.ts
+packages/pi-runtime-adapter/src/drafting-context-prefetch.test.ts
+packages/pi-runtime-adapter/src/workspace-context-policy.test.ts
+packages/pi-runtime-adapter/src/workspace-skill-references.ts
+packages/pi-runtime-adapter/src/workspace-skill-references.test.ts
+packages/pi-runtime-adapter/src/prompts-skills.ts
+tools/package-cloud-writing-skills.mjs
+tools/package-cloud-writing-skills.d.mts
+tools/cloud-writing-suite-validation.mjs
+tools/cloud-writing-suite-validation.d.mts
+apps/desktop/src/main/services/maomaoCloudWebnovelPackages.test.ts
+apps/desktop/src/main/services/maomaoCloudWebnovelPackages.test-support.ts
+apps/desktop/src/main/services/maomaoCloudSkillContent.ts
+docs/网文创作团队与技能包.md
+```
+
+## 2026-11-25 上游 v1.8.5–v1.9.0 兼容同步（已完成）
+
+- 基线与来源：先将本机 2026-11-18/19 的 53 项修复提交为干净基线 `efd545d9`，随后基于 `swjybky/deepwrite` 上次同步点 `a5e785d778ce04f06981e1b1e625ac543e500592`（v1.8.3）至 `5b77f277c5`（v1.9.0，共 23 个提交）按功能分波次移植，不以整个上游目录覆盖本地工作区，不执行发布或版本升级（版本号维持 `1.8.4`）。
+- 兼容范围：
+  - **Wave A（v1.8.5 核心及后续工具增强，至 `108674b7c6`）**：文稿历史版本与回滚（`document-versions/`）、内联插图编辑（`book-images/` + Windows 符号链接安全修复）、可编辑 ProseMirror Markdown 预览（新增 `markdown-it`、`@types/markdown-it` 与 9 个 `prosemirror-*` 渲染层依赖）、分步写入审批与提案编辑、短篇/剧本篇幅反馈与长文分段读取、长篇全文检索与按需读取、连续性文件/账本合并审阅与批量保存、资料库批量整理/删除与恢复、公告本地历史与时间轴（`app-alert-store.ts`）、编辑器搜索高亮、Windows 更新安装进程守卫（`update-install-guard.ts`）、MCP 运行恢复/更新占用守卫、子智能体模型调用追踪与读取指引、精简导航与章节情节显示、显式工具 `mode` 参数。
+  - **Wave B1（退役跨设备对话同步）**：见下方 Wave B1 详细记录；停用新对话同步，保留既有 SQLite 对话及远端只读卡片，保留毛毛云备份入口默认可见。
+  - **Wave B2（统一导出弹窗与内嵌图片 Markdown 导出）**：移植 `components/export/` 共享导出控件、`ExportShortManuscriptDialog`、`ExportLongManuscriptDialog`、`ExportLibraryPackageDialog` 与 Main 端内嵌图片 Markdown 导出；仅开放本地素材库导出，渲染层隐藏技能库导出入口，Main IPC 与 Core 双层拒绝云端/技能导出。
+  - **Wave B3（分栏拖拽、章卡入正文与树排序/概览）**：移植共享 `WorkspacePaneResizer`、长篇章卡移入正文章节页与 `CreateLongChapterCardDialog`、侧栏统一长按拖动排序（`useRowOrderDrag` / `useSidebarOrderDrag` + Core 锚点重排，尊重嵌套关联剧本边界）、树分支节点打开概览及资料库概览标题修复。
+  - **Wave B4（新版统一作品绑定弹窗）**：移植 `BookBindingsDialog` / `BookBindingsPicker` / `bookBindingsDialog` store 与 `useBookBindingsCatalog` / `useBookBindingsDraft` 覆盖短篇、剧本、长篇三类作品；技能区块完全适配毛毛云端技能（`useBookCloudSkills` + `cloud:<skillId>`，保留加载/错误重试与失效 ID 移除能力，零本地 `SkillLibrary` 回退），智能体团队沿用毛毛云端只读目录视图。
+- 明确排除与保护：不引入「学术写作 / 剧本杀」两个新工作空间、Cloudflare R2 更新源（保留毛毛 COS 源，不引入 `aws4`/`@xmldom/xmldom`）、上游技能/素材/团队集市、上游反馈服务（`extras/feedback/`）、官方/免费模型选择字段、本地团队提示词编辑（`agent-team-active-management.ts`）或外部直接改稿 MCP；继续保留毛毛已收拢的 `long-book-transformation` 等禁用项与 2026-11-18/19 全部修复（强制加载已选云端技能、会话选择持久化、共享长篇 store 生命周期保护、嵌套关联剧本导航边界、开发重载本地兜底）。
+- 跨模型审查与修复：完成跨模型只读代码与边界审查，确认 0 项 P0，随后修复全部 4 项 P1 及 4 项 P2 改进：Windows `update-install-guard.ts` 兼容 `毛毛写作.exe` 中文进程名及 PowerShell UTF-8 输出；`document-version-commands.ts` 在版本历史关闭时同步过滤 `long.commitChapter` 嵌套 `versionOrigin`；DOCX/EPUB 导出元数据恢复 `毛毛写作` 品牌；`export-file-paths.ts` 使用唯一临时文件与 `wx` 原子写入且清理异常不掩盖原错误；云技能加载/出错时不误标缺失；`library-management-run-context.ts` 按启用管理器过滤；隐藏技能导出入口并在 Core 增加防线；清理 22 个上游遗留未跟踪文件。
+- 保护核验与工作区统计：相较基线 `efd545d9` 共涉及 844 个路径（修改 616、新增 180、删除 48）；145 个受保护核心文件哈希核验 **144/145 逐字节一致**（唯一变化为 `packages/pi-runtime-adapter/src/maomao-web-search-runtime.test.ts` 测试夹具微调，生产认证/云端技能/云端团队/短剧改编/品牌与构建配置文件 100% 未变更）；命名空间与排除模块静态扫描均为 0 泄漏。
+- 验收证据：分层及最终定向回归全量通过（Contracts 98 文件 / 673 项、Pi Runtime 143 文件 / 1,078 项、Main/Preload/Utilities/External Control 204 文件 / 1,363 项、Renderer Wave A 113 文件 / 830 项、Wave B1 58 文件 / 377 项、Wave B2 25 文件 / 188 项、Wave B3 72 文件 / 583 项、Wave B4 18 文件 / 147 项、审查修复 19 文件 / 140 项）；`pnpm lint:boundary`、`pnpm lint:i18n`、四端类型检查（Contracts / Pi / Desktop Node / Desktop Web `vue-tsc`）、`pnpm build`（生产构建、Renderer 性能预算及 `build-runtime-provenance.mjs verify`）与 `git diff --check` 全部通过。未执行 Git 提交、未打包发布；桌面实机交互、Windows 实机更新守卫及连续写作手感保留人工体验验收。
+- 回滚：工作区全部变更基于干净本地基线 `efd545d9`，保护基线哈希与三方清单保存在 `/tmp/maomao-upstream-sync-20261125/`（及各波次临时目录 `/tmp/maomao-wave-b{1,2,3}*`）。如需回退本轮上游同步，可按目标波次清单逐文件恢复至 `efd545d9` 并还原依赖锁定文件。
+
+## 2026-11-25 Wave B1：退役跨设备对话同步
+
+- 任务契约：仅移植上游 `/tmp/upstream-deepwrite-20261125` 的 `108674b7c6..ff3824f59c` 中跨设备对话同步退役。目标是停止新的对话同步，同时保留既有 SQLite 对话及只读远端卡片；作品、资料库、模型的 WebDAV 同步继续走原流程。保留云备份可见性、毛毛品牌/命名空间/运行环境及 `deepwrite.json`；不接入 academic/mystery 书类型，不修改认证、云技能、云团队、改编或无关 Wave A 功能，不提交或发布。
+- 调研与选择：复核 README、AGENTS、本迁移记录、现有 device-sync 引擎/契约/IPC/UI/国际化、SQLite schema/查询与测试调度，并逐块检查指定上游差异。候选为整文件覆盖、仅隐藏对话入口、移植完整退役链路；选最后一种，避免覆盖工作区既有改动或留下可调用的写入口。上游成熟实现直接复用，无新增依赖、协议或存储迁移。SQLite 官方文档 `https://www.sqlite.org/lang_droptable.html` 联网请求因本地代理不可达失败；未把外部资料视为已核实，也没有执行删表或数据清理。
+- 实现：删除专用服务、Core 写入桥、worker 路由、公开命令/事件、Main/Renderer 租约和对话同步范围 UI；引擎不再执行作品同步后的对话阶段。`database.ts` 仅移除 syncInventory/syncExport/syncApply 及其专用导入，既有表、普通批次、会话/消息/详情/归档查询不变。按上游将 remote schema 原样独立到 `device-sync/conversation-remote.ts`，保留历史同步问题的显示码和只读卡片。国际化冒烟脚本改为断言退役接口不再暴露；同步 API 回归验证旧命令/事件/配置请求被拒绝。
+- 兼容证据：新增 SQL 夹具由本轮前旧版 ConversationDatabase.syncApply 真实写入后导出，仅含虚构数据；覆盖短篇/长篇、活动/归档会话、分页正文和分块完整详情，核对正文、思考、工具、remote 提案、子智能体、上下文摘要及附件元数据，并从读回结果恢复只读卡片。无需保留旧同步写入器或依赖真实用户数据。已有远端卡片 SSR 测试继续验证不可审核/跳转/丢弃。
+- 验证：`pnpm lint:boundary`、`pnpm lint:i18n`、contracts `tsc --noEmit`、desktop node `tsc -p tsconfig.node.json --noEmit`、Renderer `vue-tsc --noEmit -p tsconfig.web.json` 和本轮 ESLint 均通过。58 个定向测试文件 / 377 项通过，包括 device-sync、conversation-storage、旧版消息兼容、远端只读卡片、云备份可见配置及侧栏。`pnpm build` 通过 production electron-vite 构建、Renderer smoke/性能预算（strict initial 178,506 B raw / 68,530 B gzip；app-ready 1,225,841 B raw / 383,547 B gzip）及 provenance stamp；随后 `node apps/desktop/scripts/build-runtime-provenance.mjs verify` 通过。`git diff --check` 通过。首次回归发现 SQL dump 恢复顺序需临时关闭夹具连接外键（生产连接仍启用），以及新增协议测试漏传 createEnvelope 选项；均已修正，最终完整集合通过。
+- 范围复核：MoreFeaturesSettingsPanel.vue、more-features-settings.ts、LeftSidebar.vue 与任务前快照逐字节相同，云备份默认可见。已检查的 internal-command-authorizer.ts、preload/index.ts、core-entry.ts 及非退役 device-sync dependencies/preview 差异无需修改；不引入上游新书类型。没有数据库删表/迁移，没有清除本地或 WebDAV 旧对话对象；旧数据保留不会重新开启同步。
+- 风险与人工判断：退役后不再接收另一设备的新对话；旧进程需要正常重启才会使用新代码。本轮只做静态检查、隔离测试和生产构建，不启动或重启真实桌面、不触碰登录/稿件。自动回归不代替真实 WebDAV 双设备连续操作及作者的历史阅读体验。
+- 回滚：本轮前文件快照在 `/private/tmp/maomao-wave-b1/before/`，增量差异在同目录 `incremental.diff`，文件清单在 `changes.json`，旧版夹具生成器与脱敏检查日志也保留在此。逐文件核对后仅恢复本轮增量并移除下列新增文件；不能 reset/clean 或用上游目录覆盖已有未提交工作。没有执行 git commit。
+
+本轮文件清单（A 新增、M 修改、D 删除；不包含先前 Wave A 等既有改动）：
+
+```text
+M MIGRATION_PLAN.md
+M apps/desktop/src/extras/device-sync/api.test.ts
+D apps/desktop/src/extras/device-sync/conversations/book-apply.ts
+D apps/desktop/src/extras/device-sync/conversations/book-port.ts
+D apps/desktop/src/extras/device-sync/conversations/book-sync.ts
+D apps/desktop/src/extras/device-sync/conversations/conversation-sync.test.ts
+D apps/desktop/src/extras/device-sync/conversations/conversation-test-support.ts
+D apps/desktop/src/extras/device-sync/conversations/desktop-port.ts
+D apps/desktop/src/extras/device-sync/conversations/desktop-records.test.ts
+D apps/desktop/src/extras/device-sync/conversations/desktop-records.ts
+D apps/desktop/src/extras/device-sync/conversations/lease.ts
+D apps/desktop/src/extras/device-sync/conversations/remote.ts
+D apps/desktop/src/extras/device-sync/conversations/run.ts
+D apps/desktop/src/extras/device-sync/conversations/service.ts
+D apps/desktop/src/extras/device-sync/conversations/state-store.ts
+M apps/desktop/src/extras/device-sync/engine/content-store.ts
+M apps/desktop/src/extras/device-sync/engine/remote.ts
+M apps/desktop/src/extras/device-sync/engine/run.ts
+M apps/desktop/src/extras/device-sync/engine/service.ts
+M apps/desktop/src/extras/device-sync/index.ts
+M apps/desktop/src/main/desktop-services.ts
+M apps/desktop/src/main/index.ts
+M apps/desktop/src/main/smoke-i18n-renderer.ts
+M apps/desktop/src/preload/device-sync-api.ts
+M apps/desktop/src/renderer/src/WorkspaceShell.vue
+M apps/desktop/src/renderer/src/extras/device-sync/DeviceSyncPage.vue
+M apps/desktop/src/renderer/src/extras/device-sync/SyncContentGroup.vue
+M apps/desktop/src/renderer/src/extras/device-sync/SyncContentPanel.vue
+M apps/desktop/src/renderer/src/extras/device-sync/presentation.ts
+D apps/desktop/src/renderer/src/extras/device-sync/useConversationSyncLease.test.ts
+D apps/desktop/src/renderer/src/extras/device-sync/useConversationSyncLease.ts
+M apps/desktop/src/renderer/src/extras/device-sync/useDeviceSync.ts
+M apps/desktop/src/renderer/src/extras/device-sync/useSyncScope.test.ts
+M apps/desktop/src/renderer/src/extras/device-sync/useSyncScope.ts
+M apps/desktop/src/renderer/src/i18n/messages/extras/en-US.ts
+M apps/desktop/src/renderer/src/i18n/messages/extras/zh-CN.ts
+M apps/desktop/src/utilities/conversation-storage/database.ts
+A apps/desktop/src/utilities/conversation-storage/retired-sync-read.test.ts
+D apps/desktop/src/utilities/conversation-storage/sync-sessions.test.ts
+D apps/desktop/src/utilities/conversation-storage/sync-sessions.ts
+M apps/desktop/src/utilities/conversation-storage/worker-client.ts
+M apps/desktop/src/utilities/conversation-storage/worker-entry.ts
+M apps/desktop/src/utilities/core-conversation-runtime.ts
+D apps/desktop/src/utilities/device-sync-conversations.ts
+A apps/desktop/src/utilities/fixtures/conversation-sync-retired.sql
+M apps/desktop/src/utilities/renderer-state-store.ts
+D packages/contracts/src/device-sync-conversation-commands.ts
+M packages/contracts/src/device-sync/api.ts
+A packages/contracts/src/device-sync/conversation-remote.ts
+D packages/contracts/src/device-sync/conversation/format.test.ts
+D packages/contracts/src/device-sync/conversation/index.ts
+D packages/contracts/src/device-sync/conversation/local-state.ts
+D packages/contracts/src/device-sync/conversation/merge.test.ts
+D packages/contracts/src/device-sync/conversation/merge.ts
+D packages/contracts/src/device-sync/conversation/schemas.ts
+M packages/contracts/src/device-sync/display-text.ts
+M packages/contracts/src/device-sync/index.ts
+M packages/contracts/src/device-sync/types.ts
+M packages/contracts/src/index.ts
+M packages/contracts/src/library-agent-domain.test.ts
+M packages/contracts/src/preload-api.ts
+M packages/contracts/src/renderer.ts
+M packages/contracts/src/system.ts
+M vitest.config.ts
+```
+
 ## 2026-11-19 智能体、团队与技能实际调用及无感恢复（已完成，当前实例已启用）
 
 - 任务契约：按作者授权，用独立临时作品/会话验证真实主智能体、自然语言团队派工、所选技能与参考读取，再修复导致重复手动操作的缺口。保留真实稿件和账号；不续写原任务、不全选目录、不改变云端配置或发布。验收区分真实模型行为、隔离Electron链路和确定性回归；连续创作质量仍由作者体验判断。回滚仅撤本节新增的会话选择持久化与验收增量。
@@ -683,6 +888,14 @@
 
 ### Contracts (IPC)
 - `packages/contracts/src/` - IPC contracts
+
+## Wave 3: Cloud-Team Dual-Model Workflow
+
+- **Wave 3A:** Added local per-member model/thinking/temperature bindings, strict atomic batch IPC, runtime compatibility fallback, role classification, and the team-detail dual-model assignment bar. Cloud prompts, credentials, and profile authority remain unchanged.
+- **Wave 3B:** Added device-local stage-routing preferences, planning/drafting auto-switching that preserves same-stage manual choices, a dismissible writing banner, a three-step onboarding guide, starter prompts, and team-routing summaries/re-entry points.
+- **Contracts and Main:** `packages/contracts/src/agent-team-model-binding.ts`, its test, `packages/contracts/src/system.ts`, `packages/contracts/src/preload-api.ts`, `packages/contracts/src/renderer.ts`, `apps/desktop/src/main/agent-team-member-models.ts` and test, `apps/desktop/src/main/agent-team-config-store.ts`, `apps/desktop/src/main/ipc/agent-team-commands.ts`, and `apps/desktop/src/preload/agent-teams-api.ts` / `index.ts`.
+- **Renderer:** `apps/desktop/src/renderer/src/utils/dualModelWorkflowPreferences.ts` and test, `composables/useDualModelStageRouting.ts` and test, `components/AgentTeamDualModelBar.vue`, `AgentTeamMemberModelSelect.vue`, `AgentTeamCatalogFeature.vue` and test, `AgentTeamModeSelect.vue`, `WebnovelOnboardingDialog.vue` and test, `WebnovelOnboardingBanner.vue`, `ConversationComposer.vue`, `AgentConversation.vue`, `WritingWorkspaceModule.vue`, `LongWorkspaceModule.vue`, `WorkspaceFeatureModules.vue`, `SidebarProfileMenu.vue`, `LeftSidebar.vue`, and `WorkspaceShell.vue`.
+- **Localization and verification:** Updated both locales under `apps/desktop/src/renderer/src/i18n/messages/components/` and the workspace settings messages for the batch success toast. Focused tests cover schema compatibility, atomic persistence, stage routing, onboarding payloads, and team authority. The Renderer language-data budget is now 860,000 B to accommodate web-novel polish, dual-model routing, and onboarding translations; the build check's diagnostic uses the same limit.
 
 ## Notes
 - DeepWrite uses Electron + Vue 3

@@ -1,5 +1,7 @@
 import { TransformationCommandSchemas } from "./long-book-transformation/commands";
 import { MaomaoResolveCredentialCommandEnvelopeSchema } from "./maomao-cloud-auth";
+import { BookImagesCommandSchemas } from "./book-images";
+import { DocumentVersionCommandSchemas } from "./document-versions";
 import {
   CatalogPreviewLibraryStructureCommandEnvelopeSchema,
   CatalogApplyLibraryStructureCommandEnvelopeSchema,
@@ -8,6 +10,7 @@ import {
 } from "./library-structure";
 import { CatalogCreateUnboundEntryCommandEnvelopeSchema } from "./library-organization";
 import { CatalogReorderLibraryCommandEnvelopeSchema } from "./library-organization";
+import { WritingReadCommandSchema } from "./writing-workspace-read";
 import { CatalogReadLibraryAgentLibraryCommandEnvelopeSchema } from "./library-agent";
 import {
   BookIdentityCommandSchemas,
@@ -35,12 +38,6 @@ import { StorageSettingsCommandSchemas } from "./storage-settings";
 import { ConversationExportCommandEnvelopeSchemas } from "./conversation-export";
 import { SiteOfficialModelCommandSchemas } from "./site-official-models";
 import { DeviceSyncWorkspaceCommandEnvelopeSchema } from "./device-sync-commands";
-import {
-  DeviceSyncConversationCommandEnvelopeSchema,
-  DeviceSyncConversationLeaseEventEnvelopeSchema,
-  DeviceSyncConversationLeaseResultCommandEnvelopeSchema,
-  DeviceSyncConversationsChangedEventEnvelopeSchema
-} from "./device-sync-conversation-commands";
 import { AgentTeamsSaveBuiltinsCommandEnvelopeSchema } from "./builtin-subagents";
 import {
   AgentTeamPromptSavedEventEnvelopeSchema,
@@ -48,7 +45,10 @@ import {
 } from "./agent-team-management";
 import { CatalogQueryLibraryManagementCommandEnvelopeSchema } from "./library-management";
 import { z } from "zod";
-import { AgentTeamsSetMemberModelCommandEnvelopeSchema } from "./agent-team-model-binding";
+import {
+  AgentTeamsSetMemberModelCommandEnvelopeSchema,
+  AgentTeamsSetMemberModelsCommandEnvelopeSchema
+} from "./agent-team-model-binding";
 import {
   DecompositionCommandSchemas,
   LongBookSourceCommandSchemas
@@ -281,19 +281,19 @@ export const SystemHealthCommandEnvelopeSchema = EnvelopeBaseSchema.extend({
 });
 
 export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
+  ...DocumentVersionCommandSchemas,
   ExternalControlWindowResponseCommandEnvelopeSchema,
   ...ExternalControlSettingsCommandSchemas,
   ...StorageSettingsCommandSchemas,
   ...VoiceCommandSchemas,
   ...BookIdentityCommandSchemas,
+  ...BookImagesCommandSchemas,
   ...LongMaterialCommandSchemas,
   ...TransformationCommandSchemas,
   ...LibraryPackageCommandSchemas,
   ...ImageModelCommandSchemas,
   ...BookTemplateCommandSchemas,
   DeviceSyncWorkspaceCommandEnvelopeSchema,
-  DeviceSyncConversationCommandEnvelopeSchema,
-  DeviceSyncConversationLeaseResultCommandEnvelopeSchema,
   CatalogQueryMaterialsCommandEnvelopeSchema,
   CatalogPreviewLibraryStructureCommandEnvelopeSchema,
   CatalogApplyLibraryStructureCommandEnvelopeSchema,
@@ -380,6 +380,7 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   AgentTeamsSaveBuiltinsCommandEnvelopeSchema,
   ...TeamManagementCommandSchemas,
   CatalogQueryLibraryManagementCommandEnvelopeSchema,
+  WritingReadCommandSchema,
   CatalogReadLibraryAgentLibraryCommandEnvelopeSchema,
   AgentTeamsListCommandEnvelopeSchema,
   AgentTeamsCreateCommandEnvelopeSchema,
@@ -389,6 +390,7 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   AgentTeamsSetBookBindingCommandEnvelopeSchema,
   AgentTeamsSaveCommandEnvelopeSchema,
   AgentTeamsSetMemberModelCommandEnvelopeSchema,
+  AgentTeamsSetMemberModelsCommandEnvelopeSchema,
   AgentTeamsExportPackageCommandEnvelopeSchema,
   AgentTeamsInstallPackageCommandEnvelopeSchema,
   WorkspaceDirectoryListCommandEnvelopeSchema,
@@ -472,8 +474,6 @@ export const SystemEventEnvelopeSchema = z.discriminatedUnion("type", [
   BookIdentityUpdatedEventEnvelopeSchema,
   LongMaterialProgressEventEnvelopeSchema,
   RendererStateFlushRequestedEventEnvelopeSchema,
-  DeviceSyncConversationLeaseEventEnvelopeSchema,
-  DeviceSyncConversationsChangedEventEnvelopeSchema,
   SystemReadyEventEnvelopeSchema,
   SystemWorkerRestartingEventEnvelopeSchema,
   SystemNotificationBlockedEventEnvelopeSchema,
@@ -539,8 +539,6 @@ export type SystemEventEnvelope =
   | DecompositionJobSettledEvent
   | ExtrasAgentOutputUpdatedEventEnvelope
   | z.infer<typeof RendererStateFlushRequestedEventEnvelopeSchema>
-  | z.infer<typeof DeviceSyncConversationLeaseEventEnvelopeSchema>
-  | z.infer<typeof DeviceSyncConversationsChangedEventEnvelopeSchema>
   | SystemReadyEventEnvelope
   | SystemWorkerRestartingEventEnvelope
   | SystemNotificationBlockedEventEnvelope

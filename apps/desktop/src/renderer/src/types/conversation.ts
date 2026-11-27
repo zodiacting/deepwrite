@@ -104,6 +104,13 @@ export interface AgentEditProposal {
     /** How the user settled it; reported with the next turn. */
     resolution?: "kept-user" | "overwrote";
   };
+  /**
+   * The user's own version, edited on the card before accepting (clipped to
+   * `WRITE_APPROVAL_EDITED_TEXT_MAX_LENGTH`); reported to the agent.
+   */
+  userEditedText?: string;
+  /** The edited text was longer than `userEditedText` holds. */
+  userEditedTextTruncated?: boolean;
   /** Presentation and retry state for restoring an accepted edit. */
   discardState?: {
     status: "discarding" | "discarded" | "conflict" | "error";
@@ -145,6 +152,8 @@ export interface AgentEditProposal {
     expectedImpact?: LongWorkspaceImpactConfirmation;
   };
   draftSectionCreationTarget?: {
+    /** Older saved proposals create blank files before filling the two documents. */
+    createWithContents?: true;
     sections: Array<{
       title: string;
       wordCountRequirement: string;
@@ -161,6 +170,7 @@ export interface AgentEditProposal {
     acceptedDirectoryRevision?: string;
   };
   draftSectionRenameTarget?: {
+    change?: import("@maomaoxiezuo/contracts/renderer").DraftSectionChange;
     sectionId: string;
     previousTitle: string;
     title: string;
@@ -311,6 +321,10 @@ export type AgentSubagentProcessingStep =
 export interface AgentSubagentRun {
   result?: import("@maomaoxiezuo/contracts").TeamResultMetadata;
   resultSections?: Record<string, string>;
+  modelCalls?: Extract<
+    import("@maomaoxiezuo/contracts").SubagentActivity,
+    { type: "model_call" }
+  >["call"][];
   parentToolCallId: string;
   subagentRunId: string;
   subagentId: string;

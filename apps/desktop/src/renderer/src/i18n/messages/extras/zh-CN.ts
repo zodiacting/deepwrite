@@ -4,6 +4,40 @@ import deviceSyncService from "../../../../../localization/device-sync/zh-CN";
 import longBookDecomposition from "./long-book-decomposition/zh-CN";
 import longMaterialPack from "./long-material-pack/zh-CN";
 export default {
+  webnovelPolish: {
+    menu: "网文精修",
+    de_ai_voice: "去 AI 味口语化",
+    de_ai_voiceHelp: "删套词和心理总结，保留剧情",
+    sharpen_dialogue: "强化对白与情绪张力",
+    sharpen_dialogueHelp: "强潜台词、交锋和动作反应",
+    expand_scene_detail: "细节扩写 / 加戏",
+    expand_scene_detailHelp: "把概述展开为动作和感官细节",
+    rewrite_ending_hook: "重写章末断章卡点",
+    rewrite_ending_hookHelp: "精修选区；否则用末尾 400 字",
+    set_style_anchor: "设为本书文风锚点",
+    set_style_anchorHelp: "将标杆片段写入本书 AGENTS.md",
+    selectAnchorFirst: "先选中喜欢的标杆正文，再设为本书文风锚点。",
+    selectTextFirst: "先选中要精修的正文。",
+    selectionChanged: "正文已变化，请重新选择。",
+    busy: "请等待当前任务和审批结束。",
+    cannotSend: "请配置可用模型并确认作品可发送。",
+    unavailable: "桌面运行环境不可用。",
+    failed: "精修失败，请重试。",
+    anchorSaved: "已写入本书文风锚点。",
+    anchorSavedTruncated: "文风锚点已写入，片段截取至 1,500 字。",
+    exceedsLimit: "AGENTS.md 超过 10,000 字，请先精简。",
+    incompleteContext: "AGENTS.md 未完整读取，已停止写入。",
+    bookRulesHeading: "写入本书规范（AGENTS.md）",
+    targetBook: "目标作品",
+    chooseBook: "选择目标作品",
+    noBooks: "请先创建或打开作品",
+    writeBookRules: "写入本书规范",
+    writingBookRules: "正在写入…",
+    rulesSaved: "本书规范已写入。",
+    rulesSavedTruncated: "规范已写入，正文截取至 1,200 字。",
+    rulesFailed: "写入本书规范失败。",
+    emptyRule: "请先填写修改规则的标题和正文。"
+  },
   bookIdentity,
   externalControl,
   longBookDecomposition,
@@ -255,17 +289,6 @@ export default {
     modelConfig: "模型配置",
     modelConfigNote:
       "同步自定义模型的名称、接口地址、参数和 API Key；Key 会随模型一起存入你自己的网盘，本机只加密保存且界面只显示末尾几位。MaomaoxiezuoDesktop 托管模型不参与同步。",
-    conversations: "对话记录",
-    conversationsNote:
-      "同步创作空间里各作品的智能体历史对话，包括思考过程、工具与提案摘要，默认关闭。附件正文和图片不同步；另一台设备上待审核的提案在这里只能查看。作品本身需要参与同步。",
-    conversationsNoRemoteDevice:
-      "另一台设备升级到支持对话同步的版本并开启后，才能互相同步。",
-    conversationsLastRun:
-      "上次同步对话：上传 {uploaded} 个，下载 {downloaded} 个",
-    conversationWorkPaused: "作品未参与同步",
-    conversationLocalSessions: "本机 {count} 个会话",
-    conversationRemoteSessions: "其他设备 {count} 个，约 {size}",
-    conversationNone: "暂无对话",
     selectAll: "全选",
     selectAllGroup: "全选{category}",
     expandGroup: "展开{category}",
@@ -615,25 +638,22 @@ export default {
   revisionAnalysis: {
     selectAnalysisModel: "请选择分析模型",
     operationFailed: "操作失败。",
-    pasteExceedsLimit:
-      "每侧正文最多 100,000 字符。请缩短后重新粘贴；本次粘贴未修改正文。",
+    pasteExceedsLimit: "单侧上限 100,000 字；请缩短重贴，本次未修改正文。",
     noParagraphDifferences: "未发现正文段落差异。",
     revisionAnalysis: "修改分析",
-    revisionDescription:
-      "放入修改前后正文，一键分析修改方向，沉淀为可复用技能。",
+    revisionDescription: "对比修改前后正文，提炼方法并保存为技能。",
     prepareMaterials: "准备材料",
     revisionLengths: "修改前 {before} 字符 · 修改后 {after} 字符",
     beforeRevision: "修改前",
-    beforePlaceholder: "粘贴修改前的完整正文…",
+    beforePlaceholder: "粘贴修改前正文…",
     beforeText: "修改前正文",
     inputCharacterLimit: "{count} / 100,000 字符",
     afterRevision: "修改后",
-    afterPlaceholder: "粘贴修改后的完整正文…",
+    afterPlaceholder: "粘贴修改后正文…",
     afterText: "修改后正文",
     addOverallNotes: "补充总体修改说明（选填）",
     overallNotes: "总体修改说明",
-    overallNotesPlaceholder:
-      "这次修改整体上希望达到什么效果？留空也可以开始分析。",
+    overallNotesPlaceholder: "填写整体修改目标（选填）。",
     revisionModel: "修改分析模型",
     chooseModel: "请选择模型",
     revisionThinking: "修改分析思考等级",
@@ -982,6 +1002,9 @@ export default {
       "上述是人物定义，请你一直扮演这个人物，用于和用户沟通，开始吧"
   },
   builtinPresets: {
+    commercialWebnovelName: "商业网文拆书",
+    commercialWebnovelDescription:
+      "拆解黄金三章、核心梗、爽点循环、断章钩子、人物位与文风指纹。",
     plotName: "剧情结构",
     characterName: "人物",
     styleName: "文风",

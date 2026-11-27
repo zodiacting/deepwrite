@@ -1,0 +1,180 @@
+import type { WorkspaceRuntimeContext } from "@maomaoxiezuo/contracts";
+type AttachedSkillSnapshot = NonNullable<
+  WorkspaceRuntimeContext["attachedSkills"]
+>[number];
+import type { AgentRunInput } from "./runtime-types";
+
+const STOPWORDS = new Set([
+  "cloud",
+  "card",
+  "cards",
+  "read",
+  "write",
+  "body",
+  "chapter",
+  "section",
+  "book",
+  "author",
+  "fiction",
+  "novel",
+  "webnovel",
+  "commercial",
+  "小说",
+  "创作",
+  "商业",
+  "网文",
+  "指南",
+  "教程",
+  "技巧",
+  "策略",
+  "清单",
+  "案例",
+  "入口",
+  "卡片",
+  "通用",
+  "references",
+  "reference",
+  "skill",
+  "skills",
+  "guide",
+  "md",
+  "case",
+  "test",
+  "unread",
+  "selected",
+  "method",
+  "writing",
+  "参考",
+  "说明",
+  "方法",
+  "写作",
+  "技能",
+  "规范",
+  "云端",
+  "测试",
+  "当前",
+  "正文",
+  "章节",
+  "文件",
+  "内容",
+  "先",
+  "再",
+  "核对",
+  "来源",
+  "本轮",
+  "使用",
+  "需要",
+  "可以"
+]);
+const segmenter = new Intl.Segmenter("zh-CN", { granularity: "word" });
+const normalize = (text: string) => text.normalize("NFKC").toLowerCase();
+
+function keywords(text: string): string[] {
+  let normalized = normalize(text);
+  const words: string[] = [];
+  // Treat known genre/craft phrases atomically: a generic "AI" or "gold"
+  // mention alone cannot select the corresponding craft card.
+  for (const phrase of [
+    "玄幻",
+    "仙侠",
+    "都市",
+    "悬疑",
+    "末世",
+    "科幻",
+    "古言",
+    "现言",
+    "追妻",
+    "爽文",
+    "黄金三章",
+    "黄金开局",
+    "去ai味",
+    "金手指",
+    "爽点",
+    "断章"
+  ]) {
+    if (normalized.replace(/[\s_-]+/gu, "").includes(phrase))
+      words.push(phrase);
+    normalized = normalized.replaceAll(phrase, " ");
+  }
+  words.push(
+    ...[...segmenter.segment(normalized)]
+      .filter((part) => part.isWordLike)
+      .map((part) => part.segment)
+  );
+  return [...new Set(words)].filter(
+    (word) =>
+      !STOPWORDS.has(word) &&
+      (/\p{Script=Han}/u.test(word)
+        ? word.length >= 2
+        : /^[a-z][a-z0-9]{2,}$/u.test(word))
+  );
+}
+
+/** Only selected parents' Main-authorized reference cards can be preloaded. */
+export function selectRelevantSkillReferences(
+  input: AgentRunInput,
+  entries: readonly AttachedSkillSnapshot[]
+): AttachedSkillSnapshot[] {
+  const context = input.workspaceContext;
+  const writing = context?.scriptWorkspace ?? context?.shortWorkspace;
+  const long = context?.longWorkspace;
+  const query = normalize(
+    [
+      ...(writing?.categories ?? []),
+      writing?.plotStages.find((stage) => stage.id === writing.activeStageId)
+        ?.title,
+      writing?.expertDraft.sections.find(
+        (section) => section.id === writing.activeSectionId
+      )?.title,
+      long?.navigation.chapterCards.find(
+        (chapter) => chapter.id === long.activeChapterCardId
+      )?.title,
+      long?.genre,
+      input.prompt
+    ]
+      .filter(Boolean)
+      .join(" ")
+  );
+  const parents = new Map(entries.map((entry) => [entry.id, entry]));
+  const candidates = (context?.attachedSkills ?? []).filter(
+    (skill) =>
+      /^cloud:[^:]+:ref:[^:]+$/u.test(skill.id) &&
+      parents.has(skill.id.split(":ref:")[0]!)
+  );
+  const scored = candidates
+    .map((skill, order) => {
+      const parent = parents.get(skill.id.split(":ref:")[0]!)!;
+      // Runtime titles include the parent package name. Its broad themes must
+      // not make every sibling reference look relevant to the same request.
+      const title = skill.title.replace(parent.title, "");
+      const description = (skill.description ?? "").replace(
+        parent.title.replace(/^云端技能 · /u, ""),
+        ""
+      );
+      return {
+        skill,
+        order,
+        score: keywords(
+          `${title} ${description} ${skill.id.split(":ref:")[1]}`
+        ).filter((word) =>
+          /\p{Script=Han}/u.test(word)
+            ? query.replace(/[\s_-]+/gu, "").includes(word)
+            : new RegExp(`\\b${word}\\b`, "u").test(query)
+        ).length
+      };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score || a.order - b.order);
+  const selected: AttachedSkillSnapshot[] = [];
+  const ids = new Set<string>();
+  let characters = 0;
+  for (const { skill } of scored) {
+    if (selected.length === 2) break;
+    if (ids.has(skill.id) || characters + skill.content.length > 8_000)
+      continue;
+    ids.add(skill.id);
+    characters += skill.content.length;
+    selected.push(skill);
+  }
+  return selected;
+}

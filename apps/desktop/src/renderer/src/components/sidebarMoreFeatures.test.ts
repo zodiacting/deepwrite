@@ -6,7 +6,7 @@ import {
 import { configuredMoreFeatures, moreFeatures } from "./sidebarMoreFeatures";
 
 describe("sidebar more features configuration", () => {
-  it("covers every configurable feature in the original sidebar order", () => {
+  it("covers every configurable feature in the default settings order", () => {
     expect(moreFeatures.map(({ id }) => id)).toEqual(MORE_FEATURE_IDS);
   });
 
@@ -27,7 +27,6 @@ describe("sidebar more features configuration", () => {
         .map(({ feature }) => feature.id)
     ).toEqual(preferences.filter(({ visible }) => visible).map(({ id }) => id));
   });
-
   it("includes newly added features when the live settings snapshot predates them", () => {
     const legacy = createDefaultMoreFeaturesSettings()
       .filter(({ id }) => id !== "long-material-pack")
@@ -40,7 +39,7 @@ describe("sidebar more features configuration", () => {
     ).toEqual(legacy);
     expect(configured.at(-1)).toMatchObject({
       id: "long-material-pack",
-      visible: true,
+      visible: false,
       feature: { id: "long-material-pack" }
     });
   });

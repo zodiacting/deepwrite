@@ -1,14 +1,16 @@
 import {
   AgentTeamMemberModelDiskSchema,
   AgentTeamMemberModelInputSchema,
+  AgentTeamMemberModelsBatchInputSchema,
   agentTeamMemberModelKey,
   agentTeamMemberParentId,
-  withAgentTeamMemberModel,
+  withAgentTeamMemberModels,
   type ActiveAgentTeams,
   type AgentProviderRuntimeConfig,
   type AgentTeamCatalogSnapshot,
   type AgentTeamMemberModelBindings,
-  type AgentTeamMemberModelInput
+  type AgentTeamMemberModelInput,
+  type AgentTeamMemberModelsBatchInput
 } from "@maomaoxiezuo/contracts";
 import {
   atomicWriteAgentTeamJson,
@@ -64,13 +66,43 @@ export class AgentTeamMemberModels {
     rawInput: AgentTeamMemberModelInput
   ): Promise<void> {
     const input = AgentTeamMemberModelInputSchema.parse(rawInput);
-    if (!hasMember(snapshot, input))
-      throw new Error("团队成员不存在或当前账号无权使用，请刷新团队列表。");
-    if (input.modelId !== null) await this.requireModel(input.modelId);
-    const bindings = withAgentTeamMemberModel(await this.read(), input);
+    await this.setBatch(snapshot, { bindings: [input] });
+  }
+
+  async setBatch(
+    snapshot: AgentTeamCatalogSnapshot,
+    rawInput: AgentTeamMemberModelsBatchInput
+  ): Promise<void> {
+    const { bindings: inputs } =
+      AgentTeamMemberModelsBatchInputSchema.parse(rawInput);
+    const normalized: AgentTeamMemberModelInput[] = [];
+    for (const input of inputs) {
+      if (!hasMember(snapshot, input))
+        throw new Error("团队成员不存在或当前账号无权使用，请刷新团队列表。");
+      if (input.modelId === null) {
+        normalized.push(input);
+        continue;
+      }
+      const config = await this.requireModel(input.modelId);
+      const settings = resolveModelRunSettings(config, {
+        thinkingLevel: input.thinkingLevel,
+        temperature: input.temperature
+      });
+      normalized.push({
+        ...input,
+        ...(settings.thinkingLevel !== undefined
+          ? { thinkingLevel: settings.thinkingLevel }
+          : {}),
+        ...(settings.thinkingLevel === "off" &&
+        settings.temperature !== undefined
+          ? { temperature: settings.temperature }
+          : {})
+      });
+    }
+    const updated = withAgentTeamMemberModels(await this.read(), normalized);
     await atomicWriteAgentTeamJson(
       this.path,
-      AgentTeamMemberModelDiskSchema.parse({ version: 1, bindings })
+      AgentTeamMemberModelDiskSchema.parse({ version: 1, bindings: updated })
     );
   }
 
@@ -98,7 +130,7 @@ export class AgentTeamMemberModels {
     const selected = new Map(
       (bindings ?? []).map((binding) => [
         agentTeamMemberModelKey(binding),
-        binding.modelId
+        binding
       ])
     );
     const models = new Map<string, AgentProviderRuntimeConfig>();
@@ -110,23 +142,32 @@ export class AgentTeamMemberModels {
       );
       for (const member of group?.subagents ?? []) {
         if (!member.enabled) continue;
-        const modelId = selected.get(
+        const binding = selected.get(
           agentTeamMemberModelKey({
             teamId: team.id,
             parentAgentId: group!.parentAgentId,
             memberId: member.id
           })
         );
-        if (!modelId && !inheritByDefault) continue;
+        if (!binding && !inheritByDefault) continue;
         delete member.modelId;
         delete member.thinkingLevel;
         delete member.temperature;
         member.modelMode = "inherit";
-        if (!modelId) continue;
+        if (!binding) continue;
+        const modelId = binding.modelId;
         const config =
           models.get(modelId) ?? (await this.requireModel(modelId));
         models.set(modelId, config);
-        const settings = resolveModelRunSettings(config, {});
+        let settings;
+        try {
+          settings = resolveModelRunSettings(config, {
+            thinkingLevel: binding.thinkingLevel,
+            temperature: binding.temperature
+          });
+        } catch {
+          settings = resolveModelRunSettings(config, {});
+        }
         Object.assign(member, {
           modelMode: "custom",
           modelId,

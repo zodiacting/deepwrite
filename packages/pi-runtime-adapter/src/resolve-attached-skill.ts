@@ -132,8 +132,23 @@ function formatSkillListLine(item: LoadSkillCandidate): string {
 export function formatLoadSkillToolResult(
   rawName: string,
   result: ResolveAttachedSkillResult,
-  readable: readonly LoadSkillCandidate[]
+  readable: readonly LoadSkillCandidate[],
+  english = false
 ): string {
+  if (english) {
+    if (result.status === "found")
+      return `[Skill: ${result.skill.title}]\n\n${result.skill.content}`;
+    const message =
+      result.status === "ambiguous"
+        ? `Multiple skills match “${rawName}”. Use a full title: ${result.matches.map((item) => item.title).join(", ")}.`
+        : result.status === "out_of_scope"
+          ? `Skill “${rawName}” is outside this agent's read scope.`
+          : `No readable skill matches “${rawName}”.`;
+    return [
+      message,
+      `Readable skills: ${readable.map((item) => item.title).join(", ") || "none"}`
+    ].join("\n");
+  }
   const name =
     normalizeLoadSkillName(rawName) || String(rawName ?? "").trim() || "(空)";
   if (result.status === "found") {
@@ -179,15 +194,25 @@ export const LOAD_SKILL_NAME_PARAMETER = {
 /** Load only the selected, authorized skill; keep all other bodies off the prompt. */
 export function buildAttachedSkillTool(
   attached: readonly LoadSkillCandidate[],
-  isReadable: (item: LoadSkillCandidate) => boolean = () => true
+  isReadable: (item: LoadSkillCandidate) => boolean = () => true,
+  english = false
 ): AgentTool {
   const parameters = Type.Object({
-    name: Type.String(LOAD_SKILL_NAME_PARAMETER)
+    name: Type.String(
+      english
+        ? {
+            minLength: 1,
+            description: "Full skill title, unique short name or library name."
+          }
+        : LOAD_SKILL_NAME_PARAMETER
+    )
   });
   const tool: AgentTool<typeof parameters> = {
     name: "load_skill",
-    label: "加载技能",
-    description: LOAD_SKILL_TOOL_DESCRIPTION,
+    label: english ? "Load skill" : "加载技能",
+    description: english
+      ? "Load an attached skill within the current read scope by full title, unique short name or library name."
+      : LOAD_SKILL_TOOL_DESCRIPTION,
     parameters,
     execute: async (_toolCallId, params) => ({
       content: [
@@ -196,7 +221,8 @@ export function buildAttachedSkillTool(
           text: formatLoadSkillToolResult(
             params.name,
             resolveAttachedSkill(params.name, attached, isReadable),
-            attached.filter(isReadable)
+            attached.filter(isReadable),
+            english
           )
         }
       ],

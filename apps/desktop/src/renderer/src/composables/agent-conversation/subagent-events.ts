@@ -57,6 +57,16 @@ export function handleSubagentEvent(
   }
   if (event.type === "subagent.activity") {
     const activity = event.payload.activity;
+    if (activity.type === "model_call") {
+      const { snapshot: _snapshot, ...metadata } = activity.call;
+      const calls = (run.modelCalls ??= []);
+      const index = calls.findIndex(
+        (call) => call.requestId === activity.call.requestId
+      );
+      if (index < 0) calls.push(metadata);
+      else if (!calls[index]?.endedAt) calls[index] = metadata;
+      return;
+    }
     if (activity.type === "turn_started") {
       if (run.status === "running") {
         ctx.handleSubagentTurnStarted(event, run, activity);

@@ -12,9 +12,9 @@ export const SUBAGENT_AUTHORING_MAX_SKILLS = 4;
 export const SUBAGENT_AUTHORING_SKILL_BODY_MAX_LENGTH = 20_000;
 
 /**
- * A subagent never receives `load_skill`, so the skill text picked in the
- * wizard has to be baked into the generated system prompt. The runtime context
- * therefore carries the full skill bodies rather than references.
+ * The authoring wizard uses full skill bodies to create its role draft.
+ * Standard and pure-read members may later load Main-authorized attached
+ * skills with `load_skill`; pure-bare members have no tools or skill context.
  */
 export const SubagentAuthoringSkillSnapshotSchema = z.object({
   id: z.string().trim().min(1).max(240),

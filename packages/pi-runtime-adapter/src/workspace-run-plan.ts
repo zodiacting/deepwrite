@@ -1,3 +1,4 @@
+import { draftingContextPreparation } from "./drafting-context-prefetch";
 import { adaptationSourceRequirements } from "./script-adaptation-tools";
 import { longScreenplayRequirements } from "./long-subagent-requirements";
 import {
@@ -55,6 +56,7 @@ export function planWorkspaceRun(
     eventSource: input,
     agentKey: conversationAgentKey(input),
     portableToolSchemaProfile,
+    pausesForWriteApproval: input.writeApprovalMode !== "auto-approve",
     assertModelBudget: () =>
       assertConversationPromptBudget(
         { message: input.prompt, attachments: input.attachments },
@@ -85,17 +87,33 @@ export function planWorkspaceRun(
           ? {}
           : { subagentTimeoutMs: options.subagentTimeoutMs }),
         getParentMessages: context.getParentMessages,
-        onContextCompacted: context.onContextCompacted
+        onContextCompacted: context.onContextCompacted,
+        onWriteApprovalSettled: context.onWriteApprovalSettled
       });
-      const prepareInstructions = selectedSkillPreparation(
+      const skillPreparation = selectedSkillPreparation(
         input,
         tools,
         context.runtime
       );
+      const draftingPreparation = draftingContextPreparation(input);
+      const prepareInstructions =
+        skillPreparation || draftingPreparation
+          ? async (
+              preparation: Parameters<NonNullable<typeof skillPreparation>>[0]
+            ) => {
+              const skills = await skillPreparation?.(preparation);
+              const preview = await draftingPreparation?.(preparation);
+              return [skills, preview].filter(Boolean).join("\n\n");
+            }
+          : undefined;
       return {
         ...(prepareInstructions ? { prepareInstructions } : {}),
         systemPrompt: [
-          buildEffectiveSystemPrompt(options.basePrompt, input),
+          buildEffectiveSystemPrompt(
+            options.basePrompt,
+            input,
+            tools.map((tool) => tool.name)
+          ),
           libraryManagementParentPrompt(input),
           teamManagementParentPrompt(input),
           adaptationSourceRequirements(input),
@@ -114,18 +132,16 @@ export function planWorkspaceRun(
     },
     ...(contextPolicy ? { contextPolicy } : {}),
     rawUserMessageContent: () => buildRawUserMessage(input).content,
-    // Plot-design and draft turns also receive their latest structure
-    // snapshots; tools and the system prompt are still refreshed before every run.
+    // Writing runs refresh navigation and AGENTS.md in the system prompt.
     userMessageContent: (firstTurn) =>
-      firstTurn
+      firstTurn ||
+      (input.agentProfile && shortWorkspace) ||
+      (input.scriptAgentProfile && scriptWorkspace)
         ? buildRuntimeUserMessageContent(input)
-        : (input.agentProfile && shortWorkspace) ||
-            (input.scriptAgentProfile && scriptWorkspace)
-          ? buildRuntimeUserMessageContent(input)
-          : longAgentRefreshesDesignContextOnLaterTurns(
-                input.longAgentProfile?.id
-              ) && input.workspaceContext?.longWorkspace
-            ? buildLongFollowUpTurnUserMessageContent(input)
-            : buildFollowUpRawUserMessageContent(input)
+        : longAgentRefreshesDesignContextOnLaterTurns(
+              input.longAgentProfile?.id
+            ) && input.workspaceContext?.longWorkspace
+          ? buildLongFollowUpTurnUserMessageContent(input)
+          : buildFollowUpRawUserMessageContent(input)
   };
 }

@@ -16,6 +16,10 @@ import {
   createRevisionAnalysisRun,
   revisionAnalysisInputKey
 } from "./analysis-run";
+import { createRevisionAgentsMdSave } from "./agents-md-save";
+import { uiMessage } from "../../ui-feedback";
+import { t as translate } from "../../i18n";
+import type { WritableBook } from "../../utils/bookAgentsMd";
 import { createRevisionSkillSave } from "./skill-save";
 
 const t = createScopedTranslator("extras.revisionAnalysis");
@@ -63,6 +67,7 @@ export function useRevisionAnalysis(options: {
       Boolean(run.result.value) && inputKey.value !== run.completedInput.value
   );
   const skillSave = createRevisionSkillSave(api, run.result);
+  const bookSave = createRevisionAgentsMdSave(api, run.result);
   const disabled = computed(
     () => run.isBusy.value || loading.value || skillSave.saving.value
   );
@@ -108,6 +113,14 @@ export function useRevisionAnalysis(options: {
   return {
     ...run,
     ...skillSave,
+    savingBookRules: bookSave.savingBookRules,
+    persistToBookAgentsMd(target: WritableBook) {
+      if (disposed || disabled.value) {
+        uiMessage.info(translate("extras.webnovelPolish.busy"));
+        return Promise.resolve(false);
+      }
+      return bookSave.persistToBookAgentsMd(target);
+    },
     beforeText,
     afterText,
     overallReason,

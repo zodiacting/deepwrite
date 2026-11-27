@@ -37,6 +37,13 @@ export type CreateShortOrScriptBookInput = BookAgentTeamChoice &
 export type ShortBookBindingsUpdate =
   | {
       bookId: string;
+      domain: "all";
+      linkedSkillIdsByKind: LinkedSkillIdsByKind;
+      linkedMaterialIdsByKind: LinkedMaterialIdsByKind;
+      onSaved?(): void;
+    }
+  | {
+      bookId: string;
       domain: "skill";
       linksByKind: LinkedSkillIdsByKind;
     }
@@ -170,7 +177,8 @@ const MANUSCRIPT_EXPORT_FORMAT_LABELS: Record<
 > = {
   docx: "DOCX",
   txt: "TXT",
-  epub: "EPUB"
+  epub: "EPUB",
+  md: "Markdown"
 };
 
 /** Owns whole-book short/script transactions and their durable cleanup. */
@@ -615,12 +623,16 @@ export function useShortBookLifecycleCoordinator(
 
   function updateBookBindings(payload: ShortBookBindingsUpdate): Promise<void> {
     const target = state.activeBook.value;
-    const expectedMode =
-      payload.domain === "skill" ? "bind-skill" : "bind-material";
+    const expectedModes: readonly BookResourceDialogMode[] =
+      payload.domain === "skill"
+        ? ["bind-skill"]
+        : payload.domain === "material"
+          ? ["bind-material"]
+          : ["bind-skill", "bind-material"];
     if (
       !target ||
       target.bookId !== payload.bookId ||
-      !activeTargetIsCurrent(target, [expectedMode]) ||
+      !activeTargetIsCurrent(target, expectedModes) ||
       target.unavailable
     ) {
       return Promise.resolve();
@@ -651,15 +663,18 @@ export function useShortBookLifecycleCoordinator(
     const bindingLabel =
       payload.domain === "skill"
         ? t("catalogWorkspace.skillLibrary")
-        : t("catalogWorkspace.materialLibrary");
+        : payload.domain === "material"
+          ? t("catalogWorkspace.materialLibrary")
+          : `${t("catalogWorkspace.skillLibrary")}, ${t("catalogWorkspace.materialLibrary")}`;
     return runWithLease(lease, async () => {
       try {
-        if (!(await prepareTargetMutation(target, lease, [expectedMode])))
+        if (!(await prepareTargetMutation(target, lease, expectedModes)))
           return;
         if (!catalogBook) {
           await legacy.updateBindings(target, payload);
+          if (payload.domain === "all") payload.onSaved?.();
           if (!leaseIsOwned(lease)) return;
-          if (activeTargetIsCurrent(target, [expectedMode])) {
+          if (activeTargetIsCurrent(target, expectedModes)) {
             closeActiveTarget(target);
             notifications.success(
               t("shortBookLifecycleCoordinator.updatedTheLinkFor", {
@@ -686,12 +701,18 @@ export function useShortBookLifecycleCoordinator(
           baseProjectRevision: authoritativeBook.projectRevision,
           ...(payload.domain === "skill"
             ? { linkedSkillIdsByKind: payload.linksByKind }
-            : { linkedMaterialIdsByKind: payload.linksByKind })
+            : payload.domain === "material"
+              ? { linkedMaterialIdsByKind: payload.linksByKind }
+              : {
+                  linkedSkillIdsByKind: payload.linkedSkillIdsByKind,
+                  linkedMaterialIdsByKind: payload.linkedMaterialIdsByKind
+                })
         });
+        if (payload.domain === "all") payload.onSaved?.();
         if (!leaseIsOwned(lease)) return;
         const refreshed = await refreshAfterDurableMutation();
         if (!leaseIsOwned(lease)) return;
-        const targetCurrent = activeTargetIsCurrent(target, [expectedMode]);
+        const targetCurrent = activeTargetIsCurrent(target, expectedModes);
         if (targetCurrent) closeActiveTarget(target);
         if (!leaseCanPublish(lease) || !targetCurrent) return;
         if (!refreshed) {
@@ -712,7 +733,7 @@ export function useShortBookLifecycleCoordinator(
       } catch (error: unknown) {
         if (
           !leaseCanPublish(lease) ||
-          !activeTargetIsCurrent(target, [expectedMode])
+          !activeTargetIsCurrent(target, expectedModes)
         ) {
           return;
         }
@@ -720,7 +741,7 @@ export function useShortBookLifecycleCoordinator(
           await refreshAfterDurableMutation();
           if (
             !leaseCanPublish(lease) ||
-            !activeTargetIsCurrent(target, [expectedMode])
+            !activeTargetIsCurrent(target, expectedModes)
           ) {
             return;
           }
@@ -1004,6 +1025,14 @@ export function useShortBookLifecycleCoordinator(
           currentBook.bookType === "script"
             ? t("shortBookLifecycleCoordinator.allEpisodes")
             : t("shortBookLifecycleCoordinator.theIntroductionAndAllSections");
+        if (result.status === "saved" && result.missingImages > 0) {
+          notifications.warning(
+            t("shortBookLifecycleCoordinator.exportedWithMissingImages", {
+              count: result.missingImages
+            })
+          );
+          return;
+        }
         notifications.success(
           targetOutput === "clipboard"
             ? t(

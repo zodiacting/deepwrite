@@ -74,6 +74,11 @@ async function run(
 
   switch (command.type) {
     case "catalog.exportLibraryPackage":
+      if (
+        command.payload.domain === "skill" ||
+        command.payload.target.id.startsWith("cloud:")
+      )
+        throw new Error("云端技能仅供授权调用，不支持导出。");
       return await exportLibraryPackage({
         window: ctx.window,
         dialog: ctx.dialog,

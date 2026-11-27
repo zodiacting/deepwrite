@@ -67,6 +67,8 @@ export default {
     thisContentWillBeRemovedFromYourDevice: "删除后该内容将从本机移除。"
   },
   longWorkspaceResourceTree: {
+    manageStorylinePlotPointsAndForeshadowing:
+      "维护全书故事线、分卷、剧情点与伏笔。",
     worldbuilding: "世界观",
     characterDesign: "人物设计",
     continuityLedger: "连续性账本",
@@ -109,10 +111,6 @@ export default {
     pendingCommit: "待提交",
     notWritten: "待编写"
   },
-  longWorldbuildingAgentContext: {
-    theWorldbuildingStageResponseDoesNotMatchTheCurrent:
-      "长篇世界观阶段读取结果与当前选择不一致。"
-  },
   longWorkspaceContinuityTree: {
     importedCheckpoint: "导入检查点",
     pendingChapters: "待处理章节",
@@ -127,9 +125,7 @@ export default {
     coreProfile: "核心档案",
     relationships: "人物关系",
     currentState: "当前状态",
-    history: "历史轨迹",
-    theCharacterStageResponseDoesNotMatchTheCurrent:
-      "长篇人物阶段读取结果与当前选择不一致。"
+    history: "历史轨迹"
   },
   longDeletionImpact: {
     deleteThisCharacterSCoreProfileAndRelationshipFiles:
@@ -504,8 +500,9 @@ export default {
     couldNotOpenTheLongFormProject: "打开长篇项目失败。"
   },
   longManuscriptExportFlow: {
-    exportedAsTxtFiles: "已导出“{title}”，共生成 {fileCount} 个 TXT 文件",
-    exportedAsSingleTxtFile: "已将“{title}”导出为一个 TXT 文件",
+    exportedWithMissingImages: "已导出，{count} 张图片缺失已跳过。",
+    exportedAsFiles: "已导出“{title}”，共生成 {fileCount} 个 TXT 文件",
+    exportedAsSingleFile: "已将“{title}”导出为一个 {format} 文件",
     couldNotExportTheLongFormProject: "导出长篇失败。"
   },
   longStructureDeleteConfirmation: {

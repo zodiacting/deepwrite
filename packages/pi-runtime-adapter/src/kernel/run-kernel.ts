@@ -1,3 +1,4 @@
+import type { AgentWriteApprovalResponse } from "@maomaoxiezuo/contracts";
 import type { Agent } from "@earendil-works/pi-agent-core";
 import {
   isRetryableAssistantError,
@@ -45,6 +46,7 @@ import type { AgentRunPlan } from "./run-plan";
 import { ToolDeltaStream } from "./tool-delta-stream";
 import { createRequiredOutputGuard } from "./required-output-guard";
 import { createRunSteering, type RunSteeringRegistry } from "./run-steering";
+import { createWriteApprovalGate } from "./write-approval-gate";
 import { createTerminatedToolCompletion } from "./terminated-tool-completion";
 
 export interface AgentRunKernelOptions {
@@ -72,8 +74,11 @@ export class AgentRunKernel {
     const reusableConversationAgent = this.options.agents.select(plan);
     const lifecycle = new RunLifecycle();
     let userInputRequestSequence = 0;
+    const writeApprovalListeners = new Set<
+      (toolCallIds: string[], response?: AgentWriteApprovalResponse) => void
+    >();
     // The broker holds one question per run, while parallel children (draw
-    // selections, cross-stage confirmations) may ask at the same time: each
+    // selections, plot structure confirmations) may ask at the same time: each
     // request is shown only after the previous one settled.
     const userInputTurns = createConcurrencyLimiter(1);
     const requestUserInput: AgentUserInputRequester = async (
@@ -108,10 +113,22 @@ export class AgentRunKernel {
               runtime,
               ...(request.promptReview
                 ? { promptReview: request.promptReview }
+                : {}),
+              ...(request.writeApproval
+                ? { writeApproval: request.writeApproval }
                 : {})
             }
           });
-          return await response;
+          const answered = await response;
+          if (request.source === "write_approval") {
+            writeApprovalGate?.settle(request.writeApproval?.toolCallIds ?? []);
+            for (const listener of writeApprovalListeners)
+              listener(
+                request.writeApproval?.toolCallIds ?? [],
+                answered.writeApproval
+              );
+          }
+          return answered;
         });
       } finally {
         userInputWaiting = Math.max(0, userInputWaiting - 1);
@@ -126,7 +143,9 @@ export class AgentRunKernel {
     plan.assertModelBudget?.(model);
     assertAttachmentsSupported(target, model, runtime);
     let prepared: Agent | undefined = reusableConversationAgent;
-    const compactedListeners = new Set<() => void>();
+    const compactedListeners = new Set<
+      (removedToolCallIds?: readonly string[]) => void
+    >();
     const assembly = plan.build({
       model,
       thinkingLevel,
@@ -135,7 +154,8 @@ export class AgentRunKernel {
       parentSignal: lifecycle.signal,
       requestUserInput,
       getParentMessages: () => prepared?.state.messages ?? [],
-      onContextCompacted: (listener) => compactedListeners.add(listener)
+      onContextCompacted: (listener) => compactedListeners.add(listener),
+      onWriteApprovalSettled: (listener) => writeApprovalListeners.add(listener)
     });
     const { tools } = assembly;
     let systemPrompt = assembly.systemPrompt;
@@ -164,6 +184,13 @@ export class AgentRunKernel {
         return;
       }
     }
+    const writeApprovalGate = plan.pausesForWriteApproval
+      ? createWriteApprovalGate({
+          requestUserInput,
+          runtime,
+          locale: target.promptLocale
+        })
+      : undefined;
     let emitToolCallEvent: (
       event: ToolCallAssistantEvent,
       assistantTurnIndex: number
@@ -340,12 +367,21 @@ export class AgentRunKernel {
             else scheduleIdleTimeout();
           },
           refreshUserContent: () => plan.userMessageContent(true),
-          notifyCompacted: () => {
-            for (const listener of compactedListeners) listener();
+          notifyCompacted: (ids) => {
+            for (const listener of compactedListeners) listener(ids);
           }
         })
       : undefined;
-    if (contextManager) {
+    if (writeApprovalGate) {
+      agent.prepareNextTurnWithContext = async (context, signal) => {
+        const approval = await writeApprovalGate.wait(signal);
+        if (approval) contextManager?.state.midRunMessages.add(approval);
+        const update = await contextManager?.prepareNextTurn(context);
+        return approval
+          ? { ...update, messages: [...(update?.messages ?? []), approval] }
+          : update;
+      };
+    } else if (contextManager) {
       agent.prepareNextTurnWithContext = contextManager.prepareNextTurn;
     } else {
       delete agent.prepareNextTurnWithContext;
@@ -504,6 +540,7 @@ export class AgentRunKernel {
             runtime,
             messageId
           )) {
+            writeApprovalGate?.observe(runtimeEvent);
             if (runtimeEvent.type === "agent.completed")
               completedEvent = runtimeEvent;
             else emit(runtimeEvent);

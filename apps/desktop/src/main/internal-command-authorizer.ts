@@ -8,6 +8,7 @@ import type { BookIdentityRunRegistration } from "../extras/book-identity/run-re
 import type {
   CommandEnvelope,
   MaterialReadScope,
+  LibraryAgentDomain,
   LibraryManagementScope
 } from "@maomaoxiezuo/contracts";
 import type {
@@ -25,6 +26,7 @@ export const AGENT_CORE_QUERY_COMMANDS = [
   "agent.resolveCloudCredential",
   "rendererState.history.teamResult",
   ...AGENT_CORE_LONG_QUERY_COMMANDS,
+  "catalog.readWritingWorkspace",
   "catalog.queryMaterials",
   "catalog.readDocument",
   "catalog.queryLibraryManagement",
@@ -60,8 +62,11 @@ export interface MainInternalCommandActiveRun {
   promptRequestId?: string;
   accepted: boolean;
   bookIdentity?: BookIdentityRunRegistration;
+  writingScope?: { bookId: string; bookType: "short" | "script" };
   materialScope?: MaterialReadScope;
-  libraryManagementScope?: LibraryManagementScope;
+  libraryManagementScope?: LibraryManagementScope & {
+    domains: readonly LibraryAgentDomain[];
+  };
   libraryAgentScope?: { domain: "material" | "skill" };
   teamManagementScope?: LibraryManagementScope;
   decompositionJobId?: string;
@@ -115,6 +120,27 @@ export function authorizeMainInternalCommand(
       return denied(
         "main.team_result_not_authorized",
         "团队成果只能读取 Main 接受的当前会话。"
+      );
+    return true;
+  }
+  if (message.command.type === "catalog.readWritingWorkspace") {
+    const command = message.command;
+    const run = command.context.runId
+      ? activeRuns.get(command.context.runId)
+      : undefined;
+    if (
+      !run?.accepted ||
+      !run.writingScope ||
+      !run.promptRequestId ||
+      message.parentRequestId !== run.promptRequestId ||
+      command.context.sessionId !== run.sessionId ||
+      command.context.resourceId !== run.writingScope.bookId ||
+      command.payload.bookId !== run.writingScope.bookId ||
+      command.payload.bookType !== run.writingScope.bookType
+    )
+      return denied(
+        "main.writing_read_not_authorized",
+        "写作读取必须属于 Main 接受的当前作品与运行。"
       );
     return true;
   }
@@ -309,6 +335,8 @@ export function authorizeMainInternalCommand(
     if (
       !run?.accepted ||
       !scope ||
+      !command.payload.domain ||
+      !scope.domains.includes(command.payload.domain) ||
       !run.promptRequestId ||
       message.parentRequestId !== run.promptRequestId ||
       command.context.sessionId !== run.sessionId ||

@@ -3,6 +3,7 @@ import { createScopedTranslator } from "../i18n";
 import {
   withAgentTeamEnabled,
   withAgentTeamMemberModel,
+  withAgentTeamMemberModels,
   type AgentTeamMemberModelInput,
   type AgentTeamProfileCreateInput,
   type AgentTeamProfileRenameInput,
@@ -56,9 +57,12 @@ export function useAgentTeamCatalogCoordinator(
   ): Promise<void> {
     const api = context.api();
     if (!api || settingsStore.agentTeamSaving) return;
+    const revision = ++catalogRevision;
     settingsStore.agentTeamSaving = true;
     try {
-      settingsStore.markLoaded("agentTeams", await operation());
+      const snapshot = await operation();
+      if (revision === catalogRevision)
+        settingsStore.markLoaded("agentTeams", snapshot);
       uiMessage.success(successMessage);
     } catch (error: unknown) {
       uiMessage.error(formatError(error, fallbackMessage));
@@ -203,6 +207,40 @@ export function useAgentTeamCatalogCoordinator(
     }
   }
 
+  async function setAgentTeamMemberModels(
+    inputs: AgentTeamMemberModelInput[]
+  ): Promise<void> {
+    const api = context.api();
+    const catalog = settingsStore.agentTeamCatalog;
+    if (!api || !catalog || inputs.length === 0) return;
+    const revision = ++catalogRevision;
+    settingsStore.markLoaded("agentTeams", {
+      ...catalog,
+      memberModelBindings: withAgentTeamMemberModels(
+        catalog.memberModelBindings,
+        inputs
+      )
+    });
+    try {
+      const snapshot = await api.agentTeams.setMemberModels({
+        bindings: inputs
+      });
+      if (revision === catalogRevision)
+        settingsStore.markLoaded("agentTeams", snapshot);
+      uiMessage.success(
+        t("settingsFeatureCoordinator.agentTeamMemberModelsSet")
+      );
+    } catch (error: unknown) {
+      uiMessage.error(
+        formatError(
+          error,
+          t("settingsFeatureCoordinator.failedToSaveAgentTeamSettings")
+        )
+      );
+      if (revision === catalogRevision) await restoreAgentTeamCatalog(api);
+    }
+  }
+
   async function downloadAgentTeam(
     input: AgentTeamProfileTargetInput
   ): Promise<void> {
@@ -263,6 +301,7 @@ export function useAgentTeamCatalogCoordinator(
     deleteAgentTeam,
     setAgentTeamEnabled,
     setAgentTeamMemberModel,
+    setAgentTeamMemberModels,
     saveAgentTeamSettings,
     downloadAgentTeam,
     installAgentTeam

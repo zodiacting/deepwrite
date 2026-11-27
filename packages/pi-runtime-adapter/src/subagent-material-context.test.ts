@@ -5,6 +5,7 @@ import {
   createModels,
   fauxProvider,
   fauxAssistantMessage,
+  fauxToolCall,
   type Api,
   type Model,
   type Context
@@ -19,7 +20,15 @@ function harness() {
     tokensPerSecond: 0,
     models: [{ id: "test-model", name: "Test", reasoning: true }]
   });
-  faux.setResponses([fauxAssistantMessage("完成")]);
+  faux.setResponses([
+    fauxAssistantMessage(
+      fauxToolCall("load_skill", { name: "cloud:selected-method:ref:case" })
+    ),
+    fauxAssistantMessage(
+      fauxToolCall("load_skill", { name: "cloud:not-authorized:ref:secret" })
+    ),
+    fauxAssistantMessage("完成")
+  ]);
   const models = createModels();
   models.setProvider(faux.provider);
   const contexts: Context[] = [];
@@ -108,9 +117,25 @@ describe("subagent material context", () => {
           portableToolSchemaProfile: "writing-workspace"
         }
       );
+      const progress: unknown[] = [];
       await tools
         .find((tool) => tool.name === "spawn_subagent")!
-        .execute("call", { subagent_id: "writer", task: "检查人物" } as never);
+        .execute(
+          "call",
+          { subagent_id: "writer", task: "检查人物" } as never,
+          undefined,
+          (update) => progress.push(update)
+        );
+      expect(JSON.stringify(progress)).not.toContain("SELECTED_CHILD_METHOD");
+      expect(JSON.stringify(progress)).not.toContain("UNREAD_CHILD_REFERENCE");
+      expect(JSON.stringify(runtime.contexts[1]!.messages)).toContain(
+        "UNREAD_CHILD_REFERENCE"
+      );
+      expect(JSON.stringify(runtime.contexts[2]!.messages)).toContain(
+        "没有找到可读取的同名已附加技能"
+      );
+      expect(JSON.stringify(progress)).not.toContain(definition.systemPrompt);
+      expect(JSON.stringify(progress)).toContain("model_call");
       const context = runtime.contexts[0]!;
       const text = JSON.stringify(context.messages);
       expect(text).toContain("人物参考");
@@ -126,9 +151,7 @@ describe("subagent material context", () => {
       expect(context.tools?.map((tool) => tool.name)).toContain(
         "query_linked_material_entries"
       );
-      expect(context.tools?.map((tool) => tool.name)).not.toContain(
-        "load_skill"
-      );
+      expect(context.tools?.map((tool) => tool.name)).toContain("load_skill");
     }
   );
 });

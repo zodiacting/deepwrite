@@ -255,6 +255,15 @@ function createDeferredApi(): {
       else reject(queued.error);
     });
   const api: MaomaoxiezuoApi = {
+    versions: {
+      list: vi.fn(async () => ({ versions: [], current: null })),
+      read: vi.fn(async () => {
+        throw new Error("Version history is not used by conversation tests.");
+      }),
+      restore: vi.fn(async () => {
+        throw new Error("Version history is not used by conversation tests.");
+      })
+    },
     maomaoAuth: {
       getStatus: vi.fn(async () => ({
         success: true,
@@ -343,6 +352,7 @@ function createDeferredApi(): {
         throw new Error("Transformations are not used by conversation tests.");
       })
     },
+    bookImages: { pick: vi.fn(async () => ({ status: "cancelled" as const })) },
     bookIdentity: {
       get: vi.fn(async () => {
         throw new Error("Book identity is not used by conversation tests.");
@@ -701,6 +711,9 @@ function createDeferredApi(): {
     },
     agentTeams: {
       async setMemberModel() {
+        return this.list();
+      },
+      async setMemberModels() {
         return this.list();
       },
       async saveBuiltins() {

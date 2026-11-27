@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useWebnovelPolishActions } from "../composables/useWebnovelPolishActions";
+import { provideBookImageContext } from "../composables/bookImageContext";
 import { builtinAgentLabel } from "../i18n/builtinLabels";
 import { createScopedTranslator } from "../i18n";
 import { computed, watch } from "vue";
@@ -7,7 +9,6 @@ import type {
   LongArcId,
   LongAgentProfile,
   LongBookSummary,
-  LongChapterCardId,
   LongCharacterId,
   LongWorkspaceImpactConfirmation,
   LongWorkspaceIndexSnapshot,
@@ -43,6 +44,7 @@ import AppIcon from "./AppIcon.vue";
 import LongWorkspaceEditor from "./LongWorkspaceEditor.vue";
 import LongWorkspaceLoading from "./LongWorkspaceLoading.vue";
 import LongWorkspacePanePlaceholder from "./LongWorkspacePanePlaceholder.vue";
+import WorkspacePaneResizer from "./WorkspacePaneResizer.vue";
 
 const t = createScopedTranslator("components.longWorkspaceModule");
 
@@ -66,13 +68,14 @@ const props = defineProps<{
   paneLayout: WorkspacePaneLayout;
   defaultTextViewMode: TextViewMode;
   autoSaveEnabled: boolean;
-  rightPane: Readonly<{
-    collapsed: boolean;
-    minWidth: number;
-    maxWidth: number;
-    width: number;
-  }>;
+  rightCollapsed: boolean;
 }>();
+
+provideBookImageContext(() =>
+  props.book
+    ? { book: { projectType: "long", projectId: props.book.id } }
+    : undefined
+);
 
 const emit = defineEmits<{
   "update:draft": [value: string];
@@ -81,14 +84,13 @@ const emit = defineEmits<{
   toggleLeft: [];
   toggleRight: [];
   collapseRight: [];
-  resizeStart: [event: PointerEvent];
-  resizeKeydown: [event: KeyboardEvent];
   newConversation: [];
   selectConversation: [sessionId: string];
   send: [
     request: UserPromptAttachment[] | ConversationMessageRewriteRequest,
     completion?: (started: boolean) => void
   ];
+  polishSend: [attachments: UserPromptAttachment[], completion: () => void];
   stop: [];
   suggestion: [value: string];
   selectModel: [modelId: string];
@@ -96,6 +98,7 @@ const emit = defineEmits<{
   selectTemperature: [temperature: number];
   selectApproval: [mode: AgentApprovalMode];
   selectAgentTeamMode: [mode: AgentTeamRunMode];
+  openWebnovelOnboarding: [];
   reviewEdit: [
     payload: {
       runId: string;
@@ -117,7 +120,6 @@ const emit = defineEmits<{
     done?: (accepted: boolean) => void
   ];
   selectPlotPoint: [plotPointId: LongArcId];
-  selectChapterCard: [chapterCardId: LongChapterCardId];
   selectEntrySearchResult: [fileId: string];
   renameCharacter: [
     input: { characterId: LongCharacterId; name: string },
@@ -134,7 +136,6 @@ const emit = defineEmits<{
   createCharacter: [];
   createWorldbuildingItem: [];
   createPlotPoint: [];
-  createChapterCard: [];
   createVolume: [];
   previewDeleteStructure: [
     input: {
@@ -178,6 +179,20 @@ const emit = defineEmits<{
   ];
 }>();
 
+const polishActions = useWebnovelPolishActions({
+  book: () =>
+    props.book
+      ? { id: props.book.id, title: props.book.title, workspaceType: "long" }
+      : null,
+  controller: () => props.conversationController,
+  busy: () =>
+    props.sendPreflightPending ||
+    props.editorLocked ||
+    !props.sendContextReady ||
+    Boolean(props.conversationController?.isBusy.value),
+  send: (attachments) =>
+    new Promise<void>((resolve) => emit("polishSend", attachments, resolve))
+});
 const conversationDraft = computed({
   get: () => props.conversationController?.draft.value ?? "",
   set: (value: string) => emit("update:draft", value)
@@ -306,7 +321,7 @@ function forwardPreviewMutation(
 <template>
   <template v-if="book">
     <div
-      v-show="paneLayout === 'agent-editor' || !rightPane.collapsed"
+      v-show="paneLayout === 'agent-editor' || !rightCollapsed"
       class="long-agent-column"
       :aria-label="t('novelWorkspace')"
     >
@@ -364,8 +379,12 @@ function forwardPreviewMutation(
         :user-input-submitting="
           conversationController.submittingUserInput.value
         "
+        :write-approval-items="conversationController.writeApprovalItems.value"
+        :write-approval-submit-failed="
+          conversationController.writeApprovalSubmitFailed.value
+        "
         :left-collapsed="leftCollapsed"
-        :right-collapsed="rightPane.collapsed"
+        :right-collapsed="rightCollapsed"
         :right-pane="paneLayout === 'editor-agent'"
         @new-conversation="emit('newConversation')"
         @select-conversation="emit('selectConversation', $event)"
@@ -382,6 +401,7 @@ function forwardPreviewMutation(
         @select-temperature="emit('selectTemperature', $event)"
         @select-approval="emit('selectApproval', $event)"
         @select-agent-team-mode="emit('selectAgentTeamMode', $event)"
+        @open-webnovel-onboarding="emit('openWebnovelOnboarding')"
         @review-edit="emit('reviewEdit', $event)"
         @locate-edit-proposal="emit('locateEditProposal', $event)"
         @approve-long-proposal="emit('approveLongProposal', $event)"
@@ -393,6 +413,7 @@ function forwardPreviewMutation(
         @remove-editor-reference="removeEditorReference"
         @locate-editor-reference="locateEditorReference"
         @submit-user-input="conversationController.submitUserInput($event)"
+        @retry-write-approval="conversationController.retryWriteApproval()"
       />
       <LongWorkspacePanePlaceholder v-else kind="agent" />
       <section
@@ -406,9 +427,12 @@ function forwardPreviewMutation(
         </button>
       </section>
     </div>
-    <template v-if="workspaceIndex">
+    <div
+      v-if="workspaceIndex"
+      v-show="paneLayout === 'editor-agent' || !rightCollapsed"
+      class="long-workspace-editor-host"
+    >
       <LongWorkspaceEditor
-        v-show="paneLayout === 'editor-agent' || !rightPane.collapsed"
         :ref="captureEditorPort"
         :book-id="book.id"
         :selection="selection"
@@ -416,9 +440,15 @@ function forwardPreviewMutation(
         :locked="editorLocked"
         :locked-reason="editorLockedReason"
         :right-pane="paneLayout === 'agent-editor'"
-        :right-pane-collapsed="rightPane.collapsed"
+        :right-pane-collapsed="rightCollapsed"
         :default-view-mode="defaultTextViewMode"
         :auto-save-enabled="autoSaveEnabled"
+        :polish-busy="
+          polishActions.pending.value ||
+          sendPreflightPending ||
+          Boolean(conversationController?.isBusy.value)
+        "
+        @polish="polishActions.dispatch"
         @insert-selection="insertEditorReference"
         @saved="emit('saved', $event)"
         @context-change="emit('contextChange', $event)"
@@ -426,14 +456,12 @@ function forwardPreviewMutation(
         @toggle-right="emit('toggleRight')"
         @select-character="forwardSelectCharacter"
         @select-plot-point="emit('selectPlotPoint', $event)"
-        @select-chapter-card="emit('selectChapterCard', $event)"
         @select-entry-search-result="emit('selectEntrySearchResult', $event)"
         @rename-character="forwardRenameCharacter"
         @rename-structure-title="forwardRenameStructureTitle"
         @create-character="emit('createCharacter')"
         @create-worldbuilding-item="emit('createWorldbuildingItem')"
         @create-plot-point="emit('createPlotPoint')"
-        @create-chapter-card="emit('createChapterCard')"
         @create-volume="emit('createVolume')"
         @preview-delete-structure="forwardPreviewDeleteStructure"
         @delete-structure="forwardDeleteStructure"
@@ -442,33 +470,27 @@ function forwardPreviewMutation(
         @preview-mutation="forwardPreviewMutation"
         @mutation="forwardMutation"
       />
-    </template>
+    </div>
     <LongWorkspacePanePlaceholder
-      v-else-if="paneLayout === 'editor-agent' || !rightPane.collapsed"
+      v-else-if="paneLayout === 'editor-agent' || !rightCollapsed"
       kind="editor"
       :right-pane="paneLayout === 'agent-editor'"
       :loading="loading"
     />
-    <div
-      v-if="!rightPane.collapsed"
-      class="pane-resizer pane-resizer-right"
-      role="separator"
-      :aria-label="t('resizeRightPane')"
-      aria-orientation="vertical"
-      :aria-valuemin="rightPane.minWidth"
-      :aria-valuemax="rightPane.maxWidth"
-      :aria-valuenow="rightPane.width"
-      tabindex="0"
-      @pointerdown="emit('resizeStart', $event)"
-      @keydown="emit('resizeKeydown', $event)"
-    />
+    <WorkspacePaneResizer />
   </template>
   <LongWorkspaceLoading
     v-else
     :left-collapsed="leftCollapsed"
-    :right-pane="rightPane"
+    :right-collapsed="rightCollapsed"
     :pane-layout="paneLayout"
     :pending="loading"
     @expand-left="emit('expandLeft')"
   />
 </template>
+
+<style scoped>
+.long-workspace-editor-host {
+  display: contents;
+}
+</style>

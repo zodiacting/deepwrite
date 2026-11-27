@@ -51,10 +51,6 @@ export const ModelSettingsSchema = z
     models: z.array(ModelConfigSchema).max(100),
     defaultModelId: z.string().max(120),
     deepwriteFreeModels: z.array(ModelConfigSchema).max(50).optional(),
-    deepwriteFreeEnabledModelIds: z
-      .array(z.string().trim().min(1).max(120))
-      .max(50)
-      .optional(),
     deepwriteFreeDeprecatedModels: z
       .array(ModelConfigSchema)
       .max(50)
@@ -251,6 +247,7 @@ export type RemoteModelListInput = z.infer<typeof RemoteModelListInputSchema>;
 
 export const RemoteModelListItemSchema = z.object({
   id: z.string().trim().min(1).max(240),
+  sort: z.number().int().nonnegative().optional(),
   label: z.string().trim().min(1).max(240).optional(),
   description: z.string().trim().max(500).optional(),
   provider: z.string().trim().min(1).max(120).optional(),

@@ -1,45 +1,90 @@
-import { describe, expect, it } from "vitest";
-import { expectSourceToContain } from "../../../test-utils/sourceText";
-import source from "./ExportShortManuscriptDialog.vue?raw";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import ExportShortManuscriptDialog from "./ExportShortManuscriptDialog.vue";
+import {
+  flushExportDialog,
+  mountExportDialog
+} from "../../../test-utils/exportDialogRenderer";
 
-describe("ExportShortManuscriptDialog", () => {
-  it("shows type-specific export-scope reminders above the format choices", () => {
-    const reminder = source.indexOf("exportScope");
-    const choices = source.indexOf("selectExportFormat");
-    expect(reminder).toBeGreaterThan(-1);
-    expect(choices).toBeGreaterThan(reminder);
-    expect(source).toContain(
-      "exportsTheIntroductionAndAllManuscriptSectionsOnlyExcluding"
-    );
-    expect(source).toContain(
-      "exportsAllEpisodeManuscriptsOnlyExcludingCharacterStatePlot"
-    );
-    expect(source).toContain("workspaceType === 'script'");
-    expect(source).toContain(
-      "exportsAllEpisodeManuscriptsOnlyExcludingCharacterStatePlot"
-    );
-    expect(source).toContain(
-      "exportsAllEpisodeManuscriptsOnlyExcludingCharacterStatePlot"
-    );
-  });
+const cleanups: Array<() => void> = [];
+afterEach(async () => {
+  cleanups.splice(0).forEach((cleanup) => cleanup());
+  await flushExportDialog();
+  vi.unstubAllGlobals();
+});
 
-  it("offers file exports and direct manuscript copying as selectable cards", () => {
-    expectSourceToContain(source, "dOCXDocument");
-    expectSourceToContain(source, "tXTPlainText");
-    expectSourceToContain(source, "ePUBEbook");
-    expect(source).toContain('id: "clipboard"');
-    expect(source).toContain("copyManuscript");
-    expect(source).toContain("copyTheFullManuscriptToPasteAnywhere");
-    expect(source).toContain('type="radio"');
-    expect(source).toContain('emit("export", selectedTarget.value)');
-    expect(source).toContain("selectedTarget === 'clipboard'");
-    expect(source).toContain(
-      "grid-template-columns: repeat(2, minmax(0, 1fr))"
-    );
-  });
+describe("unified short and screenplay export dialog", () => {
+  it.each(["short", "script"])(
+    "selects Markdown and clipboard for %s and resets when reopened",
+    async (workspaceType) => {
+      const onExport = vi.fn();
+      const dialog = mountExportDialog(ExportShortManuscriptDialog, {
+        open: true,
+        bookTitle: "测试作品",
+        workspaceType,
+        onExport
+      });
+      cleanups.push(dialog.unmount);
+      await flushExportDialog();
+      expect(dialog.text()).toContain(
+        workspaceType === "script" ? "剧集正文" : "导语"
+      );
+      expect(
+        dialog
+          .nodes()
+          .filter((node) => node.tag === "input")
+          .map((node) => node.props.value)
+      ).toEqual(["docx", "txt", "epub", "md", "clipboard"]);
+      dialog.choose("md");
+      await flushExportDialog();
+      dialog.submit();
+      expect(onExport).toHaveBeenLastCalledWith("md");
+      dialog.choose("clipboard");
+      await flushExportDialog();
+      dialog.submit();
+      expect(onExport).toHaveBeenLastCalledWith("clipboard");
+      dialog.props.open = false;
+      await flushExportDialog();
+      expect(document.activeElement).toBe(dialog.opener);
+      expect(dialog.nodes().some((node) => node.props.role === "dialog")).toBe(
+        false
+      );
+      dialog.props.open = true;
+      await flushExportDialog();
+      dialog.submit();
+      expect(onExport).toHaveBeenLastCalledWith("docx");
+    }
+  );
 
-  it("uses only the selected card border without an outer focus ring", () => {
-    expect(source).toContain(".export-manuscript-format-card.is-selected");
-    expect(source).not.toContain(".export-manuscript-format-card:focus-within");
+  it("blocks submit and close while exporting and restores them afterward", async () => {
+    const onExport = vi.fn();
+    const onClose = vi.fn();
+    const dialog = mountExportDialog(ExportShortManuscriptDialog, {
+      open: true,
+      bookTitle: "作品",
+      submitting: true,
+      onExport,
+      onClose
+    });
+    cleanups.push(dialog.unmount);
+    await flushExportDialog();
+    dialog.submit();
+    dialog.fire(
+      dialog.find((node) => node.props.role === "dialog"),
+      "onKeydown",
+      { key: "Escape" }
+    );
+    expect(onExport).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(
+      dialog.nodes().find((node) => node.tag === "fieldset")?.props.disabled
+    ).toBe(true);
+    dialog.props.submitting = false;
+    await flushExportDialog();
+    dialog.fire(
+      dialog.find((node) => node.props.role === "dialog"),
+      "onKeydown",
+      { key: "Escape" }
+    );
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

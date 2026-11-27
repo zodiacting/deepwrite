@@ -65,11 +65,11 @@ export default {
     overview: "概览",
     characters: "人物",
     otherDocuments: "{value} · 其他文稿",
-    characterState: "人物状态",
+    characterState: "状态",
     message: "{value} · {value2}",
     episodeScript: "剧集正文",
     sectionManuscript: "小节正文",
-    characterState2: "{value} · 人物状态",
+    characterState2: "{value} · 状态",
     libraryIntroduction: "库介绍",
     material: "素材",
     libraryIntroduction2: "{title} · 库介绍",
@@ -328,6 +328,15 @@ export default {
     failedToLoadTheNovelLifecycleCoordinator: "加载长篇作品生命周期协调器失败。"
   },
   libraryPackageCoordinator: {
+    cloudSkillsCannotExport: "云端技能仅供授权调用，不支持导出。",
+    exportMaterial: "导出素材库",
+    exportSkill: "导出技能库",
+    exportGroup: "导出分组",
+    exportLibraryScope: "导出此库中的全部条目。",
+    exportGroupScope: "导出此分组内各库的全部条目。",
+    exportGroupScopeWithCount: "导出此分组内 {count} 个库的全部条目。",
+    exportZipFormat: "Markdown 压缩包（.zip）",
+    exportZipDescription: "每个条目一个可读的 Markdown 文件",
     desktopNeedsRestart:
       "资料库导入导出功能尚未就绪，请完整退出并重新启动 毛毛写作 后重试。",
     browserPreviewCannotExport:
@@ -379,6 +388,7 @@ export default {
     failedToOpenLocalProject: "打开本地项目失败。"
   },
   shortBookLifecycleCoordinator: {
+    exportedWithMissingImages: "已导出，{count} 张图片缺失已跳过。",
     theCurrentHasNoVersionIdentifierCannotSafelyPerform:
       "当前{value}缺少项目版本，无法安全{operationLabel}。",
     theConfigurationWasUpdatedElsewhereReopenTheDialogBefore:

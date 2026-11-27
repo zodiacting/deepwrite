@@ -3,6 +3,10 @@ export default {
     "Could not save external agent access; the previous setting was restored.",
   externalControlSaveFailedDetail:
     "Could not save external agent access; the previous setting was restored: {message}",
+  versionControl: "Version control",
+  versionHistory: "Save conversation edits",
+  versionHistoryDescription:
+    "Keep a version of each file edited per turn. View and restore in the editor. Versions stay on this device.",
 
   historicalContinuityReadOnly:
     "Earlier continuity records are read-only. Only the latest recorded chapter is editable.",
@@ -14,9 +18,6 @@ export default {
   autoApproval: "Approve automatically",
   autoApprovalDescription:
     "Automatically approve agent edits and save them sequentially in the background. Automatic approval can make mistakes.",
-  crossStageApproval: "Automatically approve cross-stage actions",
-  crossStageApprovalDescription:
-    "Allow main agents and subagents to work across stages without asking each time. Edit proposals still use the approval mode above.",
   general: "General",
   autoSave: "Auto-save",
   autoSaveDescription:

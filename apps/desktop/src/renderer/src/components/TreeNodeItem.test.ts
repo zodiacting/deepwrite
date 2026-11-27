@@ -1,4 +1,12 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment deepwrite-renderer
+import { describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
+import TreeNodeItem from "./TreeNodeItem.vue";
+import {
+  activate,
+  BindingNode,
+  renderBindings
+} from "./bookBindings.test-support";
 import { expectSourceToContain } from "../../../test-utils/sourceText";
 // @ts-expect-error Loaded as source text by the Vitest-only virtual module.
 import styles from "virtual:deepwrite-renderer-styles";
@@ -7,6 +15,64 @@ import longMenuSource from "./LongBookActionMenu.vue?raw";
 import groupMenuSource from "./LibraryGroupActionMenu.vue?raw";
 
 describe("TreeNodeItem actions", () => {
+  it.each(["skill", "material"] as const)(
+    "renders export only for material libraries and groups (%s)",
+    async (domain) => {
+      vi.stubGlobal(
+        "document",
+        Object.assign(new EventTarget(), {
+          documentElement: { clientHeight: 800 }
+        })
+      );
+      vi.stubGlobal("window", new EventTarget());
+      Object.defineProperties(BindingNode.prototype, {
+        closest: { configurable: true, value: () => null },
+        getBoundingClientRect: {
+          configurable: true,
+          value: () => ({ top: 0, bottom: 20, height: 20 })
+        }
+      });
+      try {
+        for (const catalogNodeType of ["library", "group"] as const) {
+          const view = renderBindings(TreeNodeItem, {
+            node: {
+              id: "library-source",
+              label: "Test library",
+              catalogNodeType,
+              groupId: "group-source"
+            },
+            resourceDomain: domain,
+            depth: 0,
+            selectedId: ""
+          });
+          try {
+            activate(
+              view
+                .nodes()
+                .find(({ props }) => props["aria-haspopup"] === "menu")!
+            );
+            await nextTick();
+            await nextTick();
+            const labels = view
+              .nodes()
+              .filter(({ tag }) => tag === "span")
+              .map(({ text }) => text);
+            expect(labels.includes("导出")).toBe(domain === "material");
+            expect(labels).toContain(
+              catalogNodeType === "group" ? "解散分组" : "复制"
+            );
+          } finally {
+            view.app.unmount();
+          }
+        }
+      } finally {
+        Reflect.deleteProperty(BindingNode.prototype, "closest");
+        Reflect.deleteProperty(BindingNode.prototype, "getBoundingClientRect");
+        vi.unstubAllGlobals();
+      }
+    }
+  );
+
   it("uses the shared neutral badge style for every workspace type", () => {
     expect(source).toContain('class="tree-badge"');
     expect(source).not.toContain(
@@ -213,7 +279,6 @@ describe("TreeNodeItem actions", () => {
       "rename",
       "duplicate",
       "bind-skill",
-      "bind-material",
       "unregister",
       "delete"
     ]) {
@@ -241,8 +306,9 @@ describe("TreeNodeItem actions", () => {
     expect(longMenu.indexOf("syncLegacyVersion")).toBeGreaterThan(
       longMenu.indexOf("export")
     );
-    expect(longMenu).toContain("skillLibraryLinks");
-    expect(longMenu).toContain("materialLibraryLinks");
+    expect(longMenu).toContain('t("bindings")');
+    expect(longMenu).toContain("activateLongBookAction('bind-skill')");
+    expect(longMenu).not.toContain("activateLongBookAction('bind-material')");
     expect(longMenu).not.toContain("导出可迁移项目");
     expect(longMenu).toContain("activateLongBookAction('unregister')");
     expect(longMenu).toContain("activateLongBookAction('delete')");

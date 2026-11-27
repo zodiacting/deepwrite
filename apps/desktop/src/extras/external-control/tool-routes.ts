@@ -51,7 +51,7 @@ export async function callExternalControlTool(
   if (!parsed.success)
     throw new ExternalControlError(
       "external.invalid_input",
-      `${name} 参数格式无效。`
+      `${name} 参数格式无效：${parsed.error.issues.map((issue) => issue.path.join(".")).join(", ")}。`
     );
   const input = <T>() => parsed.data as T;
   const runContext = {
@@ -72,8 +72,7 @@ export async function callExternalControlTool(
           rendererReady: state.rendererReady(),
           activeRunCount: state.activeRunCount(),
           permissionMode: state.generalSettings().permissionMode,
-          crossStageAutoApprove:
-            state.generalSettings().autoApproveCrossStageOperations
+          crossStageAutoApprove: false
         });
       case "list_works":
         return listWorks(state.core, input<ExternalListWorksInput>());

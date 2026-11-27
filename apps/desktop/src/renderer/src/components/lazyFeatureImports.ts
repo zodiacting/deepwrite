@@ -1,6 +1,4 @@
 // Dependency preload manifests are loaded with optional features, never during workspace startup.
-export const loadBookAgentTeamDialog = () =>
-  import("./BookAgentTeamDialog.vue");
 export const loadAgentTeamSettingsPanel = () =>
   import("./AgentTeamCatalogFeature.vue");
 export const loadShortBookAnalysisPage = async () =>
@@ -26,6 +24,7 @@ export const loadAgentConversation = () => import("./AgentConversation.vue");
 export const loadChatAssistantOverlay = () =>
   import("../features/chat-assistant/ChatAssistantOverlay.vue");
 export const loadBookResourceDialog = () => import("./BookResourceDialog.vue");
+export const loadBookBindingsDialog = () => import("./BookBindingsDialog.vue");
 export const loadBookTransferDialog = () => import("./BookTransferDialog.vue");
 export const loadCharacterItemDialog = () =>
   import("./CharacterItemDialog.vue");
@@ -52,6 +51,8 @@ export const loadExportShortManuscriptDialog = () =>
   import("./ExportShortManuscriptDialog.vue");
 export const loadExternalSkillImportDialog = () =>
   import("./ExternalSkillImportDialog.vue");
+export const loadExportLibraryPackageDialog = () =>
+  import("./export/ExportLibraryPackageDialog.vue");
 export const loadImportLibraryPackageDialog = () =>
   import("./ImportLibraryPackageDialog.vue");
 export const loadLibraryEntryMoveDialog = () =>
@@ -61,8 +62,6 @@ export const loadLibraryProjectDialog = () =>
   import("./LibraryProjectDialog.vue");
 export const loadLibraryRemovalDialog = () =>
   import("./LibraryRemovalDialog.vue");
-export const loadLongBookBindingsDialog = () =>
-  import("./LongBookBindingsDialog.vue");
 export const loadLongBookRemovalDialog = () =>
   import("./LongBookRemovalDialog.vue");
 export const loadLongBookRenameDialog = () =>
@@ -77,6 +76,8 @@ export const loadPlotStructureDialog = () =>
   import("./PlotStructureDialog.vue");
 export const loadSaveConflictDialog = () => import("./SaveConflictDialog.vue");
 export const loadStartupAlertDialog = () => import("./StartupAlertDialog.vue");
+export const loadWebnovelOnboardingDialog = () =>
+  import("./WebnovelOnboardingDialog.vue");
 export const loadDeviceSyncPage = () =>
   import("../extras/device-sync/DeviceSyncPage.vue");
 export const loadStyleComparisonPage = () =>

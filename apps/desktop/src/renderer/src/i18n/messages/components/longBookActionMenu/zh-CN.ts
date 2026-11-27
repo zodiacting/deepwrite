@@ -1,4 +1,5 @@
 export default {
+  bindings: "绑定",
   adaptScript: "改编为剧本",
   manageStructure: "结构管理",
   rename: "修改名称",

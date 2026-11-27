@@ -4,7 +4,9 @@ import { createScopedTranslator } from "../i18n";
 import type { TextViewMode } from "@maomaoxiezuo/contracts";
 import { onBeforeUnmount, ref, watch } from "vue";
 import EditorSearchHighlight from "./EditorSearchHighlight.vue";
-import MarkdownContent from "./MarkdownContent.vue";
+import EditableMarkdownPreview from "./EditableMarkdownPreview.vue";
+import { useBookImageResolver } from "../composables/bookImageContext";
+import type { MarkdownSourceEdit } from "../utils/bookImageInsertion";
 import { editorCompositionValue } from "../composables/useEditorComposition";
 
 const t = createScopedTranslator("components.longManuscriptEditor");
@@ -16,6 +18,7 @@ defineProps<{
   titleReadOnly: boolean;
   format: string;
   content: string;
+  documentKey?: string;
   composing: boolean;
   viewMode: TextViewMode;
   readOnly: boolean;
@@ -36,11 +39,16 @@ const emit = defineEmits<{
   keydown: [event: KeyboardEvent];
   contextmenu: [event: MouseEvent];
   previewContextmenu: [event: MouseEvent];
+  previewEdit: [edit: MarkdownSourceEdit];
+  previewCompositionChange: [composing: boolean];
+  undo: [];
+  redo: [];
   editorElementChange: [element: HTMLTextAreaElement | null];
   previewElementChange: [element: HTMLElement | null];
   editorScroll: [event: Event];
 }>();
 
+const resolveImage = useBookImageResolver();
 const editorElement = ref<HTMLTextAreaElement | null>(null);
 const previewElement = ref<HTMLElement | null>(null);
 
@@ -70,21 +78,24 @@ function updateTitle(event: Event): void {
     :class="{ 'is-readonly': readOnly }"
     :aria-label="t('chapterManuscriptEditor')"
   >
-    <input
-      v-if="titleEditable"
-      :value="titleDraft"
-      class="long-document-title-input"
-      :readonly="titleReadOnly"
-      maxlength="256"
-      autocomplete="off"
-      :aria-label="t('chapterCardTitle')"
-      @input="updateTitle"
-      @change="emit('titleChange', $event)"
-      @keydown="emit('titleKeydown', $event)"
-    />
-    <h1 v-else class="long-document-title">
-      {{ title }}
-    </h1>
+    <div class="long-document-heading">
+      <input
+        v-if="titleEditable"
+        :value="titleDraft"
+        class="long-document-title-input"
+        :readonly="titleReadOnly"
+        maxlength="256"
+        autocomplete="off"
+        :aria-label="t('chapterCardTitle')"
+        @input="updateTitle"
+        @change="emit('titleChange', $event)"
+        @keydown="emit('titleKeydown', $event)"
+      />
+      <h1 v-else class="long-document-title">
+        {{ title }}
+      </h1>
+      <slot name="title-aside" />
+    </div>
 
     <EditorSearchHighlight
       v-if="viewMode === 'edit'"
@@ -121,14 +132,19 @@ function updateTitle(event: Event): void {
       @contextmenu="emit('previewContextmenu', $event)"
       @scroll="emit('editorScroll', $event)"
     >
-      <MarkdownContent
-        v-if="content.trim()"
+      <EditableMarkdownPreview
         :content="content"
+        :document-key="documentKey"
+        :editable="!readOnly && !busy"
+        :resolve-image="resolveImage"
+        :empty-text="t('noManuscriptYet')"
         annotate-headings
+        @edit="emit('previewEdit', $event)"
+        @keydown="emit('keydown', $event)"
+        @composition-change="emit('previewCompositionChange', $event)"
+        @undo="emit('undo')"
+        @redo="emit('redo')"
       />
-      <p v-else class="is-empty">
-        {{ t("noManuscriptYet") }}
-      </p>
     </article>
   </section>
 </template>
@@ -140,7 +156,7 @@ function updateTitle(event: Event): void {
   grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
   min-height: 0;
-  padding: 28px 0 18px;
+  padding-bottom: 18px;
   overflow: hidden;
   background: var(--surface-main);
 }
@@ -152,7 +168,6 @@ function updateTitle(event: Event): void {
 .long-document-title-input,
 .long-document-title {
   width: 100%;
-  margin: 8px 0 13px;
   padding: 0 var(--long-document-inline-padding);
   border: 0;
   outline: 0;
@@ -163,6 +178,25 @@ function updateTitle(event: Event): void {
   font-weight: 600;
   line-height: 1.28;
   letter-spacing: -0.025em;
+}
+
+.long-document-heading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-bottom: 13px;
+}
+
+.long-document-heading > .long-document-title-input,
+.long-document-heading > .long-document-title {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.long-document-heading
+  > :not(.long-document-title-input, .long-document-title) {
+  margin-right: var(--long-document-inline-padding);
 }
 
 .long-document-title {
@@ -223,7 +257,16 @@ function updateTitle(event: Event): void {
 @container (max-width: 40rem) {
   .long-editor-writing-surface {
     --long-document-inline-padding: clamp(14px, 4cqw, 20px);
-    padding-top: 18px;
+  }
+
+  .long-document-heading {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .long-document-heading
+    > :not(.long-document-title-input, .long-document-title) {
+    margin-left: var(--long-document-inline-padding);
   }
 
   .long-document-title-input,

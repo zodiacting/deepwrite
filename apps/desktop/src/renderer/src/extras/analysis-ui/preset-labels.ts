@@ -12,6 +12,11 @@ const defaultKeys = {
     short: "characterDescription",
     long: "characterDescription"
   },
+  "commercial-webnovel": {
+    name: "commercialWebnovelName",
+    short: "commercialWebnovelDescription",
+    long: "commercialWebnovelDescription"
+  },
   style: {
     name: "styleName",
     short: "shortStyleDescription",

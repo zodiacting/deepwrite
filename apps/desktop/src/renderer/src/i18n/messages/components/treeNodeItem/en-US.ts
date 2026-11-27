@@ -1,4 +1,5 @@
 export default {
+  bindings: "Bindings",
   copy: "Copy",
   episode: "Episode",
   section: "Section",

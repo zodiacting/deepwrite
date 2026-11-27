@@ -55,6 +55,8 @@ import {
 } from "./folder-catalog-store";
 import { bootUtility } from "./runtime";
 import { LongWorkspaceService } from "./long-workspace-service";
+import { withBookImageCommands } from "./book-images/commands";
+import { withDocumentVersionCommands } from "./document-versions/version-commands";
 
 const userDataPath = process.env.MAOMAOXIEZUO_USER_DATA_PATH?.trim();
 if (!userDataPath) {
@@ -149,6 +151,16 @@ async function handleCatalogCommand(
       );
     }
 
+    if (command.type === "catalog.readWritingWorkspace") {
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: await catalogStore.readWritingWorkspace(
+          command.payload,
+          command.context.runId
+        )
+      };
+    }
     if (command.type === "catalog.readLibraryAgentLibrary") {
       const service = new LibraryManagementService(
         await requireCatalogStore(),
@@ -226,6 +238,16 @@ async function handleCatalogCommand(
       };
     }
     if (command.type === "catalog.applyLibraryStructure") {
+      if (command.payload.managementScope)
+        await new LibraryManagementService(
+          catalogStore,
+          longWorkspaceService
+        ).assertStructureTargets(
+          command.payload.managementScope,
+          command.payload.domain,
+          command.payload.operations
+        );
+
       return {
         status: "accepted",
         requestId: command.id,
@@ -634,27 +656,35 @@ bootUtility("core", {
   mode: "catalog-store",
   onShutdown: conversationRuntime.close,
   commandHandler: conversationRuntime.wrap(
-    withLibraryPackageCommands(
+    withBookImageCommands(
       requireCatalogStore,
-      withLongMaterialPackCommands(
+      longWorkspaceService,
+      withDocumentVersionCommands(
         requireCatalogStore,
         longWorkspaceService,
-        withBookIdentityCommands(
+        withLibraryPackageCommands(
           requireCatalogStore,
-          longWorkspaceService,
-          withDeviceSyncCommands(
-            resolvedUserDataPath,
+          withLongMaterialPackCommands(
             requireCatalogStore,
             longWorkspaceService,
-            withDecompositionCommands(
-              resolvedUserDataPath,
+            withBookIdentityCommands(
               requireCatalogStore,
               longWorkspaceService,
-              withLongBookTransformationCommands(
+              withDeviceSyncCommands(
+                resolvedUserDataPath,
                 requireCatalogStore,
                 longWorkspaceService,
-                withLongBookAnalysisSources(
-                  withShortBookAnalysisSources(handleCatalogCommand)
+                withDecompositionCommands(
+                  resolvedUserDataPath,
+                  requireCatalogStore,
+                  longWorkspaceService,
+                  withLongBookTransformationCommands(
+                    requireCatalogStore,
+                    longWorkspaceService,
+                    withLongBookAnalysisSources(
+                      withShortBookAnalysisSources(handleCatalogCommand)
+                    )
+                  )
                 )
               )
             )

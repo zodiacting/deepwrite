@@ -34,6 +34,7 @@ import { useSettingsStore } from "../stores/settingsStore";
 import AppIcon from "./AppIcon.vue";
 import PromptAttachmentList from "./PromptAttachmentList.vue";
 import AgentTeamModeSelect from "./AgentTeamModeSelect.vue";
+import WebnovelOnboardingBanner from "./WebnovelOnboardingBanner.vue";
 import ContextCompactionButton from "./ContextCompactionButton.vue";
 import ContextWindowIndicator from "./ContextWindowIndicator.vue";
 import ConversationModelConfigSelect from "./ConversationModelConfigSelect.vue";
@@ -109,6 +110,7 @@ const emit = defineEmits<{
   selectTemperature: [temperature: number];
   selectApproval: [mode: AgentApprovalMode];
   selectAgentTeamMode: [mode: AgentTeamRunMode];
+  openWebnovelOnboarding: [];
 }>();
 
 // `#` lists the bound team's members, and only while team mode is on.
@@ -303,6 +305,10 @@ defineExpose({ focusInput });
     @drop="handleDrop"
   >
     <div ref="composerStack" class="composer-stack">
+      <WebnovelOnboardingBanner
+        v-if="agentWorkspaceType"
+        @open="emit('openWebnovelOnboarding')"
+      />
       <div
         v-if="activeReference"
         id="composer-reference-menu"
@@ -548,6 +554,7 @@ defineExpose({ focusInput });
                   :parent-agent-id="agentId"
                   :book-id="agentBookId"
                   @update:model-value="emit('selectAgentTeamMode', $event)"
+                  @open-guide="emit('openWebnovelOnboarding')"
                 />
                 <PopupSelect
                   :model-value="approvalMode"

@@ -17,6 +17,7 @@ import type {
 import type { Api, Model, FauxResponseStep } from "@earendil-works/pi-ai";
 import type {
   AgentRuntimeRef,
+  PromptLocale,
   AgentUsage,
   AgentUsageObservationStatus,
   AgentProviderRuntimeConfig,
@@ -53,6 +54,10 @@ export interface AgentToolExecutionHooks {
 }
 
 export type SubagentProjectedActivity =
+  | Extract<
+      import("@maomaoxiezuo/contracts").SubagentActivity,
+      { type: "model_call" }
+    >
   | ({ type: "turn_started" } & AgentTurnAttempt)
   | ({ type: "retry_scheduled" } & AgentTurnRetrySchedule)
   | { type: "thinking_delta"; delta: string }
@@ -206,6 +211,7 @@ export function isSubagentToolProgressDetails(
 }
 
 export interface BuildSpawnSubagentToolInput {
+  promptLocale?: PromptLocale | undefined;
   parentSessionId: string;
   resultStore?: TeamResultStore;
   teamOutputSettings?: TeamOutputSettings;
@@ -219,9 +225,11 @@ export interface BuildSpawnSubagentToolInput {
   definitions: readonly RuntimeSubagentDefinition[];
   getParentMessages?: () => readonly AgentMessage[];
   /** Runtime-owned requirements; factories resolve the live view at child startup. */
-  systemPromptRequirements?: string | (() => string);
+  systemPromptRequirements?:
+    string | ((toolNames?: readonly string[]) => string | Promise<string>);
   /** Read-only variant, also resolved at child startup, without any write rules. */
-  pureReadSystemPromptRequirements?: string | (() => string);
+  pureReadSystemPromptRequirements?:
+    string | ((toolNames?: readonly string[]) => string | Promise<string>);
   /** Material directory for ordinary team members, never library managers. */
   materialContext?: string;
   /** Authorized selected skill entry methods, separate from parent conversation history. */
@@ -247,7 +255,9 @@ export interface BuildSpawnSubagentToolInput {
     thinkingLevel: PiThinkingLevel;
   };
   buildChildTools: (
-    onContextCompacted?: (listener: () => void) => void
+    onContextCompacted?: (
+      listener: (removedToolCallIds?: readonly string[]) => void
+    ) => void
   ) => AgentTool[];
   prepareChild?: (
     definition: RuntimeSubagentDefinition,
@@ -281,8 +291,12 @@ export interface BuildSpawnSubagentToolInput {
    * writes to the work are serialized by a shared lock.
    */
   parallel?: boolean;
+  /** Parallel slots of one call; the team default when absent. */
+  maxConcurrency?: number;
   /** Extras tasks use dedicated, authorized submissions and never touch the work's write tools. */
   workspaceAccess?: "workspace" | "none";
   /** Asks the user to pick a draw candidate; queued per parent run. */
   requestUserInput?: AgentUserInputRequester;
+  /** User-review mode: a child pauses after each step that formed proposals. */
+  pausesForWriteApproval?: boolean;
 }

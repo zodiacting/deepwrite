@@ -45,8 +45,8 @@ export function registerUpdateAlertIpc(options: {
   ipcMain.handle(UPDATE_DOWNLOAD_CHANNEL, (event): Promise<UpdateState> =>
     requireUpdateService(event).download()
   );
-  ipcMain.handle(UPDATE_INSTALL_CHANNEL, (event): void => {
-    requireUpdateService(event).install();
+  ipcMain.handle(UPDATE_INSTALL_CHANNEL, async (event): Promise<void> => {
+    await requireUpdateService(event).install();
   });
   const requireAppAlertStore = (
     event: Electron.IpcMainInvokeEvent

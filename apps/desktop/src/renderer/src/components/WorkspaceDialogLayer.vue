@@ -15,6 +15,7 @@ import {
   CreateLongVolumeDialog,
   DeleteExpertSectionDialog,
   DeleteLongDraftSectionDialog,
+  ExportLibraryPackageDialog,
   ExportLongManuscriptDialog,
   ExportShortManuscriptDialog,
   ExternalSkillImportDialog,
@@ -23,7 +24,6 @@ import {
   LibraryGroupDialog,
   LibraryProjectDialog,
   LibraryRemovalDialog,
-  LongBookBindingsDialog,
   LongBookRemovalDialog,
   LongBookRenameDialog,
   LongContinuationImportDialog,
@@ -53,17 +53,11 @@ const emit = defineEmits<WorkspaceDialogLayerEmits>();
       v-if="module.kind === 'book-resource'"
       :mode="module.mode"
       :book="module.book"
-      :skill-libraries="module.skillLibraries"
-      :material-libraries="module.materialLibraries"
-      :material-groups="module.materialGroups"
-      :skill-groups="module.skillGroups"
-      :loading="module.loading"
       :submitting="module.submitting"
       @close="emit('closeBookResource')"
       @rename="emit('renameBook', $event)"
       @remove="emit('removeBook', $event)"
       @delete="emit('deleteBook', $event)"
-      @update-bindings="emit('updateBookBindings', $event)"
     />
 
     <PlotStructureDialog
@@ -230,7 +224,6 @@ const emit = defineEmits<WorkspaceDialogLayerEmits>();
       open
       :volume-title="module.volumeTitle"
       :arc-options="module.arcOptions"
-      :source="module.source"
       :pending="module.pending"
       @close="emit('closeCreateLongChapterCard')"
       @submit="emit('submitCreateLongChapterCard', $event)"
@@ -285,20 +278,6 @@ const emit = defineEmits<WorkspaceDialogLayerEmits>();
       @submit="emit('submitCreateLongVolume', $event)"
     />
 
-    <LongBookBindingsDialog
-      v-else-if="module.kind === 'long-bindings'"
-      :mode="module.mode"
-      :book-title="module.bookTitle"
-      :materials="module.materials"
-      :skills="module.skills"
-      :linked-material-ids-by-kind="module.linkedMaterialIdsByKind"
-      :linked-skill-ids-by-kind="module.linkedSkillIdsByKind"
-      :linked-resource-stage-scopes="module.linkedResourceStageScopes"
-      :submitting="module.submitting"
-      @close="emit('closeLongBindings')"
-      @submit="emit('submitLongBindings', $event)"
-    />
-
     <LongBookRenameDialog
       v-else-if="module.kind === 'long-rename'"
       open
@@ -349,6 +328,14 @@ const emit = defineEmits<WorkspaceDialogLayerEmits>();
       @close="emit('closeExternalLibraryImport')"
       @choose="emit('chooseExternalLibraryImport', $event)"
       @submit="emit('submitExternalLibraryImport', $event)"
+    />
+
+    <ExportLibraryPackageDialog
+      v-else-if="module.kind === 'library-package-export'"
+      :target="module.target"
+      :submitting="module.submitting"
+      @close="emit('closeLibraryPackageExport')"
+      @submit="emit('submitLibraryPackageExport')"
     />
 
     <ImportLibraryPackageDialog

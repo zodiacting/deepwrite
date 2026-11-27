@@ -40,7 +40,8 @@ describe("general settings coordinator", () => {
     expect(Object.keys(generalSwitchEvents).sort()).toEqual([
       "updateExternalControlEnabled",
       "updateShowInMenuBar",
-      "updateTaskNotification"
+      "updateTaskNotification",
+      "updateVersionHistoryEnabled"
     ]);
   });
 
@@ -326,20 +327,6 @@ describe("general settings coordinator", () => {
 
     expect(applyApprovalMode).toHaveBeenLastCalledWith("auto-approve");
     expect(resumeAutomaticAgentEdits).toHaveBeenCalledOnce();
-  });
-
-  it("persists cross-stage auto approval without changing proposal approval mode", async () => {
-    const { coordinator, settings, api, applyApprovalMode } = harness();
-
-    coordinator.updateAutoApproveCrossStageOperations(true);
-    await coordinator.drain();
-
-    expect(settings.value.autoApproveCrossStageOperations).toBe(true);
-    expect(settings.value.permissionMode).toBe("auto-approve");
-    expect(applyApprovalMode).not.toHaveBeenCalled();
-    expect(api?.save).toHaveBeenCalledWith(
-      expect.objectContaining({ autoApproveCrossStageOperations: true })
-    );
   });
 
   it("persists context usage visibility independently", async () => {

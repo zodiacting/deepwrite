@@ -1,10 +1,15 @@
 import { z } from "zod";
+import { MaterialStageIdSchema } from "./catalog/kinds";
+import { LibraryManagementScopeSchema } from "./library-management-scope";
 import { EnvelopeBaseSchema } from "./envelope";
 import { AgentRuntimeRefSchema } from "./session/agent-event-identity";
 
 const Id = z.string().trim().min(1).max(512);
 const Title = z.string().trim().min(1).max(256);
 const Domain = z.enum(["material", "skill"]);
+const LibraryTarget = z
+  .object({ kind: z.literal("library"), libraryId: Id })
+  .strict();
 const LibraryType = z.enum(["short", "script", "long"]);
 const Kind = z.enum([
   "character",
@@ -22,7 +27,50 @@ const Order = {
   position: z.enum(["before", "after"]),
   groupId: Id.optional()
 };
+
+const DeleteGroupOperationSchema = z.strictObject({
+  action: z.literal("delete-group"),
+  id: Id,
+  includeLibraries: z.boolean()
+});
+export const DeleteGroupToolOperationSchema = DeleteGroupOperationSchema.omit({
+  includeLibraries: true
+})
+  .extend({
+    deletion_scope: z
+      .enum(["group_only", "group_and_libraries"])
+      .describe("group_only 保留成员库，group_and_libraries 同时移除成员库。")
+  })
+  .transform(({ deletion_scope, ...operation }) => ({
+    ...operation,
+    includeLibraries: deletion_scope === "group_and_libraries"
+  }));
+
 export const LibraryStructureOperationSchema = z.discriminatedUnion("action", [
+  z
+    .object({
+      action: z.literal("copy-entries"),
+      libraryId: Id,
+      entryIds: z.array(Id).min(1).max(128),
+      target: LibraryTarget,
+      targetStageId: MaterialStageIdSchema.optional()
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("archive-entries"),
+      libraryId: Id,
+      entryIds: z.array(Id).min(1).max(128)
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("restore-entries"),
+      libraryId: Id,
+      recoveryId: Id,
+      entryIds: z.array(Id).min(1).max(128)
+    })
+    .strict(),
   z
     .object({
       action: z.literal("create-unbound-entry"),
@@ -68,32 +116,16 @@ export const LibraryStructureOperationSchema = z.discriminatedUnion("action", [
     .strict(),
   z.object({ action: z.literal("reorder-group"), ...Order }).strict(),
   z.object({ action: z.literal("dissolve-group"), id: Id }).strict(),
-  z
-    .object({
-      action: z.literal("delete-group"),
-      id: Id,
-      includeLibraries: z.boolean()
-    })
-    .strict(),
+  DeleteGroupOperationSchema,
   z
     .object({
       action: z.literal("move-entries"),
-      targetStageId: z
-        .enum([
-          "character",
-          "gimmick",
-          "pacing",
-          "intro",
-          "plot_refine",
-          "draft_excerpt",
-          "other"
-        ])
-        .optional(),
+      targetStageId: MaterialStageIdSchema.optional(),
       beforeEntryId: Id.optional(),
       libraryId: Id,
       entryIds: z.array(Id).min(1).max(128),
       target: z.discriminatedUnion("kind", [
-        z.object({ kind: z.literal("library"), libraryId: Id }).strict(),
+        LibraryTarget,
         z.object({ kind: z.literal("unbound") }).strict()
       ])
     })
@@ -118,10 +150,14 @@ export const LibraryStructureOperationSchema = z.discriminatedUnion("action", [
 export type LibraryStructureOperation = z.infer<
   typeof LibraryStructureOperationSchema
 >;
+export type LibraryStructureToolOperation =
+  | Exclude<LibraryStructureOperation, { action: "delete-group" }>
+  | z.input<typeof DeleteGroupToolOperationSchema>;
 export const LibraryStructureRequestSchema = z
   .object({
     domain: Domain,
     requestId: Id,
+    managementScope: LibraryManagementScopeSchema.optional(),
     operations: z.array(LibraryStructureOperationSchema).min(1).max(32)
   })
   .strict();
@@ -166,9 +202,13 @@ export type LibraryStructureProposalEventEnvelope = z.infer<
 export function libraryStructureOperationJsonSchema(
   actions: readonly LibraryStructureOperation["action"][]
 ) {
-  const options = LibraryStructureOperationSchema.options.filter((schema) =>
-    actions.includes(schema.shape.action.value)
-  );
+  const options = LibraryStructureOperationSchema.options
+    .filter((schema) => actions.includes(schema.shape.action.value))
+    .map((schema) =>
+      schema === DeleteGroupOperationSchema
+        ? DeleteGroupToolOperationSchema
+        : schema
+    );
   const json = z.toJSONSchema(
     z.union(
       options as [
@@ -177,7 +217,7 @@ export function libraryStructureOperationJsonSchema(
         ...(typeof options)[number][]
       ]
     ),
-    { target: "draft-7" }
+    { target: "draft-7", io: "input" }
   );
   // Older proposals may still contain this field; new tools no longer offer it.
   for (const option of json.anyOf ?? []) {

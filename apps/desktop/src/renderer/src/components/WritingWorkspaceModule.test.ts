@@ -20,13 +20,13 @@ describe("WritingWorkspaceModule boundary", () => {
       '() => import("./AgentConversation.vue")'
     );
     expect(source).toContain("<RightEditorPane");
-    expect(source).toContain('class="pane-resizer pane-resizer-right"');
+    expect(source).toContain("<WorkspacePaneResizer");
     expect(source).toContain("paneLayout: WorkspacePaneLayout");
     expect(source).toContain(
-      "paneLayout === 'agent-editor' || !rightPane.collapsed"
+      "paneLayout === 'agent-editor' || !rightCollapsed"
     );
     expect(source).toContain(
-      "paneLayout === 'editor-agent' || !rightPane.collapsed"
+      "paneLayout === 'editor-agent' || !rightCollapsed"
     );
     expect(source).toContain(":right-pane=\"paneLayout === 'editor-agent'\"");
     expect(source).toContain(":right-pane=\"paneLayout === 'agent-editor'\"");
@@ -59,9 +59,6 @@ describe("WritingWorkspaceModule boundary", () => {
     expect(appSource).not.toContain("const writingWorkspaceViewModel");
     expect(appSource).not.toContain("const composerDraft = computed");
     expect(appSource).toContain('@save="applyDocument"');
-    expect(appSource).toContain(
-      "@resize-start=\"startPaneResize('right', $event)\""
-    );
   });
 
   it("keeps the left navigation resizer in the App shell", () => {

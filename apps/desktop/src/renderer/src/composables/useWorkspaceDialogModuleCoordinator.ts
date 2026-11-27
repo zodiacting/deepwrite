@@ -18,7 +18,10 @@ import type {
   PendingLibraryEntryMove
 } from "./useCatalogLibraryTransactionsCoordinator";
 import type { ExternalLibraryImportDialogState } from "./useExternalLibraryImportCoordinator";
-import type { LibraryPackageImportDialogState } from "./useLibraryPackageCoordinator";
+import type {
+  LibraryPackageExportDialogState,
+  LibraryPackageImportDialogState
+} from "./useLibraryPackageCoordinator";
 import type { SaveConflictState } from "./useCatalogDocumentPersistence";
 import type { ShortBookLifecycleTarget } from "./useShortBookLifecycleCoordinator";
 import type {
@@ -58,7 +61,6 @@ export const WORKSPACE_DIALOG_PRIORITY = [
   "delete-long-tree",
   "delete-long-ledger-commit",
   "create-long-volume",
-  "long-bindings",
   "long-rename",
   "long-removal",
   "long-structure",
@@ -69,6 +71,7 @@ export const WORKSPACE_DIALOG_PRIORITY = [
   "library-removal",
   "library-project",
   "external-library-import",
+  "library-package-export",
   "library-package-import",
   "library-entry-move",
   "library-group",
@@ -138,7 +141,9 @@ export interface WorkspaceDialogShortLifecycleState {
   createDialogOpen: Readonly<Ref<boolean>>;
   createFromTemplate?: Readonly<Ref<boolean>>;
   transferMode: Readonly<Ref<DialogModule<"book-transfer">["mode"] | null>>;
-  resourceMode: Readonly<Ref<DialogModule<"book-resource">["mode"] | null>>;
+  resourceMode: Readonly<
+    Ref<import("../types/workspace").BookResourceDialogMode | null>
+  >;
   activeBookTarget: Readonly<Ref<ShortBookLifecycleTarget | null>>;
 }
 
@@ -148,6 +153,8 @@ export interface WorkspaceDialogLibraryState {
   externalLibraryImportDialog: Readonly<
     Ref<ExternalLibraryImportDialogState | null>
   >;
+  packageExportDialog: Readonly<Ref<LibraryPackageExportDialogState | null>>;
+  packageExporting: Readonly<Ref<boolean>>;
   packageImportDialog: Readonly<Ref<LibraryPackageImportDialogState | null>>;
   packageChoosing: Readonly<Ref<boolean>>;
   packageImporting: Readonly<Ref<boolean>>;
@@ -280,7 +287,6 @@ export function useWorkspaceDialogModuleCoordinator(
         kind: "create-long-chapter-card",
         volumeTitle: chapterCardCreation.volumeTitle,
         arcOptions: chapterCardCreation.arcOptions,
-        source: chapterCardCreation.source,
         pending: options.longLifecycle.bookActionPending.value
       };
     }
@@ -324,28 +330,6 @@ export function useWorkspaceDialogModuleCoordinator(
         source: volumeCreation.source,
         pending: options.longLifecycle.bookActionPending.value
       };
-    }
-
-    const bindingsMode = options.longLifecycle.bindingsMode.value;
-    if (bindingsMode) {
-      const summary = options.longLifecycle.activeBookSummary.value;
-      if (summary) {
-        const snapshot = options.catalog.snapshot.value;
-        return {
-          kind: "long-bindings",
-          mode: bindingsMode,
-          bookTitle: summary.title,
-          materials: snapshot?.materials ?? [],
-          skills: snapshot?.skills ?? [],
-          linkedMaterialIdsByKind: summary.linkedMaterialIdsByKind,
-          linkedSkillIdsByKind: summary.linkedSkillIdsByKind,
-          linkedResourceStageScopes: summary.linkedResourceStageScopes ?? {
-            materials: {},
-            skills: {}
-          },
-          submitting: options.longLifecycle.bookActionPending.value
-        };
-      }
     }
 
     const renameTarget = options.longLifecycle.renameTarget.value;
@@ -485,6 +469,15 @@ export function useWorkspaceDialogModuleCoordinator(
       };
     }
 
+    const packageExport = options.library.packageExportDialog.value;
+    if (packageExport) {
+      return {
+        kind: "library-package-export",
+        target: packageExport,
+        submitting: options.library.packageExporting.value
+      };
+    }
+
     const packageImport = options.library.packageImportDialog.value;
     if (packageImport) {
       const snapshot = options.catalog.snapshot.value;
@@ -559,17 +552,17 @@ export function useWorkspaceDialogModuleCoordinator(
     }
 
     const resourceMode = options.shortLifecycle.resourceMode.value;
-    if (resourceMode) {
-      const snapshot = options.catalog.snapshot.value;
+    if (
+      resourceMode &&
+      resourceMode !== "bind-skill" &&
+      resourceMode !== "bind-material" &&
+      resourceMode !== "manage-structure" &&
+      resourceMode !== "duplicate"
+    ) {
       return {
         kind: "book-resource",
         mode: resourceMode,
         book: options.shortLifecycle.activeBookTarget.value?.node ?? null,
-        skillLibraries: options.catalog.skillLibraries.value,
-        materialLibraries: options.catalog.materialLibraries.value,
-        materialGroups: snapshot?.materialGroups ?? [],
-        skillGroups: snapshot?.skillGroups ?? [],
-        loading: options.catalog.loading.value,
         submitting: options.catalog.mutationPending.value
       };
     }

@@ -893,6 +893,7 @@ export function useLongBookLifecycleCoordinator(
             }
         });
         if (!leaseIsCurrent(lease)) return;
+        payload.onSaved?.();
         publishOpenedBookResult(updated);
         const targetCurrent =
           bindingsTarget === target &&

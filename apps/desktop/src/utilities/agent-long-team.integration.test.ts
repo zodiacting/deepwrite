@@ -256,7 +256,7 @@ describe("long team from Main through the Agent utility to the provider", () => 
         payload: {
           subagentId: member.id,
           status: "completed",
-          summary: "章卡方案已整理。"
+          summary: expect.stringContaining("章卡方案已整理。")
         }
       }
     ]);

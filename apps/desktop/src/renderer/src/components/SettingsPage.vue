@@ -53,8 +53,8 @@ const props = defineProps<{
   workspaceDirectoryPath: string | null;
   workspaceDirectoryLoading: boolean;
   permissionMode: GeneralPermissionMode;
-  autoApproveCrossStageOperations: boolean;
   autoSaveEnabled: boolean;
+  versionHistoryEnabled: boolean;
   language: AppLanguage;
   showContextUsage: boolean;
   textAttachmentMaxCharacters: number;
@@ -95,8 +95,8 @@ const emit = defineEmits<{
   chooseWorkspaceDirectory: [];
   resetWorkspaceDirectory: [];
   updatePermissionMode: [mode: GeneralPermissionMode];
-  updateAutoApproveCrossStageOperations: [enabled: boolean];
   updateAutoSave: [enabled: boolean];
+  updateVersionHistoryEnabled: [enabled: boolean];
   updateLanguage: [language: AppLanguage];
   updateShowContextUsage: [enabled: boolean];
   updateTextAttachmentMaxCharacters: [value: number];
@@ -294,20 +294,18 @@ async function selectCategory(id: string): Promise<void> {
         <template v-else-if="activeCategory === 'general'">
           <GeneralSettingsPanel
             :permission-mode="permissionMode"
-            :auto-approve-cross-stage-operations="
-              autoApproveCrossStageOperations
-            "
             :auto-save-enabled="autoSaveEnabled"
+            :version-history-enabled="versionHistoryEnabled"
             :language="language"
             :show-in-menu-bar="showInMenuBar"
             :task-notification="taskNotification"
             :use-network-proxy="useNetworkProxy"
             :workspace-pane-layout="workspacePaneLayout"
             @update-permission-mode="emit('updatePermissionMode', $event)"
-            @update-auto-approve-cross-stage-operations="
-              emit('updateAutoApproveCrossStageOperations', $event)
-            "
             @update-auto-save="emit('updateAutoSave', $event)"
+            @update-version-history-enabled="
+              emit('updateVersionHistoryEnabled', $event)
+            "
             @update-language="emit('updateLanguage', $event)"
             @update-show-in-menu-bar="emit('updateShowInMenuBar', $event)"
             @update-task-notification="emit('updateTaskNotification', $event)"

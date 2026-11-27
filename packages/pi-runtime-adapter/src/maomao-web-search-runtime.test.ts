@@ -81,7 +81,8 @@ describe("cloud search runtime registration", () => {
           throw new Error("Unexpected user request");
         },
         getParentMessages: () => [],
-        onContextCompacted: () => {}
+        onContextCompacted: () => {},
+        onWriteApprovalSettled: () => {}
       }).tools;
       expect(tools.some(({ name }) => name === "web_search")).toBe(enabled);
     }

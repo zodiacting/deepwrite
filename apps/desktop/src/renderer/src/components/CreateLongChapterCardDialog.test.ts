@@ -1,11 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { expectSourceToContain } from "../../../test-utils/sourceText";
 import source from "./CreateLongChapterCardDialog.vue?raw";
+import { createSSRApp } from "vue";
+import { renderToString } from "vue/server-renderer";
+import CreateLongChapterCardDialog from "./CreateLongChapterCardDialog.vue";
 
 describe("CreateLongChapterCardDialog", () => {
+  it.each([false, true])(
+    "renders manuscript section creation with pending=%s",
+    async (pending) => {
+      const context: { teleports?: Record<string, string> } = {};
+      await renderToString(
+        createSSRApp(CreateLongChapterCardDialog, {
+          open: true,
+          volumeTitle: "第一卷",
+          arcOptions: [],
+          pending
+        }),
+        context
+      );
+      const html = context.teleports?.body ?? "";
+      expect(html).toContain("正文 · 第一卷");
+      expect(html).toContain("新建小节");
+      expect(html).toContain("关联剧情点（可选）");
+      const fieldset = html.match(/<fieldset[^>]*>/)?.[0] ?? "";
+      expect(fieldset.includes("disabled")).toBe(pending);
+    }
+  );
+
   it("uses a focused create form instead of the full structure manager", () => {
     expect(source).toContain("newMessage");
-    expect(source).toContain("chapterCardTitle");
     expect(source).toContain("sectionName");
     expect(source).toContain("linkedPlotPointOptional");
     expect(source).toContain("noLinkedPlotPoint");
@@ -17,8 +41,6 @@ describe("CreateLongChapterCardDialog", () => {
   });
 
   it("warns that creating a draft section also creates a chapter card", () => {
-    expect(source).toContain('source?: "chapter-card" | "draft"');
-    expect(source).toContain('props.source === "draft"');
     expect(source).toContain(
       "aMatchingChapterCardWillBeCreatedConsiderPreparing"
     );
@@ -26,7 +48,6 @@ describe("CreateLongChapterCardDialog", () => {
       source,
       "aMatchingChapterCardWillBeCreatedConsiderPreparing"
     );
-    expect(source).toContain("youCanCompleteTheChapterCardAfterCreatingIt");
     expect(source).toContain("creating");
     expect(source).not.toContain("is-danger");
   });

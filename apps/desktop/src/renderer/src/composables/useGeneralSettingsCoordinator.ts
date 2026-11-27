@@ -81,6 +81,7 @@ export function useGeneralSettingsCoordinator(
   let savedExternalControlEnabled =
     options.settings.value.externalControlEnabled;
   let savedTaskNotification = options.settings.value.taskNotification;
+  let savedVersionHistoryEnabled = options.settings.value.versionHistoryEnabled;
   let moreFeaturesRevision = 0;
   let savedMoreFeaturesRevision = 0;
   let saveRevision = 0;
@@ -107,6 +108,7 @@ export function useGeneralSettingsCoordinator(
         const saved = await api.save(snapshot);
         savedTaskNotification = saved.settings.taskNotification;
         savedExternalControlEnabled = saved.settings.externalControlEnabled;
+        savedVersionHistoryEnabled = saved.settings.versionHistoryEnabled;
         savedMoreFeatures = saved.settings.moreFeatures;
         savedMoreFeaturesRevision = featureRevision;
         if (featureRevision > 0 && revision === saveRevision) {
@@ -116,12 +118,28 @@ export function useGeneralSettingsCoordinator(
         if (revision === saveRevision) {
           applyLocalPatch({
             taskNotification: savedTaskNotification,
-            externalControlEnabled: savedExternalControlEnabled
+            externalControlEnabled: savedExternalControlEnabled,
+            versionHistoryEnabled: savedVersionHistoryEnabled
           });
         }
       });
     saveChain = operation.catch(async (error: unknown) => {
       saveFailed = true;
+      const versionSaveFailed =
+        snapshot.versionHistoryEnabled !== savedVersionHistoryEnabled;
+      if (versionSaveFailed && revision === saveRevision) {
+        try {
+          savedVersionHistoryEnabled = (await api.list()).settings
+            .versionHistoryEnabled;
+        } catch {
+          // Keep the last acknowledged value if authority is unavailable.
+        }
+        if (revision === saveRevision) {
+          applyLocalPatch({
+            versionHistoryEnabled: savedVersionHistoryEnabled
+          });
+        }
+      }
       const notificationSaveFailed =
         snapshot.taskNotification !== savedTaskNotification;
       const externalControlSaveFailed =
@@ -218,6 +236,7 @@ export function useGeneralSettingsCoordinator(
       savedMoreFeatures = settings.moreFeatures;
       savedTaskNotification = settings.taskNotification;
       savedExternalControlEnabled = settings.externalControlEnabled;
+      savedVersionHistoryEnabled = settings.versionHistoryEnabled;
       if (disposed) {
         loading = false;
         return;
@@ -265,11 +284,6 @@ export function useGeneralSettingsCoordinator(
     }
   }
 
-  function updateAutoApproveCrossStageOperations(enabled: boolean): void {
-    applyLocalPatch({ autoApproveCrossStageOperations: enabled });
-    queueSave();
-  }
-
   function updateAutoSave(enabled: boolean): void {
     options.autoSaveEnabled.value = enabled;
     applyLocalPatch({ autoSave: enabled });
@@ -279,6 +293,11 @@ export function useGeneralSettingsCoordinator(
     queueSave();
     if (enabled) options.scheduleDirtyAutoSave();
     else options.cancelAutoSave();
+  }
+
+  function updateVersionHistoryEnabled(enabled: boolean): void {
+    applyLocalPatch({ versionHistoryEnabled: enabled });
+    queueSave();
   }
 
   function updateLanguage(language: GeneralSettings["language"]): void {
@@ -386,11 +405,11 @@ export function useGeneralSettingsCoordinator(
     load,
     /** Plain on/off preferences: one binding keeps new switches out of the shell. */
     generalSwitchEvents: {
+      updateVersionHistoryEnabled,
       updateShowInMenuBar,
       updateTaskNotification,
       updateExternalControlEnabled
     },
-    updateAutoApproveCrossStageOperations,
     updateAutoSave,
     updateDefaultTextViewMode,
     updateBodyTextFormat,

@@ -127,7 +127,7 @@ describe("independent chat assistant feature", () => {
     expect(modeSource).toContain("controller.value.sendAssistantMessage(");
     expect(overlaySource).toContain("assistant.sendAssistantMessage(");
     expect(composerSource).toContain("emit('stop')");
-    expect(composerSource).toContain("chatAssistant.chatModel");
+    expect(composerSource).toContain("<ConversationModelConfigSelect");
     expect(overlaySource).toContain("controller.value!.configuredModels.value");
     expect(composerSource).toContain("useConversationAttachments({");
     expect(composerSource).toContain("<PromptAttachmentList");
@@ -135,15 +135,19 @@ describe("independent chat assistant feature", () => {
     expect(composerSource).toContain("<VoiceInputBar");
   });
 
-  it("adds a persisted cloud web search toggle before the model selector", () => {
-    const searchIndex = composerSource.indexOf("chatAssistant.smartSearch");
-    const modelIndex = composerSource.indexOf("chatAssistant.chatModel");
-    expect(searchIndex).toBeGreaterThan(-1);
-    expect(modelIndex).toBeGreaterThan(searchIndex);
-    expect(composerSource).toContain("webSearchAvailable");
-    expect(composerSource).toContain("is-active");
-    expect(composerSource).toContain("chatAssistant.smartSearch");
-    expect(composerSource).not.toContain('<AppIcon name="search"');
+  it("puts model, reasoning, temperature and the persisted web search toggle in the workspace model menu", () => {
+    expect(composerSource).toContain('src="./chat-assistant-composer.css"');
+    expect(composerSource).toContain(
+      ':web-search-available="webSearchAvailable"'
+    );
+    expect(composerSource).toContain(
+      ':hides-web-search="webSearchVisible === false"'
+    );
+    expect(composerSource).not.toContain("<PopupSelect");
+    expect(overlaySource).toContain("useConversationModelOptions({");
+    expect(overlaySource).toContain(
+      '@select-temperature="controller.selectTemperature($event)"'
+    );
     expect(webSearchSource).toContain(
       '"deepwrite:chat-assistant-web-search:v1"'
     );

@@ -17,6 +17,9 @@ const conversationOnly = process.argv.includes("--conversation-only");
 const decompositionOnly = process.argv.includes("--decomposition-only");
 const bookIdentityOnly = process.argv.includes("--book-identity-only");
 const transformationOnly = process.argv.includes("--transformation-only");
+const presetProtectionOnly = process.argv.includes("--preset-protection-only");
+const shortBookSourcesOnly = process.argv.includes("--short-book-sources-only");
+const bookImagesOnly = process.argv.includes("--book-images-only");
 const libraryGroupsOnly = process.argv.includes("--library-groups-only");
 const decompositionRealModel = process.argv.includes(
   "--decomposition-real-model"
@@ -77,21 +80,27 @@ const child = spawn(command, args, {
     ...process.env,
     MAOMAOXIEZUO_SMOKE: "1",
     MAOMAOXIEZUO_SMOKE_PROFILE: smokeUserData,
-    MAOMAOXIEZUO_SMOKE_SUITE: libraryGroupsOnly
-      ? "library-groups"
-      : bookIdentityOnly
-        ? "book-identity"
-        : transformationOnly
-          ? "transformation"
-          : decompositionRealModel
-            ? "decomposition-real-model"
-            : decompositionOnly
-              ? "decomposition"
-              : conversationOnly
-                ? "conversation"
-                : i18nOnly
-                  ? "i18n"
-                  : "all",
+    MAOMAOXIEZUO_SMOKE_SUITE: bookImagesOnly
+      ? "book-images"
+      : presetProtectionOnly
+        ? "preset-protection"
+        : shortBookSourcesOnly
+          ? "short-book-sources"
+          : libraryGroupsOnly
+            ? "library-groups"
+            : transformationOnly
+              ? "transformation"
+              : bookIdentityOnly
+                ? "book-identity"
+                : decompositionRealModel
+                  ? "decomposition-real-model"
+                  : decompositionOnly
+                    ? "decomposition"
+                    : conversationOnly
+                      ? "conversation"
+                      : i18nOnly
+                        ? "i18n"
+                        : "all",
     ELECTRON_DISABLE_SECURITY_WARNINGS: "true"
   },
   stdio: ["ignore", "pipe", "pipe"]
@@ -115,7 +124,7 @@ const timeout = setTimeout(
       ? 240_000
       : transformationOnly
         ? 240_000
-        : bookIdentityOnly
+        : bookIdentityOnly || bookImagesOnly
           ? 120_000
           : 40_000
 );
@@ -159,6 +168,76 @@ child.on("close", async (code) => {
     process.exit(1);
   }
 
+  if (bookImagesOnly) {
+    if (
+      summary.bookImages?.status !== "ok" ||
+      !summary.bookImages.inserted ||
+      !summary.bookImages.displayed ||
+      summary.bookImages.selectedImages !== 3 ||
+      summary.bookImages.exports !== 3 ||
+      summary.bookImages.editor?.status !== "ok" ||
+      summary.bookImages.editor.characters < 100_000 ||
+      !summary.bookImages.editor.automaticallySaved ||
+      !summary.bookImages.editor.sharedUndo ||
+      !summary.bookImages.editor.unchangedImagePreserved ||
+      !summary.bookImages.editor.formattedClicksUnchanged ||
+      !summary.bookImages.editor.formattedEditsPreserved ||
+      !summary.bookImages.editor.imeCommittedOnly ||
+      !summary.bookImages.editor.findKeptPreview ||
+      !summary.bookImages.editor.typedHeadingSaved ||
+      !summary.bookImages.editor.tailImageDeletion ||
+      summary.bookImages.editor.layouts?.length !== 2 ||
+      summary.bookImages.longEditor?.status !== "ok" ||
+      summary.bookImages.longEditor.characters < 100_000 ||
+      !summary.bookImages.longEditor.automaticallySaved ||
+      !summary.bookImages.longEditor.sharedUndo ||
+      !summary.bookImages.longEditor.unchangedImagePreserved ||
+      !summary.bookImages.longEditor.formattedClicksUnchanged ||
+      !summary.bookImages.longEditor.formattedEditsPreserved ||
+      !summary.bookImages.longEditor.imeCommittedOnly ||
+      !summary.bookImages.longEditor.findKeptPreview ||
+      !summary.bookImages.longEditor.typedHeadingSaved ||
+      !summary.bookImages.longEditor.tailImageDeletion
+    ) {
+      throw new Error("Book image smoke returned an invalid summary.");
+    }
+    console.log(
+      `Electron book image smoke passed: image import, protocol rendering, DOCX/EPUB/TXT exports, and real editor checks: ${JSON.stringify({ short: summary.bookImages.editor, long: summary.bookImages.longEditor })}`
+    );
+    return;
+  }
+  if (presetProtectionOnly) {
+    if (
+      summary.presetProtection?.status !== "ok" ||
+      summary.presetProtection.agents?.length !== 3
+    ) {
+      console.error(
+        "Electron preset protection smoke returned an invalid summary."
+      );
+      process.exit(1);
+    }
+    console.log(
+      "Electron preset protection smoke passed: all three editors, outside clicks, discard confirmation, failed saves and draft-only resets."
+    );
+    return;
+  }
+  if (shortBookSourcesOnly) {
+    if (
+      summary.shortBookSources?.status !== "ok" ||
+      summary.shortBookSources.imported !== 2 ||
+      !summary.shortBookSources.pasted ||
+      !summary.shortBookSources.reopened
+    ) {
+      console.error(
+        "Electron short book source smoke returned an invalid summary."
+      );
+      process.exit(1);
+    }
+    console.log(
+      "Electron short book source smoke passed: TXT and Markdown import, pasted text, source history, reopening and deletion through Preload, Main and Core."
+    );
+    return;
+  }
   if (libraryGroupsOnly) {
     if (
       summary.libraryGroups?.status !== "ok" ||

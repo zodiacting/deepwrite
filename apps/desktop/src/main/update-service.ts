@@ -1,6 +1,10 @@
 import { app, net } from "electron";
 import { autoUpdater, type ProgressInfo } from "electron-updater";
 import {
+  takeUpdateInstallMarker,
+  writeUpdateInstallMarker
+} from "./update-install-marker";
+import {
   UPDATE_MANIFEST_URL,
   UpdateManifestSchema,
   UpdateStateSchema,
@@ -10,6 +14,11 @@ import {
 import { compareVersions } from "./update-version";
 
 type UpdateStateListener = (state: UpdateState) => void;
+
+export interface UpdateServiceOptions {
+  installMarkerPath: string;
+  confirmInstall: () => Promise<boolean>;
+}
 
 function errorMessage(error: unknown): string {
   return error instanceof Error && error.message.trim()
@@ -23,8 +32,12 @@ export class UpdateService {
   private readonly listeners = new Set<UpdateStateListener>();
   private checkPromise: Promise<UpdateState> | undefined;
   private downloadPromise: Promise<UpdateState> | undefined;
+  private confirmingInstall = false;
 
-  constructor(private readonly requestInstall: () => void) {
+  constructor(
+    private readonly requestInstall: () => void,
+    private readonly options: UpdateServiceOptions
+  ) {
     this.state = UpdateStateSchema.parse({
       status: "idle",
       currentVersion: app.getVersion(),
@@ -218,10 +231,33 @@ export class UpdateService {
     }
   }
 
-  install(): void {
+  takeFailedInstall(): string | undefined {
+    const expected = takeUpdateInstallMarker(this.options.installMarkerPath);
+    if (!expected || compareVersions(app.getVersion(), expected) >= 0)
+      return undefined;
+    this.patchState({
+      status: "error",
+      currentVersion: app.getVersion(),
+      latestVersion: expected,
+      canDownload: false,
+      canInstall: false,
+      message: `上次更新到 v${expected} 没有成功，当前仍是 v${app.getVersion()}。请关闭其他毛毛写作进程后重新检查更新。`
+    });
+    return expected;
+  }
+
+  async install(): Promise<void> {
     if (this.state.status !== "downloaded") {
       throw new Error("更新尚未下载完成。");
     }
+    if (this.confirmingInstall) return;
+    this.confirmingInstall = true;
+    try {
+      if (!(await this.options.confirmInstall())) return;
+    } finally {
+      this.confirmingInstall = false;
+    }
+    if (this.state.status !== "downloaded") return;
     this.patchState({
       status: "installing",
       canDownload: false,
@@ -242,6 +278,16 @@ export class UpdateService {
   }
 
   quitAndInstall(): void {
+    if (this.state.latestVersion) {
+      try {
+        writeUpdateInstallMarker(
+          this.options.installMarkerPath,
+          this.state.latestVersion
+        );
+      } catch {
+        console.warn("毛毛写作无法记录正在安装的更新版本。");
+      }
+    }
     autoUpdater.quitAndInstall(false, true);
   }
 

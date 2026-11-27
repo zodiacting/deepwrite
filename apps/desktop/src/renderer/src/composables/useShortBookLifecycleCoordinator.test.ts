@@ -207,6 +207,7 @@ function createHarness(options: HarnessOptions = {}) {
   const manuscriptApi = {
     exportShort: vi.fn(async () => ({
       status: "saved" as const,
+      missingImages: 0,
       filePath: "/tmp/example.test-output.docx"
     }))
   };
@@ -611,6 +612,22 @@ describe("useShortBookLifecycleCoordinator", () => {
     expect(harness.exportBookTarget.value).toBeNull();
   });
 
+  it("warns about missing images after an otherwise successful export", async () => {
+    const harness = createHarness();
+    harness.exportBookTarget.value = harness.target;
+    harness.manuscriptApi.exportShort.mockResolvedValueOnce({
+      status: "saved",
+      filePath: "/example.test/output.docx",
+      missingImages: 2
+    });
+    await harness.coordinator.exportBookManuscript("docx");
+    expect(harness.notifications.warning).toHaveBeenCalledWith(
+      "已导出，2 张图片缺失已跳过。"
+    );
+    expect(harness.notifications.success).not.toHaveBeenCalled();
+    expect(harness.exportBookTarget.value).toBeNull();
+  });
+
   it("copies the hydrated live manuscript without opening a save dialog", async () => {
     const harness = createHarness();
     harness.exportBookTarget.value = harness.target;
@@ -673,5 +690,70 @@ describe("useShortBookLifecycleCoordinator", () => {
     harness.showDialog(removeTarget, "remove");
     await harness.coordinator.removeBook("book-1");
     expect(harness.legacy.remove).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("unified binding transaction", () => {
+  it.each(["bind-skill", "bind-material"] as const)(
+    "saves both binding maps in one versioned update from %s",
+    async (mode) => {
+      const harness = createHarness({ mode });
+      const onSaved = vi.fn();
+      const maps = {
+        linkedSkillIdsByKind: {
+          general: ["cloud:chosen"],
+          plot: [],
+          style: [],
+          other: []
+        },
+        linkedMaterialIdsByKind: {
+          character: ["material"],
+          gimmick: [],
+          plot: [],
+          draft: [],
+          other: []
+        }
+      };
+      await harness.coordinator.updateBookBindings({
+        bookId: "book-1",
+        domain: "all",
+        ...maps,
+        onSaved
+      });
+      expect(harness.apiMocks.updateBook).toHaveBeenCalledExactlyOnceWith({
+        bookId: "book-1",
+        baseProjectRevision: 4,
+        ...maps
+      });
+      expect(onSaved).toHaveBeenCalledOnce();
+      expect(harness.activeBook.value).toBeNull();
+    }
+  );
+  it("does not acknowledge a rejected durable write", async () => {
+    const harness = createHarness({ mode: "bind-skill" });
+    harness.apiMocks.updateBook.mockRejectedValueOnce(
+      new Error("write rejected")
+    );
+    const onSaved = vi.fn();
+    await harness.coordinator.updateBookBindings({
+      bookId: "book-1",
+      domain: "all",
+      linkedSkillIdsByKind: {
+        general: ["cloud:chosen"],
+        plot: [],
+        style: [],
+        other: []
+      },
+      linkedMaterialIdsByKind: {
+        character: [],
+        gimmick: [],
+        plot: [],
+        draft: [],
+        other: []
+      },
+      onSaved
+    });
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(harness.activeBook.value).not.toBeNull();
   });
 });

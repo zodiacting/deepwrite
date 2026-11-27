@@ -41,7 +41,7 @@ function snapshot(content = body) {
 }
 
 function writingTools(type: "short" | "script", workspace = snapshot()) {
-  const input = { workspace, autoApproveCrossStageOperations: true };
+  const input = { workspace };
   return type === "short"
     ? buildShortWorkspaceTools({ ...input, profile: shortProfile() })
     : buildScriptWorkspaceTools({
@@ -76,9 +76,9 @@ describe.each(["short", "script"] as const)("%s read counts", (type) => {
       await read.execute("directory", { kind: "draft", id: "draft" })
     );
     expect(text).toContain("正文总字数：9 字");
-    expect(text).toContain("人物状态总字数：7 字");
-    expect(text).toContain("字数要求=1000 字；正文字数=7；人物状态字数=7");
-    expect(text).toContain("正文字数=2；人物状态字数=0");
+    expect(text).toContain("状态总字数：7 字");
+    expect(text).toContain("字数要求=1000 字；正文字数=7；状态字数=7");
+    expect(text).toContain("正文字数=2；状态字数=0");
     expect(text).not.toContain(body);
   });
 
@@ -94,7 +94,7 @@ describe.each(["short", "script"] as const)("%s read counts", (type) => {
         await read.execute("all", {
           kind: "draft",
           id: "draft",
-          include_all_sections: true,
+          section_scope: "all_sections",
           ...(document ? { document } : {})
         })
       );
@@ -140,7 +140,7 @@ describe.each(["short", "script"] as const)("%s read counts", (type) => {
     await toolByName(tools, "edit").execute("edit", {
       ...target,
       content: "新 剧情。",
-      allow_overwrite_existing: true,
+      overwrite_mode: "replace_all",
       summary: "改写"
     });
     const text = resultText(await read.execute("after", target));
@@ -157,7 +157,7 @@ describe.each(["short", "script"] as const)("%s read counts", (type) => {
       await read.execute("empty", {
         kind: "draft",
         id: "draft",
-        include_all_sections: true
+        section_scope: "all_sections"
       })
     );
     expect(text).toContain("合计字数：0 字");

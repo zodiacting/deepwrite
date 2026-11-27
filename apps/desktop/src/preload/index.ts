@@ -1,3 +1,4 @@
+import { marketplace } from "./marketplace-api";
 import { prepareScriptAdaptation } from "./catalog-api";
 import {
   reorderLibrary,
@@ -21,6 +22,8 @@ import { cloudBackup } from "./cloud-backup-api";
 import { deviceSync } from "./device-sync-api";
 import { maomaoCloudSkills } from "./maomao-cloud-skills-api";
 import { conversationPersistence } from "./conversation-persistence-api";
+import { bookImages } from "./book-images-api";
+import { versions } from "./document-versions-api";
 import {
   listAgentTeams,
   createAgentTeam,
@@ -29,6 +32,7 @@ import {
   setAgentTeamEnabled,
   setAgentTeamBookBinding,
   setAgentTeamMemberModel,
+  setAgentTeamMemberModels,
   saveAgentTeams,
   downloadAgentTeam,
   installAgentTeam,
@@ -213,7 +217,6 @@ import {
   submitUserInput
 } from "./session-models-api";
 import { steer } from "./session-steer-api";
-import { marketplace } from "./marketplace-api";
 
 async function getHealth(): Promise<SystemHealthPayload> {
   const id = browserId("cmd_health");
@@ -1053,6 +1056,8 @@ const api: MaomaoxiezuoApi = {
     get: getAppAlerts,
     acknowledgeDesktop: acknowledgeDesktopAlert
   },
+  bookImages,
+  versions,
   marketplace,
 
   deviceSync,
@@ -1128,6 +1133,7 @@ const api: MaomaoxiezuoApi = {
     setEnabled: setAgentTeamEnabled,
     setBookBinding: setAgentTeamBookBinding,
     setMemberModel: setAgentTeamMemberModel,
+    setMemberModels: setAgentTeamMemberModels,
     save: saveAgentTeams,
     download: downloadAgentTeam,
     install: installAgentTeam

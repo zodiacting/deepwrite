@@ -27,6 +27,16 @@ export const moreFeatures: Array<{
     icon: "message"
   },
   {
+    id: "skill-marketplace",
+    get label() {
+      return t("skillMarketplace");
+    },
+    get description() {
+      return t("discoverInstallAndPublishWritingSkills");
+    },
+    icon: "globe"
+  },
+  {
     id: "short-book-analysis",
     get label() {
       return t("shortStoryAnalysis");
@@ -45,6 +55,16 @@ export const moreFeatures: Array<{
       return t("extractNovelPlotCharactersAndStyleInBatches");
     },
     icon: "book"
+  },
+  {
+    id: "device-sync",
+    get label() {
+      return t("deviceSync");
+    },
+    get description() {
+      return t("continueWritingUsingYourOwnCloudDrive");
+    },
+    icon: "archive"
   },
   {
     id: "long-book-decomposition",
@@ -95,26 +115,6 @@ export const moreFeatures: Array<{
       return identityT("description");
     },
     icon: "image"
-  },
-  {
-    id: "skill-marketplace",
-    get label() {
-      return t("skillMarketplace");
-    },
-    get description() {
-      return t("discoverInstallAndPublishWritingSkills");
-    },
-    icon: "globe"
-  },
-  {
-    id: "device-sync",
-    get label() {
-      return t("deviceSync");
-    },
-    get description() {
-      return t("continueWritingUsingYourOwnCloudDrive");
-    },
-    icon: "archive"
   },
   {
     id: "cloud-backup",

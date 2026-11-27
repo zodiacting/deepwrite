@@ -1,0 +1,29 @@
+{
+  "format": "maomao-cloud-writing-source",
+  "version": 1,
+  "suite": "webnovel-short",
+  "contentVersion": "1.0.0",
+  "status": "ready",
+  "checkedAt": "2026-11-26",
+  "teamReference": {
+    "skillId": "maomao-webnovel-short-team",
+    "teamId": "maomao-webnovel-short-room-v1"
+  },
+  "bundles": [
+    {
+      "skillId": "maomao-webnovel-short-team",
+      "name": "短篇爆款网文编辑室",
+      "purpose": "team"
+    },
+    {
+      "skillId": "maomao-webnovel-short-structure",
+      "name": "短篇爆款结构与热门赛道",
+      "purpose": "structure"
+    },
+    {
+      "skillId": "maomao-webnovel-short-prose",
+      "name": "短篇网文爽感正文与爆款标题",
+      "purpose": "prose"
+    }
+  ]
+}

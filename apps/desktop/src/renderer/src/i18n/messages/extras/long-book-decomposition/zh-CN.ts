@@ -1,4 +1,7 @@
 export default {
+  createGroup: "新建素材组",
+  selectGroup: "选择素材组",
+  mode: "拆解模式",
   legacyTransformationTasks: "旧版批量任务",
   legacyTransformationHelp:
     "查看、停止或接续以前的批量改编/精编任务；新的改编从整书拆解完成后进入。",
@@ -57,7 +60,7 @@ export default {
   waitingForSlot: "正在等待其他分析释放运行名额。",
   title: "长篇整书拆解",
   description:
-    "逐章通读、确认名册，把人物、剧情、世界观等成品写入长篇或素材库；通读记录、名册与审校记录只保存在任务里。",
+    "逐章通读、确认名册，把人物、剧情、世界观等成品写入创作空间的长篇；通读记录、名册与审校记录只保存在任务里。",
   source: "确认拆解范围",
   sourceEyebrow: "章节与范围",
   range: "拆解范围",
@@ -82,14 +85,11 @@ export default {
   modeHelpMaterials: "素材模式写入素材分组，并补齐五类长篇素材库。",
   modeHelpAdaptation:
     "与续写模式一样保留原文和拆书成果。完成后点击「续写或改编」，直接进入原书下的关联剧本对话，与编剧工作室规划、写分集；进入时不自动写正文。下方写入目标是保存原文的长篇。",
+  concurrency: "并发智能体数",
   createLong: "新建长篇",
   selectLong: "选择已有长篇",
-  createGroup: "新建素材分组",
-  selectGroup: "选择已有素材分组",
   longTitle: "长篇名称",
-  groupTitle: "素材分组名称",
   existingLong: "已有长篇",
-  existingGroup: "已有素材分组",
   choose: "请选择",
   continuation: "续写模式",
   adaptation: "改编模式",
@@ -97,14 +97,11 @@ export default {
   writingIntentContinuation: "续写或精编长篇",
   writingIntentAdaptation: "改编为剧本",
   materials: "素材模式",
-  mode: "产出模式",
   target: "写入目标",
   profile: "拆解方案",
   profiles: "方案管理",
   readingModel: "通读模型",
   integrationModel: "整合模型",
-  autoContinue: "名册生成后自动继续整合",
-  autoContinueHelp: "关闭时，名册生成后会暂停，等你核对人物与设定后再继续。",
   estimateHelp:
     "输入含每轮重发的上下文，其中可命中缓存的部分按缓存价计费；费用取决于模型单价，重试与专项任务会增加请求。实际用量超过预估上限的 2 倍时任务会暂停，等你确认后继续。建议先试拆前几十章。",
   estimateTitle: "预估规模与耗时",

@@ -76,6 +76,8 @@ export default {
       "This content will be removed from your device."
   },
   longWorkspaceResourceTree: {
+    manageStorylinePlotPointsAndForeshadowing:
+      "Manage the overall storyline, volumes, plot points, and foreshadowing.",
     worldbuilding: "Worldbuilding",
     characterDesign: "Character design",
     continuityLedger: "Continuity ledger",
@@ -119,10 +121,6 @@ export default {
     pendingCommit: "Pending commit",
     notWritten: "Not written"
   },
-  longWorldbuildingAgentContext: {
-    theWorldbuildingStageResponseDoesNotMatchTheCurrent:
-      "The worldbuilding stage response does not match the current selection."
-  },
   longWorkspaceContinuityTree: {
     importedCheckpoint: "Imported checkpoint",
     pendingChapters: "Pending chapters",
@@ -138,9 +136,7 @@ export default {
     coreProfile: "Core profile",
     relationships: "Relationships",
     currentState: "Current state",
-    history: "History",
-    theCharacterStageResponseDoesNotMatchTheCurrent:
-      "The character stage response does not match the current selection."
+    history: "History"
   },
   longDeletionImpact: {
     deleteThisCharacterSCoreProfileAndRelationshipFiles:
@@ -551,8 +547,9 @@ export default {
     couldNotOpenTheLongFormProject: "Could not open the long-form project."
   },
   longManuscriptExportFlow: {
-    exportedAsTxtFiles: "Exported “{title}” as {fileCount} TXT files.",
-    exportedAsSingleTxtFile: "Exported “{title}” as one TXT file.",
+    exportedWithMissingImages: "Exported; {count} missing images were skipped.",
+    exportedAsFiles: "Exported “{title}” as {fileCount} {format} files.",
+    exportedAsSingleFile: "Exported “{title}” as one {format} file.",
     couldNotExportTheLongFormProject: "Could not export the long-form project."
   },
   longStructureDeleteConfirmation: {

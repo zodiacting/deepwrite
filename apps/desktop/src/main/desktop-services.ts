@@ -3,7 +3,6 @@ import { maomaoCloudSkillService } from "./services/maomaoCloudSkillService";
 import type { CommandEnvelope, CommandResult } from "@maomaoxiezuo/contracts";
 import { createCloudBackupFeature } from "../extras/cloud-backup/create-service";
 import { createDesktopDeviceSync } from "../extras/device-sync";
-import type { ConversationSyncLease } from "../extras/device-sync/conversations/lease";
 import { AgentTeamConfigStore } from "./agent-team-config-store";
 import { AppAlertStore } from "./app-alert-store";
 import { AppearanceService } from "./appearance-service";
@@ -26,15 +25,15 @@ import { UpdateService } from "./update-service";
 import { WorkspaceAgentConfigStore } from "./workspace-agent-config-store";
 import { WorkspaceDirectoryStore } from "./workspace-directory-store";
 import { installationDirectory } from "./installation-directory-guard";
+import { join } from "node:path";
 
 interface DesktopServiceOptions {
   userDataPath: string;
   appVersion: string;
   command: (command: CommandEnvelope) => Promise<CommandResult>;
   busy: () => boolean;
-  /** Lets device sync hold the conversations the window has open while it writes them. */
-  conversationLease: ConversationSyncLease;
   installUpdate: () => void;
+  confirmUpdateInstall: () => Promise<boolean>;
 }
 
 /** Construction has no network dependency; optional refreshes start separately. */
@@ -86,7 +85,10 @@ export function createDesktopServices(options: DesktopServiceOptions) {
       userDataPath,
       process.env.MAOMAOXIEZUO_SMOKE === "1" ? voiceSmokeOptions() : undefined
     ),
-    updateService: new UpdateService(options.installUpdate),
+    updateService: new UpdateService(options.installUpdate, {
+      installMarkerPath: join(userDataPath, "update-install.json"),
+      confirmInstall: options.confirmUpdateInstall
+    }),
     appAlertStore: new AppAlertStore(userDataPath),
     cloudBackupService: createCloudBackupFeature(
       userDataPath,
@@ -97,8 +99,7 @@ export function createDesktopServices(options: DesktopServiceOptions) {
       workspaceDirectory,
       command,
       busy: options.busy,
-      models: modelConfigStore,
-      conversationLease: options.conversationLease
+      models: modelConfigStore
     })
   };
 }

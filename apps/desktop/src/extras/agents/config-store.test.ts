@@ -80,7 +80,8 @@ describe("extras agent config store", () => {
     expect(long.profiles.map((profile) => profile.name)).toEqual([
       "剧情结构",
       "人物",
-      "文风"
+      "文风",
+      "商业网文拆书"
     ]);
     expect(long.profiles.every((profile) => profile.builtin)).toBe(true);
     expect(longDefaults[0]!.systemPrompt).toContain("大剧情");
@@ -240,6 +241,7 @@ describe("extras agent config store", () => {
     expect(saved.profiles.map((profile) => profile.id)).toEqual([
       "character",
       "style",
+      "commercial-webnovel",
       "plot-structure"
     ]);
     expect(saved.profiles.at(-1)).toMatchObject({
@@ -261,10 +263,12 @@ describe("extras agent config store", () => {
     await writeJson(configPath, {
       version: 1,
       profiles: [
-        ...profiles.map((profile) => ({
-          ...profile,
-          systemPrompt: previousLongBookPrompts[profile.id]
-        })),
+        ...profiles
+          .filter((profile) => profile.id !== "commercial-webnovel")
+          .map((profile) => ({
+            ...profile,
+            systemPrompt: previousLongBookPrompts[profile.id]
+          })),
         {
           ...profiles[0],
           id: "custom-plot",
@@ -281,7 +285,10 @@ describe("extras agent config store", () => {
           ?.systemPrompt
       ).toBe(builtin.systemPrompt.trim());
     }
-    expect(upgraded.profiles.at(-1)?.systemPrompt).toBe("我的长篇拆书方法");
+    expect(
+      upgraded.profiles.find((profile) => profile.id === "custom-plot")
+        ?.systemPrompt
+    ).toBe("我的长篇拆书方法");
 
     const edited = upgraded.profiles.map(({ builtin: _builtin, ...profile }) =>
       profile.id === "character"
@@ -295,13 +302,15 @@ describe("extras agent config store", () => {
 
     await writeJson(configPath, {
       version: 1,
-      profiles: profiles.map((profile) => ({
-        ...profile,
-        systemPrompt:
-          profile.id === "style"
-            ? "用户原先修改的文风提示词"
-            : previousLongBookPrompts[profile.id]
-      }))
+      profiles: profiles
+        .filter((profile) => profile.id !== "commercial-webnovel")
+        .map((profile) => ({
+          ...profile,
+          systemPrompt:
+            profile.id === "style"
+              ? "用户原先修改的文风提示词"
+              : previousLongBookPrompts[profile.id]
+        }))
     });
     expect(
       (await store.resolve("long-book-analysis", "style")).systemPrompt
@@ -402,7 +411,7 @@ describe("extras agent config store", () => {
     );
     await mkdir(dirname(configPath), { recursive: true });
     await writeFile(configPath, "{damaged", "utf8");
-    expect((await store.list("long-book-analysis")).profiles).toHaveLength(3);
+    expect((await store.list("long-book-analysis")).profiles).toHaveLength(4);
     expect(await readFile(configPath, "utf8")).toBe("{damaged");
   });
 

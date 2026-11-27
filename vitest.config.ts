@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
 import vue from "@vitejs/plugin-vue";
 import { resolveRendererStyles } from "./tools/resolve-renderer-styles.mjs";
@@ -18,6 +19,11 @@ const scaleTest =
 // Durable filesystem, SQLite, and native diagnostics run on one worker.
 // In-memory unit tests keep the normal timeout and parallel scheduling.
 const diskIntegrationTests = [
+  "apps/desktop/src/utilities/book-images/*.test.ts",
+  "apps/desktop/src/main/book-images/*.test.ts",
+  "apps/desktop/src/main/short-manuscript-export.integration.test.ts",
+  "apps/desktop/src/utilities/document-versions/*.integration.test.ts",
+  "apps/desktop/src/extras/cloud-backup/catalog-reader.test.ts",
   "tools/i18n-resources.test.mjs",
   "apps/desktop/src/extras/external-control/settings-commands.test.ts",
   "apps/desktop/src/main/agent-team-book-binding.test.ts",
@@ -34,7 +40,6 @@ const diskIntegrationTests = [
   "apps/desktop/src/extras/book-identity/cover-protocol.test.ts",
   "apps/desktop/src/extras/cloud-backup/identity.test.ts",
   "apps/desktop/src/extras/cloud-backup/service.test.ts",
-  "apps/desktop/src/extras/device-sync/conversations/conversation-sync.test.ts",
   "apps/desktop/src/extras/device-sync/local-storage.test.ts",
   "apps/desktop/src/main/*-config-store*.test.ts",
   "apps/desktop/src/main/agent-settings-concurrency.test.ts",
@@ -53,6 +58,7 @@ const diskIntegrationTests = [
   "apps/desktop/src/main/general-settings-preload.integration.test.ts",
   "apps/desktop/src/main/general-settings-store.test.ts",
   "apps/desktop/src/main/installation-directory-guard.test.ts",
+  "apps/desktop/src/main/update-service-install.test.ts",
   "apps/desktop/src/main/ipc/book-template-commands.test.ts",
   "apps/desktop/src/main/ipc/site-official-model-protocol.integration.test.ts",
   "apps/desktop/src/main/ipc/site-official-public-catalog.integration.test.ts",
@@ -70,6 +76,7 @@ const diskIntegrationTests = [
   "apps/desktop/src/main/smoke-model-config.test.ts",
   "apps/desktop/src/main/software-token-usage-reporter.test.ts",
   "apps/desktop/src/main/startup-log.test.ts",
+  "apps/desktop/src/main/subagent-call-journal.test.ts",
   "apps/desktop/src/main/storage-bootstrap.test.ts",
   "apps/desktop/src/main/storage-settings-service.test.ts",
   "apps/desktop/src/main/voice/voice-persistence.test.ts",
@@ -115,6 +122,7 @@ const diskIntegrationTests = [
   "apps/desktop/src/utilities/folder-catalog-duplicate.test.ts",
   "apps/desktop/src/utilities/folder-catalog-marketplace.test.ts",
   "apps/desktop/src/utilities/folder-catalog-writing-context.test.ts",
+  "apps/desktop/src/utilities/agent-writing-read.integration.test.ts",
   "apps/desktop/src/utilities/material-query-service.test.ts",
   "apps/desktop/src/utilities/device-sync-{initialization,workspace,plot-stages,recovery,interrupted-decomposition}.test.ts",
   "apps/desktop/src/extras/device-sync/initialization-workspace.test.ts",
@@ -160,7 +168,6 @@ const diskIntegrationTests = [
     "legacy-migration-relocation",
     "legacy-file-migration",
     "staging",
-    "sync-sessions",
     "database"
   ].map(
     (name) => `apps/desktop/src/utilities/conversation-storage/${name}.test.ts`
@@ -177,6 +184,16 @@ const testFiles = [
 ];
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      "vitest-environment-deepwrite-renderer": fileURLToPath(
+        new URL(
+          "./apps/desktop/src/test-utils/rendererEnvironment.ts",
+          import.meta.url
+        )
+      )
+    }
+  },
   plugins: [
     vue({
       template: {

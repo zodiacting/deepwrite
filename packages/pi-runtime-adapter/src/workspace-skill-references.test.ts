@@ -1,0 +1,163 @@
+import { describe, expect, it } from "vitest";
+import {
+  selectRelevantSkillReferences,
+  selectedSkillMethods,
+  selectedSkillPreparation
+} from "./workspace-selected-skills";
+import { shortWorkspace } from "./short-agent-tools.test-support";
+import { profile, workspace } from "./long-agent-tools.test-support";
+import {
+  buildLongFollowUpTurnUserMessageContent,
+  buildRuntimeUserPrompt
+} from "./prompts";
+import type { AgentRunInput } from "./runtime-types";
+
+const entry = {
+  id: "cloud:webnovel",
+  title: "入口",
+  description: "方法",
+  content: "ENTRY",
+  source: "attached-skill" as const
+};
+const ref = (id: string, title: string, size = 100) => ({
+  ...entry,
+  id: `${entry.id}:ref:${id}`,
+  title,
+  description: "参考",
+  content: "x".repeat(size)
+});
+const input = (
+  cards: ReturnType<typeof ref>[],
+  prompt = "玄幻 黄金三章 去AI味"
+): AgentRunInput => ({
+  runId: "run",
+  sessionId: "session",
+  prompt,
+  workspaceContext: { attachedSkills: [entry, ...cards] }
+});
+
+describe("bounded skill reference selection", () => {
+  it("caps at two files and 8000 characters, skips oversized cards and never loads unselected parents or parts", () => {
+    const cards = [
+      ref("large", "玄幻", 8001),
+      ref("a", "玄幻", 5000),
+      ref("b", "玄幻", 3001),
+      ref("c", "玄幻", 3000),
+      ref("d", "玄幻")
+    ];
+    cards.push({
+      ...ref("foreign", "玄幻"),
+      id: "cloud:unselected:ref:fantasy"
+    });
+    cards.push({ ...ref("part", "玄幻"), id: `${entry.id}:part-2` });
+    const selected = selectRelevantSkillReferences(input(cards), [entry]);
+    expect(selected.map((card) => card.id)).toEqual([
+      cards[1]!.id,
+      cards[3]!.id
+    ]);
+    expect(selected.reduce((sum, card) => sum + card.content.length, 0)).toBe(
+      8000
+    );
+    expect(
+      selectRelevantSkillReferences(
+        input([ref("a", "玄幻"), ref("b", "黄金三章"), ref("c", "去AI味")]),
+        [entry]
+      )
+    ).toHaveLength(2);
+    expect(
+      selectRelevantSkillReferences(
+        input(cards, "继续写正文，使用参考写作技能方法规范"),
+        [entry]
+      )
+    ).toEqual([]);
+  });
+  it("uses active section titles, metadata descriptions and file stems deterministically", () => {
+    const card = {
+      ...ref("references-golden-opening-md", "参考"),
+      description: "黄金三章冲突"
+    };
+    const run = input([card, ref("xuanhuan", "参考")], "golden opening");
+    expect(selectRelevantSkillReferences(run, [entry])).toHaveLength(1);
+    const short = shortWorkspace("draft");
+    short.expertDraft.sections[0]!.title = "黄金三章";
+    run.prompt = "继续";
+    run.workspaceContext!.shortWorkspace = short;
+    expect(selectRelevantSkillReferences(run, [entry])[0]).toEqual(card);
+  });
+  it("does not match a craft card from a generic AI mention", () => {
+    expect(
+      selectRelevantSkillReferences(
+        input([ref("style", "去AI味")], "AI 写作技能参考说明"),
+        [entry]
+      )
+    ).toEqual([]);
+  });
+  it("fails closed on a relevant empty reference through the normal loader path", async () => {
+    const card = ref("empty", "玄幻", 0);
+    const run = input([card], "玄幻");
+    const prepare = selectedSkillPreparation(
+      run,
+      [
+        {
+          name: "load_skill",
+          execute: async () => ({
+            content: [{ type: "text", text: entry.content }],
+            details: {}
+          })
+        } as never
+      ],
+      { mode: "local-faux", provider: "test", model: "test" }
+    )!;
+    await expect(
+      prepare({ signal: new AbortController().signal, emit: () => {} })
+    ).rejects.toThrow("未能加载");
+  });
+  it("shares authorized reference titles and ids but keeps unread bodies out of children", () => {
+    const card = { ...ref("style", "去AI味"), content: "PRIVATE_UNREAD_CARD" };
+    const run = input([
+      card,
+      { ...ref("part", "分段参考"), id: `${entry.id}:part-2` },
+      { ...ref("other", "未选择"), id: "cloud:other:ref:case" }
+    ]);
+    const methods = selectedSkillMethods(run);
+    expect(methods).toContain(card.id);
+    expect(methods).toContain("分段参考");
+    expect(methods).toContain("load_skill");
+    expect(methods).not.toContain(card.content);
+    expect(methods).not.toContain("cloud:other");
+  });
+  it("uses the long book genre supplied by the runtime contract", () => {
+    const run = input([ref("fantasy", "玄幻")], "继续");
+    run.workspaceContext!.longWorkspace = {
+      ...workspace("long", "draft", "chapter_one"),
+      genre: "玄幻"
+    };
+    expect(
+      selectRelevantSkillReferences(run, [entry]).map((card) => card.id)
+    ).toEqual([`${entry.id}:ref:fantasy`]);
+  });
+  it("keeps long follow-up references visible using the same discovery helper as turn one", () => {
+    const run = input([ref("opening", "黄金三章")]);
+    run.longAgentProfile = profile("long");
+    run.workspaceContext!.longWorkspace = workspace(
+      "long",
+      "draft",
+      "chapter_one"
+    );
+    for (const prompt of [
+      buildRuntimeUserPrompt(run),
+      buildLongFollowUpTurnUserMessageContent(run)
+    ]) {
+      expect(prompt).toContain(`${entry.id}:ref:opening`);
+      expect(prompt).toContain("load_skill");
+    }
+    const hidden = ref("local", "不可读");
+    run.workspaceContext!.attachedSkills!.push({
+      ...hidden,
+      id: "local:unread"
+    });
+    expect(buildLongFollowUpTurnUserMessageContent(run)).not.toContain(
+      "local:unread"
+    );
+  });
+});

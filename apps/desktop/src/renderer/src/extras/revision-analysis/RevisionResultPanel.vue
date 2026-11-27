@@ -3,6 +3,7 @@ import { formatError } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
 import { computed, ref, watch } from "vue";
 import type { CatalogSnapshot } from "@maomaoxiezuo/contracts/renderer";
+import { writableBookKey, type WritableBook } from "../../utils/bookAgentsMd";
 import MarkdownContent from "../../components/MarkdownContent.vue";
 import PopupSelect from "../../components/PopupSelect.vue";
 import { uiMessage } from "../../ui-feedback";
@@ -12,12 +13,50 @@ const t = createScopedTranslator("extras");
 const props = defineProps<{
   controller: RevisionAnalysisController;
   catalogSnapshot: CatalogSnapshot | null;
+  writableBooks?: readonly WritableBook[] | undefined;
+  activeBookKey?: string | undefined;
 }>();
 const emit = defineEmits<{
   refreshCatalog: [];
   openEntry: [entry: { libraryId: string; entryId: string }];
 }>();
 const c = props.controller;
+const bookT = createScopedTranslator("extras.webnovelPolish");
+const targetBookKey = ref("");
+const targetBookChosen = ref(false);
+const targetBook = computed(() =>
+  props.writableBooks?.find(
+    (book) => writableBookKey(book) === targetBookKey.value
+  )
+);
+watch(
+  () => [props.writableBooks, props.activeBookKey] as const,
+  ([books, active]) => {
+    if (
+      targetBookChosen.value &&
+      books?.some((book) => writableBookKey(book) === targetBookKey.value)
+    )
+      return;
+    targetBookChosen.value = false;
+    targetBookKey.value = books?.find(
+      (book) => writableBookKey(book) === active
+    )
+      ? active!
+      : books?.[0]
+        ? writableBookKey(books[0])
+        : "";
+  },
+  { immediate: true }
+);
+async function saveBookRules() {
+  const book = targetBook.value;
+  if (!book) return;
+  try {
+    await c.persistToBookAgentsMd(book);
+  } catch (error) {
+    uiMessage.error(formatError(error, bookT("rulesFailed")));
+  }
+}
 const libraryId = ref("");
 const libraries = computed(() =>
   (props.catalogSnapshot?.skills ?? []).filter((l) => !l.isBuiltin)
@@ -139,5 +178,46 @@ async function save() {
         }}
       </button>
     </div>
+    <section v-if="writableBooks !== undefined" class="revision-book-rules">
+      <h3>{{ bookT("bookRulesHeading") }}</h3>
+      <div class="revision-save-controls">
+        <label
+          >{{ bookT("targetBook") }}
+          <PopupSelect
+            v-model="targetBookKey"
+            @change="targetBookChosen = true"
+            :options="
+              (writableBooks ?? []).map((book) => ({
+                value: writableBookKey(book),
+                label: book.title
+              }))
+            "
+            :accessible-label="bookT('targetBook')"
+            :placeholder="
+              writableBooks?.length ? bookT('chooseBook') : bookT('noBooks')
+            "
+            :disabled="c.savingBookRules?.value || !writableBooks?.length"
+          />
+        </label>
+        <button
+          type="button"
+          class="analysis-primary-button"
+          :disabled="
+            c.disabled.value ||
+            c.savingBookRules?.value ||
+            !targetBook ||
+            !c.result.value.title.trim() ||
+            !c.result.value.body.trim()
+          "
+          @click="saveBookRules"
+        >
+          {{
+            c.savingBookRules?.value
+              ? bookT("writingBookRules")
+              : bookT("writeBookRules")
+          }}
+        </button>
+      </div>
+    </section>
   </section>
 </template>

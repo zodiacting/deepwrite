@@ -29,5 +29,7 @@ export default {
     "The target novel entry cannot be opened right now.",
   theTargetFileOrItsParentEntryNoLonger:
     "The target file or its parent entry no longer exists.",
-  resizeLeftSidebar: "Resize left sidebar"
+  resizeLeftSidebar: "Resize left sidebar",
+  webnovelOnboardingSaved: "Settings saved and applied.",
+  dualModelPreferencesCouldNotBeSaved: "Could not save dual-model settings."
 };

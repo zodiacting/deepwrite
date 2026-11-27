@@ -98,6 +98,7 @@ function libraryNode(
 }
 
 interface HarnessOptions {
+  libraryPackageApi?: MaomaoxiezuoApi["libraryPackage"];
   materials?: MaterialLibrary[];
   skills?: SkillLibrary[];
   materialGroups?: MaterialLibraryGroup[];
@@ -162,7 +163,7 @@ function createHarness(options: HarnessOptions = {}) {
 
   const coordinator = useCatalogLibraryTransactionsCoordinator({
     api: () => apiMocks as unknown as MaomaoxiezuoApi["catalog"],
-    libraryPackageApi: () => undefined,
+    libraryPackageApi: () => options.libraryPackageApi,
     snapshot,
     documents,
     drafts,

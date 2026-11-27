@@ -2,6 +2,7 @@ import type {
   MaomaoxiezuoApi,
   ExportLongManuscriptInput,
   LongManuscriptExportFile,
+  LongManuscriptExportFormat,
   LongManuscriptExportMode,
   LongManuscriptExportSection,
   LongWorkspaceFileReference,
@@ -20,6 +21,7 @@ const CHARACTER_FILE_LABELS = {
 
 export interface LongManuscriptExportRequest {
   readonly mode?: LongManuscriptExportMode;
+  readonly format?: LongManuscriptExportFormat;
   readonly sections: readonly LongManuscriptExportSection[];
   readonly manuscriptChapterCardIds: readonly string[];
 }
@@ -276,6 +278,7 @@ export async function createLongManuscriptExportInput(input: {
   }
 
   return {
+    book: { projectType: "long", projectId: input.bookId },
     title: input.title,
     sections: [...input.sections],
     files

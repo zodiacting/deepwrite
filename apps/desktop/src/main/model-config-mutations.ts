@@ -12,7 +12,7 @@ import {
 import {
   managedFreeSecretIds,
   requireEnableableFreeModel
-} from "./free-model-settings-projection";
+} from "./free-model-settings-policy";
 import type { ModelConfigState } from "./model-config-persistence";
 import {
   synchronizeState,

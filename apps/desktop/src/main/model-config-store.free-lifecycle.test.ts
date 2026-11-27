@@ -51,7 +51,11 @@ describe("ModelConfigStore free-model lifecycle", () => {
     catalog.models = [];
     catalog.defaultModelId = "";
     const removed = await store.refreshFreeModels();
-    expect(removed.deepwriteFreeEnabledModelIds).toEqual([]);
+    expect(
+      removed.models
+        .filter((model) => model.managedBy === "deepwrite-free")
+        .map((model) => model.id)
+    ).toEqual([]);
     expect(removed.deepwriteFreeDeprecatedModels).toEqual([
       expect.objectContaining({
         id: "deepwrite-free-writing",
@@ -67,7 +71,11 @@ describe("ModelConfigStore free-model lifecycle", () => {
     catalog.defaultModelId = "deepwrite-free-writing";
     const returned = await store.refreshFreeModels();
     expect(returned.deepwriteFreeDeprecatedModels).toEqual([]);
-    expect(returned.deepwriteFreeEnabledModelIds).toEqual([]);
+    expect(
+      returned.models
+        .filter((model) => model.managedBy === "deepwrite-free")
+        .map((model) => model.id)
+    ).toEqual([]);
     expect(returned.deepwriteFreeModels?.[0]?.modelId).toBe("vendor/writer-v3");
     expect(returned.models.map((model) => model.id)).toEqual(["custom-writer"]);
   });
@@ -97,7 +105,11 @@ describe("ModelConfigStore free-model lifecycle", () => {
 
     const initial = await store.list();
     expect(initial.models).toEqual([]);
-    expect(initial.deepwriteFreeEnabledModelIds).toEqual([]);
+    expect(
+      initial.models
+        .filter((model) => model.managedBy === "deepwrite-free")
+        .map((model) => model.id)
+    ).toEqual([]);
     catalog.revision = "v2";
     catalog.defaultModelId = "";
     catalog.models = [];
@@ -153,9 +165,10 @@ describe("ModelConfigStore free-model lifecycle", () => {
     ];
     catalog.defaultModelId = "deepwrite-free-writing";
     const paused = await store.refreshFreeModels();
-    expect(paused.deepwriteFreeEnabledModelIds).toEqual([
-      "deepwrite-free-writing"
-    ]);
+    expect(
+      JSON.parse(await readFile(join(root, "config", "models.json"), "utf8"))
+        .enabledFreeModelIds
+    ).toEqual(["deepwrite-free-writing"]);
     expect(paused.deepwriteFreeDeprecatedModels).toEqual([]);
     expect(paused.models).toEqual([]);
     expect(paused.deepwriteFreeModels).toEqual([
@@ -171,9 +184,11 @@ describe("ModelConfigStore free-model lifecycle", () => {
     catalog.message = "";
     catalog.models = [managedModel("vendor/cached")];
     const cached = await store.refreshFreeModels();
-    expect(cached.deepwriteFreeEnabledModelIds).toEqual([
-      "deepwrite-free-writing"
-    ]);
+    expect(
+      cached.models
+        .filter((model) => model.managedBy === "deepwrite-free")
+        .map((model) => model.id)
+    ).toEqual(["deepwrite-free-writing"]);
     expect(cached.deepwriteFreeDeprecatedModels).toEqual([]);
     expect(cached.models[0]?.modelId).toBe("vendor/cached");
   });
@@ -217,7 +232,7 @@ describe("ModelConfigStore free-model lifecycle", () => {
     ).rejects.toThrow(/废弃|不再受支持/u);
     await expect(
       store.setFreeModelEnabled("deepwrite-free-missing", false)
-    ).resolves.toMatchObject({ deepwriteFreeEnabledModelIds: [] });
+    ).resolves.toMatchObject({ models: [] });
   });
 
   it("serializes refresh and enable so an old catalog cannot revive a removed model", async () => {
@@ -278,7 +293,6 @@ describe("ModelConfigStore free-model lifecycle", () => {
     releaseRefresh();
 
     await expect(refresh).resolves.toMatchObject({
-      deepwriteFreeEnabledModelIds: [],
       deepwriteFreeDeprecatedModels: [
         expect.objectContaining({ id: "deepwrite-free-writing" })
       ]
@@ -325,9 +339,11 @@ describe("ModelConfigStore free-model lifecycle", () => {
     catalog.models = [managedModel("vendor/writer-keyless")];
     catalog.apiKeys = {};
     const keyless = await store.refreshFreeModels();
-    expect(keyless.deepwriteFreeEnabledModelIds).toEqual([
-      "deepwrite-free-writing"
-    ]);
+    expect(
+      keyless.models
+        .filter((model) => model.managedBy === "deepwrite-free")
+        .map((model) => model.id)
+    ).toEqual(["deepwrite-free-writing"]);
     expect(keyless.deepwriteFreeModels?.[0]?.hasApiKey).toBe(false);
     await expect(
       store.resolve("deepwrite-free-writing")
@@ -397,7 +413,11 @@ describe("ModelConfigStore free-model lifecycle", () => {
     catalog.apiKeys = {};
     const returned = await store.refreshFreeModels();
     expect(returned.deepwriteFreeDeprecatedModels).toEqual([]);
-    expect(returned.deepwriteFreeEnabledModelIds).toEqual([]);
+    expect(
+      returned.models
+        .filter((model) => model.managedBy === "deepwrite-free")
+        .map((model) => model.id)
+    ).toEqual([]);
     expect(returned.deepwriteFreeModels?.[0]?.hasApiKey).toBe(false);
 
     await store.setFreeModelEnabled("deepwrite-free-writing", true);

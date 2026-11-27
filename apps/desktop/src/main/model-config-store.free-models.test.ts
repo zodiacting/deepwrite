@@ -41,7 +41,11 @@ describe("ModelConfigStore managed free models", () => {
 
     const initial = await store.list();
     expect(initial.models).toEqual([]);
-    expect(initial.deepwriteFreeEnabledModelIds).toEqual([]);
+    expect(
+      initial.models
+        .filter((model) => model.managedBy === "deepwrite-free")
+        .map((model) => model.id)
+    ).toEqual([]);
 
     const saved = await store.setFreeModelEnabled(
       "deepwrite-free-writing",
@@ -52,9 +56,11 @@ describe("ModelConfigStore managed free models", () => {
       hasApiKey: true,
       managedBy: "deepwrite-free"
     });
-    expect(saved.deepwriteFreeEnabledModelIds).toEqual([
-      "deepwrite-free-writing"
-    ]);
+    expect(
+      saved.models
+        .filter((model) => model.managedBy === "deepwrite-free")
+        .map((model) => model.id)
+    ).toEqual(["deepwrite-free-writing"]);
     expect(saved.models[0]).not.toHaveProperty("apiKey");
 
     catalog.revision = "v2";
@@ -150,9 +156,11 @@ describe("ModelConfigStore managed free models", () => {
     });
 
     const settings = await store.list();
-    expect(settings.deepwriteFreeEnabledModelIds).toEqual([
-      "deepwrite-free-writing"
-    ]);
+    expect(
+      settings.models
+        .filter((model) => model.managedBy === "deepwrite-free")
+        .map((model) => model.id)
+    ).toEqual(["deepwrite-free-writing"]);
     expect(settings.models.map((model) => model.id)).toEqual([
       "deepwrite-free-writing",
       "custom-writer"

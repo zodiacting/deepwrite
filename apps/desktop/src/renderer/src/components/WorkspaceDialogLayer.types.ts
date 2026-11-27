@@ -1,3 +1,4 @@
+import type { LibraryPackageExportDialogState } from "../composables/useLibraryPackageCoordinator";
 import type {
   Book,
   CharacterStructureMutation,
@@ -13,9 +14,6 @@ import type {
   LibraryPackageImportChoices,
   LibraryPackagePreview,
   LibraryPackageSourceKind,
-  LinkedMaterialIdsByKind,
-  LinkedSkillIdsByKind,
-  LongLinkedResourceStageScopes,
   LongApplyLegacySyncResult,
   LongChooseContinuationImportSourceResult,
   LongChooseLegacySyncSourceResult,
@@ -37,10 +35,7 @@ import type {
   BookTransferDialogMode
 } from "./BookTransferDialog.vue";
 import type { PopupSelectOption } from "./PopupSelect.vue";
-import type {
-  BookResourceDialogMode,
-  ResourceTreeNode
-} from "../types/workspace";
+import type { ResourceTreeNode } from "../types/workspace";
 import type {
   LongStructureMutationCompletion,
   LongWorldbuildingSyncCompletion,
@@ -55,19 +50,6 @@ export interface DialogMutationCompletion {
   fail(): void;
 }
 
-export type BookBindingPayload =
-  | {
-      bookId: string;
-      domain: "skill";
-      linksByKind: LinkedSkillIdsByKind;
-    }
-  | {
-      bookId: string;
-      domain: "material";
-      linksByKind: LinkedMaterialIdsByKind;
-    };
-
-/** Teams are a device-local choice, bound once the book exists. */
 export interface BookAgentTeamChoice {
   linkedAgentTeamIds?: string[] | undefined;
 }
@@ -93,13 +75,8 @@ export type CreateLibraryEntryDraft =
 
 export interface BookResourceDialogModule {
   kind: "book-resource";
-  mode: BookResourceDialogMode;
+  mode: "rename" | "remove" | "delete";
   book: ResourceTreeNode | null;
-  skillLibraries: ResourceTreeNode[];
-  materialLibraries: ResourceTreeNode[];
-  materialGroups: readonly MaterialLibraryGroup[];
-  skillGroups: readonly SkillLibraryGroup[];
-  loading: boolean;
   submitting: boolean;
 }
 
@@ -205,7 +182,6 @@ export interface CreateLongChapterCardDialogModule {
   kind: "create-long-chapter-card";
   volumeTitle: string;
   arcOptions: readonly PopupSelectOption[];
-  source: "chapter-card" | "draft";
   pending: boolean;
 }
 
@@ -235,18 +211,6 @@ export interface CreateLongVolumeDialogModule {
   kind: "create-long-volume";
   source: "book-line" | "draft";
   pending: boolean;
-}
-
-export interface LongBindingsDialogModule {
-  kind: "long-bindings";
-  mode: "skill" | "material";
-  bookTitle: string;
-  materials: readonly MaterialLibrary[];
-  skills: readonly SkillLibrary[];
-  linkedMaterialIdsByKind: LinkedMaterialIdsByKind;
-  linkedSkillIdsByKind: LinkedSkillIdsByKind;
-  linkedResourceStageScopes: LongLinkedResourceStageScopes;
-  submitting: boolean;
 }
 
 export interface LongRenameDialogModule {
@@ -282,6 +246,12 @@ export interface ExternalLibraryImportDialogModule {
   preselectedLibraryId?: string;
   selection?: ExternalLibrarySelectionResult;
   pending: boolean;
+}
+
+export interface LibraryPackageExportDialogModule {
+  kind: "library-package-export";
+  target: LibraryPackageExportDialogState;
+  submitting: boolean;
 }
 
 export interface LibraryPackageImportDialogModule {
@@ -360,11 +330,11 @@ export type WorkspaceDialogModule =
   | DeleteLongTreeDialogModule
   | DeleteLongLedgerCommitDialogModule
   | CreateLongVolumeDialogModule
-  | LongBindingsDialogModule
   | LongRenameDialogModule
   | LongRemovalDialogModule
   | LibraryProjectDialogModule
   | ExternalLibraryImportDialogModule
+  | LibraryPackageExportDialogModule
   | LibraryPackageImportDialogModule
   | LibraryEntryMoveDialogModule
   | LibraryGroupDialogModule
@@ -395,11 +365,11 @@ export const WORKSPACE_DIALOG_KINDS = [
   "delete-long-tree",
   "delete-long-ledger-commit",
   "create-long-volume",
-  "long-bindings",
   "long-rename",
   "long-removal",
   "library-project",
   "external-library-import",
+  "library-package-export",
   "library-package-import",
   "library-entry-move",
   "library-group",
@@ -414,7 +384,6 @@ export interface WorkspaceDialogLayerEmits {
   renameBook: [payload: { bookId: string; label: string }];
   removeBook: [bookId: string];
   deleteBook: [bookId: string];
-  updateBookBindings: [payload: BookBindingPayload];
   closePlotStructure: [];
   plotStructureMutation: [
     mutation: PlotStructureMutation,
@@ -476,14 +445,6 @@ export interface WorkspaceDialogLayerEmits {
   confirmDeleteLongLedgerCommit: [];
   closeCreateLongVolume: [];
   submitCreateLongVolume: [input: { title: string; summary: string }];
-  closeLongBindings: [];
-  submitLongBindings: [
-    payload: {
-      linkedMaterialIdsByKind: LinkedMaterialIdsByKind;
-      linkedSkillIdsByKind: LinkedSkillIdsByKind;
-      linkedResourceStageScopes: LongLinkedResourceStageScopes;
-    }
-  ];
   closeLongRename: [];
   submitLongRename: [title: string];
   closeLongRemoval: [];
@@ -513,6 +474,8 @@ export interface WorkspaceDialogLayerEmits {
       entryId: string;
     }
   ];
+  closeLibraryPackageExport: [];
+  submitLibraryPackageExport: [];
   closeLibraryPackageImport: [];
   chooseLibraryPackageSource: [sourceKind: LibraryPackageSourceKind];
   restartLibraryPackageImport: [];

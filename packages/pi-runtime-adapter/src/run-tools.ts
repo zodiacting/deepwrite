@@ -1,3 +1,6 @@
+import { createWritingReader } from "./short-agent-tools/core-reader";
+import { settleWritingMutations } from "./short-agent-tools/settlement";
+import type { AgentWriteApprovalResponse } from "@maomaoxiezuo/contracts";
 import { buildScriptAdaptationTools } from "./script-adaptation-tools";
 import type {
   AgentMessage,
@@ -29,7 +32,7 @@ import { selectedSkillMethods } from "./workspace-selected-skills";
 import { createTeamResultStore } from "./team-result-store";
 import { buildSpawnSubagentTool } from "./subagent-runtime";
 import { workspaceContextPolicy } from "./workspace-context-policy";
-import { longSubagentRequirements } from "./long-subagent-requirements";
+import { longSubagentContext } from "./long-subagent-requirements";
 import { writingSubagentContext } from "./writing-subagent-context";
 import { buildProviderRuntime, toPiThinkingLevel } from "./provider-runtime";
 import { buildCloudWebSearchTools } from "./maomao-web-search-tool";
@@ -53,7 +56,15 @@ export interface BuildRunToolsOptions extends Pick<
   getParentMessages: () => readonly AgentMessage[];
   portableToolSchemaProfile: PortableToolSchemaProfile;
   subagentTimeoutMs?: number;
-  onContextCompacted?: (listener: () => void) => void;
+  onContextCompacted?: (
+    listener: (removedToolCallIds?: readonly string[]) => void
+  ) => void;
+  onWriteApprovalSettled?: (
+    listener: (
+      toolCallIds: string[],
+      response?: AgentWriteApprovalResponse
+    ) => void
+  ) => void;
 }
 export function buildRunTools(
   input: AgentRunInput,
@@ -84,16 +95,24 @@ export function buildRunTools(
     longWorkspace && input.longAgentProfile
       ? createLongWorkspaceToolSharedState()
       : undefined;
+  if (longToolSharedState)
+    options.onWriteApprovalSettled?.(() =>
+      longToolSharedState.proposalOverlay.clear()
+    );
+  if (writingToolSharedState)
+    options.onWriteApprovalSettled?.((ids, response) =>
+      settleWritingMutations(writingToolSharedState, ids, response)
+    );
   const buildWritingTools = (
     onContextCompacted = options.onContextCompacted
   ): AgentTool[] => {
     if (scriptWorkspace && input.scriptAgentProfile) {
       return buildScriptWorkspaceTools({
+        promptLocale: input.promptLocale,
+        writingReader: createWritingReader(input, scriptWorkspace.id, "script"),
         workspace: scriptWorkspace,
         profile: input.scriptAgentProfile,
         writeApprovalMode: input.writeApprovalMode ?? "request-approval",
-        autoApproveCrossStageOperations:
-          input.autoApproveCrossStageOperations === true,
         attachedSkills: input.workspaceContext?.attachedSkills,
         attachedMaterials: input.workspaceContext?.attachedMaterials,
         queryMaterials: createMaterialQueryRunner(input),
@@ -106,11 +125,11 @@ export function buildRunTools(
     }
     return shortWorkspace && input.agentProfile
       ? buildShortWorkspaceTools({
+          promptLocale: input.promptLocale,
+          writingReader: createWritingReader(input, shortWorkspace.id, "short"),
           workspace: shortWorkspace,
           profile: input.agentProfile,
           writeApprovalMode: input.writeApprovalMode ?? "request-approval",
-          autoApproveCrossStageOperations:
-            input.autoApproveCrossStageOperations === true,
           attachedSkills: input.workspaceContext?.attachedSkills,
           attachedMaterials: input.workspaceContext?.attachedMaterials,
           queryMaterials: createMaterialQueryRunner(input),
@@ -133,8 +152,6 @@ export function buildRunTools(
           sessionId: input.sessionId,
           runId: input.runId,
           writeApprovalMode: input.writeApprovalMode ?? "request-approval",
-          autoApproveCrossStageOperations:
-            input.autoApproveCrossStageOperations === true,
           attachedSkills: input.workspaceContext?.attachedSkills,
           attachedMaterials: input.workspaceContext?.attachedMaterials,
           queryMaterials: createMaterialQueryRunner(input),
@@ -148,6 +165,7 @@ export function buildRunTools(
         })
       : [];
   const management = createLibraryManagementRuntime(input);
+  options.onWriteApprovalSettled?.(() => management.reset?.());
   const teamManagement = createTeamManagementRuntime(input, requestUserInput);
   const webSearchTools = buildCloudWebSearchTools(input, {
     ...((options.parentSignal ?? input.signal)
@@ -199,6 +217,7 @@ export function buildRunTools(
     tools.push(resultReader);
     const spawnTool = buildSpawnSubagentTool({
       resultStore,
+      promptLocale: input.promptLocale,
       ...(input.teamOutputSettings
         ? { teamOutputSettings: input.teamOutputSettings }
         : {}),
@@ -211,6 +230,7 @@ export function buildRunTools(
       thinkingLevel: effectiveThinkingLevel,
       streamFn: spawnStreamFn,
       requestUserInput,
+      pausesForWriteApproval: input.writeApprovalMode !== "auto-approve",
       definitions: input.subagentDefinitions ?? [],
       getParentMessages: options.getParentMessages,
       ...(childContextPolicy ? { contextPolicy: childContextPolicy } : {}),
@@ -249,7 +269,7 @@ export function buildRunTools(
       ...(scriptWorkspace || shortWorkspace
         ? writingSubagentContext(input, writingToolSharedState)
         : longWorkspace
-          ? longSubagentRequirements(input)
+          ? longSubagentContext(input, longToolSharedState)
           : {}),
       toolExecutionHooks: options.toolExecutionHooks,
       ...(options.retryPolicy ? { retryPolicy: options.retryPolicy } : {}),

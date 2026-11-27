@@ -13,9 +13,6 @@ function lazyFeature<T extends Component>(
   });
 }
 // The default writing surface remains eager; optional pages and dialogs load on demand.
-export const BookAgentTeamDialog = lazyFeature((features) =>
-  features.loadBookAgentTeamDialog()
-);
 export const AgentTeamSettingsPanel = lazyFeature((features) =>
   features.loadAgentTeamSettingsPanel()
 );
@@ -65,6 +62,9 @@ export const ChatAssistantOverlay = lazyFeature((features) =>
 export const BookResourceDialog = lazyFeature((features) =>
   features.loadBookResourceDialog()
 );
+export const BookBindingsDialog = lazyFeature((features) =>
+  features.loadBookBindingsDialog()
+);
 export const BookTransferDialog = lazyFeature((features) =>
   features.loadBookTransferDialog()
 );
@@ -107,6 +107,9 @@ export const ExportShortManuscriptDialog = lazyFeature((features) =>
 export const ExternalSkillImportDialog = lazyFeature((features) =>
   features.loadExternalSkillImportDialog()
 );
+export const ExportLibraryPackageDialog = lazyFeature((features) =>
+  features.loadExportLibraryPackageDialog()
+);
 export const ImportLibraryPackageDialog = lazyFeature((features) =>
   features.loadImportLibraryPackageDialog()
 );
@@ -121,9 +124,6 @@ export const LibraryProjectDialog = lazyFeature((features) =>
 );
 export const LibraryRemovalDialog = lazyFeature((features) =>
   features.loadLibraryRemovalDialog()
-);
-export const LongBookBindingsDialog = lazyFeature((features) =>
-  features.loadLongBookBindingsDialog()
 );
 export const LongBookRemovalDialog = lazyFeature((features) =>
   features.loadLongBookRemovalDialog()
@@ -148,6 +148,9 @@ export const SaveConflictDialog = lazyFeature((features) =>
 );
 export const StartupAlertDialog = lazyFeature((features) =>
   features.loadStartupAlertDialog()
+);
+export const WebnovelOnboardingDialog = lazyFeature((features) =>
+  features.loadWebnovelOnboardingDialog()
 );
 export const DeviceSyncPage = lazyFeature((features) =>
   features.loadDeviceSyncPage()

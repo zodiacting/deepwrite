@@ -17,8 +17,7 @@ function harness() {
     buildShortWorkspaceTools({
       workspace,
       sharedState,
-      profile: shortProfile(),
-      autoApproveCrossStageOperations: true
+      profile: shortProfile()
     });
   const tools = build();
   const directory = async () =>
@@ -59,7 +58,9 @@ describe("writing workspace directory reads", () => {
     });
     const renamed = await directory();
     expect(renamed).toContain("交接后的新人物名 (character-lin)");
-    expect(renamed).toContain("交接后的剧情（plot_design）");
+    expect(renamed).toContain(
+      "交接后的剧情（kind=plot_stage，id=plot_design）"
+    );
     expect(renamed).toContain("新的交付标准。");
     expect(renamed).toContain("交接后的正文 (section-1)");
     expect(renamed.indexOf("苏遥")).toBeLessThan(
@@ -121,7 +122,7 @@ describe("writing workspace directory reads", () => {
   it.each([
     { id: "wrong-directory" },
     { id: "workspace", document: "body" },
-    { id: "workspace", include_all_sections: true }
+    { id: "workspace", section_scope: "all_sections" }
   ])("rejects invalid directory addressing: %j", async (params) => {
     const { tools } = harness();
     await expect(

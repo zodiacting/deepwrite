@@ -1,4 +1,7 @@
 export default {
+  createGroup: "Create material group",
+  selectGroup: "Select material group",
+  mode: "Mode",
   legacyTransformationTasks: "Legacy batch tasks",
   legacyTransformationHelp:
     "View, stop, or continue existing adaptation/condensation tasks. Start new adaptations after whole-book decomposition.",
@@ -58,7 +61,7 @@ export default {
   waitingForSlot: "Waiting for another analysis to release a run slot.",
   title: "Whole Novel Decomposition",
   description:
-    "Read chapter by chapter, confirm the registry, and save finished characters, plot and worldbuilding into a novel or material libraries. Reading notes, registries and reviews stay with the task.",
+    "Read chapter by chapter, confirm the registry, and save finished characters, plot and worldbuilding into a novel in the writing workspace. Reading notes, registries and reviews stay with the task.",
   source: "Confirm the range to decompose",
   sourceEyebrow: "Chapters and range",
   range: "Range",
@@ -85,14 +88,11 @@ export default {
     "Material mode saves into a material group and fills in five novel material libraries.",
   modeHelpAdaptation:
     "Preserves the original and decomposition just like continuation mode. When complete, Continue or adapt opens the screenplay conversation under the original book for planning and episode writing with the studio. Opening it does not write an episode. The destination below stores the original novel.",
+  concurrency: "Concurrent agents",
   createLong: "Create a novel",
   selectLong: "Use an existing novel",
-  createGroup: "Create a material group",
-  selectGroup: "Use an existing material group",
   longTitle: "Novel name",
-  groupTitle: "Material group name",
   existingLong: "Existing novel",
-  existingGroup: "Existing material group",
   choose: "Choose",
   continuation: "Continue writing",
   adaptation: "Adaptation",
@@ -100,15 +100,11 @@ export default {
   writingIntentContinuation: "Continue or refine novel",
   writingIntentAdaptation: "Adapt to screenplay",
   materials: "Material libraries",
-  mode: "Output mode",
   target: "Destination",
   profile: "Analysis profile",
   profiles: "Profile management",
   readingModel: "Reading model",
   integrationModel: "Integration model",
-  autoContinue: "Continue automatically after building the registry",
-  autoContinueHelp:
-    "When off, the task pauses after the registry is built so you can review characters and terms first.",
   estimateHelp:
     "Input includes context re-sent on every turn; the cacheable part is billed at the cache rate. Cost depends on model pricing, and retries and additional topics add requests. The task pauses for your go-ahead once usage passes twice the high estimate. Consider trying a few dozen chapters first.",
   estimateTitle: "Estimated size and time",

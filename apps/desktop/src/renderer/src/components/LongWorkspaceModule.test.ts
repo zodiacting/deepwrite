@@ -12,26 +12,19 @@ describe("LongWorkspaceModule boundary", () => {
     expect(source).toContain("<AgentConversation");
     expect(source).toContain("<LongWorkspaceEditor");
     expect(source).toContain('class="long-agent-column"');
-    expect(source).toContain('class="pane-resizer pane-resizer-right"');
+    expect(source).toContain("<WorkspacePaneResizer");
     expect(source).toContain("paneLayout: WorkspacePaneLayout");
     expect(source).toContain(
-      "paneLayout === 'agent-editor' || !rightPane.collapsed"
+      "paneLayout === 'agent-editor' || !rightCollapsed"
     );
     expect(source).toContain(
-      "paneLayout === 'editor-agent' || !rightPane.collapsed"
+      "paneLayout === 'editor-agent' || !rightCollapsed"
     );
-    expect(source).toContain('v-if="!rightPane.collapsed"');
-    expect(source).toContain(':right-pane-collapsed="rightPane.collapsed"');
+    expect(source).toContain(':right-pane-collapsed="rightCollapsed"');
     expect(editorSource).toContain("<EditorPaneToggle");
     expect(editorPaneToggleSource).toContain("expandAgentPane");
     expect(editorSource).toContain("emit('toggleRight')");
-    expect(shellSource).toContain(':right-pane="writingRightPaneViewModel"');
-    expect(shellSource).toContain(
-      "@resize-start=\"startPaneResize('right', $event)\""
-    );
-    expect(shellSource).toContain(
-      "@resize-keydown=\"handleResizeKeydown('right', $event)\""
-    );
+    expect(shellSource).toContain(':right-collapsed="rightCollapsed"');
   });
 
   it("reads high-frequency conversation state below the shell boundary", () => {

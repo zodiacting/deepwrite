@@ -1,4 +1,7 @@
-import { TeamResultMetadataSchema } from "@maomaoxiezuo/contracts/renderer";
+import {
+  ModelCallTraceSchema,
+  TeamResultMetadataSchema
+} from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../../i18n";
 import type {
   AgentSubagentProcessingStep,
@@ -14,6 +17,7 @@ import {
 import { parseStoredDrawRef } from "./parse-subagent-draw";
 
 const t = createScopedTranslator("workspace.parseSubagent");
+const storedModelCallSchema = ModelCallTraceSchema.omit({ snapshot: true });
 export function parseStoredSubagentStep(
   value: unknown
 ): AgentSubagentProcessingStep | undefined {
@@ -119,6 +123,20 @@ export function parseStoredSubagentRun(
         )
       )
     : undefined;
+  const modelCalls = Array.isArray(value.modelCalls)
+    ? value.modelCalls.flatMap((value) => {
+        const parsed = storedModelCallSchema.safeParse(value);
+        if (!parsed.success) return [];
+        const call = parsed.data;
+        return [
+          {
+            ...call,
+            status:
+              call.status === "running" ? ("interrupted" as const) : call.status
+          }
+        ];
+      })
+    : undefined;
   return {
     ...(result.success
       ? {
@@ -129,6 +147,7 @@ export function parseStoredSubagentRun(
         }
       : {}),
     ...(resultSections ? { resultSections } : {}),
+    ...(modelCalls ? { modelCalls } : {}),
     parentToolCallId: value.parentToolCallId,
     subagentRunId: value.subagentRunId,
     subagentId: value.subagentId,

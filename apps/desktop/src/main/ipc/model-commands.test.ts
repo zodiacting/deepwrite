@@ -36,7 +36,6 @@ function settings(): ModelSettings {
     models: [freeModel],
     defaultModelId: freeModel.id,
     deepwriteFreeModels: [freeModel],
-    deepwriteFreeEnabledModelIds: [freeModel.id],
     deepwriteFreeDeprecatedModels: []
   };
 }
@@ -55,7 +54,7 @@ describe("model commands", () => {
 
     await expect(handleModelCommands(ctx, command)).resolves.toMatchObject({
       status: "accepted",
-      payload: { deepwriteFreeEnabledModelIds: [freeModel.id] }
+      payload: { models: [freeModel] }
     });
     expect(syncConfiguredModels).toHaveBeenCalledWith([freeModel]);
     expect(refreshFreeModels.mock.invocationCallOrder[0]).toBeLessThan(

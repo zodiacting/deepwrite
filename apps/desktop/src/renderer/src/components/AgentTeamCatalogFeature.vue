@@ -3,6 +3,7 @@ import { createScopedTranslator } from "../i18n";
 import {
   type AgentTeamCatalogView,
   type AgentTeamMemberModelInput,
+  classifyAgentTeamMemberRole,
   type AgentTeamProfileSaveInput,
   type AgentTeamProfileSetEnabledInput,
   type AgentTeamWorkspaceType,
@@ -15,6 +16,7 @@ import { computed, ref, watch } from "vue";
 import AgentTeamCatalogList from "./AgentTeamCatalogList.vue";
 import AgentTeamSwitch from "./AgentTeamSwitch.vue";
 import AgentTeamMemberModelSelect from "./AgentTeamMemberModelSelect.vue";
+import AgentTeamDualModelBar from "./AgentTeamDualModelBar.vue";
 import AppIcon from "./AppIcon.vue";
 
 const t = createScopedTranslator("components.agentTeamCatalogFeature");
@@ -45,6 +47,8 @@ const emit = defineEmits<{
   install: [];
   setEnabled: [input: AgentTeamProfileSetEnabledInput];
   setMemberModel: [input: AgentTeamMemberModelInput];
+  setMemberModels: [inputs: AgentTeamMemberModelInput[]];
+  openGuide: [];
   save: [input: AgentTeamProfileSaveInput];
   authoringGenerate: [
     payload: { context: SubagentAuthoringRuntimeContext; modelId: string }
@@ -79,9 +83,28 @@ const members = computed(
               binding.teamId === selectedTeam.value?.id &&
               binding.parentAgentId === group.parentAgentId &&
               binding.memberId === member.id
-          )?.modelId ?? null
+          )?.modelId ?? null,
+        thinkingLevel: props.catalog?.memberModelBindings?.find(
+          (binding) =>
+            binding.teamId === selectedTeam.value?.id &&
+            binding.parentAgentId === group.parentAgentId &&
+            binding.memberId === member.id
+        )?.thinkingLevel,
+        temperature: props.catalog?.memberModelBindings?.find(
+          (binding) =>
+            binding.teamId === selectedTeam.value?.id &&
+            binding.parentAgentId === group.parentAgentId &&
+            binding.memberId === member.id
+        )?.temperature,
+        role: classifyAgentTeamMemberRole(member)
       }))
     ) ?? []
+);
+const boundMemberCount = computed(
+  () =>
+    props.catalog?.memberModelBindings?.filter(
+      (binding) => binding.teamId === selectedTeam.value?.id
+    ).length ?? 0
 );
 watch(
   () => props.navigationEpoch,
@@ -129,6 +152,21 @@ watch(
     </header>
     <p>{{ t("cloudManaged") }}</p>
     <p>{{ t("memberModelHint") }}</p>
+    <AgentTeamDualModelBar
+      :team-id="selectedTeam.id"
+      :members="
+        members.map(({ id, parentAgentId, role }) => ({
+          id,
+          parentAgentId,
+          role
+        }))
+      "
+      :models="models"
+      :bound-count="boundMemberCount"
+      :runtime-available="runtimeAvailable"
+      @apply-batch="emit('setMemberModels', $event)"
+      @open-guide="emit('openGuide')"
+    />
     <article
       v-for="member in members"
       :key="`${member.parentAgentId}:${member.id}`"
@@ -142,6 +180,8 @@ watch(
       <AgentTeamMemberModelSelect
         :member-name="member.name"
         :model-id="member.modelId"
+        :thinking-level="member.thinkingLevel"
+        :temperature="member.temperature"
         :models="models"
         :disabled="!runtimeAvailable"
         @select="
@@ -149,7 +189,7 @@ watch(
             teamId: selectedTeam.id,
             parentAgentId: member.parentAgentId,
             memberId: member.id,
-            modelId: $event
+            ...$event
           })
         "
       />

@@ -4,6 +4,42 @@ import deviceSyncService from "../../../../../localization/device-sync/en-US";
 import longBookDecomposition from "./long-book-decomposition/en-US";
 import longMaterialPack from "./long-material-pack/en-US";
 export default {
+  webnovelPolish: {
+    menu: "Polish",
+    de_ai_voice: "Naturalize the voice",
+    de_ai_voiceHelp: "Remove filler; preserve plot facts.",
+    sharpen_dialogue: "Sharpen dialogue and tension",
+    sharpen_dialogueHelp: "Add subtext, conflict, and reactions.",
+    expand_scene_detail: "Expand scene detail",
+    expand_scene_detailHelp: "Turn summary into action and sensory detail.",
+    rewrite_ending_hook: "Rewrite the ending hook",
+    rewrite_ending_hookHelp: "Use selection or last 400 characters.",
+    set_style_anchor: "Set as book style anchor",
+    set_style_anchorHelp:
+      "Save the reference passage to this book’s AGENTS.md.",
+    selectAnchorFirst: "Select a favorite passage first.",
+    selectTextFirst: "Select a passage to polish first.",
+    selectionChanged: "Text changed. Select the passage again.",
+    busy: "Wait for current work and review to finish.",
+    cannotSend: "Configure a model and make sure the book can send.",
+    unavailable: "The desktop runtime is unavailable.",
+    failed: "Polish failed. Try again.",
+    anchorSaved: "Book style anchor saved.",
+    anchorSavedTruncated:
+      "Style anchor saved; excerpt clipped to 1,500 characters.",
+    exceedsLimit: "AGENTS.md exceeds 10,000 characters. Shorten it first.",
+    incompleteContext: "AGENTS.md was not fully read; saving stopped.",
+    bookRulesHeading: "Save to book rules (AGENTS.md)",
+    targetBook: "Target book",
+    chooseBook: "Choose a book",
+    noBooks: "Create or open a book first",
+    writeBookRules: "Save to book rules",
+    writingBookRules: "Saving…",
+    rulesSaved: "Book rules saved.",
+    rulesSavedTruncated: "Rules saved; text clipped to 1,200 characters.",
+    rulesFailed: "Could not save book rules.",
+    emptyRule: "Enter a rule title and body first."
+  },
   bookIdentity,
   externalControl,
   longBookDecomposition,
@@ -271,17 +307,6 @@ export default {
     modelConfig: "Model settings",
     modelConfigNote:
       "Custom models sync with their name, endpoint, parameters, and API key. The key is stored with the model in your own cloud drive, kept encrypted on this device, and shown masked. MaomaoxiezuoDesktop-managed models are not synced.",
-    conversations: "Conversations",
-    conversationsNote:
-      "Syncs the agent conversation history of each work in your writing space, including thinking, tool and proposal summaries. Off by default. Attachment text and images are not synced, and proposals awaiting review on another device are read-only here. The work itself must be included in sync.",
-    conversationsNoRemoteDevice:
-      "Conversations sync once another device runs a version that supports it and turns it on.",
-    conversationsLastRun:
-      "Last conversation sync: {uploaded} uploaded, {downloaded} downloaded",
-    conversationWorkPaused: "Work not included in sync",
-    conversationLocalSessions: "{count} on this device",
-    conversationRemoteSessions: "{count} on other devices, about {size}",
-    conversationNone: "No conversations yet",
     selectAll: "Select all",
     selectAllGroup: "Select all in {category}",
     expandGroup: "Expand {category}",
@@ -674,24 +699,23 @@ export default {
     selectAnalysisModel: "Choose an analysis model",
     operationFailed: "Operation failed.",
     pasteExceedsLimit:
-      "Each version can contain up to 100,000 characters. Shorten the text and paste again. This paste did not change the text.",
+      "Limit: 100,000 characters per version. Shorten and retry; text is unchanged.",
     noParagraphDifferences: "No paragraph differences found.",
     revisionAnalysis: "Revision analysis",
     revisionDescription:
-      "Add the original and revised text to analyze the changes and turn them into reusable skills.",
+      "Compare the texts and save reusable revision methods.",
     prepareMaterials: "Prepare inputs",
     revisionLengths: "Before: {before} characters · After: {after} characters",
     beforeRevision: "Before",
-    beforePlaceholder: "Paste the complete original text…",
+    beforePlaceholder: "Paste the original text…",
     beforeText: "Original text",
     inputCharacterLimit: "{count} / 100,000 characters",
     afterRevision: "After",
-    afterPlaceholder: "Paste the complete revised text…",
+    afterPlaceholder: "Paste the revised text…",
     afterText: "Revised text",
     addOverallNotes: "Add overall revision notes (optional)",
     overallNotes: "Overall revision notes",
-    overallNotesPlaceholder:
-      "What do you want these revisions to achieve? You can leave this blank and start the analysis.",
+    overallNotesPlaceholder: "Describe the goal (optional).",
     revisionModel: "Revision analysis model",
     chooseModel: "Choose a model",
     revisionThinking: "Revision analysis reasoning level",
@@ -1097,6 +1121,9 @@ export default {
       "The above defines your character. Stay in character throughout your conversation with the user. Begin now."
   },
   builtinPresets: {
+    commercialWebnovelName: "Commercial web novel analysis",
+    commercialWebnovelDescription:
+      "Analyze openings, hooks, payoff cycles, endings, roles, and style patterns.",
     plotName: "Plot structure",
     characterName: "Characters",
     styleName: "Writing style",

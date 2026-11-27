@@ -50,16 +50,16 @@ export function writingSubagentContext(
     ? scriptReadOnlyRuntimeSystemRequirements
     : shortReadOnlyRuntimeSystemRequirements;
   return {
-    systemPromptRequirements: () =>
+    systemPromptRequirements: (toolNames) =>
       [
-        standard(currentInput()),
+        standard(currentInput(), toolNames),
         adaptationSourceRequirements(input),
         ...(input.webSearchEnabled
           ? [renderCloudWebSearchCapabilityPrompt()]
           : [])
       ].join("\n\n"),
-    pureReadSystemPromptRequirements: () =>
-      [readOnly(currentInput()), adaptationSourceRequirements(input)]
+    pureReadSystemPromptRequirements: (toolNames) =>
+      [readOnly(currentInput(), toolNames), adaptationSourceRequirements(input)]
         .filter(Boolean)
         .join("\n\n")
   };

@@ -9,6 +9,9 @@ export default {
   couldNotStartUpdateInstallation: "Could not start update installation",
   updateNotification: "Update notification",
   settings: "Settings",
+  announcementHistory: "Announcement history",
+  localAnnouncementHistory: "Announcements received on this device only",
+  announcementReceivedAt: "Received: {time}",
   announcements: "Announcements",
   signOut: "Sign out",
   signingOut: "Signing out…",
@@ -16,5 +19,6 @@ export default {
   loadingAnnouncements: "Loading the latest announcements…",
   noAnnouncements: "No announcements yet",
   couldNotLoadAnnouncements: "Could not load announcements. Try again later.",
-  updates: "Updates"
+  updates: "Updates",
+  webnovelGuide: "Writing starter guide"
 };

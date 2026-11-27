@@ -138,21 +138,18 @@ describe("long-form renderer vertical slice: bindings-and-structure", () => {
   });
 
   it("updates long resource bindings through the isolated command", () => {
-    expect(workspaceDialogLayerSource).toContain("<LongBookBindingsDialog");
-    expect(appSource).toContain(
-      '@submit-long-bindings="updateLongBookBindings"'
-    );
+    expect(appSource).toContain("<BookBindingsDialog");
+    expect(appSource).toContain("await updateLongBookBindings({");
     expect(longBookLifecycleSource).toContain("api.updateBindings({");
     expect(longBookLifecycleSource).not.toContain("expectedProjectRevision");
     expect(appSource).not.toContain("synchronizeProjectRevisions");
     expect(editorSessionSource).not.toContain("synchronizeProjectRevisions");
-    expect(bindingsSource).toContain("<PopupSelect");
-    expect(bindingsSource).toContain("create-short-binding-panel");
-    expect(bindingsSource).toContain("create-short-kind-grid");
+    expect(bindingsSource).toContain("book-bindings-overview");
+    expect(bindingsSource).toContain("book-bindings-kind-tabs");
     expect(bindingsSource).not.toContain("生效阶段");
     expect(bindingsSource).not.toContain("<LongBindingStageScopes");
     expect(longBookLifecycleSource).toContain("linkedResourceStageScopes:");
-    expect(bindingsSource).toContain("valueMissingFromCatalog");
+    expect(bindingsSource).toContain("<BookBindingsPicker");
     expect(bindingsSource).not.toContain('library.materialType === "long"');
     expect(bindingsSource).not.toContain('library.skillType === "long"');
     expect(bindingsSource).not.toContain("catalog.updateBook");

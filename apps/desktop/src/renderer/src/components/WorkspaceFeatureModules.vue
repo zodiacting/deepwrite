@@ -43,6 +43,7 @@ import {
   WorkspaceDirectoryFeature
 } from "./lazyAppComponents";
 import type { WorkspaceFeatureModule } from "./WorkspaceFeatureModules.types";
+import type { WritableBook } from "../utils/bookAgentsMd";
 import WorkspaceFeatureFrame from "./WorkspaceFeatureFrame.vue";
 import {
   generateWorkspaceFeatureSubagent,
@@ -58,6 +59,8 @@ const packT = createScopedTranslator("extras.longMaterialPack");
 defineProps<{
   module: WorkspaceFeatureModule;
   leftCollapsed: boolean;
+  writableBooks?: readonly WritableBook[] | undefined;
+  activeBookKey?: string | undefined;
 }>();
 
 const emit = defineEmits<{
@@ -87,8 +90,8 @@ const emit = defineEmits<{
   expandLeft: [];
   back: [];
   updatePermissionMode: [mode: GeneralPermissionMode];
-  updateAutoApproveCrossStageOperations: [enabled: boolean];
   updateAutoSave: [enabled: boolean];
+  updateVersionHistoryEnabled: [enabled: boolean];
   updateLanguage: [language: AppLanguage];
   updateShowContextUsage: [enabled: boolean];
   updateTextAttachmentMaxCharacters: [value: number];
@@ -121,6 +124,8 @@ const emit = defineEmits<{
   installAgentTeam: [];
   setAgentTeamEnabled: [input: AgentTeamProfileSetEnabledInput];
   setAgentTeamMemberModel: [input: AgentTeamMemberModelInput];
+  setAgentTeamMemberModels: [inputs: AgentTeamMemberModelInput[]];
+  openWebnovelOnboarding: [];
   saveAgentTeam: [input: AgentTeamProfileSaveInput];
   chooseWorkspaceDirectory: [];
   resetWorkspaceDirectory: [];
@@ -139,10 +144,8 @@ const emit = defineEmits<{
     @choose-workspace-directory="emit('chooseWorkspaceDirectory')"
     @reset-workspace-directory="emit('resetWorkspaceDirectory')"
     :permission-mode="module.permissionMode"
-    :auto-approve-cross-stage-operations="
-      module.autoApproveCrossStageOperations
-    "
     :auto-save-enabled="module.autoSaveEnabled"
+    :version-history-enabled="module.versionHistoryEnabled"
     :language="module.language"
     :show-context-usage="module.showContextUsage"
     :text-attachment-max-characters="module.textAttachmentMaxCharacters"
@@ -179,10 +182,10 @@ const emit = defineEmits<{
     :runtime-available="module.runtimeAvailable"
     @back="emit('back')"
     @update-permission-mode="emit('updatePermissionMode', $event)"
-    @update-auto-approve-cross-stage-operations="
-      emit('updateAutoApproveCrossStageOperations', $event)
-    "
     @update-auto-save="emit('updateAutoSave', $event)"
+    @update-version-history-enabled="
+      emit('updateVersionHistoryEnabled', $event)
+    "
     @update-language="emit('updateLanguage', $event)"
     @update-show-context-usage="emit('updateShowContextUsage', $event)"
     @update-text-attachment-max-characters="
@@ -242,6 +245,8 @@ const emit = defineEmits<{
       @install="emit('installAgentTeam')"
       @set-enabled="emit('setAgentTeamEnabled', $event)"
       @set-member-model="emit('setAgentTeamMemberModel', $event)"
+      @apply-batch="emit('setAgentTeamMemberModels', $event)"
+      @open-guide="emit('openWebnovelOnboarding')"
       @save="emit('saveAgentTeam', $event)"
       @authoring-generate="generateWorkspaceFeatureSubagent(module, $event)"
       @authoring-stop="stopWorkspaceFeatureSubagent(module)"
@@ -276,6 +281,8 @@ const emit = defineEmits<{
       @open-entry="emit('openMaterialEntry', $event)"
       v-if="module.controller"
       :controller="module.controller"
+      :writable-books="writableBooks"
+      :active-book-key="activeBookKey"
       :models="module.models"
       :catalog-snapshot="module.catalogSnapshot"
       @refresh-catalog="emit('refreshCatalog')"

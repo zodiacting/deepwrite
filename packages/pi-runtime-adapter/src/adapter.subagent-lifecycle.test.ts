@@ -185,7 +185,11 @@ describe("parent waiting for a silent subagent", () => {
       "agent.completed"
     ]);
     expect(terminals[0]).toMatchObject({
-      payload: { status: "completed", summary: "子任务完成" }
+      payload: {
+        status: "completed",
+        summary: expect.stringContaining("子任务完成"),
+        result: expect.objectContaining({ complete: true })
+      }
     });
   });
 

@@ -73,15 +73,15 @@ describe("project chat agent", () => {
     ).toContain("不属于当前项目");
   });
 
-  it("retains only the long-form list and read query tools", () => {
+  it("exposes long-form search and remains strictly read-only", () => {
     const tools = resolveConversationAgent(
       chatProjectTask(longProjectRuntime())
     ).tools();
     expect(
       tools
         .map(({ name }) => name)
-        .filter((name) => name === "list" || name === "read")
-    ).toEqual(["list", "read"]);
+        .filter((name) => ["list", "read", "search"].includes(name))
+    ).toEqual(["list", "read", "search"]);
     expect(
       tools.some(({ name }) =>
         /create|write|edit|delete|propos|approv/u.test(name)

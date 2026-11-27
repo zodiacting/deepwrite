@@ -5,6 +5,7 @@ import {
   DOCUMENT_ID,
   INITIAL_CONTENT,
   RUN_ID,
+  SESSION_ID,
   createFixture,
   mutationEvent,
   renameEvent,
@@ -12,6 +13,36 @@ import {
 } from "./useProposalCoordinator.short-script.test-support";
 
 describe("short/script agent direct document writes", () => {
+  it.each(["short", "script"] as const)(
+    "reviews and saves %s length targets through the existing document pair",
+    async (type) => {
+      const fixture = createFixture(type, { holdFirstSave: false });
+      const event = renameEvent("length", "第一节", 1);
+      const target = event.payload.mutationTarget;
+      if (target?.kind !== "expert-draft-section-rename")
+        throw new Error("Expected a directory change");
+      target.change = {
+        field: "wordCountRequirement",
+        before: "before",
+        after: "after"
+      };
+      fixture.coordinator.stageAgentEditProposal(event);
+      await fixture.coordinator.drain();
+      expect(fixture.saveDocument).toHaveBeenCalledWith({
+        bookId: BOOK_ID,
+        documentId: DOCUMENT_ID,
+        content: "",
+        preserveCurrentContent: true,
+        draftSectionChange: target.change
+      });
+      expect(fixture.conversation.listEditProposals(RUN_ID)[0]).toMatchObject({
+        status: "accepted",
+        draftSectionRenameTarget: { change: target.change }
+      });
+      expect(fixture.documents.value[0]!.content).toBe(INITIAL_CONTENT);
+      await fixture.coordinator.dispose();
+    }
+  );
   it.each([
     ["short", "短篇"],
     ["script", "剧本"]
@@ -66,12 +97,22 @@ describe("short/script agent direct document writes", () => {
           bookId: BOOK_ID,
           documentId: DOCUMENT_ID,
           content: firstText,
+          versionOrigin: {
+            sessionId: SESSION_ID,
+            runId: RUN_ID,
+            summary: "第 1 次写入正文"
+          },
           baseRevision: revision(INITIAL_CONTENT)
         },
         {
           bookId: BOOK_ID,
           documentId: DOCUMENT_ID,
           content: secondText,
+          versionOrigin: {
+            sessionId: SESSION_ID,
+            runId: RUN_ID,
+            summary: "第 2 次写入正文"
+          },
           baseRevision: revision(firstText)
         }
       ]);
@@ -137,6 +178,11 @@ describe("short/script agent direct document writes", () => {
         bookId: BOOK_ID,
         documentId: DOCUMENT_ID,
         content: nextText,
+        versionOrigin: {
+          sessionId: SESSION_ID,
+          runId: RUN_ID,
+          summary: "第 2 次写入正文"
+        },
         baseRevision: revision(INITIAL_CONTENT)
       });
       expect(fixture.saveDocument.mock.calls[1]![0]).not.toHaveProperty(

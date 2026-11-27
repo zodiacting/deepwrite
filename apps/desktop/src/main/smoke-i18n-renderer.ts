@@ -66,7 +66,9 @@ export async function i18nSmokeInRenderer(
   async function openGeneral() {
     if (!select(".settings-page")) {
       if (!select("#account-menu")) await click(".account-identity-button");
-      await click('#account-menu button[role="menuitem"]:first-child');
+      await click(
+        '#account-menu button[role="menuitem"]:not(.account-sign-in-button)'
+      );
     }
     await settingsCategory(
       document.documentElement.lang === "en-US" ? "General" : "常规"
@@ -179,14 +181,13 @@ export async function i18nSmokeInRenderer(
   if (!deviceSync) throw new Error("Language smoke: device sync unavailable");
   const sync = await deviceSync.request({ operation: "status" });
   ensure(
-    sync.kind === "status" &&
-      sync.status.conversations?.enabledKeys.length === 0,
-    "conversation sync must be disabled by default"
+    sync.kind === "status" && !("conversations" in sync.status),
+    "retired conversation sync must not appear in device sync status"
   );
   ensure(
-    typeof deviceSync.onConversationLease === "function" &&
-      typeof deviceSync.onConversationsChanged === "function",
-    "conversation sync preload events missing"
+    !("onConversationLease" in deviceSync) &&
+      !("onConversationsChanged" in deviceSync),
+    "retired conversation sync preload events must not be exposed"
   );
   const book = await api.catalog.createShortBook({
     title: "语言测试原名",
@@ -263,6 +264,23 @@ export async function i18nSmokeInRenderer(
   ]) {
     if (!select(`[data-feature-id="${id}"]`)) more.click();
     await click(`[data-feature-id="${id}"]`);
+    if (id === "skill-marketplace" || id === "agent-team-marketplace") {
+      await until(
+        () => select(".marketplace-login-dialog .auth-form"),
+        `${id} sign-in prompt`
+      );
+      ensure(
+        select(".marketplace-login-dialog")?.getAttribute("aria-label") ===
+          "Sign in to DeepWrite",
+        `${id} English sign-in title`
+      );
+      await click(".marketplace-login-dialog .dialog-close");
+      await until(
+        () => !select(".marketplace-login-dialog"),
+        `${id} sign-in prompt closed`
+      );
+      continue;
+    }
     await until(
       () =>
         [...document.querySelectorAll("h1, h2")].some(

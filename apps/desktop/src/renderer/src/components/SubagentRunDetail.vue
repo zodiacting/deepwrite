@@ -40,16 +40,38 @@ async function copyFullOutput() {
     uiMessage.error(t("resultCopyFailed"));
   }
 }
-const summary = computed(() =>
-  props.run.status === "error" && props.run.summary
-    ? formatModelProviderError(props.run.summary)
-    : props.run.summary
+const errorMessage = computed(() => {
+  const message =
+    props.run.errorMessage ||
+    (props.run.status === "error" ? props.run.summary : undefined);
+  return message ? formatModelProviderError(message) : undefined;
+});
+const modelCalls = computed(() =>
+  (props.run.modelCalls ?? []).map((call) => ({
+    requestId: call.requestId,
+    sequence: call.sequence,
+    requestedProvider: call.requestedProvider,
+    requestedModel: call.requestedModel,
+    responseModel: call.responseModel,
+    responseModelEvidence: call.responseModelEvidence,
+    startedAt: call.startedAt,
+    endedAt: call.endedAt,
+    durationMs: call.durationMs,
+    status: call.status
+  }))
 );
-const errorMessage = computed(() =>
-  props.run.errorMessage
-    ? formatModelProviderError(props.run.errorMessage)
-    : undefined
-);
+function exportModelCalls(): void {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(modelCalls.value, null, 2)], {
+      type: "application/json"
+    })
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "model-calls.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
 
 // Built once per change, reusing unchanged groups so a streaming child only
 // re-renders the part that grew.
@@ -64,6 +86,33 @@ const items = computed<SubagentProcessingDisplayItem[]>((previous) =>
       <strong>{{ t("taskAssignedByPrimaryAgent") }}</strong>
       <p>{{ run.task }}</p>
     </section>
+    <details v-if="modelCalls.length" class="subagent-run-handoff model-calls">
+      <summary>{{ t("modelCalls") }} ({{ modelCalls.length }})</summary>
+      <p>{{ t("modelCallEvidence") }}</p>
+      <button type="button" @click="exportModelCalls">
+        {{ t("exportModelCalls") }}
+      </button>
+      <dl v-for="call in modelCalls" :key="call.requestId">
+        <dt>{{ t("requestModel") }}</dt>
+        <dd>{{ call.requestedProvider }} / {{ call.requestedModel }}</dd>
+        <dt>{{ t("callStatus") }}</dt>
+        <dd>{{ t(call.status) }}</dd>
+        <dt>{{ t("callStarted") }}</dt>
+        <dd>
+          <time :datetime="call.startedAt">{{ call.startedAt }}</time>
+        </dd>
+        <dt>{{ t("callDuration") }}</dt>
+        <dd>
+          {{
+            call.durationMs === undefined
+              ? t("unknown")
+              : `${call.durationMs} ms`
+          }}
+        </dd>
+        <dt>{{ t("callIdentity") }}</dt>
+        <dd>{{ call.requestId }}</dd>
+      </dl>
+    </details>
     <section
       v-if="run.draw?.role === 'candidate' && run.draw.variant"
       class="subagent-run-handoff subagent-run-assigned-task"
@@ -129,18 +178,9 @@ const items = computed<SubagentProcessingDisplayItem[]>((previous) =>
       {{ t("startingIndependentContextAndReceivingEvents") }}
     </div>
 
-    <section
-      v-if="summary || errorMessage"
-      class="subagent-run-handoff"
-      :class="{ 'is-error': run.status === 'error' }"
-    >
-      <strong>{{
-        run.status === "completed" ? t("handoffSummary") : t("completionNotes")
-      }}</strong>
-      <StreamedContent v-if="summary" :content="summary" format="markdown" />
-      <p v-if="errorMessage && !summary?.includes(errorMessage)">
-        {{ errorMessage }}
-      </p>
+    <section v-if="errorMessage" class="subagent-run-handoff is-error">
+      <strong>{{ t("completionNotes") }}</strong>
+      <p>{{ errorMessage }}</p>
     </section>
   </div>
 </template>
@@ -167,6 +207,19 @@ const items = computed<SubagentProcessingDisplayItem[]>((previous) =>
 }
 .team-result details > summary {
   cursor: pointer;
+  color: var(--text-secondary);
+}
+.model-calls dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+}
+.model-calls dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.model-calls dt,
+.model-calls p {
   color: var(--text-secondary);
 }
 </style>

@@ -1,4 +1,6 @@
 const FORBIDDEN_RENDERER_COMMAND_TYPES = new Set<string>([
+  "bookImages.write",
+  "bookImages.resolve",
   "bookIdentity.submitRound",
   "bookIdentity.readContext",
   "bookIdentity.appendRound",
@@ -37,6 +39,7 @@ const FORBIDDEN_RENDERER_COMMAND_TYPES = new Set<string>([
   "catalog.createLibraryGroupAtPath",
   "catalog.openProjectAtPath",
   "catalog.readLibraryPackageSource",
+  "catalog.readWritingWorkspace",
   "catalog.readLibraryAgentLibrary",
   "catalog.previewLibraryPackageAtPath",
   "catalog.importLibraryPackageAtPath",

@@ -26,7 +26,7 @@ export async function prepareLibraryManagementRunContext(
         : undefined;
   if (!scope) return undefined;
   const settings = (await teams.list()).builtinSubagents;
-  const managers = [];
+  const managers: LibraryManagementRuntimeContext["managers"] = [];
   for (const domain of ["skill", "material"] as const) {
     if (settings[domain].enabled && !(teams.cloudOnly && domain === "skill")) {
       managers.push({
@@ -49,7 +49,10 @@ export async function prepareLibraryManagementRunContext(
   return LibraryManagementRuntimeContextSchema.parse({
     scope,
     managers,
-    libraries: LibraryManagementQueryResultSchema.parse(result.payload)
-      .libraries
+    libraries: LibraryManagementQueryResultSchema.parse(
+      result.payload
+    ).libraries.filter((library) =>
+      managers.some((manager) => manager.domain === library.domain)
+    )
   });
 }

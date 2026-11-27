@@ -252,7 +252,7 @@ export function buildShortProjectTools(book: Book): AgentTool[] {
   ];
 }
 
-const LONG_QUERY_TOOL_NAMES = new Set(["list", "read"]);
+const LONG_QUERY_TOOL_NAMES = new Set(["list", "read", "search"]);
 
 /** Read-only long-form tools, bound to the chat's project book. */
 export function buildLongProjectTools(input: {

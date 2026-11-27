@@ -25,5 +25,7 @@ export default {
   theTargetNovelEntryCannotBeOpenedRightNow: "目标长篇条目暂时无法打开。",
   theTargetFileOrItsParentEntryNoLonger:
     "目标文件或所属条目已不存在，无法跳转。",
-  resizeLeftSidebar: "调整左侧栏宽度"
+  resizeLeftSidebar: "调整左侧栏宽度",
+  webnovelOnboardingSaved: "配置已保存并应用。",
+  dualModelPreferencesCouldNotBeSaved: "双模型设置未能保存。"
 };

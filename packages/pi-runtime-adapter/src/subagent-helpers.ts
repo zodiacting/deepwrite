@@ -1,3 +1,10 @@
+import {
+  AI_DRAMA_DELIVERY_SCOPE,
+  AI_DRAMA_BODY_REQUIREMENTS,
+  SCRIPT_ADAPTATION_WORKFLOW,
+  SCREENPLAY_DELIVERY_EXAMPLE,
+  type PromptLocale
+} from "@maomaoxiezuo/contracts";
 import type {
   AgentMessage,
   AgentTool,
@@ -16,6 +23,8 @@ import type {
   AgentUsageObservationStatus
 } from "@maomaoxiezuo/contracts";
 import type { RuntimeSubagentDefinition } from "./subagent-types";
+import { webSearchPromptFor } from "./web-search/prompt";
+import { bookImagePreservationRule } from "./prompts-book-images";
 export const SUBAGENT_SUMMARY_MAX_LENGTH = 20_000;
 export function textResult<T>(text: string, details: T): AgentToolResult<T> {
   return { content: [{ type: "text", text }], details };
@@ -85,7 +94,10 @@ export function usageObservationStatus(
   return "completed";
 }
 
-export function summarizeToolResult(result: unknown): string {
+export function summarizeToolResult(
+  result: unknown,
+  toolName?: string
+): string {
   if (typeof result === "object" && result !== null && "content" in result) {
     const content = (result as { content?: unknown }).content;
     if (Array.isArray(content)) {
@@ -101,7 +113,10 @@ export function summarizeToolResult(result: unknown): string {
         )
         .map((item) => item.text)
         .join("\n");
-      if (text.startsWith("【技能：云端技能 · "))
+      if (
+        (toolName === "load_skill" && /^(?:【技能：|\[Skill:)/u.test(text)) ||
+        text.startsWith("【技能：云端技能 · ")
+      )
         return `${text.split("\n", 1)[0]}\n已载入云端技能。`;
       if (text) return text.slice(0, 4_000);
     }
@@ -135,8 +150,27 @@ export function buildSubagentSystemPrompt(
   definition: RuntimeSubagentDefinition,
   childTools: readonly AgentTool[],
   systemPromptRequirements?: string,
-  runtimeNote?: string
+  runtimeNote?: string,
+  locale?: PromptLocale
 ): string {
+  // Remove only exact shared blocks already embedded in this member's prompt.
+  // Dynamic source identities, progress and tool/read-only rules stay intact.
+  if (
+    definition.systemPrompt.includes("【AI剧正文交付契约（由共享源生成）】")
+  ) {
+    for (const block of [
+      AI_DRAMA_DELIVERY_SCOPE,
+      AI_DRAMA_BODY_REQUIREMENTS,
+      SCRIPT_ADAPTATION_WORKFLOW,
+      SCREENPLAY_DELIVERY_EXAMPLE
+    ]) {
+      if (definition.systemPrompt.includes(block))
+        systemPromptRequirements = systemPromptRequirements?.replaceAll(
+          block,
+          ""
+        );
+    }
+  }
   const toolLines = childTools.map((tool) => {
     const label =
       "label" in tool && typeof tool.label === "string" && tool.label.trim()
@@ -144,6 +178,25 @@ export function buildSubagentSystemPrompt(
         : tool.name;
     return `- ${tool.name}（${label}）`;
   });
+  if (locale === "en-US")
+    return [
+      definition.systemPrompt.trim(),
+      systemPromptRequirements,
+      `[Current subagent: ${definition.name} / ${definition.id}]`,
+      definition.contextMode === "parent-snapshot"
+        ? "You inherit a conversation snapshot. Read editing targets with your own tools."
+        : "You have fresh context for the assigned task.",
+      "You cannot delegate to other agents.",
+      bookImagePreservationRule(locale),
+      webSearchPromptFor(childTools, locale),
+      runtimeNote,
+      toolLines.length
+        ? `Available tools:\n${toolLines.join("\n")}`
+        : "No tools available. Return your findings as text.",
+      `Your final response goes to the parent agent and is truncated above ${SUBAGENT_SUMMARY_MAX_LENGTH} characters. Include the information it needs.`
+    ]
+      .filter(Boolean)
+      .join("\n");
   return [
     definition.systemPrompt.trim(),
     ...(systemPromptRequirements?.trim()
@@ -156,6 +209,8 @@ export function buildSubagentSystemPrompt(
       ? "你继承了主智能体调用时的对话快照。历史工具结果仅供理解任务，不代表你拥有那些工具或已经读取过待编辑条目；必须使用自己的工具重新读取。"
       : "你由当前主智能体为一个明确子任务临时创建。本次运行使用全新上下文，不继承主对话历史。",
     "你不能创建或调用其它子智能体。",
+    bookImagePreservationRule(),
+    webSearchPromptFor(childTools, locale),
     ...(runtimeNote ? [runtimeNote] : []),
     ...(toolLines.length > 0
       ? [

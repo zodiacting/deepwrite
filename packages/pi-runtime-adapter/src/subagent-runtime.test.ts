@@ -1,3 +1,9 @@
+import {
+  AI_DRAMA_DELIVERY_SCOPE,
+  AI_DRAMA_BODY_REQUIREMENTS,
+  SCRIPT_ADAPTATION_WORKFLOW,
+  SCREENPLAY_DELIVERY_EXAMPLE
+} from "@maomaoxiezuo/contracts";
 import type {
   AgentTool,
   AgentToolResult,
@@ -266,16 +272,15 @@ describe("blocking subagent runtime", () => {
     expect(tool?.description).toContain("#成员名");
   });
 
-  it("lets child tools inherit cross-stage auto approval", async () => {
+  it("lets child tools write another stage without asking the user", async () => {
     const requestUserInput = vi.fn(async () => {
-      throw new Error("cross-stage input should have been auto-approved");
+      throw new Error("a cross-stage write must not ask the user");
     });
     const { tool } = makeHarness({
       buildChildTools: () =>
         buildShortWorkspaceTools({
           workspace: shortWorkspace("character_design"),
           profile: shortProfile(),
-          autoApproveCrossStageOperations: true,
           requestUserInput
         }),
       responses: [
@@ -424,11 +429,12 @@ describe("blocking subagent runtime", () => {
     expect(JSON.stringify(contexts[0])).not.toContain("你是短篇正文主智能体");
     expect(JSON.stringify(contexts[0])).not.toContain("雾港回声");
     expect(contexts[0]?.tools?.map((candidate) => candidate.name)).toEqual([
-      "echo_child_context"
+      "echo_child_context",
+      "load_skill"
     ]);
     expect(
       contexts[0]?.tools?.some((candidate) => candidate.name === "load_skill")
-    ).toBe(false);
+    ).toBe(true);
     expect(
       contexts[0]?.tools?.some(
         (candidate) => candidate.name === "spawn_subagent"
@@ -953,5 +959,44 @@ describe("blocking subagent runtime", () => {
       type: "text",
       text: expect.stringContaining("模型不可用")
     });
+  });
+});
+
+describe("shared screenplay contract deduplication", () => {
+  it("keeps one verbatim contract and retains dynamic source facts and tool boundaries", () => {
+    const blocks = [
+      AI_DRAMA_DELIVERY_SCOPE,
+      AI_DRAMA_BODY_REQUIREMENTS,
+      SCRIPT_ADAPTATION_WORKFLOW,
+      SCREENPLAY_DELIVERY_EXAMPLE
+    ];
+    const role = "【AI剧正文交付契约（由共享源生成）】\n" + blocks.join("\n\n");
+    const dynamic =
+      "来源原书：《来源合成书》；bookId=longbook_source；进度：第17章待核验。";
+    const prompt = buildSubagentSystemPrompt(
+      { ...enabledDefinition, systemPrompt: role },
+      [],
+      ["read 与 load_skill 可用；只读，禁止写入。", ...blocks, dynamic].join(
+        "\n\n"
+      )
+    );
+    for (const block of blocks) expect(prompt.split(block)).toHaveLength(2);
+    expect(prompt).toContain(dynamic);
+    expect(prompt).toContain("read 与 load_skill 可用；只读，禁止写入。");
+    const plain = buildSubagentSystemPrompt(
+      enabledDefinition,
+      [],
+      blocks.join("\n\n")
+    );
+    for (const block of blocks) expect(plain).toContain(block);
+    const partial = buildSubagentSystemPrompt(
+      {
+        ...enabledDefinition,
+        systemPrompt: "【AI剧正文交付契约（由共享源生成）】"
+      },
+      [],
+      SCRIPT_ADAPTATION_WORKFLOW
+    );
+    expect(partial).toContain(SCRIPT_ADAPTATION_WORKFLOW);
   });
 });

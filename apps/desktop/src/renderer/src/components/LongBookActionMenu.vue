@@ -10,7 +10,6 @@ defineProps<{
 }>();
 const emit = defineEmits<{
   action: [action: LongBookResourceNodeAction];
-  bindAgentTeams: [];
 }>();
 function activateLongBookAction(action: LongBookResourceNodeAction): void {
   emit("action", action);
@@ -62,25 +61,7 @@ function activateLongBookAction(action: LongBookResourceNodeAction): void {
       @click.stop="activateLongBookAction('bind-skill')"
     >
       <AppIcon name="library" :size="16" />
-      <span>{{ t("skillLibraryLinks") }}</span>
-    </button>
-    <button
-      class="tree-node-action-menu-item"
-      type="button"
-      role="menuitem"
-      @click.stop="activateLongBookAction('bind-material')"
-    >
-      <AppIcon name="archive" :size="16" />
-      <span>{{ t("materialLibraryLinks") }}</span>
-    </button>
-    <button
-      class="tree-node-action-menu-item"
-      type="button"
-      role="menuitem"
-      @click.stop="emit('bindAgentTeams')"
-    >
-      <AppIcon name="brain" :size="16" />
-      <span>{{ t("agentTeamLinks") }}</span>
+      <span>{{ t("bindings") }}</span>
     </button>
     <button
       class="tree-node-action-menu-item"

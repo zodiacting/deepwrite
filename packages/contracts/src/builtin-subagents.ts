@@ -19,15 +19,28 @@ export const BuiltinSubagentSettingSchema = z
     enabled: z.boolean()
   })
   .strict();
+/** Refresh historical tool descriptions without changing cloud enablement. */
+function migratedSetting(domain: "skill" | "material") {
+  const library = domain === "skill" ? "技能库" : "素材库";
+  const previous = `仅当用户主动要求或明确确认在当前作品绑定的${library}中创建、记录、优化或编辑内容时调用这些工具。普通创作、查询、引用和使用技能不触发。`;
+  const current = `仅当用户主动要求或明确确认在当前作品绑定的${library}中创建、记录、优化或编辑内容时调用。普通创作、查询、引用和使用技能不触发。`;
+  return BuiltinSubagentSettingSchema.transform((setting) =>
+    setting.description === previous
+      ? { ...setting, description: current }
+      : setting
+  );
+}
 export const BuiltinSubagentSettingsSchema = z
   .object({
-    skill: BuiltinSubagentSettingSchema,
-    material: BuiltinSubagentSettingSchema,
+    skill: migratedSetting("skill"),
+    material: migratedSetting("material"),
     team: BuiltinSubagentSettingSchema.default(
       defaultTeamManagementSetting
     ).transform((setting) =>
-      setting.description ===
-      "仅在用户要求查看、管理或优化当前作品绑定团队的成员提示词时调用。先读取原提示词，修改逐项审阅，明确接受后保存。"
+      [
+        "仅在用户要求查看、管理或优化当前作品绑定团队的成员提示词时调用。先读取原提示词，修改逐项审阅，明确接受后保存。",
+        "仅在用户要求查看、管理或优化当前作品实际生效团队的成员提示词时调用这些工具。先列出生效团队并读取原提示词，修改逐项审阅，明确接受后保存。"
+      ].includes(setting.description)
         ? {
             ...setting,
             description: defaultTeamManagementSetting().description

@@ -4,7 +4,7 @@ import conversationListSource from "./ConversationMessageList.vue?raw";
 import conversationItemSource from "./ConversationMessageItem.vue?raw";
 import processingTimelineSource from "./ConversationProcessingTimeline.vue?raw";
 import processingItemSource from "./ConversationProcessingItem.vue?raw";
-import bindingsSource from "./LongBookBindingsDialog.vue?raw";
+import bindingsSource from "./BookBindingsDialog.vue?raw";
 import chapterCardDialogSource from "./CreateLongChapterCardDialog.vue?raw";
 import characterDialogSource from "./CreateLongCharacterDialog.vue?raw";
 import characterNavigationSource from "./LongCharacterNavigation.vue?raw";
@@ -18,7 +18,6 @@ import editorDeleteSource from "../composables/useLongEditorDeleteDialogs.ts?raw
 import storyPlotDeleteSource from "../composables/useLongStoryPlotDeleteConfirmation.ts?raw";
 import editorDeleteDialogsSource from "./LongEditorDeleteDialogs.vue?raw";
 import longWorkspaceModuleSource from "./LongWorkspaceModule.vue?raw";
-import manuscriptNavigationSource from "./LongManuscriptNavigation.vue?raw";
 import worldbuildingNavigationSource from "./LongWorldbuildingNavigation.vue?raw";
 import foreshadowingFiltersSource from "../composables/useForeshadowingFilters.ts?raw";
 import legacySyncSource from "./LongLegacySyncDialog.vue?raw";
@@ -127,7 +126,6 @@ export {
   longWorkspaceSessionSource,
   longWorkspaceStoreSource,
   longWorkspaceTypeSource,
-  manuscriptNavigationSource,
   plotPointDialogSource,
   presentationCoordinatorSource,
   proposalRuntimeSource,

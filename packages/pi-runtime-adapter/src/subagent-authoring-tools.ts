@@ -92,7 +92,7 @@ export function renderSubagentAuthoringSystemPrompt(
     "工作流程：",
     "1. 先用 read_authoring_skill 读取全部选定技能正文，必要时可多次读取。",
     "2. 按上面的结构整理 systemPrompt：技能正文原样保留，只调整格式；只改写「输出与交接」。",
-    "3. 子智能体运行时没有 load_skill，因此技能内容必须完整写进 systemPrompt，不能假设运行时还能加载技能。",
+    "3. 生成草稿时保留用户选定的技能方法；standard 与 pure-read 成员可用 load_skill 读取本轮经 Main 授权的附加技能，不能假设未授权技能可读。pure-bare 没有工具，也不接收作品、技能或素材上下文。",
     `4. systemPrompt 不得超过 ${SHORT_AGENT_SUBAGENT_SYSTEM_PROMPT_MAX_LENGTH} 字。内容放不下时，只压缩重复表述与格式，不删除要求，并在最终回复中告知用户哪些技能被压缩。`,
     "5. 名称要简短且与同队已有名称不重复；能力说明写给主智能体看，说明何时委派。",
     "6. 完成后调用 write_subagent_draft 提交 name、description、systemPrompt；可多次调用覆盖草稿。",

@@ -27,11 +27,9 @@ describe("RightEditorPane expert draft navigation", () => {
   it("loads the consolidated editor layout without stale header rows", () => {
     expect(editorStyles.match(/\.editor-pane\s*\{/g)).toHaveLength(1);
     expect(editorStyles).toContain(
-      "grid-template-rows: 40px minmax(0, 1fr) 36px;"
+      "grid-template-rows: minmax(40px, auto) minmax(0, 1fr) minmax(36px, auto);"
     );
-    expect(editorStyles).toContain(
-      "grid-template-rows: 42px 40px minmax(0, 1fr) 36px;"
-    );
+    expect(editorStyles).toContain("minmax(42px, auto) minmax(40px, auto)");
     expect(editorStyles).not.toContain(
       'html[data-platform="darwin"] .editor-pane'
     );
@@ -348,9 +346,9 @@ describe("RightEditorPane expert draft navigation", () => {
 
   it("renders creation, skill, and material document previews through Markdown", () => {
     expect(source).toContain(
-      'import MarkdownContent from "./MarkdownContent.vue"'
+      'import EditableMarkdownPreview from "./EditableMarkdownPreview.vue"'
     );
-    expect(source).toContain("<MarkdownContent");
+    expect(source).toContain("<EditableMarkdownPreview");
     expect(source).toContain("annotate-headings");
     expect(source).not.toContain('v-for="(paragraph, index) in paragraphs"');
   });

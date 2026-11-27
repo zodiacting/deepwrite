@@ -18,6 +18,7 @@ import {
 import { chatNormal, chatProject, chatRoleplay } from "./chat/profile-catalogs";
 import longCharacterPrompt from "./prompts/long-book-analysis/character.txt?raw";
 import longPlotStructurePrompt from "./prompts/long-book-analysis/plot-structure.txt?raw";
+import longCommercialPrompt from "./prompts/long-book-analysis/commercial-webnovel.txt?raw";
 import longStylePrompt from "./prompts/long-book-analysis/style.txt?raw";
 import shortPlotStructurePrompt from "./prompts/short-book-analysis/plot-structure.txt?raw";
 import shortCharacterPrompt from "./prompts/short-book-analysis/character.txt?raw";
@@ -145,6 +146,14 @@ const longBookAnalysis: ExtrasAgentProfileCatalog<"long-book-analysis"> = {
         kind: "style",
         stageId: "expert_section_writer"
       }
+    },
+    {
+      id: "commercial-webnovel",
+      name: "商业网文拆书",
+      description:
+        "按商业网文视角拆解黄金三章、核心梗与金手指、爽点循环、断章钩子、人物功能位与可迁移文风指纹。",
+      systemPrompt: longCommercialPrompt,
+      output: { domain: "material", kind: "plot", stageId: "pacing" }
     }
   ],
   missingProfileMessage: "选择的长篇拆书预设已不存在，请刷新后重试。",

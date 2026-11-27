@@ -52,8 +52,8 @@ export type TextViewMode = z.infer<typeof TextViewModeSchema>;
 export const GeneralSettingsSchema = z
   .object({
     permissionMode: GeneralPermissionModeSchema,
-    autoApproveCrossStageOperations: z.boolean().default(true),
     autoSave: z.boolean(),
+    versionHistoryEnabled: z.boolean().default(false),
     language: AppLanguageSchema,
     showInMenuBar: z.boolean(),
     /** Show a system notification when an agent run or a task settles. */
@@ -104,8 +104,8 @@ export type GeneralSettingsSnapshot = z.infer<
 export function createDefaultGeneralSettings(): GeneralSettings {
   return {
     permissionMode: "auto-approve",
-    autoApproveCrossStageOperations: true,
     autoSave: true,
+    versionHistoryEnabled: false,
     language: "auto",
     showInMenuBar: true,
     taskNotification: false,

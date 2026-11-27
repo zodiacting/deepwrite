@@ -20,6 +20,7 @@ export const LongWorkspaceRuntimeContextSchema = z
   .object({
     bookId: LongBookIdSchema,
     title: z.string().trim().min(1).max(256),
+    genre: z.string().trim().min(1).max(120).optional(),
     activeRoot: LongWorkspaceRootSchema,
     activeAgentId: LongAgentIdSchema,
     activeFileId: LongFileIdSchema.optional(),

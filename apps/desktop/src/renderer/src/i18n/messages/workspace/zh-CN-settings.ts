@@ -54,6 +54,7 @@ export default {
     failedToUpdateTeamStatus: "更新团队启用状态失败。",
     agentTeamSaved: "智能体团队已保存。",
     failedToSaveAgentTeamSettings: "保存智能体团队设置失败。",
+    agentTeamMemberModelsSet: "双模型分工已应用。",
     agentTeamArchiveDownloaded: "智能体团队文件已下载。",
     failedToDownloadAgentTeam: "下载智能体团队失败。",
     agentTeamInstalled: "智能体团队“{teamName}”已导入。",

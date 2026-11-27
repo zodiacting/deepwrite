@@ -1,5 +1,13 @@
 export default {
   cloudSkillsLoginRequired: "毛毛账号登录已失效，请重新登录后刷新云端技能。",
+  pickBookImages: "选择正文插图",
+  bookImageFiles: "图片",
+  bookImageSelectionLimit: "每次最多选择 20 张图片。",
+  insert: "插入",
+  insertImage: "图片…",
+  updateFilesInUse: "毛毛写作 文件正在使用",
+  installAnyway: "仍然安装",
+  updateNotInstalled: "毛毛写作 更新未完成",
   externalClientTitle: "外部智能体连接",
   externalClientDetail:
     "允许后，该本机客户端可以读取本地作品和资料，打开作品并发起写作任务。任务沿用毛毛写作当前的云端账号、用量和审阅设置；不会提供直接覆盖正文、删除资料或读取密钥的工具。可随时在设置中撤销连接。",
@@ -45,6 +53,8 @@ export default {
   agentTeamConfigInvalidEncoding: "智能体团队 JSON 文件必须使用 UTF-8 编码。",
   agentTeamConfigInvalidJson: "智能体团队文件不是有效 JSON，请检查文件内容。",
   installAgentTeam: "导入智能体团队",
+  exportMarkdown: "导出稿件为 Markdown",
+  markdownDocument: "Markdown 文档",
   exportDocx: "导出正文为 DOCX",
   wordDocument: "Word 文档",
   exportTxt: "导出正文为 TXT",

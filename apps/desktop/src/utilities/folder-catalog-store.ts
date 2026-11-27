@@ -1,4 +1,20 @@
+import {
+  queryWritingWorkspace,
+  writingFileMetrics
+} from "./folder-catalog-store/writing-read";
+import type {
+  WritingReadCommand,
+  WritingIndex,
+  WritingFile
+} from "@maomaoxiezuo/contracts";
+import { applyDraftSectionChange } from "./folder-catalog-store/draft-section-change";
 import { resolveLibraryEntryLocation } from "@maomaoxiezuo/contracts";
+import { withProjectTransactionLock } from "./project-transaction/lock";
+import { copyBookImages } from "./book-images/copy";
+import {
+  captureDocumentVersions,
+  DocumentVersionStore
+} from "./document-versions/version-store";
 import { planLibraryStructure } from "./folder-catalog-store/structure-plan";
 import {
   commitStructureTransaction,
@@ -61,7 +77,11 @@ import {
   sameCreativePlotStageDefinitions,
   persistCreativePlotStageDefinitions
 } from "./folder-catalog-store/plot-stage-definitions";
-import { createCatalogId, randomHex8 } from "@maomaoxiezuo/shared";
+import {
+  createCatalogId,
+  randomHex8,
+  reorderItemsByAnchor
+} from "@maomaoxiezuo/shared";
 import { createHash, randomUUID } from "node:crypto";
 import {
   lstat,
@@ -399,6 +419,7 @@ interface DuplicateProjectWritePlan {
   parentDirectory: string;
   resource: FolderCatalogResource;
   writingContext?: string;
+  sourceBookDirectory?: string;
 }
 
 export type SaveFolderDocumentInput = SaveDocumentInput;
@@ -438,6 +459,14 @@ export class FolderCatalogStore {
   private readonly maxProjectContentBytes: number;
   private readonly maxSnapshotContentBytes: number;
   private readonly maxDraftRecoveryBytes: number;
+  // Retain only counts for the last indexed work. Each hit still validates the current file stamp.
+  private writingCounts = {
+    root: "",
+    files: new Map<
+      string,
+      { stamp: string; metrics: ReturnType<typeof writingFileMetrics> }
+    >()
+  };
   private readonly mutationScope = new AsyncLocalStorage<boolean>();
   private writeChain: Promise<void> = Promise.resolve();
 
@@ -706,6 +735,9 @@ export class FolderCatalogStore {
         {
           domain: input.domain,
           requestId: input.requestId,
+          ...(input.managementScope
+            ? { managementScope: input.managementScope }
+            : {}),
           operations: input.operations
         },
         {
@@ -874,6 +906,63 @@ export class FolderCatalogStore {
     return await this.readAfterWrites(async () => {
       const registry = await this.ensureRegistry();
       return await this.aggregateIndexSnapshot(registry);
+    });
+  }
+
+  async readWritingWorkspace(
+    { bookId, bookType, query }: WritingReadCommand["payload"],
+    runId: string
+  ): Promise<WritingIndex | WritingFile> {
+    return this.readAfterWrites(async () => {
+      const registryText = await readRequiredUtf8File(
+        this.registryPath,
+        this.maxManifestBytes,
+        "catalog registry"
+      );
+      const registry = parseRegistry(
+        parseJson(registryText, this.registryPath)
+      );
+      const registration = findRegistration(registry, bookId, "book");
+      const { projectDirectory, manifest } =
+        await this.readManifestWithoutContent(
+          registration.projectDirectory,
+          "deepwrite.book",
+          bookId
+        );
+      if (manifest.kind !== "deepwrite.book" || manifest.bookType !== bookType)
+        throw new Error("Writing workspace type mismatch.");
+      const read = (path: string) =>
+        readProjectMarkdown(projectDirectory, path, this.maxMarkdownBytes);
+      if (this.writingCounts.root !== projectDirectory)
+        this.writingCounts = { root: projectDirectory, files: new Map() };
+      return queryWritingWorkspace(
+        manifest,
+        query,
+        runId,
+        read,
+        async (path) => {
+          const actual = await secureExistingProjectPath(
+            projectDirectory,
+            path,
+            true
+          );
+          const info = await stat(actual, { bigint: true });
+          const stamp = `${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`;
+          const cached = this.writingCounts.files.get(path);
+          if (cached?.stamp === stamp) return cached.metrics;
+          const metrics = writingFileMetrics(
+            await readRequiredUtf8File(
+              actual,
+              this.maxMarkdownBytes,
+              "Markdown file"
+            )
+          );
+          if (this.writingCounts.files.size > 8192)
+            this.writingCounts.files.clear();
+          this.writingCounts.files.set(path, { stamp, metrics });
+          return metrics;
+        }
+      );
     });
   }
 
@@ -1731,21 +1820,39 @@ export class FolderCatalogStore {
       const now = this.now();
       const mutation = input.mutation;
 
-      if (mutation.type === "move") {
-        const plotStages = manifest.plotStages.map((stage) => ({ ...stage }));
+      if (mutation.type === "move" || mutation.type === "reorder") {
+        let plotStages = manifest.plotStages.map((stage) => ({ ...stage }));
         const stageIndex = plotStages.findIndex(
           ({ id }) => id === mutation.stageId
         );
         if (stageIndex < 0) {
           throw new Error("该剧情结构已删除或不存在。");
         }
-        const targetIndex =
-          mutation.direction === "up" ? stageIndex - 1 : stageIndex + 1;
-        if (targetIndex < 0 || targetIndex >= plotStages.length) {
-          throw new Error("该剧情结构已经位于列表边界。");
+        if (mutation.type === "reorder") {
+          if (!plotStages.some(({ id }) => id === mutation.anchorId)) {
+            throw new Error("目标剧情结构已删除或不存在。");
+          }
+          const reordered = reorderItemsByAnchor(
+            plotStages,
+            mutation.stageId,
+            mutation.anchorId,
+            mutation.position
+          );
+          if (!reordered.moved) {
+            return (
+              await this.readProject(projectDirectory, "book", input.bookId)
+            ).resource as Book;
+          }
+          plotStages = reordered.items;
+        } else {
+          const targetIndex =
+            mutation.direction === "up" ? stageIndex - 1 : stageIndex + 1;
+          if (targetIndex < 0 || targetIndex >= plotStages.length) {
+            throw new Error("该剧情结构已经位于列表边界。");
+          }
+          const [stage] = plotStages.splice(stageIndex, 1);
+          plotStages.splice(targetIndex, 0, stage!);
         }
-        const [stage] = plotStages.splice(stageIndex, 1);
-        plotStages.splice(targetIndex, 0, stage!);
         const definitionsById = new Map(
           registry.creativePlotStages.map((definition) => [
             definition.id,
@@ -2233,6 +2340,22 @@ export class FolderCatalogStore {
               throw new Error("人物条目已经位于列表边界。");
             }
             [items[index], items[target]] = [items[target]!, items[index]!];
+          } else if (mutation.type === "reorderItem") {
+            if (!items.some(({ id }) => id === mutation.anchorId)) {
+              throw new Error("目标人物条目已删除或不存在。");
+            }
+            const reordered = reorderItemsByAnchor(
+              items,
+              mutation.itemId,
+              mutation.anchorId,
+              mutation.position
+            );
+            if (!reordered.moved) {
+              return (
+                await this.readProject(projectDirectory, "book", input.bookId)
+              ).resource as Book;
+            }
+            items.splice(0, items.length, ...reordered.items);
           } else {
             const documentIndex = documents.findIndex(
               ({ id }) => id === mutation.itemId
@@ -2631,8 +2754,60 @@ export class FolderCatalogStore {
   async saveDocument(
     rawInput: SaveFolderDocumentInput
   ): Promise<SaveDocumentResult> {
+    return this.saveDocumentWithLock(rawInput, false);
+  }
+
+  async withDocumentVersions<T>(
+    bookId: string,
+    documentId: string,
+    operation: (
+      versions: DocumentVersionStore,
+      current: import("@maomaoxiezuo/contracts").CatalogReadDocumentResult,
+      save: (content: string) => Promise<SaveDocumentResult>
+    ) => Promise<T>
+  ): Promise<T> {
+    return this.mutate(async () => {
+      const registry = await this.ensureRegistry();
+      const registration = findRegistration(registry, bookId, "book");
+      const directory = await secureProjectRoot(registration.projectDirectory);
+      return withProjectTransactionLock(directory, async () => {
+        const current = await this.readDocument({
+          projectId: bookId,
+          target: "document",
+          documentId
+        });
+        const versions = new DocumentVersionStore(
+          directory,
+          { workspace: "catalog", bookId, documentId },
+          this.maxMarkdownBytes,
+          this.now
+        );
+        return operation(versions, current, (content) =>
+          this.saveDocumentWithLock(
+            {
+              bookId,
+              documentId,
+              content,
+              baseProjectRevision: current.projectRevision,
+              baseRevision: current.revision
+            },
+            true
+          )
+        );
+      });
+    });
+  }
+
+  private async saveDocumentWithLock(
+    rawInput: SaveFolderDocumentInput,
+    lockHeld: boolean
+  ): Promise<SaveDocumentResult> {
     const input = SaveDocumentInputSchema.parse(rawInput);
-    if (input.preserveCurrentContent && input.title === undefined) {
+    if (
+      input.preserveCurrentContent &&
+      input.title === undefined &&
+      !input.draftSectionChange
+    ) {
       throw new Error("保留正文内容时必须同时提供新标题。");
     }
     if (!input.preserveCurrentContent) {
@@ -2648,6 +2823,10 @@ export class FolderCatalogStore {
       const projectDirectory = await secureProjectRoot(
         registration.projectDirectory
       );
+      if (!lockHeld)
+        return withProjectTransactionLock(projectDirectory, () =>
+          this.saveDocumentWithLock(input, true)
+        );
       const manifest = await this.readCurrentBookManifest(
         projectDirectory,
         input.bookId
@@ -2671,6 +2850,13 @@ export class FolderCatalogStore {
       ) {
         throw new Error("该正文小节已删除或不存在。");
       }
+      if (
+        input.draftSectionChange &&
+        (draftTarget?.kind !== "body" ||
+          !input.preserveCurrentContent ||
+          input.title !== undefined)
+      )
+        throw new Error("小节属性修改必须指定正文文档并保留原文。");
       const changesDraftSectionTitle = Boolean(
         draftTarget?.kind === "body" &&
         input.title !== undefined &&
@@ -2678,7 +2864,10 @@ export class FolderCatalogStore {
       );
       if (
         !input.force &&
-        (regularDocumentIndex >= 0 || !draftTarget || changesDraftSectionTitle)
+        (regularDocumentIndex >= 0 ||
+          !draftTarget ||
+          changesDraftSectionTitle ||
+          input.draftSectionChange)
       ) {
         assertBaseRevision(input.baseProjectRevision, manifest.revision);
       }
@@ -2762,7 +2951,8 @@ export class FolderCatalogStore {
               draft.sections.some(
                 (candidate, index) =>
                   index !== draftTarget.sectionIndex &&
-                  candidate.title === sectionTitle
+                  candidate.title.toLocaleLowerCase() ===
+                    sectionTitle.toLocaleLowerCase()
               )
             ) {
               throw new Error(
@@ -2801,6 +2991,15 @@ export class FolderCatalogStore {
               characterState: documentManifest,
               updatedAt: now
             };
+          }
+          if (input.draftSectionChange) {
+            applyDraftSectionChange(
+              draft.sections,
+              draftTarget.sectionIndex,
+              input.draftSectionChange,
+              (expected, actual) =>
+                new FolderCatalogConflictError(expected, actual)
+            );
           }
           draft.updatedAt = now;
         } else {
@@ -2868,6 +3067,23 @@ export class FolderCatalogStore {
         this.maxManifestBytes
       );
       await this.bumpRegistry(registry, now);
+      if (input.versionOrigin && !input.preserveCurrentContent) {
+        await captureDocumentVersions(
+          new DocumentVersionStore(
+            projectDirectory,
+            {
+              workspace: "catalog",
+              bookId: input.bookId,
+              documentId: input.documentId
+            },
+            this.maxMarkdownBytes,
+            this.now
+          ),
+          currentContent,
+          committedContent,
+          input.versionOrigin
+        );
+      }
       return SaveDocumentResultSchema.parse({
         id: documentManifest.id,
         title: documentManifest.title,
@@ -3152,17 +3368,17 @@ export class FolderCatalogStore {
       }
 
       const seenDraftSectionTitles = new Set(
-        manifest.draft.sections.map(({ title }) => title)
+        manifest.draft.sections.map(({ title }) => title.toLocaleLowerCase())
       );
       for (const section of createdSections) {
-        if (seenDraftSectionTitles.has(section.title)) {
+        if (seenDraftSectionTitles.has(section.title.toLocaleLowerCase())) {
           throw new Error(
             `正文目录已存在同名${
               manifest.bookType === "script" ? "剧集" : "小节"
             }“${section.title}”。`
           );
         }
-        seenDraftSectionTitles.add(section.title);
+        seenDraftSectionTitles.add(section.title.toLocaleLowerCase());
       }
 
       sections.splice(insertionIndex, 0, ...createdSections);
@@ -3192,19 +3408,42 @@ export class FolderCatalogStore {
         ].slice(-256)
       });
       const files = await Promise.all(
-        createdSections.flatMap((section) => [
+        createdSections.flatMap((section, index) => [
           secureWritableProjectPath(projectDirectory, section.body.path).then(
             (target) => ({
               target,
-              content: ""
+              content: input.sections[index]!.bodyContent ?? ""
             })
           ),
           secureWritableProjectPath(
             projectDirectory,
             section.characterState.path
-          ).then((target) => ({ target, content: "" }))
+          ).then((target) => ({
+            target,
+            content: input.sections[index]!.stateContent ?? ""
+          }))
         ])
       );
+      const batchBytes = files.reduce(
+        (sum, file) => sum + Buffer.byteLength(file.content, "utf8"),
+        0
+      );
+      if (batchBytes) {
+        const remaining =
+          this.maxProjectContentBytes -
+          Buffer.byteLength(JSON.stringify(next), "utf8") -
+          batchBytes;
+        if (remaining < 0)
+          throw new Error(
+            `项目 Markdown 总量超过 ${this.maxProjectContentBytes} 字节安全上限。`
+          );
+        await inspectProjectMarkdownMetadata(
+          projectDirectory,
+          manifest,
+          this.maxMarkdownBytes,
+          remaining
+        );
+      }
       await commitProjectFileCreations(
         files,
         join(projectDirectory, MANIFEST_FILE),
@@ -3213,6 +3452,32 @@ export class FolderCatalogStore {
         this.maxManifestBytes
       );
       await this.bumpRegistry(registry, now);
+      if (input.versionOrigin) {
+        for (const [index, section] of createdSections.entries()) {
+          const requested = input.sections[index]!;
+          for (const [doc, content] of [
+            [section.body, requested.bodyContent],
+            [section.characterState, requested.stateContent]
+          ] as const) {
+            if (content)
+              await captureDocumentVersions(
+                new DocumentVersionStore(
+                  projectDirectory,
+                  {
+                    workspace: "catalog",
+                    bookId: input.bookId,
+                    documentId: doc.id
+                  },
+                  this.maxMarkdownBytes,
+                  this.now
+                ),
+                "",
+                content,
+                input.versionOrigin
+              );
+          }
+        }
+      }
       return await hydrateDraftSectionCreationResult(
         projectDirectory,
         next,
@@ -3313,28 +3578,50 @@ export class FolderCatalogStore {
       if (!input.force) {
         assertBaseRevision(input.baseProjectRevision, manifest.revision);
       }
-      const sections = [...manifest.draft.sections];
+      let sections = [...manifest.draft.sections];
       const sectionIndex = sections.findIndex(
         ({ id }) => id === input.sectionId
       );
       if (sectionIndex < 0) {
         throw new Error("该正文小节已删除或不存在。");
       }
-      const targetIndex =
-        input.direction === "up" ? sectionIndex - 1 : sectionIndex + 1;
-      if (targetIndex < 0 || targetIndex >= sections.length) {
-        return {
-          bookId: input.bookId,
-          sectionId: input.sectionId,
-          direction: input.direction,
-          moved: false,
-          projectRevision: manifest.revision
-        };
+      if (input.direction !== undefined) {
+        const targetIndex =
+          input.direction === "up" ? sectionIndex - 1 : sectionIndex + 1;
+        if (targetIndex < 0 || targetIndex >= sections.length) {
+          return {
+            bookId: input.bookId,
+            sectionId: input.sectionId,
+            direction: input.direction,
+            moved: false,
+            projectRevision: manifest.revision
+          };
+        }
+        [sections[sectionIndex], sections[targetIndex]] = [
+          sections[targetIndex]!,
+          sections[sectionIndex]!
+        ];
+      } else {
+        const anchorSectionId = input.anchorSectionId!;
+        if (!sections.some(({ id }) => id === anchorSectionId)) {
+          throw new Error("目标正文小节已删除或不存在。");
+        }
+        const reordered = reorderItemsByAnchor(
+          sections,
+          input.sectionId,
+          anchorSectionId,
+          input.position!
+        );
+        if (!reordered.moved) {
+          return {
+            bookId: input.bookId,
+            sectionId: input.sectionId,
+            moved: false,
+            projectRevision: manifest.revision
+          };
+        }
+        sections = reordered.items;
       }
-      [sections[sectionIndex], sections[targetIndex]] = [
-        sections[targetIndex]!,
-        sections[sectionIndex]!
-      ];
       const now = this.now();
       const next = FolderCurrentBookProjectManifestSchema.parse({
         ...manifest,
@@ -3355,7 +3642,9 @@ export class FolderCatalogStore {
       return {
         bookId: input.bookId,
         sectionId: input.sectionId,
-        direction: input.direction,
+        ...(input.direction !== undefined
+          ? { direction: input.direction }
+          : {}),
         moved: true,
         projectRevision: next.revision
       };
@@ -4047,7 +4336,8 @@ export class FolderCatalogStore {
           domain: "book",
           parentDirectory: dirname(registration.projectDirectory),
           resource: primaryResource,
-          writingContext: sourceWritingContext.content
+          writingContext: sourceWritingContext.content,
+          sourceBookDirectory: registration.projectDirectory
         });
       } else if (input.domain === "material" || input.domain === "skill") {
         const registryDomain = libraryProjectDomain(input.domain);
@@ -4195,15 +4485,16 @@ export class FolderCatalogStore {
           const projectDirectory = await this.writeNewResourceProject(
             plan.domain,
             plan.parentDirectory,
-            plan.resource
+            plan.resource,
+            plan.sourceBookDirectory
           );
+          createdProjectDirectories.push(projectDirectory);
           if (plan.writingContext !== undefined) {
             await writeWritingContextFile(
               projectDirectory,
               plan.writingContext
             );
           }
-          createdProjectDirectories.push(projectDirectory);
           registrations.push({
             id: plan.resource.id,
             domain: plan.domain,
@@ -4738,7 +5029,8 @@ export class FolderCatalogStore {
   private async writeNewResourceProject(
     domain: FolderCatalogProjectDomain,
     parentDirectory: string,
-    resource: FolderCatalogResource
+    resource: FolderCatalogResource,
+    sourceBookDirectory?: string
   ): Promise<string> {
     await mkdir(parentDirectory, { recursive: true, mode: 0o700 });
     const secureParent = await secureDirectory(
@@ -4767,6 +5059,9 @@ export class FolderCatalogStore {
           stagingDirectory,
           (resource as Book).bookType
         );
+        if (sourceBookDirectory) {
+          await copyBookImages(sourceBookDirectory, stagingDirectory);
+        }
       }
       await atomicWriteJson(
         join(stagingDirectory, MANIFEST_FILE),
@@ -5380,7 +5675,7 @@ function nextMarketplaceTitle(
   return `${baseTitle} (${suffix})`;
 }
 
-const DRAFT_CHARACTER_STATE_TITLE_SUFFIX = " · 人物状态";
+const DRAFT_CHARACTER_STATE_TITLE_SUFFIX = " · 状态";
 const CATALOG_TITLE_MAX_LENGTH = 256;
 
 function draftCharacterStateTitle(sectionTitle: string): string {
@@ -5507,7 +5802,9 @@ function createDraftSectionsRequestHash(
     sections: input.sections.map((section) => ({
       clientSectionId: section.clientSectionId,
       title: section.title ?? null,
-      wordCountRequirement: section.wordCountRequirement ?? null
+      wordCountRequirement: section.wordCountRequirement ?? null,
+      ...(section.bodyContent ? { bodyContent: section.bodyContent } : {}),
+      ...(section.stateContent ? { stateContent: section.stateContent } : {})
     }))
   };
   return createHash("sha256").update(JSON.stringify(intent)).digest("hex");

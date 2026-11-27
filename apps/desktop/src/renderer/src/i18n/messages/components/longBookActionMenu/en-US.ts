@@ -1,4 +1,5 @@
 export default {
+  bindings: "Bindings",
   adaptScript: "Adapt to screenplay",
   manageStructure: "Manage structure",
   rename: "Rename",

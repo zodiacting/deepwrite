@@ -126,7 +126,7 @@ describe("useLibraryPackageCoordinator", () => {
       const { api, prepare, notifications, coordinator } = harness({
         packageApiAvailable: false
       });
-      await coordinator.exportPackage({
+      coordinator.openExport({
         domain,
         action: "export-library",
         node: { id: "n", label: "资料库", libraryId: "library-1" }
@@ -134,7 +134,11 @@ describe("useLibraryPackageCoordinator", () => {
       coordinator.openImport(domain);
 
       expect(notifications.warning.mock.calls).toEqual([
-        ["资料库导入导出功能尚未就绪，请完整退出并重新启动 毛毛写作 后重试。"],
+        [
+          domain === "skill"
+            ? "云端技能仅供授权调用，不支持导出。"
+            : "资料库导入导出功能尚未就绪，请完整退出并重新启动 毛毛写作 后重试。"
+        ],
         ["资料库导入导出功能尚未就绪，请完整退出并重新启动 毛毛写作 后重试。"]
       ]);
       expect(prepare).not.toHaveBeenCalled();
@@ -148,7 +152,7 @@ describe("useLibraryPackageCoordinator", () => {
       packageApiAvailable: false,
       desktop: false
     });
-    await coordinator.exportPackage({
+    coordinator.openExport({
       domain: "material",
       action: "export-group",
       node: groupNode
@@ -162,13 +166,23 @@ describe("useLibraryPackageCoordinator", () => {
     expect(coordinator.importDialog.value).toBeNull();
   });
 
-  it("saves member drafts before exporting a group", async () => {
+  it("confirms scope before saving member drafts and exporting a group", async () => {
     const { api, prepare, notifications, coordinator } = harness();
-    await coordinator.exportPackage({
+    coordinator.openExport({
       domain: "material",
       action: "export-group",
       node: groupNode
     });
+    expect(api.exportPackage).not.toHaveBeenCalled();
+    expect(prepare).not.toHaveBeenCalled();
+    expect(coordinator.exportDialog.value).toEqual({
+      domain: "material",
+      target: { type: "group", id: "group-1" },
+      title: "都市素材组",
+      memberCount: 2
+    });
+    await coordinator.submitExport();
+    expect(coordinator.exportDialog.value).toBeNull();
     expect([...prepare.mock.calls[0]![0]]).toEqual([
       "material-1",
       "material-2"
@@ -194,12 +208,93 @@ describe("useLibraryPackageCoordinator", () => {
         libraryId: "material-1"
       } as ResourceTreeNode
     };
-    await coordinator.exportPackage(payload);
+    coordinator.openExport(payload);
+    await coordinator.submitExport();
     expect(api.exportPackage).not.toHaveBeenCalled();
     api.exportPackage.mockResolvedValueOnce({ status: "cancelled" });
-    await coordinator.exportPackage(payload);
+    coordinator.openExport(payload);
+    await coordinator.submitExport();
     expect(notifications.success).not.toHaveBeenCalled();
     expect(notifications.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      domain: "material" as const,
+      action: "export-group" as const,
+      node: { id: "group", label: "云端技能组", groupId: "cloud:group" }
+    },
+    {
+      domain: "skill" as const,
+      action: "export-library" as const,
+      node: { id: "skill", label: "云端技能", libraryId: "cloud:method" }
+    },
+    {
+      domain: "skill" as const,
+      action: "export-group" as const,
+      node: { id: "group", label: "技能组", groupId: "skill-group" }
+    },
+    {
+      domain: "material" as const,
+      action: "export-library" as const,
+      node: { id: "cloud", label: "云端技能", libraryId: "cloud:method" }
+    }
+  ])(
+    "rejects cloud/skill export before saving drafts: $domain $action",
+    (payload) => {
+      const { coordinator, api, prepare, notifications } = harness();
+      coordinator.openExport(payload);
+      expect(coordinator.exportDialog.value).toBeNull();
+      expect(api.exportPackage).not.toHaveBeenCalled();
+      expect(prepare).not.toHaveBeenCalled();
+      expect(notifications.warning).toHaveBeenCalledWith(
+        "云端技能仅供授权调用，不支持导出。"
+      );
+    }
+  );
+
+  it("keeps confirmation on picker cancellation and errors, blocks duplicates, and allows retry", async () => {
+    const { coordinator, api, notifications } = harness();
+    coordinator.openExport({
+      domain: "material",
+      action: "export-group",
+      node: groupNode
+    });
+    const target = coordinator.exportDialog.value;
+    api.exportPackage.mockResolvedValueOnce({ status: "cancelled" });
+    await coordinator.submitExport();
+    expect(coordinator.exportDialog.value).toBe(target);
+    api.exportPackage.mockRejectedValueOnce(new Error("disk full"));
+    await coordinator.submitExport();
+    expect(coordinator.exportDialog.value).toBe(target);
+    expect(notifications.error).toHaveBeenCalledWith(
+      expect.stringContaining("disk full")
+    );
+    expect(coordinator.exporting.value).toBe(false);
+    let finish!: (value: Awaited<ReturnType<typeof api.exportPackage>>) => void;
+    api.exportPackage.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    const pending = coordinator.submitExport();
+    await Promise.resolve();
+    expect(coordinator.exporting.value).toBe(true);
+    coordinator.closeExport();
+    await coordinator.submitExport();
+    expect(coordinator.exportDialog.value).toBe(target);
+    expect(api.exportPackage).toHaveBeenCalledTimes(3);
+    finish({
+      status: "saved",
+      filePath: "/export/material.zip",
+      libraryCount: 1,
+      entryCount: 1,
+      skippedLibraryCount: 0
+    });
+    await pending;
+    expect(coordinator.exportDialog.value).toBeNull();
+    expect(coordinator.exporting.value).toBe(false);
   });
 
   it("previews, imports and selects the first new library", async () => {

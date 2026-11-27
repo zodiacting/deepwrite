@@ -1,8 +1,10 @@
+import { traceSubagentStream } from "./subagent-call-trace";
 import { randomBytes } from "node:crypto";
 import { createModels, fauxProvider } from "@earendil-works/pi-ai";
 import {
   Agent,
   type AgentMessage,
+  type AgentTool,
   type AgentToolResult,
   type StreamFn
 } from "@earendil-works/pi-agent-core";
@@ -27,6 +29,7 @@ import {
 } from "./subagent-mode";
 import {
   buildSubagentSystemPrompt,
+  namespaceChildToolCallId,
   textResult,
   SUBAGENT_SUMMARY_MAX_LENGTH
 } from "./subagent-helpers";
@@ -170,7 +173,9 @@ export async function runSubagentTask(
     `子智能体「${definition.name}」已开始执行。`
   );
 
-  const compactionListeners = new Set<() => void>();
+  const compactionListeners = new Set<
+    (removedToolCallIds?: readonly string[]) => void
+  >();
   let childContextPolicy = subagentContextPolicyForMode(
     input.contextPolicy,
     mode
@@ -231,12 +236,24 @@ export async function runSubagentTask(
             input.buildChildTools((listener) =>
               compactionListeners.add(listener)
             )
-          ).filter(
-            (tool) =>
-              tool.name !== "spawn_subagent" &&
-              tool.name !== "load_skill" &&
-              tool.name !== "ask_user_question"
-          );
+          )
+            .filter(
+              (tool) =>
+                tool.name !== "spawn_subagent" &&
+                tool.name !== "ask_user_question"
+            )
+            .map((tool): AgentTool => ({
+              ...tool,
+              // Match the proposal IDs emitted to the parent, including the
+              // same-run mutation journal and Core provisional-ID mappings.
+              execute: (id, args, callSignal, onUpdate) =>
+                tool.execute(
+                  namespaceChildToolCallId(base.subagentRunId, id),
+                  args,
+                  callSignal,
+                  onUpdate
+                )
+            }));
     // Extras children own their tools; only the work's
     // write tools of a parallel standard child share the lock.
     const sharesWorkspace =
@@ -291,11 +308,25 @@ export async function runSubagentTask(
         systemPrompt: buildSubagentSystemPrompt(
           childDefinition,
           childTools,
-          prepared ? undefined : subagentModeSystemRequirements(input, mode),
+          prepared
+            ? undefined
+            : await waitForSubagentPreparation(
+                subagentModeSystemRequirements(
+                  input,
+                  mode,
+                  childTools.map((tool) => tool.name)
+                ),
+                signal
+              ),
           // A pure child states its mode; a parallel standard child states
           // that others may be changing the work at the same time.
-          subagentModeNote(mode) ??
-            (sharesWorkspace ? subagentParallelNote() : undefined)
+          subagentModeNote(mode, input.promptLocale === "en-US") ??
+            (sharesWorkspace
+              ? input.promptLocale === "en-US"
+                ? "Other agents can edit this work concurrently. Check current targets and avoid overwriting their changes."
+                : subagentParallelNote()
+              : undefined),
+          input.promptLocale
         ),
         model: childModel,
         thinkingLevel: childThinkingLevel,
@@ -304,7 +335,11 @@ export async function runSubagentTask(
         // same parent-run mutation/revision overlay.
         tools: childTools
       },
-      streamFn: withoutProviderRetries(childStreamFn),
+      streamFn: traceSubagentStream(
+        withoutProviderRetries(childStreamFn),
+        (activity) =>
+          emitProgress({ ...base, type: "activity", activity }, "模型调用记录")
+      ),
       sessionId: `${input.parentSessionId}:${base.subagentRunId}`,
       toolExecution: "sequential",
       ...input.toolExecutionHooks
@@ -342,8 +377,11 @@ export async function runSubagentTask(
     base.runtime!,
     emitProgress,
     signal,
-    () => {
-      for (const listener of compactionListeners) listener();
+    (ids) => {
+      const removed = ids?.map((id) =>
+        namespaceChildToolCallId(base.subagentRunId, id)
+      );
+      for (const listener of compactionListeners) listener(removed);
     },
     undefined,
     resultCapture

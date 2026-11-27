@@ -1,8 +1,8 @@
 export default {
   cloudManaged: "团队配置由云端统一管理，联网读取后使用。",
-  memberModelHint:
-    "成员默认继承当前对话的模型，也可单独指定。选择后自动保存到本机，下次运行生效；指定模型使用该模型的默认参数。",
+  memberModelHint: "成员默认继承当前模型；可本机指定模型、思考深度和温度。",
   memberModel: "调用模型",
+  thinkingDepth: "思考深度",
   memberModelLabel: "{name}的调用模型",
   inheritCurrentModel: "继承当前模型",
   unavailableModel: "指定模型不可用，请重新选择",
@@ -14,5 +14,14 @@ export default {
   notEnabled: "未启用",
   teamToggleLabel: "{action}{name}",
   disable: "关闭",
-  enable: "启用"
+  enable: "启用",
+  dualModelTitle: "双模型快速分工",
+  dualModelExplanation: "规划审稿用推理模型，正文用文笔模型；下方可逐人微调。",
+  planningModel: "规划与审稿模型",
+  draftingModel: "正文与润色模型",
+  planningMemberCount: "应用到 {count} 个规划/审稿岗",
+  draftingMemberCount: "应用到 {count} 个正文岗",
+  applyRoleSplit: "一键应用分工",
+  resetMemberModels: "全部恢复继承",
+  openBeginnerGuide: "新手引导"
 };

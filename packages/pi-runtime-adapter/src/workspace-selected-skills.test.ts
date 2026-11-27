@@ -120,3 +120,58 @@ describe("required selected skill loading", () => {
     ).toMatchObject({ payload: { isError: true } });
   });
 });
+
+describe("relevant authorized reference preloading", () => {
+  const reference = (id: string, title: string, content = `PRIVATE_${id}`) => ({
+    ...entry,
+    id: `${entry.id}:ref:${id}`,
+    title,
+    description: "参考方法",
+    content
+  });
+  it.each([
+    { categories: ["玄幻"], prompt: "继续", wanted: "玄幻卡" },
+    { categories: ["都市"], prompt: "强化黄金三章", wanted: "黄金三章卡" },
+    { categories: ["都市"], prompt: "请去AI味", wanted: "去AI味卡" }
+  ])(
+    "preloads $wanted before the model sees turn one",
+    async ({ categories, prompt, wanted }) => {
+      const cards = [
+        reference("fantasy", "玄幻卡"),
+        reference("opening", "黄金三章卡"),
+        reference("style", "去AI味卡"),
+        reference("other", "末世生存卡")
+      ];
+      const events = await collect(
+        new PiAgentRuntimeAdapter({ tokensPerSecond: 0, evaluationMode: true }),
+        {
+          runId: "ref-run",
+          sessionId: "ref-session",
+          prompt,
+          scriptAgentProfile: DEFAULT_SCRIPT_WORKSPACE_AGENT_PROFILES[0]!,
+          workspaceContext: {
+            scriptWorkspace: {
+              ...shortWorkspace("draft"),
+              categories,
+              activeAgentId: "script"
+            },
+            attachedSkills: [entry, ...cards]
+          }
+        }
+      );
+      const loaded = events.filter(
+        (event) => event.type === "agent.tool_completed"
+      );
+      expect(loaded).toHaveLength(2);
+      expect(events.indexOf(loaded[1]!)).toBeLessThan(
+        events.findIndex((event) => event.type === "agent.turn_started")
+      );
+      const snapshot = JSON.stringify(
+        events.find((event) => event.type === "agent.evaluation_snapshot")
+      );
+      for (const card of cards)
+        expect(snapshot.includes(card.content)).toBe(card.title === wanted);
+      expect(JSON.stringify(loaded)).not.toContain("PRIVATE_");
+    }
+  );
+});

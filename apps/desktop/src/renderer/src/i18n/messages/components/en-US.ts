@@ -1,4 +1,6 @@
 import officialModelsPanel from "./officialModelsPanel/en-US";
+import documentVersions from "./documentVersions/en-US";
+import bookImages from "./bookImages/en-US";
 import imageModelSettings from "./imageModelSettings/en-US";
 import metadataEditMessages from "./metadataEditMessages/en-US";
 import catalogLabels from "./catalogLabels/en-US";
@@ -8,6 +10,7 @@ import agentEditProposalCard from "./agentEditProposalCard/en-US";
 import agentEditProposalDiff from "./agentEditProposalDiff/en-US";
 import agentTeamCatalogDialogs from "./agentTeamCatalogDialogs/en-US";
 import agentTeamCatalogFeature from "./agentTeamCatalogFeature/en-US";
+import webnovelOnboardingDialog from "./webnovelOnboardingDialog/en-US";
 import agentTeamBindingGuide from "./agentTeamBindingGuide/en-US";
 import agentTeamCatalogList from "./agentTeamCatalogList/en-US";
 import agentTeamModeSelect from "./agentTeamModeSelect/en-US";
@@ -20,6 +23,7 @@ import agentTeamSubagentCard from "./agentTeamSubagentCard/en-US";
 import agentTeamSubagentEditor from "./agentTeamSubagentEditor/en-US";
 import agentTeamSubagentSection from "./agentTeamSubagentSection/en-US";
 import agentUserInputCard from "./agentUserInputCard/en-US";
+import agentWriteApprovalCard from "./agentWriteApprovalCard/en-US";
 import appearanceFontDeleteDialog from "./appearanceFontDeleteDialog/en-US";
 import appearanceFontSettings from "./appearanceFontSettings/en-US";
 import appearanceThemeSettings from "./appearanceThemeSettings/en-US";
@@ -112,7 +116,6 @@ import longImpactConfirmationDetails from "./longImpactConfirmationDetails/en-US
 import longLedgerFinalizationCard from "./longLedgerFinalizationCard/en-US";
 import longLegacySyncDialog from "./longLegacySyncDialog/en-US";
 import longManuscriptEditor from "./longManuscriptEditor/en-US";
-import longManuscriptNavigation from "./longManuscriptNavigation/en-US";
 import longMigrationReportDialog from "./longMigrationReportDialog/en-US";
 import longPlotStoryListPane from "./longPlotStoryListPane/en-US";
 import longProposalImpactDetails from "./longProposalImpactDetails/en-US";
@@ -190,6 +193,8 @@ import writingWorkspaceModule from "./writingWorkspaceModule/en-US";
 
 export default {
   officialModelsPanel,
+  documentVersions,
+  bookImages,
   imageModelSettings,
   metadataEditMessages,
   catalogLabels,
@@ -199,6 +204,7 @@ export default {
   agentEditProposalDiff,
   agentTeamCatalogDialogs,
   agentTeamCatalogFeature,
+  webnovelOnboardingDialog,
   agentTeamBindingGuide,
   agentTeamCatalogList,
   agentTeamModeSelect,
@@ -211,6 +217,7 @@ export default {
   agentTeamSubagentEditor,
   agentTeamSubagentSection,
   agentUserInputCard,
+  agentWriteApprovalCard,
   appearanceFontDeleteDialog,
   appearanceFontSettings,
   appearanceThemeSettings,
@@ -303,7 +310,6 @@ export default {
   longLedgerFinalizationCard,
   longLegacySyncDialog,
   longManuscriptEditor,
-  longManuscriptNavigation,
   longMigrationReportDialog,
   longPlotStoryListPane,
   longProposalImpactDetails,

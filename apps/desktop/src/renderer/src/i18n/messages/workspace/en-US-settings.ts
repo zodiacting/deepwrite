@@ -61,6 +61,7 @@ export default {
     failedToUpdateTeamStatus: "Failed to update team status.",
     agentTeamSaved: "Agent team saved.",
     failedToSaveAgentTeamSettings: "Failed to save agent team settings.",
+    agentTeamMemberModelsSet: "Dual-model roles applied.",
     agentTeamArchiveDownloaded: "Agent team file downloaded.",
     failedToDownloadAgentTeam: "Failed to download agent team.",
     agentTeamInstalled: "Agent team “{teamName}” imported.",

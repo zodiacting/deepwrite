@@ -41,6 +41,7 @@ function harness(initial = catalog("team_a")) {
     install: vi.fn(),
     setEnabled: vi.fn(),
     setMemberModel: vi.fn(),
+    setMemberModels: vi.fn(),
     list: vi.fn(async () => initial)
   };
   const notifications = {
@@ -129,6 +130,72 @@ describe("useAgentTeamCatalogCoordinator.setAgentTeamMemberModel", () => {
       input
     ]);
     expect(agentTeams.list).not.toHaveBeenCalled();
+  });
+});
+
+describe("useAgentTeamCatalogCoordinator.setAgentTeamMemberModels", () => {
+  const inputs = [
+    {
+      teamId: "team_a",
+      parentAgentId: "short",
+      memberId: "writer",
+      modelId: "model-writer",
+      thinkingLevel: "off" as const,
+      temperature: 0.7
+    },
+    {
+      teamId: "team_a",
+      parentAgentId: "short",
+      memberId: "reviewer",
+      modelId: "model-reasoner",
+      thinkingLevel: "high" as const
+    }
+  ];
+
+  it("applies one optimistic batch without raising page saving and ignores stale replies", async () => {
+    const initial = catalog("team_a");
+    const { agentTeams, coordinator, settingsStore, notifications } =
+      harness(initial);
+    const response = deferred<AgentTeamCatalogSnapshot>();
+    agentTeams.setMemberModels.mockReturnValueOnce(response.promise);
+    const pending = coordinator.setAgentTeamMemberModels(inputs);
+    expect(settingsStore.agentTeamCatalog?.memberModelBindings).toEqual(inputs);
+    expect(settingsStore.agentTeamSaving).toBe(false);
+    expect(agentTeams.setMemberModels).toHaveBeenCalledWith({
+      bindings: inputs
+    });
+    const newer = { ...inputs[0]!, modelId: "newer" };
+    agentTeams.setMemberModel.mockResolvedValueOnce({
+      ...initial,
+      memberModelBindings: [newer]
+    });
+    await coordinator.setAgentTeamMemberModel(newer);
+    response.resolve({ ...initial, memberModelBindings: inputs });
+    await pending;
+    expect(
+      settingsStore.agentTeamCatalog?.memberModelBindings?.[0]?.modelId
+    ).toBe("newer");
+    expect(notifications.success).toHaveBeenCalledOnce();
+    expect(settingsStore.agentTeamSaving).toBe(false);
+  });
+
+  it("restores the authoritative catalog after an atomic batch failure", async () => {
+    const initial = { ...catalog("team_a"), memberModelBindings: [inputs[0]!] };
+    const { agentTeams, coordinator, settingsStore, notifications } =
+      harness(initial);
+    agentTeams.setMemberModels.mockRejectedValueOnce(
+      Error("invalid model option")
+    );
+    await coordinator.setAgentTeamMemberModels([
+      { ...inputs[0]!, modelId: "temporary" },
+      inputs[1]!
+    ]);
+    expect(settingsStore.agentTeamCatalog?.memberModelBindings).toEqual([
+      inputs[0]
+    ]);
+    expect(notifications.error).toHaveBeenCalledOnce();
+    expect(agentTeams.list).toHaveBeenCalledOnce();
+    expect(settingsStore.agentTeamSaving).toBe(false);
   });
 });
 

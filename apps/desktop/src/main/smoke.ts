@@ -1,3 +1,4 @@
+import { runBookImageSmoke } from "./smoke-book-images";
 import type { BrowserWindow } from "electron";
 import {
   CommandEnvelopeSchema,
@@ -41,6 +42,13 @@ export async function runApplicationSmoke(
   window: BrowserWindow,
   setEventTap: (tap: ((event: SystemEventEnvelope) => void) | undefined) => void
 ): Promise<void> {
+  if (process.env.MAOMAOXIEZUO_SMOKE_SUITE === "book-images") {
+    const bookImages = await runBookImageSmoke(window);
+    console.log(
+      `MAOMAOXIEZUO_SMOKE_OK ${JSON.stringify({ health, bookImages })}`
+    );
+    return;
+  }
   if (process.env.MAOMAOXIEZUO_SMOKE_SUITE === "preset-protection") {
     const presetProtection = await runPresetProtectionSmoke(window);
     console.log(

@@ -14,6 +14,43 @@ import {
 
 // Profiles and scope come from Main-owned settings, never caller-supplied capabilities.
 describe("Main management run authority", () => {
+  it("excludes skill libraries as well as managers in cloud-only mode", async () => {
+    const catalog = AgentTeamCatalogSnapshotSchema.parse({
+      teams: [],
+      enabledTeamIds: {}
+    });
+    catalog.builtinSubagents.skill.enabled = true;
+    catalog.builtinSubagents.material.enabled = true;
+    const result = await prepareLibraryManagementRunContext(
+      { shortWorkspace: { id: "book" } } as Parameters<
+        typeof prepareLibraryManagementRunContext
+      >[0],
+      { cloudOnly: true, list: async () => catalog },
+      async () => ({
+        status: "accepted",
+        requestId: "query",
+        payload: {
+          libraries: [
+            {
+              domain: "skill",
+              libraryId: "skills",
+              title: "技能",
+              readOnly: false
+            },
+            {
+              domain: "material",
+              libraryId: "materials",
+              title: "素材",
+              readOnly: false
+            }
+          ]
+        }
+      })
+    );
+    expect(result?.managers.map(({ domain }) => domain)).toEqual(["material"]);
+    expect(result?.libraries.map(({ domain }) => domain)).toEqual(["material"]);
+  });
+
   it.each(["short", "script", "long"] as const)(
     "resolves managers independently of a selected %s team",
     async (bookType) => {
@@ -34,7 +71,22 @@ describe("Main management run authority", () => {
       const request = vi.fn(async (): Promise<CommandResult> => ({
         status: "accepted",
         requestId: "query",
-        payload: { libraries: [] }
+        payload: {
+          libraries: [
+            {
+              domain: "material",
+              libraryId: "materials",
+              title: "素材",
+              readOnly: false
+            },
+            {
+              domain: "skill",
+              libraryId: "skills",
+              title: "技能",
+              readOnly: false
+            }
+          ]
+        }
       }));
       const workspace =
         bookType === "long"
@@ -52,6 +104,9 @@ describe("Main management run authority", () => {
       expect(result?.scope).toEqual({ bookId: "book", bookType });
       expect(result?.managers.map((manager) => manager.domain)).toEqual([
         "skill"
+      ]);
+      expect(result?.libraries.map((library) => library.libraryId)).toEqual([
+        "skills"
       ]);
       expect(request).toHaveBeenCalledOnce();
     }
@@ -85,7 +140,7 @@ describe("Main management run authority", () => {
       sessionId: "session",
       accepted: true,
       promptRequestId: "prompt",
-      libraryManagementScope: scope
+      libraryManagementScope: { ...scope, domains: ["skill"] }
     };
     expect(authorizeMainInternalCommand(context, new Map([["run", run]]))).toBe(
       true
@@ -94,7 +149,14 @@ describe("Main management run authority", () => {
       { accepted: false },
       { sessionId: "other" },
       { promptRequestId: "other" },
-      { libraryManagementScope: { ...scope, bookId: "other" } }
+      {
+        libraryManagementScope: {
+          ...scope,
+          bookId: "other",
+          domains: ["skill"] as const
+        }
+      },
+      { libraryManagementScope: { ...scope, domains: ["material"] as const } }
     ])
       expect(
         authorizeMainInternalCommand(

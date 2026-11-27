@@ -136,11 +136,12 @@ function spawnDescription(
   definitions: readonly RuntimeSubagentDefinition[],
   parallel: boolean,
   workspaceWrites: boolean,
-  hasResults: boolean
+  hasResults: boolean,
+  maxConcurrency: number
 ): string {
   return [
     parallel
-      ? `调用预先配置的子智能体完成明确、边界清晰的子任务。当前团队已开启并行：互不依赖的任务同时运行，最多 ${SUBAGENT_PARALLEL_MAX_CONCURRENCY} 个。调用会阻塞到全部任务结束，只返回各任务的最终交接摘要。`
+      ? `调用预先配置的子智能体完成明确、边界清晰的子任务。当前团队已开启并行：互不依赖的任务同时运行，最多 ${maxConcurrency} 个。调用会阻塞到全部任务结束，只返回各任务的最终交接摘要。`
       : "调用预先配置的子智能体完成明确、边界清晰的子任务。tasks 按依赖关系和列表顺序逐个执行；调用会阻塞到全部任务结束，只返回各任务的最终交接摘要。单个委派只需提交一个任务。",
     `单次调用最多 ${SUBAGENT_TASK_BATCH_MAX_COUNT} 个任务；任务多于可同时运行的数量时会自动排队，无需自行分批。`,
     "depends_on 填写必须先完成的任务 key：前置任务失败时本任务跳过，前置交接摘要会自动提供给本任务。每个任务都要独立写清背景与要求，子智能体看不到彼此的过程。",
@@ -255,6 +256,9 @@ export function buildSpawnSubagentTool(
   );
   if (definitions.length === 0 || (input.depth ?? 0) > 0) return undefined;
   const parallel = input.parallel === true;
+  const maxConcurrency = parallel
+    ? (input.maxConcurrency ?? SUBAGENT_PARALLEL_MAX_CONCURRENCY)
+    : 1;
   const workspaceWrites = input.workspaceAccess !== "none";
   const parameters = spawnParameters(definitions, Boolean(input.resultStore));
 
@@ -265,7 +269,8 @@ export function buildSpawnSubagentTool(
       definitions,
       parallel,
       workspaceWrites,
-      Boolean(input.resultStore)
+      Boolean(input.resultStore),
+      maxConcurrency
     ),
     parameters,
     ...piStrictToolSampling(parameters),
@@ -342,7 +347,7 @@ export function buildSpawnSubagentTool(
       });
       const outcomes = await runSubagentTasks({
         tasks,
-        maxConcurrency: parallel ? SUBAGENT_PARALLEL_MAX_CONCURRENCY : 1,
+        maxConcurrency,
         ...(signal ? { signal } : {}),
         runTask: (request, handoffs) => {
           const settings = subagentDrawSettings(request.definition);

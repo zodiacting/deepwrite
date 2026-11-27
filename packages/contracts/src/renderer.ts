@@ -1,3 +1,6 @@
+export { ExternalRunRecoverySchema } from "./external-control/run-tools";
+export { AppAlertManifestSchema, AppAlertSnapshotSchema } from "./app-alert";
+export { ModelCallTraceSchema } from "./session/subagent";
 export {
   BUILTIN_AGENT_METADATA,
   DEFAULT_LONG_AGENT_WELCOME_SHORTCUTS
@@ -38,6 +41,8 @@ export type * from "./general-settings";
 export type {
   ExternalControlOverview,
   ExternalAgentRun,
+  ExternalRunRecovery,
+  ExternalToolUsage,
   ExternalWindowRequest,
   ExternalWindowResponse,
   ExternalWindowTarget
@@ -68,6 +73,10 @@ export {
   decompositionInputBudget
 } from "./long-book-decomposition/chunking";
 export { estimateDecomposition } from "./long-book-decomposition/estimate";
+export {
+  DECOMPOSITION_DEFAULT_CONCURRENCY,
+  DECOMPOSITION_MAX_CONCURRENCY
+} from "./long-book-decomposition/limits";
 export { DecompositionCommandRecoverySchema } from "./long-book-decomposition/commands";
 export {
   decompositionUsageLimit,
@@ -260,6 +269,7 @@ export {
 } from "./catalog";
 export { createEnvelope } from "./envelope";
 export {
+  DraftSectionChangeSchema,
   DraftSectionTitleSchema,
   parseExpertDraftMarkdown,
   serializeExpertDraftMarkdown
@@ -322,6 +332,7 @@ export {
   LONG_FORESHADOWING_DIRECTORY_MAX_ENTRIES,
   LONG_WORLDBUILDING_DIRECTORY_MAX_CATEGORIES,
   LONG_WORLDBUILDING_DIRECTORY_MAX_ITEMS,
+  LONG_WORLDBUILDING_DIRECTORY_MAX_ITEMS_PER_CATEGORY,
   LONG_WORLDBUILDING_FOCUS_MAX_CHARACTERS,
   LONG_WORLDBUILDING_OVERVIEW_FOCUS_MAX_CHARACTERS
 } from "./long-workspace-limits";
@@ -430,7 +441,9 @@ export {
 export { LongMutationProposalEventEnvelopeSchema } from "./session/envelopes";
 export {
   SUBAGENT_DRAW_QUESTION_ID,
-  SUBAGENT_DRAW_REJECT_OPTION_ID
+  SUBAGENT_DRAW_REJECT_OPTION_ID,
+  WRITE_APPROVAL_EDITED_TEXT_MAX_LENGTH,
+  WRITE_APPROVAL_QUESTION_ID
 } from "./session/user-input";
 export { SESSION_STEER_MAX_PER_RUN } from "./session/steering";
 export {
@@ -466,6 +479,7 @@ export {
   ShortWorkspaceAgentSettingsInputSchema,
   ShortWorkspaceSnapshotSchema,
   createExpertDraftDirectoryRevision,
+  plotStructureCreationStageId,
   createShortWorkspaceContentRevision,
   isProvisionalExpertDraftSectionId,
   resolveShortWorkspaceAgentIdForStage,
@@ -495,7 +509,7 @@ export {
   syncJoinCodeSchema
 } from "./device-sync/connection-schemas";
 export { syncVersionPreview, resolveSyncVersion } from "./device-sync/preview";
-export { conversationSyncRemoteSchema } from "./device-sync/conversation/schemas";
+export { conversationSyncRemoteSchema } from "./device-sync/conversation-remote";
 export {
   bookConversationLogicalKey,
   conversationHistoryKeyFor
@@ -556,9 +570,12 @@ export * from "./cloud-agent-teams";
 export type * from "./agent-team-model-binding";
 export {
   AgentTeamMemberModelInputSchema,
+  AgentTeamMemberModelsBatchInputSchema,
   AgentTeamMemberModelBindingsSchema,
   agentTeamMemberModelKey,
-  withAgentTeamMemberModel
+  withAgentTeamMemberModel,
+  withAgentTeamMemberModels,
+  classifyAgentTeamMemberRole
 } from "./agent-team-model-binding";
 
 export * from "./library-organization";
@@ -580,3 +597,8 @@ export type {
   AdaptationCheckpoint,
   AdaptationGuideBook
 } from "./script-adaptation-progress";
+export type * from "./document-versions";
+
+export * from "./book-images";
+
+export * from "./writing-context-anchors";

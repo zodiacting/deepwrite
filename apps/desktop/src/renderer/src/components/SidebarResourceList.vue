@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import type {
   BookResourceDialogMode,
   CatalogLibraryEntryDragPayload,
   CatalogResourceNodeActionPayload,
   CreationBookDragPayload,
+  CreationTreeReorderPayload,
   LongBookResourceNodeActionPayload,
   LongTreeItemAction,
   ResourceDomain,
@@ -15,6 +16,7 @@ import type {
 } from "../types/workspace";
 import { uiMessage } from "../ui-feedback";
 import { useCreationResourceOrder } from "../composables/useCreationResourceOrder";
+import { useSidebarOrderDrag } from "../composables/useSidebarOrderDrag";
 import {
   collectPinnedResourceNodes,
   excludePinnedResourceNodes,
@@ -44,6 +46,7 @@ const emit = defineEmits<{
   resourceAction: [payload: ResourceSectionActionPayload];
   resourceNodeAction: [payload: CatalogResourceNodeActionPayload];
   moveLibraryEntry: [payload: CatalogLibraryEntryDragPayload];
+  reorderCreationTreeNode: [payload: CreationTreeReorderPayload];
   createExpertSection: [node: ResourceTreeNode];
   createLongDraftSection: [node: ResourceTreeNode];
   longDraftSectionAction: [
@@ -103,7 +106,7 @@ const pinnedResourceNodes = computed(() =>
 const unpinnedSections = computed(() =>
   excludePinnedResourceNodes(
     creationOrder.orderedSections.value,
-    pinnedResourceIds.value
+    pinnedResourceNodes.value.map(({ id }) => id)
   )
 );
 const resourceDomainsByNodeId = computed(
@@ -145,31 +148,22 @@ function reorderCreationBook(payload: CreationBookDragPayload): void {
   creationOrder.reorder(payload);
 }
 
-watch(
-  () =>
-    pinnableResourceNodes(creationOrder.orderedSections.value).map(
-      (node) => node.id
-    ),
-  (validIds) => {
-    const validIdSet = new Set(validIds);
-    if (validIdSet.size === 0) return;
-    const nextIds = pinnedResourceIds.value.filter((id) => validIdSet.has(id));
-    if (nextIds.length === pinnedResourceIds.value.length) return;
-    pinnedResourceIds.value = nextIds;
-    try {
-      localStorage.setItem(
-        PINNED_RESOURCE_STORAGE_KEY,
-        JSON.stringify(nextIds)
-      );
-    } catch {
-      // The in-memory state is still kept in sync when storage is unavailable.
-    }
-  }
-);
+const sidebarOrderDrag = useSidebarOrderDrag({
+  sections: () => unpinnedSections.value,
+  pinnedNodes: () => pinnedResourceNodes.value,
+  domainForPinnedNode: resourceDomainFor,
+  longTreeActionsDisabled: () => Boolean(props.longTreeActionsDisabled),
+  onReorderLibrary: (payload) => emit("resourceNodeAction", payload),
+  onReorderCreationNode: (payload) => emit("reorderCreationTreeNode", payload)
+});
 </script>
 
 <template>
-  <div class="resource-list">
+  <div
+    class="resource-list"
+    @pointerdown="sidebarOrderDrag.start"
+    @click.capture="sidebarOrderDrag.click"
+  >
     <section
       v-if="pinnedResourceNodes.length"
       class="resource-section pinned-resource-section"

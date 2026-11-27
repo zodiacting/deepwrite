@@ -138,7 +138,7 @@ export const EXTERNAL_CONTROL_TOOLS: readonly ExternalControlToolDefinition[] =
       name: "get_agent_run",
       title: "Get agent run",
       description:
-        "Read a returned runId's status, reply and pending question. A review can remain waiting_for_user until the human acts in the app.",
+        "Reads status, latest reply, trace-based toolUsage (including child tools; directSucceeded and normalizedSucceeded partition successes; durationMs is cumulative tool time) and lastCompletedTool. After restart it can reopen the original target/session; interrupted means check saved changes and continue with run_agent using the same sessionId, never blindly replay the whole task. waiting_for_input means the agent asked something: answer it with answer_agent_question, asking the user if needed. waiting_for_user means the user must act in 毛毛写作.",
       inputSchema: ExternalAgentRunInputSchema,
       annotations: readOnly
     },

@@ -1,3 +1,4 @@
+import { conversationVersionOrigin } from "./version-origin";
 import { formatError } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
 import {
@@ -183,7 +184,8 @@ export function createApplyReview(ctx: ProposalLaneContext) {
           document.workspaceId === event.payload.workspaceId &&
           document.stageId === "character_design"
         : mutationTarget?.kind === "expert-draft-file"
-          ? document.id === mutationTarget.documentId &&
+          ? (document.id === mutationTarget.documentId ||
+              document.catalogDocumentId === mutationTarget.documentId) &&
             document.workspaceId === event.payload.workspaceId &&
             document.stageId === "draft" &&
             document.expertSectionId === mutationTarget.sectionId &&
@@ -890,8 +892,7 @@ export function createApplyReview(ctx: ProposalLaneContext) {
       if (
         !predecessor ||
         predecessor.status === "rejected" ||
-        predecessor.status === "conflict" ||
-        predecessor.status === "error"
+        predecessor.status === "conflict"
       ) {
         const message = t(
           "proposalCoordinator.anEarlierAgentEditCouldNotBeSavedThis"
@@ -906,9 +907,17 @@ export function createApplyReview(ctx: ProposalLaneContext) {
       if (predecessor.status !== "accepted") {
         conversation.updateEditProposal(request.runId, request.proposalId, {
           status: "pending",
-          statusMessage: t(
-            "proposalCoordinator.waitingForEarlierEditsToFinishSaving"
-          )
+          statusMessage:
+            predecessor.status === "accepting"
+              ? t("proposalCoordinator.waitingForEarlierEditsToFinishSaving")
+              : predecessor.status === "error"
+                ? t("proposalCoordinator.predecessorSaveFailed", {
+                    title: predecessor.title,
+                    detail: predecessor.statusMessage ?? ""
+                  })
+                : t("proposalCoordinator.reviewPredecessorFirst", {
+                    title: predecessor.title
+                  })
         });
         return;
       }
@@ -1349,6 +1358,11 @@ export function createApplyReview(ctx: ProposalLaneContext) {
           bookId: persistedDocument.workspaceId,
           documentId: persistedDocument.catalogDocumentId,
           content: payload.content,
+          versionOrigin: conversationVersionOrigin(
+            conversation,
+            proposal.runId,
+            proposal.summary
+          ),
           force: true
         });
         const normalizedPayload = {

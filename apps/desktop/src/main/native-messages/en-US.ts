@@ -1,6 +1,14 @@
 export default {
   cloudSkillsLoginRequired:
     "Your Maomao sign-in has expired. Sign in again, then refresh cloud skills.",
+  pickBookImages: "Choose Manuscript Images",
+  bookImageFiles: "Images",
+  bookImageSelectionLimit: "Choose up to 20 images at a time.",
+  insert: "Insert",
+  insertImage: "Image…",
+  updateFilesInUse: "毛毛写作 Files Are In Use",
+  installAnyway: "Install Anyway",
+  updateNotInstalled: "毛毛写作 Update Did Not Complete",
   externalClientTitle: "External agent connection",
   externalClientDetail:
     "This local client can read local works and libraries, open them and start writing tasks. Tasks use your current cloud account, quota and approval settings. Direct text replacement, deletion and key access tools are unavailable. Revoke access at any time in Settings.",
@@ -48,6 +56,8 @@ export default {
   agentTeamConfigInvalidJson:
     "The agent team file is not valid JSON. Check its contents.",
   installAgentTeam: "Import Agent Team",
+  exportMarkdown: "Export Manuscript as Markdown",
+  markdownDocument: "Markdown Document",
   exportDocx: "Export Manuscript as DOCX",
   wordDocument: "Word Document",
   exportTxt: "Export Manuscript as TXT",

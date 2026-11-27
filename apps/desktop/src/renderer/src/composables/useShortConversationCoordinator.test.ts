@@ -412,10 +412,7 @@ describe("useShortConversationCoordinator", () => {
       skill
     ]);
     await test.coordinator.sendMessage();
-    expect(test.ensureDocumentsLoaded).toHaveBeenCalledWith([
-      test.activeDocument.value,
-      skill
-    ]);
+    expect(test.ensureDocumentsLoaded).toHaveBeenCalledWith([skill]);
     expect(test.conversation.sendMessage).toHaveBeenCalledOnce();
   });
   it("keeps full Catalog context construction on the send cold path", async () => {

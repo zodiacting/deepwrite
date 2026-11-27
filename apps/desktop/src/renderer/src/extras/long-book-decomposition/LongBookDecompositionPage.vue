@@ -89,7 +89,12 @@ async function action(operation: () => Promise<unknown>) {
 async function create(
   input: Pick<
     CreateDecompositionJobInput,
-    "mode" | "writingIntent" | "targetSelection" | "autoContinue" | "reuseJobId"
+    | "mode"
+    | "writingIntent"
+    | "targetSelection"
+    | "autoContinue"
+    | "reuseJobId"
+    | "maxConcurrency"
   >
 ) {
   await action(() => props.controller.create(input));
