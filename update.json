@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.8.4",
-  "title": "毛毛写作 1.8.4",
-  "publishedAt": "2026-11-18T08:51:55.373Z",
+  "version": "1.8.5",
+  "title": "毛毛写作 1.8.5",
+  "publishedAt": "2026-11-27T04:43:53.014Z",
   "releaseNotes": [
-    "新增小说改编流程引导，展示当前进度、已保存内容和下一步操作。",
-    "支持作者按保存版本确认规划与试稿，内容变化后提示重新确认，保护未发送草稿。",
-    "收拢独立改编入口，统一从整书拆解接续写作，旧版批量任务可从拆书页恢复。",
-    "完善关联剧本资料承接、重复进入及重开恢复，保留原著、已有手改和提案审批。"
+    "新增长篇写作现场参考、商业网文拆书档案和文风锚点，提升连续写作衔接。",
+    "完善文稿导出、文档版本、图片资源和写作审批流程。",
+    "收拢设备同步与外部控制的运行边界，优化模型、团队和工作区配置。",
+    "新增网文短篇/长篇云端技能包的可复现校验与运行时集成。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.8.4",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.8.5",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
