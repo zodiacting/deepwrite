@@ -2,17 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.8.5",
-  "title": "毛毛写作 1.8.5",
-  "publishedAt": "2026-11-27T04:43:53.014Z",
+  "version": "1.8.6",
+  "title": "毛毛写作 1.8.6",
+  "publishedAt": "2026-11-27T07:51:23.462Z",
   "releaseNotes": [
-    "新增长篇写作现场参考、商业网文拆书档案和文风锚点，提升连续写作衔接。",
-    "完善文稿导出、文档版本、图片资源和写作审批流程。",
-    "收拢设备同步与外部控制的运行边界，优化模型、团队和工作区配置。",
-    "新增网文短篇/长篇云端技能包的可复现校验与运行时集成。"
+    "网文新手引导现已接通真实初始化流程，可创建或选择作品并保存题材路线。",
+    "支持配置云端团队与技能、分阶段模型，并按选择发送首条写作指令。",
+    "保留现有作品绑定、未发送草稿和会话消息队列，改进长篇工作区模型与团队路由。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.8.5",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.8.6",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
