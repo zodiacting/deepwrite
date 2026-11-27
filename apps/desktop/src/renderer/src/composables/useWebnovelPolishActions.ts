@@ -1,20 +1,17 @@
 import { ref } from "vue";
-import {
-  upsertStyleAnchorInAgentsMd,
-  type UserPromptAttachment
-} from "@maomaoxiezuo/contracts/renderer";
+import type { UserPromptAttachment } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator, locale } from "../i18n";
 import { formatError } from "../i18n/errors";
 import { uiMessage } from "../ui-feedback";
-import {
-  mergeBookAgentsMd,
-  writableBookKey,
-  type WritableBook
-} from "../utils/bookAgentsMd";
+import type { WritableBook } from "../utils/bookAgentsMd";
 import { createEditorReferenceAttachment } from "../utils/editorTextReferences";
 import type { WebnovelPolishRequest } from "./useWebnovelPolishSelection";
 import type { AgentConversationController } from "./useAgentConversation";
 const t = createScopedTranslator("extras.webnovelPolish");
+
+function sameWritableBook(a: WritableBook, b: WritableBook): boolean {
+  return a.workspaceType === b.workspaceType && a.id === b.id;
+}
 
 export function useWebnovelPolishActions(options: {
   book(): WritableBook | null;
@@ -36,8 +33,11 @@ export function useWebnovelPolishActions(options: {
       if (request.action === "set_style_anchor") {
         const api = window.maomaoxiezuo;
         if (!api) throw new Error(t("unavailable"));
-        const result = await mergeBookAgentsMd(api, book, (content) =>
-          upsertStyleAnchorInAgentsMd(content, request.reference.text)
+        const { saveBookStyleAnchor } = await import("../utils/bookAgentsMd");
+        const result = await saveBookStyleAnchor(
+          api,
+          book,
+          request.reference.text
         );
         if (!result.ok) {
           uiMessage.error(
@@ -83,7 +83,7 @@ export function useWebnovelPolishActions(options: {
         if (
           options.controller() === controller &&
           controller.sessionId.value === session &&
-          writableBookKey(options.book() ?? book) === writableBookKey(book) &&
+          sameWritableBook(options.book() ?? book, book) &&
           (!controller.draft.value || controller.draft.value === prompt)
         )
           controller.draft.value = previous;

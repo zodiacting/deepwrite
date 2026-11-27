@@ -38,6 +38,7 @@ import type {
   LongWorkspaceSelection
 } from "../types/longWorkspace";
 import { LONG_WORKSPACE_ROOT_LABELS } from "../utils/longWorkspaceResourceTree";
+import type { DualModelStageCategory } from "../utils/dualModelWorkflowPreferences";
 import { uiMessage } from "../ui-feedback";
 import AgentConversation from "./AgentConversation.vue";
 import AppIcon from "./AppIcon.vue";
@@ -69,6 +70,7 @@ const props = defineProps<{
   defaultTextViewMode: TextViewMode;
   autoSaveEnabled: boolean;
   rightCollapsed: boolean;
+  dualModelStageCategory?: DualModelStageCategory | null;
 }>();
 
 provideBookImageContext(() =>
@@ -368,6 +370,7 @@ function forwardPreviewMutation(
         :agent-id="agentProfile.id"
         agent-workspace-type="long"
         :agent-book-id="book.id"
+        :dual-model-stage-category="dualModelStageCategory ?? null"
         :library-domain="undefined"
         :library-skills="undefined"
         :available-skills="availableSkillReferences"

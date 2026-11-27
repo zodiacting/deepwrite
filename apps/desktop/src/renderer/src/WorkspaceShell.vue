@@ -26,11 +26,16 @@ import type {
   AgentTeamMemberModelInput,
   GeneralPermissionMode
 } from "@maomaoxiezuo/contracts";
+import type {
+  AgentTeamProfileView,
+  LinkedSkillIdsByKind
+} from "@maomaoxiezuo/contracts/renderer";
 import { createShortWorkspaceContentRevision } from "@maomaoxiezuo/contracts";
 import {
   activeAgentTeams,
   agentTeamMemberParentId,
-  classifyAgentTeamMemberRole
+  classifyAgentTeamMemberRole,
+  resolveLongAgentIdForRoot
 } from "@maomaoxiezuo/contracts/renderer";
 import type {
   BookTransferAction,
@@ -40,7 +45,7 @@ import LeftSidebar from "./components/LeftSidebar.vue";
 import ToastHost from "./components/ToastHost.vue";
 import { useWebnovelPolishActions } from "./composables/useWebnovelPolishActions";
 import type { UserPromptAttachment } from "@maomaoxiezuo/contracts/renderer";
-import { writableBookKey, type WritableBook } from "./utils/bookAgentsMd";
+import type { WritableBook } from "./utils/bookAgentsMd";
 import WritingWorkspaceModule from "./components/WritingWorkspaceModule.vue";
 import { registerWorkspaceSystemEventRoutes } from "./events/registerWorkspaceSystemEventRoutes";
 import { systemEventCenter } from "./events/systemEventCenter";
@@ -1682,7 +1687,7 @@ const {
 });
 const { preferences: dualModelPreferences } = useDualModelWorkflowPreferences();
 const activeDualModelStage = computed(() => {
-  if (isLongWorkspaceActive.value)
+  if (activeLongBookId.value !== null)
     return stageCategoryForLongRoot(activeLongAgentRoot.value);
   const document = activeAgentDocument.value;
   return document.domain === "creation" &&
@@ -1691,18 +1696,17 @@ const activeDualModelStage = computed(() => {
     : null;
 });
 const activeDualModelConversation = computed(() =>
-  isLongWorkspaceActive.value
+  activeLongBookId.value !== null
     ? activeLongConversation.value
     : activeConversation.value
 );
 const dualModelTeamTargets = computed(() => {
   const catalog = settingsStore.agentTeamCatalog;
   const document = activeAgentDocument.value;
-  const workspaceType = isLongWorkspaceActive.value
-    ? "long"
-    : document.workspaceType;
-  const parentAgentId = isLongWorkspaceActive.value
-    ? activeLongAgentRoot.value
+  const longBookSelected = activeLongBookId.value !== null;
+  const workspaceType = longBookSelected ? "long" : document.workspaceType;
+  const parentAgentId = longBookSelected
+    ? resolveLongAgentIdForRoot(activeLongAgentRoot.value)
     : document.shortAgentId;
   if (
     !catalog ||
@@ -1712,7 +1716,7 @@ const dualModelTeamTargets = computed(() => {
       workspaceType !== "script")
   )
     return [];
-  const bookId = isLongWorkspaceActive.value
+  const bookId = longBookSelected
     ? activeLongBookId.value
     : document.workspaceId;
   const active = activeAgentTeams(catalog, workspaceType, bookId ?? undefined);
@@ -1748,32 +1752,160 @@ const dualModelRouter = useDualModelStageRouting({
       : selectTemperature(temperature)
 });
 
+const onboardingBooks = computed(() => [
+  ...(catalogSnapshot.value?.books ?? []).map((book) => ({
+    id: book.id,
+    title: book.title,
+    workspaceType: book.bookType,
+    linkedSkillIdsByKind: book.linkedSkillIdsByKind
+  })),
+  ...longBooks.value.map((book) => ({
+    id: book.id,
+    title: book.title,
+    workspaceType: "long" as const,
+    linkedSkillIdsByKind: book.linkedSkillIdsByKind
+  }))
+]);
+const onboardingActiveBook = computed(() => {
+  if (activeLongBookId.value)
+    return { bookId: activeLongBookId.value, workspaceType: "long" as const };
+  const document = activeAgentDocument.value;
+  if (
+    document.domain !== "creation" ||
+    !document.workspaceId ||
+    !document.workspaceType
+  )
+    return null;
+  return {
+    bookId: document.workspaceId,
+    workspaceType: document.workspaceType
+  };
+});
+const webnovelOnboardingExecuting = ref(false);
+
 function openWebnovelOnboarding(): void {
+  if (!settingsStore.agentTeamCatalog) {
+    const api = window.maomaoxiezuo;
+    if (api)
+      void settingsStore
+        .ensureAgentTeamsLoaded(() => api.agentTeams.list())
+        .catch((error: unknown) =>
+          uiMessage.warning(formatError(error, t("failedToLoadAgentTeams")))
+        );
+  }
   webnovelOnboardingOpen.value = true;
 }
 
-function saveWebnovelOnboarding(payload: {
+async function saveWebnovelOnboarding(payload: {
   preferences: import("./utils/dualModelWorkflowPreferences").DualModelWorkflowPreferences;
   teamBindings: AgentTeamMemberModelInput[];
-}): void {
-  const stored = updateDualModelWorkflowPreferences(payload.preferences);
-  if (!stored) uiMessage.warning(t("dualModelPreferencesCouldNotBeSaved"));
-  if (payload.preferences.enabled) dualModelRouter.applyCurrent();
-  if (payload.teamBindings.length) {
-    void setAgentTeamMemberModels(payload.teamBindings);
-  } else {
-    uiMessage.success(t("webnovelOnboardingSaved"));
+  bookPlan: import("./components/WebnovelOnboardingDialog.vue").OnboardingBookPlan;
+  linkedSkillIdsByKind: LinkedSkillIdsByKind;
+  skillsLoaded: boolean;
+  selectedTeamId: string | null;
+  selectedTeam: AgentTeamProfileView | null;
+  syncTeam: boolean;
+  initialPrompt: string;
+  sendImmediately: boolean;
+  locale: "zh-CN" | "en-US";
+}): Promise<void> {
+  if (webnovelOnboardingExecuting.value) return;
+  webnovelOnboardingExecuting.value = true;
+  try {
+    const { runWebnovelOnboardingExecution } =
+      await import("./composables/useWebnovelOnboardingExecution");
+    await runWebnovelOnboardingExecution(payload, {
+      navigation: {
+        isSettingsOpen: () => currentView.value === "settings",
+        closeSettings: () => featureHost.closeSettings(),
+        showConversation: featureHost.showConversation
+      },
+      books: {
+        api: () => window.maomaoxiezuo,
+        createLongBook,
+        createShortBook: (input) => shortBookLifecycle.createBook(input),
+        activeBookId(workspaceType): string | null {
+          if (workspaceType === "long") return activeLongBookId.value;
+          const document = activeAgentDocument.value;
+          if (
+            document.domain === "creation" &&
+            document.workspaceId &&
+            document.workspaceType === workspaceType
+          )
+            return document.workspaceId;
+          const resourceId =
+            activeCreationResourceId.value || selectedResourceId.value;
+          const bookId = resolveBookWorkspaceId(
+            catalogProjection.value ?? undefined,
+            resourceId
+          );
+          return catalogSnapshot.value?.books.some(
+            (book) => book.id === bookId && book.bookType === workspaceType
+          )
+            ? (bookId ?? null)
+            : null;
+        },
+        async openBook(bookId, workspaceType) {
+          if (workspaceType === "long") {
+            await openLongBook(bookId);
+            return;
+          }
+          const targetId = resolvePreferredBookResourceId(
+            catalogProjection.value ?? undefined,
+            bookId
+          );
+          const target = targetId
+            ? findResourceNodeIn(resourceTreeSections.value, targetId)
+            : null;
+          if (!target) throw new Error("找不到所选作品的工作区入口。");
+          await selectResource(target);
+        },
+        refreshCatalog: async () => {
+          await loadCatalogSnapshot();
+        },
+        refreshLongBooks: () => loadLongBookList({ force: true }),
+        saveBookTeamBinding: async (binding) => {
+          const { saveBookAgentTeamBinding } =
+            await import("./composables/useBookAgentTeamBinding");
+          await saveBookAgentTeamBinding(binding);
+        },
+        setAgentTeamMemberModels
+      },
+      models: {
+        savePreferences: updateDualModelWorkflowPreferences,
+        currentCategory: () => activeDualModelStage.value,
+        longWorkspaceActive: () => activeLongBookId.value !== null,
+        selectLongModel,
+        selectLongThinking,
+        selectLongTemperature,
+        selectLongAgentTeamMode,
+        selectShortModel: selectModel,
+        selectShortThinking: selectThinking,
+        selectShortTemperature: selectTemperature,
+        selectShortAgentTeamMode: selectAgentTeamMode
+      },
+      conversation: {
+        nextTick,
+        drainConversationRegistry: conversationRuntimeRegistry.drain,
+        updateLongDraft: updateLongComposerDraft,
+        updateShortDraft: updateComposerDraft,
+        sendLongMessage: () => sendLongMessage(),
+        sendShortMessage: () => sendMessage(),
+        focusComposer: () =>
+          document
+            .querySelector<HTMLTextAreaElement>(".conversation-pane textarea")
+            ?.focus()
+      },
+      ui: {
+        closeDialog: () => (webnovelOnboardingOpen.value = false),
+        success: (message) => uiMessage.success(message),
+        warning: (message) => uiMessage.warning(message),
+        error: (message) => uiMessage.error(message)
+      }
+    });
+  } finally {
+    webnovelOnboardingExecuting.value = false;
   }
-  webnovelOnboardingOpen.value = false;
-}
-
-async function useOnboardingPrompt(prompt: string): Promise<void> {
-  if (isLongWorkspaceActive.value) useLongSuggestion(prompt);
-  else useSuggestion(prompt);
-  await nextTick();
-  document
-    .querySelector<HTMLTextAreaElement>(".conversation-pane textarea")
-    ?.focus();
 }
 
 const shortAgentActivityResourceId = computed(
@@ -2543,7 +2675,7 @@ const activeWritableBookKey = computed(() => {
   const book = writableBooks.value.find(
     (book) => book.id === id && book.workspaceType === type
   );
-  return book ? writableBookKey(book) : undefined;
+  return book ? `${book.workspaceType}:${book.id}` : undefined;
 });
 async function sendLongPolishMessage(
   attachments: UserPromptAttachment[],
@@ -3051,6 +3183,7 @@ onBeforeUnmount(() => {
 
     <LongWorkspaceModule
       v-if="activeFeature === 'long-workspace'"
+      :dual-model-stage-category="activeDualModelStage"
       :conversation-controller="activeLongConversation"
       :book="activeLongBookSummary"
       :selection="activeLongSelection"
@@ -3120,6 +3253,7 @@ onBeforeUnmount(() => {
 
     <WritingWorkspaceModule
       v-if="activeFeature === 'conversation'"
+      :dual-model-stage-category="activeDualModelStage"
       :conversation-controller="activeConversation"
       :conversation-context="writingConversationContext"
       :editor="writingEditorViewModel"
@@ -3308,9 +3442,13 @@ onBeforeUnmount(() => {
     "
     :preferences="dualModelPreferences"
     :current-category="activeDualModelStage"
+    :books="onboardingBooks"
+    :active-book-id="onboardingActiveBook?.bookId ?? null"
+    :active-workspace-type="onboardingActiveBook?.workspaceType ?? null"
+    :agent-team-catalog="settingsStore.agentTeamCatalog"
     :team-targets="dualModelTeamTargets"
+    :executing="webnovelOnboardingExecuting"
     @close="webnovelOnboardingOpen = false"
     @save="saveWebnovelOnboarding"
-    @starter-prompt="useOnboardingPrompt"
   />
 </template>

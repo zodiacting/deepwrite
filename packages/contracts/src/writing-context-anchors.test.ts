@@ -4,6 +4,7 @@ import {
   STYLE_ANCHOR_MAX_CHARACTERS,
   REVISION_RULE_MAX_CHARACTERS,
   upsertStyleAnchorInAgentsMd as anchor,
+  upsertTrackPresetInAgentsMd as track,
   appendRevisionPreferenceToAgentsMd as revision
 } from "./writing-context-anchors";
 import {
@@ -16,7 +17,10 @@ import {
 } from "./long-workspace/ids";
 
 function content(
-  result: ReturnType<typeof anchor> | ReturnType<typeof revision>
+  result:
+    | ReturnType<typeof anchor>
+    | ReturnType<typeof track>
+    | ReturnType<typeof revision>
 ) {
   expect(result.ok).toBe(true);
   if (!result.ok) throw new Error(result.reason);
@@ -24,6 +28,35 @@ function content(
 }
 
 describe("book writing context anchor helpers", () => {
+  it("upserts an idempotent commercial track block and preserves surrounding rules", () => {
+    const first = content(track("# Book\n\n## Notes\nKeep", "Track one"));
+    const changed = content(track(first, "Track two"));
+    expect(changed).toContain("# Book");
+    expect(changed).toContain("## Notes\nKeep");
+    expect(changed).not.toContain("Track one");
+    expect(changed.match(/maomao:track-preset:start/gu)).toHaveLength(1);
+    expect(content(track(changed, "Track two"))).toBe(changed);
+    expect(track("", " \r\n ")).toMatchObject({
+      ok: false,
+      reason: "empty_preset"
+    });
+  });
+
+  it("enforces the shared 10000-code-point limit for track presets", () => {
+    const blockOverhead = Array.from(content(track("", "x"))).length;
+    const prefix = "😀".repeat(AGENTS_MD_MAX_CHARACTERS - blockOverhead - 2);
+    expect(track(prefix, "x")).toMatchObject({
+      ok: true,
+      totalChars: AGENTS_MD_MAX_CHARACTERS
+    });
+    expect(track(prefix + "x", "x")).toEqual({
+      ok: false,
+      reason: "exceeds_limit",
+      totalChars: AGENTS_MD_MAX_CHARACTERS + 1,
+      maxChars: AGENTS_MD_MAX_CHARACTERS
+    });
+  });
+
   it("inserts a delimited quoted anchor and normalizes CRLF and CR", () => {
     const result = anchor("# Book\r\nKeep this.\r", "  One.\r\n\rTwo.  ");
     const text = content(result);

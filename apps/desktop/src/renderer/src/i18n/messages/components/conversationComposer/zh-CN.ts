@@ -32,5 +32,8 @@ export default {
   sendQueuedNow: "立即发送",
   imageNeedsNextTurn: "含图片，只能下一轮发送",
   reviewFirst: "先审阅修改",
-  withdrawTooManyAttachments: "附件过多，无法放回输入框。"
+  withdrawTooManyAttachments: "附件过多，无法放回输入框。",
+  dualModelPlanning: "双模型 · 规划",
+  dualModelDrafting: "双模型 · 正文",
+  openWebnovelOnboarding: "打开网文配置"
 };

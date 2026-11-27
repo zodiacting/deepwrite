@@ -9,6 +9,8 @@ export const AGENTS_MD_MAX_CHARACTERS = WRITING_CONTEXT_MAX_CHARACTERS;
 
 const STYLE_START = "<!-- maomao:style-anchor:start -->";
 const STYLE_END = "<!-- maomao:style-anchor:end -->";
+const TRACK_PRESET_START = "<!-- maomao:track-preset:start -->";
+const TRACK_PRESET_END = "<!-- maomao:track-preset:end -->";
 const REVISION_HEADING = "## 作者改稿偏好（由修改分析沉淀）";
 
 type Failure<R extends string> = {
@@ -94,6 +96,33 @@ export function upsertStyleAnchorInAgentsMd(
     totalChars,
     truncatedExcerpt: clipped !== excerpt
   };
+}
+
+/** Replaces the onboarding-owned commercial track block without touching other rules. */
+export function upsertTrackPresetInAgentsMd(
+  existingContent: string,
+  presetBody: string
+): { ok: true; content: string; totalChars: number } | Failure<"empty_preset"> {
+  const existing = normalize(existingContent);
+  const body = normalize(presetBody).trim();
+  if (!body) return failure("empty_preset", existing);
+  const block = [TRACK_PRESET_START, body, TRACK_PRESET_END].join("\n");
+  const start =
+    /^<!-- maomao:track-preset:start -->$/mu.exec(existing)?.index ?? -1;
+  const afterStart =
+    start < 0 ? "" : existing.slice(start + TRACK_PRESET_START.length);
+  const endMatch = /^<!-- maomao:track-preset:end -->$/mu.exec(afterStart);
+  const end = endMatch
+    ? start + TRACK_PRESET_START.length + endMatch.index
+    : -1;
+  const content =
+    start >= 0 && end >= 0
+      ? splice(existing, start, end + TRACK_PRESET_END.length, block)
+      : splice(existing, existing.length, existing.length, block);
+  const totalChars = writingContextCharacterCount(content);
+  if (totalChars > AGENTS_MD_MAX_CHARACTERS)
+    return failure("exceeds_limit", content);
+  return { ok: true, content, totalChars };
 }
 
 /** Markdown headings outside fenced code, retaining offsets for minimal replacement. */

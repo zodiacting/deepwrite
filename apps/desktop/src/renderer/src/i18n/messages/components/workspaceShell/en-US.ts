@@ -31,5 +31,6 @@ export default {
     "The target file or its parent entry no longer exists.",
   resizeLeftSidebar: "Resize left sidebar",
   webnovelOnboardingSaved: "Settings saved and applied.",
-  dualModelPreferencesCouldNotBeSaved: "Could not save dual-model settings."
+  dualModelPreferencesCouldNotBeSaved: "Could not save dual-model settings.",
+  failedToLoadAgentTeams: "Could not load agent teams."
 };

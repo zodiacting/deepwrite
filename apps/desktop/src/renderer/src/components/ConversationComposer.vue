@@ -23,6 +23,8 @@ import type { ComposerReferenceTrigger } from "../utils/composerReferences";
 import { agentTeamMemberReferences } from "../utils/agentTeamMemberReferences";
 import { PROMPT_ATTACHMENT_ACCEPT } from "../utils/promptAttachments";
 import { useConversationAttachments } from "../composables/useConversationAttachments";
+import type { DualModelStageCategory } from "../utils/dualModelWorkflowPreferences";
+import { useDualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
 import { useConversationComposer } from "../composables/useConversationComposer";
 import { useAttachmentDrop } from "../composables/useAttachmentDrop";
 import { countPendingEditReviews } from "../composables/agent-conversation/pending-review";
@@ -34,7 +36,6 @@ import { useSettingsStore } from "../stores/settingsStore";
 import AppIcon from "./AppIcon.vue";
 import PromptAttachmentList from "./PromptAttachmentList.vue";
 import AgentTeamModeSelect from "./AgentTeamModeSelect.vue";
-import WebnovelOnboardingBanner from "./WebnovelOnboardingBanner.vue";
 import ContextCompactionButton from "./ContextCompactionButton.vue";
 import ContextWindowIndicator from "./ContextWindowIndicator.vue";
 import ConversationModelConfigSelect from "./ConversationModelConfigSelect.vue";
@@ -44,10 +45,12 @@ import ComposerMoreSettings from "./ComposerMoreSettings.vue";
 import ComposerCloudSkills from "./ComposerCloudSkills.vue";
 import ComposerQueuedMessages from "./ComposerQueuedMessages.vue";
 import VoiceInputBar from "./VoiceInputBar.vue";
+import { WebnovelOnboardingBanner } from "./lazyAppComponents";
 
 const t = createScopedTranslator("components.conversationComposer");
 
 const settingsStore = useSettingsStore();
+const { preferences: dualModelPreferences } = useDualModelWorkflowPreferences();
 const textAttachmentsTotalMaxCharacters = () =>
   maxTextAttachmentCharactersForBudget(
     settingsStore.generalSettings.contextCompaction.budgetTokens
@@ -76,6 +79,7 @@ const props = defineProps<{
   agentId: WorkspaceAgentId | LongAgentId | undefined;
   agentWorkspaceType: "short" | "script" | "long" | undefined;
   agentBookId?: string | undefined;
+  dualModelStageCategory?: DualModelStageCategory | null;
   libraryDomain: LibraryAgentDomain | undefined;
   availableSkills: ComposerReferenceOption[];
   availableMaterials: ComposerReferenceOption[];
@@ -531,6 +535,32 @@ defineExpose({ focusInput });
                 @select-temperature="emit('selectTemperature', $event)"
                 @toggle-web-search="emit('toggleWebSearch', $event)"
               />
+              <button
+                v-if="
+                  dualModelPreferences.enabled &&
+                  props.agentWorkspaceType &&
+                  props.dualModelStageCategory
+                "
+                class="dual-model-stage-badge"
+                type="button"
+                :aria-label="
+                  t(
+                    props.dualModelStageCategory === 'planning'
+                      ? 'dualModelPlanning'
+                      : 'dualModelDrafting'
+                  )
+                "
+                :title="t('openWebnovelOnboarding')"
+                @click="emit('openWebnovelOnboarding')"
+              >
+                {{
+                  t(
+                    props.dualModelStageCategory === "planning"
+                      ? "dualModelPlanning"
+                      : "dualModelDrafting"
+                  )
+                }}
+              </button>
             </div>
             <div class="composer-actions">
               <ComposerMoreSettings>
@@ -619,3 +649,24 @@ defineExpose({ focusInput });
     </div>
   </footer>
 </template>
+
+<style scoped>
+.dual-model-stage-badge {
+  align-self: center;
+  flex: none;
+  border: 1px solid var(--theme-line);
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.76rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dual-model-stage-badge:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+</style>

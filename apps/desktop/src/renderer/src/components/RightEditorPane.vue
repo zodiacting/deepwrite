@@ -78,7 +78,9 @@ import {
   useBookImageResolver
 } from "../composables/bookImageContext";
 import { useBookImageInsertion } from "../composables/useBookImageInsertion";
-import WebnovelPolishMenu from "./WebnovelPolishMenu.vue";
+const WebnovelPolishMenu = defineAsyncComponent(
+  () => import("./WebnovelPolishMenu.vue")
+);
 import {
   useWebnovelPolishSelection,
   type WebnovelPolishRequest

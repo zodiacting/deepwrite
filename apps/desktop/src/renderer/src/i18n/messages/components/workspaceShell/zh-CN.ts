@@ -27,5 +27,6 @@ export default {
     "目标文件或所属条目已不存在，无法跳转。",
   resizeLeftSidebar: "调整左侧栏宽度",
   webnovelOnboardingSaved: "配置已保存并应用。",
-  dualModelPreferencesCouldNotBeSaved: "双模型设置未能保存。"
+  dualModelPreferencesCouldNotBeSaved: "双模型设置未能保存。",
+  failedToLoadAgentTeams: "加载智能体团队失败。"
 };

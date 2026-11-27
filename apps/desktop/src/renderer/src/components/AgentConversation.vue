@@ -42,6 +42,7 @@ import ConversationMessageList from "./ConversationMessageList.vue";
 import ConversationTurnNavigator from "./ConversationTurnNavigator.vue";
 import { AGENT_ACTIVITY_CONTEXT_KEY } from "../composables/agentActivityContext";
 import { WORKSPACE_WEB_SEARCH_DISABLED_REASON } from "../composables/agent-conversation/web-search";
+import type { DualModelStageCategory } from "../utils/dualModelWorkflowPreferences";
 
 const t = createScopedTranslator("components.agentConversation");
 
@@ -76,6 +77,7 @@ const props = withDefaults(
     agentId: WorkspaceAgentId | LongAgentId | undefined;
     agentWorkspaceType?: "short" | "script" | "long";
     agentBookId?: string | undefined;
+    dualModelStageCategory?: DualModelStageCategory | null;
     allowLiveEditReview?: boolean;
     libraryDomain: LibraryAgentDomain | undefined;
     librarySkills: readonly Pick<LibraryAgentSkill, "name">[] | undefined;
@@ -501,6 +503,7 @@ const {
         :agent-id="agentId"
         :agent-workspace-type="agentWorkspaceType"
         :agent-book-id="agentBookId"
+        :dual-model-stage-category="dualModelStageCategory ?? null"
         :library-domain="libraryDomain"
         :available-skills="availableSkills"
         :available-materials="availableMaterials"

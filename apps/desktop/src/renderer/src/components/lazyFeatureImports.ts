@@ -78,6 +78,8 @@ export const loadSaveConflictDialog = () => import("./SaveConflictDialog.vue");
 export const loadStartupAlertDialog = () => import("./StartupAlertDialog.vue");
 export const loadWebnovelOnboardingDialog = () =>
   import("./WebnovelOnboardingDialog.vue");
+export const loadWebnovelOnboardingBanner = () =>
+  import("./WebnovelOnboardingBanner.vue");
 export const loadDeviceSyncPage = () =>
   import("../extras/device-sync/DeviceSyncPage.vue");
 export const loadStyleComparisonPage = () =>

@@ -19,6 +19,7 @@ import type { WebnovelPolishRequest } from "../composables/useWebnovelPolishSele
 import RightEditorPane from "./RightEditorPane.vue";
 import WorkspacePaneResizer from "./WorkspacePaneResizer.vue";
 import type { EditorCompositionChange } from "../composables/useEditorComposition";
+import type { DualModelStageCategory } from "../utils/dualModelWorkflowPreferences";
 
 const ScriptAdaptationGuide = defineAsyncComponent(
   () => import("../features/script-adaptation/ScriptAdaptationGuide.vue")
@@ -99,6 +100,7 @@ const props = defineProps<{
   adaptationDirty?: boolean;
   refreshAdaptation?: () => Promise<unknown>;
   rightCollapsed: boolean;
+  dualModelStageCategory?: DualModelStageCategory | null;
   polishBusy?: boolean;
 }>();
 const rightPane = computed(() => ({ collapsed: props.rightCollapsed }));
@@ -179,6 +181,7 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     ref="conversationView"
     v-if="paneLayout === 'agent-editor' || !rightCollapsed"
     v-bind="conversationContext"
+    :dual-model-stage-category="dualModelStageCategory ?? null"
     :right-pane="paneLayout === 'editor-agent'"
     :messages="conversationController.messages.value"
     :conversation-history="conversationController.history.value"

@@ -1,4 +1,7 @@
-import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts/renderer";
+import {
+  upsertStyleAnchorInAgentsMd,
+  type MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 
 export interface WritableBook {
@@ -43,4 +46,14 @@ export async function mergeBookAgentsMd<T extends MergeResult>(
   } finally {
     if (pending.get(key) === operation) pending.delete(key);
   }
+}
+
+export function saveBookStyleAnchor(
+  api: MaomaoxiezuoApi,
+  book: WritableBook,
+  excerpt: string
+) {
+  return mergeBookAgentsMd(api, book, (content) =>
+    upsertStyleAnchorInAgentsMd(content, excerpt)
+  );
 }

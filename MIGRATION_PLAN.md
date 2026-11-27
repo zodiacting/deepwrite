@@ -1,5 +1,11 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+## 2026-11-27 提交并发布 1.8.6（进行中）
+
+- 任务契约：提交网文新手引导的真实初始化流程及相关本地化/契约更新，将 1.8.5 递增至 1.8.6，构建 Windows x64 NSIS 并上传既有 COS 更新源。沿用既有工作区、书籍、团队/技能授权、模型偏好和会话发送链路，不新增发布框架或云端服务。
+- 复用与验收：复用 `cos-auto-update-release`、项目发布手册及 `pnpm release:win:full` 默认流程。遵从每次打包不跑全量测试的约定，不使用 `--verify`；先提交源码，再执行 Renderer 边界/本地化、生产构建、性能预算、包内容/构建溯源、最终 EXE SHA-512、公网完整下载 SHA-256/大小和三份清单一致性校验。成功后单独提交根目录 `update.json`，版本文件保留在工作树。
+- 风险与回滚：原工作区增量、未跟踪文件和线上 1.8.5 清单备份于 `/tmp/maomaoxiezuo-release-1.8.6/`；保留旧安装包。只恢复匹配版本/清单或逐项撤回本轮提交，不覆盖真实作品和其他改动。Windows 实机安装升级及真实网文连续创作体验仍由作者验收。
+
 ## 2026-11-27 提交并发布 1.8.5（已完成）
 
 - 任务契约：提交当前长篇写作、导出/版本、设备同步清理、模型/团队配置、网文能力及相关桌面界面增量，将 1.8.4 递增至 1.8.5，构建 Windows x64 NSIS 并上传既有 COS 更新源。沿用当前仓库已有实现，不新增发布框架或云端部署。
@@ -898,6 +904,12 @@ M vitest.config.ts
 - **Contracts and Main:** `packages/contracts/src/agent-team-model-binding.ts`, its test, `packages/contracts/src/system.ts`, `packages/contracts/src/preload-api.ts`, `packages/contracts/src/renderer.ts`, `apps/desktop/src/main/agent-team-member-models.ts` and test, `apps/desktop/src/main/agent-team-config-store.ts`, `apps/desktop/src/main/ipc/agent-team-commands.ts`, and `apps/desktop/src/preload/agent-teams-api.ts` / `index.ts`.
 - **Renderer:** `apps/desktop/src/renderer/src/utils/dualModelWorkflowPreferences.ts` and test, `composables/useDualModelStageRouting.ts` and test, `components/AgentTeamDualModelBar.vue`, `AgentTeamMemberModelSelect.vue`, `AgentTeamCatalogFeature.vue` and test, `AgentTeamModeSelect.vue`, `WebnovelOnboardingDialog.vue` and test, `WebnovelOnboardingBanner.vue`, `ConversationComposer.vue`, `AgentConversation.vue`, `WritingWorkspaceModule.vue`, `LongWorkspaceModule.vue`, `WorkspaceFeatureModules.vue`, `SidebarProfileMenu.vue`, `LeftSidebar.vue`, and `WorkspaceShell.vue`.
 - **Localization and verification:** Updated both locales under `apps/desktop/src/renderer/src/i18n/messages/components/` and the workspace settings messages for the batch success toast. Focused tests cover schema compatibility, atomic persistence, stage routing, onboarding payloads, and team authority. The Renderer language-data budget is now 860,000 B to accommodate web-novel polish, dual-model routing, and onboarding translations; the build check's diagnostic uses the same limit.
+
+## Wave 3C: Real Web-Novel Initialization
+
+- Rebuilt the lazy onboarding dialog as a three-step workspace, track, cloud-team, cloud-skill, and dual-model setup. Its submit path dynamically imports `useWebnovelOnboardingExecution`, creates or opens the real book, persists selected bindings, merges the optional track block into `AGENTS.md`, applies the active model and team mode, and can send the first prompt.
+- Added the idempotent `upsertTrackPresetInAgentsMd` contract helper and localized compact composer stage badge. The Renderer still uses the existing lazy feature route for onboarding; long preset bodies remain in TypeScript prompt data.
+- Verification coverage: contract upsert tests, onboarding UI tests, execution-pipeline tests, and existing team/model/lazy-feature regressions. Build budget checks remain the gate for the 1,200,000 B app JavaScript and 860,000 B language-data limits.
 
 ## Notes
 - DeepWrite uses Electron + Vue 3

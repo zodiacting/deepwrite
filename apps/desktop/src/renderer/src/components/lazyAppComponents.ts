@@ -152,6 +152,9 @@ export const StartupAlertDialog = lazyFeature((features) =>
 export const WebnovelOnboardingDialog = lazyFeature((features) =>
   features.loadWebnovelOnboardingDialog()
 );
+export const WebnovelOnboardingBanner = lazyFeature((features) =>
+  features.loadWebnovelOnboardingBanner()
+);
 export const DeviceSyncPage = lazyFeature((features) =>
   features.loadDeviceSyncPage()
 );
