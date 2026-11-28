@@ -1,13 +1,9 @@
 export default {
-  title: "Workflow Hub",
+  title: "Dual-Model & Room Setup",
   subtitle:
-    "Review the four stages for the active book and configure its models, cloud team, and skills.",
-  close: "Close Workflow Hub",
-  modeHub: "Workflow Hub",
-  modeConfig: "Dual Models and Book Setup",
+    "Configure planning and drafting models, then sync cloud teams and skills.",
+  close: "Close Dual-Model & Room Setup",
   targetBookTitle: "Target book and commercial track",
-  createBookShortcut: "+ Create book",
-  goCreateBook: "+ Create book",
   noBooksForConfig:
     "No books yet. Save global dual-model defaults or create a book.",
   selectBookForBindings:
@@ -46,11 +42,10 @@ export default {
   skillPlot: "Plot design",
   skillStyle: "Writing style",
   skillOther: "Other",
-  backHub: "Back to Hub",
   cancel: "Cancel",
   saveConfig: "Save settings",
   applying: "Saving…",
   bannerText: "Configure planning and drafting models for web fiction",
-  openGuide: "Workflow Hub",
-  dismissBanner: "Dismiss Workflow Hub prompt"
+  openGuide: "Dual-Model Setup",
+  dismissBanner: "Dismiss dual-model setup prompt"
 };

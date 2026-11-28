@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
 import {
   selectRelevantSkillReferences,
   selectedSkillMethods,
@@ -44,7 +45,103 @@ const input = (
   workspaceContext: { attachedSkills: [entry, ...cards] }
 });
 
+const referenceDirectory = new URL(
+  "../../../resources/cloud-writing/webnovel-exemplars/maomao-webnovel-exemplars/references/",
+  import.meta.url
+);
+// Use the shipped file bodies and H1 metadata, which the cloud runtime uses
+// for discovery; short synthetic fixtures cannot catch a preload-cap failure.
+const actualExemplars = readdirSync(referenceDirectory)
+  .filter((filename) => filename.endsWith(".md"))
+  .sort()
+  .map((filename) => {
+    const content = readFileSync(new URL(filename, referenceDirectory), "utf8");
+    return {
+      ...exemplarEntry,
+      id: `${exemplarEntry.id}:ref:${filename}`,
+      title: `${exemplarEntry.title} / references/${filename}`,
+      description: /^#\s+(.+)$/mu.exec(content)?.[1] ?? "",
+      content
+    };
+  });
+
 describe("bounded skill reference selection", () => {
+  it("keeps all 13 shipped Markdown cards below the maintenance and runtime caps", () => {
+    expect(actualExemplars).toHaveLength(13);
+    for (const card of actualExemplars) {
+      expect(card.description, card.id).not.toBe("");
+      expect(card.content.length, card.id).toBeGreaterThan(0);
+      expect(card.content.length, card.id).toBeLessThanOrEqual(5_000);
+      expect(card.content.length, card.id).toBeLessThanOrEqual(5_500);
+    }
+  });
+  it.each([
+    ["历史古代 毒士权谋 律法反杀", "history-prodigal"],
+    ["古代种田 边关发配 开荒", "era-farming"],
+    ["国运 民俗 中式恐怖 规则设计", "guoyun-folklore"],
+    ["悬疑脑洞 死考 智斗 信息危害", "suspense-rules"],
+    ["末世言情 阴湿反派救赎", "apocalypse-romance"],
+    ["末日求生 限次解析 车队生存", "apocalypse-hoarding"],
+    ["都市玄学 算命 捉鬼 科学普法", "metaphysics-urban"],
+    ["玄幻 妖魔收录 镇魔 暗黑杀伐", "xuanhuan-faceslap"],
+    ["都市言情 职场双强 暧昧推拉", "female-modern-romance"],
+    ["都市高武 天赋 公会羁绊", "urban-system"]
+  ])("selects the dedicated shipped card for %s", (genre, wanted) => {
+    const run = input(actualExemplars, "写下一章");
+    run.workspaceContext!.attachedSkills!.push(exemplarEntry);
+    run.workspaceContext!.longWorkspace = {
+      ...workspace("long", "draft", "chapter_one"),
+      genre
+    };
+    const expected = [`${exemplarEntry.id}:ref:exemplar-${wanted}.md`];
+    expect(
+      selectRelevantSkillReferences(run, [exemplarEntry]).map((card) => card.id)
+    ).toEqual(expected);
+    // Reordering siblings must not silently switch tracks on a scoring tie.
+    run.workspaceContext!.attachedSkills = [
+      exemplarEntry,
+      ...actualExemplars.toReversed()
+    ];
+    expect(
+      selectRelevantSkillReferences(run, [exemplarEntry]).map((card) => card.id)
+    ).toEqual(expected);
+  });
+  it.each([
+    ["国运", "guoyun-folklore"],
+    ["民俗", "guoyun-folklore"],
+    ["中式恐怖", "guoyun-folklore"],
+    ["玄学", "metaphysics-urban"],
+    ["算命", "metaphysics-urban"],
+    ["捉鬼", "metaphysics-urban"],
+    ["普法", "metaphysics-urban"],
+    ["末日", "apocalypse-hoarding"],
+    ["求生", "apocalypse-hoarding"],
+    ["解析", "apocalypse-hoarding"],
+    ["救赎", "apocalypse-romance"],
+    ["阴湿", "apocalypse-romance"],
+    ["边关", "era-farming"],
+    ["发配", "era-farming"],
+    ["脑洞", "suspense-rules"],
+    ["妖魔", "xuanhuan-faceslap"],
+    ["镇魔", "xuanhuan-faceslap"],
+    ["公会", "urban-system"],
+    ["天赋", "urban-system"],
+    ["职场", "female-modern-romance"],
+    ["暧昧", "female-modern-romance"],
+    ["死考", "suspense-rules"],
+    ["毒士", "history-prodigal"]
+  ])(
+    "routes the atomic keyword %s among all shipped siblings",
+    (phrase, wanted) => {
+      const run = input(actualExemplars, phrase);
+      run.workspaceContext!.attachedSkills!.push(exemplarEntry);
+      expect(
+        selectRelevantSkillReferences(run, [exemplarEntry]).map(
+          (card) => card.id
+        )
+      ).toEqual([`${exemplarEntry.id}:ref:exemplar-${wanted}.md`]);
+    }
+  );
   it("caps at two files and 8000 characters, skips oversized cards and never loads unselected parents or parts", () => {
     const cards = [
       ref("large", "玄幻", 8001),

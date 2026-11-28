@@ -63,8 +63,39 @@ describe("commercial web-novel suite delivery", () => {
         suite === "webnovel-long" ? 4 : suite === "webnovel-short" ? 3 : 1
       );
       expect(delivery.runtime).toHaveLength(
-        suite === "webnovel-long" ? 23 : suite === "webnovel-short" ? 14 : 12
+        suite === "webnovel-long" ? 23 : suite === "webnovel-short" ? 14 : 15
       );
+      if (suite === "webnovel-long" || suite === "webnovel-short") {
+        const manifest = JSON.parse(
+          await readFile(join(delivery.source, "manifest.json"), "utf8")
+        ) as { contentVersion: string };
+        const teamSkill = await readFile(
+          join(
+            delivery.source,
+            suite === "webnovel-long"
+              ? "maomao-webnovel-long-team/SKILL.md"
+              : "maomao-webnovel-short-team/SKILL.md"
+          ),
+          "utf8"
+        );
+        const roomContract = await readFile(
+          join(
+            delivery.source,
+            suite === "webnovel-long"
+              ? "maomao-webnovel-long-team/references/room-contract.md"
+              : "maomao-webnovel-short-team/references/room-contract.md"
+          ),
+          "utf8"
+        );
+        expect(manifest.contentVersion).toBe("1.2.0");
+        for (const document of [teamSkill, roomContract]) {
+          expect(document).toContain("强制");
+          expect(document).toContain("不可跳过");
+          expect(document).toContain("自动");
+          expect(document).toContain("P0");
+          expect(document).toContain("1 轮");
+        }
+      }
       expect(delivery.runtime.length).toBeLessThan(
         ATTACHED_CONTEXT_MAX_ITEMS / 2
       );
@@ -362,7 +393,7 @@ describe("commercial web-novel suite delivery", () => {
         links += validateCloudWritingMarkdownLinks(
           await cloudWritingBundleEntries(join(delivery.source, entry.skillId))
         );
-    expect(links).toBe(33);
+    expect(links).toBe(36);
     const exemplars = delivered.find(
       (delivery) => delivery.suite === "webnovel-exemplars"
     )!;
@@ -371,9 +402,10 @@ describe("commercial web-novel suite delivery", () => {
         join(exemplars.source, "maomao-webnovel-exemplars")
       )
     );
-    expect(exemplarLinks).toBe(10);
-    expect(delivered.flatMap((delivery) => delivery.runtime)).toHaveLength(49);
-    expect(49).toBeLessThan(ATTACHED_CONTEXT_MAX_ITEMS);
+    expect(exemplarLinks).toBe(13);
+    const runtime = delivered.flatMap((delivery) => delivery.runtime);
+    expect(runtime).toHaveLength(52);
+    expect(runtime.length).toBeLessThan(ATTACHED_CONTEXT_MAX_ITEMS);
   });
 
   it("keeps the legacy shortdrama default identical and isolates all CLI suite outputs", async () => {

@@ -82,10 +82,9 @@ describe("LeftSidebar account controls", () => {
     expect(source).toContain("'page'");
   });
 
-  it("routes the Workflow Hub navigation entry to the onboarding hub", () => {
-    expect(source).toContain('id: "workflow-hub"');
-    expect(source).toContain('t("workflowHub")');
-    expect(source).toContain('emit("openWebnovelOnboarding")');
+  it("keeps the primary navigation focused and retains the profile tuner entry", () => {
+    expect(source).not.toContain('id: "workflow-hub"');
+    expect(source).not.toContain('t("workflowHub")');
     expect(profileSource).toContain('t("webnovelGuide")');
   });
 

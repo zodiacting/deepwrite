@@ -406,6 +406,9 @@ export function useShortConversationCoordinator(
           ? ("script" as const)
           : ("short" as const),
       agentBookId: descriptor.workspaceId,
+      agentBookGenre: descriptor.workspaceId
+        ? options.catalog.findBook(descriptor.workspaceId)?.genre
+        : undefined,
       libraryDomain: activeLibraryDomain.value,
       librarySkills: activeLibraryAgentProfile.value?.readAccess.skills.map(
         (skill) => ({

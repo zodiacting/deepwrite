@@ -131,10 +131,7 @@ const agentTeamIds = ref<string[]>([]);
 const webnovelText = ref<CreateBookWebnovelPresetText | null>(null);
 const applyWebnovelPreset = ref(true);
 const trackPresetId = ref<WebnovelTrackPresetId>("short_twist");
-const afterCreateAction = ref<"start-chat" | "open-hub" | "workspace">(
-  "start-chat"
-);
-const initialPrompt = ref("");
+const showDualModelEditor = ref(false);
 const { preferences: dualModelPreferences } = useDualModelWorkflowPreferences();
 const loadedModels = ref<readonly ModelConfig[]>([]);
 const planning = ref<DualModelSlotPreference>({ modelId: null });
@@ -300,10 +297,9 @@ function resetDraft(): void {
   bindings.value = undefined;
   agentTeamIds.value = [];
   applyWebnovelPreset.value = true;
+  showDualModelEditor.value = false;
   trackPresetId.value =
     workspaceType.value === "short" ? "short_twist" : "fanqie_fast";
-  afterCreateAction.value = "start-chat";
-  initialPrompt.value = webnovelText.value?.starterPrompts[0]?.prompt ?? "";
   initializeModels();
 }
 
@@ -338,10 +334,7 @@ function submit(): void {
           } satisfies DualModelWorkflowPreferences
         }
       : {}),
-    afterCreateAction: afterCreateAction.value,
-    openWorkflowHubAfterCreate: afterCreateAction.value === "open-hub",
-    initialPrompt:
-      afterCreateAction.value === "start-chat" ? initialPrompt.value.trim() : ""
+    afterCreateAction: "workspace" as const
   });
   if (workspaceType.value === "long") {
     if (Array.from(normalizedTitle).length > 256) {
@@ -416,8 +409,6 @@ async function loadWebnovelText(): Promise<void> {
   if (workspaceType.value === "script" || webnovelText.value) return;
   const module = await import("../utils/createBookWebnovelPresetText");
   webnovelText.value = module.getCreateBookWebnovelPresetText();
-  if (!initialPrompt.value)
-    initialPrompt.value = webnovelText.value.starterPrompts[0]?.prompt ?? "";
 }
 
 watch(workspaceType, () => {
@@ -568,212 +559,212 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
             </fieldset>
           </section>
 
-          <BookLibraryBindings
-            :key="`${open}-${workspaceType}`"
-            :materials="materials"
-            :skills="skills"
-            :material-groups="materialGroups"
-            :skill-groups="skillGroups"
-            :workspace-type="workspaceType"
-            :loading="loading"
-            :submitting="submitting"
-            @change="bindings = $event"
-          />
-          <BookAgentTeamBindings
-            v-model="agentTeamIds"
-            :workspace-type="workspaceType"
-            :disabled="submitting"
-          />
+          <template v-if="workspaceType === 'script'">
+            <BookLibraryBindings
+              :key="`${open}-${workspaceType}`"
+              :materials="materials"
+              :skills="skills"
+              :material-groups="materialGroups"
+              :skill-groups="skillGroups"
+              :workspace-type="workspaceType"
+              :loading="loading"
+              :submitting="submitting"
+              @change="bindings = $event"
+            />
+            <BookAgentTeamBindings
+              v-model="agentTeamIds"
+              :workspace-type="workspaceType"
+              :disabled="submitting"
+            />
+          </template>
 
           <section
             v-if="workspaceType !== 'script' && webnovelText"
             class="webnovel-preset"
           >
-            <label class="webnovel-preset-heading">
-              <input
-                v-model="applyWebnovelPreset"
-                type="checkbox"
+            <div class="webnovel-summary-bar">
+              <p>
+                {{
+                  webnovelText.autoSummary(
+                    genreLabel(genre),
+                    applyWebnovelPreset
+                  )
+                }}
+              </p>
+            </div>
+            <div class="webnovel-model-summary">
+              <span>{{
+                webnovelText.dualModelSummary(
+                  models.find((model) => model.id === planning.modelId)
+                    ?.label ?? null,
+                  models.find((model) => model.id === drafting.modelId)
+                    ?.label ?? null
+                )
+              }}</span>
+              <button
+                class="subtle-button"
+                type="button"
+                :aria-expanded="showDualModelEditor"
                 :disabled="submitting"
-              />
-              <strong>{{ webnovelText.title }}</strong>
-            </label>
-            <template v-if="applyWebnovelPreset">
-              <label class="create-short-book-field">
-                <span>{{ webnovelText.track }}</span>
-                <PopupSelect
-                  :model-value="trackPresetId"
-                  :options="webnovelText.options"
-                  :accessible-label="webnovelText.track"
-                  :disabled="submitting"
-                  @update:model-value="
-                    trackPresetId = String($event) as WebnovelTrackPresetId
-                  "
-                />
-              </label>
-              <p>{{ webnovelText.summary }}</p>
-              <section
-                class="create-book-models"
-                :aria-label="webnovelText.modelsHeading"
+                @click="showDualModelEditor = !showDualModelEditor"
               >
-                <h4>{{ webnovelText.modelsHeading }}</h4>
-                <p v-if="!modelOptions.length" class="create-book-model-note">
-                  {{ webnovelText.noModels }}
-                </p>
-                <div v-else class="create-book-model-grid">
-                  <section
-                    v-for="kind in ['planning', 'drafting'] as const"
-                    :key="kind"
-                    class="create-book-model-card"
+                {{ webnovelText.adjustModels }}
+              </button>
+            </div>
+            <section v-if="showDualModelEditor" class="create-book-models">
+              <p v-if="!modelOptions.length" class="create-book-model-note">
+                {{ webnovelText.noModels }}
+              </p>
+              <div v-else class="create-book-model-grid">
+                <section
+                  v-for="kind in ['planning', 'drafting'] as const"
+                  :key="kind"
+                  class="create-book-model-card"
+                >
+                  <h5>
+                    {{
+                      kind === "planning"
+                        ? webnovelText.planningModel
+                        : webnovelText.draftingModel
+                    }}
+                  </h5>
+                  <PopupSelect
+                    :model-value="
+                      (kind === 'planning'
+                        ? planning.modelId
+                        : drafting.modelId) ?? ''
+                    "
+                    :options="modelOptions"
+                    :accessible-label="
+                      kind === 'planning'
+                        ? webnovelText.planningModel
+                        : webnovelText.draftingModel
+                    "
+                    :disabled="submitting"
+                    :menu-z-index="2100"
+                    @update:model-value="selectModel(kind, $event)"
+                  />
+                  <template
+                    v-if="
+                      kind === 'planning' ? planning.modelId : drafting.modelId
+                    "
                   >
-                    <h5>
-                      {{
-                        kind === "planning"
-                          ? webnovelText.planningModel
-                          : webnovelText.draftingModel
-                      }}
-                    </h5>
                     <PopupSelect
-                      :model-value="
-                        (kind === 'planning'
-                          ? planning.modelId
-                          : drafting.modelId) ?? ''
-                      "
-                      :options="modelOptions"
-                      :accessible-label="
-                        kind === 'planning'
-                          ? webnovelText.planningModel
-                          : webnovelText.draftingModel
-                      "
+                      :model-value="presetIds[kind]"
+                      :options="presetOptions(kind)"
+                      :accessible-label="presetText.presetLabel"
                       :disabled="submitting"
+                      variant="compact"
                       :menu-z-index="2100"
-                      @update:model-value="selectModel(kind, $event)"
+                      @update:model-value="choosePreset(kind, $event)"
                     />
-                    <template
+                    <p class="create-book-model-hint">
+                      {{
+                        dualModelPresetApplicationHint(
+                          locale,
+                          kind,
+                          (kind === "planning" ? planning : drafting) as never
+                        )
+                      }}
+                    </p>
+                    <p
                       v-if="
-                        kind === 'planning'
-                          ? planning.modelId
-                          : drafting.modelId
+                        kind === 'drafting' &&
+                        isLightweightDraftingModel(modelFor(drafting.modelId))
                       "
+                      class="create-book-model-caution"
                     >
+                      {{ presetText.lightweightDraftingWarning }}
+                    </p>
+                    <template v-if="presetIds[kind] === 'custom'">
                       <PopupSelect
-                        :model-value="presetIds[kind]"
-                        :options="presetOptions(kind)"
-                        :accessible-label="presetText.presetLabel"
+                        :model-value="
+                          (kind === 'planning' ? planning : drafting)
+                            .thinkingLevel ?? 'off'
+                        "
+                        :options="slotOptions(kind).thinking"
+                        :accessible-label="webnovelText.thinkingDepth"
                         :disabled="submitting"
                         variant="compact"
                         :menu-z-index="2100"
-                        @update:model-value="choosePreset(kind, $event)"
-                      />
-                      <p class="create-book-model-hint">
-                        {{
-                          dualModelPresetApplicationHint(
-                            locale,
-                            kind,
-                            (kind === "planning" ? planning : drafting) as never
-                          )
-                        }}
-                      </p>
-                      <p
-                        v-if="
-                          kind === 'drafting' &&
-                          isLightweightDraftingModel(modelFor(drafting.modelId))
+                        @update:model-value="
+                          updateSlot(kind, 'thinkingLevel', $event)
                         "
-                        class="create-book-model-caution"
-                      >
-                        {{ presetText.lightweightDraftingWarning }}
-                      </p>
-                      <template v-if="presetIds[kind] === 'custom'">
-                        <PopupSelect
-                          :model-value="
-                            (kind === 'planning' ? planning : drafting)
-                              .thinkingLevel ?? 'off'
-                          "
-                          :options="slotOptions(kind).thinking"
-                          :accessible-label="webnovelText.thinkingDepth"
-                          :disabled="submitting"
-                          variant="compact"
-                          :menu-z-index="2100"
-                          @update:model-value="
-                            updateSlot(kind, 'thinkingLevel', $event)
-                          "
-                        />
-                        <PopupSelect
-                          v-if="
-                            (kind === 'planning' ? planning : drafting)
-                              .thinkingLevel === 'off' &&
-                            slotOptions(kind).temperatures.length
-                          "
-                          :model-value="
-                            (kind === 'planning' ? planning : drafting)
-                              .temperature ?? 0.7
-                          "
-                          :options="slotOptions(kind).temperatures"
-                          :accessible-label="webnovelText.temperature"
-                          :disabled="submitting"
-                          variant="compact"
-                          :menu-z-index="2100"
-                          @update:model-value="
-                            updateSlot(kind, 'temperature', $event)
-                          "
-                        />
-                      </template>
+                      />
+                      <PopupSelect
+                        v-if="
+                          (kind === 'planning' ? planning : drafting)
+                            .thinkingLevel === 'off' &&
+                          slotOptions(kind).temperatures.length
+                        "
+                        :model-value="
+                          (kind === 'planning' ? planning : drafting)
+                            .temperature ?? 0.7
+                        "
+                        :options="slotOptions(kind).temperatures"
+                        :accessible-label="webnovelText.temperature"
+                        :disabled="submitting"
+                        variant="compact"
+                        :menu-z-index="2100"
+                        @update:model-value="
+                          updateSlot(kind, 'temperature', $event)
+                        "
+                      />
                     </template>
-                  </section>
-                </div>
-                <label
-                  v-if="modelOptions.length"
-                  class="create-book-auto-switch"
-                >
-                  <input
-                    v-model="autoSwitch"
-                    type="checkbox"
+                  </template>
+                </section>
+              </div>
+              <label v-if="modelOptions.length" class="create-book-auto-switch">
+                <input
+                  v-model="autoSwitch"
+                  type="checkbox"
+                  :disabled="submitting"
+                />
+                <span>{{ webnovelText.autoSwitch }}</span>
+              </label>
+            </section>
+            <details class="create-book-advanced">
+              <summary>{{ webnovelText.advanced }}</summary>
+              <label class="webnovel-preset-heading">
+                <input
+                  v-model="applyWebnovelPreset"
+                  type="checkbox"
+                  :disabled="submitting"
+                />
+                <strong>{{ webnovelText.title }}</strong>
+              </label>
+              <template v-if="applyWebnovelPreset">
+                <label class="create-short-book-field">
+                  <span>{{ webnovelText.track }}</span>
+                  <PopupSelect
+                    :model-value="trackPresetId"
+                    :options="webnovelText.options"
+                    :accessible-label="webnovelText.track"
                     :disabled="submitting"
+                    :menu-z-index="2100"
+                    @update:model-value="
+                      trackPresetId = String($event) as WebnovelTrackPresetId
+                    "
                   />
-                  <span>{{ webnovelText.autoSwitch }}</span>
                 </label>
-              </section>
-              <section class="create-book-after-action">
-                <h4>{{ webnovelText.afterCreateHeading }}</h4>
-                <label
-                  v-for="action in webnovelText.afterActions"
-                  :key="action.value"
-                  class="create-book-action-choice"
-                >
-                  <input
-                    v-model="afterCreateAction"
-                    type="radio"
-                    name="createBookAfterAction"
-                    :value="action.value"
-                    :disabled="submitting"
-                  />
-                  <span>{{ action.label }}</span>
-                </label>
-                <div
-                  v-if="afterCreateAction === 'start-chat'"
-                  class="create-book-starter-prompt"
-                >
-                  <div class="create-book-prompt-chips">
-                    <button
-                      v-for="starter in webnovelText.starterPrompts"
-                      :key="starter.key"
-                      type="button"
-                      :disabled="submitting"
-                      @click="initialPrompt = starter.prompt"
-                    >
-                      {{ starter.label }}
-                    </button>
-                  </div>
-                  <label class="create-short-book-field">
-                    <span>{{ webnovelText.promptLabel }}</span>
-                    <textarea
-                      v-model="initialPrompt"
-                      rows="4"
-                      :disabled="submitting"
-                    />
-                  </label>
-                </div>
-              </section>
-            </template>
+              </template>
+              <BookLibraryBindings
+                :key="`${open}-${workspaceType}`"
+                :materials="materials"
+                :skills="skills"
+                :material-groups="materialGroups"
+                :skill-groups="skillGroups"
+                :workspace-type="workspaceType"
+                :loading="loading"
+                :submitting="submitting"
+                @change="bindings = $event"
+              />
+              <BookAgentTeamBindings
+                v-model="agentTeamIds"
+                :workspace-type="workspaceType"
+                :disabled="submitting"
+              />
+            </details>
           </section>
 
           <div class="dialog-actions create-short-book-actions">
@@ -802,13 +793,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                   ? t("creating")
                   : workspaceType === "script"
                     ? t("createScreenplay")
-                    : applyWebnovelPreset && afterCreateAction === "start-chat"
-                      ? webnovelText?.submitStartChat
-                      : applyWebnovelPreset && afterCreateAction === "open-hub"
-                        ? webnovelText?.submitOpenHub
-                        : workspaceType === "long"
-                          ? t("createNovel")
-                          : t("createBook")
+                    : webnovelText?.submitStart
               }}
             </button>
           </div>
@@ -839,16 +824,13 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
   border-top: 1px solid var(--theme-line);
 }
 
-.create-book-models,
-.create-book-after-action {
+.create-book-models {
   display: grid;
   gap: 10px;
   padding-top: 12px;
   border-top: 1px solid var(--theme-line);
 }
 
-.create-book-models h4,
-.create-book-after-action h4,
 .create-book-model-card h5 {
   margin: 0;
   color: var(--text-primary);
@@ -885,7 +867,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
 }
 
 .create-book-auto-switch,
-.create-book-action-choice {
+.webnovel-preset-heading {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -893,29 +875,52 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
   font-size: 0.85rem;
 }
 
-.create-book-prompt-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.webnovel-preset {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
 }
 
-.create-book-prompt-chips button {
-  max-width: 100%;
-  padding: 6px 9px;
+.webnovel-summary-bar,
+.webnovel-model-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.webnovel-summary-bar {
+  padding: 9px 11px;
   border: 1px solid var(--theme-line);
   border-radius: 6px;
   background: var(--surface-raised);
-  color: var(--text-primary);
+  color: var(--text-secondary);
+}
+
+.webnovel-summary-bar p,
+.webnovel-model-summary span {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.webnovel-model-summary {
+  flex-wrap: wrap;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.create-book-advanced {
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--theme-line);
+}
+
+.create-book-advanced summary {
+  color: var(--text-secondary);
   cursor: pointer;
-}
-
-.create-book-prompt-chips button:hover {
-  background: var(--surface-hover);
-}
-
-.create-book-starter-prompt textarea {
-  width: 100%;
-  resize: vertical;
 }
 
 @media (max-width: 640px) {

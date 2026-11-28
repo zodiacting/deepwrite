@@ -2,8 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
-  updateDualModelWorkflowPreferences,
-  useDualModelWorkflowPreferences
+  updateDualModelWorkflowPreferences
 } from "../utils/dualModelWorkflowPreferences";
 import {
   activate,
@@ -41,7 +40,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function mount() {
+function mount(books = [book]) {
   updateDualModelWorkflowPreferences(DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES);
   vi.stubGlobal(
     "window",
@@ -53,123 +52,87 @@ function mount() {
   vi.stubGlobal("HTMLButtonElement", BindingNode);
   const save = vi.fn();
   const close = vi.fn();
-  const createBook = vi.fn();
   const view = renderBindings(WebnovelOnboardingDialog, {
     open: true,
     models,
     preferences: DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
     currentCategory: null,
-    books: [book],
+    books,
     activeBookId: book.id,
     activeWorkspaceType: book.workspaceType,
     agentTeamCatalog: { teams: [], bookBindings: {} },
     onSave: save,
-    onClose: close,
-    onCreateBook: createBook
+    onClose: close
   });
   cleanup.push(() => view.app.unmount());
   const state = (view.vm.$ as unknown as { setupState: Record<string, any> })
     .setupState;
-  return { ...view, state, save, close, createBook };
+  return { ...view, state, save, close };
 }
 
 describe("WebnovelOnboardingDialog", () => {
-  it("opens on the workflow hub and has no book-creation draft", () => {
+  it("shows one dual-model and room configuration view", () => {
     const view = mount();
-    expect(view.state.viewMode).toBe("hub");
+    const text = view
+      .nodes()
+      .map((node) => node.text)
+      .join(" ");
+    expect(text).toContain("双模型与编辑室配置");
+    expect(view.nodes().some((node) => node.tagName === "NAV")).toBe(false);
     expect(
-      view
-        .nodes()
-        .some((node) => node.props.class === "onboarding-dialog is-hub")
-    ).toBe(true);
-    expect("title" in view.state).toBe(false);
-    expect("createWorkspaceType" in view.state).toBe(false);
+      view.nodes().some((node) => node.tagName === "WEBNOVELWORKFLOWHUB")
+    ).toBe(false);
+    expect("viewMode" in view.state).toBe(false);
   });
 
-  it("uses the config grid mode while the setup tab is open", async () => {
+  it("saves global defaults without requiring a target book", async () => {
     const view = mount();
-    view.state.viewMode = "config";
-    await view.vm.$nextTick();
-    expect(
-      view
-        .nodes()
-        .some((node) => node.props.class === "onboarding-dialog is-config")
-    ).toBe(true);
-  });
-
-  it("allows global defaults with existing books and no selected target", async () => {
-    const view = mount();
-    view.state.viewMode = "config";
     view.state.selectedBookId = "";
     view.state.planning.modelId = "planner";
     await view.vm.$nextTick();
     const saveButton = view
       .nodes()
-      .find((node) => node.text.includes("仅保存默认双模型"));
+      .find((node) => node.text.includes("保存配置"));
     expect(saveButton?.props.disabled).not.toBe(true);
     activate(saveButton!);
     expect(view.save).toHaveBeenCalledWith(
-      expect.objectContaining({ bookPlan: { mode: "none" }, afterSave: "hub" })
+      expect.objectContaining({
+        bookPlan: { mode: "none" },
+        afterSave: "close"
+      })
     );
   });
 
-  it("emits create-book save intent from the global create action", async () => {
+  it("saves selected-book team and skill configuration from the same view", async () => {
     const view = mount();
-    view.state.viewMode = "config";
-    view.state.selectedBookId = "";
-    view.state.planning.modelId = "planner";
-    await view.vm.$nextTick();
-    const createButton = view
-      .nodes()
-      .find((node) => node.text.includes("保存双模型并去开书"));
-    activate(createButton!);
-    expect(view.save).toHaveBeenCalledWith(
-      expect.objectContaining({ afterSave: "create-book" })
-    );
-  });
-
-  it("persists a draft before the config shortcut opens book creation", async () => {
-    const view = mount();
-    view.state.viewMode = "config";
+    view.state.trackPresetId = "qidian_serial";
     view.state.planning = { modelId: "draft-planner", thinkingLevel: "high" };
     await view.vm.$nextTick();
-    const shortcut = view
-      .nodes()
-      .find(
-        (node) => node.props.class === "subtle-button create-book-shortcut"
-      );
-    activate(shortcut!);
-    expect(
-      useDualModelWorkflowPreferences().preferences.value.planning
-    ).toEqual({
-      modelId: "draft-planner",
-      thinkingLevel: "high"
-    });
-    expect(view.createBook).toHaveBeenCalledOnce();
-  });
-
-  it("delegates creation and saves an existing-book configuration", async () => {
-    const view = mount();
-    view.state.viewMode = "config";
-    await view.state.saveAndApply();
+    view.state.saveAndApply();
     expect(view.save).toHaveBeenCalledWith(
       expect.objectContaining({
         bookPlan: {
           mode: "existing",
           bookId: "book-1",
           workspaceType: "long",
-          trackPresetId: "none"
-        }
+          trackPresetId: "qidian_serial"
+        },
+        afterSave: "close",
+        preferences: expect.objectContaining({
+          planning: expect.objectContaining({ modelId: "draft-planner" })
+        })
       })
     );
-    expect(view.createBook).not.toHaveBeenCalled();
   });
 
-  it("can save global model defaults when no books exist", async () => {
-    const view = mount();
+  it("allows saving global-only settings when no books exist", () => {
+    const view = mount([]);
     view.state.selectedBookId = "";
-    view.state.viewMode = "config";
-    await view.state.saveAndApply();
+    const saveButton = view
+      .nodes()
+      .find((node) => node.text.includes("保存配置"));
+    expect(saveButton?.props.disabled).not.toBe(true);
+    activate(saveButton!);
     expect(view.save).toHaveBeenCalledWith(
       expect.objectContaining({ bookPlan: { mode: "none" } })
     );

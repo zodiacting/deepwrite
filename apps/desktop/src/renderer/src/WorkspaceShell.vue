@@ -1823,14 +1823,6 @@ function openCreateBookFromWorkflowHub(): void {
   openCreateBookDialog(false);
 }
 
-async function openWebnovelWorkflowTool(
-  tool: "long-book-analysis" | "short-book-analysis" | "style-comparison"
-): Promise<void> {
-  webnovelOnboardingOpen.value = false;
-  if (currentView.value === "settings") featureHost.closeSettings();
-  await featureHost.openWorkspaceDialog(tool);
-}
-
 function focusConversationComposer(): void {
   document
     .querySelector<HTMLTextAreaElement>(".conversation-pane textarea")
@@ -3476,9 +3468,6 @@ onBeforeUnmount(() => {
     :team-targets="dualModelTeamTargets"
     :executing="webnovelOnboardingExecuting"
     @close="webnovelOnboardingOpen = false"
-    @create-book="openCreateBookFromWorkflowHub"
     @save="saveWebnovelOnboarding"
-    @open-tool="openWebnovelWorkflowTool"
-    @dispatch-prompt="dispatchWebnovelWorkflowPrompt"
   />
 </template>

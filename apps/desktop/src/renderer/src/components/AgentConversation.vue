@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
-import { computed, inject, nextTick, ref } from "vue";
+import { computed, inject, nextTick, ref, watch } from "vue";
 import {
   type AgentTeamRunMode,
   type AgentUserInputAnswer,
@@ -43,6 +43,8 @@ import ConversationTurnNavigator from "./ConversationTurnNavigator.vue";
 import { AGENT_ACTIVITY_CONTEXT_KEY } from "../composables/agentActivityContext";
 import { WORKSPACE_WEB_SEARCH_DISABLED_REASON } from "../composables/agent-conversation/web-search";
 import type { DualModelStageCategory } from "../utils/dualModelWorkflowPreferences";
+import { webnovelStarterGuide } from "../utils/webnovelStarterSteps";
+import { getActiveLocale } from "../i18n";
 
 const t = createScopedTranslator("components.agentConversation");
 
@@ -77,6 +79,7 @@ const props = withDefaults(
     agentId: WorkspaceAgentId | LongAgentId | undefined;
     agentWorkspaceType?: "short" | "script" | "long";
     agentBookId?: string | undefined;
+    agentBookGenre?: string | undefined;
     dualModelStageCategory?: DualModelStageCategory | null;
     allowLiveEditReview?: boolean;
     libraryDomain: LibraryAgentDomain | undefined;
@@ -280,6 +283,44 @@ const welcomeContent = computed(() =>
     props.agentWorkspaceType
   )
 );
+const webnovelGuide = computed(() =>
+  props.agentWorkspaceType === "long" || props.agentWorkspaceType === "short"
+    ? webnovelStarterGuide(
+        props.bookTitle,
+        props.agentBookGenre ??
+          (getActiveLocale() === "en-US" ? "unspecified genre" : "未指定题材")
+      )
+    : null
+);
+
+const lastStarterStep = ref<string | null>(null);
+const inlineStepsDismissed = ref(false);
+const nextSuggestedStep = computed(() =>
+  lastStarterStep.value === "01"
+    ? "02"
+    : lastStarterStep.value === "02"
+      ? "03"
+      : null
+);
+watch(
+  () => `${props.agentBookId ?? ""}:${props.currentSessionId ?? ""}`,
+  () => {
+    lastStarterStep.value = null;
+    inlineStepsDismissed.value = false;
+  }
+);
+
+async function runStarterStep(step: {
+  number: string;
+  prompt: string;
+}): Promise<void> {
+  lastStarterStep.value = step.number;
+  emit("update:draft", step.prompt);
+  await nextTick();
+  if (props.canSend && props.runtimeAvailable && !props.responding)
+    emit("send", []);
+  else composer.value?.focusInput();
+}
 
 function applySuggestion(value: string): void {
   emit("suggestion", value);
@@ -439,7 +480,61 @@ const {
           "
           @locate-long-proposal="emit('locateLongProposal', $event)"
           @insert-selection="insertConversationReference"
-        />
+        >
+          <template #empty>
+            <div
+              v-if="webnovelGuide && messages.length === 0 && !$slots.workflow"
+              class="conversation-empty webnovel-starter-empty"
+            >
+              <div class="conversation-empty-heading">
+                <AppIcon class="empty-agent-mark" name="logo" :size="36" />
+                <h1>{{ welcomeContent.title }}</h1>
+              </div>
+              <div class="webnovel-starter-header">
+                <p>{{ webnovelGuide.subtitle }}</p>
+                <button
+                  type="button"
+                  class="subtle-button"
+                  @click="emit('openWebnovelOnboarding')"
+                >
+                  {{ webnovelGuide.switchModels }}
+                </button>
+              </div>
+              <div class="webnovel-starter-steps">
+                <button
+                  v-for="step in webnovelGuide.steps"
+                  :key="step.number"
+                  class="webnovel-starter-step"
+                  type="button"
+                  :disabled="responding"
+                  @click="runStarterStep(step)"
+                >
+                  <span class="webnovel-starter-number">{{ step.number }}</span>
+                  <strong>{{ step.title }}</strong>
+                  <small>{{ step.description }}</small>
+                </button>
+              </div>
+            </div>
+            <div v-else-if="welcomeContent" class="conversation-empty">
+              <div class="conversation-empty-heading">
+                <AppIcon class="empty-agent-mark" name="logo" :size="36" />
+                <h1>{{ welcomeContent.title }}</h1>
+              </div>
+              <p v-if="!agentWorkspaceType">{{ welcomeContent.description }}</p>
+              <div v-if="!agentWorkspaceType" class="empty-suggestions">
+                <button
+                  v-for="item in welcomeContent.questions"
+                  :key="item"
+                  type="button"
+                  :disabled="!runtimeAvailable"
+                  @click="applySuggestion(item)"
+                >
+                  {{ item }}
+                </button>
+              </div>
+            </div>
+          </template>
+        </ConversationMessageList>
 
         <ConversationTurnNavigator
           v-if="conversationTurns.length"
@@ -476,8 +571,41 @@ const {
         </div>
       </footer>
 
+      <div
+        v-if="
+          !userInputRequest &&
+          webnovelGuide &&
+          messages.length > 0 &&
+          !$slots.workflow &&
+          !inlineStepsDismissed
+        "
+        class="webnovel-starter-inline"
+      >
+        <button
+          v-for="step in webnovelGuide.steps"
+          :key="step.number"
+          class="webnovel-starter-pill"
+          :class="{ 'is-next': nextSuggestedStep === step.number }"
+          type="button"
+          :disabled="responding"
+          @click="runStarterStep(step)"
+        >
+          <span class="webnovel-starter-number">{{ step.number }}</span>
+          <span>{{ step.title }}</span>
+        </button>
+        <button
+          class="webnovel-starter-dismiss"
+          type="button"
+          :aria-label="webnovelGuide.dismissSteps"
+          :title="webnovelGuide.dismissSteps"
+          @click="inlineStepsDismissed = true"
+        >
+          ×
+        </button>
+      </div>
+
       <ConversationComposer
-        v-else
+        v-if="!userInputRequest"
         ref="composer"
         :draft="draft"
         :responding="responding"
@@ -612,5 +740,131 @@ html[data-platform="darwin"] .conversation-pane.has-workflow {
 
 .conversation-header-actions {
   flex-shrink: 0;
+}
+
+.webnovel-starter-empty {
+  display: grid;
+  gap: 14px;
+  width: min(920px, 100%);
+  margin: 0 auto;
+}
+
+.webnovel-starter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+
+.webnovel-starter-header p {
+  margin: 0;
+}
+
+.webnovel-starter-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.webnovel-starter-step {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 128px;
+  padding: 12px;
+  border: 1px solid var(--theme-line);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.webnovel-starter-step:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.webnovel-starter-step:disabled {
+  cursor: wait;
+}
+
+.webnovel-starter-number {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.webnovel-starter-step strong,
+.webnovel-starter-step small {
+  overflow-wrap: anywhere;
+}
+
+.webnovel-starter-step small {
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.webnovel-starter-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 18px 2px;
+}
+
+.webnovel-starter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--theme-line);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.webnovel-starter-pill.is-next {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.webnovel-starter-pill:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.webnovel-starter-pill:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.webnovel-starter-dismiss {
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.webnovel-starter-dismiss:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+@media (max-width: 700px) {
+  .webnovel-starter-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .webnovel-starter-step {
+    min-height: 0;
+  }
 }
 </style>

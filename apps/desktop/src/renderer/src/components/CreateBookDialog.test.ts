@@ -9,7 +9,11 @@ import {
   DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
   updateDualModelWorkflowPreferences
 } from "../utils/dualModelWorkflowPreferences";
-import { BindingNode, renderBindings } from "./bookBindings.test-support";
+import {
+  activate,
+  BindingNode,
+  renderBindings
+} from "./bookBindings.test-support";
 import CreateBookDialog from "./CreateBookDialog.vue";
 const source = selectionSource + dialogSource;
 
@@ -31,7 +35,7 @@ describe("CreateBookDialog shared libraries", () => {
     expect(source).toContain("linkedSkillIdsByKind");
   });
 
-  it("shows the preset and configured dual-model summary on its first open", async () => {
+  it("keeps the automatic setup compact and opens dual-model editing inline", async () => {
     vi.stubGlobal(
       "window",
       Object.assign(new EventTarget(), { innerWidth: 1000, innerHeight: 800 })
@@ -86,20 +90,29 @@ describe("CreateBookDialog shared libraries", () => {
       .nodes()
       .find((node) => node.props.class === "webnovel-preset");
     expect(preset).toBeDefined();
+    const renderedText = view
+      .nodes()
+      .map((node) => node.text)
+      .join(" ");
+    expect(renderedText).toContain("自动启用内置「世情」");
+    expect(renderedText).toContain("写完自动追读审稿润色");
+    expect(renderedText).toContain("规划 Planner / 正文 Writer");
     expect(
-      view
-        .nodes()
-        .filter((node) => node.tagName === "BUTTON")
-        .map((node) => node.text)
-        .join(" ")
-    ).toContain("定核心卖点与黄金三章");
-    expect(view.nodes().some((node) => node.tagName === "TEXTAREA")).toBe(true);
-    expect(
-      view.nodes().some((node) => node.text.includes("规划 / 审稿模型"))
-    ).toBe(true);
-    expect(
-      view.nodes().some((node) => node.text.includes("正文 / 润色模型"))
-    ).toBe(true);
+      view.nodes().find((node) => node.tagName === "DETAILS")?.props.open
+    ).toBeUndefined();
+    expect(view.nodes().some((node) => node.tagName === "TEXTAREA")).toBe(
+      false
+    );
+    const adjustButton = view
+      .nodes()
+      .find((node) => node.text === "调整双模型");
+    expect(adjustButton?.props["aria-expanded"]).toBe(false);
+    activate(adjustButton!);
+    await nextTick();
+    expect(adjustButton?.props["aria-expanded"]).toBe(true);
+    const expandedText = view.nodes().map((node) => node.text).join(" ");
+    expect(expandedText).toContain("规划 / 审稿模型");
+    expect(expandedText).toContain("正文 / 润色模型");
     const emit = vi.spyOn(view.vm.$, "emit");
     state.title = "新书";
     state.planning = { modelId: "planner-id", thinkingLevel: "high" };
@@ -108,28 +121,20 @@ describe("CreateBookDialog shared libraries", () => {
       thinkingLevel: "off",
       temperature: 0.9
     };
-    state.initialPrompt = "  开场提示  ";
     state.submit();
     const submit = emit.mock.calls.find(
       ([event]) => event === "submit"
     )?.[1] as { webnovelSetup?: Record<string, unknown> };
     expect(submit.webnovelSetup).toEqual(
       expect.objectContaining({
-        afterCreateAction: "start-chat",
-        initialPrompt: "开场提示",
+        applyWebnovelPreset: true,
+        afterCreateAction: "workspace",
         dualModelPreferences: expect.objectContaining({
           planning: expect.objectContaining({ modelId: "planner-id" }),
           drafting: expect.objectContaining({ modelId: "writer-id" })
         })
       })
     );
-
-    state.afterCreateAction = "open-hub";
-    state.submit();
-    const hubSubmit = emit.mock.calls
-      .filter(([event]) => event === "submit")
-      .at(-1)?.[1] as { webnovelSetup?: Record<string, unknown> };
-    expect(hubSubmit.webnovelSetup?.afterCreateAction).toBe("open-hub");
 
     state.workspaceType = "script";
     await nextTick();
@@ -141,6 +146,13 @@ describe("CreateBookDialog shared libraries", () => {
       .filter(([event]) => event === "submit")
       .at(-1)?.[1] as { webnovelSetup?: unknown };
     expect(scriptSubmit.webnovelSetup).toBeUndefined();
+    expect(
+      view
+        .nodes()
+        .some(
+          (node) => node.tagName === "BUTTON" && node.text.includes("创建剧本")
+        )
+    ).toBe(true);
     await nextTick();
     view.app.unmount();
   });

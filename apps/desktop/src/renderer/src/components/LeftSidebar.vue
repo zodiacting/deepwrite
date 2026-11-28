@@ -132,7 +132,7 @@ const newBookItem = {
   shortcut: "Ctrl N"
 } as const;
 
-type PrimaryFeatureId = DialogMode | "agent-teams" | "workflow-hub";
+type PrimaryFeatureId = DialogMode | "agent-teams";
 
 const navItems: Array<{
   id: PrimaryFeatureId;
@@ -145,13 +145,6 @@ const navItems: Array<{
       return t("agentTeams");
     },
     icon: "brain"
-  },
-  {
-    id: "workflow-hub",
-    get label() {
-      return t("workflowHub");
-    },
-    icon: "sparkles"
   }
 ];
 
@@ -243,10 +236,6 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
   }
   if (id === "agent-teams") {
     emit("openAgentTeams");
-    return;
-  }
-  if (id === "workflow-hub") {
-    emit("openWebnovelOnboarding");
     return;
   }
   emit("openDialog", id);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import type {
   AgentTeamCatalogView,
   AgentTeamProfileView,
@@ -35,13 +35,9 @@ import type {
 } from "../utils/dualModelWorkflowPreferences";
 import type { CloudSkillCatalogItem } from "@maomaoxiezuo/contracts/renderer";
 import { useBookCloudSkills } from "../composables/useBookCloudSkills";
-import { updateDualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
 import { formatWebnovelHubText } from "../utils/webnovelWorkflowHubText";
 import PopupSelect from "./PopupSelect.vue";
 import AppIcon from "./AppIcon.vue";
-const WebnovelWorkflowHub = defineAsyncComponent(
-  () => import("./WebnovelWorkflowHub.vue")
-);
 
 export interface OnboardingWritableBook {
   id: string;
@@ -70,11 +66,6 @@ const labels = createScopedTranslator(
 );
 const emit = defineEmits<{
   close: [];
-  createBook: [];
-  openTool: [
-    tool: "long-book-analysis" | "short-book-analysis" | "style-comparison"
-  ];
-  dispatchPrompt: [payload: { prompt: string; sendImmediately: boolean }];
   save: [
     payload: {
       preferences: DualModelWorkflowPreferences;
@@ -88,13 +79,12 @@ const emit = defineEmits<{
       initialPrompt: string;
       sendImmediately: boolean;
       locale: "zh-CN" | "en-US";
-      afterSave?: "close" | "hub" | "create-book";
+      afterSave: "close";
       onComplete?: (ok: boolean) => void;
     }
   ];
 }>();
 
-const viewMode = ref<"hub" | "config">("hub");
 const autoSwitch = ref(true);
 const syncTeam = ref(true);
 const selectedBookId = ref("");
@@ -261,7 +251,6 @@ const teamBindings = computed<AgentTeamMemberModelInput[]>(() =>
   })
 );
 function resetDraft(): void {
-  viewMode.value = "hub";
   selectedBookId.value = activeBook.value?.id ?? "";
   trackPresetId.value = "none";
   autoSwitch.value = props.preferences.onboardingDismissed
@@ -433,7 +422,7 @@ function storedSlot(slot: DualModelSlotPreference): DualModelSlotPreference {
   };
 }
 
-function saveAndApply(afterSave: "hub" | "create-book" = "hub"): void {
+function saveAndApply(): void {
   const bookPlan: OnboardingBookPlan = selectedBook.value
     ? {
         mode: "existing",
@@ -460,22 +449,8 @@ function saveAndApply(afterSave: "hub" | "create-book" = "hub"): void {
     initialPrompt: "",
     sendImmediately: false,
     locale: locale.value === "en-US" ? "en-US" : "zh-CN",
-    afterSave,
-    onComplete: (ok) => {
-      if (ok && afterSave === "hub") viewMode.value = "hub";
-    }
+    afterSave: "close"
   });
-}
-
-function createBook(): void {
-  if (hasModels.value && (planning.value.modelId || drafting.value.modelId))
-    updateDualModelWorkflowPreferences({
-      ...props.preferences,
-      enabled: autoSwitch.value,
-      planning: storedSlot(planning.value),
-      drafting: storedSlot(drafting.value)
-    });
-  emit("createBook");
 }
 
 const globalOnlyBookOption = computed(() => ({
@@ -511,10 +486,6 @@ function skillSelected(skillId: string): boolean {
     <div v-if="open" class="onboarding-backdrop" @click.self="emit('close')">
       <section
         class="onboarding-dialog"
-        :class="{
-          'is-hub': viewMode === 'hub',
-          'is-config': viewMode === 'config'
-        }"
         role="dialog"
         aria-modal="true"
         :aria-label="t('title')"
@@ -534,322 +505,242 @@ function skillSelected(skillId: string): boolean {
             <AppIcon name="close" :size="16" />
           </button>
         </header>
-        <nav class="mode-tabs" :aria-label="t('title')">
-          <button
-            type="button"
-            :class="{ active: viewMode === 'hub' }"
-            @click="viewMode = 'hub'"
-          >
-            {{ t("modeHub") }}
-          </button>
-          <button
-            type="button"
-            :class="{ active: viewMode === 'config' }"
-            @click="viewMode = 'config'"
-          >
-            {{ t("modeConfig") }}
-          </button>
-        </nav>
-        <WebnovelWorkflowHub
-          v-if="viewMode === 'hub'"
-          :active-book="activeBook ?? null"
-          :models="props.models"
-          :preferences="props.preferences"
-          :agent-team-catalog="props.agentTeamCatalog"
-          :cloud-skill-names="
-            cloudSkills.map((skill) => ({
-              id: skill.skillId,
-              name: skill.name
-            }))
-          "
-          :disabled="executing"
-          @open-setup="viewMode = 'config'"
-          @create-book="createBook"
-          @open-tool="emit('openTool', $event)"
-          @dispatch-prompt="emit('dispatchPrompt', $event)"
-        />
-        <template v-else>
-          <div class="step-content onboarding-form config-form">
-            <section class="config-section">
-              <h3>{{ t("targetBookTitle") }}</h3>
-              <template v-if="books.length">
-                <label class="field-label"
-                  >{{ t("existingBook") }}
-                  <PopupSelect
-                    :model-value="selectedBookId"
-                    :options="[
-                      globalOnlyBookOption,
-                      ...books.map((book) => ({
-                        value: book.id,
-                        label: book.title
-                      }))
-                    ]"
-                    :accessible-label="t('existingBook')"
-                    :placeholder="t('chooseExistingBook')"
-                    :menu-z-index="2100"
-                    @update:model-value="selectedBookId = String($event)"
-                  />
-                </label>
-                <label v-if="selectedBook" class="field-label"
-                  >{{ t("trackPreset") }}
-                  <PopupSelect
-                    :model-value="trackPresetId"
-                    :options="trackPresetOptions"
-                    :accessible-label="t('trackPreset')"
-                    :menu-z-index="2100"
-                    @update:model-value="
-                      trackPresetId = String($event) as WebnovelTrackPresetId
-                    "
-                  />
-                </label>
-                <button
-                  class="subtle-button create-book-shortcut"
-                  type="button"
-                  @click="createBook"
-                >
-                  {{ t("createBookShortcut") }}
-                </button>
-              </template>
-              <div v-else class="empty-books">
-                <p>{{ t("noBooksForConfig") }}</p>
-                <button
-                  class="primary-button"
-                  type="button"
-                  @click="createBook"
-                >
-                  {{ t("goCreateBook") }}
-                </button>
-              </div>
-            </section>
-            <section class="config-section">
-              <h3>{{ t("modelsAndBindingsTitle") }}</h3>
-              <p v-if="!hasModels" class="model-note">{{ t("noModels") }}</p>
-              <div v-else class="onboarding-model-cards">
-                <section
-                  v-for="kind in ['planning', 'drafting'] as const"
-                  :key="kind"
-                  class="onboarding-model-card"
-                >
-                  <h3>
-                    {{
-                      t(kind === "planning" ? "planningModel" : "draftingModel")
-                    }}
-                  </h3>
-                  <PopupSelect
-                    :model-value="settingsFor(kind).modelId ?? ''"
-                    :options="modelOptions"
-                    :accessible-label="
-                      t(kind === 'planning' ? 'planningModel' : 'draftingModel')
-                    "
-                    :placeholder="t('chooseModel')"
-                    :menu-z-index="2100"
-                    @update:model-value="selectModel(kind, $event)"
-                  />
-                  <template v-if="settingsFor(kind).modelId">
-                    <PopupSelect
-                      :model-value="presetIds[kind]"
-                      :options="presetOptions(kind)"
-                      :accessible-label="presetText.presetLabel"
-                      variant="compact"
-                      :menu-z-index="2100"
-                      @update:model-value="selectPreset(kind, String($event))"
-                    />
-                    <p class="preset-application-hint">
-                      {{ presetHint(kind) }}
-                    </p>
-                    <p
-                      v-if="
-                        kind === 'drafting' &&
-                        isLightweightDraftingModel(modelFor(drafting.modelId))
-                      "
-                      class="binding-note model-caution"
-                    >
-                      {{ presetText.lightweightDraftingWarning }}
-                    </p>
-                    <template v-if="presetIds[kind] === 'custom'">
-                      <PopupSelect
-                        :model-value="settingsFor(kind).thinkingLevel ?? 'off'"
-                        :options="thinkingOptions(settingsFor(kind))"
-                        :accessible-label="t('thinkingDepth')"
-                        variant="compact"
-                        :menu-z-index="2100"
-                        @update:model-value="updateThinkingLevel(kind, $event)"
-                      />
-                      <PopupSelect
-                        v-if="
-                          settingsFor(kind).thinkingLevel === 'off' &&
-                          temperatures(settingsFor(kind)).length
-                        "
-                        :model-value="settingsFor(kind).temperature ?? 0.7"
-                        :options="temperatures(settingsFor(kind))"
-                        :accessible-label="t('temperature')"
-                        variant="compact"
-                        :menu-z-index="2100"
-                        @update:model-value="updateTemperature(kind, $event)"
-                      />
-                    </template>
-                  </template>
-                </section>
-              </div>
-              <label class="toggle-row"
-                ><input v-model="autoSwitch" type="checkbox" /><span
-                  ><strong>{{ t("autoSwitch") }}</strong
-                  ><small>{{ t("autoSwitchHint") }}</small></span
-                ></label
-              >
-            </section>
-            <section class="binding-card">
-              <h3>{{ t("teamTitle") }}</h3>
-              <template v-if="selectedBook">
+        <div class="step-content onboarding-form config-form">
+          <section class="config-section">
+            <h3>{{ t("targetBookTitle") }}</h3>
+            <template v-if="books.length">
+              <label class="field-label"
+                >{{ t("existingBook") }}
                 <PopupSelect
-                  :model-value="selectedTeamId ?? ''"
+                  :model-value="selectedBookId"
                   :options="[
-                    { value: '', label: t('singleAgentMode') },
-                    ...availableTeams.map((team) => ({
-                      value: team.id,
-                      label: team.name
+                    globalOnlyBookOption,
+                    ...books.map((book) => ({
+                      value: book.id,
+                      label: book.title
                     }))
                   ]"
-                  :accessible-label="t('teamTitle')"
+                  :accessible-label="t('existingBook')"
+                  :placeholder="t('chooseExistingBook')"
                   :menu-z-index="2100"
-                  @update:model-value="selectedTeamId = String($event) || null"
+                  @update:model-value="selectedBookId = String($event)"
                 />
-                <p v-if="selectedTeam" class="binding-note">
+              </label>
+              <label v-if="selectedBook" class="field-label"
+                >{{ t("trackPreset") }}
+                <PopupSelect
+                  :model-value="trackPresetId"
+                  :options="trackPresetOptions"
+                  :accessible-label="t('trackPreset')"
+                  :menu-z-index="2100"
+                  @update:model-value="
+                    trackPresetId = String($event) as WebnovelTrackPresetId
+                  "
+                />
+              </label>
+            </template>
+            <div v-else class="empty-books">
+              <p>{{ t("noBooksForConfig") }}</p>
+            </div>
+          </section>
+          <section class="config-section">
+            <h3>{{ t("modelsAndBindingsTitle") }}</h3>
+            <p v-if="!hasModels" class="model-note">{{ t("noModels") }}</p>
+            <div v-else class="onboarding-model-cards">
+              <section
+                v-for="kind in ['planning', 'drafting'] as const"
+                :key="kind"
+                class="onboarding-model-card"
+              >
+                <h3>
                   {{
-                    t("teamPreview", {
-                      planning:
-                        teamMemberTargets
-                          .filter((member) => member.role === "planning")
-                          .map((member) => member.name)
-                          .join("、") || t("none"),
-                      drafting:
-                        teamMemberTargets
-                          .filter((member) => member.role === "drafting")
-                          .map((member) => member.name)
-                          .join("、") || t("none")
-                    })
+                    t(kind === "planning" ? "planningModel" : "draftingModel")
                   }}
-                </p>
-                <label v-if="selectedTeam" class="toggle-row"
-                  ><input v-model="syncTeam" type="checkbox" /><span
-                    ><strong>{{ t("syncTeam") }}</strong
-                    ><small>{{ t("syncTeamHint") }}</small></span
-                  ></label
-                >
-              </template>
-              <p v-else class="binding-note">
-                {{ t("selectBookForBindings") }}
-              </p>
-            </section>
-            <section class="binding-card">
-              <h3>{{ t("cloudSkillsTitle") }}</h3>
-              <template v-if="selectedBook">
-                <p v-if="skillsLoading" class="binding-note">
-                  {{ t("skillsLoading") }}
-                </p>
-                <p
-                  v-else-if="!skillsLoaded || cloudSkills.length === 0"
-                  class="binding-note"
-                >
-                  {{ t("noCloudSkills") }}
-                </p>
-                <template v-else>
-                  <label class="field-label"
-                    >{{ t("skillBucket") }}
-                    <PopupSelect
-                      :model-value="skillKind"
-                      :options="[
-                        { value: 'general', label: t('skillGeneral') },
-                        { value: 'plot', label: t('skillPlot') },
-                        { value: 'style', label: t('skillStyle') },
-                        { value: 'other', label: t('skillOther') }
-                      ]"
-                      :accessible-label="t('skillBucket')"
-                      :menu-z-index="2100"
-                      @update:model-value="
-                        skillKind = String($event) as SkillKind
-                      "
-                    />
-                  </label>
-                  <label
-                    v-for="skill in cloudSkills"
-                    :key="skill.skillId"
-                    class="skill-choice"
+                </h3>
+                <PopupSelect
+                  :model-value="settingsFor(kind).modelId ?? ''"
+                  :options="modelOptions"
+                  :accessible-label="
+                    t(kind === 'planning' ? 'planningModel' : 'draftingModel')
+                  "
+                  :placeholder="t('chooseModel')"
+                  :menu-z-index="2100"
+                  @update:model-value="selectModel(kind, $event)"
+                />
+                <template v-if="settingsFor(kind).modelId">
+                  <PopupSelect
+                    :model-value="presetIds[kind]"
+                    :options="presetOptions(kind)"
+                    :accessible-label="presetText.presetLabel"
+                    variant="compact"
+                    :menu-z-index="2100"
+                    @update:model-value="selectPreset(kind, String($event))"
+                  />
+                  <p class="preset-application-hint">
+                    {{ presetHint(kind) }}
+                  </p>
+                  <p
+                    v-if="
+                      kind === 'drafting' &&
+                      isLightweightDraftingModel(modelFor(drafting.modelId))
+                    "
+                    class="binding-note model-caution"
                   >
-                    <input
-                      type="checkbox"
-                      :checked="skillSelected(skill.skillId)"
-                      @change="
-                        toggleSkill(
-                          skill,
-                          ($event.target as HTMLInputElement).checked
-                        )
-                      "
+                    {{ presetText.lightweightDraftingWarning }}
+                  </p>
+                  <template v-if="presetIds[kind] === 'custom'">
+                    <PopupSelect
+                      :model-value="settingsFor(kind).thinkingLevel ?? 'off'"
+                      :options="thinkingOptions(settingsFor(kind))"
+                      :accessible-label="t('thinkingDepth')"
+                      variant="compact"
+                      :menu-z-index="2100"
+                      @update:model-value="updateThinkingLevel(kind, $event)"
                     />
-                    <span
-                      ><strong>{{ skill.name }}</strong
-                      ><small>{{
-                        skill.summary || skill.description
-                      }}</small></span
-                    >
-                  </label>
+                    <PopupSelect
+                      v-if="
+                        settingsFor(kind).thinkingLevel === 'off' &&
+                        temperatures(settingsFor(kind)).length
+                      "
+                      :model-value="settingsFor(kind).temperature ?? 0.7"
+                      :options="temperatures(settingsFor(kind))"
+                      :accessible-label="t('temperature')"
+                      variant="compact"
+                      :menu-z-index="2100"
+                      @update:model-value="updateTemperature(kind, $event)"
+                    />
+                  </template>
                 </template>
-              </template>
-              <p v-else class="binding-note">
-                {{ t("selectBookForBindings") }}
+              </section>
+            </div>
+            <label class="toggle-row"
+              ><input v-model="autoSwitch" type="checkbox" /><span
+                ><strong>{{ t("autoSwitch") }}</strong
+                ><small>{{ t("autoSwitchHint") }}</small></span
+              ></label
+            >
+          </section>
+          <section class="binding-card">
+            <h3>{{ t("teamTitle") }}</h3>
+            <template v-if="selectedBook">
+              <PopupSelect
+                :model-value="selectedTeamId ?? ''"
+                :options="[
+                  { value: '', label: t('singleAgentMode') },
+                  ...availableTeams.map((team) => ({
+                    value: team.id,
+                    label: team.name
+                  }))
+                ]"
+                :accessible-label="t('teamTitle')"
+                :menu-z-index="2100"
+                @update:model-value="selectedTeamId = String($event) || null"
+              />
+              <p v-if="selectedTeam" class="binding-note">
+                {{
+                  t("teamPreview", {
+                    planning:
+                      teamMemberTargets
+                        .filter((member) => member.role === "planning")
+                        .map((member) => member.name)
+                        .join("、") || t("none"),
+                    drafting:
+                      teamMemberTargets
+                        .filter((member) => member.role === "drafting")
+                        .map((member) => member.name)
+                        .join("、") || t("none")
+                  })
+                }}
               </p>
-            </section>
-          </div>
+              <label v-if="selectedTeam" class="toggle-row"
+                ><input v-model="syncTeam" type="checkbox" /><span
+                  ><strong>{{ t("syncTeam") }}</strong
+                  ><small>{{ t("syncTeamHint") }}</small></span
+                ></label
+              >
+            </template>
+            <p v-else class="binding-note">
+              {{ t("selectBookForBindings") }}
+            </p>
+          </section>
+          <section class="binding-card">
+            <h3>{{ t("cloudSkillsTitle") }}</h3>
+            <template v-if="selectedBook">
+              <p v-if="skillsLoading" class="binding-note">
+                {{ t("skillsLoading") }}
+              </p>
+              <p
+                v-else-if="!skillsLoaded || cloudSkills.length === 0"
+                class="binding-note"
+              >
+                {{ t("noCloudSkills") }}
+              </p>
+              <template v-else>
+                <label class="field-label"
+                  >{{ t("skillBucket") }}
+                  <PopupSelect
+                    :model-value="skillKind"
+                    :options="[
+                      { value: 'general', label: t('skillGeneral') },
+                      { value: 'plot', label: t('skillPlot') },
+                      { value: 'style', label: t('skillStyle') },
+                      { value: 'other', label: t('skillOther') }
+                    ]"
+                    :accessible-label="t('skillBucket')"
+                    :menu-z-index="2100"
+                    @update:model-value="
+                      skillKind = String($event) as SkillKind
+                    "
+                  />
+                </label>
+                <label
+                  v-for="skill in cloudSkills"
+                  :key="skill.skillId"
+                  class="skill-choice"
+                >
+                  <input
+                    type="checkbox"
+                    :checked="skillSelected(skill.skillId)"
+                    @change="
+                      toggleSkill(
+                        skill,
+                        ($event.target as HTMLInputElement).checked
+                      )
+                    "
+                  />
+                  <span
+                    ><strong>{{ skill.name }}</strong
+                    ><small>{{
+                      skill.summary || skill.description
+                    }}</small></span
+                  >
+                </label>
+              </template>
+            </template>
+            <p v-else class="binding-note">
+              {{ t("selectBookForBindings") }}
+            </p>
+          </section>
+        </div>
 
-          <footer class="dialog-actions">
-            <button
-              class="subtle-button"
-              type="button"
-              :disabled="executing"
-              @click="viewMode = 'hub'"
-            >
-              {{ t("backHub") }}
-            </button>
-            <button
-              class="subtle-button"
-              type="button"
-              :disabled="executing"
-              @click="emit('close')"
-            >
-              {{ t("cancel") }}
-            </button>
-            <button
-              class="subtle-button workflow-save-action"
-              type="button"
-              :disabled="executing || (!hasModels && !selectedBook)"
-              @click="saveAndApply(selectedBook ? 'create-book' : 'hub')"
-            >
-              {{
-                executing
-                  ? t("applying")
-                  : formatWebnovelHubText(
-                      locale === "en-US" ? "en-US" : "zh-CN",
-                      selectedBook ? "saveAndCreateBookShort" : "saveDefaults"
-                    )
-              }}
-            </button>
-            <button
-              class="primary-button"
-              type="button"
-              :disabled="executing || (!hasModels && !selectedBook)"
-              @click="saveAndApply(selectedBook ? 'hub' : 'create-book')"
-            >
-              {{
-                executing
-                  ? t("applying")
-                  : formatWebnovelHubText(
-                      locale === "en-US" ? "en-US" : "zh-CN",
-                      selectedBook ? "saveAndApply" : "saveAndCreateBook"
-                    )
-              }}
-            </button>
-          </footer>
-        </template>
+        <footer class="dialog-actions">
+          <button
+            class="subtle-button"
+            type="button"
+            :disabled="executing"
+            @click="emit('close')"
+          >
+            {{ t("cancel") }}
+          </button>
+          <button
+            class="primary-button"
+            type="button"
+            :disabled="executing"
+            @click="saveAndApply()"
+          >
+            {{ executing ? t("applying") : t("saveConfig") }}
+          </button>
+        </footer>
       </section>
     </div>
   </Teleport>
@@ -867,7 +758,7 @@ function skillSelected(skillId: string): boolean {
 }
 .onboarding-dialog {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(100%, 760px);
   max-height: min(90dvh, 820px);
   overflow: hidden;
@@ -876,36 +767,6 @@ function skillSelected(skillId: string): boolean {
   background: var(--surface-main);
   color: var(--text-primary);
   box-shadow: 0 18px 60px rgb(0 0 0 / 24%);
-}
-.onboarding-dialog.is-hub {
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
-.onboarding-dialog.is-config {
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-}
-.mode-tabs {
-  display: flex;
-  gap: 6px;
-  padding: 0 22px 10px;
-}
-.mode-tabs button {
-  min-height: 32px;
-  padding: 6px 11px;
-  border: 1px solid var(--theme-line);
-  border-radius: 5px;
-  background: var(--surface-raised);
-  color: var(--text-secondary);
-  font: inherit;
-  cursor: pointer;
-}
-.mode-tabs button.active {
-  background: var(--surface-selected);
-  color: var(--text-primary);
-  border-color: var(--accent);
-}
-.mode-tabs button:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 .dialog-header {
   display: flex;
@@ -944,46 +805,9 @@ function skillSelected(skillId: string): boolean {
   background: var(--surface-hover);
   color: var(--text-primary);
 }
-.step-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  padding: 0 22px 14px;
-  border-bottom: 1px solid var(--theme-line);
-}
-.step-tabs button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--theme-line);
-  border-radius: 6px;
-  background: var(--surface-raised);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 0.85rem;
-  text-align: left;
-  cursor: pointer;
-}
-.step-tabs button span {
-  display: grid;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surface-muted);
-  font-size: 0.75rem;
-}
-.step-tabs button.active {
-  border-color: var(--accent);
-  background: var(--surface-selected);
-  color: var(--text-primary);
-}
 .step-content {
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
   padding: 16px 22px;
 }
 .config-form {
@@ -996,29 +820,9 @@ function skillSelected(skillId: string): boolean {
   gap: 13px;
 }
 .onboarding-form > h3,
-.binding-card h3,
-.starter-prompts h3 {
+.binding-card h3 {
   margin: 0;
   font-size: 0.98rem;
-}
-.mode-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.mode-row button {
-  padding: 10px 12px;
-  border: 1px solid var(--theme-line);
-  border-radius: 6px;
-  background: var(--surface-raised);
-  color: var(--text-secondary);
-  font: inherit;
-  cursor: pointer;
-}
-.mode-row button.selected {
-  border-color: var(--accent);
-  background: var(--surface-selected);
-  color: var(--text-primary);
 }
 .field-label {
   display: grid;
@@ -1026,8 +830,7 @@ function skillSelected(skillId: string): boolean {
   color: var(--text-secondary);
   font-size: 0.85rem;
 }
-.field-label input,
-.starter-prompts textarea {
+.field-label input {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid var(--theme-line);

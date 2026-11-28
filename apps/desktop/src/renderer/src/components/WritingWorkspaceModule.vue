@@ -50,6 +50,7 @@ type WritingConversationContext = Readonly<
     | "agentId"
     | "agentWorkspaceType"
     | "agentBookId"
+    | "agentBookGenre"
     | "allowLiveEditReview"
     | "libraryDomain"
     | "librarySkills"

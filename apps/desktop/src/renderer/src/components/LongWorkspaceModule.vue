@@ -365,6 +365,7 @@ function forwardPreviewMutation(
         allow-live-edit-review
         :context-title="selection?.title ?? book.title"
         :book-title="book.title"
+        :agent-book-genre="book.genre"
         :stage-label="activeStageLabel"
         :agent-label="builtinAgentLabel('long', agentProfile.label)"
         :agent-id="agentProfile.id"

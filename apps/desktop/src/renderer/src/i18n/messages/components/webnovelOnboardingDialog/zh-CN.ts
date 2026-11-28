@@ -1,12 +1,8 @@
 export default {
-  title: "创作流程台",
-  subtitle: "按当前作品查看四阶段流程，并配置双模型、云端团队与技能。",
-  close: "关闭创作流程台",
-  modeHub: "创作流程台",
-  modeConfig: "双模型与作品配置",
+  title: "双模型与编辑室配置",
+  subtitle: "配置规划与正文模型，并同步云端团队和技能。",
+  close: "关闭双模型与编辑室配置",
   targetBookTitle: "目标作品与赛道定位",
-  createBookShortcut: "+ 新建作品",
-  goCreateBook: "+ 去开书",
   noBooksForConfig: "还没有作品。可先保存全局双模型配置，或去开书。",
   selectBookForBindings: "选择作品后可配置云端团队与技能。",
   modelsAndBindingsTitle: "双模型规划 / 正文预设",
@@ -40,11 +36,10 @@ export default {
   skillPlot: "剧情设计",
   skillStyle: "文风写作",
   skillOther: "其他",
-  backHub: "返回流程台",
   cancel: "取消",
   saveConfig: "保存配置",
   applying: "正在保存…",
   bannerText: "为网文配置规划与正文双模型",
-  openGuide: "创作流程台",
-  dismissBanner: "关闭创作流程台提示"
+  openGuide: "双模型与编辑室配置",
+  dismissBanner: "关闭双模型配置提示"
 };
