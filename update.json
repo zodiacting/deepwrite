@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.8.8",
-  "title": "毛毛写作 1.8.8",
-  "publishedAt": "2026-11-28T08:05:31.896Z",
+  "version": "1.8.9",
+  "title": "毛毛写作 1.8.9",
+  "publishedAt": "2026-11-28T09:03:29.061Z",
   "releaseNotes": [
-    "团队页面中的规划/正文双模型设置现可保存为全局默认，并与当前团队成员配置同步。",
-    "开书对话会显示将应用的规划与正文模型；网文向导支持保存后继续、返回流程台或转到新建作品。",
-    "完善工作流入口、模型配置状态同步和双语交互提示。"
+    "网文开书时可直接设置规划与正文模型、思考档位及双模型预设，并选择是否自动切换。",
+    "开书流程可选择创建后进入对话并填入首条写作指令、打开流程台或留在新作品空间。",
+    "完善模型列表读取、作品初始化和会话消息队列接续。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.8.8",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.8.9",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
