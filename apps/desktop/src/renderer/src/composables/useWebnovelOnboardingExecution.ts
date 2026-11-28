@@ -15,6 +15,9 @@ import type { WebnovelTrackPresetId } from "../utils/webnovelOnboardingPrompts";
 import { upsertTrackPresetInAgentsMd } from "@maomaoxiezuo/contracts/renderer";
 import { mergeBookAgentsMd } from "../utils/bookAgentsMd";
 import { webnovelTrackPresetBody } from "../utils/webnovelOnboardingPrompts";
+import { updateDualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
+import { saveBookAgentTeamBinding } from "./useBookAgentTeamBinding";
+import { uiMessage } from "../ui-feedback";
 
 export type OnboardingWorkspaceType = "short" | "script" | "long";
 export type OnboardingBookPlan =
@@ -52,8 +55,8 @@ export interface WebnovelOnboardingExecutionPorts {
     bookId: string,
     workspaceType: OnboardingWorkspaceType
   ): Promise<void>;
-  refreshCatalog(): Promise<void>;
-  refreshLongBooks(): Promise<void>;
+  refreshCatalog(): Promise<unknown>;
+  refreshLongBooks(options?: { force?: boolean }): Promise<void>;
   saveBookTeamBinding(input: AgentTeamBookBindingInput): Promise<void>;
   setAgentTeamMemberModels(inputs: AgentTeamMemberModelInput[]): Promise<void>;
   savePreferences(preferences: DualModelWorkflowPreferences): boolean;
@@ -82,41 +85,41 @@ export interface WebnovelOnboardingWorkspaceBridge {
   >;
   books: Pick<
     WebnovelOnboardingExecutionPorts,
-    | "api"
     | "activeBookId"
     | "openBook"
     | "refreshCatalog"
     | "refreshLongBooks"
-    | "saveBookTeamBinding"
     | "setAgentTeamMemberModels"
-  >;
-  models: Pick<
-    WebnovelOnboardingExecutionPorts,
-    "savePreferences" | "currentCategory"
-  > & {
-    longWorkspaceActive(): boolean;
-    selectLongModel: WebnovelletSelection;
-    selectLongThinking: WebnovelletThinking;
-    selectLongTemperature: WebnovelletTemperature;
-    selectLongAgentTeamMode: WebnovelletTeamMode;
-    selectShortModel: WebnovelletSelection;
-    selectShortThinking: WebnovelletThinking;
-    selectShortTemperature: WebnovelletTemperature;
-    selectShortAgentTeamMode: WebnovelletTeamMode;
-  };
+  > &
+    Partial<
+      Pick<WebnovelOnboardingExecutionPorts, "api" | "saveBookTeamBinding">
+    >;
+  models: Pick<WebnovelOnboardingExecutionPorts, "currentCategory"> &
+    Partial<Pick<WebnovelOnboardingExecutionPorts, "savePreferences">> & {
+      longWorkspaceActive(): boolean;
+      selectLongModel: WebnovelletSelection;
+      selectLongThinking: WebnovelletThinking;
+      selectLongTemperature: WebnovelletTemperature;
+      selectLongAgentTeamMode: WebnovelletTeamMode;
+      selectShortModel: WebnovelletSelection;
+      selectShortThinking: WebnovelletThinking;
+      selectShortTemperature: WebnovelletTemperature;
+      selectShortAgentTeamMode: WebnovelletTeamMode;
+    };
   conversation: Pick<
     WebnovelOnboardingExecutionPorts,
-    "nextTick" | "drainConversationRegistry" | "focusComposer"
-  > & {
-    updateLongDraft(draft: string): void;
-    updateShortDraft(draft: string): void;
-    sendLongMessage(): Promise<void>;
-    sendShortMessage(): Promise<void>;
-  };
-  ui: Pick<
-    WebnovelOnboardingExecutionPorts,
-    "closeDialog" | "onSaved" | "success" | "warning" | "error"
-  >;
+    "drainConversationRegistry" | "focusComposer"
+  > &
+    Partial<Pick<WebnovelOnboardingExecutionPorts, "nextTick">> & {
+      updateLongDraft(draft: string): void;
+      updateShortDraft(draft: string): void;
+      sendLongMessage(): Promise<void>;
+      sendShortMessage(): Promise<void>;
+    };
+  ui: Pick<WebnovelOnboardingExecutionPorts, "closeDialog" | "onSaved"> &
+    Partial<
+      Pick<WebnovelOnboardingExecutionPorts, "success" | "warning" | "error">
+    >;
 }
 
 type WebnovelletSelection = WebnovelOnboardingExecutionPorts["selectModel"];
@@ -171,7 +174,7 @@ export function useWebnovelOnboardingExecution(
                   }
                 : {})
             });
-            await ports.refreshLongBooks();
+            await ports.refreshLongBooks({ force: true });
             title = summary.title;
           } else {
             const snapshot = await api.catalog.index();
@@ -337,7 +340,12 @@ export function runWebnovelOnboardingExecution(
   return useWebnovelOnboardingExecution({
     ...bridge.navigation,
     ...bridge.books,
+    api: bridge.books.api ?? (() => window.maomaoxiezuo),
+    saveBookTeamBinding:
+      bridge.books.saveBookTeamBinding ?? saveBookAgentTeamBinding,
     ...models,
+    savePreferences:
+      models.savePreferences ?? updateDualModelWorkflowPreferences,
     selectModel: (id) =>
       models.longWorkspaceActive()
         ? models.selectLongModel(id)
@@ -355,6 +363,7 @@ export function runWebnovelOnboardingExecution(
         ? models.selectLongAgentTeamMode(mode)
         : models.selectShortAgentTeamMode(mode),
     ...conversation,
+    nextTick: conversation.nextTick ?? (() => nextTick()),
     updateDraft: (draft) =>
       models.longWorkspaceActive()
         ? conversation.updateLongDraft(draft)
@@ -363,6 +372,10 @@ export function runWebnovelOnboardingExecution(
       models.longWorkspaceActive()
         ? conversation.sendLongMessage()
         : conversation.sendShortMessage(),
-    ...bridge.ui
+    ...bridge.ui,
+    success: bridge.ui.success ?? uiMessage.success,
+    warning: bridge.ui.warning ?? uiMessage.warning,
+    error: bridge.ui.error ?? uiMessage.error
   }).execute(input);
 }
+import { nextTick } from "vue";

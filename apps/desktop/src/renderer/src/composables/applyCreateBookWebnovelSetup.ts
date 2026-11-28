@@ -1,4 +1,5 @@
 import { nextTick } from "vue";
+import { getActivePinia } from "pinia";
 import type {
   AgentTeamMemberModelInput,
   AgentTeamProfileView,
@@ -29,6 +30,8 @@ import {
   upsertTrackPresetInAgentsMd
 } from "@maomaoxiezuo/contracts/renderer";
 import { mergeBookAgentsMd } from "../utils/bookAgentsMd";
+import { useSettingsStore } from "../stores/settingsStore";
+import { updateDualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
 
 export interface CreateBookWebnovelStagePatch {
   modelId?: string;
@@ -40,14 +43,19 @@ export interface CreateBookWebnovelStagePatch {
 }
 
 export interface CreateBookWebnovelSetupContext {
-  api(): MaomaoxiezuoApi | undefined;
-  models: readonly ModelConfig[];
+  api?(): MaomaoxiezuoApi | undefined;
+  models?: readonly ModelConfig[];
   preferences: DualModelWorkflowPreferences;
   currentCategory(): DualModelStageCategory | null;
   isBookActive?(bookId: string, workspaceType: "short" | "long"): boolean;
-  savePreferences(value: DualModelWorkflowPreferences): boolean;
+  savePreferences?(value: DualModelWorkflowPreferences): boolean;
   applyStage(patch: CreateBookWebnovelStagePatch): void;
   openWorkflowHub(): void;
+  drainConversationRegistry?(): Promise<void>;
+  dispatchPrompt?(payload: {
+    prompt: string;
+    sendImmediately: boolean;
+  }): Promise<void>;
 }
 
 function pickedSkillIds(input: CreateCreativeBookPayload): string[] {
@@ -210,14 +218,38 @@ export async function applyCreateBookWebnovelSetup(
   const setup = input.webnovelSetup;
   if (!setup?.applyWebnovelPreset) return;
   await nextTick();
-  const api = context.api();
+  const api = context.api?.() ?? window.maomaoxiezuo;
+  const models =
+    context.models ??
+    (getActivePinia() ? (useSettingsStore().modelSettings?.models ?? []) : []);
+  const savePreferences =
+    context.savePreferences ?? updateDualModelWorkflowPreferences;
   if (input.workspaceType === "script") return;
-  const bookActive =
-    context.isBookActive?.(bookId, input.workspaceType) ?? true;
+  const workspaceType = input.workspaceType;
+  const isStillActive = () =>
+    context.isBookActive?.(bookId, workspaceType) ?? true;
+  const afterCreateAction =
+    setup.afterCreateAction ??
+    (setup.openWorkflowHubAfterCreate ? "open-hub" : "workspace");
+  const finish = async () => {
+    if (!isStillActive()) return;
+    if (afterCreateAction === "open-hub") context.openWorkflowHub();
+    else if (
+      afterCreateAction === "start-chat" &&
+      setup.initialPrompt?.trim() &&
+      context.dispatchPrompt
+    ) {
+      await context.drainConversationRegistry?.();
+      if (!isStillActive()) return;
+      await context.dispatchPrompt({
+        prompt: setup.initialPrompt.trim(),
+        sendImmediately: true
+      });
+    }
+  };
   if (!api) {
     uiMessage.warning("作品已创建，但网文预设服务暂不可用。");
-    if (setup.openWorkflowHubAfterCreate && bookActive)
-      context.openWorkflowHub();
+    await finish();
     return;
   }
   const book = {
@@ -250,27 +282,26 @@ export async function applyCreateBookWebnovelSetup(
     uiMessage.warning("作品已创建，但赛道或文风锚点未能写入。");
   }
 
-  const preferences = recommendedPreferences(
-    context.preferences,
-    context.models
-  );
+  const preferences =
+    setup.dualModelPreferences ??
+    recommendedPreferences(context.preferences, models);
   let preferencesSaved = true;
-  if (preferences !== context.preferences) {
-    if (!context.savePreferences(preferences)) {
+  if (setup.dualModelPreferences || preferences !== context.preferences) {
+    if (!savePreferences(preferences)) {
       preferencesSaved = false;
       uiMessage.warning("作品已创建，但双模型预设未能保存。");
     }
   } else if (!context.preferences.onboardingDismissed) {
-    preferencesSaved = context.savePreferences({
+    preferencesSaved = savePreferences({
       ...context.preferences,
       enabled: true,
       onboardingDismissed: true
     });
   }
-  if (preferencesSaved && bookActive) {
+  if (preferencesSaved && isStillActive()) {
     const category = context.currentCategory() ?? "planning";
     const slot = preferences[category];
-    const model = context.models.find((item) => item.id === slot.modelId);
+    const model = models.find((item) => item.id === slot.modelId);
     if (model) {
       const defaults = defaultSlotForDualModel(category, model);
       const thinkingLevel = slot.thinkingLevel ?? defaults.thinkingLevel;
@@ -288,7 +319,7 @@ export async function applyCreateBookWebnovelSetup(
   try {
     const team = await bindRecommendedTeam(api, input, bookId);
     if (team) {
-      if (bookActive) context.applyStage({ teamMode: "team" });
+      if (isStillActive()) context.applyStage({ teamMode: "team" });
       await syncTeamModels(api, team, input, preferences);
     }
   } catch {
@@ -299,5 +330,5 @@ export async function applyCreateBookWebnovelSetup(
   } catch {
     uiMessage.warning("作品已创建，但推荐云端技能未能绑定。");
   }
-  if (setup.openWorkflowHubAfterCreate && bookActive) context.openWorkflowHub();
+  await finish();
 }

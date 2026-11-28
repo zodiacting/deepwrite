@@ -15,6 +15,9 @@ export class BindingNode extends EventTarget {
     this.tagName = tag.toUpperCase();
   }
   focus() {}
+  getRootNode() {
+    return this;
+  }
   getClientRects() {
     return [1];
   }

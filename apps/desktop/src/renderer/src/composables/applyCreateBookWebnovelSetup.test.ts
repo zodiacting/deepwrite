@@ -30,7 +30,8 @@ describe("applyCreateBookWebnovelSetup", () => {
       webnovelSetup: {
         applyWebnovelPreset: true,
         trackPresetId: "short_twist" as const,
-        openWorkflowHubAfterCreate: true
+        openWorkflowHubAfterCreate: true,
+        afterCreateAction: "open-hub" as const
       }
     };
 
@@ -108,7 +109,8 @@ describe("applyCreateBookWebnovelSetup", () => {
         webnovelSetup: {
           applyWebnovelPreset: true,
           trackPresetId: "fanqie_fast",
-          openWorkflowHubAfterCreate: true
+          openWorkflowHubAfterCreate: true,
+          afterCreateAction: "open-hub"
         }
       },
       {
@@ -163,11 +165,142 @@ describe("applyCreateBookWebnovelSetup", () => {
         webnovelSetup: {
           applyWebnovelPreset: false,
           trackPresetId: "short_twist",
-          openWorkflowHubAfterCreate: true
+          openWorkflowHubAfterCreate: true,
+          afterCreateAction: "open-hub"
         }
       },
       { openWorkflowHub } as never
     );
     expect(openWorkflowHub).not.toHaveBeenCalled();
   });
+
+  it("persists the selected dual models and dispatches the opening prompt", async () => {
+    const api = {
+      catalog: {
+        readWritingContext: vi.fn(async ({ bookId }: { bookId: string }) => ({
+          bookId,
+          content: "",
+          truncated: false
+        })),
+        writeWritingContext: vi.fn(async () => ({}))
+      },
+      agentTeams: {
+        list: vi.fn(async () => ({ teams: [], bookBindings: {} }))
+      },
+      maomaoCloudSkills: { syncCatalog: vi.fn(async () => ({ items: [] })) }
+    } as unknown as MaomaoxiezuoApi;
+    const preferences = {
+      enabled: true,
+      onboardingDismissed: true,
+      planning: { modelId: "planner", thinkingLevel: "high" as const },
+      drafting: {
+        modelId: "writer",
+        thinkingLevel: "off" as const,
+        temperature: 0.9
+      }
+    };
+    const savePreferences = vi.fn(() => true);
+    const applyStage = vi.fn();
+    const drainConversationRegistry = vi.fn(async () => {});
+    const dispatchPrompt = vi.fn(async () => {});
+
+    await applyCreateBookWebnovelSetup(
+      "book-2",
+      {
+        workspaceType: "short",
+        title: "新书",
+        genre: "世情",
+        webnovelSetup: {
+          applyWebnovelPreset: true,
+          trackPresetId: "short_twist",
+          dualModelPreferences: preferences,
+          afterCreateAction: "start-chat",
+          initialPrompt: "  先定核心卖点  "
+        }
+      },
+      {
+        api: () => api,
+        models: [
+          {
+            id: "planner",
+            name: "Planner",
+            provider: "openai",
+            model: "planner",
+            thinkingLevelOptions: ["off", "high"],
+            defaultThinkingLevel: "high",
+            temperatureOptions: [],
+            capabilities: { reasoning: true }
+          } as never
+        ],
+        preferences: DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
+        currentCategory: () => "planning",
+        isBookActive: () => true,
+        savePreferences,
+        applyStage,
+        openWorkflowHub: vi.fn(),
+        drainConversationRegistry,
+        dispatchPrompt
+      }
+    );
+
+    expect(savePreferences).toHaveBeenCalledWith(preferences);
+    expect(applyStage).toHaveBeenCalledWith(
+      expect.objectContaining({ modelId: "planner", thinkingLevel: "high" })
+    );
+    expect(drainConversationRegistry).toHaveBeenCalledOnce();
+    expect(dispatchPrompt).toHaveBeenCalledWith({
+      prompt: "先定核心卖点",
+      sendImmediately: true
+    });
+  });
+
+  it.each(["open-hub", "workspace"] as const)(
+    "honors the %s post-create action",
+    async (afterCreateAction) => {
+      const api = {
+        catalog: {
+          readWritingContext: vi.fn(async ({ bookId }: { bookId: string }) => ({
+            bookId,
+            content: "",
+            truncated: false
+          })),
+          writeWritingContext: vi.fn(async () => ({}))
+        },
+        agentTeams: {
+          list: vi.fn(async () => ({ teams: [], bookBindings: {} }))
+        },
+        maomaoCloudSkills: { syncCatalog: vi.fn(async () => ({ items: [] })) }
+      } as unknown as MaomaoxiezuoApi;
+      const openWorkflowHub = vi.fn();
+      const dispatchPrompt = vi.fn(async () => {});
+      await applyCreateBookWebnovelSetup(
+        "book-3",
+        {
+          workspaceType: "short",
+          title: "新书",
+          genre: "世情",
+          webnovelSetup: {
+            applyWebnovelPreset: true,
+            trackPresetId: "short_twist",
+            afterCreateAction,
+            initialPrompt: "start"
+          }
+        },
+        {
+          api: () => api,
+          models: [],
+          preferences: DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
+          currentCategory: () => null,
+          savePreferences: vi.fn(() => true),
+          applyStage: vi.fn(),
+          openWorkflowHub,
+          dispatchPrompt
+        }
+      );
+      expect(openWorkflowHub).toHaveBeenCalledTimes(
+        afterCreateAction === "open-hub" ? 1 : 0
+      );
+      expect(dispatchPrompt).not.toHaveBeenCalled();
+    }
+  );
 });

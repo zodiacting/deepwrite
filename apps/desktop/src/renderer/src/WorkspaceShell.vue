@@ -1429,15 +1429,12 @@ const {
   createShort: (input) => shortBookLifecycle.createBook(input),
   createLong: createLongBook,
   webnovelSetupContext: () => ({
-    api: () => window.maomaoxiezuo,
-    models: modelSettings.value?.models ?? [],
     preferences: dualModelPreferences.value,
     currentCategory: () => activeDualModelStage.value,
     isBookActive: (id, type) =>
       type === "long"
         ? activeLongBookId.value === id
         : activeAgentDocument.value.workspaceId === id,
-    savePreferences: updateDualModelWorkflowPreferences,
     applyStage(p) {
       const l = activeLongBookId.value !== null;
       if (p.modelId) (l ? selectLongModel : selectModel)(p.modelId);
@@ -1447,7 +1444,9 @@ const {
         (l ? selectLongTemperature : selectTemperature)(p.temperature);
       if (p.teamMode)
         (l ? selectLongAgentTeamMode : selectAgentTeamMode)(p.teamMode);
-    }
+    },
+    drainConversationRegistry: conversationRuntimeRegistry.drain,
+    dispatchPrompt: dispatchWebnovelWorkflowPrompt
   }),
   openWorkflowHub: openWebnovelOnboarding,
   openSettings: featureHost.openSettings
@@ -1882,7 +1881,6 @@ async function saveWebnovelOnboarding(payload: {
         showConversation: featureHost.showConversation
       },
       books: {
-        api: () => window.maomaoxiezuo,
         activeBookId: (type) =>
           onboardingActiveBook.value?.workspaceType === type
             ? onboardingActiveBook.value.bookId
@@ -1899,18 +1897,11 @@ async function saveWebnovelOnboarding(payload: {
           if (!target) throw new Error("找不到所选作品的工作区入口。");
           await selectResource(target);
         },
-        refreshCatalog: async () => {
-          await loadCatalogSnapshot();
-        },
-        refreshLongBooks: () => loadLongBookList({ force: true }),
-        saveBookTeamBinding: async (binding) =>
-          (
-            await import("./composables/useBookAgentTeamBinding")
-          ).saveBookAgentTeamBinding(binding),
+        refreshCatalog: loadCatalogSnapshot,
+        refreshLongBooks: loadLongBookList,
         setAgentTeamMemberModels
       },
       models: {
-        savePreferences: updateDualModelWorkflowPreferences,
         currentCategory: () => activeDualModelStage.value,
         longWorkspaceActive: () => activeLongBookId.value !== null,
         selectLongModel,
@@ -1923,12 +1914,11 @@ async function saveWebnovelOnboarding(payload: {
         selectShortAgentTeamMode: selectAgentTeamMode
       },
       conversation: {
-        nextTick,
         drainConversationRegistry: conversationRuntimeRegistry.drain,
         updateLongDraft: updateLongComposerDraft,
         updateShortDraft: updateComposerDraft,
-        sendLongMessage: () => sendLongMessage(),
-        sendShortMessage: () => sendMessage(),
+        sendLongMessage,
+        sendShortMessage: sendMessage,
         focusComposer: focusConversationComposer
       },
       ui: {
@@ -1936,10 +1926,7 @@ async function saveWebnovelOnboarding(payload: {
         onSaved: (mode) =>
           mode === "create-book"
             ? openCreateBookFromWorkflowHub()
-            : (webnovelOnboardingOpen.value = mode === "hub"),
-        success: uiMessage.success,
-        warning: uiMessage.warning,
-        error: uiMessage.error
+            : (webnovelOnboardingOpen.value = mode === "hub")
       }
     });
   } finally {
