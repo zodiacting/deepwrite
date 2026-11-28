@@ -37,7 +37,7 @@ function setup() {
     },
     runWithLease: async (_lease, task) => {
       try {
-        await task();
+        return await task();
       } finally {
         pending.value = false;
       }

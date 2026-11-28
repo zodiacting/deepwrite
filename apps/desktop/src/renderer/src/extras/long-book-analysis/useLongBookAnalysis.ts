@@ -55,6 +55,7 @@ export type LongBookAnalysisPersistInput = AnalysisSaveInput;
 
 export interface LongBookAnalysisController {
   source: Ref<LongBookAnalysisSource | null>;
+  analyzedChapterTexts: Ref<readonly string[]>;
   savedSources: Ref<LongBookAnalysisSavedSourceSummary[]>;
   sourcesLoading: Readonly<Ref<boolean>>;
   sourceSaving: Readonly<Ref<boolean>>;
@@ -106,6 +107,7 @@ export function useLongBookAnalysis(options: {
   const presetsLoading = ref(false);
   const selectedModelId = ref("");
   const selectedThinkingLevel = ref<ThinkingLevel>("off");
+  const analyzedChapterTexts = ref<readonly string[]>([]);
   const configuredModels = shallowRef<readonly ModelConfig[]>([]);
   const batch = createPresetBatch<
     LongBookAnalysisPreset,
@@ -209,6 +211,12 @@ export function useLongBookAnalysis(options: {
       modelId: input.modelId || selectedModelId.value,
       thinkingLevel: input.thinkingLevel ?? selectedThinkingLevel.value
     };
+    analyzedChapterTexts.value = current.chapters
+      .filter(
+        (chapter) =>
+          chapter.order >= range.startOrder && chapter.order <= range.endOrder
+      )
+      .map((chapter) => chapter.text);
     const runners = buildPresetRunners(
       chosen,
       (preset) => presetLabel(preset),
@@ -249,6 +257,7 @@ export function useLongBookAnalysis(options: {
 
   return {
     ...sources,
+    analyzedChapterTexts,
     presets,
     presetsLoading,
     selectedModelId,
@@ -281,6 +290,7 @@ export function useLongBookAnalysis(options: {
     resetWorkspace() {
       batch.clear();
       source.value = null;
+      analyzedChapterTexts.value = [];
     },
     persistResult,
     persistResults: (requests) =>

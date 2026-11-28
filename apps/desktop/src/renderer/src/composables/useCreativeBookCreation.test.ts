@@ -40,6 +40,7 @@ describe("creative book creation routing", () => {
       expect(() => structuredClone(input)).toThrow();
       const submit = vi.fn(async (payload: unknown) => {
         structuredClone(payload);
+        return "created-book-id";
       });
       const flow = useCreativeBookCreation({
         open: ref(true),
@@ -73,8 +74,8 @@ describe("creative book creation routing", () => {
   );
 
   it("preserves normal long payloads and applies global defaults only to ordinary short creation", async () => {
-    const createLong = vi.fn(async () => {});
-    const createShort = vi.fn(async () => {});
+    const createLong = vi.fn(async () => "long-id");
+    const createShort = vi.fn(async () => "short-id");
     const flow = useCreativeBookCreation({
       open: ref(false),
       pending: () => false,

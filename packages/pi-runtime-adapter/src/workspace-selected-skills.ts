@@ -49,15 +49,32 @@ function instructions(
 
 /** Share selected methods and a discovery list, never unread reference bodies. */
 export function selectedSkillMethods(input: AgentRunInput): string {
-  return instructions(
-    selectedEntries(input).map((skill) =>
-      formatLoadSkillToolResult(
-        skill.id,
-        { status: "found", skill },
-        [skill],
+  const entries = selectedEntries(input);
+  const exemplars = selectRelevantSkillReferences(input, entries).filter(
+    (skill) =>
+      skill.id.includes(":ref:exemplar-") ||
+      skill.id.startsWith("cloud:maomao-webnovel-exemplars:ref:")
+  );
+  const exemplarBlock = exemplars.length
+    ? [
         input.promptLocale === "en-US"
-      )
-    ),
+          ? "### Automatically matched genre exemplar (align pacing, emotional contour, and sentence rhythm only; never copy names or plot beats)"
+          : "### 自动匹配的题材标杆样章与情节模板（仅对齐节奏、情绪起伏与句式，严禁照抄示例人名与桥段）",
+        ...exemplars.map((skill) => `#### ${skill.title}\n\n${skill.content}`)
+      ].join("\n\n")
+    : "";
+  return instructions(
+    [
+      ...entries.map((skill) =>
+        formatLoadSkillToolResult(
+          skill.id,
+          { status: "found", skill },
+          [skill],
+          input.promptLocale === "en-US"
+        )
+      ),
+      ...(exemplarBlock ? [exemplarBlock] : [])
+    ],
     true,
     (input.workspaceContext?.attachedSkills ?? [])
       .filter(

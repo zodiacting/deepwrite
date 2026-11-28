@@ -119,13 +119,13 @@ export function useLongBookLifecycleCoordinator(
     }
   }
 
-  async function runWithLease(
+  async function runWithLease<Value>(
     lease: PendingLease,
-    task: () => Promise<void>
-  ): Promise<void> {
-    await runTracked(async () => {
+    task: () => Promise<Value>
+  ): Promise<Value> {
+    return runTracked(async () => {
       try {
-        await task();
+        return await task();
       } finally {
         releasePendingLease(lease);
       }
@@ -207,7 +207,7 @@ export function useLongBookLifecycleCoordinator(
   function createLongBook({
     linkedAgentTeamIds,
     ...input
-  }: CreateLongBookInput & BookAgentTeamChoice): Promise<void> {
+  }: CreateLongBookInput & BookAgentTeamChoice): Promise<string | null> {
     const api = options.api();
     if (!api) {
       uiMessage.warning(
@@ -215,15 +215,17 @@ export function useLongBookLifecycleCoordinator(
           "longBookLifecycleCoordinator.theBrowserPreviewCannotSaveNovelsCreateThemIn"
         )
       );
-      return Promise.resolve();
+      return Promise.resolve(null);
     }
     const lease = acquirePendingLease("mutation");
-    if (!lease) return Promise.resolve();
+    if (!lease) return Promise.resolve(null);
+    let createdBookId: string | null = null;
     return runWithLease(lease, async () => {
       try {
-        if (!(await session.saveActiveEditorBeforeLeaving())) return;
-        if (!leaseIsCurrent(lease)) return;
+        if (!(await session.saveActiveEditorBeforeLeaving())) return null;
+        if (!leaseIsCurrent(lease)) return null;
         const opened = await api.create(input);
+        if (opened) createdBookId = opened.book.id;
         if (opened) {
           await bindCreatedBookAgentTeams(
             opened.book.id,
@@ -231,13 +233,13 @@ export function useLongBookLifecycleCoordinator(
             linkedAgentTeamIds
           );
         }
-        if (!opened || !leaseIsCurrent(lease)) return;
+        if (!opened || !leaseIsCurrent(lease)) return createdBookId;
         state.createBookDialogOpen.value = false;
         activateLongBookWorkspace(opened);
         await catalog.loadBookList({ force: true });
-        if (!leaseIsCurrent(lease)) return;
+        if (!leaseIsCurrent(lease)) return createdBookId;
         await catalog.refreshWorkspaceDirectory();
-        if (!leaseIsCurrent(lease)) return;
+        if (!leaseIsCurrent(lease)) return createdBookId;
         uiMessage.success(
           t("longBookLifecycleCoordinator.createdNovel", {
             title: opened.book.title
@@ -253,6 +255,7 @@ export function useLongBookLifecycleCoordinator(
           );
         }
       }
+      return createdBookId;
     });
   }
 

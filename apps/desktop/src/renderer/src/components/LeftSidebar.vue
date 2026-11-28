@@ -45,6 +45,7 @@ const props = defineProps<{
     | "cloud-backup"
     | "device-sync"
     | "zhuque-detection"
+    | "fanqie-download"
     | undefined;
   marketplaceDisplayName?: string | undefined;
   longTreeActionsDisabled?: boolean;
@@ -61,6 +62,7 @@ const emit = defineEmits<{
   openCloudBackup: [];
   openDeviceSync: [];
   openZhuqueDetection: [];
+  openFanqieDownload: [];
   openSettings: [category?: string];
   openWebnovelOnboarding: [];
   selectResource: [node: ResourceTreeNode];
@@ -130,7 +132,7 @@ const newBookItem = {
   shortcut: "Ctrl N"
 } as const;
 
-type PrimaryFeatureId = DialogMode | "agent-teams";
+type PrimaryFeatureId = DialogMode | "agent-teams" | "workflow-hub";
 
 const navItems: Array<{
   id: PrimaryFeatureId;
@@ -143,6 +145,13 @@ const navItems: Array<{
       return t("agentTeams");
     },
     icon: "brain"
+  },
+  {
+    id: "workflow-hub",
+    get label() {
+      return t("workflowHub");
+    },
+    icon: "sparkles"
   }
 ];
 
@@ -169,6 +178,7 @@ function activateMoreFeature(
     | "cloud-backup"
     | "device-sync"
     | "zhuque-detection"
+    | "fanqie-download"
     | "runtime"
 ): void {
   if (id === "chat-assistant") {
@@ -219,6 +229,10 @@ function activateMoreFeature(
     emit("openZhuqueDetection");
     return;
   }
+  if (id === "fanqie-download") {
+    emit("openFanqieDownload");
+    return;
+  }
   openSettings();
 }
 
@@ -229,6 +243,10 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
   }
   if (id === "agent-teams") {
     emit("openAgentTeams");
+    return;
+  }
+  if (id === "workflow-hub") {
+    emit("openWebnovelOnboarding");
     return;
   }
   emit("openDialog", id);

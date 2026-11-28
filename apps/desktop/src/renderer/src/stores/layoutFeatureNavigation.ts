@@ -15,7 +15,8 @@ export type WorkspaceMainView =
   | "marketplace"
   | "cloud-backup"
   | "device-sync"
-  | "zhuque-detection";
+  | "zhuque-detection"
+  | "fanqie-download";
 
 export type PrimaryFeature =
   | "directory"
@@ -32,7 +33,8 @@ export type PrimaryFeature =
   | "skill-marketplace"
   | "cloud-backup"
   | "device-sync"
-  | "zhuque-detection";
+  | "zhuque-detection"
+  | "fanqie-download";
 
 export function primaryFeatureForView(
   view: WorkspaceMainView
@@ -45,6 +47,7 @@ export function primaryFeatureForView(
     case "device-sync":
     case "cloud-backup":
     case "zhuque-detection":
+    case "fanqie-download":
     case "directory":
     case "long-book-analysis":
     case "long-book-decomposition":

@@ -212,6 +212,7 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
     }>;
     logout(): Promise<{ success: boolean; msg?: string }>;
   };
+  fanqie: import("./fanqie").FanqieApi;
   voice: import("./voice").VoiceApi;
   bookImages: import("./book-images").BookImagesApi;
   bookIdentity: import("./book-identity").BookIdentityApi;

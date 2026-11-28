@@ -15,7 +15,8 @@ export function packageCloudWritingSkills(output: string): Promise<{
 export const CLOUD_WRITING_SUITES: readonly [
   "shortdrama",
   "webnovel-long",
-  "webnovel-short"
+  "webnovel-short",
+  "webnovel-exemplars"
 ];
 export type CloudWritingSuite = (typeof CLOUD_WRITING_SUITES)[number];
 export function cloudWritingSourceForSuite(suite: CloudWritingSuite): string;

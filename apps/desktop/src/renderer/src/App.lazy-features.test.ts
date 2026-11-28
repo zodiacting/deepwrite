@@ -29,6 +29,13 @@ describe("App lazy feature mounting", () => {
     );
     expectSourceToContain(
       lazyComponentsSource,
+      '() => import("../extras/fanqie-download/FanqieDownloadPage.vue")'
+    );
+    expect(featureModulesSource).toContain(
+      "v-else-if=\"module.kind === 'fanqie-download'\""
+    );
+    expectSourceToContain(
+      lazyComponentsSource,
       "features.loadLongBookTransformationPage()"
     );
     expectSourceToContain(

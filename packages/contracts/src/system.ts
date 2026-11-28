@@ -38,6 +38,11 @@ import { StorageSettingsCommandSchemas } from "./storage-settings";
 import { ConversationExportCommandEnvelopeSchemas } from "./conversation-export";
 import { SiteOfficialModelCommandSchemas } from "./site-official-models";
 import { DeviceSyncWorkspaceCommandEnvelopeSchema } from "./device-sync-commands";
+import {
+  FanqieCommandSchemas,
+  FanqieProgressEventEnvelopeSchema,
+  type FanqieProgressEvent
+} from "./fanqie";
 import { AgentTeamsSaveBuiltinsCommandEnvelopeSchema } from "./builtin-subagents";
 import {
   AgentTeamPromptSavedEventEnvelopeSchema,
@@ -289,6 +294,7 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   ...BookIdentityCommandSchemas,
   ...BookImagesCommandSchemas,
   ...LongMaterialCommandSchemas,
+  ...FanqieCommandSchemas,
   ...TransformationCommandSchemas,
   ...LibraryPackageCommandSchemas,
   ...ImageModelCommandSchemas,
@@ -473,6 +479,7 @@ export const SystemEventEnvelopeSchema = z.discriminatedUnion("type", [
   AgentTeamPromptSavedEventEnvelopeSchema,
   BookIdentityUpdatedEventEnvelopeSchema,
   LongMaterialProgressEventEnvelopeSchema,
+  FanqieProgressEventEnvelopeSchema,
   RendererStateFlushRequestedEventEnvelopeSchema,
   SystemReadyEventEnvelopeSchema,
   SystemWorkerRestartingEventEnvelopeSchema,
@@ -535,6 +542,7 @@ export type SystemEventEnvelope =
   | z.infer<typeof AgentTeamPromptSavedEventEnvelopeSchema>
   | BookIdentityUpdatedEventEnvelope
   | LongMaterialProgressEventEnvelope
+  | FanqieProgressEvent
   | DecompositionTargetUpdatedEvent
   | DecompositionJobSettledEvent
   | ExtrasAgentOutputUpdatedEventEnvelope

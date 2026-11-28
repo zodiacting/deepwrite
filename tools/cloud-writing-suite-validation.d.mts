@@ -7,7 +7,7 @@ export function validateCloudWritingBundle(
   suite: CloudWritingSuite,
   item: { skillId: string; purpose: string },
   entries: readonly ZipEntry[],
-  reference: { skillId: string; teamId: string }
+  reference?: { skillId: string; teamId: string }
 ): Promise<void>;
 export function validateCloudWritingManifest(
   suite: CloudWritingSuite,

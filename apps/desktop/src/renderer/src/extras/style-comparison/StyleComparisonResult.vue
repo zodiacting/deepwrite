@@ -8,6 +8,8 @@ import type {
 import AppIcon from "../../components/AppIcon.vue";
 import { uiMessage } from "../../ui-feedback";
 import { similarityLabel } from "./result";
+import WriteStyleAnchorBar from "../analysis-ui/WriteStyleAnchorBar.vue";
+import type { WritableBook } from "../../utils/bookAgentsMd";
 
 const t = createScopedTranslator("extras");
 
@@ -17,6 +19,10 @@ const props = defineProps<{
   status: string;
   isStale: boolean;
   modelLabel: string;
+  writableBooks?: readonly WritableBook[] | undefined;
+  activeBookKey?: string | null | undefined;
+  sampleTexts?: readonly string[] | undefined;
+  sourceLabel?: string | undefined;
 }>();
 const busy = computed(() =>
   ["starting", "running", "stopping"].includes(props.status)
@@ -187,6 +193,13 @@ async function copyResult(): Promise<void> {
             }}
           </button>
         </footer>
+        <WriteStyleAnchorBar
+          :writable-books="writableBooks ?? []"
+          :active-book-key="activeBookKey ?? null"
+          :source-label="sourceLabel"
+          :sample-texts="sampleTexts ?? []"
+          :comparison-result="result"
+        />
       </template>
     </template>
   </div>

@@ -257,6 +257,12 @@ export function useWorkspaceFeatureHostCoordinator(
     options.view.workspaceMain.value = "zhuque-detection";
   }
 
+  async function openFanqieDownload(): Promise<void> {
+    const generation = beginNavigation();
+    if (!(await canApplyNavigation(generation))) return;
+    options.view.workspaceMain.value = "fanqie-download";
+  }
+
   function closeSettings(): void {
     beginNavigation();
     if (active) options.view.current.value = "workspace";
@@ -340,6 +346,7 @@ export function useWorkspaceFeatureHostCoordinator(
     openDeviceSync,
     openCloudBackup,
     openZhuqueDetection,
+    openFanqieDownload,
     loadWorkspaceDirectory,
     chooseWorkspaceDirectory,
     resetWorkspaceDirectory,

@@ -1,0 +1,11 @@
+{
+  "skillId": "maomao-webnovel-exemplars",
+  "displayName": "番茄热榜爆款拆书结构与节奏库",
+  "summary": "基于真实番茄热榜爆款复盘的10大题材拆书结构、黄金三章逐500字节拍表与AI腔排雷卡，写作时按题材自动匹配",
+  "description": "基于公开可查的2024–2026番茄小说热榜/巅峰榜真实爆款复盘整理，覆盖10大高频网文赛道的黄金三章逐500字节拍骨架、五拍情绪心电图、定量节奏标尺与AI塑料腔黑名单；不含任何自写样章或侵权正文。内容版本1.1.0；可叠加本地「拆书分析/文风比对」提炼的真实样章指纹写入本书AGENTS.md。",
+  "defaultChannel": "stable",
+  "entry": "SKILL.md",
+  "tags": ["毛毛写作", "网文", "长篇网文", "短篇网文", "拆书结构库", "写作技能"],
+  "remoteDependencies": [],
+  "offlineCapable": false
+}

@@ -24,7 +24,7 @@ function deferred<Value>() {
 
 function fakeCoordinator() {
   return {
-    createBook: vi.fn(async () => undefined),
+    createBook: vi.fn(async () => null),
     duplicateBook: vi.fn(async () => undefined),
     manageStructure: vi.fn(async () => undefined),
     renameBook: vi.fn(async () => undefined),

@@ -29,6 +29,9 @@ import { uiMessage } from "../ui-feedback";
 import BookAgentTeamBindings from "./BookAgentTeamBindings.vue";
 import BookLibraryBindings from "./BookLibraryBindings.vue";
 import type { CreateCreativeBookPayload } from "./WorkspaceDialogLayer.types";
+import type { CreateBookWebnovelPresetText } from "../utils/createBookWebnovelPresetText";
+import type { WebnovelTrackPresetId } from "../utils/webnovelOnboardingPrompts";
+import PopupSelect from "./PopupSelect.vue";
 
 const t = createScopedTranslator("components.createBookDialog");
 
@@ -102,6 +105,10 @@ const bindings = ref<{
   linkedSkillIdsByKind: LinkedSkillIdsByKind;
 }>();
 const agentTeamIds = ref<string[]>([]);
+const webnovelText = ref<CreateBookWebnovelPresetText | null>(null);
+const applyWebnovelPreset = ref(true);
+const trackPresetId = ref<WebnovelTrackPresetId>("short_twist");
+const openWorkflowHubAfterCreate = ref(true);
 function workspaceTypeLabel(): string {
   return (
     workspaceTypeOptions.find((option) => option.value === workspaceType.value)
@@ -115,6 +122,10 @@ function resetDraft(): void {
   genre.value = "世情";
   bindings.value = undefined;
   agentTeamIds.value = [];
+  applyWebnovelPreset.value = true;
+  trackPresetId.value =
+    workspaceType.value === "short" ? "short_twist" : "fanqie_fast";
+  openWorkflowHubAfterCreate.value = true;
 }
 
 function requestClose(): void {
@@ -145,6 +156,15 @@ function submit(): void {
       genre: LongBookGenreSchema.parse(genre.value),
       linkedMaterialIdsByKind,
       linkedSkillIdsByKind,
+      ...(applyWebnovelPreset.value
+        ? {
+            webnovelSetup: {
+              applyWebnovelPreset: true,
+              trackPresetId: trackPresetId.value,
+              openWorkflowHubAfterCreate: openWorkflowHubAfterCreate.value
+            }
+          }
+        : {}),
       ...teamChoice
     });
     return;
@@ -166,6 +186,15 @@ function submit(): void {
     genre: ShortBookGenreSchema.parse(genre.value),
     linkedMaterialIdsByKind,
     linkedSkillIdsByKind,
+    ...(applyWebnovelPreset.value
+      ? {
+          webnovelSetup: {
+            applyWebnovelPreset: true,
+            trackPresetId: trackPresetId.value,
+            openWorkflowHubAfterCreate: openWorkflowHubAfterCreate.value
+          }
+        }
+      : {}),
     ...teamChoice
   });
 }
@@ -188,7 +217,23 @@ watch(workspaceType, () => {
   genre.value = genreOptions.value[0] ?? "世情";
   bindings.value = undefined;
   agentTeamIds.value = [];
+  trackPresetId.value =
+    workspaceType.value === "short" ? "short_twist" : "fanqie_fast";
+  if (workspaceType.value !== "script" && !webnovelText.value)
+    void import("../utils/createBookWebnovelPresetText").then((module) => {
+      webnovelText.value = module.getCreateBookWebnovelPresetText();
+    });
 });
+
+watch(
+  () => props.open,
+  (open) => {
+    if (open && workspaceType.value !== "script" && !webnovelText.value)
+      void import("../utils/createBookWebnovelPresetText").then((module) => {
+        webnovelText.value = module.getCreateBookWebnovelPresetText();
+      });
+  }
+);
 
 onMounted(() => document.addEventListener("keydown", handleKeydown));
 onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
@@ -343,6 +388,43 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
             :workspace-type="workspaceType"
             :disabled="submitting"
           />
+
+          <section
+            v-if="workspaceType !== 'script' && webnovelText"
+            class="webnovel-preset"
+          >
+            <label class="webnovel-preset-heading">
+              <input
+                v-model="applyWebnovelPreset"
+                type="checkbox"
+                :disabled="submitting"
+              />
+              <strong>{{ webnovelText.title }}</strong>
+            </label>
+            <template v-if="applyWebnovelPreset">
+              <label class="create-short-book-field">
+                <span>{{ webnovelText.track }}</span>
+                <PopupSelect
+                  :model-value="trackPresetId"
+                  :options="webnovelText.options"
+                  :accessible-label="webnovelText.track"
+                  :disabled="submitting"
+                  @update:model-value="
+                    trackPresetId = String($event) as WebnovelTrackPresetId
+                  "
+                />
+              </label>
+              <p>{{ webnovelText.summary }}</p>
+              <label class="webnovel-preset-heading">
+                <input
+                  v-model="openWorkflowHubAfterCreate"
+                  type="checkbox"
+                  :disabled="submitting"
+                />
+                <span>{{ webnovelText.openHub }}</span>
+              </label>
+            </template>
+          </section>
 
           <div class="dialog-actions create-short-book-actions">
             <span

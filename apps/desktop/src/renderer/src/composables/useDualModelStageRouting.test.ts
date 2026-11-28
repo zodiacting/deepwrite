@@ -1,10 +1,11 @@
-import { nextTick, ref } from "vue";
+import { nextTick, ref, shallowRef } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentConversationController } from "./useAgentConversation";
 import { useDualModelStageRouting } from "./useDualModelStageRouting";
 import {
   DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
-  updateDualModelWorkflowPreferences
+  updateDualModelWorkflowPreferences,
+  useDualModelWorkflowPreferences
 } from "../utils/dualModelWorkflowPreferences";
 
 const model = {
@@ -32,12 +33,15 @@ function setup() {
     planning: { modelId: "reasoner", thinkingLevel: "high" },
     drafting: { modelId: "reasoner", thinkingLevel: "off", temperature: 0.7 }
   });
+  const conversation = shallowRef<AgentConversationController | null>(
+    controller
+  );
   const routing = useDualModelStageRouting({
     stageCategory: () => stage.value,
-    conversation: () => controller,
+    conversation: () => conversation.value,
     ...actions
   });
-  return { stage, busy, controller, actions, ...routing };
+  return { stage, busy, controller, conversation, actions, ...routing };
 }
 
 afterEach(() => {
@@ -68,6 +72,95 @@ describe("useDualModelStageRouting", () => {
     await nextTick();
     expect(test.actions.selectModel).not.toHaveBeenCalled();
     expect(test.actions.selectThinking).not.toHaveBeenCalled();
+    test.stopWatching();
+  });
+
+  it("retries a deferred planning transition once idle", async () => {
+    const test = setup();
+    test.stage.value = "drafting";
+    await nextTick();
+    vi.clearAllMocks();
+    test.busy.value = true;
+    test.stage.value = "planning";
+    await nextTick();
+    expect(test.actions.selectModel).not.toHaveBeenCalled();
+    test.busy.value = false;
+    await nextTick();
+    expect(test.actions.selectModel).toHaveBeenCalledExactlyOnceWith(
+      "reasoner"
+    );
+    expect(test.actions.selectThinking).toHaveBeenCalledExactlyOnceWith("high");
+    test.stopWatching();
+  });
+
+  it("retries planning when the conversation becomes available", async () => {
+    const test = setup();
+    test.stage.value = "drafting";
+    await nextTick();
+    vi.clearAllMocks();
+    test.conversation.value = null;
+    test.stage.value = "planning";
+    await nextTick();
+    expect(test.actions.selectModel).not.toHaveBeenCalled();
+    test.conversation.value = test.controller;
+    await nextTick();
+    expect(test.actions.selectModel).toHaveBeenCalledExactlyOnceWith(
+      "reasoner"
+    );
+    expect(test.actions.selectThinking).toHaveBeenCalledExactlyOnceWith("high");
+    test.stopWatching();
+  });
+
+  it("discards stale planning when returning to drafting before idle", async () => {
+    const test = setup();
+    test.stage.value = "drafting";
+    await nextTick();
+    vi.clearAllMocks();
+    test.busy.value = true;
+    test.stage.value = "planning";
+    await nextTick();
+    test.stage.value = "drafting";
+    await nextTick();
+    expect(test.actions.selectModel).not.toHaveBeenCalled();
+    test.busy.value = false;
+    await nextTick();
+    expect(test.actions.selectThinking).toHaveBeenCalledExactlyOnceWith("off");
+    expect(test.actions.selectThinking).not.toHaveBeenCalledWith("high");
+    test.stopWatching();
+  });
+
+  it("preserves a manual model change across busy toggles without a transition", async () => {
+    const test = setup();
+    test.stage.value = "drafting";
+    await nextTick();
+    test.actions.selectModel("manual");
+    vi.clearAllMocks();
+    test.busy.value = true;
+    await nextTick();
+    test.busy.value = false;
+    await nextTick();
+    expect(test.actions.selectModel).not.toHaveBeenCalled();
+    expect(test.actions.selectThinking).not.toHaveBeenCalled();
+    test.stopWatching();
+  });
+
+  it("clears pending transitions when disabled, including after re-enabling", async () => {
+    const test = setup();
+    test.stage.value = "drafting";
+    await nextTick();
+    vi.clearAllMocks();
+    test.busy.value = true;
+    test.stage.value = "planning";
+    await nextTick();
+    const { preferences } = useDualModelWorkflowPreferences();
+    preferences.value = { ...preferences.value, enabled: false };
+    await nextTick();
+    test.busy.value = false;
+    await nextTick();
+    expect(test.actions.selectModel).not.toHaveBeenCalled();
+    preferences.value = { ...preferences.value, enabled: true };
+    await nextTick();
+    expect(test.actions.selectModel).not.toHaveBeenCalled();
     test.stopWatching();
   });
 

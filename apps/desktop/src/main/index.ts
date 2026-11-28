@@ -63,6 +63,13 @@ import {
   resolveExternalControlPaths
 } from "../extras/external-control";
 import { createClientConfirmDialog } from "../extras/external-control/confirm-dialog";
+import {
+  createFanqieRuntime,
+  handleFanqieCommand,
+  FanqieError,
+  type FanqieCommand,
+  type FanqieRuntime
+} from "../extras/fanqie";
 import { fileURLToPath } from "node:url";
 import { createGracefulShutdown } from "./graceful-shutdown";
 import { guardConversationWindowClose } from "./conversation-window-close";
@@ -294,6 +301,7 @@ const terminalRuns = new Set<string>();
 const pendingUsageContexts = new Map<string, UsageRunContext>();
 let smokeEventTap: ((event: SystemEventEnvelope) => void) | undefined;
 let mainWindow: BrowserWindow | undefined;
+let fanqieRuntime: FanqieRuntime | null = null;
 let modelConfigStore: ModelConfigStore | undefined;
 let modelUsageStore: ModelUsageStore | undefined;
 let softwareTokenUsageReporter: SoftwareTokenUsageReporter | undefined;
@@ -1240,6 +1248,40 @@ function registerIpc(): void {
         }
         const result = await externalControl.handleSettingsCommand(command);
         if (result) return result;
+      }
+      if (command.type.startsWith("fanqie.")) {
+        if (event.senderFrame !== event.sender.mainFrame) {
+          return {
+            status: "rejected",
+            requestId: command.id,
+            error: {
+              code: "ipc.untrusted_frame",
+              message: "番茄资料下载仅允许从应用主界面操作。"
+            }
+          };
+        }
+        try {
+          fanqieRuntime ??= createFanqieRuntime(() => mainWindow ?? null);
+          return {
+            status: "accepted",
+            requestId: command.id,
+            payload: await handleFanqieCommand(command as FanqieCommand, {
+              service: fanqieRuntime.service,
+              session: fanqieRuntime.session,
+              getMainWindow: () => mainWindow ?? null
+            })
+          };
+        } catch (error) {
+          return {
+            status: "rejected",
+            requestId: command.id,
+            error: {
+              code: error instanceof FanqieError ? error.code : "fanqie.failed",
+              message:
+                error instanceof Error ? error.message : "番茄资料下载失败。"
+            }
+          };
+        }
       }
       if (
         command.type.startsWith("imageModels.") ||

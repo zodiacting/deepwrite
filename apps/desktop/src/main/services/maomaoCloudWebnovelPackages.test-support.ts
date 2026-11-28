@@ -15,7 +15,11 @@ import {
 import { cloudSkillDigest, unpackCloudSkill } from "./maomaoCloudSkillArchive";
 import { buildCloudSkillRuntime } from "./maomaoCloudSkillContent";
 
-export const novelSuites = ["webnovel-long", "webnovel-short"] as const;
+export const novelSuites = [
+  "webnovel-long",
+  "webnovel-short",
+  "webnovel-exemplars"
+] as const;
 export interface BundleReceipt {
   skillId: string;
   name: string;
@@ -28,7 +32,7 @@ export interface BundleReceipt {
 export interface DeliveryReceipt {
   suite: string;
   contentVersion: string;
-  teamReference: { skillId: string; teamId: string };
+  teamReference?: { skillId: string; teamId: string };
   bundles: BundleReceipt[];
 }
 export const jsonFile = async (path: string) =>
@@ -91,14 +95,16 @@ export async function deliveredSuite(root: string, suite: CloudWritingSuite) {
   const runtime: CloudSkillRuntimeSkill[] = bundles.flatMap(
     (bundle) => bundle.runtime
   );
-  const teamBundle = bundles.find((bundle) => bundle.entry.purpose === "team")!;
-  const team = CloudAgentTeamPackageSchema.parse(
-    JSON.parse(
-      teamBundle.bundle.resources.find(
-        (file) => file.name === "agent-team.json"
-      )!.content
-    )
-  );
+  const teamBundle = bundles.find((bundle) => bundle.entry.purpose === "team");
+  const team = teamBundle
+    ? CloudAgentTeamPackageSchema.parse(
+        JSON.parse(
+          teamBundle.bundle.resources.find(
+            (file) => file.name === "agent-team.json"
+          )!.content
+        )
+      )
+    : undefined;
   return {
     suite,
     source: cloudWritingSourceForSuite(suite),

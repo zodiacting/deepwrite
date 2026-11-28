@@ -106,7 +106,7 @@ function createCoordinatorStub(
 ): LongBookLifecycleCoordinator {
   return {
     activateLongBookWorkspace: vi.fn(),
-    createLongBook: vi.fn(async () => undefined),
+    createLongBook: vi.fn(async () => null),
     openExistingLongBook: vi.fn(async () => undefined),
     chooseContinuationImportSource: vi.fn(async () => undefined),
     importPortableLongBook: vi.fn(async () => undefined),
@@ -176,7 +176,7 @@ describe("useLazyLongBookLifecycleCoordinator", () => {
     const moduleLoad = deferred<{
       useLongBookLifecycleCoordinator(): LongBookLifecycleCoordinator;
     }>();
-    const firstOperation = deferred<void>();
+    const firstOperation = deferred<string | null>();
     const coordinator = createCoordinatorStub({
       createLongBook: vi.fn(() => firstOperation.promise),
       openExistingLongBook: vi.fn(async () => undefined)
@@ -199,7 +199,7 @@ describe("useLazyLongBookLifecycleCoordinator", () => {
     expect(coordinator.createLongBook).toHaveBeenCalledOnce();
     expect(coordinator.openExistingLongBook).toHaveBeenCalledOnce();
     await opening;
-    firstOperation.resolve();
+    firstOperation.resolve("created-id");
     await creating;
   });
 

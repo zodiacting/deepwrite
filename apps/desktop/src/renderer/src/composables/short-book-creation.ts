@@ -13,7 +13,10 @@ export function createShortBookCreator<Lease>(
     "catalog" | "state" | "resources" | "notifications"
   > & {
     acquirePendingLease(lane: "catalog"): Lease | null;
-    runWithLease(lease: Lease, task: () => Promise<void>): Promise<void>;
+    runWithLease<Value>(
+      lease: Lease,
+      task: () => Promise<Value>
+    ): Promise<Value>;
     leaseIsOwned(lease: Lease): boolean;
     leaseCanPublish(lease: Lease): boolean;
     refreshAfterDurableMutation(): Promise<boolean>;
@@ -32,7 +35,9 @@ export function createShortBookCreator<Lease>(
     refreshAfterDurableMutation,
     errorMessage
   } = options;
-  function createBook(input: CreateShortOrScriptBookInput): Promise<void> {
+  async function createBook(
+    input: CreateShortOrScriptBookInput
+  ): Promise<string | null> {
     const api = catalog.api();
     if (!api) {
       notifications.warning(
@@ -40,11 +45,12 @@ export function createShortBookCreator<Lease>(
           "creativeBookCreation.theBrowserPreviewCannotSaveProjectsCreateProjectsIn"
         )
       );
-      return Promise.resolve();
+      return null;
     }
     const lease = acquirePendingLease("catalog");
-    if (!lease) return Promise.resolve();
-    return runWithLease(lease, async () => {
+    if (!lease) return null;
+    let createdBookId: string | null = null;
+    await runWithLease(lease, async () => {
       let created: Book | null = null;
       try {
         created = input.templateId
@@ -70,13 +76,14 @@ export function createShortBookCreator<Lease>(
                 linkedSkillIdsByKind: input.linkedSkillIdsByKind
               });
         if (created) {
+          createdBookId = created.id;
           await bindCreatedBookAgentTeams(
             created.id,
             input.workspaceType,
             input.linkedAgentTeamIds
           );
         }
-        if (!created || !leaseIsOwned(lease)) return;
+        if (!created || !leaseIsOwned(lease)) return createdBookId;
 
         let directoryRefreshFailed = false;
         try {
@@ -84,9 +91,9 @@ export function createShortBookCreator<Lease>(
         } catch {
           directoryRefreshFailed = true;
         }
-        if (!leaseIsOwned(lease)) return;
+        if (!leaseIsOwned(lease)) return createdBookId;
         const refreshed = await refreshAfterDurableMutation();
-        if (!leaseIsOwned(lease)) return;
+        if (!leaseIsOwned(lease)) return createdBookId;
 
         state.createBookDialogOpen.value = false;
         if (!refreshed || directoryRefreshFailed) {
@@ -104,10 +111,10 @@ export function createShortBookCreator<Lease>(
               )
             );
           }
-          return;
+          return createdBookId;
         }
         await resources.settleUi();
-        if (!leaseCanPublish(lease)) return;
+        if (!leaseCanPublish(lease)) return createdBookId;
         await resources.selectPreferredBook(created.id);
         if (leaseCanPublish(lease)) {
           notifications.success(
@@ -123,8 +130,9 @@ export function createShortBookCreator<Lease>(
             )
           );
         }
+        return createdBookId;
       } catch (error: unknown) {
-        if (!leaseCanPublish(lease)) return;
+        if (!leaseCanPublish(lease)) return createdBookId;
         if (created) {
           state.createBookDialogOpen.value = false;
           notifications.warning(
@@ -138,8 +146,10 @@ export function createShortBookCreator<Lease>(
             errorMessage(error, t("shortBookCreation.failedToCreateProject"))
           );
         }
+        return createdBookId;
       }
     });
+    return createdBookId;
   }
 
   return createBook;

@@ -6,6 +6,7 @@ export default {
   configureMoreFeatures: "Configure more features",
   newBook: "New book",
   agentTeams: "Agent teams",
+  workflowHub: "Workflow Hub",
   deepWriteNavigationAndResources: "毛毛写作 navigation and resources",
   deepWriteWorkspaceMenu: "毛毛写作 workspace menu",
   collapseSidebar: "Collapse sidebar",

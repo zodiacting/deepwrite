@@ -97,9 +97,19 @@ export async function validateCloudWritingBundle(
       "Web-novel suites cannot contain the AI-drama delivery contract."
     );
   validateCloudWritingMarkdownLinks(entries);
-  const teamEntry = entries.find((entry) => entry.name === "agent-team.json");
+  const teamEntries = entries.filter(
+    (entry) => entry.name.split("/").at(-1) === "agent-team.json"
+  );
+  const teamEntry = teamEntries.find(
+    (entry) => entry.name === "agent-team.json"
+  );
   if (item.purpose === "team") {
-    if (!teamEntry || item.skillId !== reference.skillId)
+    if (
+      !reference ||
+      teamEntries.length !== 1 ||
+      !teamEntry ||
+      item.skillId !== reference.skillId
+    )
       throw new Error("Missing or mismatched team bundle");
     const { CloudAgentTeamPackageSchema } = await teamSchemas();
     const { profile } = CloudAgentTeamPackageSchema.parse(
@@ -127,12 +137,12 @@ export async function validateCloudWritingBundle(
       throw new Error(
         "Web-novel teams require four enabled pure-read members inheriting the model."
       );
-  } else if (teamEntry)
+  } else if (teamEntries.length)
     throw new Error("Only the team bundle may contain agent-team.json");
 }
 
 export function validateCloudWritingManifest(suite, manifest, reference) {
-  if (
+  const commonInvalid =
     manifest.format !== "maomao-cloud-writing-source" ||
     manifest.version !== 1 ||
     manifest.suite !== suite ||
@@ -140,11 +150,23 @@ export function validateCloudWritingManifest(suite, manifest, reference) {
     !Array.isArray(manifest.bundles) ||
     !manifest.bundles.length ||
     new Set(manifest.bundles.map((bundle) => bundle.skillId)).size !==
-      manifest.bundles.length ||
-    manifest.bundles.filter((bundle) => bundle.purpose === "team").length !==
-      1 ||
-    manifest.teamReference?.skillId !== reference.skillId ||
-    manifest.teamReference?.teamId !== reference.teamId
-  )
+      manifest.bundles.length;
+  const skillOnlyInvalid =
+    suite === "webnovel-exemplars" &&
+    (reference !== undefined ||
+      manifest.teamReference !== undefined ||
+      manifest.bundles.filter((bundle) => bundle.purpose === "team").length !==
+        0 ||
+      manifest.bundles.length !== 1 ||
+      manifest.bundles[0]?.skillId !== "maomao-webnovel-exemplars" ||
+      manifest.bundles[0]?.purpose !== "exemplars");
+  const teamSuiteInvalid =
+    suite !== "webnovel-exemplars" &&
+    (!reference ||
+      manifest.bundles.filter((bundle) => bundle.purpose === "team").length !==
+        1 ||
+      manifest.teamReference?.skillId !== reference.skillId ||
+      manifest.teamReference?.teamId !== reference.teamId);
+  if (commonInvalid || skillOnlyInvalid || teamSuiteInvalid)
     throw new Error("Invalid or inconsistent web-novel suite manifest");
 }

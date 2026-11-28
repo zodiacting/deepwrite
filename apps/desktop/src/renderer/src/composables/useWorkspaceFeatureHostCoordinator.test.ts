@@ -223,7 +223,8 @@ describe("useWorkspaceFeatureHostCoordinator", () => {
       "agent-team",
       "marketplace",
       "cloud-backup",
-      "zhuque-detection"
+      "zhuque-detection",
+      "fanqie-download"
     ] as const;
     for (const feature of featureKinds) {
       harness.workspaceMainView.value = feature;

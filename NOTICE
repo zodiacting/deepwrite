@@ -42,3 +42,13 @@ Third-party components
 Third-party components retain their respective licenses, copyright notices,
 and attribution requirements. This project's license change does not
 replace or restrict those grants.
+
+参考实现
+--------
+番茄资料下载的站内搜索接口契约参考了以下 MIT 许可项目的历史实现，
+仅参考接口路径与参数，未复制其源码：
+
+  Tomato-Novel-Downloader
+  Copyright (c) 2025 zhongbai2333
+  https://github.com/zhongbai2333/Tomato-Novel-Downloader
+  MIT License（全文见 LICENSES/MIT-Tomato-Novel-Downloader.txt）

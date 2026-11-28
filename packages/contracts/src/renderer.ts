@@ -47,6 +47,7 @@ export type {
   ExternalWindowResponse,
   ExternalWindowTarget
 } from "./external-control";
+export type * from "./fanqie";
 export type * from "./more-features-settings";
 export type * from "./storage-settings";
 export {

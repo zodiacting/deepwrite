@@ -69,6 +69,10 @@ export function registerFeatureMessages<M extends FeatureCatalog>(
 
 export const locale = i18n.global.locale;
 
+export function getActiveLocale(): AppLocale {
+  return locale.value === "en-US" ? "en-US" : "zh-CN";
+}
+
 /** Also usable in computed values, stores, and event-driven notifications. */
 export function t(
   key: TranslationKey,

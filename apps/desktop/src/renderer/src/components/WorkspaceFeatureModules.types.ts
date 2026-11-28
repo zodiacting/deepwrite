@@ -112,6 +112,10 @@ export interface ZhuqueDetectionFeatureModule {
   kind: "zhuque-detection";
 }
 
+export interface FanqieDownloadFeatureModule {
+  kind: "fanqie-download";
+}
+
 export type WorkspaceFeatureModule =
   | {
       kind: "long-book-decomposition";
@@ -155,4 +159,5 @@ export type WorkspaceFeatureModule =
   | MarketplaceFeatureModule
   | DeviceSyncFeatureModule
   | CloudBackupFeatureModule
-  | ZhuqueDetectionFeatureModule;
+  | ZhuqueDetectionFeatureModule
+  | FanqieDownloadFeatureModule;

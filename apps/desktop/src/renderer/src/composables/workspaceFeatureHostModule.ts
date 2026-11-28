@@ -104,6 +104,8 @@ export function buildWorkspaceFeatureModule(
       return { kind: "cloud-backup" };
     case "zhuque-detection":
       return { kind: "zhuque-detection" };
+    case "fanqie-download":
+      return { kind: "fanqie-download" };
     case "conversation":
     case "long-workspace":
       return null;

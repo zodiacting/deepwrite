@@ -16,6 +16,7 @@ export function useDualModelStageRouting(
   context: DualModelStageRoutingContext
 ) {
   const { preferences } = useDualModelWorkflowPreferences();
+  let pendingCategory: DualModelStageCategory | null = null;
 
   function applyCurrent(category = context.stageCategory()): boolean {
     if (!category || !preferences.value.enabled) return false;
@@ -42,15 +43,51 @@ export function useDualModelStageRouting(
     context.selectModel(model.id);
     context.selectThinking(thinkingLevel);
     if (thinkingLevel === "off") context.selectTemperature(temperature);
+    pendingCategory = null;
     return true;
   }
 
-  const stopWatching = watch(
+  const stopStageWatching = watch(
     () => context.stageCategory(),
     (category, previous) => {
-      if (category && category !== previous) applyCurrent(category);
+      if (!category) {
+        pendingCategory = null;
+        return;
+      }
+      if (category === previous) return;
+      if (!preferences.value.enabled) {
+        pendingCategory = null;
+        return;
+      }
+      pendingCategory = applyCurrent(category) ? null : category;
     }
   );
+
+  const stopReadinessWatching = watch(
+    [
+      () => context.conversation(),
+      () => context.conversation()?.isBusy.value ?? false,
+      () => context.conversation()?.configuredModels.value.length ?? 0,
+      () => preferences.value.enabled
+    ],
+    () => {
+      if (!preferences.value.enabled) {
+        pendingCategory = null;
+        return;
+      }
+      if (!pendingCategory) return;
+      if (context.stageCategory() !== pendingCategory) {
+        pendingCategory = null;
+        return;
+      }
+      applyCurrent(pendingCategory);
+    }
+  );
+
+  function stopWatching(): void {
+    stopStageWatching();
+    stopReadinessWatching();
+  }
 
   return { applyCurrent, stopWatching };
 }

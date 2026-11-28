@@ -2,38 +2,29 @@ import type {
   AgentTeamBookBindingInput,
   AgentTeamMemberModelInput,
   AgentTeamProfileView,
-  CreateLongBookInput,
   LinkedSkillIdsByKind,
   MaomaoxiezuoApi,
-  ShortBookGenre,
   ThinkingLevel
 } from "@maomaoxiezuo/contracts/renderer";
 import { agentTeamMemberParentId } from "@maomaoxiezuo/contracts/renderer";
-import type { CreateShortOrScriptBookInput } from "./useShortBookLifecycleCoordinator";
 import type {
   DualModelStageCategory,
   DualModelWorkflowPreferences
 } from "../utils/dualModelWorkflowPreferences";
 import type { WebnovelTrackPresetId } from "../utils/webnovelOnboardingPrompts";
-import { mergeBookAgentsMd } from "../utils/bookAgentsMd";
 import { upsertTrackPresetInAgentsMd } from "@maomaoxiezuo/contracts/renderer";
+import { mergeBookAgentsMd } from "../utils/bookAgentsMd";
 import { webnovelTrackPresetBody } from "../utils/webnovelOnboardingPrompts";
 
 export type OnboardingWorkspaceType = "short" | "script" | "long";
 export type OnboardingBookPlan =
   | {
-      mode: "create";
-      workspaceType: "short" | "long";
-      title: string;
-      genre: string;
-      trackPresetId: WebnovelTrackPresetId;
-    }
-  | {
       mode: "existing";
       bookId: string;
       workspaceType: OnboardingWorkspaceType;
       trackPresetId: WebnovelTrackPresetId;
-    };
+    }
+  | { mode: "none" };
 
 export interface WebnovelOnboardingExecutionInput {
   bookPlan: OnboardingBookPlan;
@@ -54,10 +45,6 @@ export interface WebnovelOnboardingExecutionPorts {
   isSettingsOpen(): boolean;
   closeSettings(): void;
   showConversation(): void;
-  createLongBook(
-    input: CreateLongBookInput & { linkedAgentTeamIds?: string[] }
-  ): Promise<void>;
-  createShortBook(input: CreateShortOrScriptBookInput): Promise<void>;
   activeBookId(workspaceType: OnboardingWorkspaceType): string | null;
   openBook(
     bookId: string,
@@ -93,8 +80,6 @@ export interface WebnovelOnboardingWorkspaceBridge {
   books: Pick<
     WebnovelOnboardingExecutionPorts,
     | "api"
-    | "createLongBook"
-    | "createShortBook"
     | "activeBookId"
     | "openBook"
     | "refreshCatalog"
@@ -138,10 +123,6 @@ type WebnovelletTemperature =
 type WebnovelletTeamMode =
   WebnovelOnboardingExecutionPorts["selectAgentTeamMode"];
 
-function emptySkills(): LinkedSkillIdsByKind {
-  return { general: [], plot: [], style: [], other: [] };
-}
-
 function errorText(error: unknown): string {
   return error instanceof Error && error.message.trim()
     ? error.message
@@ -156,46 +137,13 @@ export function useWebnovelOnboardingExecution(
   ): Promise<{ ok: boolean; summary: string }> {
     const { bookPlan } = input;
     let bookId = bookPlan.mode === "existing" ? bookPlan.bookId : "";
-    let title = bookPlan.mode === "create" ? bookPlan.title.trim() : "";
+    let title = "";
     let presetWarning = false;
+    let styleAnchorWarning = false;
     try {
-      if (ports.isSettingsOpen()) ports.closeSettings();
-      ports.showConversation();
-
-      if (bookPlan.mode === "create") {
-        const linkedAgentTeamIds = input.selectedTeamId
-          ? [input.selectedTeamId]
-          : [];
-        const linkedSkillIdsByKind = input.skillsLoaded
-          ? input.linkedSkillIdsByKind
-          : emptySkills();
-        if (bookPlan.workspaceType === "long") {
-          await ports.createLongBook({
-            title,
-            genre: bookPlan.genre as CreateLongBookInput["genre"],
-            linkedSkillIdsByKind,
-            linkedAgentTeamIds
-          });
-        } else {
-          await ports.createShortBook({
-            workspaceType: "short",
-            title,
-            genre: bookPlan.genre as ShortBookGenre,
-            linkedSkillIdsByKind,
-            linkedAgentTeamIds
-          });
-        }
-        await ports.nextTick();
-        await ports.drainConversationRegistry();
-        bookId = ports.activeBookId(bookPlan.workspaceType) ?? "";
-        if (!bookId)
-          throw new Error("作品创建未完成或没有切换到新作品，配置已中止。");
-        await ports.saveBookTeamBinding({
-          bookId,
-          workspaceType: bookPlan.workspaceType,
-          teamIds: linkedAgentTeamIds
-        });
-      } else {
+      if (bookPlan.mode === "existing") {
+        if (ports.isSettingsOpen()) ports.closeSettings();
+        ports.showConversation();
         if (ports.activeBookId(bookPlan.workspaceType) !== bookId)
           await ports.openBook(bookId, bookPlan.workspaceType);
         await ports.nextTick();
@@ -256,32 +204,57 @@ export function useWebnovelOnboardingExecution(
         });
       }
 
-      if (bookPlan.trackPresetId !== "none") {
+      if (bookPlan.mode === "existing" && bookPlan.trackPresetId !== "none") {
         const api = ports.api();
         if (!api) throw new Error("当前环境无法访问作品规则文件。");
         const body = webnovelTrackPresetBody(
           input.locale,
           bookPlan.trackPresetId
         );
+        const failedState: { section: "track" | "style" } = {
+          section: "track"
+        };
         try {
           const merged = await mergeBookAgentsMd(
             api,
             { id: bookId, title, workspaceType: bookPlan.workspaceType },
-            (content) => upsertTrackPresetInAgentsMd(content, body)
+            (content) => {
+              const withTrack = upsertTrackPresetInAgentsMd(content, body);
+              return withTrack;
+            }
           );
           if (!merged.ok) {
-            presetWarning = true;
-            ports.warning("赛道预设未写入：作品 AGENTS.md 已达到长度限制。");
+            if (failedState.section === "style") {
+              styleAnchorWarning = true;
+              ports.warning(
+                "初始文风锚点未写入：作品 AGENTS.md 已达到长度限制。"
+              );
+            } else {
+              presetWarning = true;
+              ports.warning("赛道预设未写入：作品 AGENTS.md 已达到长度限制。");
+            }
           }
         } catch (error) {
-          presetWarning = true;
-          ports.warning(
-            `其他配置已保存，但赛道预设未写入：${errorText(error)}`
-          );
+          if (failedState.section === "style") {
+            styleAnchorWarning = true;
+            ports.warning(
+              `其他配置已保存，但初始文风锚点未写入：${errorText(error)}`
+            );
+          } else {
+            presetWarning = true;
+            ports.warning(
+              `其他配置已保存，但赛道预设未写入：${errorText(error)}`
+            );
+          }
         }
       }
 
-      if (input.selectedTeamId && input.selectedTeam && input.syncTeam) {
+      if (
+        bookPlan.mode === "existing" &&
+        input.selectedTeamId &&
+        input.selectedTeam &&
+        input.syncTeam
+      ) {
         const parentAgentId =
           bookPlan.workspaceType === "long"
             ? "long"
@@ -315,21 +288,27 @@ export function useWebnovelOnboardingExecution(
         if (validThinking === "off" && slot.temperature !== undefined)
           ports.selectTemperature(slot.temperature);
       }
-      ports.selectAgentTeamMode(input.selectedTeamId ? "team" : "normal");
+      if (bookPlan.mode === "existing")
+        ports.selectAgentTeamMode(input.selectedTeamId ? "team" : "normal");
 
-      await ports.nextTick();
-      await ports.drainConversationRegistry();
-      const prompt = input.initialPrompt.trim();
-      if (prompt) {
-        ports.updateDraft(prompt);
-        if (input.sendImmediately) await ports.sendMessage();
-        else ports.focusComposer();
-      } else {
-        ports.focusComposer();
+      if (bookPlan.mode === "existing") {
+        await ports.nextTick();
+        await ports.drainConversationRegistry();
+        const prompt = input.initialPrompt.trim();
+        if (prompt) {
+          ports.updateDraft(prompt);
+          if (input.sendImmediately) await ports.sendMessage();
+          else ports.focusComposer();
+        } else {
+          ports.focusComposer();
+        }
       }
 
       const modelName = (id: string | null) => id || "未选择";
-      const summary = `已就绪：《${title || bookId}》· 规划用 ${modelName(preferences.planning.modelId)} / 写作用 ${modelName(preferences.drafting.modelId)} · ${input.selectedTeam ? `团队 ${input.selectedTeam.name}` : "单主创模式"}${input.skillsLoaded ? " · 云端技能绑定已保存" : ""}${presetWarning ? " · 赛道预设未写入" : ""}`;
+      const summary =
+        bookPlan.mode === "none"
+          ? `双模型默认配置已保存 · 规划用 ${modelName(preferences.planning.modelId)} / 写作用 ${modelName(preferences.drafting.modelId)}`
+          : `已就绪：《${title || bookId}》· 规划用 ${modelName(preferences.planning.modelId)} / 写作用 ${modelName(preferences.drafting.modelId)} · ${input.selectedTeam ? `团队 ${input.selectedTeam.name}` : "单主创模式"}${input.skillsLoaded ? " · 云端技能绑定已保存" : ""}${presetWarning ? " · 赛道预设未写入" : ""}${styleAnchorWarning ? " · 初始文风锚点未写入" : ""}`;
       ports.success(summary);
       ports.closeDialog();
       return { ok: true, summary };

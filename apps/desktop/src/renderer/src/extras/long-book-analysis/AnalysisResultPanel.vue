@@ -17,6 +17,8 @@ import {
   analysisOutputTypeLabel,
   compatibleAnalysisLibraries
 } from "./task-options";
+import WriteStyleAnchorBar from "../analysis-ui/WriteStyleAnchorBar.vue";
+import type { WritableBook } from "../../utils/bookAgentsMd";
 
 const t = createScopedTranslator("extras");
 
@@ -31,6 +33,10 @@ const props = defineProps<{
   eyebrow?: string | undefined;
   /** Lets result tabs share one destination across compatible results. */
   targetId?: string | undefined;
+  writableBooks?: readonly WritableBook[] | undefined;
+  activeBookKey?: string | null | undefined;
+  sourceLabel?: string | undefined;
+  sampleTexts?: readonly string[] | undefined;
 }>();
 const emit = defineEmits<{
   openEntry: [entry: SavedLibraryEntry];
@@ -229,6 +235,14 @@ function save(): void {
         })
       }}
     </p>
+    <WriteStyleAnchorBar
+      v-if="result"
+      :writable-books="writableBooks ?? []"
+      :active-book-key="activeBookKey ?? null"
+      :source-label="sourceLabel"
+      :analysis-markdown="result.content"
+      :sample-texts="sampleTexts"
+    />
   </section>
 </template>
 

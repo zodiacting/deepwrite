@@ -146,7 +146,12 @@ export default {
     saveAll: "Save all ({count})",
     saveAllHint: "Choose a target library for every result first",
     allResultsSaved: "Saved {count} results.",
-    someResultsSaveFailed: "Saved {saved}; {failed} failed: {message}"
+    someResultsSaveFailed: "Saved {saved}; {failed} failed: {message}",
+    writeStyleFingerprint: "Save style fingerprint",
+    writingStyleFingerprint: "Saving…",
+    styleFingerprintSaved: "Style fingerprint saved to this book’s AGENTS.md.",
+    styleFingerprintPreview:
+      "Measured sample: {sentence} characters per sentence · {dialogue}% dialogue"
   },
   cloudBackup: {
     neverBackedUp: "No backup yet",
@@ -985,6 +990,73 @@ export default {
     loadComparisonMethodFailed: "Could not load the comparison method.",
     comparisonLengths:
       "Reference: {reference} characters · Comparison: {comparison} characters"
+  },
+
+  fanqieDownload: {
+    title: "Fanqie research download",
+    sidebarDescription: "Download Fanqie chapters as local Markdown",
+    lede: "Search by title or paste a Fanqie book link, then download chapters as Markdown into a local research folder.",
+    intro:
+      "Search by title, or paste a fanqienovel.com/page/… link or book ID directly.",
+    researchNotice:
+      "For personal offline research only. Download content you have the right to read, follow the platform rules, and do not redistribute or scrape at high frequency.",
+    unavailable: "The desktop bridge is unavailable in this window.",
+    searchTitle: "Find a book",
+    searchPlaceholder: "Enter a title, or paste a Fanqie book link",
+    search: "Search",
+    searching: "Searching…",
+    noCandidates:
+      "No book found. Try another title or paste the link directly.",
+    chapterCount: "{count} chapters",
+    chapterCountUnknown: "Chapter list pending",
+    choose: "View chapters",
+    backToSearch: "Back to search",
+    selectAll: "Select all",
+    selectNone: "Clear",
+    selectFirst: "First 30",
+    selectedCount: "{selected} / {total} chapters selected",
+    locked: "Login",
+    lockedHint:
+      "Chapters marked “Login” may require signing in. Downloading stops there and keeps what has already been saved.",
+    download: "Start download",
+    downloading: "Preparing…",
+    cancel: "Stop",
+    openFolder: "Open folder",
+    openRoot: "Open research folder",
+    delete: "Delete",
+    deleteConfirm:
+      "Delete the local files for “{title}”? This cannot be undone.",
+    deleteDone: "Local files deleted.",
+    libraryTitle: "Downloaded research",
+    libraryEmpty: "Nothing downloaded yet.",
+    downloadedCount: "{done} / {total} chapters",
+    words: "{count} characters",
+    login: "Sign in to Fanqie",
+    logout: "Sign out",
+    loggedIn: "Signed in",
+    notLoggedIn: "Not signed in",
+    loggingIn: "Finish signing in through the login window…",
+    loginHint:
+      "Without signing in only public chapters can be downloaded. After signing in, chapters your account can read become available.",
+    loginFailed: "Sign-in failed: {message}",
+    logoutDone: "Signed out of Fanqie.",
+    taskRunning: "Downloading",
+    taskCompleted: "Download complete",
+    taskFailed: "Download failed",
+    taskCancelled: "Stopped",
+    taskLoginRequired: "Sign in to continue",
+    taskProgress: "{done} / {total} chapters",
+    taskFailedCount: "{count} failed",
+    continueDownload: "Continue after signing in",
+    searchFailed: "Search failed: {message}",
+    loadFailed: "Could not load the chapter list: {message}",
+    downloadFailed: "Download failed: {message}",
+    deleteFailed: "Delete failed: {message}",
+    openFailed: "Could not open the folder: {message}",
+    updatedAt: "Updated {time}",
+    unknownAuthor: "Unknown author",
+    noAbstract: "No summary",
+    selectAtLeastOne: "Select at least one chapter."
   },
   zhuqueDetection: {
     zhuqueWebPage: "Zhuque detection page",

@@ -250,13 +250,13 @@ export function useShortBookLifecycleCoordinator(
     }
   }
 
-  async function runWithLease(
+  async function runWithLease<Value>(
     lease: PendingLease,
-    task: () => Promise<void>
-  ): Promise<void> {
-    await runTracked(async () => {
+    task: () => Promise<Value>
+  ): Promise<Value> {
+    return runTracked(async () => {
       try {
-        await task();
+        return await task();
       } finally {
         releasePendingLease(lease);
       }

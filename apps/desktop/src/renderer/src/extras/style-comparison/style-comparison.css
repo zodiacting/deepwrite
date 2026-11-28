@@ -21,6 +21,15 @@
   min-width: 0;
   font-weight: 400;
 }
+.style-comparison-page .comparison-reference-column {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.style-comparison-page .comparison-reference-fingerprint {
+  margin-top: 0;
+  padding: 10px;
+}
 .style-comparison-page textarea {
   width: 100%;
   display: block;

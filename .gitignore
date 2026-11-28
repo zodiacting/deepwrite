@@ -19,3 +19,6 @@ coverage/
 # Local-only release presentation and cover skill.
 /.agents/skills/deepwrite-release-media/
 /.codex/skills/deepwrite-release-media
+
+# Cached reference font for the Fanqie font-map generator.
+tools/fanqie-font-map/.cache/

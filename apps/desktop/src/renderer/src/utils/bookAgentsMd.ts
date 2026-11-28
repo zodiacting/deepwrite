@@ -9,6 +9,136 @@ export interface WritableBook {
   title: string;
   workspaceType: "short" | "script" | "long";
 }
+
+export type BookStyleAnchorKind =
+  "none" | "initial_preset" | "fingerprint" | "author_prose";
+
+export interface BookAgentsMdInspection {
+  hasTrackPreset: boolean;
+  trackPresetPreview: string;
+  styleAnchorKind: BookStyleAnchorKind;
+  styleAnchorText: string;
+  styleAnchorCharCount: number;
+  totalCharCount: number;
+}
+
+const TRACK_PRESET_START = "<!-- maomao:track-preset:start -->";
+const TRACK_PRESET_END = "<!-- maomao:track-preset:end -->";
+const STYLE_ANCHOR_START = "<!-- maomao:style-anchor:start -->";
+const STYLE_ANCHOR_END = "<!-- maomao:style-anchor:end -->";
+const STYLE_ANCHOR_HEADING = "## 本书文风锚点（Style Anchor）";
+const STYLE_ANCHOR_INSTRUCTION =
+  "创作或润色正文时，请优先贴合以下基准段落的句式节奏、用词质感、情绪张力与对白密度（不要照搬具体情节）：";
+const LEGACY_STYLE_ANCHOR_INSTRUCTION =
+  "以下为作者选定的本书标杆正文片段。撰写正文时请对齐其句长节奏、断句呼吸感、对白密度与叙事口吻，但严禁照搬原句或剧情：";
+
+class TruncatedBookAgentsMdError extends Error {}
+
+function readMarkedBlock(
+  content: string,
+  startMarker: string,
+  endMarker: string
+): string | null {
+  const lines = content.replace(/\r\n?/gu, "\n").split("\n");
+  const start = lines.findIndex((line) => line.trim() === startMarker);
+  if (start < 0) return null;
+  const end = lines.findIndex(
+    (line, index) => index > start && line.trim() === endMarker
+  );
+  if (end < 0) return null;
+  return lines
+    .slice(start + 1, end)
+    .join("\n")
+    .trim();
+}
+
+export function inspectBookAgentsMd(content: string): BookAgentsMdInspection {
+  const trackPresetBody = readMarkedBlock(
+    content,
+    TRACK_PRESET_START,
+    TRACK_PRESET_END
+  );
+  const trackPresetPreview = trackPresetBody ?? "";
+  const rawStyleAnchor = readMarkedBlock(
+    content,
+    STYLE_ANCHOR_START,
+    STYLE_ANCHOR_END
+  );
+  const styleAnchorText = (rawStyleAnchor ?? "")
+    .split("\n")
+    .filter(
+      (line) =>
+        line.trim() !== STYLE_ANCHOR_HEADING &&
+        line.trim() !== STYLE_ANCHOR_INSTRUCTION &&
+        line.trim() !== LEGACY_STYLE_ANCHOR_INSTRUCTION
+    )
+    .map((line) => line.replace(/^\s*> ?/u, ""))
+    .join("\n")
+    .trim();
+  let styleAnchorKind: BookStyleAnchorKind = "none";
+  if (styleAnchorText) {
+    if (
+      styleAnchorText.includes("【实测定量节奏指纹】") ||
+      styleAnchorText.startsWith("来源：本地真实样章")
+    ) {
+      styleAnchorKind = "fingerprint";
+    } else if (/^《.+》的初始文风锚点/u.test(styleAnchorText)) {
+      styleAnchorKind = "initial_preset";
+    } else {
+      styleAnchorKind = "author_prose";
+    }
+  }
+  return {
+    hasTrackPreset: trackPresetBody !== null,
+    trackPresetPreview,
+    styleAnchorKind,
+    styleAnchorText,
+    styleAnchorCharCount: Array.from(styleAnchorText).length,
+    totalCharCount: Array.from(content).length
+  };
+}
+
+export function removeStyleAnchorFromAgentsMd(content: string): string {
+  const normalized = content.replace(/\r\n?/gu, "\n");
+  const start = /^<!-- maomao:style-anchor:start -->[ \t]*$/mu.exec(normalized);
+  if (!start || start.index === undefined) return normalized.trim();
+  const afterStart = normalized.slice(start.index + start[0].length);
+  const end = /^<!-- maomao:style-anchor:end -->[ \t]*$/mu.exec(afterStart);
+  if (!end || end.index === undefined) return normalized.trim();
+  return normalized
+    .slice(0, start.index)
+    .concat(afterStart.slice(end.index + end[0].length))
+    .replace(/\n{3,}/gu, "\n\n")
+    .trim();
+}
+
+export async function readBookAgentsMd(
+  api: MaomaoxiezuoApi,
+  book: WritableBook
+): Promise<BookAgentsMdInspection> {
+  const loaded =
+    book.workspaceType === "long"
+      ? await api.long.readAgentsMd({ bookId: book.id })
+      : await api.catalog.readWritingContext({ bookId: book.id });
+  return inspectBookAgentsMd(loaded.content);
+}
+
+export async function clearBookStyleAnchor(
+  api: MaomaoxiezuoApi,
+  book: WritableBook
+): Promise<{ ok: true } | { ok: false; reason: "truncated" }> {
+  try {
+    const result = await mergeBookAgentsMd(api, book, (content) => ({
+      ok: true as const,
+      content: removeStyleAnchorFromAgentsMd(content)
+    }));
+    return result.ok ? { ok: true } : result;
+  } catch (error) {
+    if (error instanceof TruncatedBookAgentsMdError)
+      return { ok: false, reason: "truncated" };
+    throw error;
+  }
+}
 export function writableBookKey(book: WritableBook): string {
   return `${book.workspaceType}:${book.id}`;
 }
@@ -30,8 +160,9 @@ export async function mergeBookAgentsMd<T extends MergeResult>(
     const result = await (book.workspaceType === "long"
       ? api.long.readAgentsMd({ bookId: book.id })
       : api.catalog.readWritingContext({ bookId: book.id }));
-    if (result.bookId !== book.id || result.truncated)
-      throw new Error(t("incompleteContext"));
+    if (result.truncated)
+      throw new TruncatedBookAgentsMdError(t("incompleteContext"));
+    if (result.bookId !== book.id) throw new Error(t("incompleteContext"));
     const merged = merge(result.content);
     if (merged.ok) {
       const input = { bookId: book.id, content: merged.content };

@@ -44,6 +44,7 @@ import type {
 import type { LongWorldbuildingSyncBookOption } from "../utils/longWorldbuildingSync";
 import type { LongManuscriptExportRequest } from "../utils/longManuscriptExport";
 import type { ShortManuscriptExportTarget } from "../utils/shortManuscriptExport";
+import type { WebnovelTrackPresetId } from "../utils/webnovelOnboardingPrompts";
 
 export interface DialogMutationCompletion {
   succeed(): void;
@@ -54,8 +55,15 @@ export interface BookAgentTeamChoice {
   linkedAgentTeamIds?: string[] | undefined;
 }
 
-export type CreateCreativeBookPayload = BookAgentTeamChoice &
-  (
+export interface CreateBookWebnovelSetup {
+  applyWebnovelPreset: boolean;
+  trackPresetId: WebnovelTrackPresetId;
+  openWorkflowHubAfterCreate: boolean;
+}
+
+export type CreateCreativeBookPayload = BookAgentTeamChoice & {
+  webnovelSetup?: CreateBookWebnovelSetup;
+} & (
     | ({ workspaceType: "short"; templateId?: string } & CreateShortBookInput)
     | ({ workspaceType: "script"; templateId?: string } & CreateScriptBookInput)
     | ({ workspaceType: "long" } & CreateLongBookInput)

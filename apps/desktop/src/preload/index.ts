@@ -20,6 +20,7 @@ import { analysisApis } from "./analysis-apis";
 import { conversationExport } from "./conversation-export-api";
 import { cloudBackup } from "./cloud-backup-api";
 import { deviceSync } from "./device-sync-api";
+import { fanqieApi } from "./fanqie-api";
 import { maomaoCloudSkills } from "./maomao-cloud-skills-api";
 import { conversationPersistence } from "./conversation-persistence-api";
 import { bookImages } from "./book-images-api";
@@ -1062,6 +1063,7 @@ const api: MaomaoxiezuoApi = {
 
   deviceSync,
   cloudBackup,
+  fanqie: fanqieApi,
   bookTemplates,
   catalog: {
     previewLibraryStructure,

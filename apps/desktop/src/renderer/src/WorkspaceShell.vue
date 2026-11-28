@@ -1428,6 +1428,28 @@ const {
   catalog: catalogSnapshot,
   createShort: (input) => shortBookLifecycle.createBook(input),
   createLong: createLongBook,
+  webnovelSetupContext: () => ({
+    api: () => window.maomaoxiezuo,
+    models: modelSettings.value?.models ?? [],
+    preferences: dualModelPreferences.value,
+    currentCategory: () => activeDualModelStage.value,
+    isBookActive: (id, type) =>
+      type === "long"
+        ? activeLongBookId.value === id
+        : activeAgentDocument.value.workspaceId === id,
+    savePreferences: updateDualModelWorkflowPreferences,
+    applyStage(p) {
+      const l = activeLongBookId.value !== null;
+      if (p.modelId) (l ? selectLongModel : selectModel)(p.modelId);
+      if (p.thinkingLevel)
+        (l ? selectLongThinking : selectThinking)(p.thinkingLevel);
+      if (p.temperature !== undefined)
+        (l ? selectLongTemperature : selectTemperature)(p.temperature);
+      if (p.teamMode)
+        (l ? selectLongAgentTeamMode : selectAgentTeamMode)(p.teamMode);
+    }
+  }),
+  openWorkflowHub: openWebnovelOnboarding,
   openSettings: featureHost.openSettings
 });
 const workspaceDialogModule = useWorkspaceDialogModuleCoordinator({
@@ -1796,6 +1818,43 @@ function openWebnovelOnboarding(): void {
   webnovelOnboardingOpen.value = true;
 }
 
+function openCreateBookFromWorkflowHub(): void {
+  webnovelOnboardingOpen.value = false;
+  openCreateBookDialog(false);
+}
+
+async function openWebnovelWorkflowTool(
+  tool: "long-book-analysis" | "short-book-analysis" | "style-comparison"
+): Promise<void> {
+  webnovelOnboardingOpen.value = false;
+  if (currentView.value === "settings") featureHost.closeSettings();
+  await featureHost.openWorkspaceDialog(tool);
+}
+
+function focusConversationComposer(): void {
+  document
+    .querySelector<HTMLTextAreaElement>(".conversation-pane textarea")
+    ?.focus();
+}
+
+async function dispatchWebnovelWorkflowPrompt(payload: {
+  prompt: string;
+  sendImmediately: boolean;
+}): Promise<void> {
+  webnovelOnboardingOpen.value = false;
+  if (currentView.value === "settings") featureHost.closeSettings();
+  featureHost.showConversation();
+  await nextTick();
+  if (isLongWorkspaceActive.value) {
+    updateLongComposerDraft(payload.prompt);
+    if (payload.sendImmediately) void sendLongMessage();
+  } else {
+    updateComposerDraft(payload.prompt);
+    if (payload.sendImmediately) void sendMessage();
+  }
+  if (!payload.sendImmediately) focusConversationComposer();
+}
+
 async function saveWebnovelOnboarding(payload: {
   preferences: import("./utils/dualModelWorkflowPreferences").DualModelWorkflowPreferences;
   teamBindings: AgentTeamMemberModelInput[];
@@ -1817,39 +1876,17 @@ async function saveWebnovelOnboarding(payload: {
     await runWebnovelOnboardingExecution(payload, {
       navigation: {
         isSettingsOpen: () => currentView.value === "settings",
-        closeSettings: () => featureHost.closeSettings(),
+        closeSettings: featureHost.closeSettings,
         showConversation: featureHost.showConversation
       },
       books: {
         api: () => window.maomaoxiezuo,
-        createLongBook,
-        createShortBook: (input) => shortBookLifecycle.createBook(input),
-        activeBookId(workspaceType): string | null {
-          if (workspaceType === "long") return activeLongBookId.value;
-          const document = activeAgentDocument.value;
-          if (
-            document.domain === "creation" &&
-            document.workspaceId &&
-            document.workspaceType === workspaceType
-          )
-            return document.workspaceId;
-          const resourceId =
-            activeCreationResourceId.value || selectedResourceId.value;
-          const bookId = resolveBookWorkspaceId(
-            catalogProjection.value ?? undefined,
-            resourceId
-          );
-          return catalogSnapshot.value?.books.some(
-            (book) => book.id === bookId && book.bookType === workspaceType
-          )
-            ? (bookId ?? null)
-            : null;
-        },
+        activeBookId: (type) =>
+          onboardingActiveBook.value?.workspaceType === type
+            ? onboardingActiveBook.value.bookId
+            : null,
         async openBook(bookId, workspaceType) {
-          if (workspaceType === "long") {
-            await openLongBook(bookId);
-            return;
-          }
+          if (workspaceType === "long") return openLongBook(bookId);
           const targetId = resolvePreferredBookResourceId(
             catalogProjection.value ?? undefined,
             bookId
@@ -1864,11 +1901,10 @@ async function saveWebnovelOnboarding(payload: {
           await loadCatalogSnapshot();
         },
         refreshLongBooks: () => loadLongBookList({ force: true }),
-        saveBookTeamBinding: async (binding) => {
-          const { saveBookAgentTeamBinding } =
-            await import("./composables/useBookAgentTeamBinding");
-          await saveBookAgentTeamBinding(binding);
-        },
+        saveBookTeamBinding: async (binding) =>
+          (
+            await import("./composables/useBookAgentTeamBinding")
+          ).saveBookAgentTeamBinding(binding),
         setAgentTeamMemberModels
       },
       models: {
@@ -1891,16 +1927,13 @@ async function saveWebnovelOnboarding(payload: {
         updateShortDraft: updateComposerDraft,
         sendLongMessage: () => sendLongMessage(),
         sendShortMessage: () => sendMessage(),
-        focusComposer: () =>
-          document
-            .querySelector<HTMLTextAreaElement>(".conversation-pane textarea")
-            ?.focus()
+        focusComposer: focusConversationComposer
       },
       ui: {
         closeDialog: () => (webnovelOnboardingOpen.value = false),
-        success: (message) => uiMessage.success(message),
-        warning: (message) => uiMessage.warning(message),
-        error: (message) => uiMessage.error(message)
+        success: uiMessage.success,
+        warning: uiMessage.warning,
+        error: uiMessage.error
       }
     });
   } finally {
@@ -3114,6 +3147,7 @@ onBeforeUnmount(() => {
       @open-cloud-backup="featureHost.openCloudBackup"
       @open-device-sync="featureHost.openDeviceSync"
       @open-zhuque-detection="featureHost.openZhuqueDetection"
+      @open-fanqie-download="featureHost.openFanqieDownload"
       @open-settings="featureHost.openSettings"
       @open-webnovel-onboarding="openWebnovelOnboarding"
       @select-resource="selectResource"
@@ -3449,6 +3483,9 @@ onBeforeUnmount(() => {
     :team-targets="dualModelTeamTargets"
     :executing="webnovelOnboardingExecuting"
     @close="webnovelOnboardingOpen = false"
+    @create-book="openCreateBookFromWorkflowHub"
     @save="saveWebnovelOnboarding"
+    @open-tool="openWebnovelWorkflowTool"
+    @dispatch-prompt="dispatchWebnovelWorkflowPrompt"
   />
 </template>

@@ -5,8 +5,17 @@ import type {
   ModelConfig,
   ThinkingLevel
 } from "@maomaoxiezuo/contracts/renderer";
-import { createScopedTranslator } from "../i18n";
+import { createScopedTranslator, locale } from "../i18n";
 import { buildModelSelectOptions } from "../utils/modelSelectOptions";
+import {
+  defaultSlotForDualModel,
+  dualModelPresetApplicationHint,
+  dualModelPresetText,
+  isLightweightDraftingModel,
+  resolveDualModelPreset,
+  type DualModelKind,
+  type DualModelPresetId
+} from "../utils/dualModelPresets";
 import PopupSelect from "./PopupSelect.vue";
 
 type Role = "planning" | "drafting";
@@ -34,7 +43,7 @@ const emit = defineEmits<{
 interface SlotSettings {
   modelId: string;
   thinkingLevel: ThinkingLevel;
-  temperature: number;
+  temperature?: number | undefined;
 }
 const planning = ref<SlotSettings>({
   modelId: "",
@@ -46,6 +55,11 @@ const drafting = ref<SlotSettings>({
   thinkingLevel: "off",
   temperature: 0.7
 });
+const presetIds = ref<Record<DualModelKind, DualModelPresetId>>({
+  planning: "custom",
+  drafting: "custom"
+});
+const presetText = computed(() => dualModelPresetText(locale.value));
 const modelOptions = computed(() => buildModelSelectOptions(props.models));
 const planningCount = computed(
   () => props.members.filter((member) => member.role === "planning").length
@@ -79,12 +93,64 @@ function temperatureOptions(slot: SlotSettings) {
   }));
 }
 
-function selectModel(slot: SlotSettings, value: string | number): void {
+function selectModel(
+  kind: DualModelKind,
+  slot: SlotSettings,
+  value: string | number
+): void {
   const modelId = String(value);
   const model = modelFor(modelId);
   slot.modelId = modelId;
-  slot.thinkingLevel = model?.defaultThinkingLevel ?? "off";
-  slot.temperature = model?.temperatureOptions?.[1] ?? 0.7;
+  const defaults = model ? defaultSlotForDualModel(kind, model) : undefined;
+  slot.thinkingLevel = defaults?.thinkingLevel ?? "off";
+  slot.temperature = defaults?.temperature;
+  presetIds.value[kind] = model
+    ? kind === "planning"
+      ? "deep"
+      : "vivid"
+    : "custom";
+}
+
+function presetOptions(kind: DualModelKind) {
+  return presetText.value[kind].map((option) => ({
+    value: option.id,
+    label: option.label,
+    description: option.hint
+  }));
+}
+
+function presetHint(kind: DualModelKind, slot: SlotSettings): string {
+  return dualModelPresetApplicationHint(locale.value, kind, {
+    thinkingLevel: slot.thinkingLevel,
+    ...(slot.temperature !== undefined ? { temperature: slot.temperature } : {})
+  });
+}
+
+function selectPreset(kind: DualModelKind, slot: SlotSettings, value: string) {
+  presetIds.value[kind] = value as DualModelPresetId;
+  const model = modelFor(slot.modelId);
+  if (!model || value === "custom") return;
+  const settings = resolveDualModelPreset(kind, value, model);
+  slot.thinkingLevel = settings.thinkingLevel;
+  slot.temperature = settings.temperature;
+}
+
+function updateThinking(
+  kind: DualModelKind,
+  slot: SlotSettings,
+  value: string | number
+) {
+  slot.thinkingLevel = String(value) as ThinkingLevel;
+  presetIds.value[kind] = "custom";
+}
+
+function updateTemperature(
+  kind: DualModelKind,
+  slot: SlotSettings,
+  value: string | number
+) {
+  slot.temperature = Number(value);
+  presetIds.value[kind] = "custom";
 }
 
 function makeInputs(): AgentTeamMemberModelInput[] {
@@ -98,7 +164,7 @@ function makeInputs(): AgentTeamMemberModelInput[] {
         memberId: member.id,
         modelId: slot.modelId,
         thinkingLevel: slot.thinkingLevel,
-        ...(slot.thinkingLevel === "off"
+        ...(slot.thinkingLevel === "off" && slot.temperature !== undefined
           ? { temperature: slot.temperature }
           : {})
       }
@@ -127,32 +193,45 @@ function makeInputs(): AgentTeamMemberModelInput[] {
           :accessible-label="t('planningModel')"
           :disabled="!runtimeAvailable"
           variant="compact"
-          @update:model-value="selectModel(planning, $event)"
+          @update:model-value="selectModel('planning', planning, $event)"
         />
-        <div v-if="planning.modelId" class="slot-parameters">
+        <template v-if="planning.modelId">
           <PopupSelect
-            :model-value="planning.thinkingLevel"
-            :options="thinkingOptions(planning)"
-            :accessible-label="t('thinkingDepth')"
+            :model-value="presetIds.planning"
+            :options="presetOptions('planning')"
+            :accessible-label="presetText.presetLabel"
             :disabled="!runtimeAvailable"
             variant="compact"
             @update:model-value="
-              planning.thinkingLevel = String($event) as ThinkingLevel
+              selectPreset('planning', planning, String($event))
             "
           />
-          <PopupSelect
-            v-if="
-              planning.thinkingLevel === 'off' &&
-              temperatureOptions(planning).length
-            "
-            :model-value="planning.temperature"
-            :options="temperatureOptions(planning)"
-            :accessible-label="labels('temperature')"
-            :disabled="!runtimeAvailable"
-            variant="compact"
-            @update:model-value="planning.temperature = Number($event)"
-          />
-        </div>
+          <p class="preset-hint">{{ presetHint("planning", planning) }}</p>
+          <div v-if="presetIds.planning === 'custom'" class="slot-parameters">
+            <PopupSelect
+              :model-value="planning.thinkingLevel"
+              :options="thinkingOptions(planning)"
+              :accessible-label="t('thinkingDepth')"
+              :disabled="!runtimeAvailable"
+              variant="compact"
+              @update:model-value="updateThinking('planning', planning, $event)"
+            />
+            <PopupSelect
+              v-if="
+                planning.thinkingLevel === 'off' &&
+                temperatureOptions(planning).length
+              "
+              :model-value="planning.temperature ?? 0.7"
+              :options="temperatureOptions(planning)"
+              :accessible-label="labels('temperature')"
+              :disabled="!runtimeAvailable"
+              variant="compact"
+              @update:model-value="
+                updateTemperature('planning', planning, $event)
+              "
+            />
+          </div>
+        </template>
       </div>
       <div class="dual-model-slot">
         <div class="slot-heading">
@@ -165,32 +244,51 @@ function makeInputs(): AgentTeamMemberModelInput[] {
           :accessible-label="t('draftingModel')"
           :disabled="!runtimeAvailable"
           variant="compact"
-          @update:model-value="selectModel(drafting, $event)"
+          @update:model-value="selectModel('drafting', drafting, $event)"
         />
-        <div v-if="drafting.modelId" class="slot-parameters">
+        <template v-if="drafting.modelId">
           <PopupSelect
-            :model-value="drafting.thinkingLevel"
-            :options="thinkingOptions(drafting)"
-            :accessible-label="t('thinkingDepth')"
+            :model-value="presetIds.drafting"
+            :options="presetOptions('drafting')"
+            :accessible-label="presetText.presetLabel"
             :disabled="!runtimeAvailable"
             variant="compact"
             @update:model-value="
-              drafting.thinkingLevel = String($event) as ThinkingLevel
+              selectPreset('drafting', drafting, String($event))
             "
           />
-          <PopupSelect
-            v-if="
-              drafting.thinkingLevel === 'off' &&
-              temperatureOptions(drafting).length
-            "
-            :model-value="drafting.temperature"
-            :options="temperatureOptions(drafting)"
-            :accessible-label="labels('temperature')"
-            :disabled="!runtimeAvailable"
-            variant="compact"
-            @update:model-value="drafting.temperature = Number($event)"
-          />
-        </div>
+          <p class="preset-hint">{{ presetHint("drafting", drafting) }}</p>
+          <p
+            v-if="isLightweightDraftingModel(modelFor(drafting.modelId))"
+            class="model-caution"
+          >
+            {{ presetText.lightweightDraftingWarning }}
+          </p>
+          <div v-if="presetIds.drafting === 'custom'" class="slot-parameters">
+            <PopupSelect
+              :model-value="drafting.thinkingLevel"
+              :options="thinkingOptions(drafting)"
+              :accessible-label="t('thinkingDepth')"
+              :disabled="!runtimeAvailable"
+              variant="compact"
+              @update:model-value="updateThinking('drafting', drafting, $event)"
+            />
+            <PopupSelect
+              v-if="
+                drafting.thinkingLevel === 'off' &&
+                temperatureOptions(drafting).length
+              "
+              :model-value="drafting.temperature ?? 0.7"
+              :options="temperatureOptions(drafting)"
+              :accessible-label="labels('temperature')"
+              :disabled="!runtimeAvailable"
+              variant="compact"
+              @update:model-value="
+                updateTemperature('drafting', drafting, $event)
+              "
+            />
+          </div>
+        </template>
       </div>
     </div>
     <div class="dual-model-actions">
@@ -271,6 +369,22 @@ function makeInputs(): AgentTeamMemberModelInput[] {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+.preset-hint {
+  margin: -4px 0 0;
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.model-caution {
+  margin: 0;
+  padding: 8px 9px;
+  border-left: 2px solid var(--theme-line);
+  border-radius: 3px;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.45;
 }
 .dual-model-actions {
   display: flex;

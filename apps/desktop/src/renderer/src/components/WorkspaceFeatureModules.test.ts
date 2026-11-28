@@ -14,7 +14,8 @@ describe("WorkspaceFeatureModules boundary", () => {
       "directory",
       "marketplace",
       "cloud-backup",
-      "zhuque-detection"
+      "zhuque-detection",
+      "fanqie-download"
     ]) {
       expect(source).toContain(`module.kind === '${kind}'`);
     }
@@ -26,6 +27,7 @@ describe("WorkspaceFeatureModules boundary", () => {
     expect(source).toContain("<SkillMarketplacePage");
     expect(source).toContain("<CloudBackupPage");
     expect(source).toContain("<ZhuqueDetectionPage");
+    expect(source).toContain("<FanqieDownloadPage");
     expect(source).not.toContain("v-show");
     expect(source).not.toContain("KeepAlive");
   });

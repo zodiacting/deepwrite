@@ -15,6 +15,7 @@ import type {
 import AnalysisResultPanel from "./AnalysisResultPanel.vue";
 import type { AnalysisSaveInput } from "./analysis-result-content";
 import { compatibleAnalysisLibraries } from "./task-options";
+import type { WritableBook } from "../../utils/bookAgentsMd";
 import "./preset-batch.css";
 
 type Entry = PresetBatchResult<LongBookAnalysisPreset, LongBookAnalysisResult>;
@@ -28,6 +29,9 @@ const props = defineProps<{
   saving: boolean;
   context: string;
   activeId: string;
+  writableBooks?: readonly WritableBook[] | undefined;
+  activeBookKey?: string | null | undefined;
+  sampleTexts?: readonly string[] | undefined;
 }>();
 const emit = defineEmits<{
   openEntry: [entry: SavedLibraryEntry];
@@ -110,6 +114,10 @@ function saveAll(): void {
     :catalog-snapshot="catalogSnapshot"
     :saving="saving"
     :saved-entry="active.savedEntry"
+    :writable-books="writableBooks"
+    :active-book-key="activeBookKey"
+    :source-label="context"
+    :sample-texts="sampleTexts"
     @open-entry="emit('openEntry', $event)"
     :context="context"
     :eyebrow="

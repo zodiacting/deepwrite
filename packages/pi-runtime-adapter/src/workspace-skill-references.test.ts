@@ -26,6 +26,14 @@ const ref = (id: string, title: string, size = 100) => ({
   description: "参考",
   content: "x".repeat(size)
 });
+const exemplarEntry = { ...entry, id: "cloud:maomao-webnovel-exemplars" };
+const exemplar = (id: string, title = id, size = 100) => ({
+  ...exemplarEntry,
+  id: `${exemplarEntry.id}:ref:exemplar-${id}.md`,
+  title,
+  description: "番茄题材标杆样章",
+  content: "e".repeat(size)
+});
 const input = (
   cards: ReturnType<typeof ref>[],
   prompt = "玄幻 黄金三章 去AI味"
@@ -136,6 +144,48 @@ describe("bounded skill reference selection", () => {
       selectRelevantSkillReferences(run, [entry]).map((card) => card.id)
     ).toEqual([`${entry.id}:ref:fantasy`]);
   });
+  it("matches a history exemplar from book title and genre without evicting two craft cards", () => {
+    const run = input(
+      [
+        ref("genre-history", "历史题材卡"),
+        ref("prodigal-politics", "败家权谋卡"),
+        exemplar("history-prodigal", "历史架空败家权谋标杆")
+      ],
+      "写第4章"
+    );
+    run.workspaceContext!.attachedSkills!.push(exemplarEntry);
+    run.workspaceContext!.longWorkspace = {
+      ...workspace("long", "draft", "chapter_one"),
+      title: "大宋败家子",
+      genre: "历史"
+    };
+    const selected = selectRelevantSkillReferences(run, [entry, exemplarEntry]);
+    expect(selected.map((card) => card.id)).toEqual([
+      `${entry.id}:ref:genre-history`,
+      `${entry.id}:ref:prodigal-politics`,
+      `${exemplarEntry.id}:ref:exemplar-history-prodigal.md`
+    ]);
+  });
+  it.each([
+    { phrase: "规则怪谈", wanted: "suspense-rules" },
+    { phrase: "先婚后爱", wanted: "female-modern-romance" }
+  ])(
+    "matches the $phrase exemplar from the AGENTS.md snippet",
+    ({ phrase, wanted }) => {
+      const run = input([exemplar(wanted, `${phrase}题材标杆`)], "写第1章");
+      run.workspaceContext!.attachedSkills!.push(exemplarEntry);
+      run.workspaceContext!.longWorkspace = {
+        ...workspace("long", "draft", "chapter_one"),
+        genre: "网文",
+        agentsMd: `本书方向：${phrase}`
+      };
+      expect(
+        selectRelevantSkillReferences(run, [entry, exemplarEntry]).map(
+          (card) => card.id
+        )
+      ).toEqual([`${exemplarEntry.id}:ref:exemplar-${wanted}.md`]);
+    }
+  );
   it("keeps long follow-up references visible using the same discovery helper as turn one", () => {
     const run = input([ref("opening", "黄金三章")]);
     run.longAgentProfile = profile("long");

@@ -10,6 +10,7 @@ const t = createScopedTranslator("components.sidebarMoreFeatures");
 const identityT = createScopedTranslator("extras.bookIdentity");
 const decompositionT = createScopedTranslator("extras.longBookDecomposition");
 const packT = createScopedTranslator("extras.longMaterialPack");
+const fanqieT = createScopedTranslator("extras.fanqieDownload");
 export const moreFeatures: Array<{
   id: MoreFeatureId;
   label: string;
@@ -135,6 +136,16 @@ export const moreFeatures: Array<{
       return t("detectAIGeneratedText");
     },
     icon: "globe"
+  },
+  {
+    id: "fanqie-download",
+    get label() {
+      return fanqieT("title");
+    },
+    get description() {
+      return fanqieT("sidebarDescription");
+    },
+    icon: "download"
   }
 ];
 

@@ -90,7 +90,44 @@ function keywords(text: string): string[] {
     "去ai味",
     "金手指",
     "爽点",
-    "断章"
+    "断章",
+    "历史",
+    "架空",
+    "败家",
+    "权谋",
+    "种田",
+    "高武",
+    "规则怪谈",
+    "怪谈",
+    "囤货",
+    "神豪",
+    "宅斗",
+    "穿书",
+    "重生",
+    "年代",
+    "苟道",
+    "修仙",
+    "长生",
+    "退婚",
+    "打脸",
+    "真假千金",
+    "先婚后爱",
+    "闪婚",
+    "大女主",
+    "情绪",
+    "样章",
+    "标杆",
+    "番茄",
+    "起点",
+    "宋",
+    "明",
+    "唐",
+    "清",
+    "直播",
+    "系统",
+    "无敌",
+    "分家",
+    "短篇"
   ]) {
     if (normalized.replace(/[\s_-]+/gu, "").includes(phrase))
       words.push(phrase);
@@ -105,7 +142,7 @@ function keywords(text: string): string[] {
     (word) =>
       !STOPWORDS.has(word) &&
       (/\p{Script=Han}/u.test(word)
-        ? word.length >= 2
+        ? word.length >= 2 || ["宋", "明", "唐", "清"].includes(word)
         : /^[a-z][a-z0-9]{2,}$/u.test(word))
   );
 }
@@ -121,6 +158,7 @@ export function selectRelevantSkillReferences(
   const query = normalize(
     [
       ...(writing?.categories ?? []),
+      writing?.title,
       writing?.plotStages.find((stage) => stage.id === writing.activeStageId)
         ?.title,
       writing?.expertDraft.sections.find(
@@ -129,7 +167,9 @@ export function selectRelevantSkillReferences(
       long?.navigation.chapterCards.find(
         (chapter) => chapter.id === long.activeChapterCardId
       )?.title,
+      long?.title,
       long?.genre,
+      (writing?.agentsMd ?? long?.agentsMd)?.slice(0, 800),
       input.prompt
     ]
       .filter(Boolean)
@@ -165,10 +205,13 @@ export function selectRelevantSkillReferences(
     })
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || a.order - b.order);
+  const isExemplar = (id: string) =>
+    id.includes(":ref:exemplar-") ||
+    id.startsWith("cloud:maomao-webnovel-exemplars:ref:");
   const selected: AttachedSkillSnapshot[] = [];
   const ids = new Set<string>();
   let characters = 0;
-  for (const { skill } of scored) {
+  for (const { skill } of scored.filter(({ skill }) => !isExemplar(skill.id))) {
     if (selected.length === 2) break;
     if (ids.has(skill.id) || characters + skill.content.length > 8_000)
       continue;
@@ -176,5 +219,9 @@ export function selectRelevantSkillReferences(
     characters += skill.content.length;
     selected.push(skill);
   }
+  const exemplar = scored.find(
+    ({ skill }) => isExemplar(skill.id) && skill.content.length <= 5_500
+  )?.skill;
+  if (exemplar) selected.push(exemplar);
   return selected;
 }

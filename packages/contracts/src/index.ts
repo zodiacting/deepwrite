@@ -20,6 +20,7 @@ export * from "./maomao-cloud-auth";
 export * from "./envelope";
 export * from "./extras-agent";
 export * from "./external-control";
+export * from "./fanqie";
 export * from "./expert-draft";
 export * from "./general-settings";
 export * from "./prompt-locale";

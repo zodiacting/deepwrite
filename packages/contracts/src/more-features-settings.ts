@@ -13,7 +13,8 @@ export const MORE_FEATURE_IDS = [
   "style-comparison",
   "book-identity",
   "cloud-backup",
-  "zhuque-detection"
+  "zhuque-detection",
+  "fanqie-download"
 ] as const;
 
 export const MoreFeatureIdSchema = z.enum(MORE_FEATURE_IDS);
@@ -35,7 +36,8 @@ export function createDefaultMoreFeaturesSettings(): MoreFeaturesSettings {
       id === "short-book-analysis" ||
       id === "long-book-analysis" ||
       id === "device-sync" ||
-      id === "cloud-backup"
+      id === "cloud-backup" ||
+      id === "fanqie-download"
   }));
 }
 

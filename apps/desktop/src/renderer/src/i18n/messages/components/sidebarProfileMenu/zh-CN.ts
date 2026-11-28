@@ -20,5 +20,5 @@ export default {
   noAnnouncements: "暂无公告",
   couldNotLoadAnnouncements: "加载公告失败，请稍后重试",
   updates: "版本更新",
-  webnovelGuide: "新手写作引导"
+  webnovelGuide: "创作流程台"
 };

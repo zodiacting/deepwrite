@@ -3,6 +3,7 @@ import { presetLabel } from "../analysis-ui/preset-labels";
 import { formatError } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
+import type { WritableBook } from "../../utils/bookAgentsMd";
 import {
   ShortBookAnalysisPresetSchema,
   type CatalogSnapshot,
@@ -32,6 +33,8 @@ const props = defineProps<{
   controller: ShortBookAnalysisController;
   models: readonly ModelConfig[];
   catalogSnapshot: CatalogSnapshot | null;
+  writableBooks?: readonly WritableBook[] | undefined;
+  activeBookKey?: string | undefined;
 }>();
 const emit = defineEmits<{
   refreshCatalog: [];
@@ -278,6 +281,9 @@ onMounted(() => void act(() => c.loadPresets()));
         :catalog-snapshot="catalogSnapshot"
         :saving="saving"
         :context="c.batch.context.value"
+        :writable-books="writableBooks"
+        :active-book-key="activeBookKey ?? null"
+        :sample-texts="c.selectedBooks.value.map((book) => book.text)"
         @update="(id, result) => c.batch.updateResult(id, result)"
         @save="saveResult"
         @save-all="saveResults"

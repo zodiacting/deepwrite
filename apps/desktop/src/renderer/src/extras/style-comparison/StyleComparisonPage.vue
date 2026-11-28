@@ -10,15 +10,27 @@ import AnalysisPageShell from "../analysis-ui/AnalysisPageShell.vue";
 import AnalysisModelSettings from "../analysis-ui/AnalysisModelSettings.vue";
 import AnalysisRefreshButton from "../analysis-ui/AnalysisRefreshButton.vue";
 import AnalysisRunStatus from "../analysis-ui/AnalysisRunStatus.vue";
+import WriteStyleAnchorBar from "../analysis-ui/WriteStyleAnchorBar.vue";
+import { measureTextRhythmStats } from "../analysis-ui/styleFingerprintExtractor";
 import "./style-comparison.css";
+import type { WritableBook } from "../../utils/bookAgentsMd";
 
 const t = createScopedTranslator("extras");
 
 const props = defineProps<{
   models: readonly ModelConfig[];
   preferredModelId: string | null;
+  writableBooks?: readonly WritableBook[] | undefined;
+  activeBookKey?: string | undefined;
 }>();
 const comparison = useStyleComparisonStore();
+const writableBooks = computed(() => props.writableBooks ?? []);
+const activeBookKey = computed(() => props.activeBookKey ?? null);
+const canWriteReferenceFingerprint = computed(
+  () =>
+    writableBooks.value.length > 0 &&
+    measureTextRhythmStats([comparison.referenceText]) !== null
+);
 const materialsOpen = ref(!comparison.isBusy && !comparison.result);
 function clearWorkspace(): void {
   comparison.resetWorkspace();
@@ -107,17 +119,28 @@ function start(): void {
         }}</span>
       </summary>
       <div class="comparison-inputs">
-        <label class="comparison-text-card" for="style-reference">
-          {{ t("styleComparison.referenceText") }}
-          <textarea
-            id="style-reference"
-            v-model="comparison.referenceText"
-            :maxlength="STYLE_COMPARISON_TEXT_LIMIT"
+        <div class="comparison-reference-column">
+          <label class="comparison-text-card" for="style-reference">
+            {{ t("styleComparison.referenceText") }}
+            <textarea
+              id="style-reference"
+              v-model="comparison.referenceText"
+              :maxlength="STYLE_COMPARISON_TEXT_LIMIT"
+              :disabled="comparison.isBusy"
+              :placeholder="t('styleComparison.referencePlaceholder')"
+              spellcheck="false"
+            />
+          </label>
+          <WriteStyleAnchorBar
+            v-if="canWriteReferenceFingerprint"
+            class="comparison-reference-fingerprint"
+            :writable-books="writableBooks"
+            :active-book-key="activeBookKey"
+            :sample-texts="[comparison.referenceText]"
+            :source-label="t('styleComparison.referenceText')"
             :disabled="comparison.isBusy"
-            :placeholder="t('styleComparison.referencePlaceholder')"
-            spellcheck="false"
           />
-        </label>
+        </div>
         <label class="comparison-text-card" for="style-target">
           {{ t("styleComparison.comparisonText") }}
           <textarea
@@ -188,6 +211,10 @@ function start(): void {
         :status="comparison.status"
         :is-stale="comparison.isStale"
         :model-label="comparison.resultModel"
+        :writable-books="writableBooks"
+        :active-book-key="activeBookKey"
+        :sample-texts="[comparison.referenceText]"
+        :source-label="t('styleComparison.referenceText')"
       />
     </section>
   </AnalysisPageShell>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PiAgentRuntimeAdapter } from "./adapter";
+import { selectedSkillMethods } from "./workspace-selected-skills";
 import { DEFAULT_SCRIPT_WORKSPACE_AGENT_PROFILES } from "@maomaoxiezuo/contracts";
 import { shortWorkspace } from "./short-agent-tools.test-support";
 import type { AgentRunInput, AgentRuntimeEvent } from "./runtime-types";
@@ -174,4 +175,35 @@ describe("relevant authorized reference preloading", () => {
       expect(JSON.stringify(loaded)).not.toContain("PRIVATE_");
     }
   );
+  it("preloads the matched exemplar directly into authorized child skill context", () => {
+    const exemplarEntry = {
+      ...entry,
+      id: "cloud:maomao-webnovel-exemplars",
+      title: "云端技能 · 番茄标杆样章库",
+      content: "EXEMPLAR_ENTRY"
+    };
+    const exemplar = {
+      ...exemplarEntry,
+      id: `${exemplarEntry.id}:ref:exemplar-history-prodigal.md`,
+      title: "历史败家子标杆样章",
+      description: "历史题材情绪节奏",
+      content: "FULL_MATCHED_EXEMPLAR_BODY"
+    };
+    const short = shortWorkspace("draft");
+    short.categories = ["历史"];
+    const run: AgentRunInput = {
+      runId: "child-exemplar-run",
+      sessionId: "child-exemplar-session",
+      prompt: "写第4章",
+      workspaceContext: {
+        shortWorkspace: short,
+        attachedSkills: [entry, exemplarEntry, exemplar]
+      }
+    };
+    const methods = selectedSkillMethods(run);
+    expect(methods).toContain(
+      "自动匹配的题材标杆样章与情节模板（仅对齐节奏、情绪起伏与句式，严禁照抄示例人名与桥段）"
+    );
+    expect(methods).toContain("FULL_MATCHED_EXEMPLAR_BODY");
+  });
 });

@@ -59,7 +59,7 @@ export interface LazyShortBookLifecycleCoordinator {
   closeBookDialog(): void;
   openBookExportDialog(book: ResourceTreeNode): void;
   closeBookExportDialog(): void;
-  createBook(input: CreateShortOrScriptBookInput): Promise<void>;
+  createBook(input: CreateShortOrScriptBookInput): Promise<string | null>;
   renameBook(payload: { bookId: string; label: string }): Promise<void>;
   updateBookBindings(payload: ShortBookBindingsUpdate): Promise<void>;
   removeBook(bookId: string): Promise<void>;
@@ -227,11 +227,13 @@ export function useLazyShortBookLifecycleCoordinator(
     );
   }
 
-  function invoke(
-    operation: (loaded: ShortBookLifecycleCoordinator) => void | Promise<void>,
+  function invoke<Value>(
+    operation: (
+      loaded: ShortBookLifecycleCoordinator
+    ) => Value | Promise<Value>,
     expectedIntent?: number
-  ): Promise<void> {
-    if (disposed) return Promise.resolve();
+  ): Promise<Value> {
+    if (disposed) return Promise.resolve(undefined as Value);
     return loadCoordinator()
       .then(async (loaded) => {
         if (
@@ -239,11 +241,14 @@ export function useLazyShortBookLifecycleCoordinator(
           disposed ||
           (expectedIntent !== undefined && !intentIsCurrent(expectedIntent))
         ) {
-          return;
+          return undefined as Value;
         }
-        await operation(loaded);
+        return operation(loaded);
       })
-      .catch(reportLoadFailure);
+      .catch((error: unknown) => {
+        reportLoadFailure(error);
+        return undefined as Value;
+      });
   }
 
   function openBookDialog(
@@ -290,7 +295,9 @@ export function useLazyShortBookLifecycleCoordinator(
     exportBookTarget.value = null;
   }
 
-  function createBook(input: CreateShortOrScriptBookInput): Promise<void> {
+  function createBook(
+    input: CreateShortOrScriptBookInput
+  ): Promise<string | null> {
     return invoke((loaded) => loaded.createBook(input));
   }
 

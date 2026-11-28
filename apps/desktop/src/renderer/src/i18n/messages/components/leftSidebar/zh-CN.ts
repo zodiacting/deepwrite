@@ -6,6 +6,7 @@ export default {
   configureMoreFeatures: "配置更多功能",
   newBook: "新建书籍",
   agentTeams: "智能体团队",
+  workflowHub: "创作流程台",
   deepWriteNavigationAndResources: "毛毛写作 导航与资源树",
   deepWriteWorkspaceMenu: "毛毛写作 工作区菜单",
   collapseSidebar: "收起左侧栏",

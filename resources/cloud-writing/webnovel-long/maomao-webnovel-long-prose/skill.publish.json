@@ -1,0 +1,11 @@
+{
+  "skillId": "maomao-webnovel-long-prose",
+  "displayName": "长篇网文商业正文与去AI味",
+  "summary": "去AI味硬性黑名单、口语化对白潜台词与15大网文毒点自检清单",
+  "description": "长篇商业网文正文质感与审稿排雷工艺，包含去AI味硬性黑名单、口语化对白与潜台词、以及15大商业网文毒点自检清单。内容版本1.1.0；按用户选择授权调用。",
+  "defaultChannel": "stable",
+  "entry": "SKILL.md",
+  "tags": ["毛毛写作", "网文", "长篇网文", "写作技能"],
+  "remoteDependencies": [],
+  "offlineCapable": false
+}

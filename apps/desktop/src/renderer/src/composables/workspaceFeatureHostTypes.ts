@@ -102,6 +102,7 @@ export interface WorkspaceFeatureHostCoordinator {
   openDeviceSync(): Promise<void>;
   openCloudBackup(): Promise<void>;
   openZhuqueDetection(): Promise<void>;
+  openFanqieDownload(): Promise<void>;
   loadWorkspaceDirectory(): Promise<void>;
   chooseWorkspaceDirectory(): Promise<void>;
   resetWorkspaceDirectory(): Promise<void>;

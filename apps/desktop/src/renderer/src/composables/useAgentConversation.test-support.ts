@@ -255,6 +255,7 @@ function createDeferredApi(): {
       else reject(queued.error);
     });
   const api: MaomaoxiezuoApi = {
+    fanqie: {} as MaomaoxiezuoApi["fanqie"],
     versions: {
       list: vi.fn(async () => ({ versions: [], current: null })),
       read: vi.fn(async () => {

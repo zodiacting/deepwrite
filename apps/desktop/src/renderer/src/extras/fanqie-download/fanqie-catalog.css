@@ -1,0 +1,276 @@
+.fanqie-candidates {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fanqie-candidate {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  padding: 12px;
+  background: var(--surface-main);
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 12px;
+}
+
+.fanqie-cover {
+  width: 56px;
+  height: 76px;
+  object-fit: cover;
+  background: var(--surface-muted);
+  border-radius: 6px;
+}
+
+.fanqie-cover.large {
+  width: 84px;
+  height: 114px;
+}
+
+.fanqie-cover-empty {
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  color: var(--text-tertiary);
+}
+
+.fanqie-candidate-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fanqie-candidate-body h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fanqie-candidate-body .fanqie-secondary {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.fanqie-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.fanqie-abstract {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.fanqie-book-head {
+  display: flex;
+  gap: 16px;
+}
+
+.fanqie-book-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fanqie-book-info h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.fanqie-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.fanqie-toolbar .fanqie-primary {
+  margin-left: auto;
+}
+
+.fanqie-selected {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.fanqie-volumes {
+  display: flex;
+  flex-direction: column;
+  max-height: 380px;
+  overflow-y: auto;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 10px;
+}
+
+.fanqie-volume + .fanqie-volume {
+  border-top: 1px solid var(--theme-line-soft);
+}
+
+.fanqie-volume-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--surface-muted);
+}
+
+.fanqie-volume-toggle {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.fanqie-check,
+.fanqie-chapter {
+  display: flex;
+  align-items: center;
+}
+
+.fanqie-chapters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0 12px;
+  margin: 0;
+  padding: 6px 12px 10px;
+  list-style: none;
+}
+
+.fanqie-chapter {
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.fanqie-chapter-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fanqie-badge {
+  padding: 1px 5px;
+  font-size: 10px;
+  color: var(--text-tertiary);
+  border: 1px solid var(--theme-line);
+  border-radius: 4px;
+}
+
+.fanqie-task {
+  border-color: var(--accent);
+}
+
+.fanqie-task[data-status="failed"] {
+  border-color: var(--theme-line);
+}
+
+.fanqie-task-head {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.fanqie-task-head h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fanqie-task-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.fanqie-progress {
+  height: 6px;
+  overflow: hidden;
+  background: var(--surface-muted);
+  border-radius: 999px;
+}
+
+.fanqie-progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width 0.3s ease;
+}
+
+.fanqie-task-message {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.fanqie-library-head {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.fanqie-library {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fanqie-library-item {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  background: var(--surface-main);
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 10px;
+}
+
+.fanqie-library-item h3 {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.fanqie-library-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 720px) {
+  .fanqie-header,
+  .fanqie-book-head,
+  .fanqie-library-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .fanqie-library-actions {
+    align-self: flex-end;
+  }
+}

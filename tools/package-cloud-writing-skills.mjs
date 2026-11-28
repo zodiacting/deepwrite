@@ -11,7 +11,8 @@ const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const CLOUD_WRITING_SUITES = Object.freeze([
   "shortdrama",
   "webnovel-long",
-  "webnovel-short"
+  "webnovel-short",
+  "webnovel-exemplars"
 ]);
 export function cloudWritingSourceForSuite(suite) {
   if (!CLOUD_WRITING_SUITES.includes(suite))
@@ -113,11 +114,12 @@ export async function packageCloudWritingSuite(suite, output) {
   const validation = novel
     ? await import("./cloud-writing-suite-validation.mjs")
     : undefined;
-  const reference = novel
-    ? JSON.parse(
-        await readFile(join(source, "defaults-team-reference.json"), "utf8")
-      )
-    : undefined;
+  const reference =
+    novel && suite !== "webnovel-exemplars"
+      ? JSON.parse(
+          await readFile(join(source, "defaults-team-reference.json"), "utf8")
+        )
+      : undefined;
   validation?.validateCloudWritingManifest(suite, manifest, reference);
   const built = [];
   const deliveryEntries = [];
@@ -159,13 +161,17 @@ export async function packageCloudWritingSuite(suite, output) {
     contentVersion: manifest.contentVersion,
     status: manifest.status,
     validation: manifest.validation,
-    teamReference: manifest.teamReference,
+    ...(reference ? { teamReference: manifest.teamReference } : {}),
     bundles: built.map(({ zip: _zip, ...item }) => item)
   };
-  for (const filename of ["manifest.json", "defaults-team-reference.json"])
+  deliveryEntries.push({
+    name: "manifest.json",
+    data: await readFile(join(source, "manifest.json"))
+  });
+  if (reference)
     deliveryEntries.push({
-      name: filename,
-      data: await readFile(join(source, filename))
+      name: "defaults-team-reference.json",
+      data: await readFile(join(source, "defaults-team-reference.json"))
     });
   const releaseReceipt =
     manifest.releaseReceipt === "cloud-release-receipt.json"
@@ -197,11 +203,20 @@ export async function packageCloudWritingSuite(suite, output) {
     await writeFile(join(target, filename), zip);
   const receiptBytes = Buffer.from(JSON.stringify(receipt, null, 2) + "\n");
   await writeFile(join(target, "delivery-manifest.json"), receiptBytes);
-  await writeFile(
-    join(target, "defaults-team-reference.json"),
-    await readFile(join(source, "defaults-team-reference.json"))
-  );
-  const allName = `${novel ? (suite === "webnovel-long" ? "长篇网文" : "短篇网文") : "短剧编剧"}云端技能包-${manifest.contentVersion}.zip`;
+  if (reference)
+    await writeFile(
+      join(target, "defaults-team-reference.json"),
+      await readFile(join(source, "defaults-team-reference.json"))
+    );
+  const suiteLabel =
+    suite === "shortdrama"
+      ? "短剧编剧"
+      : suite === "webnovel-long"
+        ? "长篇网文"
+        : suite === "webnovel-exemplars"
+          ? "番茄网文标杆样章库"
+          : "短篇网文";
+  const allName = `${suiteLabel}云端技能包-${manifest.contentVersion}.zip`;
   const all = createZip(
     [
       ...deliveryEntries,

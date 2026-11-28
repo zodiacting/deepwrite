@@ -82,6 +82,13 @@ describe("LeftSidebar account controls", () => {
     expect(source).toContain("'page'");
   });
 
+  it("routes the Workflow Hub navigation entry to the onboarding hub", () => {
+    expect(source).toContain('id: "workflow-hub"');
+    expect(source).toContain('t("workflowHub")');
+    expect(source).toContain('emit("openWebnovelOnboarding")');
+    expect(profileSource).toContain('t("webnovelGuide")');
+  });
+
   it("keeps decomposition as the adaptation entry without a separate transformation item", () => {
     expect(moreFeaturesSource).toContain('id: "long-book-decomposition"');
     expect(moreFeaturesSource).not.toContain('id: "long-book-transformation"');
@@ -109,6 +116,8 @@ describe("LeftSidebar account controls", () => {
     expect(source).toContain('emit("openCloudBackup")');
     expectSourceToContain(source, "aITextDetection");
     expect(source).toContain('emit("openZhuqueDetection")');
+    expectSourceToContain(source, "fanqie-download");
+    expect(source).toContain('emit("openFanqieDownload")');
     expect(moreFeaturesSource).not.toContain('id: "runtime"');
     expect(moreFeaturesSource).not.toContain("运行设置");
     expect(source).not.toContain('{ id: "history", label: "版本历史"');

@@ -26,7 +26,7 @@ export type LongBookLifecycleModuleLoader =
 
 export interface LazyLongBookLifecycleCoordinator {
   activateLongBookWorkspace(opened: LongOpenBookResult): Promise<void>;
-  createLongBook(input: CreateLongBookInput): Promise<void>;
+  createLongBook(input: CreateLongBookInput): Promise<string | null>;
   openExistingLongBook(): Promise<void>;
   chooseContinuationImportSource(): Promise<void>;
   importPortableLongBook(): Promise<void>;
@@ -112,11 +112,11 @@ export function useLazyLongBookLifecycleCoordinator(
     );
   }
 
-  function invoke(
-    operation: (loaded: LongBookLifecycleCoordinator) => void | Promise<void>,
+  function invoke<Value>(
+    operation: (loaded: LongBookLifecycleCoordinator) => Value | Promise<Value>,
     expectedDialogIntent?: number
-  ): Promise<void> {
-    if (disposed) return Promise.resolve();
+  ): Promise<Value> {
+    if (disposed) return Promise.resolve(undefined as Value);
     return loadCoordinator()
       .then(async (loaded) => {
         if (
@@ -125,11 +125,14 @@ export function useLazyLongBookLifecycleCoordinator(
           (expectedDialogIntent !== undefined &&
             expectedDialogIntent !== dialogIntentEpoch)
         ) {
-          return;
+          return undefined as Value;
         }
-        await operation(loaded);
+        return operation(loaded);
       })
-      .catch(reportLoadFailure);
+      .catch((error: unknown) => {
+        reportLoadFailure(error);
+        return undefined as Value;
+      });
   }
 
   function dialogIntent(): number {
@@ -146,7 +149,7 @@ export function useLazyLongBookLifecycleCoordinator(
     return invoke((loaded) => loaded.activateLongBookWorkspace(opened));
   }
 
-  function createLongBook(input: CreateLongBookInput): Promise<void> {
+  function createLongBook(input: CreateLongBookInput): Promise<string | null> {
     return invoke((loaded) => loaded.createLongBook(input));
   }
 

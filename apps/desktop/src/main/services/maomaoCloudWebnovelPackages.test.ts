@@ -59,9 +59,11 @@ describe("commercial web-novel suite delivery", () => {
     "roundtrips every %s ZIP through authorized runtime parsing, without screenplay rules",
     async (suite) => {
       const delivery = delivered.find((item) => item.suite === suite)!;
-      expect(delivery.result.bundles).toBe(suite === "webnovel-long" ? 4 : 3);
+      expect(delivery.result.bundles).toBe(
+        suite === "webnovel-long" ? 4 : suite === "webnovel-short" ? 3 : 1
+      );
       expect(delivery.runtime).toHaveLength(
-        suite === "webnovel-long" ? 23 : 14
+        suite === "webnovel-long" ? 23 : suite === "webnovel-short" ? 14 : 12
       );
       expect(delivery.runtime.length).toBeLessThan(
         ATTACHED_CONTEXT_MAX_ITEMS / 2
@@ -106,9 +108,15 @@ describe("commercial web-novel suite delivery", () => {
           unpackCloudSkill({ ...resolved, checksum: "0".repeat(64) }, bytes)
         ).rejects.toThrow("Checksum mismatch");
       }
-      expect(
-        await jsonFile(join(delivery.output, "defaults-team-reference.json"))
-      ).toEqual(delivery.receipt.teamReference);
+      if (delivery.receipt.teamReference) {
+        expect(
+          await jsonFile(join(delivery.output, "defaults-team-reference.json"))
+        ).toEqual(delivery.receipt.teamReference);
+      } else {
+        await expect(
+          readFile(join(delivery.output, "defaults-team-reference.json"))
+        ).rejects.toMatchObject({ code: "ENOENT" });
+      }
       const instructions = await readFile(
         join(delivery.output, "上传与使用说明.md"),
         "utf8"
@@ -125,15 +133,18 @@ describe("commercial web-novel suite delivery", () => {
         "Suite fixture",
         delivery.receipt.contentVersion
       );
+      const aggregateFiles = [
+        "delivery-manifest.json",
+        ...(delivery.receipt.teamReference
+          ? ["defaults-team-reference.json"]
+          : [])
+      ];
       const aggregate = await unpackCloudSkill(
         {
-          ...resolvedArchive(item, archive, [
-            "delivery-manifest.json",
-            "defaults-team-reference.json"
-          ]),
+          ...resolvedArchive(item, archive, aggregateFiles),
           manifest: {
             entry: "上传与使用说明.md",
-            assets: ["delivery-manifest.json", "defaults-team-reference.json"],
+            assets: aggregateFiles,
             remoteDependencies: []
           }
         },
@@ -153,21 +164,22 @@ describe("commercial web-novel suite delivery", () => {
   );
 
   it("resolves both actual native teams through the cloud catalog, stores only ids, and rejects revoked authority", async () => {
+    const teamDeliveries = delivered.filter((delivery) => delivery.team);
     const defaults = CloudWritingDefaultsSchema.parse({
       format: "maomao-writing-defaults",
       version: 1,
       enabledTeamIds: Object.fromEntries(
-        delivered.map((delivery) => [
-          delivery.team.profile.workspaceType,
-          delivery.team.profile.id
+        teamDeliveries.map((delivery) => [
+          delivery.team!.profile.workspaceType,
+          delivery.team!.profile.id
         ])
       ),
       builtinSubagents: defaultBuiltinSubagentSettings(),
-      teams: delivered.map((delivery) => delivery.receipt.teamReference)
+      teams: teamDeliveries.map((delivery) => delivery.receipt.teamReference!)
     });
     let items: CloudSkillCatalogItem[] = [
       catalogItem(CLOUD_WRITING_DEFAULTS_ID, "Defaults", "1.0.0"),
-      ...delivered.flatMap((delivery) =>
+      ...teamDeliveries.flatMap((delivery) =>
         delivery.bundles.map((bundle) => bundle.item)
       )
     ];
@@ -178,8 +190,8 @@ describe("commercial web-novel suite delivery", () => {
         requests.push(`${skillId}/${resource}`);
         if (skillId === CLOUD_WRITING_DEFAULTS_ID)
           return JSON.stringify(defaults);
-        const delivery = delivered.find(
-          (delivery) => delivery.receipt.teamReference.skillId === skillId
+        const delivery = teamDeliveries.find(
+          (delivery) => delivery.receipt.teamReference?.skillId === skillId
         )!;
         expect(resource).toBe("agent-team.json");
         return JSON.stringify(delivery.team);
@@ -192,8 +204,8 @@ describe("commercial web-novel suite delivery", () => {
     expect(
       JSON.stringify(AgentTeamCatalogViewSchema.parse(snapshot))
     ).not.toContain("systemPrompt");
-    for (const delivery of delivered) {
-      const profile = delivery.team.profile;
+    for (const delivery of teamDeliveries) {
+      const profile = delivery.team!.profile;
       expect(profile.id).toBe(`maomao-${delivery.suite}-room-v1`);
       const type = profile.workspaceType;
       expect(type).toBe(delivery.suite === "webnovel-long" ? "long" : "short");
@@ -232,16 +244,16 @@ describe("commercial web-novel suite delivery", () => {
     }
     for (const content of await textFiles(disk)) {
       expect(content).not.toContain("systemPrompt");
-      for (const delivery of delivered)
+      for (const delivery of teamDeliveries)
         expect(content).not.toContain(
-          delivery.team.profile.settings.teams[0]!.subagents[0]!.systemPrompt
+          delivery.team!.profile.settings.teams[0]!.subagents[0]!.systemPrompt
         );
     }
     requests.length = 0;
     items = items.filter(
       (item) =>
-        !delivered.some(
-          (delivery) => item.skillId === delivery.receipt.teamReference.skillId
+        !teamDeliveries.some(
+          (delivery) => item.skillId === delivery.receipt.teamReference?.skillId
         )
     );
     expect((await store.list()).teams).toEqual([]);
@@ -316,23 +328,60 @@ describe("commercial web-novel suite delivery", () => {
     }
   );
 
-  it("resolves every relative Markdown link in both suites and keeps combined resources within the attachment budget", async () => {
+  it("matches the packaged history exemplar for a bare chapter prompt", () => {
+    const delivery = delivered.find(
+      (item) => item.suite === "webnovel-exemplars"
+    )!;
+    const entries = delivery.runtime.filter((skill) =>
+      /^cloud:[^:]+$/u.test(skill.id)
+    );
+    const selected = selectRelevantSkillReferences(
+      {
+        runId: "exemplar-match",
+        sessionId: "exemplar-match-session",
+        prompt: "写第4章",
+        workspaceContext: {
+          longWorkspace: {
+            ...workspace("long", "draft", "chapter_one"),
+            title: "《大宋败家子》",
+            genre: "历史"
+          },
+          attachedSkills: delivery.runtime
+        }
+      },
+      entries
+    );
+    expect(selected).toHaveLength(1);
+    expect(selected[0]!.title).toContain("exemplar-history-prodigal.md");
+  });
+
+  it("resolves every relative Markdown link in all suites and keeps combined resources within the attachment budget", async () => {
     let links = 0;
     for (const delivery of delivered)
       for (const entry of delivery.receipt.bundles)
         links += validateCloudWritingMarkdownLinks(
           await cloudWritingBundleEntries(join(delivery.source, entry.skillId))
         );
-    expect(links).toBe(23);
-    expect(delivered.flatMap((delivery) => delivery.runtime)).toHaveLength(37);
-    expect(37).toBeLessThan(ATTACHED_CONTEXT_MAX_ITEMS);
+    expect(links).toBe(33);
+    const exemplars = delivered.find(
+      (delivery) => delivery.suite === "webnovel-exemplars"
+    )!;
+    const exemplarLinks = validateCloudWritingMarkdownLinks(
+      await cloudWritingBundleEntries(
+        join(exemplars.source, "maomao-webnovel-exemplars")
+      )
+    );
+    expect(exemplarLinks).toBe(10);
+    expect(delivered.flatMap((delivery) => delivery.runtime)).toHaveLength(49);
+    expect(49).toBeLessThan(ATTACHED_CONTEXT_MAX_ITEMS);
   });
 
   it("keeps the legacy shortdrama default identical and isolates all CLI suite outputs", async () => {
     expect(CLOUD_WRITING_SUITES).toEqual([
       "shortdrama",
       "webnovel-long",
-      "webnovel-short"
+      "webnovel-short",
+      "webnovel-exemplars"
     ]);
     expect(cloudWritingSource).toBe(cloudWritingSourceForSuite("shortdrama"));
     const legacy = await packageCloudWritingSkills(
@@ -354,7 +403,7 @@ describe("commercial web-novel suite delivery", () => {
       bundles: number;
       sha256: string;
     }>;
-    expect(results.map((result) => result.bundles)).toEqual([5, 4, 3]);
+    expect(results.map((result) => result.bundles)).toEqual([5, 4, 3, 1]);
     expect(results[0]!.sha256).toBe(legacy.sha256);
     for (const result of results)
       expect(
@@ -424,7 +473,7 @@ describe("commercial web-novel suite delivery", () => {
         "webnovel-long",
         item,
         changed("agent-team.json", (text) =>
-          text.replace(delivery.team.profile.id, "different-team")
+          text.replace(delivery.team!.profile.id, "different-team")
         ),
         delivery.receipt.teamReference
       )

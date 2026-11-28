@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatError } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
-import { nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import type {
   CatalogSnapshot,
   LongBookAnalysisPreset,
@@ -18,6 +18,7 @@ import LongAnalysisSourceSummary from "./LongAnalysisSourceSummary.vue";
 import LongAnalysisTaskSetup from "./LongAnalysisTaskSetup.vue";
 import PresetManager from "./PresetManager.vue";
 import type { LongBookAnalysisController } from "./useLongBookAnalysis";
+import type { WritableBook } from "../../utils/bookAgentsMd";
 import "./long-book-analysis.css";
 
 const t = createScopedTranslator("extras.longBookAnalysis");
@@ -26,6 +27,8 @@ const props = defineProps<{
   controller: LongBookAnalysisController;
   models: readonly ModelConfig[];
   catalogSnapshot: CatalogSnapshot | null;
+  writableBooks?: readonly WritableBook[] | undefined;
+  activeBookKey?: string | undefined;
 }>();
 const emit = defineEmits<{
   refreshCatalog: [];
@@ -38,6 +41,13 @@ const analysisPage = ref<InstanceType<typeof AnalysisPageShell> | null>(null);
 const resultAnchor = ref<HTMLElement | null>(null);
 const resetVersion = ref(0);
 const activeResultId = ref("");
+const styleSampleTexts = computed(() => {
+  const analyzed = props.controller.analyzedChapterTexts.value;
+  return analyzed.length
+    ? analyzed
+    : (props.controller.source.value?.chapters.map((chapter) => chapter.text) ??
+        []);
+});
 function clearWorkspace(): void {
   props.controller.resetWorkspace();
   resetVersion.value += 1;
@@ -169,6 +179,9 @@ onMounted(() => {
         :catalog-snapshot="catalogSnapshot"
         :saving="resultSaving"
         :context="controller.batch.context.value"
+        :writable-books="writableBooks"
+        :active-book-key="activeBookKey ?? null"
+        :sample-texts="styleSampleTexts"
         @update="(id, result) => controller.batch.updateResult(id, result)"
         @save="persistResult"
         @save-all="persistResults"

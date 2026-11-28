@@ -30,6 +30,7 @@ import {
   AgentTeamSettingsPanel,
   CloudBackupPage,
   DeviceSyncPage,
+  FanqieDownloadPage,
   LongBookAnalysisPage,
   LongBookDecompositionPage,
   LongBookTransformationPage,
@@ -55,6 +56,7 @@ const t = createScopedTranslator("components.workspaceFeatureModules");
 const identityT = createScopedTranslator("extras.bookIdentity");
 const decompositionT = createScopedTranslator("extras.longBookDecomposition");
 const packT = createScopedTranslator("extras.longMaterialPack");
+const fanqieT = createScopedTranslator("extras.fanqieDownload");
 
 defineProps<{
   module: WorkspaceFeatureModule;
@@ -303,6 +305,8 @@ const emit = defineEmits<{
       :controller="module.controller"
       :models="module.models"
       :catalog-snapshot="module.catalogSnapshot"
+      :writable-books="writableBooks"
+      :active-book-key="activeBookKey"
       @refresh-catalog="emit('refreshCatalog')"
     />
   </WorkspaceFeatureFrame>
@@ -321,6 +325,8 @@ const emit = defineEmits<{
       :controller="module.controller"
       :models="module.models"
       :catalog-snapshot="module.catalogSnapshot"
+      :writable-books="writableBooks"
+      :active-book-key="activeBookKey"
       @refresh-catalog="emit('refreshCatalog')"
     />
   </WorkspaceFeatureFrame>
@@ -372,6 +378,8 @@ const emit = defineEmits<{
     <StyleComparisonPage
       :models="module.models"
       :preferred-model-id="module.preferredModelId"
+      :writable-books="writableBooks"
+      :active-book-key="activeBookKey"
     />
   </WorkspaceFeatureFrame>
 
@@ -485,5 +493,22 @@ const emit = defineEmits<{
       <AppIcon name="panel-left" :size="18" />
     </button>
     <ZhuqueDetectionPage />
+  </main>
+
+  <main
+    v-else-if="module.kind === 'fanqie-download'"
+    class="marketplace-main-view"
+    :aria-label="fanqieT('title')"
+  >
+    <button
+      v-if="leftCollapsed"
+      class="icon-button marketplace-expand-sidebar"
+      type="button"
+      :aria-label="t('expandSidebar')"
+      @click="emit('expandLeft')"
+    >
+      <AppIcon name="panel-left" :size="18" />
+    </button>
+    <FanqieDownloadPage />
   </main>
 </template>
