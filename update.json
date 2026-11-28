@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.8.9",
-  "title": "毛毛写作 1.8.9",
-  "publishedAt": "2026-11-28T09:03:29.061Z",
+  "version": "1.9.0",
+  "title": "毛毛写作 1.9.0",
+  "publishedAt": "2026-11-28T14:05:15.340Z",
   "releaseNotes": [
-    "网文开书时可直接设置规划与正文模型、思考档位及双模型预设，并选择是否自动切换。",
-    "开书流程可选择创建后进入对话并填入首条写作指令、打开流程台或留在新作品空间。",
-    "完善模型列表读取、作品初始化和会话消息队列接续。"
+    "新增网文对话三步入门引导：先定调，再定章法，最后进入正式写作。",
+    "优化网文新手流程和侧栏入口，首轮引导可直接填入现有会话并发送。",
+    "扩充网文范例题材资源，增强国运、民俗、玄学、末日和都市等题材的技能检索。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.8.9",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.9.0",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
