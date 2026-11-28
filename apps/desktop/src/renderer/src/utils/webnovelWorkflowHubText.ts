@@ -45,7 +45,12 @@ const HUB_MESSAGES = {
     hubSaveFailed: "保存文风锚点失败。",
     hubFingerprintSaved: "定量节奏指纹已写入本书。",
     hubAuthorSaved: "作者正文样章已设为本书文风锚点。",
-    hubCleared: "文风锚点已清空。"
+    hubCleared: "文风锚点已清空。",
+    globalOnlyBook: "不绑定旧书（仅保存全局默认双模型）",
+    saveDefaults: "仅保存默认双模型",
+    saveAndCreateBook: "保存双模型并去开书",
+    saveAndCreateBookShort: "保存模型并新建作品",
+    saveAndApply: "保存并应用"
   },
   "en-US": {
     hubStageOne: "Book, dual models, and cloud setup",
@@ -95,7 +100,12 @@ const HUB_MESSAGES = {
     hubSaveFailed: "Could not save the style anchor.",
     hubFingerprintSaved: "Measured rhythm fingerprint saved.",
     hubAuthorSaved: "Author prose sample set as the style anchor.",
-    hubCleared: "Style anchor cleared."
+    hubCleared: "Style anchor cleared.",
+    globalOnlyBook: "Global default only (no existing book)",
+    saveDefaults: "Save global model defaults",
+    saveAndCreateBook: "Save models and create a book",
+    saveAndCreateBookShort: "Save models and create book",
+    saveAndApply: "Save and apply"
   }
 } as const;
 

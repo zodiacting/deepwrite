@@ -75,10 +75,34 @@ describe("useWebnovelOnboardingExecution", () => {
 
   it("keeps the dialog open when global preferences cannot be saved", async () => {
     const ports = makePorts({ savePreferences: vi.fn(() => false) });
-    const result = await useWebnovelOnboardingExecution(ports).execute(input);
+    const onComplete = vi.fn();
+    const result = await useWebnovelOnboardingExecution(ports).execute({
+      ...input,
+      onComplete
+    });
 
     expect(result.ok).toBe(false);
+    expect(onComplete).toHaveBeenCalledWith(false);
     expect(ports.error).toHaveBeenCalledOnce();
     expect(ports.closeDialog).not.toHaveBeenCalled();
   });
+
+  it.each(["hub", "create-book"] as const)(
+    "reports the successful %s action to the UI",
+    async (afterSave) => {
+      const onSaved = vi.fn();
+      const onComplete = vi.fn();
+      const ports = makePorts({ onSaved });
+      const result = await useWebnovelOnboardingExecution(ports).execute({
+        ...input,
+        afterSave,
+        onComplete
+      });
+
+      expect(result.ok).toBe(true);
+      expect(onSaved).toHaveBeenCalledWith(afterSave);
+      expect(onComplete).toHaveBeenCalledWith(true);
+      expect(ports.closeDialog).not.toHaveBeenCalled();
+    }
+  );
 });

@@ -447,7 +447,7 @@ async function clearAnchor(): Promise<void> {
   display: grid;
   gap: 12px;
   padding: 14px 18px 22px;
-  overflow: auto;
+  overflow-y: auto;
   min-height: 0;
   color: var(--text-primary);
 }

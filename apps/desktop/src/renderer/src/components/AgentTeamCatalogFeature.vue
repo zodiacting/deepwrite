@@ -8,6 +8,7 @@ import {
   type AgentTeamProfileSetEnabledInput,
   type AgentTeamWorkspaceType,
   type ModelConfig,
+  type ThinkingLevel,
   type SkillLibrary,
   type SubagentAuthoringDraft,
   type SubagentAuthoringRuntimeContext
@@ -155,11 +156,25 @@ watch(
     <AgentTeamDualModelBar
       :team-id="selectedTeam.id"
       :members="
-        members.map(({ id, parentAgentId, role }) => ({
-          id,
-          parentAgentId,
-          role
-        }))
+        members.map(
+          ({
+            id,
+            parentAgentId,
+            role,
+            modelId,
+            thinkingLevel,
+            temperature
+          }) => ({
+            id,
+            parentAgentId,
+            role,
+            modelId,
+            ...(thinkingLevel
+              ? { thinkingLevel: thinkingLevel as ThinkingLevel }
+              : {}),
+            ...(temperature !== undefined ? { temperature } : {})
+          })
+        )
       "
       :models="models"
       :bound-count="boundMemberCount"

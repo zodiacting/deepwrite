@@ -38,6 +38,8 @@ export interface WebnovelOnboardingExecutionInput {
   locale: "zh-CN" | "en-US";
   initialPrompt: string;
   sendImmediately: boolean;
+  afterSave?: "close" | "hub" | "create-book";
+  onComplete?: (ok: boolean) => void;
 }
 
 export interface WebnovelOnboardingExecutionPorts {
@@ -66,6 +68,7 @@ export interface WebnovelOnboardingExecutionPorts {
   sendMessage(): Promise<void>;
   focusComposer(): void;
   closeDialog(): void;
+  onSaved?(mode: "close" | "hub" | "create-book"): void;
   success(message: string): void;
   warning(message: string): void;
   error(message: string): void;
@@ -112,7 +115,7 @@ export interface WebnovelOnboardingWorkspaceBridge {
   };
   ui: Pick<
     WebnovelOnboardingExecutionPorts,
-    "closeDialog" | "success" | "warning" | "error"
+    "closeDialog" | "onSaved" | "success" | "warning" | "error"
   >;
 }
 
@@ -310,11 +313,15 @@ export function useWebnovelOnboardingExecution(
           ? `双模型默认配置已保存 · 规划用 ${modelName(preferences.planning.modelId)} / 写作用 ${modelName(preferences.drafting.modelId)}`
           : `已就绪：《${title || bookId}》· 规划用 ${modelName(preferences.planning.modelId)} / 写作用 ${modelName(preferences.drafting.modelId)} · ${input.selectedTeam ? `团队 ${input.selectedTeam.name}` : "单主创模式"}${input.skillsLoaded ? " · 云端技能绑定已保存" : ""}${presetWarning ? " · 赛道预设未写入" : ""}${styleAnchorWarning ? " · 初始文风锚点未写入" : ""}`;
       ports.success(summary);
-      ports.closeDialog();
+      const afterSave = input.afterSave ?? "close";
+      if (ports.onSaved) ports.onSaved(afterSave);
+      else ports.closeDialog();
+      input.onComplete?.(true);
       return { ok: true, summary };
     } catch (error) {
       const summary = `配置未完成：${errorText(error)}`;
       ports.error(summary);
+      input.onComplete?.(false);
       return { ok: false, summary };
     }
   }

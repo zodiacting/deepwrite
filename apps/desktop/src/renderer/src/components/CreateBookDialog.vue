@@ -26,6 +26,9 @@ import type {
   SkillLibraryGroup
 } from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
+import { getActivePinia } from "pinia";
+import { useSettingsStore } from "../stores/settingsStore";
+import { useDualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
 import BookAgentTeamBindings from "./BookAgentTeamBindings.vue";
 import BookLibraryBindings from "./BookLibraryBindings.vue";
 import type { CreateCreativeBookPayload } from "./WorkspaceDialogLayer.types";
@@ -109,6 +112,18 @@ const webnovelText = ref<CreateBookWebnovelPresetText | null>(null);
 const applyWebnovelPreset = ref(true);
 const trackPresetId = ref<WebnovelTrackPresetId>("short_twist");
 const openWorkflowHubAfterCreate = ref(true);
+const { preferences: dualModelPreferences } = useDualModelWorkflowPreferences();
+const dualModelSummary = computed(() => {
+  const models = getActivePinia()
+    ? (useSettingsStore().modelSettings?.models ?? [])
+    : [];
+  const labelFor = (id: string | null) =>
+    models.find((model) => model.id === id)?.label ?? id;
+  return webnovelText.value?.dualModelSummary(
+    labelFor(dualModelPreferences.value.planning.modelId),
+    labelFor(dualModelPreferences.value.drafting.modelId)
+  );
+});
 function workspaceTypeLabel(): string {
   return (
     workspaceTypeOptions.find((option) => option.value === workspaceType.value)
@@ -206,12 +221,20 @@ function handleKeydown(event: KeyboardEvent): void {
 watch(
   () => props.open,
   (open) => {
-    if (!open) return;
-    resetDraft();
-    void nextTick(() => titleInput.value?.focus());
+    if (open) {
+      resetDraft();
+      void loadWebnovelText();
+      void nextTick(() => titleInput.value?.focus());
+    }
   },
   { immediate: true }
 );
+
+async function loadWebnovelText(): Promise<void> {
+  if (workspaceType.value === "script" || webnovelText.value) return;
+  const module = await import("../utils/createBookWebnovelPresetText");
+  webnovelText.value = module.getCreateBookWebnovelPresetText();
+}
 
 watch(workspaceType, () => {
   genre.value = genreOptions.value[0] ?? "世情";
@@ -220,20 +243,8 @@ watch(workspaceType, () => {
   trackPresetId.value =
     workspaceType.value === "short" ? "short_twist" : "fanqie_fast";
   if (workspaceType.value !== "script" && !webnovelText.value)
-    void import("../utils/createBookWebnovelPresetText").then((module) => {
-      webnovelText.value = module.getCreateBookWebnovelPresetText();
-    });
+    void loadWebnovelText();
 });
-
-watch(
-  () => props.open,
-  (open) => {
-    if (open && workspaceType.value !== "script" && !webnovelText.value)
-      void import("../utils/createBookWebnovelPresetText").then((module) => {
-        webnovelText.value = module.getCreateBookWebnovelPresetText();
-      });
-  }
-);
 
 onMounted(() => document.addEventListener("keydown", handleKeydown));
 onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
@@ -393,6 +404,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
             v-if="workspaceType !== 'script' && webnovelText"
             class="webnovel-preset"
           >
+            <p class="create-book-dual-model-summary">{{ dualModelSummary }}</p>
             <label class="webnovel-preset-heading">
               <input
                 v-model="applyWebnovelPreset"

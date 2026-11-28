@@ -35,6 +35,8 @@ import type {
 } from "../utils/dualModelWorkflowPreferences";
 import type { CloudSkillCatalogItem } from "@maomaoxiezuo/contracts/renderer";
 import { useBookCloudSkills } from "../composables/useBookCloudSkills";
+import { updateDualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
+import { formatWebnovelHubText } from "../utils/webnovelWorkflowHubText";
 import PopupSelect from "./PopupSelect.vue";
 import AppIcon from "./AppIcon.vue";
 const WebnovelWorkflowHub = defineAsyncComponent(
@@ -86,6 +88,8 @@ const emit = defineEmits<{
       initialPrompt: string;
       sendImmediately: boolean;
       locale: "zh-CN" | "en-US";
+      afterSave?: "close" | "hub" | "create-book";
+      onComplete?: (ok: boolean) => void;
     }
   ];
 }>();
@@ -429,7 +433,7 @@ function storedSlot(slot: DualModelSlotPreference): DualModelSlotPreference {
   };
 }
 
-function saveAndApply(): void {
+function saveAndApply(afterSave: "hub" | "create-book" = "hub"): void {
   const bookPlan: OnboardingBookPlan = selectedBook.value
     ? {
         mode: "existing",
@@ -455,9 +459,32 @@ function saveAndApply(): void {
     syncTeam: syncTeam.value,
     initialPrompt: "",
     sendImmediately: false,
-    locale: locale.value === "en-US" ? "en-US" : "zh-CN"
+    locale: locale.value === "en-US" ? "en-US" : "zh-CN",
+    afterSave,
+    onComplete: (ok) => {
+      if (ok && afterSave === "hub") viewMode.value = "hub";
+    }
   });
 }
+
+function createBook(): void {
+  if (hasModels.value && (planning.value.modelId || drafting.value.modelId))
+    updateDualModelWorkflowPreferences({
+      ...props.preferences,
+      enabled: autoSwitch.value,
+      planning: storedSlot(planning.value),
+      drafting: storedSlot(drafting.value)
+    });
+  emit("createBook");
+}
+
+const globalOnlyBookOption = computed(() => ({
+  value: "",
+  label: formatWebnovelHubText(
+    locale.value === "en-US" ? "en-US" : "zh-CN",
+    "globalOnlyBook"
+  )
+}));
 
 function toggleSkill(skill: CloudSkillCatalogItem, checked: boolean): void {
   const value = `cloud:${skill.skillId}`;
@@ -484,6 +511,10 @@ function skillSelected(skillId: string): boolean {
     <div v-if="open" class="onboarding-backdrop" @click.self="emit('close')">
       <section
         class="onboarding-dialog"
+        :class="{
+          'is-hub': viewMode === 'hub',
+          'is-config': viewMode === 'config'
+        }"
         role="dialog"
         aria-modal="true"
         :aria-label="t('title')"
@@ -533,7 +564,7 @@ function skillSelected(skillId: string): boolean {
           "
           :disabled="executing"
           @open-setup="viewMode = 'config'"
-          @create-book="emit('createBook')"
+          @create-book="createBook"
           @open-tool="emit('openTool', $event)"
           @dispatch-prompt="emit('dispatchPrompt', $event)"
         />
@@ -546,12 +577,13 @@ function skillSelected(skillId: string): boolean {
                   >{{ t("existingBook") }}
                   <PopupSelect
                     :model-value="selectedBookId"
-                    :options="
-                      books.map((book) => ({
+                    :options="[
+                      globalOnlyBookOption,
+                      ...books.map((book) => ({
                         value: book.id,
                         label: book.title
                       }))
-                    "
+                    ]"
                     :accessible-label="t('existingBook')"
                     :placeholder="t('chooseExistingBook')"
                     :menu-z-index="2100"
@@ -573,7 +605,7 @@ function skillSelected(skillId: string): boolean {
                 <button
                   class="subtle-button create-book-shortcut"
                   type="button"
-                  @click="emit('createBook')"
+                  @click="createBook"
                 >
                   {{ t("createBookShortcut") }}
                 </button>
@@ -583,7 +615,7 @@ function skillSelected(skillId: string): boolean {
                 <button
                   class="primary-button"
                   type="button"
-                  @click="emit('createBook')"
+                  @click="createBook"
                 >
                   {{ t("goCreateBook") }}
                 </button>
@@ -787,12 +819,34 @@ function skillSelected(skillId: string): boolean {
               {{ t("cancel") }}
             </button>
             <button
+              class="subtle-button workflow-save-action"
+              type="button"
+              :disabled="executing || (!hasModels && !selectedBook)"
+              @click="saveAndApply(selectedBook ? 'create-book' : 'hub')"
+            >
+              {{
+                executing
+                  ? t("applying")
+                  : formatWebnovelHubText(
+                      locale === "en-US" ? "en-US" : "zh-CN",
+                      selectedBook ? "saveAndCreateBookShort" : "saveDefaults"
+                    )
+              }}
+            </button>
+            <button
               class="primary-button"
               type="button"
-              :disabled="executing || (books.length > 0 && !selectedBookId)"
-              @click="saveAndApply"
+              :disabled="executing || (!hasModels && !selectedBook)"
+              @click="saveAndApply(selectedBook ? 'hub' : 'create-book')"
             >
-              {{ executing ? t("applying") : t("saveConfig") }}
+              {{
+                executing
+                  ? t("applying")
+                  : formatWebnovelHubText(
+                      locale === "en-US" ? "en-US" : "zh-CN",
+                      selectedBook ? "saveAndApply" : "saveAndCreateBook"
+                    )
+              }}
             </button>
           </footer>
         </template>
@@ -813,7 +867,7 @@ function skillSelected(skillId: string): boolean {
 }
 .onboarding-dialog {
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
   width: min(100%, 760px);
   max-height: min(90dvh, 820px);
   overflow: hidden;
@@ -822,6 +876,12 @@ function skillSelected(skillId: string): boolean {
   background: var(--surface-main);
   color: var(--text-primary);
   box-shadow: 0 18px 60px rgb(0 0 0 / 24%);
+}
+.onboarding-dialog.is-hub {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.onboarding-dialog.is-config {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 .mode-tabs {
   display: flex;
@@ -925,6 +985,10 @@ function skillSelected(skillId: string): boolean {
   min-height: 0;
   overflow: auto;
   padding: 16px 22px;
+}
+.config-form {
+  min-height: 0;
+  overflow-y: auto;
 }
 .onboarding-form {
   display: grid;

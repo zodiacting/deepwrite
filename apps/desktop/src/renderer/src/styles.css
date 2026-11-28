@@ -3745,6 +3745,19 @@ html[data-theme="dark"]
   background: var(--surface-raised, #ffffff);
 }
 
+.create-book-dual-model-summary {
+  margin: 0 0 10px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workflow-save-action {
+  margin-left: auto;
+}
+
 .dialog-action-status {
   display: inline-flex;
   align-items: center;

@@ -1820,6 +1820,7 @@ function openWebnovelOnboarding(): void {
 
 function openCreateBookFromWorkflowHub(): void {
   webnovelOnboardingOpen.value = false;
+  if (currentView.value === "settings") featureHost.closeSettings();
   openCreateBookDialog(false);
 }
 
@@ -1867,6 +1868,7 @@ async function saveWebnovelOnboarding(payload: {
   initialPrompt: string;
   sendImmediately: boolean;
   locale: "zh-CN" | "en-US";
+  afterSave?: "close" | "hub" | "create-book";
 }): Promise<void> {
   if (webnovelOnboardingExecuting.value) return;
   webnovelOnboardingExecuting.value = true;
@@ -1931,6 +1933,10 @@ async function saveWebnovelOnboarding(payload: {
       },
       ui: {
         closeDialog: () => (webnovelOnboardingOpen.value = false),
+        onSaved: (mode) =>
+          mode === "create-book"
+            ? openCreateBookFromWorkflowHub()
+            : (webnovelOnboardingOpen.value = mode === "hub"),
         success: uiMessage.success,
         warning: uiMessage.warning,
         error: uiMessage.error

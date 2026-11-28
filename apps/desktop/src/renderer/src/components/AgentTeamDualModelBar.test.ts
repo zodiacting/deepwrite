@@ -8,6 +8,11 @@ import {
   renderBindings
 } from "./bookBindings.test-support";
 import AgentTeamDualModelBar from "./AgentTeamDualModelBar.vue";
+import {
+  DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
+  updateDualModelWorkflowPreferences,
+  useDualModelWorkflowPreferences
+} from "../utils/dualModelWorkflowPreferences";
 
 const models: ModelConfig[] = [
   {
@@ -62,6 +67,7 @@ const members = [
 const cleanups: Array<() => void> = [];
 
 beforeEach(() => {
+  updateDualModelWorkflowPreferences(DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES);
   const documentTarget = new EventTarget();
   vi.stubGlobal("document", documentTarget);
   vi.stubGlobal(
@@ -122,6 +128,29 @@ describe("AgentTeamDualModelBar", () => {
     ).toBe(true);
   });
 
+  it("initializes role slots from the shared dual-model preferences", () => {
+    updateDualModelWorkflowPreferences({
+      enabled: true,
+      onboardingDismissed: true,
+      planning: { modelId: "planning-model", thinkingLevel: "low" },
+      drafting: {
+        modelId: "writer-flagship-model",
+        thinkingLevel: "off",
+        temperature: 0.7
+      }
+    });
+    const view = mount();
+    expect(view.state.planning).toMatchObject({
+      modelId: "planning-model",
+      thinkingLevel: "low"
+    });
+    expect(view.state.drafting).toMatchObject({
+      modelId: "writer-flagship-model",
+      thinkingLevel: "off",
+      temperature: 0.7
+    });
+  });
+
   it("applies steady, logic, and custom drafting settings to emitted bindings", async () => {
     const view = mount();
     view.state.selectModel("planning", view.state.planning, "planning-model");
@@ -160,6 +189,16 @@ describe("AgentTeamDualModelBar", () => {
         temperature: 0.7
       })
     ]);
+    expect(useDualModelWorkflowPreferences().preferences.value).toMatchObject({
+      enabled: true,
+      onboardingDismissed: true,
+      planning: { modelId: "planning-model", thinkingLevel: "high" },
+      drafting: {
+        modelId: "writer-flagship-model",
+        thinkingLevel: "off",
+        temperature: 0.7
+      }
+    });
   });
 
   it("hides the lightweight model tip for a flagship drafting model", async () => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import type {
   AgentTeamMemberModelInput,
   ModelConfig,
@@ -7,10 +7,12 @@ import type {
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator, locale } from "../i18n";
 import { buildModelSelectOptions } from "../utils/modelSelectOptions";
+import { useDualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
 import {
   defaultSlotForDualModel,
   dualModelPresetApplicationHint,
   dualModelPresetText,
+  detectDualModelPreset,
   isLightweightDraftingModel,
   resolveDualModelPreset,
   type DualModelKind,
@@ -23,6 +25,9 @@ interface MemberTarget {
   id: string;
   parentAgentId: string;
   role: Role;
+  modelId?: string | null;
+  thinkingLevel?: ThinkingLevel;
+  temperature?: number;
 }
 
 const t = createScopedTranslator("components.agentTeamCatalogFeature");
@@ -40,6 +45,7 @@ const emit = defineEmits<{
   applyBatch: [inputs: AgentTeamMemberModelInput[]];
   openGuide: [];
 }>();
+const { preferences, updatePreferences } = useDualModelWorkflowPreferences();
 interface SlotSettings {
   modelId: string;
   thinkingLevel: ThinkingLevel;
@@ -59,6 +65,7 @@ const presetIds = ref<Record<DualModelKind, DualModelPresetId>>({
   planning: "custom",
   drafting: "custom"
 });
+let hasLocalEdits = false;
 const presetText = computed(() => dualModelPresetText(locale.value));
 const modelOptions = computed(() => buildModelSelectOptions(props.models));
 const planningCount = computed(
@@ -72,6 +79,96 @@ const canApply = computed(
     props.runtimeAvailable && (planning.value.modelId || drafting.value.modelId)
 );
 const canReset = computed(() => props.runtimeAvailable && props.boundCount > 0);
+
+function resolveSlot(kind: Role): SlotSettings {
+  const saved = preferences.value[kind];
+  let model = saved.modelId ? modelFor(saved.modelId) : undefined;
+  let source: { thinkingLevel?: ThinkingLevel; temperature?: number } = saved;
+  if (!model) {
+    const member = props.members.find(
+      (item) => item.role === kind && item.modelId && modelFor(item.modelId)
+    );
+    model = member?.modelId ? modelFor(member.modelId) : undefined;
+    source = member
+      ? {
+          ...(member.thinkingLevel
+            ? { thinkingLevel: member.thinkingLevel }
+            : {}),
+          ...(member.temperature !== undefined
+            ? { temperature: member.temperature }
+            : {})
+        }
+      : {};
+  }
+  if (!model) return { modelId: "", thinkingLevel: "off", temperature: 0.7 };
+  const defaults = defaultSlotForDualModel(kind, model);
+  const level = source.thinkingLevel;
+  const validLevel =
+    level === "off" ||
+    (level !== undefined && model.thinkingLevelOptions.includes(level));
+  const thinkingLevel = validLevel ? level! : defaults.thinkingLevel;
+  const temperature =
+    thinkingLevel === "off" &&
+    source.temperature !== undefined &&
+    model.temperatureOptions.includes(source.temperature)
+      ? source.temperature
+      : defaults.temperature;
+  return {
+    modelId: model.id,
+    thinkingLevel,
+    ...(thinkingLevel === "off" && temperature !== undefined
+      ? { temperature }
+      : {})
+  };
+}
+
+function syncFromState(): void {
+  planning.value = resolveSlot("planning");
+  drafting.value = resolveSlot("drafting");
+  const planningModel = modelFor(planning.value.modelId);
+  const draftingModel = modelFor(drafting.value.modelId);
+  presetIds.value = {
+    planning: planningModel
+      ? detectDualModelPreset(
+          "planning",
+          {
+            thinkingLevel: planning.value.thinkingLevel,
+            ...(planning.value.temperature !== undefined
+              ? { temperature: planning.value.temperature }
+              : {})
+          },
+          planningModel
+        )
+      : "custom",
+    drafting: draftingModel
+      ? detectDualModelPreset(
+          "drafting",
+          {
+            thinkingLevel: drafting.value.thinkingLevel,
+            ...(drafting.value.temperature !== undefined
+              ? { temperature: drafting.value.temperature }
+              : {})
+          },
+          draftingModel
+        )
+      : "custom"
+  };
+  hasLocalEdits = false;
+}
+
+watch(
+  [preferences, () => props.models, () => props.teamId, () => props.members],
+  ([current, models], previous) => {
+    const forceSync =
+      !previous || current !== previous[0] || props.teamId !== previous[2];
+    const passiveSync =
+      previous &&
+      !hasLocalEdits &&
+      (models !== previous[1] || props.members !== previous[3]);
+    if (forceSync || passiveSync) syncFromState();
+  },
+  { immediate: true }
+);
 
 function modelFor(id: string): ModelConfig | undefined {
   return props.models.find((model) => model.id === id);
@@ -98,6 +195,7 @@ function selectModel(
   slot: SlotSettings,
   value: string | number
 ): void {
+  hasLocalEdits = true;
   const modelId = String(value);
   const model = modelFor(modelId);
   slot.modelId = modelId;
@@ -127,6 +225,7 @@ function presetHint(kind: DualModelKind, slot: SlotSettings): string {
 }
 
 function selectPreset(kind: DualModelKind, slot: SlotSettings, value: string) {
+  hasLocalEdits = true;
   presetIds.value[kind] = value as DualModelPresetId;
   const model = modelFor(slot.modelId);
   if (!model || value === "custom") return;
@@ -140,6 +239,7 @@ function updateThinking(
   slot: SlotSettings,
   value: string | number
 ) {
+  hasLocalEdits = true;
   slot.thinkingLevel = String(value) as ThinkingLevel;
   presetIds.value[kind] = "custom";
 }
@@ -149,6 +249,7 @@ function updateTemperature(
   slot: SlotSettings,
   value: string | number
 ) {
+  hasLocalEdits = true;
   slot.temperature = Number(value);
   presetIds.value[kind] = "custom";
 }
@@ -170,6 +271,31 @@ function makeInputs(): AgentTeamMemberModelInput[] {
       }
     ];
   });
+}
+
+function settingsFor(kind: Role): SlotSettings {
+  return kind === "planning" ? planning.value : drafting.value;
+}
+
+function applyRoleSplit(): void {
+  emit("applyBatch", makeInputs());
+  const next = {
+    ...preferences.value,
+    enabled: true,
+    onboardingDismissed: true
+  };
+  for (const kind of ["planning", "drafting"] as const) {
+    const slot = settingsFor(kind);
+    if (!slot.modelId) continue;
+    next[kind] = {
+      modelId: slot.modelId,
+      thinkingLevel: slot.thinkingLevel,
+      ...(slot.thinkingLevel === "off" && slot.temperature !== undefined
+        ? { temperature: slot.temperature }
+        : {})
+    };
+  }
+  updatePreferences(next);
 }
 </script>
 
@@ -296,7 +422,7 @@ function makeInputs(): AgentTeamMemberModelInput[] {
         class="apply-button"
         type="button"
         :disabled="!canApply"
-        @click="emit('applyBatch', makeInputs())"
+        @click="applyRoleSplit"
       >
         {{ t("applyRoleSplit") }}
       </button>
