@@ -1,18 +1,41 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { computed, ref } from "vue";
-import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts/renderer";
+import type {
+  MaomaoxiezuoApi,
+  ModelConfig,
+  ThinkingLevel
+} from "@maomaoxiezuo/contracts/renderer";
 import type { AgentConversationController } from "./useAgentConversation";
 import { useWebnovelPolishActions } from "./useWebnovelPolishActions";
 import { createEditorTextReference } from "../utils/editorTextReferences";
 import type { WritableBook } from "../utils/bookAgentsMd";
+import {
+  DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
+  updateDualModelWorkflowPreferences
+} from "../utils/dualModelWorkflowPreferences";
 import { uiMessage } from "../ui-feedback";
 vi.mock("../ui-feedback", () => ({
   uiMessage: { info: vi.fn(), error: vi.fn(), success: vi.fn() }
 }));
 afterEach(() => {
+  updateDualModelWorkflowPreferences(DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES);
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
+const sampleModels = [
+  {
+    id: "planning-model",
+    defaultThinkingLevel: "high",
+    thinkingLevelOptions: ["off", "medium", "high"],
+    temperatureOptions: [0.3, 0.7, 1]
+  },
+  {
+    id: "drafting-model",
+    defaultThinkingLevel: "off",
+    thinkingLevelOptions: ["off", "low"],
+    temperatureOptions: [0.5, 0.85, 1]
+  }
+] as unknown as ModelConfig[];
 const reference = createEditorTextReference({
   id: "ref",
   resourceId: "book",
@@ -25,18 +48,37 @@ const reference = createEditorTextReference({
   start: 0,
   end: 14
 })!;
-function fixture(workspaceType: WritableBook["workspaceType"] = "short") {
+function fixture(
+  workspaceType: WritableBook["workspaceType"] = "short",
+  overrides?: {
+    canSend?: boolean;
+    selectModel?: (modelId: string) => void;
+    selectThinking?: (level: ThinkingLevel) => void;
+    selectTemperature?: (temperature: number) => void;
+  }
+) {
   const book = ref<WritableBook>({ id: "book", title: "Book", workspaceType });
   const draft = ref("Unsent author notes");
   const sessionId = ref<string | null>("session");
   const busy = ref(false),
     pendingReview = ref(false);
+  const controllerSelectModel = vi.fn();
+  const controllerSelectThinkingLevel = vi.fn();
+  const controllerSelectTemperature = vi.fn();
   const controller = {
     draft,
     sessionId,
     isBusy: busy,
     hasPendingEditReview: pendingReview,
-    canSend: computed(() => Boolean(draft.value))
+    configuredModels: ref(sampleModels),
+    selectModel: controllerSelectModel,
+    selectThinkingLevel: controllerSelectThinkingLevel,
+    selectTemperature: controllerSelectTemperature,
+    canSend: computed(() =>
+      overrides?.canSend === undefined
+        ? Boolean(draft.value)
+        : overrides.canSend
+    )
   } as unknown as AgentConversationController;
   const send = vi.fn(async () => {
     draft.value = "";
@@ -56,13 +98,23 @@ function fixture(workspaceType: WritableBook["workspaceType"] = "short") {
     book: () => book.value,
     controller: () => controller,
     busy: () => controller.isBusy.value,
-    send
+    send,
+    ...(overrides?.selectModel ? { selectModel: overrides.selectModel } : {}),
+    ...(overrides?.selectThinking
+      ? { selectThinking: overrides.selectThinking }
+      : {}),
+    ...(overrides?.selectTemperature
+      ? { selectTemperature: overrides.selectTemperature }
+      : {})
   });
   return {
     book,
     busy,
     pendingReview,
     controller,
+    controllerSelectModel,
+    controllerSelectThinkingLevel,
+    controllerSelectTemperature,
     draft,
     sessionId,
     send,
@@ -153,5 +205,77 @@ describe("polish action dispatch", () => {
     });
     await f.dispatch({ action: "de_ai_voice", reference });
     expect(f.draft.value).toBe("");
+  });
+  it("switches to the drafting model before sending polish rewrites when dual-model workflow is enabled", async () => {
+    updateDualModelWorkflowPreferences({
+      enabled: true,
+      onboardingDismissed: true,
+      planning: { modelId: "planning-model", thinkingLevel: "high" },
+      drafting: {
+        modelId: "drafting-model",
+        thinkingLevel: "off",
+        temperature: 0.85
+      }
+    });
+    const order: string[] = [];
+    const selectModel = vi.fn((id: string) => order.push(`model:${id}`));
+    const selectThinking = vi.fn((level: ThinkingLevel) =>
+      order.push(`thinking:${level}`)
+    );
+    const selectTemperature = vi.fn((temp: number) =>
+      order.push(`temp:${temp}`)
+    );
+    const f = fixture("long", {
+      selectModel,
+      selectThinking,
+      selectTemperature
+    });
+    f.send.mockImplementationOnce(async () => {
+      order.push("send");
+      f.draft.value = "";
+    });
+    await f.dispatch({ action: "de_ai_voice", reference });
+    expect(order).toEqual([
+      "model:drafting-model",
+      "thinking:off",
+      "temp:0.85",
+      "send"
+    ]);
+    expect(f.controllerSelectModel).not.toHaveBeenCalled();
+
+    const fallbackFixture = fixture("short");
+    await fallbackFixture.dispatch({
+      action: "expand_scene_detail",
+      reference
+    });
+    expect(fallbackFixture.controllerSelectModel).toHaveBeenCalledWith(
+      "drafting-model"
+    );
+    expect(fallbackFixture.controllerSelectThinkingLevel).toHaveBeenCalledWith(
+      "off"
+    );
+    expect(fallbackFixture.controllerSelectTemperature).toHaveBeenCalledWith(
+      0.85
+    );
+  });
+  it("skips model switching when dual-model is disabled, cannot send, or saving a style anchor", async () => {
+    const disabledFixture = fixture("short");
+    await disabledFixture.dispatch({ action: "de_ai_voice", reference });
+    expect(disabledFixture.controllerSelectModel).not.toHaveBeenCalled();
+
+    updateDualModelWorkflowPreferences({
+      enabled: true,
+      onboardingDismissed: true,
+      planning: { modelId: "planning-model", thinkingLevel: "high" },
+      drafting: { modelId: "drafting-model", thinkingLevel: "low" }
+    });
+    const anchorFixture = fixture("short");
+    await anchorFixture.dispatch({ action: "set_style_anchor", reference });
+    expect(anchorFixture.controllerSelectModel).not.toHaveBeenCalled();
+
+    const blockedFixture = fixture("short", { canSend: false });
+    await blockedFixture.dispatch({ action: "de_ai_voice", reference });
+    expect(blockedFixture.controllerSelectModel).not.toHaveBeenCalled();
+    expect(blockedFixture.send).not.toHaveBeenCalled();
   });
 });

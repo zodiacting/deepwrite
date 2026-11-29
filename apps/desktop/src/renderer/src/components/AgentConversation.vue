@@ -42,7 +42,10 @@ import ConversationMessageList from "./ConversationMessageList.vue";
 import ConversationTurnNavigator from "./ConversationTurnNavigator.vue";
 import { AGENT_ACTIVITY_CONTEXT_KEY } from "../composables/agentActivityContext";
 import { WORKSPACE_WEB_SEARCH_DISABLED_REASON } from "../composables/agent-conversation/web-search";
-import type { DualModelStageCategory } from "../utils/dualModelWorkflowPreferences";
+import {
+  applyDualModelStageSlot,
+  type DualModelStageCategory
+} from "../utils/dualModelWorkflowPreferences";
 import { webnovelStarterGuide } from "../utils/webnovelStarterSteps";
 import { getActiveLocale } from "../i18n";
 
@@ -316,6 +319,18 @@ async function runStarterStep(step: {
 }): Promise<void> {
   lastStarterStep.value = step.number;
   emit("update:draft", step.prompt);
+  if (!props.responding) {
+    applyDualModelStageSlot(
+      step.number === "03" ? "drafting" : "planning",
+      props.models,
+      {
+        selectModel: (modelId) => emit("selectModel", modelId),
+        selectThinking: (level) => emit("selectThinking", level),
+        selectTemperature: (temperature) =>
+          emit("selectTemperature", temperature)
+      }
+    );
+  }
   await nextTick();
   if (props.canSend && props.runtimeAvailable && !props.responding)
     emit("send", []);

@@ -193,7 +193,10 @@ const polishActions = useWebnovelPolishActions({
     !props.sendContextReady ||
     Boolean(props.conversationController?.isBusy.value),
   send: (attachments) =>
-    new Promise<void>((resolve) => emit("polishSend", attachments, resolve))
+    new Promise<void>((resolve) => emit("polishSend", attachments, resolve)),
+  selectModel: (modelId) => emit("selectModel", modelId),
+  selectThinking: (level) => emit("selectThinking", level),
+  selectTemperature: (temperature) => emit("selectTemperature", temperature)
 });
 const conversationDraft = computed({
   get: () => props.conversationController?.draft.value ?? "",

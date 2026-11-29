@@ -2671,7 +2671,10 @@ const shortPolishActions = useWebnovelPolishActions({
       writingEditorViewModel.value.locked ||
       !writingConversationContext.value.canRewriteHistory
     ),
-  send: (attachments) => sendMessage(attachments)
+  send: (attachments) => sendMessage(attachments),
+  selectModel,
+  selectThinking,
+  selectTemperature
 });
 const writableBooks = computed<WritableBook[]>(() => [
   ...(catalogSnapshot.value?.books ?? []).map((book) => ({

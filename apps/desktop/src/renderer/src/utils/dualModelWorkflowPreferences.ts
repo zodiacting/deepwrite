@@ -1,5 +1,8 @@
 import { shallowRef } from "vue";
-import type { ThinkingLevel } from "@maomaoxiezuo/contracts/renderer";
+import type {
+  ModelConfig,
+  ThinkingLevel
+} from "@maomaoxiezuo/contracts/renderer";
 
 const THINKING_LEVELS = new Set([
   "off",
@@ -28,6 +31,12 @@ export interface DualModelWorkflowPreferences {
 
 export type DualModelStageCategory = "planning" | "drafting";
 
+export interface DualModelStageTarget {
+  selectModel?: (modelId: string) => void;
+  selectThinking?: (level: ThinkingLevel) => void;
+  selectTemperature?: (temperature: number) => void;
+}
+
 export const DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES: DualModelWorkflowPreferences =
   {
     enabled: false,
@@ -35,6 +44,42 @@ export const DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES: DualModelWorkflowPreferenc
     drafting: { modelId: null },
     onboardingDismissed: false
   };
+
+export function applyDualModelStageSlot(
+  category: DualModelStageCategory,
+  models: readonly Pick<
+    ModelConfig,
+    | "id"
+    | "defaultThinkingLevel"
+    | "thinkingLevelOptions"
+    | "temperatureOptions"
+  >[],
+  target: DualModelStageTarget,
+  preferences: DualModelWorkflowPreferences = workflowPreferences.value
+): boolean {
+  if (!preferences.enabled) return false;
+  const slot = preferences[category];
+  if (!slot.modelId) return false;
+  const model = models.find((candidate) => candidate.id === slot.modelId);
+  if (!model) return false;
+  const thinkingLevel =
+    slot.thinkingLevel === "off" ||
+    (slot.thinkingLevel &&
+      model.thinkingLevelOptions.includes(slot.thinkingLevel))
+      ? slot.thinkingLevel
+      : model.defaultThinkingLevel;
+  target.selectModel?.(model.id);
+  target.selectThinking?.(thinkingLevel);
+  if (thinkingLevel === "off") {
+    target.selectTemperature?.(
+      slot.temperature !== undefined &&
+        model.temperatureOptions.includes(slot.temperature)
+        ? slot.temperature
+        : (model.temperatureOptions[1] ?? 0.7)
+    );
+  }
+  return true;
+}
 
 interface PreferenceStorage {
   getItem(key: string): string | null;

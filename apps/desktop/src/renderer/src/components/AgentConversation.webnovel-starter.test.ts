@@ -1,11 +1,16 @@
 // @vitest-environment deepwrite-renderer
 import { nextTick } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ModelConfig } from "@maomaoxiezuo/contracts/renderer";
 import {
   activate,
   BindingNode,
   renderBindings
 } from "./bookBindings.test-support";
+import {
+  DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
+  updateDualModelWorkflowPreferences
+} from "../utils/dualModelWorkflowPreferences";
 
 vi.mock("./ConversationMessageList.vue", () => ({
   default: {
@@ -33,8 +38,24 @@ import AgentConversation from "./AgentConversation.vue";
 const cleanup: Array<() => void> = [];
 afterEach(() => {
   cleanup.splice(0).forEach((dispose) => dispose());
+  updateDualModelWorkflowPreferences(DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES);
   vi.unstubAllGlobals();
 });
+
+const starterModels = [
+  {
+    id: "planning-model",
+    defaultThinkingLevel: "high",
+    thinkingLevelOptions: ["off", "medium", "high"],
+    temperatureOptions: [0.3, 0.7, 1]
+  },
+  {
+    id: "drafting-model",
+    defaultThinkingLevel: "off",
+    thinkingLevelOptions: ["off", "low"],
+    temperatureOptions: [0.5, 0.85, 1]
+  }
+] as unknown as ModelConfig[];
 
 function mount(overrides: Record<string, unknown> = {}) {
   vi.stubGlobal(
@@ -160,5 +181,64 @@ describe("AgentConversation webnovel starter", () => {
           String(node.props.class ?? "").includes("webnovel-starter-pill")
         )
     ).toBe(false);
+  });
+
+  it("routes starter steps 01/02 to planning and step 03 to drafting before sending when dual-model is enabled", async () => {
+    updateDualModelWorkflowPreferences({
+      enabled: true,
+      onboardingDismissed: true,
+      planning: { modelId: "planning-model", thinkingLevel: "high" },
+      drafting: {
+        modelId: "drafting-model",
+        thinkingLevel: "off",
+        temperature: 0.85
+      }
+    });
+    const view = mount({ models: starterModels });
+    await nextTick();
+
+    const emitted: Array<[string, unknown]> = [];
+    vi.spyOn(view.vm.$, "emit").mockImplementation(
+      (event: string, ...args: unknown[]) => {
+        emitted.push([event, args[0]]);
+      }
+    );
+
+    const steps = view
+      .nodes()
+      .filter((node) => node.props.class === "webnovel-starter-step");
+    expect(steps).toHaveLength(3);
+
+    await activate(steps[0]!);
+    await nextTick();
+    expect(emitted.map(([event, payload]) => [event, payload])).toEqual([
+      ["update:draft", expect.any(String)],
+      ["selectModel", "planning-model"],
+      ["selectThinking", "high"],
+      ["send", []]
+    ]);
+
+    emitted.length = 0;
+    await activate(steps[2]!);
+    await nextTick();
+    expect(emitted.map(([event, payload]) => [event, payload])).toEqual([
+      ["update:draft", expect.any(String)],
+      ["selectModel", "drafting-model"],
+      ["selectThinking", "off"],
+      ["selectTemperature", 0.85],
+      ["send", []]
+    ]);
+
+    emitted.length = 0;
+    const busyView = mount({ models: starterModels, responding: true });
+    await nextTick();
+    const busyEmit = vi.spyOn(busyView.vm.$, "emit");
+    const busyStep = busyView
+      .nodes()
+      .filter((node) => node.props.class === "webnovel-starter-step")[2];
+    await activate(busyStep!);
+    await nextTick();
+    expect(busyEmit).not.toHaveBeenCalledWith("selectModel", expect.anything());
+    expect(busyEmit).not.toHaveBeenCalledWith("send", expect.anything());
   });
 });

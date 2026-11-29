@@ -1,4 +1,5 @@
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
+import type { ThinkingLevel } from "@maomaoxiezuo/contracts/renderer";
 import type { UserPromptAttachment } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator, locale } from "../i18n";
 import { formatError } from "../i18n/errors";
@@ -7,6 +8,7 @@ import type { WritableBook } from "../utils/bookAgentsMd";
 import { createEditorReferenceAttachment } from "../utils/editorTextReferences";
 import type { WebnovelPolishRequest } from "./useWebnovelPolishSelection";
 import type { AgentConversationController } from "./useAgentConversation";
+import { applyDualModelStageSlot } from "../utils/dualModelWorkflowPreferences";
 const t = createScopedTranslator("extras.webnovelPolish");
 
 function sameWritableBook(a: WritableBook, b: WritableBook): boolean {
@@ -18,6 +20,9 @@ export function useWebnovelPolishActions(options: {
   controller(): AgentConversationController | null;
   busy(): boolean;
   send(attachments: UserPromptAttachment[]): Promise<unknown>;
+  selectModel?: (modelId: string) => void;
+  selectThinking?: (level: ThinkingLevel) => void;
+  selectTemperature?: (temperature: number) => void;
 }) {
   const pending = ref(false);
   async function dispatch(request: WebnovelPolishRequest) {
@@ -76,6 +81,20 @@ export function useWebnovelPolishActions(options: {
           uiMessage.info(t("cannotSend"));
           return;
         }
+        if (
+          applyDualModelStageSlot(
+            "drafting",
+            controller.configuredModels?.value ?? [],
+            {
+              selectModel: options.selectModel ?? controller.selectModel,
+              selectThinking:
+                options.selectThinking ?? controller.selectThinkingLevel,
+              selectTemperature:
+                options.selectTemperature ?? controller.selectTemperature
+            }
+          )
+        )
+          await nextTick();
         await options.send([
           createEditorReferenceAttachment(request.reference)
         ]);
