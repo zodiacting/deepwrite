@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.9.0",
-  "title": "毛毛写作 1.9.0",
-  "publishedAt": "2026-11-28T14:05:15.340Z",
+  "version": "1.9.1",
+  "title": "毛毛写作 1.9.1",
+  "publishedAt": "2026-11-29T06:15:37.861Z",
   "releaseNotes": [
-    "新增网文对话三步入门引导：先定调，再定章法，最后进入正式写作。",
-    "优化网文新手流程和侧栏入口，首轮引导可直接填入现有会话并发送。",
-    "扩充网文范例题材资源，增强国运、民俗、玄学、末日和都市等题材的技能检索。"
+    "网文入门三步按配置切换规划与正文模型，分别应用思考档位和温度后发送。",
+    "正文润色和章节精修自动应用已配置的正文模型。",
+    "统一双模型阶段路由处理，避免不同网文写作入口使用不一致的模型设置。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.9.0",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.9.1",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
