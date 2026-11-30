@@ -11,6 +11,17 @@ const STYLE_START = "<!-- maomao:style-anchor:start -->";
 const STYLE_END = "<!-- maomao:style-anchor:end -->";
 const TRACK_PRESET_START = "<!-- maomao:track-preset:start -->";
 const TRACK_PRESET_END = "<!-- maomao:track-preset:end -->";
+export type WebnovelNarrativeMode =
+  | "shortdrama_adapted"
+  | "standard_webnovel";
+export const WEBNOVEL_NARRATIVE_MODES = [
+  "shortdrama_adapted",
+  "standard_webnovel"
+] as const satisfies readonly WebnovelNarrativeMode[];
+export const DEFAULT_WEBNOVEL_NARRATIVE_MODE: WebnovelNarrativeMode =
+  "shortdrama_adapted";
+export const NARRATIVE_MODE_START = "<!-- maomao:narrative-mode:start -->";
+export const NARRATIVE_MODE_END = "<!-- maomao:narrative-mode:end -->";
 const REVISION_HEADING = "## 作者改稿偏好（由修改分析沉淀）";
 
 type Failure<R extends string> = {
@@ -50,6 +61,80 @@ function failure<R extends string>(reason: R, content: string): Failure<R> {
     totalChars: writingContextCharacterCount(content),
     maxChars: AGENTS_MD_MAX_CHARACTERS
   };
+}
+
+function narrativeModeOffsets(content: string): { start: number; end: number } | null {
+  const start = /^<!-- maomao:narrative-mode:start -->$/mu.exec(content);
+  if (!start || start.index === undefined) return null;
+  const bodyStart = start.index + start[0].length;
+  const end = /^<!-- maomao:narrative-mode:end -->$/mu.exec(
+    content.slice(bodyStart)
+  );
+  if (!end || end.index === undefined) return null;
+  return { start: start.index, end: bodyStart + end.index };
+}
+
+/** Keeps the selected web-novel narrative track near the front of AGENTS.md. */
+export function upsertNarrativeModeInAgentsMd(
+  existingContent: string,
+  rawModeBody: string
+): { ok: true; content: string; totalChars: number } | Failure<"empty_mode"> {
+  const existing = normalize(existingContent);
+  const modeBody = normalize(rawModeBody).trim();
+  if (!modeBody) return failure("empty_mode", existing);
+  const block = [NARRATIVE_MODE_START, modeBody, NARRATIVE_MODE_END].join("\n");
+  const offsets = narrativeModeOffsets(existing);
+  const cleaned = offsets
+    ? existing
+    : existing
+        .split("\n")
+        .filter(
+          (line) =>
+            line.trim() !== NARRATIVE_MODE_START &&
+            line.trim() !== NARRATIVE_MODE_END
+        )
+        .join("\n");
+  const content = offsets
+    ? splice(existing, offsets.start, offsets.end + NARRATIVE_MODE_END.length, block)
+    : [block, cleaned.trimStart()].filter(Boolean).join("\n\n");
+  const totalChars = writingContextCharacterCount(content);
+  if (totalChars > AGENTS_MD_MAX_CHARACTERS)
+    return failure("exceeds_limit", content);
+  return { ok: true, content, totalChars };
+}
+
+/** Returns only text inside standalone narrative-mode marker lines. */
+export function extractNarrativeModeBlockFromAgentsMd(
+  content: string
+): string | null {
+  const normalized = normalize(content);
+  const offsets = narrativeModeOffsets(normalized);
+  if (!offsets) return null;
+  return normalized
+    .slice(offsets.start + NARRATIVE_MODE_START.length, offsets.end)
+    .trim();
+}
+
+export function parseNarrativeModeFromAgentsMd(
+  content: string
+): WebnovelNarrativeMode | null {
+  const block = extractNarrativeModeBlockFromAgentsMd(content);
+  if (!block) return null;
+  if (
+    /(?:<!--\s*mode:\s*shortdrama_adapted\s*-->|\bmode:\s*shortdrama_adapted\b)/iu.test(
+      block
+    )
+  )
+    return "shortdrama_adapted";
+  if (
+    /(?:<!--\s*mode:\s*standard_webnovel\s*-->|\bmode:\s*standard_webnovel\b)/iu.test(
+      block
+    )
+  )
+    return "standard_webnovel";
+  if (/短剧改编向/iu.test(block)) return "shortdrama_adapted";
+  if (/正常网文向/iu.test(block)) return "standard_webnovel";
+  return null;
 }
 
 export function upsertStyleAnchorInAgentsMd(

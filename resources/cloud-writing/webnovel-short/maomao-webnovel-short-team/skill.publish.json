@@ -5,7 +5,14 @@
   "description": "统筹番茄短篇、知乎盐选及情绪爆文的选题标题、黄金开局卡点、情绪爽文撰写与完读率审稿，打造高点击高完读的短篇爆款。内容版本1.1.0；按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
-  "tags": ["毛毛写作", "网文", "短篇网文", "写作技能", "maomao-agent-team-v1"],
+  "tags": [
+    "毛毛写作",
+    "网文",
+    "短篇网文",
+    "写作技能",
+    "maomao-agent-team-v1"
+  ],
   "remoteDependencies": [],
-  "offlineCapable": false
+  "offlineCapable": false,
+  "contentVersion": "1.3.0"
 }

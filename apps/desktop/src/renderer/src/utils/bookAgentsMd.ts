@@ -1,8 +1,16 @@
 import {
+  DEFAULT_WEBNOVEL_NARRATIVE_MODE,
+  parseNarrativeModeFromAgentsMd,
+  upsertNarrativeModeInAgentsMd,
   upsertStyleAnchorInAgentsMd,
+  type WebnovelNarrativeMode,
   type MaomaoxiezuoApi
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
+import {
+  webnovelNarrativeModeBody,
+  type WebnovelOnboardingLocale
+} from "./webnovelOnboardingPrompts";
 
 export interface WritableBook {
   id: string;
@@ -14,6 +22,7 @@ export type BookStyleAnchorKind =
   "none" | "initial_preset" | "fingerprint" | "author_prose";
 
 export interface BookAgentsMdInspection {
+  narrativeMode: WebnovelNarrativeMode | null;
   hasTrackPreset: boolean;
   trackPresetPreview: string;
   styleAnchorKind: BookStyleAnchorKind;
@@ -89,6 +98,7 @@ export function inspectBookAgentsMd(content: string): BookAgentsMdInspection {
     }
   }
   return {
+    narrativeMode: parseNarrativeModeFromAgentsMd(content),
     hasTrackPreset: trackPresetBody !== null,
     trackPresetPreview,
     styleAnchorKind,
@@ -96,6 +106,27 @@ export function inspectBookAgentsMd(content: string): BookAgentsMdInspection {
     styleAnchorCharCount: Array.from(styleAnchorText).length,
     totalCharCount: Array.from(content).length
   };
+}
+
+export async function saveBookNarrativeMode(
+  api: MaomaoxiezuoApi,
+  book: WritableBook,
+  mode: WebnovelNarrativeMode,
+  locale: WebnovelOnboardingLocale
+): Promise<
+  | { ok: true; content: string; totalChars: number }
+  | { ok: false; reason: string }
+> {
+  const result = await mergeBookAgentsMd(api, book, (content) => {
+    const updated = upsertNarrativeModeInAgentsMd(
+      content,
+      webnovelNarrativeModeBody(locale, mode)
+    );
+    return updated;
+  });
+  return result.ok
+    ? { ok: true, content: result.content, totalChars: result.totalChars }
+    : result;
 }
 
 export function removeStyleAnchorFromAgentsMd(content: string): string {

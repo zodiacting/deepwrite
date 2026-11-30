@@ -9,6 +9,7 @@ import {
   inspectBookAgentsMd,
   readBookAgentsMd,
   removeStyleAnchorFromAgentsMd,
+  saveBookNarrativeMode,
   type WritableBook
 } from "./bookAgentsMd";
 
@@ -63,7 +64,10 @@ const book = (workspaceType: WritableBook["workspaceType"]): WritableBook => ({
 
 describe("inspectBookAgentsMd", () => {
   it("classifies an absent or empty style anchor as none", () => {
-    expect(inspectBookAgentsMd("hello").styleAnchorKind).toBe("none");
+    expect(inspectBookAgentsMd("hello")).toMatchObject({
+      styleAnchorKind: "none",
+      narrativeMode: null
+    });
     expect(
       inspectBookAgentsMd(`${STYLE_START}\n${STYLE_END}`).styleAnchorKind
     ).toBe("none");
@@ -107,6 +111,22 @@ describe("inspectBookAgentsMd", () => {
 });
 
 describe("book style anchor utilities", () => {
+  it("reads and persists the narrative mode through the serialized AGENTS.md merge", async () => {
+    const store = apiFor("# Book");
+    const saved = await saveBookNarrativeMode(
+      store.api,
+      book("short"),
+      "standard_webnovel",
+      "zh-CN"
+    );
+    expect(saved.ok).toBe(true);
+    expect(store.writeWritingContext).toHaveBeenCalledOnce();
+    expect(store.getStored()).toContain("maomao:narrative-mode:start");
+    expect(inspectBookAgentsMd(store.getStored()).narrativeMode).toBe(
+      "standard_webnovel"
+    );
+  });
+
   it("round-trips style anchors and track presets together", () => {
     const withStyle = upsertStyleAnchorInAgentsMd(
       "# Book",

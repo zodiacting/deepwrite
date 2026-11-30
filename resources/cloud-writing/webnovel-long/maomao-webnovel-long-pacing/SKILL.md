@@ -1,6 +1,6 @@
 ---
 name: maomao-webnovel-long-pacing
-description: 长篇商业网文的爽点节奏控制、章末断章卡点公式、人物功能位设计与分卷大高潮结构，用于章纲拆解与长篇防崩盘。
+description: 长篇商业网文爽点节奏、分卷设计与双轨能动性/视角锚点，用于章纲拆解及短剧改编向或正常网文向创作。
 ---
 
 # 长篇网文爽点节奏与分卷设计
@@ -13,6 +13,7 @@ description: 长篇商业网文的爽点节奏控制、章末断章卡点公式�
 - [章末断章卡点 8 大公式与反例对比](references/chapter-hooks.md)
 - [网文人设功能位：主角锚点、有效反派与对照组调度](references/character-roles-and-foils.md)
 - [分卷大高潮设计：新地图防断层、战力防通胀与伏笔回收](references/volume-arc-design.md)
+- [创作轨道与主角视角锚点：能动性、POV 与编剧 P0 预检](references/narrative-track-and-pov.md)
 
 ## 使用原则
 

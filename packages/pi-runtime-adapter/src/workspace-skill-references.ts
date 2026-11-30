@@ -1,4 +1,7 @@
-import type { WorkspaceRuntimeContext } from "@maomaoxiezuo/contracts";
+import {
+  extractNarrativeModeBlockFromAgentsMd,
+  type WorkspaceRuntimeContext
+} from "@maomaoxiezuo/contracts";
 type AttachedSkillSnapshot = NonNullable<
   WorkspaceRuntimeContext["attachedSkills"]
 >[number];
@@ -152,7 +155,14 @@ function keywords(text: string): string[] {
     "职场",
     "暧昧",
     "死考",
-    "毒士"
+    "毒士",
+    "短剧改编向",
+    "正常网文向",
+    "短剧改编",
+    "主角视角",
+    "视角",
+    "能动性",
+    "pov"
   ]) {
     if (normalized.replace(/[\s_-]+/gu, "").includes(phrase))
       words.push(phrase);
@@ -180,7 +190,8 @@ export function selectRelevantSkillReferences(
   const context = input.workspaceContext;
   const writing = context?.scriptWorkspace ?? context?.shortWorkspace;
   const long = context?.longWorkspace;
-  const query = normalize(
+  const agentsMd = writing?.agentsMd ?? long?.agentsMd;
+  const backgroundQuery = normalize(
     [
       ...(writing?.categories ?? []),
       writing?.title,
@@ -194,12 +205,20 @@ export function selectRelevantSkillReferences(
       )?.title,
       long?.title,
       long?.genre,
-      (writing?.agentsMd ?? long?.agentsMd)?.slice(0, 800),
-      input.prompt
+      agentsMd?.slice(0, 800),
+      agentsMd ? extractNarrativeModeBlockFromAgentsMd(agentsMd) : null,
+      ""
     ]
       .filter(Boolean)
       .join(" ")
   );
+  const promptQuery = normalize(input.prompt);
+  const matches = (text: string, query: string) =>
+    keywords(text).filter((word) =>
+      /\p{Script=Han}/u.test(word)
+        ? query.replace(/[\s_-]+/gu, "").includes(word)
+        : new RegExp(`\\b${word}\\b`, "u").test(query)
+    ).length;
   const parents = new Map(entries.map((entry) => [entry.id, entry]));
   const candidates = (context?.attachedSkills ?? []).filter(
     (skill) =>
@@ -219,13 +238,15 @@ export function selectRelevantSkillReferences(
       return {
         skill,
         order,
-        score: keywords(
-          `${title} ${description} ${skill.id.split(":ref:")[1]}`
-        ).filter((word) =>
-          /\p{Script=Han}/u.test(word)
-            ? query.replace(/[\s_-]+/gu, "").includes(word)
-            : new RegExp(`\\b${word}\\b`, "u").test(query)
-        ).length
+        score:
+          matches(
+            `${title} ${description} ${skill.id.split(":ref:")[1]}`,
+            promptQuery
+          ) * 2 +
+          matches(
+            `${title} ${description} ${skill.id.split(":ref:")[1]}`,
+            backgroundQuery
+          )
       };
     })
     .filter(({ score }) => score > 0)

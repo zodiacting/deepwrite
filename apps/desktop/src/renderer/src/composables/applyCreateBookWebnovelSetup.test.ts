@@ -30,6 +30,7 @@ describe("applyCreateBookWebnovelSetup", () => {
       webnovelSetup: {
         applyWebnovelPreset: true,
         trackPresetId: "short_twist" as const,
+        narrativeMode: "standard_webnovel" as const,
         openWorkflowHubAfterCreate: true,
         afterCreateAction: "open-hub" as const
       }
@@ -54,6 +55,12 @@ describe("applyCreateBookWebnovelSetup", () => {
     );
     expect(writeWritingContext.mock.calls[0]?.[0].content).toContain(
       "maomao:style-anchor:start"
+    );
+    expect(writeWritingContext.mock.calls[0]?.[0].content).toContain(
+      "mode: standard_webnovel"
+    );
+    expect(writeWritingContext.mock.calls[0]?.[0].content).toContain(
+      "正常网文向"
     );
     expect(openWorkflowHub).toHaveBeenCalledOnce();
   });
@@ -154,7 +161,20 @@ describe("applyCreateBookWebnovelSetup", () => {
     expect(openWorkflowHub).not.toHaveBeenCalled();
   });
 
-  it("does nothing when the optional preset is disabled", async () => {
+  it("persists the narrative track without applying optional presets", async () => {
+    const writeWritingContext = vi.fn(
+      async (_input: { bookId: string; content: string }) => ({})
+    );
+    const api = {
+      catalog: {
+        readWritingContext: vi.fn(async ({ bookId }: { bookId: string }) => ({
+          bookId,
+          content: "# Existing",
+          truncated: false
+        })),
+        writeWritingContext
+      }
+    } as unknown as MaomaoxiezuoApi;
     const openWorkflowHub = vi.fn();
     await applyCreateBookWebnovelSetup(
       "book-1",
@@ -165,13 +185,29 @@ describe("applyCreateBookWebnovelSetup", () => {
         webnovelSetup: {
           applyWebnovelPreset: false,
           trackPresetId: "short_twist",
+          narrativeMode: "standard_webnovel",
           openWorkflowHubAfterCreate: true,
           afterCreateAction: "open-hub"
         }
       },
-      { openWorkflowHub } as never
+      {
+        api: () => api,
+        models: [],
+        preferences: DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
+        currentCategory: () => null,
+        applyStage: vi.fn(),
+        openWorkflowHub
+      }
     );
-    expect(openWorkflowHub).not.toHaveBeenCalled();
+    expect(writeWritingContext).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.stringContaining("mode: standard_webnovel")
+      })
+    );
+    expect(writeWritingContext.mock.calls[0]?.[0].content).not.toContain(
+      "maomao:track-preset:start"
+    );
+    expect(openWorkflowHub).toHaveBeenCalledOnce();
   });
 
   it("persists the selected dual models and dispatches the opening prompt", async () => {
@@ -182,7 +218,9 @@ describe("applyCreateBookWebnovelSetup", () => {
           content: "",
           truncated: false
         })),
-        writeWritingContext: vi.fn(async () => ({}))
+        writeWritingContext: vi.fn(
+          async (_input?: { bookId: string; content: string }) => ({})
+        )
       },
       agentTeams: {
         list: vi.fn(async () => ({ teams: [], bookBindings: {} }))

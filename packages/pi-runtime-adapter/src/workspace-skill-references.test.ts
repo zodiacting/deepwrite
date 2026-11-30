@@ -241,6 +241,40 @@ describe("bounded skill reference selection", () => {
       selectRelevantSkillReferences(run, [entry]).map((card) => card.id)
     ).toEqual([`${entry.id}:ref:fantasy`]);
   });
+  it("matches the narrative-track POV card from a marked AGENTS.md block beyond the head snippet", () => {
+    const card = ref(
+      "narrative-track-and-pov.md",
+      "创作轨道与主角视角锚点"
+    );
+    const run = input([card], "继续");
+    run.workspaceContext!.longWorkspace = {
+      ...workspace("long", "draft", "chapter_one"),
+      agentsMd: `${"与叙事无关的规则。".repeat(100)}\n<!-- maomao:narrative-mode:start -->\n<!-- mode: shortdrama_adapted -->\n创作轨道：短剧改编向；主角视角锚点与能动性。\n<!-- maomao:narrative-mode:end -->`
+    };
+    expect(selectRelevantSkillReferences(run, [entry])).toEqual([card]);
+  });
+  it("lets prompt specific craft cards outrank a background narrative-mode anchor", () => {
+    const narrative = ref("narrative-track-and-pov.md", "创作轨道与主角视角锚点");
+    const antiAi = ref("anti-ai-slop.md", "去AI味，避免翻译腔");
+    const golden = ref("golden-three-chapters.md", "黄金三章开头");
+    const run = input(
+      [narrative, antiAi, golden],
+      "检查这一章的去AI味和黄金三章开头，不要翻译腔"
+    );
+    run.workspaceContext!.longWorkspace = {
+      ...workspace("long", "draft", "chapter_one"),
+      agentsMd: "<!-- maomao:narrative-mode:start -->\n<!-- mode: standard_webnovel -->\n正常网文向\n<!-- maomao:narrative-mode:end -->"
+    };
+    expect(selectRelevantSkillReferences(run, [entry]).map((card) => card.id)).toEqual([
+      antiAi.id,
+      golden.id
+    ]);
+
+    run.prompt = "继续";
+    expect(selectRelevantSkillReferences(run, [entry]).map((card) => card.id)).toContain(
+      narrative.id
+    );
+  });
   it("matches a history exemplar from book title and genre without evicting two craft cards", () => {
     const run = input(
       [

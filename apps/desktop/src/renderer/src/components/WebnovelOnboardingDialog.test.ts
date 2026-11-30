@@ -115,11 +115,26 @@ describe("WebnovelOnboardingDialog", () => {
           mode: "existing",
           bookId: "book-1",
           workspaceType: "long",
-          trackPresetId: "qidian_serial"
+        trackPresetId: "qidian_serial",
+        narrativeMode: "shortdrama_adapted"
         },
         afterSave: "close",
         preferences: expect.objectContaining({
           planning: expect.objectContaining({ modelId: "draft-planner" })
+        })
+      })
+    );
+  });
+
+  it("preserves the selected narrative track in the existing-book plan", () => {
+    const view = mount();
+    view.state.narrativeMode = "standard_webnovel";
+    view.state.saveAndApply();
+    expect(view.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookPlan: expect.objectContaining({
+          mode: "existing",
+          narrativeMode: "standard_webnovel"
         })
       })
     );

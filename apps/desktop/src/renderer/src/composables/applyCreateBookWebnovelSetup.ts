@@ -23,12 +23,16 @@ import {
 } from "../utils/dualModelWorkflowPreferences";
 import {
   genreStyleAnchorForBook,
+  webnovelNarrativeModeBody,
   webnovelTrackPresetBody
 } from "../utils/webnovelOnboardingPrompts";
 import {
+  DEFAULT_WEBNOVEL_NARRATIVE_MODE,
+  upsertNarrativeModeInAgentsMd,
   upsertStyleAnchorInAgentsMd,
   upsertTrackPresetInAgentsMd
 } from "@maomaoxiezuo/contracts/renderer";
+import type { WebnovelNarrativeMode } from "@maomaoxiezuo/contracts/renderer";
 import { mergeBookAgentsMd } from "../utils/bookAgentsMd";
 import { useSettingsStore } from "../stores/settingsStore";
 import { updateDualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
@@ -216,7 +220,7 @@ export async function applyCreateBookWebnovelSetup(
   context: CreateBookWebnovelSetupContext
 ): Promise<void> {
   const setup = input.webnovelSetup;
-  if (!setup?.applyWebnovelPreset) return;
+  if (!setup) return;
   await nextTick();
   const api = context.api?.() ?? window.maomaoxiezuo;
   const models =
@@ -257,6 +261,25 @@ export async function applyCreateBookWebnovelSetup(
     title: input.title,
     workspaceType: input.workspaceType
   };
+  const narrativeMode: WebnovelNarrativeMode =
+    setup.narrativeMode ?? DEFAULT_WEBNOVEL_NARRATIVE_MODE;
+
+  if (!setup.applyWebnovelPreset) {
+    try {
+      const saved = await mergeBookAgentsMd(api, book, (content) =>
+        upsertNarrativeModeInAgentsMd(
+          content,
+          webnovelNarrativeModeBody(getActiveLocale(), narrativeMode)
+        )
+      );
+      if (!saved.ok)
+        uiMessage.warning("作品已创建，但创作轨道未能写入 AGENTS.md。");
+    } catch {
+      uiMessage.warning("作品已创建，但创作轨道未能写入 AGENTS.md。");
+    }
+    await finish();
+    return;
+  }
 
   try {
     const body = webnovelTrackPresetBody(
@@ -267,12 +290,22 @@ export async function applyCreateBookWebnovelSetup(
       input.workspaceType,
       input.genre,
       input.title,
-      setup.trackPresetId
+      setup.trackPresetId,
+      narrativeMode
     );
     const merged = await mergeBookAgentsMd(api, book, (content) => {
-      const tracked = upsertTrackPresetInAgentsMd(content, body);
-      if (!tracked.ok || !anchor) return tracked;
-      return upsertStyleAnchorInAgentsMd(tracked.content, anchor);
+      let nextContent = content;
+      if (setup.trackPresetId !== "none") {
+        const tracked = upsertTrackPresetInAgentsMd(content, body);
+        if (!tracked.ok) return tracked;
+        nextContent = tracked.content;
+      }
+      const mode = upsertNarrativeModeInAgentsMd(
+        nextContent,
+        webnovelNarrativeModeBody(getActiveLocale(), narrativeMode)
+      );
+      if (!mode.ok || !anchor) return mode;
+      return upsertStyleAnchorInAgentsMd(mode.content, anchor);
     });
     if (!merged.ok)
       uiMessage.warning(

@@ -32,8 +32,9 @@ export function webnovelStarterGuide(
         {
           number: "01",
           title: "Set the hook and golden-three outline",
-          description: "Choose the core contrast, power, and opening arc",
-          prompt: `For “${bookTitle}” (${genre}), propose 3 distinct hook directions (using 01 if team mode is active). Compare their reader promise, protagonist contrast, and special advantage, then recommend one. Build a golden-three-chapters outline tailored to this title and genre, with each chapter's hook, conflict, turn, and ending pull. Do not draft prose yet.`
+          description:
+            "Chat through your ideas or let the team pitch, then lock the opening arc",
+          prompt: `Start pitching “${bookTitle}” (${genre}). In your first reply, only ask concise questions to align with me—do not generate full pitch options, an outline, or prose yet. Ask whether I already have specific ideas I want to include (such as protagonist identity/contrast, special advantage or core premise, romance/payoff preferences, or tropes to avoid), and explicitly let me know that if I want a full blind roll, I can simply reply "leave it all to the team". Once I share my settings—or confirm to leave it all to the team—propose 3 distinct hook directions (using 01 if team mode is active), compare their reader promise, protagonist contrast, and special advantage, and recommend one; after I pick a direction, build a golden-three-chapters outline tailored to this title and genre with each chapter's hook, conflict, turn, and ending pull. Do not draft prose yet.`
         },
         {
           number: "02",
@@ -60,8 +61,8 @@ export function webnovelStarterGuide(
       {
         number: "01",
         title: "定卖点与黄金三章大纲",
-        description: "锁定核心反差、金手指与前三章推进骨架",
-        prompt: `请以「${bookTitle}」（${genre}）为题，提出 3 个差异化卖点方向（若当前处于团队模式请由 01 主导），比较读者承诺、主角反差和金手指，并推荐一个。再按本书书名与题材定制黄金三章大纲，写明每章钩子、冲突、转折与章末追读点。先不要写正文。`
+        description: "先聊你的设定或直接抽卡，再锁定卖点与前三章骨架",
+        prompt: `请以「${bookTitle}」（${genre}）为题开启立项。第一轮请先与我简短交流确认需求，先不要直接展开完整卖点方案、大纲或写正文：先询问我是否已有自己想写的设定（例如主角人设与反差、金手指或核心脑洞、感情线/爽点偏好、想避开的雷点等），并明确告诉我，如果暂时没有想法或想完全抽卡，只需回复“全权交给团队”或“直接抽卡”即可全权交由团队发挥。等我补充设定或确认“全权交给团队/抽卡”后，再结合我的设定（或自主构思）提出 3 个差异化卖点方向（若当前处于团队模式请由 01 主导），比较读者承诺、主角反差和金手指并推荐一个；待我确认方向后，再按本书书名与题材定制黄金三章大纲，写明每章钩子、冲突、转折与章末追读点。立项阶段先不要写正文。`
       },
       {
         number: "02",

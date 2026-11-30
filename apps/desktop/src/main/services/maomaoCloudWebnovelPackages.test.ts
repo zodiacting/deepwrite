@@ -63,7 +63,7 @@ describe("commercial web-novel suite delivery", () => {
         suite === "webnovel-long" ? 4 : suite === "webnovel-short" ? 3 : 1
       );
       expect(delivery.runtime).toHaveLength(
-        suite === "webnovel-long" ? 23 : suite === "webnovel-short" ? 14 : 15
+        suite === "webnovel-long" ? 24 : suite === "webnovel-short" ? 15 : 15
       );
       if (suite === "webnovel-long" || suite === "webnovel-short") {
         const manifest = JSON.parse(
@@ -78,6 +78,15 @@ describe("commercial web-novel suite delivery", () => {
           ),
           "utf8"
         );
+        const narrativeSkill = await readFile(
+          join(
+            delivery.source,
+            suite === "webnovel-long"
+              ? "maomao-webnovel-long-pacing/SKILL.md"
+              : "maomao-webnovel-short-structure/SKILL.md"
+          ),
+          "utf8"
+        );
         const roomContract = await readFile(
           join(
             delivery.source,
@@ -87,14 +96,59 @@ describe("commercial web-novel suite delivery", () => {
           ),
           "utf8"
         );
-        expect(manifest.contentVersion).toBe("1.2.0");
+        expect(manifest.contentVersion).toBe("1.3.0");
+        for (const bundle of delivery.receipt.bundles) {
+          const publish = JSON.parse(
+            await readFile(
+              join(delivery.source, bundle.skillId, "skill.publish.json"),
+              "utf8"
+            )
+          ) as { contentVersion: string };
+          expect(publish.contentVersion).toBe("1.3.0");
+        }
+        const packageSkillId =
+          suite === "webnovel-long"
+            ? "maomao-webnovel-long-pacing"
+            : "maomao-webnovel-short-structure";
+        const narrativeCard = await readFile(
+          join(
+            delivery.source,
+            packageSkillId,
+            "references/narrative-track-and-pov.md"
+          ),
+          "utf8"
+        );
+        expect(narrativeCard.length).toBeGreaterThanOrEqual(2_200);
+        expect(narrativeCard.length).toBeLessThanOrEqual(3_200);
+        for (const phrase of [
+          "短剧改编向",
+          "正常网文向",
+          "主角限知",
+          "主角主动动作",
+          "P0"
+        ])
+          expect(narrativeCard).toContain(phrase);
+        expect(narrativeSkill).toContain("narrative-track-and-pov.md");
         for (const document of [teamSkill, roomContract]) {
+          expect(document).toContain("短剧改编向");
+          expect(document).toContain("正常网文向");
+          expect(document).toContain("创作轨道");
+          expect(document).toContain("视角锚点（POV）");
+          expect(document).toContain("主角主动动作主语");
           expect(document).toContain("强制");
           expect(document).toContain("不可跳过");
           expect(document).toContain("自动");
           expect(document).toContain("P0");
           expect(document).toContain("1 轮");
         }
+        const teamJson = JSON.stringify(delivery.team);
+        for (const phrase of [
+          "短剧改编向",
+          "正常网文向",
+          "主角本场目标与主动动作",
+          "双轨能动性与视角 P0 拒收"
+        ])
+          expect(teamJson).toContain(phrase);
       }
       expect(delivery.runtime.length).toBeLessThan(
         ATTACHED_CONTEXT_MAX_ITEMS / 2
@@ -386,6 +440,48 @@ describe("commercial web-novel suite delivery", () => {
     expect(selected[0]!.title).toContain("exemplar-history-prodigal.md");
   });
 
+  it.each(["webnovel-long", "webnovel-short"] as const)(
+    "auto-matches the %s POV card from the full narrative-mode anchor",
+    (suite) => {
+      const delivery = delivered.find((item) => item.suite === suite)!;
+      const entries = delivery.runtime.filter((skill) =>
+        /^cloud:[^:]+$/u.test(skill.id)
+      );
+      const agentsMd = `${"Unrelated writing note. ".repeat(60)}\n<!-- maomao:narrative-mode:start -->\n<!-- mode: shortdrama_adapted -->\n创作轨道：短剧改编向；主角视角锚点与能动性。\n<!-- maomao:narrative-mode:end -->`;
+      const workspaceContext =
+        suite === "webnovel-long"
+          ? {
+              longWorkspace: {
+                ...workspace("long", "draft", "chapter_one"),
+                agentsMd
+              }
+            }
+          : {
+              shortWorkspace: {
+                ...shortWorkspace("draft"),
+                agentsMd
+              }
+            };
+      const selected = selectRelevantSkillReferences(
+        {
+          runId: "narrative-mode-match",
+          sessionId: "narrative-mode-match-session",
+          prompt: "继续",
+          workspaceContext: {
+            ...workspaceContext,
+            attachedSkills: delivery.runtime
+          }
+        },
+        entries
+      );
+      expect(
+        selected.some((skill) =>
+          skill.title.includes("narrative-track-and-pov.md")
+        )
+      ).toBe(true);
+    }
+  );
+
   it("resolves every relative Markdown link in all suites and keeps combined resources within the attachment budget", async () => {
     let links = 0;
     for (const delivery of delivered)
@@ -393,7 +489,7 @@ describe("commercial web-novel suite delivery", () => {
         links += validateCloudWritingMarkdownLinks(
           await cloudWritingBundleEntries(join(delivery.source, entry.skillId))
         );
-    expect(links).toBe(36);
+    expect(links).toBe(38);
     const exemplars = delivered.find(
       (delivery) => delivery.suite === "webnovel-exemplars"
     )!;
@@ -404,7 +500,7 @@ describe("commercial web-novel suite delivery", () => {
     );
     expect(exemplarLinks).toBe(13);
     const runtime = delivered.flatMap((delivery) => delivery.runtime);
-    expect(runtime).toHaveLength(52);
+    expect(runtime).toHaveLength(54);
     expect(runtime.length).toBeLessThan(ATTACHED_CONTEXT_MAX_ITEMS);
   });
 

@@ -1,3 +1,5 @@
+import type { WebnovelNarrativeMode } from "@maomaoxiezuo/contracts/renderer";
+
 export type WebnovelOnboardingPromptKey =
   "starterOne" | "starterTwo" | "starterThree";
 export type WebnovelOnboardingLocale = "zh-CN" | "en-US";
@@ -15,7 +17,8 @@ export function genreStyleAnchorForBook(
   workspaceType: "short" | "long",
   genre: string,
   title: string,
-  trackPresetId: WebnovelTrackPresetId
+  trackPresetId: WebnovelTrackPresetId,
+  narrativeMode: WebnovelNarrativeMode = "shortdrama_adapted"
 ): string | null {
   if (trackPresetId === "none") return null;
   const normalized = genre.normalize("NFKC").toLowerCase();
@@ -48,7 +51,24 @@ export function genreStyleAnchorForBook(
     short_twist: "短篇反转流，线索逐步加压并在结尾兑现承诺"
   };
   const bookTitle = title.trim().slice(0, 32) || "本书";
-  return `《${bookTitle}》的初始文风锚点（${family}）：${genreCadence[family]}${trackCadence[trackPresetId]}。句子以短中句交替，动作与信息落点用短句；对白约占正文三成，每轮都承担试探、施压或立场变化。每章按轨道控制篇幅，只深写 1 个核心冲突，最多附 1 个转场或断章钩子；禁止把 3 个以上独立大事件压成清单摘要。让阻力和信息差至少蓄力全章 40% 再翻盘。核心对峙写足至少 3 轮有目的的对白、2 处具体微动作或感官细节；亮招后必须写出反派或旁观者的具体反应回声，未完成回声不切场。`;
+  const narrativeRule =
+    narrativeMode === "shortdrama_adapted"
+      ? "叙事采用短剧改编向：以主角限知视角为锚，由主角主动选择推动转折。"
+      : "叙事采用正常网文向：按题材规划清晰的多视角边界，并及时回到主角利害。";
+  return `《${bookTitle}》的初始文风锚点（${family}）：${genreCadence[family]}${trackCadence[trackPresetId]}。${narrativeRule}句子以短中句交替，动作与信息落点用短句；对白约占正文三成，每轮都承担试探、施压或立场变化。每章按轨道控制篇幅，只深写 1 个核心冲突，最多附 1 个转场或断章钩子；禁止把 3 个以上独立大事件压成清单摘要。让阻力和信息差至少蓄力全章 40% 再翻盘。核心对峙写足至少 3 轮有目的的对白、2 处具体微动作或感官细节；亮招后必须写出反派或旁观者的具体反应回声，未完成回声不切场。`;
+}
+
+export function webnovelNarrativeModeBody(
+  locale: WebnovelOnboardingLocale,
+  mode: WebnovelNarrativeMode
+): string {
+  if (locale === "en-US")
+    return mode === "shortdrama_adapted"
+      ? "<!-- mode: shortdrama_adapted -->\nTrack: short-drama-adapted (default). Anchor prose to the protagonist's limited POV; let active protagonist choices drive turns. No mid-scene head-hopping or consecutive passive chapters."
+      : "<!-- mode: standard_webnovel -->\nTrack: standard web novel. Planned multi-POV and slower worldbuilding are allowed with clear scene boundaries and a timely return to the protagonist's stakes. No mid-scene head-hopping or passive-tool protagonist.";
+  return mode === "shortdrama_adapted"
+    ? "<!-- mode: shortdrama_adapted -->\n创作轨道：短剧改编向（默认）。以主角限知视角为锚，由主角主动选择推动转折；禁止场景内跳头和连续被动。"
+    : "<!-- mode: standard_webnovel -->\n创作轨道：正常网文向。允许有计划的多视角与慢热铺垫，须标清视角边界并回到主角利害；禁止场景内跳头和主角沦为工具人。";
 }
 
 const trackPresets: Record<
@@ -127,14 +147,14 @@ const dailyWorkflowPrompts: Record<
       title: "拆单章五拍章卡（防多事件过载）",
       description: "只聚焦一个核心冲突，按五拍配比并留下断章钩子。",
       prompt:
-        "为当前作品设计一张单章章卡，最多 1 个核心冲突。严格按五拍安排字数：起势 20% → 蓄力 30% → 反差翻盘 25% → 反派/路人情绪回声 15% → 刀口断章 10%，结尾给出明确钩子。若素材里有多个独立事件，把超载事件拆到后续章节，不要塞进本章。"
+        "先读取本书 AGENTS.md 创作轨道，标出视角锚点（POV），章卡明确主角本场目标与主动动作（主语必须是主角）。最多 1 个核心冲突，严格按五拍安排字数：起势 20% → 蓄力 30% → 反差翻盘 25% → 反派/路人情绪回声 15% → 刀口断章 10%，结尾给出明确钩子。若素材里有多个独立事件，把超载事件拆到后续章节，不要塞进本章。"
     },
     {
       id: "slow_draft",
       title: "按五拍慢演写高情绪正文",
       description: "先核对章卡、上章结尾与本书 AGENTS.md 风格锚点。",
       prompt:
-        "先读取本章卡、上一章结尾和本书 AGENTS.md 风格锚点，再按章卡五拍写完整商业网文正文。至少写 3 轮有推进作用的对白交锋和具体身体微动作；禁止 AI 套话与概括式总结。亮招或翻盘后必须写足反派/旁观者的情绪反应回声，再以章卡钩子收尾。"
+        "先读取本书 AGENTS.md 创作轨道、视角锚点和风格锚点，再核对本章卡、上一章结尾；主角主动动作是本场推进主语。按章卡五拍写完整商业网文正文，遵守所选轨道的视角边界。至少写 3 轮有推进作用的对白交锋和具体身体微动作；禁止 AI 套话与概括式总结。亮招或翻盘后必须写足现场情绪反应回声，再以章卡钩子收尾。"
     },
     {
       id: "two_part_draft",
@@ -148,7 +168,7 @@ const dailyWorkflowPrompts: Record<
       title: "情绪心电图 & 毒点 P0 体检",
       description: "检查事件过载、情绪曲线、蓄力、套话和反应回声。",
       prompt:
-        "审读最新一章，检查：是否塞入 3 个及以上独立事件、情绪曲线是否平直、蓄力是否不足、是否有 AI 套话、翻盘后是否缺少反派/旁观者反应回声。按优先级输出可执行的修订清单，指出对应段落和问题；不要直接改写正文。"
+        "先读取本书 AGENTS.md 创作轨道与视角锚点，审读最新一章的主角主动动作、POV 边界及主角是否连续被动；再检查是否塞入 3 个及以上独立事件、情绪曲线是否平直、蓄力是否不足、是否有 AI 套话、翻盘后是否缺少现场反应回声。按优先级输出 P0 与可执行修订清单，指出对应段落和问题；不要直接改写正文。"
     }
   ],
   "en-US": [
@@ -157,7 +177,7 @@ const dailyWorkflowPrompts: Record<
       title: "Build a five-beat chapter card",
       description: "Keep one core conflict, balanced beats, and a sharp hook.",
       prompt:
-        "Build one chapter card for this book around at most one core conflict. Allocate words across five beats: opening 20%, buildup 30%, reversal 25%, antagonist/bystander reaction echo 15%, cliff-edge ending 10%. End with a clear hook. Move overloaded independent events into later chapters instead of cramming them here."
+        "Read the book's AGENTS.md narrative track first. Mark the POV anchor and state the protagonist's scene goal and active action (the protagonist must be the grammatical subject) on the chapter card. Keep at most one core conflict. Allocate words across five beats: opening 20%, buildup 30%, reversal 25%, on-scene reaction echo 15%, cliff-edge ending 10%. End with a clear hook. Move overloaded independent events into later chapters."
     },
     {
       id: "slow_draft",
@@ -165,7 +185,7 @@ const dailyWorkflowPrompts: Record<
       description:
         "Read the card, previous ending, and book AGENTS.md anchor first.",
       prompt:
-        "First read the chapter card, previous chapter ending, and this book's AGENTS.md style anchor. Then write full commercial prose through the five beats. Include at least three purposeful dialogue exchanges and physical micro-actions. Avoid AI clichés and summary-like shortcuts. After the reveal or reversal, show the antagonist/bystanders reacting before ending on the card's hook."
+        "Read this book's AGENTS.md narrative track, POV anchor and style anchor, then check the chapter card and previous ending. Let the protagonist's active action drive the scene and obey the selected track's POV boundaries. Draft full commercial prose through the five beats, with at least three purposeful dialogue exchanges and physical micro-actions. Avoid clichés and summary shortcuts; show on-scene reactions after the reveal before ending on the card's hook."
     },
     {
       id: "two_part_draft",
@@ -180,7 +200,7 @@ const dailyWorkflowPrompts: Record<
       description:
         "Check overload, emotional shape, buildup, clichés, and reactions.",
       prompt:
-        "Audit the latest chapter for three or more independent events, a flat emotional curve, weak buildup, AI clichés, and missing antagonist/bystander reaction echoes. Return a prioritized, actionable revision checklist with locations and reasons. Do not rewrite the chapter."
+        "Read this book's AGENTS.md narrative track and POV anchor. Audit protagonist agency, scene-level POV boundaries, consecutive passivity, three or more independent events, flat emotion, weak buildup, clichés and missing on-scene reactions. Return a prioritized P0/actionable checklist with locations and reasons. Do not rewrite the chapter."
     }
   ]
 };

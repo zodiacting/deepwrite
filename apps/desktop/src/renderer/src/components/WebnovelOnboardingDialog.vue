@@ -10,6 +10,10 @@ import type {
   ThinkingLevel
 } from "@maomaoxiezuo/contracts/renderer";
 import {
+  DEFAULT_WEBNOVEL_NARRATIVE_MODE,
+  type WebnovelNarrativeMode
+} from "@maomaoxiezuo/contracts/renderer";
+import {
   agentTeamMemberParentId,
   agentTeamSupportsBook,
   classifyAgentTeamMemberRole
@@ -36,6 +40,7 @@ import type {
 import type { CloudSkillCatalogItem } from "@maomaoxiezuo/contracts/renderer";
 import { useBookCloudSkills } from "../composables/useBookCloudSkills";
 import { formatWebnovelHubText } from "../utils/webnovelWorkflowHubText";
+import { readBookAgentsMd } from "../utils/bookAgentsMd";
 import PopupSelect from "./PopupSelect.vue";
 import AppIcon from "./AppIcon.vue";
 
@@ -57,6 +62,7 @@ export type OnboardingBookPlan =
       bookId: string;
       workspaceType: "short" | "script" | "long";
       trackPresetId: WebnovelTrackPresetId;
+      narrativeMode?: WebnovelNarrativeMode;
     }
   | { mode: "none" };
 
@@ -89,6 +95,12 @@ const autoSwitch = ref(true);
 const syncTeam = ref(true);
 const selectedBookId = ref("");
 const trackPresetId = ref<WebnovelTrackPresetId>("none");
+const narrativeMode = ref<WebnovelNarrativeMode>(
+  DEFAULT_WEBNOVEL_NARRATIVE_MODE
+);
+const narrativeModeLoading = ref(false);
+const narrativeModeDirty = ref(false);
+let narrativeModeRequestId = 0;
 const selectedTeamId = ref<string | null>(null);
 const linkedSkillIdsByKind = ref<LinkedSkillIdsByKind>({
   general: [],
@@ -118,6 +130,22 @@ const trackPresetOptions = computed(() => [
   { value: "female_emotion", label: t("presetFemale") },
   { value: "short_twist", label: t("presetShort") },
   { value: "none", label: t("presetNone") }
+]);
+const narrativeModeOptions = computed(() => [
+  {
+    value: "shortdrama_adapted",
+    label: formatWebnovelHubText(
+      locale.value === "en-US" ? "en-US" : "zh-CN",
+      "hubNarrativeModeShort"
+    )
+  },
+  {
+    value: "standard_webnovel",
+    label: formatWebnovelHubText(
+      locale.value === "en-US" ? "en-US" : "zh-CN",
+      "hubNarrativeModeStandard"
+    )
+  }
 ]);
 
 const props = defineProps<{
@@ -253,6 +281,8 @@ const teamBindings = computed<AgentTeamMemberModelInput[]>(() =>
 function resetDraft(): void {
   selectedBookId.value = activeBook.value?.id ?? "";
   trackPresetId.value = "none";
+  narrativeMode.value = DEFAULT_WEBNOVEL_NARRATIVE_MODE;
+  narrativeModeDirty.value = false;
   autoSwitch.value = props.preferences.onboardingDismissed
     ? props.preferences.enabled
     : true;
@@ -270,6 +300,36 @@ function resetDraft(): void {
   linkedSkillIdsByKind.value = copySkills(
     selectedBook.value?.linkedSkillIdsByKind
   );
+  void refreshNarrativeMode();
+}
+
+async function refreshNarrativeMode(): Promise<void> {
+  const requestId = ++narrativeModeRequestId;
+  narrativeModeLoading.value = true;
+  narrativeModeDirty.value = false;
+  narrativeMode.value = DEFAULT_WEBNOVEL_NARRATIVE_MODE;
+  const book = selectedBook.value;
+  const api = window.maomaoxiezuo;
+  if (!book || !api) {
+    narrativeModeLoading.value = false;
+    return;
+  }
+  try {
+    const inspection = await readBookAgentsMd(api, book);
+    if (requestId === narrativeModeRequestId && !narrativeModeDirty.value)
+      narrativeMode.value =
+        inspection.narrativeMode ?? DEFAULT_WEBNOVEL_NARRATIVE_MODE;
+  } catch {
+    if (requestId === narrativeModeRequestId && !narrativeModeDirty.value)
+      narrativeMode.value = DEFAULT_WEBNOVEL_NARRATIVE_MODE;
+  } finally {
+    if (requestId === narrativeModeRequestId) narrativeModeLoading.value = false;
+  }
+}
+
+function selectNarrativeMode(value: string): void {
+  narrativeMode.value = value as WebnovelNarrativeMode;
+  narrativeModeDirty.value = true;
 }
 
 watch(
@@ -300,6 +360,7 @@ watch(selectedBookId, () => {
     ? props.agentTeamCatalog?.bookBindings?.[selectedBook.value.id]?.[0]
     : undefined;
   selectedTeamId.value = bound ?? null;
+  void refreshNarrativeMode();
 });
 watch([targetWorkspaceType, availableTeams], () => {
   if (
@@ -428,7 +489,10 @@ function saveAndApply(): void {
         mode: "existing",
         bookId: selectedBook.value.id,
         workspaceType: selectedBook.value.workspaceType,
-        trackPresetId: trackPresetId.value
+        trackPresetId: trackPresetId.value,
+        ...(narrativeModeLoading.value && !narrativeModeDirty.value
+          ? {}
+          : { narrativeMode: narrativeMode.value })
       }
     : { mode: "none" };
   const preferences: DualModelWorkflowPreferences = {
@@ -537,6 +601,38 @@ function skillSelected(skillId: string): boolean {
                     trackPresetId = String($event) as WebnovelTrackPresetId
                   "
                 />
+              </label>
+              <label v-if="selectedBook" class="field-label">
+                {{
+                  formatWebnovelHubText(
+                    locale === 'en-US' ? 'en-US' : 'zh-CN',
+                    'hubNarrativeModeLabel'
+                  )
+                }}
+                <PopupSelect
+                  :model-value="narrativeMode"
+                  :options="narrativeModeOptions"
+                  :accessible-label="
+                    formatWebnovelHubText(
+                      locale === 'en-US' ? 'en-US' : 'zh-CN',
+                      'hubNarrativeModeLabel'
+                    )
+                  "
+                  :menu-z-index="2100"
+                  @update:model-value="
+                    selectNarrativeMode(String($event))
+                  "
+                />
+                <small>
+                  {{
+                    formatWebnovelHubText(
+                      locale === 'en-US' ? 'en-US' : 'zh-CN',
+                      narrativeMode === 'shortdrama_adapted'
+                        ? 'hubNarrativeModeShortHint'
+                        : 'hubNarrativeModeStandardHint'
+                    )
+                  }}
+                </small>
               </label>
             </template>
             <div v-else class="empty-books">

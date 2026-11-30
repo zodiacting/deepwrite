@@ -26,7 +26,13 @@ import {
   type HubTextKey
 } from "../utils/webnovelWorkflowHubText";
 import type { DualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
+import {
+  DEFAULT_WEBNOVEL_NARRATIVE_MODE,
+  type WebnovelNarrativeMode
+} from "@maomaoxiezuo/contracts/renderer";
+import { saveBookNarrativeMode } from "../utils/bookAgentsMd";
 import type { OnboardingWritableBook } from "./WebnovelOnboardingDialog.vue";
+import PopupSelect from "./PopupSelect.vue";
 import { uiMessage } from "../ui-feedback";
 
 const props = withDefaults(
@@ -56,6 +62,9 @@ const proseText = ref("");
 const loading = ref(false);
 const saving = ref(false);
 let requestId = 0;
+let narrativeModeRequestId = 0;
+const confirmedNarrativeMode = ref<WebnovelNarrativeMode | null>(null);
+const optimisticNarrativeMode = ref<WebnovelNarrativeMode | null>(null);
 const currentLocale = computed(() =>
   locale.value === "en-US" ? "en-US" : "zh-CN"
 );
@@ -64,6 +73,39 @@ function ht(key: HubTextKey, params?: Record<string, string | number>): string {
 }
 const prompts = computed(() =>
   webnovelDailyWorkflowPrompts(currentLocale.value)
+);
+const activeNarrativeMode = computed(
+  () =>
+    optimisticNarrativeMode.value ??
+    confirmedNarrativeMode.value ??
+    inspection.value?.narrativeMode ??
+    DEFAULT_WEBNOVEL_NARRATIVE_MODE
+);
+const narrativeModeStatus = computed(() => {
+  if (!inspection.value?.narrativeMode && optimisticNarrativeMode.value === null)
+    return ht("hubNarrativeModeUnset");
+  return ht(
+    activeNarrativeMode.value === "shortdrama_adapted"
+      ? "hubNarrativeModeShort"
+      : "hubNarrativeModeStandard"
+  );
+});
+const narrativeModeOptions = computed(() => [
+  {
+    value: "shortdrama_adapted",
+    label: ht("hubNarrativeModeShort")
+  },
+  {
+    value: "standard_webnovel",
+    label: ht("hubNarrativeModeStandard")
+  }
+]);
+const narrativeModeHint = computed(() =>
+  ht(
+    activeNarrativeMode.value === "shortdrama_adapted"
+      ? "hubNarrativeModeShortHint"
+      : "hubNarrativeModeStandardHint"
+  )
 );
 const stats = computed(() => measureTextRhythmStats([sampleText.value]));
 const characterCount = computed(
@@ -153,18 +195,56 @@ const skillSummary = computed(() => {
 
 async function refreshInspection(): Promise<void> {
   const id = ++requestId;
+  narrativeModeRequestId += 1;
   const book = props.activeBook;
   const api = window.maomaoxiezuo;
   inspection.value = null;
+  optimisticNarrativeMode.value = null;
   if (!book || !api) return;
   loading.value = true;
   try {
     const result = await readBookAgentsMd(api, book);
-    if (id === requestId) inspection.value = result;
+    if (id === requestId) {
+      inspection.value = result;
+      confirmedNarrativeMode.value = result.narrativeMode;
+      optimisticNarrativeMode.value = null;
+    }
   } catch {
     if (id === requestId) uiMessage.error(ht("hubLoadFailed"));
   } finally {
     if (id === requestId) loading.value = false;
+  }
+}
+
+async function updateNarrativeMode(mode: WebnovelNarrativeMode): Promise<void> {
+  const book = props.activeBook;
+  const api = window.maomaoxiezuo;
+  if (!book || !api || book.workspaceType === "script") return;
+  const request = ++narrativeModeRequestId;
+  requestId += 1;
+  optimisticNarrativeMode.value = mode;
+  try {
+    const saved = await saveBookNarrativeMode(
+      api,
+      book,
+      mode,
+      currentLocale.value
+    );
+    if (request !== narrativeModeRequestId) return;
+    if (!saved.ok) throw new Error(saved.reason);
+    if (inspection.value)
+      inspection.value = {
+        ...inspection.value,
+        narrativeMode: mode,
+        totalCharCount: saved.totalChars
+      };
+    confirmedNarrativeMode.value = mode;
+    optimisticNarrativeMode.value = null;
+    uiMessage.success(ht("hubNarrativeModeSaved"));
+  } catch {
+    if (request !== narrativeModeRequestId) return;
+    optimisticNarrativeMode.value = null;
+    uiMessage.error(ht("hubNarrativeModeSaveFailed"));
   }
 }
 watch(
@@ -173,6 +253,8 @@ watch(
       ? `${props.activeBook.workspaceType}:${props.activeBook.id}`
       : "",
   () => {
+    confirmedNarrativeMode.value = null;
+    optimisticNarrativeMode.value = null;
     void refreshInspection();
   },
   { immediate: true }
@@ -250,6 +332,20 @@ async function clearAnchor(): Promise<void> {
           activeBook ? `${bookType} · 《${activeBook.title}》` : ht("hubNoBook")
         }}
       </p>
+      <label v-if="activeBook && activeBook.workspaceType !== 'script'" class="narrative-mode-control">
+        <span>{{ ht("hubNarrativeModeLabel") }} · {{ narrativeModeStatus }}</span>
+        <PopupSelect
+          :model-value="activeNarrativeMode"
+          :options="narrativeModeOptions"
+          :accessible-label="ht('hubNarrativeModeLabel')"
+          :disabled="disabled"
+          :menu-z-index="2100"
+          @update:model-value="
+            updateNarrativeMode(String($event) as WebnovelNarrativeMode)
+          "
+        />
+        <small>{{ narrativeModeHint }}</small>
+      </label>
       <div class="status-grid">
         <p>
           {{ t("planningModel") }}:
@@ -487,6 +583,19 @@ async function clearAnchor(): Promise<void> {
 .book-line {
   margin: 0 0 10px;
   font-weight: 600;
+}
+.narrative-mode-control {
+  display: grid;
+  grid-template-columns: auto minmax(190px, 280px);
+  align-items: center;
+  gap: 7px 12px;
+  margin: 0 0 10px;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+.narrative-mode-control small {
+  grid-column: 1 / -1;
+  color: var(--text-tertiary);
 }
 .status-grid {
   display: grid;

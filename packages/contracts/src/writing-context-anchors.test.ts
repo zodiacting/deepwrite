@@ -5,6 +5,11 @@ import {
   REVISION_RULE_MAX_CHARACTERS,
   upsertStyleAnchorInAgentsMd as anchor,
   upsertTrackPresetInAgentsMd as track,
+  upsertNarrativeModeInAgentsMd as narrativeMode,
+  extractNarrativeModeBlockFromAgentsMd,
+  parseNarrativeModeFromAgentsMd,
+  NARRATIVE_MODE_START,
+  NARRATIVE_MODE_END,
   appendRevisionPreferenceToAgentsMd as revision
 } from "./writing-context-anchors";
 import {
@@ -28,6 +33,98 @@ function content(
 }
 
 describe("book writing context anchor helpers", () => {
+  it("prepends, replaces, parses, and normalizes narrative-mode blocks safely", () => {
+    const first = narrativeMode("# Book\r\nKeep this.", "<!-- mode: shortdrama_adapted -->\r\n短剧改编向");
+    expect(first.ok).toBe(true);
+    if (!first.ok) throw new Error(first.reason);
+    expect(first.content.startsWith(NARRATIVE_MODE_START)).toBe(true);
+    expect(first.content).toContain("\n\n# Book\nKeep this.");
+    expect(parseNarrativeModeFromAgentsMd(first.content)).toBe(
+      "shortdrama_adapted"
+    );
+    expect(
+      extractNarrativeModeBlockFromAgentsMd(first.content)
+    ).toContain("短剧改编向");
+
+    const replaced = narrativeMode(
+      first.content,
+      "mode: standard_webnovel\n正常网文向"
+    );
+    expect(replaced.ok).toBe(true);
+    if (!replaced.ok) throw new Error(replaced.reason);
+    expect(replaced.content.match(/maomao:narrative-mode:start/gu)).toHaveLength(
+      1
+    );
+    expect(replaced.content).toContain("# Book\nKeep this.");
+    expect(parseNarrativeModeFromAgentsMd(replaced.content)).toBe(
+      "standard_webnovel"
+    );
+    const second = narrativeMode(
+      replaced.content,
+      "mode: standard_webnovel\n正常网文向"
+    );
+    expect(second.ok).toBe(true);
+    if (!second.ok) throw new Error(second.reason);
+    expect(second.content).toBe(replaced.content);
+  });
+
+  it("ignores quoted markers, malformed blocks, unset blocks, and rejects empty or oversized modes", () => {
+    expect(
+      parseNarrativeModeFromAgentsMd(
+        "> <!-- maomao:narrative-mode:start -->\n> mode: shortdrama_adapted\n> <!-- maomao:narrative-mode:end -->"
+      )
+    ).toBeNull();
+    expect(
+      parseNarrativeModeFromAgentsMd(
+        `${NARRATIVE_MODE_START}\nNo selected mode\n${NARRATIVE_MODE_END}`
+      )
+    ).toBeNull();
+    expect(narrativeMode("# Book", " \r\n ")).toMatchObject({
+      ok: false,
+      reason: "empty_mode"
+    });
+    const blockOverhead = Array.from(
+      narrativeMode("", "mode: shortdrama_adapted").ok
+        ? (narrativeMode("", "mode: shortdrama_adapted") as { content: string })
+            .content
+        : ""
+    ).length;
+    const prefix = "😀".repeat(AGENTS_MD_MAX_CHARACTERS - blockOverhead - 2);
+    expect(narrativeMode(prefix, "mode: shortdrama_adapted")).toMatchObject({
+      ok: true,
+      totalChars: AGENTS_MD_MAX_CHARACTERS
+    });
+    expect(narrativeMode(prefix + "x", "mode: shortdrama_adapted")).toMatchObject({
+      ok: false,
+      reason: "exceeds_limit"
+    });
+  });
+
+  it("prefers an explicit narrative mode tag over conflicting prose", () => {
+    const text = narrativeMode(
+      "",
+      "<!-- mode: standard_webnovel -->\n这份资料说明短剧改编向的处理方式。"
+    );
+    expect(text.ok).toBe(true);
+    if (!text.ok) throw new Error(text.reason);
+    expect(parseNarrativeModeFromAgentsMd(text.content)).toBe("standard_webnovel");
+  });
+
+  it.each([NARRATIVE_MODE_START, NARRATIVE_MODE_END])(
+    "removes orphan marker %s before inserting a fresh block",
+    (orphan) => {
+      const result = narrativeMode(
+        `# Book\n${orphan}\nKeep this`,
+        "mode: standard_webnovel"
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error(result.reason);
+      expect(result.content.match(/maomao:narrative-mode:start/gu)).toHaveLength(1);
+      expect(result.content.match(/maomao:narrative-mode:end/gu)).toHaveLength(1);
+      expect(result.content).toContain("# Book\nKeep this");
+    }
+  );
+
   it("upserts an idempotent commercial track block and preserves surrounding rules", () => {
     const first = content(track("# Book\n\n## Notes\nKeep", "Track one"));
     const changed = content(track(first, "Track two"));

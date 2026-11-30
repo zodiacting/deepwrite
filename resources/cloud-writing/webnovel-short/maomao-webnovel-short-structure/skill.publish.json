@@ -5,7 +5,13 @@
   "description": "短篇爆款网文的核心结构与五大高转化赛道工艺，覆盖前500字入局与1500字付费卡点、追妻火葬场、复仇打脸、规则悬疑与世情家庭。内容版本1.1.0；按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
-  "tags": ["毛毛写作", "网文", "短篇网文", "写作技能"],
+  "tags": [
+    "毛毛写作",
+    "网文",
+    "短篇网文",
+    "写作技能"
+  ],
   "remoteDependencies": [],
-  "offlineCapable": false
+  "offlineCapable": false,
+  "contentVersion": "1.3.0"
 }

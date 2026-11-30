@@ -113,6 +113,8 @@ describe("CreateBookDialog shared libraries", () => {
     const expandedText = view.nodes().map((node) => node.text).join(" ");
     expect(expandedText).toContain("规划 / 审稿模型");
     expect(expandedText).toContain("正文 / 润色模型");
+    expect(expandedText).toContain("创作轨道");
+    expect(expandedText).toContain("短剧改编向（默认）");
     const emit = vi.spyOn(view.vm.$, "emit");
     state.title = "新书";
     state.planning = { modelId: "planner-id", thinkingLevel: "high" };
@@ -128,6 +130,7 @@ describe("CreateBookDialog shared libraries", () => {
     expect(submit.webnovelSetup).toEqual(
       expect.objectContaining({
         applyWebnovelPreset: true,
+        narrativeMode: "shortdrama_adapted",
         afterCreateAction: "workspace",
         dualModelPreferences: expect.objectContaining({
           planning: expect.objectContaining({ modelId: "planner-id" }),

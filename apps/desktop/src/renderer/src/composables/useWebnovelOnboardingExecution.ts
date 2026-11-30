@@ -11,8 +11,15 @@ import type {
   DualModelStageCategory,
   DualModelWorkflowPreferences
 } from "../utils/dualModelWorkflowPreferences";
-import type { WebnovelTrackPresetId } from "../utils/webnovelOnboardingPrompts";
-import { upsertTrackPresetInAgentsMd } from "@maomaoxiezuo/contracts/renderer";
+import {
+  webnovelNarrativeModeBody,
+  type WebnovelTrackPresetId
+} from "../utils/webnovelOnboardingPrompts";
+import {
+  upsertNarrativeModeInAgentsMd,
+  upsertTrackPresetInAgentsMd,
+  type WebnovelNarrativeMode
+} from "@maomaoxiezuo/contracts/renderer";
 import { mergeBookAgentsMd } from "../utils/bookAgentsMd";
 import { webnovelTrackPresetBody } from "../utils/webnovelOnboardingPrompts";
 import { updateDualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
@@ -26,6 +33,7 @@ export type OnboardingBookPlan =
       bookId: string;
       workspaceType: OnboardingWorkspaceType;
       trackPresetId: WebnovelTrackPresetId;
+      narrativeMode?: WebnovelNarrativeMode;
     }
   | { mode: "none" };
 
@@ -145,6 +153,7 @@ export function useWebnovelOnboardingExecution(
     let bookId = bookPlan.mode === "existing" ? bookPlan.bookId : "";
     let title = "";
     let presetWarning = false;
+    let narrativeModeWarning = false;
     let styleAnchorWarning = false;
     try {
       if (bookPlan.mode === "existing") {
@@ -210,48 +219,46 @@ export function useWebnovelOnboardingExecution(
         });
       }
 
-      if (bookPlan.mode === "existing" && bookPlan.trackPresetId !== "none") {
+      if (bookPlan.mode === "existing") {
         const api = ports.api();
         if (!api) throw new Error("当前环境无法访问作品规则文件。");
         const body = webnovelTrackPresetBody(
           input.locale,
           bookPlan.trackPresetId
         );
-        const failedState: { section: "track" | "style" } = {
-          section: "track"
-        };
-        try {
+        if (
+          bookPlan.trackPresetId !== "none" ||
+          bookPlan.narrativeMode !== undefined
+        ) try {
           const merged = await mergeBookAgentsMd(
             api,
             { id: bookId, title, workspaceType: bookPlan.workspaceType },
             (content) => {
-              const withTrack = upsertTrackPresetInAgentsMd(content, body);
-              return withTrack;
+              const withTrack =
+                bookPlan.trackPresetId === "none"
+                  ? { ok: true as const, content }
+                  : upsertTrackPresetInAgentsMd(content, body);
+              if (!withTrack.ok) return withTrack;
+              return bookPlan.narrativeMode === undefined
+                ? withTrack
+                : upsertNarrativeModeInAgentsMd(
+                    withTrack.content,
+                    webnovelNarrativeModeBody(
+                      input.locale,
+                      bookPlan.narrativeMode
+                    )
+                  );
             }
           );
           if (!merged.ok) {
-            if (failedState.section === "style") {
-              styleAnchorWarning = true;
-              ports.warning(
-                "初始文风锚点未写入：作品 AGENTS.md 已达到长度限制。"
-              );
-            } else {
-              presetWarning = true;
-              ports.warning("赛道预设未写入：作品 AGENTS.md 已达到长度限制。");
-            }
+            narrativeModeWarning = true;
+            presetWarning = bookPlan.trackPresetId !== "none";
+            ports.warning("创作轨道或赛道预设未写入：作品 AGENTS.md 已达到长度限制。");
           }
         } catch (error) {
-          if (failedState.section === "style") {
-            styleAnchorWarning = true;
-            ports.warning(
-              `其他配置已保存，但初始文风锚点未写入：${errorText(error)}`
-            );
-          } else {
-            presetWarning = true;
-            ports.warning(
-              `其他配置已保存，但赛道预设未写入：${errorText(error)}`
-            );
-          }
+          narrativeModeWarning = true;
+          presetWarning = bookPlan.trackPresetId !== "none";
+          ports.warning(`创作轨道或赛道预设未写入：${errorText(error)}`);
         }
       }
 
@@ -314,7 +321,7 @@ export function useWebnovelOnboardingExecution(
       const summary =
         bookPlan.mode === "none"
           ? `双模型默认配置已保存 · 规划用 ${modelName(preferences.planning.modelId)} / 写作用 ${modelName(preferences.drafting.modelId)}`
-          : `已就绪：《${title || bookId}》· 规划用 ${modelName(preferences.planning.modelId)} / 写作用 ${modelName(preferences.drafting.modelId)} · ${input.selectedTeam ? `团队 ${input.selectedTeam.name}` : "单主创模式"}${input.skillsLoaded ? " · 云端技能绑定已保存" : ""}${presetWarning ? " · 赛道预设未写入" : ""}${styleAnchorWarning ? " · 初始文风锚点未写入" : ""}`;
+          : `已就绪：《${title || bookId}》· 规划用 ${modelName(preferences.planning.modelId)} / 写作用 ${modelName(preferences.drafting.modelId)} · ${input.selectedTeam ? `团队 ${input.selectedTeam.name}` : "单主创模式"}${input.skillsLoaded ? " · 云端技能绑定已保存" : ""}${presetWarning ? " · 赛道预设未写入" : ""}${narrativeModeWarning ? " · 创作轨道未写入" : ""}${styleAnchorWarning ? " · 初始文风锚点未写入" : ""}`;
       ports.success(summary);
       const afterSave = input.afterSave ?? "close";
       if (ports.onSaved) ports.onSaved(afterSave);

@@ -48,6 +48,8 @@ import type {
   ModelConfig,
   ThinkingLevel
 } from "@maomaoxiezuo/contracts/renderer";
+import { DEFAULT_WEBNOVEL_NARRATIVE_MODE } from "@maomaoxiezuo/contracts/renderer";
+import type { WebnovelNarrativeMode } from "@maomaoxiezuo/contracts/renderer";
 import { locale } from "../i18n";
 import BookAgentTeamBindings from "./BookAgentTeamBindings.vue";
 import BookLibraryBindings from "./BookLibraryBindings.vue";
@@ -131,6 +133,9 @@ const agentTeamIds = ref<string[]>([]);
 const webnovelText = ref<CreateBookWebnovelPresetText | null>(null);
 const applyWebnovelPreset = ref(true);
 const trackPresetId = ref<WebnovelTrackPresetId>("short_twist");
+const narrativeMode = ref<WebnovelNarrativeMode>(
+  DEFAULT_WEBNOVEL_NARRATIVE_MODE
+);
 const showDualModelEditor = ref(false);
 const { preferences: dualModelPreferences } = useDualModelWorkflowPreferences();
 const loadedModels = ref<readonly ModelConfig[]>([]);
@@ -297,6 +302,7 @@ function resetDraft(): void {
   bindings.value = undefined;
   agentTeamIds.value = [];
   applyWebnovelPreset.value = true;
+  narrativeMode.value = DEFAULT_WEBNOVEL_NARRATIVE_MODE;
   showDualModelEditor.value = false;
   trackPresetId.value =
     workspaceType.value === "short" ? "short_twist" : "fanqie_fast";
@@ -320,8 +326,9 @@ function submit(): void {
     ? { linkedAgentTeamIds: agentTeamIds.value }
     : {};
   const setup = () => ({
-    applyWebnovelPreset: true,
+    applyWebnovelPreset: applyWebnovelPreset.value,
     trackPresetId: trackPresetId.value,
+    narrativeMode: narrativeMode.value,
     ...(models.value.length &&
     (planning.value.modelId || drafting.value.modelId)
       ? {
@@ -348,13 +355,7 @@ function submit(): void {
       genre: LongBookGenreSchema.parse(genre.value),
       linkedMaterialIdsByKind,
       linkedSkillIdsByKind,
-      ...(applyWebnovelPreset.value
-        ? {
-            webnovelSetup: {
-              ...setup()
-            }
-          }
-        : {}),
+      webnovelSetup: { ...setup() },
       ...teamChoice
     });
     return;
@@ -376,13 +377,7 @@ function submit(): void {
     genre: ShortBookGenreSchema.parse(genre.value),
     linkedMaterialIdsByKind,
     linkedSkillIdsByKind,
-    ...(applyWebnovelPreset.value
-      ? {
-          webnovelSetup: {
-            ...setup()
-          }
-        }
-      : {}),
+    webnovelSetup: { ...setup() },
     ...teamChoice
   });
 }
@@ -592,6 +587,20 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                 }}
               </p>
             </div>
+            <label class="create-short-book-field narrative-mode-field">
+              <span>{{ webnovelText.narrativeModeLabel }}</span>
+              <PopupSelect
+                :model-value="narrativeMode"
+                :options="webnovelText.narrativeModeOptions"
+                :accessible-label="webnovelText.narrativeModeLabel"
+                :disabled="submitting"
+                :menu-z-index="2100"
+                @update:model-value="
+                  narrativeMode = String($event) as WebnovelNarrativeMode
+                "
+              />
+              <small>{{ webnovelText.narrativeModeHint(narrativeMode) }}</small>
+            </label>
             <div class="webnovel-model-summary">
               <span>{{
                 webnovelText.dualModelSummary(

@@ -87,6 +87,51 @@ describe("useWebnovelOnboardingExecution", () => {
     expect(ports.closeDialog).not.toHaveBeenCalled();
   });
 
+  it("writes a selected narrative mode into an existing book AGENTS.md", async () => {
+    const writeWritingContext = vi.fn(async () => ({}));
+    const api = {
+      catalog: {
+        index: vi.fn(async () => ({
+          books: [
+            {
+              id: "book-1",
+              title: "Book",
+              workspaceType: "short"
+            }
+          ]
+        })),
+        readWritingContext: vi.fn(async ({ bookId }: { bookId: string }) => ({
+          bookId,
+          content: "# Book rules",
+          truncated: false
+        })),
+        writeWritingContext
+      }
+    };
+    const ports = makePorts({
+      api: () => api,
+      activeBookId: () => "book-1"
+    });
+    const result = await useWebnovelOnboardingExecution(ports).execute({
+      ...input,
+      bookPlan: {
+        mode: "existing",
+        bookId: "book-1",
+        workspaceType: "short",
+        trackPresetId: "none",
+        narrativeMode: "standard_webnovel"
+      }
+    });
+
+    expect(result.ok).toBe(true);
+    expect(writeWritingContext).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookId: "book-1",
+        content: expect.stringContaining("mode: standard_webnovel")
+      })
+    );
+  });
+
   it.each(["hub", "create-book"] as const)(
     "reports the successful %s action to the UI",
     async (afterSave) => {
