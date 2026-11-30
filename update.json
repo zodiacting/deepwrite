@@ -2,16 +2,17 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.9.1",
-  "title": "毛毛写作 1.9.1",
-  "publishedAt": "2026-11-29T06:15:37.861Z",
+  "version": "1.9.2",
+  "title": "毛毛写作 1.9.2",
+  "publishedAt": "2026-11-30T01:01:59.272Z",
   "releaseNotes": [
-    "网文入门三步按配置切换规划与正文模型，分别应用思考档位和温度后发送。",
-    "正文润色和章节精修自动应用已配置的正文模型。",
-    "统一双模型阶段路由处理，避免不同网文写作入口使用不一致的模型设置。"
+    "新增短剧改编向与正常网文向创作轨道，可在开书和作品配置中选择并保存。",
+    "创作轨道写入书籍规则，供章卡、正文和审稿流程读取，保留现有文风及作者设置。",
+    "网文立项首轮先确认作者设定或全权创作意愿，再展开卖点和大纲。",
+    "改进技能参考匹配，并优化润色与改编辅助模块的按需加载。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.9.1",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.9.2",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
