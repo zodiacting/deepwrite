@@ -1,7 +1,7 @@
 // @vitest-environment deepwrite-renderer
 import { describe, expect, it } from "vitest";
 import { i18n } from "../i18n";
-import { webnovelStarterGuide } from "./webnovelStarterSteps";
+import { webnovelStarterGuide } from "./webnovelStarterPrompts";
 
 describe("webnovelStarterGuide", () => {
   it("builds title- and genre-specific Chinese steps with the mandatory gate", () => {

@@ -31,23 +31,21 @@ describe("built-in agent role prompts", () => {
     for (const key of ["long", "short"] as const) {
       const zh = builtinAgentSystemPrompt(key, "zh-CN");
       const en = builtinAgentSystemPrompt(key, "en-US");
-      expect(zh).toContain("2–3 人（至多 4 人）");
-      expect(zh).toContain(
-        "1 个明确触发条件 + 1 个直观效果 + 1 个简单限制/边界"
-      );
-      expect(zh).toContain("严控单章信息预算");
-      expect(zh).toContain("弹性节奏参考");
-      expect(zh).toContain("先剧透底牌或反派秘密");
-      expect(zh).toContain("最后约 200 字突然跨场景");
+      expect(zh).toContain("2–3 人、至多 4 人");
+      expect(zh).toContain("1 个触发、效果和限制");
+      expect(zh).toContain("章节与信息预算");
+      expect(zh).toContain("按题材与已授权参考卡灵活安排");
+      expect(zh).toContain("禁止提前剧透底牌");
+      expect(zh).toContain("末段跳场硬凑钩子");
 
-      expect(en).toContain("2–3 people (max 4)");
+      expect(en).toContain("2–3 named characters (max 4)");
+      expect(en).toContain("trigger, effect, limit");
+      expect(en).toContain("Chapter budget");
       expect(en).toContain(
-        "one clear trigger, one intuitive effect, and one simple limit or boundary"
+        "Let genre and authorized reference cards set flexible pacing"
       );
-      expect(en).toContain("tight information budget");
-      expect(en).toContain("flexible pacing reference");
-      expect(en).toContain("Never pre-spoiler the trump card");
-      expect(en).toContain("final ~200 characters");
+      expect(en).toContain("Do not pre-spoil reveals");
+      expect(en).toContain("teleport scenes at the ending");
     }
   });
 

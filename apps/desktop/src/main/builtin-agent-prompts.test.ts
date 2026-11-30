@@ -62,11 +62,11 @@ describe("built-in agent prompts follow the app language", () => {
       const current = BUILTIN_AGENT_SYSTEM_PROMPTS[key];
       const pre140 = {
         "zh-CN": current["zh-CN"].replace(
-          /^- 单章颗粒度[\s\S]*?用贴合身份的口语化对白与潜台词推进交锋。/m,
+          /^- 章节与信息预算[\s\S]*?题材节奏与已授权参考优先于通用模板。/m,
           pre140ProseRules["zh-CN"]
         ),
         "en-US": current["en-US"].replace(
-          /^- Single-chapter scope[\s\S]*?and subtext that advances the confrontation\./m,
+          /^- Chapter budget[\s\S]*?Genre and authorized references override generic templates\./m,
           pre140ProseRules["en-US"]
         )
       };

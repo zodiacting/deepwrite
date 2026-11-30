@@ -288,12 +288,13 @@ const welcomeContent = computed(() =>
 );
 const webnovelGuide = computed(() =>
   props.agentWorkspaceType === "long" || props.agentWorkspaceType === "short"
-    ? webnovelStarterGuide(
-        props.bookTitle,
-        props.agentBookGenre ??
-          (getActiveLocale() === "en-US" ? "unspecified genre" : "未指定题材")
-      )
+    ? webnovelStarterGuide()
     : null
+);
+const webnovelGuideGenre = computed(
+  () =>
+    props.agentBookGenre ??
+    (getActiveLocale() === "en-US" ? "unspecified genre" : "未指定题材")
 );
 
 const lastStarterStep = ref<string | null>(null);
@@ -313,28 +314,38 @@ watch(
   }
 );
 
-async function runStarterStep(step: {
-  number: string;
-  prompt: string;
-}): Promise<void> {
-  lastStarterStep.value = step.number;
-  emit("update:draft", step.prompt);
-  if (!props.responding) {
-    applyDualModelStageSlot(
-      step.number === "03" ? "drafting" : "planning",
-      props.models,
-      {
-        selectModel: (modelId) => emit("selectModel", modelId),
-        selectThinking: (level) => emit("selectThinking", level),
-        selectTemperature: (temperature) =>
-          emit("selectTemperature", temperature)
-      }
-    );
+const starterStepLoading = ref(false);
+async function runStarterStep(step: { number: string }): Promise<void> {
+  if (starterStepLoading.value || props.responding) return;
+  starterStepLoading.value = true;
+  try {
+    const { webnovelStarterGuide: loadPrompts } =
+      await import("../utils/webnovelStarterPrompts");
+    const prompt = loadPrompts(props.bookTitle, webnovelGuideGenre.value).steps[
+      Number(step.number) - 1
+    ]?.prompt;
+    if (!prompt) return;
+    lastStarterStep.value = step.number;
+    emit("update:draft", prompt);
+    if (!props.responding) {
+      applyDualModelStageSlot(
+        step.number === "03" ? "drafting" : "planning",
+        props.models,
+        {
+          selectModel: (modelId) => emit("selectModel", modelId),
+          selectThinking: (level) => emit("selectThinking", level),
+          selectTemperature: (temperature) =>
+            emit("selectTemperature", temperature)
+        }
+      );
+    }
+    await nextTick();
+    if (props.canSend && props.runtimeAvailable && !props.responding)
+      emit("send", []);
+    else composer.value?.focusInput();
+  } finally {
+    starterStepLoading.value = false;
   }
-  await nextTick();
-  if (props.canSend && props.runtimeAvailable && !props.responding)
-    emit("send", []);
-  else composer.value?.focusInput();
 }
 
 function applySuggestion(value: string): void {
@@ -521,7 +532,7 @@ const {
                   :key="step.number"
                   class="webnovel-starter-step"
                   type="button"
-                  :disabled="responding"
+                  :disabled="responding || starterStepLoading"
                   @click="runStarterStep(step)"
                 >
                   <span class="webnovel-starter-number">{{ step.number }}</span>
@@ -602,7 +613,7 @@ const {
           class="webnovel-starter-pill"
           :class="{ 'is-next': nextSuggestedStep === step.number }"
           type="button"
-          :disabled="responding"
+          :disabled="responding || starterStepLoading"
           @click="runStarterStep(step)"
         >
           <span class="webnovel-starter-number">{{ step.number }}</span>
