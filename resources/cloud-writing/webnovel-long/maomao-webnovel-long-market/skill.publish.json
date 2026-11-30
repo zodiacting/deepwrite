@@ -2,16 +2,11 @@
   "skillId": "maomao-webnovel-long-market",
   "displayName": "长篇网文平台与题材打法",
   "summary": "覆盖番茄/起点平台打法、黄金三章留存与四大热门长篇题材工艺",
-  "description": "长篇商业网文平台打法与热门题材核心工艺，覆盖番茄免费流、起点订阅流、黄金三章留存、玄幻仙侠、都市系统、女频言情与悬疑末世。内容版本1.1.0；按用户选择授权调用。",
+  "description": "长篇商业网文平台打法与热门题材核心工艺，覆盖番茄免费流、起点订阅流、黄金三章留存、玄幻仙侠、都市系统、女频言情与悬疑末世。内容版本1.4.0；按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
-  "tags": [
-    "毛毛写作",
-    "网文",
-    "长篇网文",
-    "写作技能"
-  ],
+  "tags": ["毛毛写作", "网文", "长篇网文", "写作技能"],
   "remoteDependencies": [],
   "offlineCapable": false,
-  "contentVersion": "1.3.0"
+  "contentVersion": "1.4.0"
 }

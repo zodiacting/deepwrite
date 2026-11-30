@@ -33,11 +33,21 @@ describe("webnovelStarterGuide", () => {
     expect(guide.steps[0].prompt).toContain(
       "待我确认方向后，再按本书书名与题材定制黄金三章大纲"
     );
-    expect(guide.steps[1].prompt).toContain("至少 40%");
+    expect(guide.steps[0].prompt).toContain("3–5 人");
+    expect(guide.steps[0].prompt).toContain(
+      "1 个明确触发条件 + 1 个直观效果 + 1 个简单限制/边界"
+    );
+    expect(guide.steps[1].prompt).toContain("约 40%–50%");
     expect(guide.steps[1].prompt).toContain("1 个核心冲突");
+    expect(guide.steps[1].prompt).toContain("单章信息预算");
+    expect(guide.steps[1].prompt).toContain("2–3 人（至多 4 人）");
+    expect(guide.steps[1].prompt).toContain("弹性节奏参考");
+    expect(guide.steps[1].prompt).toContain("先剧透底牌");
+    expect(guide.steps[1].prompt).toContain("最后约 200 字突然跨场景跳场");
     expect(guide.steps[2].prompt).toContain("自动调用 04");
     expect(guide.steps[2].prompt).toContain("03 定向润色一轮");
     expect(guide.steps[2].prompt).toContain("单主创模式");
+    expect(guide.steps[2].prompt).toContain("不跳入他人内心");
   });
 
   it("provides an equivalent English guide", () => {
@@ -68,9 +78,21 @@ describe("webnovelStarterGuide", () => {
     expect(guide.steps[0].prompt).toContain(
       "after I pick a direction, build a golden-three-chapters outline"
     );
-    expect(guide.steps[1].prompt).toContain("at least 40%");
+    expect(guide.steps[0].prompt).toContain("3–5 core cast");
+    expect(guide.steps[0].prompt).toContain(
+      "1 clear trigger + 1 intuitive effect + 1 simple limit/boundary"
+    );
+    expect(guide.steps[1].prompt).toContain("~40%–50%");
+    expect(guide.steps[1].prompt).toContain("tight information budget");
+    expect(guide.steps[1].prompt).toContain("2–3 named cast (max 4)");
+    expect(guide.steps[1].prompt).toContain("flexible pacing reference");
+    expect(guide.steps[1].prompt).toContain("pre-spoiling the trump card");
+    expect(guide.steps[1].prompt).toContain(
+      "last-200-char scene teleportation"
+    );
     expect(guide.steps[2].prompt).toContain("automatically invoke 04");
     expect(guide.steps[2].prompt).toContain("one targeted polish round");
     expect(guide.steps[2].prompt).toContain("single-agent mode");
+    expect(guide.steps[2].prompt).toContain("no mid-scene head-hopping");
   });
 });

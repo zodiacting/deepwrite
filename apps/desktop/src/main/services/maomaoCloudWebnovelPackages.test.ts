@@ -96,15 +96,17 @@ describe("commercial web-novel suite delivery", () => {
           ),
           "utf8"
         );
-        expect(manifest.contentVersion).toBe("1.3.0");
+        expect(manifest.contentVersion).toBe("1.4.0");
         for (const bundle of delivery.receipt.bundles) {
           const publish = JSON.parse(
             await readFile(
               join(delivery.source, bundle.skillId, "skill.publish.json"),
               "utf8"
             )
-          ) as { contentVersion: string };
-          expect(publish.contentVersion).toBe("1.3.0");
+          ) as { contentVersion: string; description: string };
+          expect(publish.contentVersion).toBe("1.4.0");
+          expect(publish.description).toContain("内容版本1.4.0");
+          expect(publish.description).not.toContain("1.1.0");
         }
         const packageSkillId =
           suite === "webnovel-long"
@@ -146,9 +148,25 @@ describe("commercial web-novel suite delivery", () => {
           "短剧改编向",
           "正常网文向",
           "主角本场目标与主动动作",
-          "双轨能动性与视角 P0 拒收"
+          "双轨能动性与视角 P0 拒收",
+          "先剧透底牌再假蓄压",
+          "未铺垫人物",
+          "硬上限4人"
         ])
           expect(teamJson).toContain(phrase);
+        expect(teamJson).not.toContain("承接（10%）");
+        for (const document of [teamSkill, roomContract]) {
+          expect(document).toContain("非机械字数配比");
+          expect(document).toContain("先剧透底牌再假蓄压");
+          expect(document).toContain("瞬移");
+          expect(document).toContain("未铺垫人物");
+        }
+        if (suite === "webnovel-short") {
+          for (const document of [teamSkill, roomContract, teamJson]) {
+            expect(document).not.toContain("每章目标 2000–3500");
+            expect(document).not.toContain("主动拆章");
+          }
+        }
       }
       expect(delivery.runtime.length).toBeLessThan(
         ATTACHED_CONTEXT_MAX_ITEMS / 2
