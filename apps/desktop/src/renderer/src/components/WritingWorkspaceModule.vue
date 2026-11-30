@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, ref } from "vue";
 import type { AdaptationGuideBook } from "@maomaoxiezuo/contracts/renderer";
-import { appendAdaptationPrompt } from "../utils/scriptAdaptationGuide";
+import { appendAdaptationPrompt } from "../utils/appendAdaptationPrompt";
 import { provideBookImageContext } from "../composables/bookImageContext";
 import type {
   AgentTeamRunMode,
