@@ -384,6 +384,8 @@ export async function runSubagentTask(
       for (const listener of compactionListeners) listener(removed);
     },
     undefined,
-    resultCapture
+    resultCapture,
+    request.outputKind === "writing" ||
+      /prose_writer|主笔/u.test(`${definition.id} ${definition.name}`)
   );
 }

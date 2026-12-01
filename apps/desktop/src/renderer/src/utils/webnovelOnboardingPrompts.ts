@@ -36,26 +36,29 @@ export function genreStyleAnchorForBook(
               ? "短篇"
               : "商业网文";
   const genreCadence: Record<string, string> = {
-    历史: "用身份、利益和时代规矩制造选择压力，细节落在可见的生活与权力关系。",
-    玄幻: "让升级服从清楚的规则、代价和对手反制，少讲设定，多写选择与结果。",
-    都市: "以职业、家庭或现实资源落地冲突，让人物口吻和场景细节有当下感。",
-    女频: "围绕关系边界、情绪需求与主动选择推进，重要变化由行动和对白兑现。",
-    悬疑: "按证据、误判与新问题递进，线索可回查，不用隐瞒常识制造反转。",
-    短篇: "每场只保留推动情绪或改变信息的内容，线索服务于标题承诺与结尾兑现。",
+    历史: "用身份、利益和时代规矩制造选择压力，细节落在算账反杀与同场失态反应。",
+    玄幻: "让升级服从清楚的规则、代价和对手反制，跳过冗长招式对轰，直出慢镜结果帧。",
+    都市: "以职业、资源或羁绊落地冲突，让人物口吻带市井锋芒与当下感。",
+    女频: "围绕关系边界、微观体感与主动选择推进，一件事剥多层情绪拉扯。",
+    悬疑: "按现场物证、博弈试探与连环反问递进，设定晚于危机半拍亮出。",
+    短篇: "每段只保留推动情绪或改变物证信息的内容，70%篇幅砸向同场破防反差。",
     商业网文: "让具体目标、阻力和选择承担叙事，避免脱离人物的设定说明。"
   };
   const trackCadence: Record<Exclude<WebnovelTrackPresetId, "none">, string> = {
-    fanqie_fast: "番茄快节奏，尽快落下目标并以明确钩子收尾",
-    qidian_serial: "起点长线，章内有进展、章间有积累与阶段回报",
-    female_emotion: "强情绪关系流，每章呈现可辨认的关系或认知变化",
-    short_twist: "短篇反转流，线索逐步加压并在结尾兑现承诺"
+    fanqie_fast:
+      "番茄竖屏快节奏（日常2050–2500字，段间必空一行，主力段落10–40字）",
+    qidian_serial:
+      "起点长线（章内有进展、章间有积累与阶段回报，段间空行防文字墙）",
+    female_emotion:
+      "强情绪关系流（每章聚焦微观感官与关系拉扯，高潮后留情绪复盘章）",
+    short_twist: "短篇反转流（竖屏碎段空行，1500字强卡点，结尾干脆定格零鸡汤）"
   };
   const bookTitle = title.trim().slice(0, 32) || "本书";
   const narrativeRule =
     narrativeMode === "shortdrama_adapted"
-      ? "叙事采用短剧改编向：以主角限知视角为锚，由主角主动选择推动转折。"
-      : "叙事采用正常网文向：按题材规划清晰的多视角边界，并及时回到主角利害。";
-  return `《${bookTitle}》的初始文风锚点（${family}）：${genreCadence[family]}${trackCadence[trackPresetId]}。${narrativeRule}句子以短中句交替，动作与信息落点用短句；对白贴合身份并承担试探、施压或立场变化，低对白题材按题材节奏走。每章只深写 1 个核心冲突、以 1 个主场景为主（至多 1 次自然转场）和 1–2 个本章落地的线索或道具，不提前堆砌未出场人名；开篇约千字核心人物控制在 2–3 人（至多 4 人），自然锚定处境与人物关系，金手指一句话说清“1 触发 + 1 效果 + 1 限制”。五拍作弹性节奏参考（冲突兑现章通常留出约 40%–50% 蓄力与加压，题材与标杆节奏优先于通用模板）；禁止先剧透底牌再蓄压、禁止章末两百字突然跳场凑钩子，同一场景不跳入他人内心。`;
+      ? "叙事采用短剧改编向：紧贴主角在场限知视角，禁场外密会剧透，大力写透主角同场的对手失态与现场反应特写。"
+      : "叙事采用正常网文向：按题材规划清晰的多视角切镜边界，放大信息差并及时回到主角利害。";
+  return `《${bookTitle}》的初始文风锚点（${family}）：${genreCadence[family]}${trackCadence[trackPresetId]}。${narrativeRule}正文每段之间空一行，第 1–2 章严禁 ≥100 字大段，严禁连续 3 段 ≥50 字文字墙；每章执行 25/75 容量法则（1 个核心冲突/1–2 个步点占 ≤35%，≥65% 投入同场反应、动作拆帧、生存细账或心理拉扯，赶路过场 1 句跳过），以 1 个主场景为主（至多 1 次自然转场）和 1–2 个本章落地的线索，不提前堆砌未出场人名；开篇前 60 字冷钩贴脸，千字内核心具名人物控制在 2–3 人（至多 4 人），用碎段自然锚定处境与人物关系（禁人物空降），金手指一句话说清“1 触发 + 1 效果 + 1 限制”。五拍作弹性节奏参考（冲突兑现章通常留出约 40%–50% 蓄力，题材与标杆节奏优先）；禁止先剧透底牌再蓄压、禁止章末两百字突然跳场凑钩子，尾段 ≤40 字半秒硬卡帧，同一场景不跳入他人内心。`;
 }
 
 export function webnovelNarrativeModeBody(
@@ -64,11 +67,11 @@ export function webnovelNarrativeModeBody(
 ): string {
   if (locale === "en-US")
     return mode === "shortdrama_adapted"
-      ? "<!-- mode: shortdrama_adapted -->\nTrack: short-drama-adapted (default). Anchor prose to the protagonist's limited POV; let active protagonist choices drive turns. No mid-scene head-hopping or consecutive passive chapters."
-      : "<!-- mode: standard_webnovel -->\nTrack: standard web novel. Planned multi-POV and slower worldbuilding are allowed with clear scene boundaries and a timely return to the protagonist's stakes. No mid-scene head-hopping or passive-tool protagonist.";
+      ? "<!-- mode: shortdrama_adapted -->\nTrack: short-drama-adapted (default). Anchor prose to the protagonist's on-scene limited POV; let active protagonist choices drive turns, amplify visible on-scene micro-reactions, and ban closed villain spoilers, mid-scene head-hopping, or consecutive passive chapters."
+      : "<!-- mode: standard_webnovel -->\nTrack: standard web novel. Planned multi-POV slices (15%–35%) and slower worldbuilding are allowed with clear scene boundaries and a timely return to the protagonist's stakes. No mid-scene head-hopping or passive-tool protagonist.";
   return mode === "shortdrama_adapted"
-    ? "<!-- mode: shortdrama_adapted -->\n创作轨道：短剧改编向（默认）。以主角限知视角为锚，由主角主动选择推动转折；禁止场景内跳头和连续被动。"
-    : "<!-- mode: standard_webnovel -->\n创作轨道：正常网文向。允许有计划的多视角与慢热铺垫，须标清视角边界并回到主角利害；禁止场景内跳头和主角沦为工具人。";
+    ? "<!-- mode: shortdrama_adapted -->\n创作轨道：短剧改编向（默认）。紧贴主角在场限知视角，由主角主动选择推动转折，重仓同场反应特写；禁止场外密会剧透、场景内跳头和连续被动。"
+    : "<!-- mode: standard_webnovel -->\n创作轨道：正常网文向。允许有计划的 15%–35% 外视角切片与铺垫，须标清视角边界并回到主角利害；禁止场景内跳头和主角沦为工具人。";
 }
 
 const trackPresets: Record<
@@ -77,27 +80,27 @@ const trackPresets: Record<
 > = {
   fanqie_fast: {
     "zh-CN":
-      "## 番茄免费快节奏\n- 单章目标 1800–2400 字；开篇 300 字内落下具体危机、反常或目标，千字内具名人物控制在 2–3 人（至多 4 人），自然锚定处境与人物关系。\n- 金手指一句话说清“1 触发 + 1 效果 + 1 限制”，不堆多层面板；每章聚焦 1 个核心冲突与 1–2 个落地线索，每 2–3 章兑现一次爽点，不先剧透底牌也不在章末突然跳场。\n- 用人物选择、动作和有信息量的对白呈现，不复述设定；删掉空泛总结、模板化情绪词和重复解释。",
+      "## 番茄免费快节奏\n- 单章日常锁在 2050–2500 字（仅推演大反转高潮可放宽）；正文段间必空一行，主力段落 10–40 字，第 1–2 章零百字段，禁连续 3 段 ≥50 字文字墙。\n- 前 60 字冷钩贴脸，千字内具名人物严控 2–3 人（至多 4 人），碎段锚定处境与人物关系；金手指一句话说清“1 触发 + 1 效果 + 1 限制”随痛点亮出。\n- 严守 25/75 容量法则：主线推进 ≤35%（1 个核心冲突、1–2 个落地线索），≥65% 写透同场失态反应、动作拆帧或生存细账，赶路 1 句跳过；尾段 ≤40 字半秒断章，禁先剧透底牌或章末跳场。",
     "en-US":
-      "## Fast free-to-read serial\n- Target 1,800–2,400 Chinese characters per chapter; put a concrete danger, anomaly, or goal in the first 300 characters, keep the opening ~1,000 characters to 2–3 named cast (max 4), and ground situation and relationships naturally.\n- Keep the special advantage to one sentence (1 trigger + 1 effect + 1 limit) with no multi-tier panels. Focus each chapter on 1 core conflict and 1–2 actionable clues; pay off every 2–3 chapters without pre-spoiling the trump card or teleporting at chapter end.\n- Reveal through choices, action, and informative dialogue. Cut generic summaries, stock emotion labels, and repeated explanations."
+      "## Fast free-to-read serial\n- Lock routine chapters to 2,050–2,500 Chinese characters; put a blank line between every paragraph, keep core paragraphs at 10–40 characters, zero >=100-char blocks in chapters 1–2, and no 3 consecutive >=50-char wall paragraphs.\n- Land a hook in 60 characters, keep the opening ~1,000 characters to 2–3 named cast (max 4) with clear broken-paragraph relationship grounding, and keep the special advantage to 1 trigger + 1 effect + 1 limit.\n- Enforce the 25/75 capacity rule: <=35% plot skeleton (1 core conflict, 1–2 clues) and >=65% on-scene reaction/action amplification, skipping transit in 1 sentence; end on a <=40-char half-beat hook without pre-spoiling or teleporting."
   },
   qidian_serial: {
     "zh-CN":
-      "## 起点订阅长线\n- 单章目标 2500–3500 字；开篇尽快立住主角处境、人物关系与极简规则边界，千字内核心具名人物控制在 2–3 人（至多 4 人），不提前堆砌远期人名与设定百科。\n- 每章严控信息预算（1 个主场景为主、1–2 个本章落地线索），推进主线或关键支线，每 3–5 章形成一次阶段兑现，每卷兑现核心承诺并升级新问题。\n- 章末落在因果明确的下一步，不靠末段突然跳场凑悬念；保持人物动机、能力代价和伏笔账目一致，避免注水回顾与先剧透再假蓄压。",
+      "## 起点订阅长线\n- 单章目标 2500–3500 字，段间空行防文字墙；开篇尽快立住主角处境、人物关系与极简规则边界，千字内核心具名人物控制在 2–3 人（至多 4 人），不提前堆砌远期人名与设定百科。\n- 每章严控信息预算（1 个主场景为主、1–2 个本章落地线索），推进主线或关键支线，每 3–5 章形成一次阶段兑现，每卷兑现核心承诺并升级新问题。\n- 章末落在因果明确的下一步，不靠末段突然跳场凑悬念；保持人物动机、能力代价和伏笔账目一致，避免注水回顾与先剧透再假蓄压。",
     "en-US":
-      "## Long-form subscription serial\n- Target 2,500–3,500 Chinese characters per chapter; ground the protagonist's situation, relationships, and a simple rule limit early, keep the opening ~1,000 characters to 2–3 named cast (max 4), and avoid dumping distant names or encyclopedias.\n- Enforce a chapter information budget (1 main scene, 1–2 actionable clues); advance the main plot or key subplot each chapter, deliver a milestone every 3–5 chapters, and escalate volume stakes.\n- End on a causal next step without last-minute scene teleportation. Track motives, ability costs, and clues consistently; avoid padding and pre-spoiled buildup."
+      "## Long-form subscription serial\n- Target 2,500–3,500 Chinese characters per chapter with blank lines between paragraphs; ground the protagonist's situation, relationships, and a simple rule limit early, keep the opening ~1,000 characters to 2–3 named cast (max 4), and avoid dumping distant names or encyclopedias.\n- Enforce a chapter information budget (1 main scene, 1–2 actionable clues); advance the main plot or key subplot each chapter, deliver a milestone every 3–5 chapters, and escalate volume stakes.\n- End on a causal next step without last-minute scene teleportation. Track motives, ability costs, and clues consistently; avoid padding and pre-spoiled buildup."
   },
   female_emotion: {
     "zh-CN":
-      "## 女频强情绪流\n- 单章目标 2000–3000 字；开篇 300 字内建立关系张力、情绪缺口或现实困境，千字内核心具名人物 2–3 人（至多 4 人），禁止无铺垫空降人物或突兀关系。\n- 每章聚焦 1 个核心冲突，让关系发生可见变化；每 2–3 章给一次情绪兑现或认知反转，章末自然落在选择、误解或关系升级上，不末段跳场。\n- 情绪从具体行动和对白产生；尊重人物边界与因果，不用误会拖篇幅，不重复哭喊、独白和标签化人设。",
+      "## 女频强情绪流\n- 单章目标 2000–2450 字，段间必空一行（暧昧拉扯章段均 ≤26 字）；开篇前 60–300 字建立关系张力或生存困境，千字内核心具名人物 2–3 人（至多 4 人），禁止无铺垫空降人物。\n- 严守 25/75 容量比：允许外部剧情推进 ≤25%，将 ≥75% 投入微观体感（耳垂、脉搏、眼神、呼吸）与一件事剥五层心理拉扯；大高潮完结后必单留 1 章高糖/疗伤复盘章。\n- 章末 ≤40 字卡在心动、反问或对照组破防瞬间，不末段跳场，不重复哭喊与标签化鸡汤。",
     "en-US":
-      "## Emotion-led women’s fiction\n- Target 2,000–3,000 Chinese characters per chapter; establish relational tension, an emotional need, or a real dilemma within 300 characters, keep the opening ~1,000 characters to 2–3 named cast (max 4), and ban unforeshadowed drop-in characters.\n- Focus on 1 core conflict and make a visible relationship change each chapter; deliver an emotional payoff or reframing every 2–3 chapters, ending naturally on a choice or escalation without end-of-chapter teleportation.\n- Earn emotion through specific action and dialogue. Preserve agency and causality; do not stretch misunderstandings or repeat cries, monologues, and character labels."
+      "## Emotion-led women’s fiction\n- Target 2,000–2,450 Chinese characters per chapter with blank lines between paragraphs; establish relational tension or survival stakes within 60–300 characters, keep the opening ~1,000 characters to 2–3 named cast (max 4), and ban unforeshadowed drop-in characters.\n- Follow the 25/75 rule: keep external plot <=25% and devote >=75% to micro-sensory cues and layered emotional push-pull; always reserve one sweet/healing debrief chapter after a major climax.\n- End in <=40 characters on a heartbeat, pointed question, or foil reaction without scene teleportation or preachy monologues."
   },
   short_twist: {
     "zh-CN":
-      "## 短篇反转爆点\n- 单篇按平台要求控制篇幅；开头 10% 内给出强钩子、核心矛盾与清晰人物关系，核心具名人物精简到 3–5 人。\n- 严控信息预算，只留 1–2 条可在本篇落地的核心线索；反转必须由前文线索支撑，结尾兑现标题承诺，不提前剧透底牌也不在末段突然跳场硬加人物。\n- 场景只保留改变信息或关系的内容；避免为反转隐瞒常识、临时添设定、解释过度和套路化金句。",
+      "## 短篇反转爆点\n- 整篇 8000–25000 字分段推进，正文段间空一行、段均 18–28 字；前 60 字冷钩贴脸，前千字核心具名人物 2–3 人（至多 4 人），全文核心人物精简到 3–5 人。\n- 分段执行 25/75 容量比：主线亮证动作 ≤30%，≥70% 写透实物细节对比与加害者同场失态破防；1500 字处精准卡在首份铁证揭晓前 0.5 秒。\n- 严禁先剧透底牌、节末跳场或毒鸡汤说教收尾，以冷冽画面干脆定格。",
     "en-US":
-      "## Twist-driven short fiction\n- Fit the platform’s length; deliver a strong hook, central conflict, and clear relationship anchoring in the opening 10%, keeping the core cast tight at 3–5 people.\n- Enforce a tight information budget with only 1–2 actionable clues that pay off; ground every twist in earlier clues and fulfill the title’s promise without pre-spoiling the reveal or teleporting scenes at the end.\n- Keep only scenes that change information or relationships. Avoid twists built on withheld obvious facts, last-minute rules, over-explanation, or stock one-liners."
+      "## Twist-driven short fiction\n- Structure 8,000–25,000 characters in segments with blank-line spacing and 18–28-char average paragraphs; land a cold hook in 60 characters, keep opening cast at 2–3 (max 4) and full cast at 3–5.\n- Apply the 25/75 segment budget: <=30% plot/evidence action and >=70% physical contrast plus on-scene breakdown reactions, cutting at ~1,500 characters half a beat before the first reveal.\n- Ban pre-spoiled reveals, end-of-segment teleportation, and moralizing endings."
   }
 };
 
@@ -114,19 +117,19 @@ const prompts: Record<
 > = {
   "zh-CN": {
     starterOne:
-      "我要写商业网文。先问题材、主角、卖点和读者，再给书名、简介及黄金三章细纲；逐章标出冲突、反转、爽点、钩子，不确定处先问我。",
+      "我要写商业网文。先问题材、主角、卖点和读者，再定节奏档位（A/B/C）、书名、简介及黄金三章细纲；逐章标出60字冷钩、25/75容量重点与半秒断章，不确定处先问我。",
     starterTwo:
-      "按当前章卡写正文。先核对上章结尾、人物状态和已知信息；用动作与自然对白推进，避免套话和概述，结尾落在章卡钩子。",
+      "按当前章卡25/75容量表写正文。先核对上章结尾与状态；段间空一行，严控10–40字短段防文字墙，用动作对白与同场失态反应放大情绪，尾段≤40字落在半秒钩子。",
     starterThree:
-      "检查慢热、逻辑/连续性漏洞、AI套话、废段和弱钩子。引用原句给最小修改建议，不重写全文。"
+      "先核对排版几何（字数、段数、空行、百字段与连续≥50字文字墙），再查信息超载、空降人物、提前泄底、AI套话与弱钩子，引用原句给最小修改建议并标明返修归属。"
   },
   "en-US": {
     starterOne:
-      "I want a commercial web novel. Ask about genre, hero, hook, and audience; then suggest titles, a blurb, and three chapter plans with conflict, reveal, payoff, and hook. Ask about unknowns.",
+      "I want a commercial web novel. Ask about genre, hero, hook, and audience; then lock pacing tier (A/B/C), titles, blurb, and three chapter plans with 60-char hooks, 25/75 focus, and half-beat cliffhangers. Ask about unknowns.",
     starterTwo:
-      "Draft from the current card. Check the previous ending, character states, and knowledge. Use action and natural dialogue; avoid clichés and summaries, and end on the card’s hook.",
+      "Draft from the current card's 25/75 budget. Check the previous ending and states; separate paragraphs with blank lines, keep crisp 10–40-char paragraphs without text walls, amplify on-scene reactions, and end on a <=40-char half-beat hook.",
     starterThree:
-      "Check for a slow opening, logic or continuity gaps, AI clichés, dead weight, and weak hooks. Quote lines and suggest small fixes; do not rewrite everything."
+      "Audit prose geometry first (length, paragraph count, blank lines, >=100-char blocks, >=50-char streaks), then check overload, drop-in cast, pre-spoiled reveals, AI clichés, and weak hooks. Quote lines with minimal fixes."
   }
 };
 
@@ -144,65 +147,65 @@ const dailyWorkflowPrompts: Record<
   "zh-CN": [
     {
       id: "chapter_card",
-      title: "拆单章五拍章卡（防过载）",
-      description: "聚焦 1 个核心冲突与单章信息预算，五拍作弹性节奏参考。",
+      title: "拆单章 25/75 容量章卡（防过载）",
+      description: "锁死主线 ≤35% + 放大区 ≥65% + 硬省略清单与半秒断章。",
       prompt:
-        "先读取本书 AGENTS.md 创作轨道，标出视角锚点（POV），章卡明确主角本场目标与主动动作（主语必须是主角）。最多 1 个核心冲突，严控信息预算：以 1 个主场景为主（至多 1 次自然转场）、至多 1–2 个本章落地的新线索或道具，不提前堆砌后续人名；若是开篇第 1 章，前约 1,000 字具名人物控制在 2–3 人（至多 4 人），交代清楚当下处境与人物关系，金手指一句话说清“1 触发 + 1 效果 + 1 限制”。五拍（起势 → 加压蓄力 → 反差翻盘/推进 → 情绪/结果回声 → 自然断章）作弹性节奏参考（冲突兑现章通常留出约 40%–50% 蓄力，题材与标杆节奏优先），严禁先剧透底牌再蓄压、严禁最后约 200 字突然跳场硬凑钩子、严禁回报膨胀否定本章时限；超载独立事件拆到后续章节。"
+        "先读取本书 AGENTS.md 创作轨道，标出节奏档位（A/B/C）、视角锚点（POV），明确主角本场目标与主动动作（主语必须是主角）。最多 1 个核心冲突，强制填写 25/75 容量预算：主线步点 ≤35%（1 个主场景、至多 1 次自然转场、至多 1–2 个本章落地线索，不提前堆砌后续人名）、重仓情绪放大区 ≥65%（明确靠哪类同场失态反应/慢镜拆帧/生存账本/微表情拉扯撑满）、以及 1 句跳过的硬省略清单；若是开篇第 1 章，前 60 字冷钩贴脸，千字内具名人物控制在 2–3 人（至多 4 人），碎段交代清处境与人物关系，金手指一句话说清“1 触发 + 1 效果 + 1 限制”。五拍作弹性节奏参考（冲突兑现章通常留出约 40%–50% 蓄力，题材与标杆节奏优先），严禁先剧透底牌再蓄压、严禁最后约 200 字突然跳场硬凑钩子、严禁回报膨胀否定本章时限；超载独立事件直接拆到后续章节。"
     },
     {
       id: "slow_draft",
-      title: "按弹性五拍写高张力正文",
-      description: "先核对章卡、上章结尾与本书 AGENTS.md 风格锚点。",
+      title: "按竖屏碎段几何写高张力正文",
+      description: "段间空一行、防文字墙，把 65%–75% 现场情绪放大写透。",
       prompt:
-        "先读取本书 AGENTS.md 创作轨道、视角锚点和风格锚点，再核对本章卡、上一章结尾；主角主动动作是本场推进主语。按章卡的弹性五拍节奏写完整正文，严守单一场景 POV 边界（禁止场景内跳入他人内心，反派反应只通过可见行为、微动作与对白外化）。题材与标杆节奏优先于通用套路（如低对白种田、打猎或开篇铺垫章不硬套三轮对白和路人围观）；自然锚定处境与人物关系，不空降人物、不堆砌未用人名，禁止先剧透底牌、禁止末段约 200 字突然跨场景硬凑断章，禁止 AI 套话与概括式总结。"
+        "先读取本书 AGENTS.md 创作轨道、视角锚点和风格锚点，再核对本章 25/75 容量卡与上一章结尾；主角主动动作是本场推进主语。严守手机竖屏物理几何：日常 2050–2500 字，每段之间强制空一行，主力段落 10–40 字（第 1–2 章零百字段，严禁连续 3 段 ≥50 字文字墙），尾段 ≤40 字停在半秒钩子。严守单一场景 POV 边界（禁止场景内跳入他人内心，短剧轨大力写透主角同场的对手失态微动作与现场回声），跳过硬省略清单中的赶路过渡，题材与标杆节奏优先（低对白种田/求生不硬套围观吵架），禁止空降人物、先剧透底牌、末段约 200 字突然跳场与 AI 套话。"
     },
     {
       id: "two_part_draft",
-      title: "两段式慢演 · 先写前半场立局与蓄压",
-      description: "约 1200 字立住处境关系与真实压力，停在自然高张力节点。",
+      title: "两段式慢演 · 先写前半场碎段蓄压",
+      description: "约 1100–1200 字空行碎段立住关系与真实压力，停在高张力点。",
       prompt:
-        "按当前章卡两段式慢演，本次只写前半场，约 1200 字。先把主角当下处境、在场人物关系和金手指极简规则自然立住，再顺着场景推进真实压力与张力，不必为拖字数硬造虚假延迟，也不要在蓄压前提前剧透底牌或反派秘密。停在自然的高张力节点交给作者确认，确认后再写后半场兑现。"
+        "按当前章卡两段式慢演，本次只写前半场，约 1100–1200 字，每段之间空一行、严控短段呼吸防文字墙。先把主角当下处境、在场人物关系和金手指极简规则用碎段自然立住，再顺着场景推进真实压力与细节张力，不要提前剧透底牌或反派秘密。停在自然的高张力节点交给作者确认，确认后再写后半场放大兑现。"
     },
     {
       id: "ecg_review",
-      title: "情绪心电图 & 毒点 P0 体检",
-      description: "检查人物与信息预算、节奏曲线、剧透/跳场、POV 与套话。",
+      title: "竖屏几何 & 25/75 容量毒点体检",
+      description: "先查字数段长文字墙，再查容量失衡、泄底跳场、POV 与 AI 腔。",
       prompt:
-        "先读取本书 AGENTS.md 创作轨道与视角锚点，按以下 P0 红线审读最新一章：1）开篇约千字是否超过 4 个具名人物、是否有无铺垫空降人物/关系或金手指规则过繁；2）是否塞入 3 个及以上独立事件、或超出单章信息预算（多场景乱跳、堆砌未落地新名/道具）；3）是否先剧透底牌再假装蓄压、末段约 200 字突然跨场景跳场硬凑钩子、或回报膨胀否定本章时限；4）主角是否连续被动、是否场景内 POV 跳头切入他人内心；5）是否机械硬套“三轮嘴炮+围观回声”而违背题材/标杆节奏，以及 AI 套话。按优先级输出 P0 与可执行修订清单，指出对应段落和问题；不要直接改写正文。"
+        "先读取本书 AGENTS.md 创作轨道与视角锚点，按两段式门禁审读最新一章：第一道几何门禁——统计非空字数、总段数、是否段间空行、段均字数、≤40 字占比、是否含 ≥100 字大段或连续 ≥3 段 ≥50 字文字墙、尾段字数；第二道容量与毒点门禁——1）开篇千字是否超 4 个具名人物、有无未铺垫空降人物/关系或金手指过繁；2）是否塞入 3 个及以上独立事件、或把 65% 情绪放大区写成提纲摘要；3）是否先剧透底牌再假蓄压、末段约 200 字突然跳场硬凑钩子、或回报膨胀否定本章时限；4）主角是否连续被动、是否场景内 POV 跳头或场外密会违规剧透；5）是否违背题材标杆节奏，以及 AI 套话。输出分级修订清单并标明返修归属（退 02 拆章或退 03 拆段润色）；不要直接改写正文。"
     }
   ],
   "en-US": [
     {
       id: "chapter_card",
-      title: "Build a flexible five-beat chapter card",
+      title: "Build a 25/75 capacity chapter card",
       description:
-        "Keep one core conflict and tight info budget with flexible beat pacing.",
+        "Lock <=35% plot skeleton + >=65% amplification + explicit cuts and half-beat hook.",
       prompt:
-        "Read the book's AGENTS.md narrative track first. Mark the POV anchor and state the protagonist's scene goal and active action (the protagonist must be the grammatical subject) on the chapter card. Keep at most one core conflict and a tight information budget: 1 main scene (at most 1 natural transition), at most 1–2 actionable clues or props that pay off in this chapter, and no unused future names. For chapter 1, keep the opening ~1,000 characters to 2–3 named cast (max 4), ground situation and relationships clearly, and keep the special advantage to 1 trigger + 1 effect + 1 limit. Treat the five beats (opening -> pressure -> reversal/turn -> reaction echo -> natural break) as a flexible pacing reference (devote ~40%–50% to setup/pressure on conflict-payoff chapters; genre and exemplar rhythm take priority). Ban pre-spoiling the trump card before buildup, last-200-char scene teleportation, and payoff inflation that invalidates the chapter's deadline; move overloaded events to later chapters."
+        "Read the book's AGENTS.md narrative track first. Mark the rhythm tier (A/B/C), POV anchor, and protagonist's scene goal and active action (protagonist as grammatical subject). Keep at most one core conflict with a 25/75 capacity budget: <=35% plot skeleton (1 main scene, at most 1 natural transition, 1–2 actionable clues, no unused future names), >=65% amplification zone (specifying on-scene micro-reactions, slow-motion action beats, survival ledgers, or relational push-pull), plus a 1-sentence explicit cut list. For chapter 1, land a 60-char hook, keep the opening ~1,000 characters to 2–3 named cast (max 4) with clear broken-paragraph grounding, and keep the special advantage to 1 trigger + 1 effect + 1 limit. Treat the five beats as a flexible pacing reference (~40%–50% pressure on payoff chapters; genre/exemplar priority). Ban pre-spoiling the trump card, last-200-char scene teleportation, and payoff inflation; split overloaded events to later chapters."
     },
     {
       id: "slow_draft",
-      title: "Draft prose with flexible five-beat pacing",
+      title: "Draft prose with vertical-screen geometry",
       description:
-        "Read the card, previous ending, and book AGENTS.md anchor first.",
+        "Blank-line spacing, zero text walls, and full 65%–75% on-scene amplification.",
       prompt:
-        "Read this book's AGENTS.md narrative track, POV anchor and style anchor, then check the chapter card and previous ending. Let the protagonist's active action drive the scene and obey single-scene POV boundaries (no mid-scene head-hopping; externalize antagonist reactions through observable behavior, micro-actions, and dialogue). Genre and exemplar rhythm override generic templates (do not force a three-round shouting match plus bystander crowd echo onto low-dialogue farming, hunting, or opening grounding chapters). Ground situation and relationships naturally without drop-in cast or unused future names; ban pre-spoiled trump cards, last-200-char scene teleportation, AI clichés, and summary shortcuts."
+        "Read this book's AGENTS.md narrative track, POV anchor and style anchor, then check the 25/75 chapter card and previous ending. Obey vertical-screen geometry: target 2,050–2,500 Chinese characters, put a blank line between every paragraph, keep core paragraphs at 10–40 characters (zero >=100-char blocks in chapters 1–2, no 3 consecutive >=50-char wall paragraphs), and end on a <=40-char half-beat hook. Respect single-scene POV boundaries (no mid-scene head-hopping; amplify visible on-scene antagonist reactions), cut filler transit in one sentence, let genre/exemplar rhythm override generic templates, and ban drop-in cast, pre-spoiled trump cards, last-200-char teleportation, and AI clichés."
     },
     {
       id: "two_part_draft",
       title: "Two-part slow draft: ground stakes & pressure",
       description:
-        "Write ~1,200 characters grounding situation, cast, and real pressure.",
+        "Write ~1,100–1,200 characters in crisp spaced paragraphs up to high tension.",
       prompt:
-        "Use a two-part slow-draft approach and write only the first half, about 1,200 characters. Ground the protagonist's immediate situation, on-scene relationships, and simple special-advantage rules naturally, then escalate real pressure without forcing artificial padding or pre-spoiling the trump card or villain secret. Stop at a natural high-tension point for author confirmation before drafting the payoff half."
+        "Use a two-part slow-draft approach and write only the first half, about 1,100–1,200 characters, with blank-line paragraph spacing and zero text walls. Ground the protagonist's situation, on-scene relationships, and simple special-advantage rules naturally in crisp paragraphs, then escalate real pressure without pre-spoiling the trump card or villain secret. Stop at a natural high-tension point for author confirmation."
     },
     {
       id: "ecg_review",
-      title: "Emotional ECG and P0 reader-poison audit",
+      title: "Prose geometry & 25/75 P0 reader-poison audit",
       description:
-        "Check cast & info budget, pacing, spoilers/teleportation, POV, and clichés.",
+        "Audit paragraph geometry/walls first, then capacity balance, spoilers, POV, and clichés.",
       prompt:
-        "Read this book's AGENTS.md narrative track and POV anchor. Audit the latest chapter against these P0 gates: 1) opening ~1,000 characters exceeding 4 named cast, unforeshadowed drop-in characters/relationships, or over-complex special-advantage rules; 2) three or more independent events or information-budget overload (scene-hopping, unused future names/props); 3) pre-spoiled trump card/secret before buildup, last-200-char scene teleportation, or payoff inflation invalidating the chapter's deadline; 4) consecutive protagonist passivity or mid-scene POV head-hopping; 5) forcing generic three-round shouting plus crowd echo over genre/exemplar rhythm, plus AI clichés. Return a prioritized P0/actionable checklist with locations and reasons. Do not rewrite the chapter."
+        "Read this book's AGENTS.md narrative track and POV anchor. Audit the latest chapter in two stages: Stage 1 geometry—check character count, paragraph count, blank-line spacing, average paragraph length, <=40-char ratio, >=100-char blocks, >=50-char streaks, and final paragraph length; Stage 2 capacity & P0 gates—1) opening ~1,000 characters exceeding 4 named cast, drop-in relationships, or complex special-advantage panels; 2) 3+ independent events or summarizing the 65% amplification zone; 3) pre-spoiled trump card, last-200-char scene teleportation, or payoff inflation invalidating deadlines; 4) consecutive passivity, mid-scene head-hopping, or closed villain spoilers; 5) violating genre/exemplar rhythm or using AI clichés. Return a prioritized P0/P1 checklist marking whether to split in 02 or polish in 03; do not rewrite the chapter."
     }
   ]
 };

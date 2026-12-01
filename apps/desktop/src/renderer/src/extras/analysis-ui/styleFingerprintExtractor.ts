@@ -243,14 +243,51 @@ export function extractActionableStyleExcerpt(
   return truncateAtBoundary(clean, safeMax);
 }
 
-function formatStats(stats: TextRhythmStats): string {
+function formatStats(
+  stats: TextRhythmStats,
+  sampleTexts: readonly string[]
+): string {
+  const sample = sampleTexts.filter((text) => text.trim()).join("\n\n");
+  const rawParas = sample
+    .split(/\n+/u)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const paraLengths = rawParas.map(nonWhitespaceLength);
+  const le40Ratio = paraLengths.length
+    ? Math.round(
+        (paraLengths.filter((len) => len <= 40).length / paraLengths.length) *
+          100
+      )
+    : 0;
+  const oneSentRatio = rawParas.length
+    ? Math.round(
+        (rawParas.filter((para) => splitSentences(para).length <= 1).length /
+          rawParas.length) *
+          100
+      )
+    : 0;
+  const ge80Ratio = paraLengths.length
+    ? Math.round(
+        (paraLengths.filter((len) => len >= 80).length / paraLengths.length) *
+          1000
+      ) / 10
+    : 0;
+  let streak = 0;
+  let maxWall50 = 0;
+  for (const len of paraLengths) {
+    if (len >= 50) {
+      streak += 1;
+      if (streak > maxWall50) maxWall50 = streak;
+    } else {
+      streak = 0;
+    }
+  }
   return [
     "【实测定量节奏指纹】",
-    `样本量（非空白字符）：${stats.charCount}`,
-    `平均句长：${stats.avgSentenceLength}`,
-    `短句占比(≤15字)：${stats.shortSentenceRatio}%`,
-    `平均段长：${stats.avgParagraphLength}`,
-    `手机屏短段占比(≤80字)：${stats.shortParagraphRatio}%`,
+    `样本量（非空白字符）：${stats.charCount}（共 ${stats.paragraphCount} 段，段间空行）`,
+    `平均句长：${stats.avgSentenceLength}｜短句占比(≤15字)：${stats.shortSentenceRatio}%`,
+    `平均段长：${stats.avgParagraphLength}｜单句段占比：${oneSentRatio}%｜主力短段(≤40字)：${le40Ratio}%`,
+    `手机屏短段占比(≤80字)：${stats.shortParagraphRatio}%｜长闷段(≥80字)：${ge80Ratio}%｜连续≥50字上限：${maxWall50}段`,
     `对白占比：${stats.dialogueRatio}%`,
     `感叹/反问密度：${stats.punctuationPerThousand} / 1000字`
   ].join("\n");
@@ -285,6 +322,9 @@ export function buildBookStyleFingerprintAnchor(input: {
     ? `来源：本地真实样章拆书 / 文风比对（${safeSourceLabel(input.sourceLabel)}）`
     : "来源：本地真实样章分析";
   const stats = measureTextRhythmStats(input.sampleTexts ?? []);
+  const formattedStats = stats
+    ? formatStats(stats, input.sampleTexts ?? [])
+    : null;
   const analysis =
     input.analysisMarkdown === undefined
       ? null
@@ -294,7 +334,7 @@ export function buildBookStyleFingerprintAnchor(input: {
     : null;
   const fixed = [
     source,
-    ...(stats ? [formatStats(stats)] : []),
+    ...(formattedStats ? [formattedStats] : []),
     ...(analysis === null ? [] : ["【提炼文风与情绪指令】"]),
     ...(comparison === null ? [] : ["【文风比对校准要点】"]),
     "【使用边界】仅对齐以上定量节奏、对白密度、分段习惯与情绪起伏结构，严禁照抄参考样本的人物名、设定名或原文句子。"
@@ -313,7 +353,7 @@ export function buildBookStyleFingerprintAnchor(input: {
     ? Math.min(1400, remaining - comparisonBudget)
     : 0;
   const sections = [source];
-  if (stats) sections.push(formatStats(stats));
+  if (formattedStats) sections.push(formattedStats);
   if (analysis !== null) {
     const excerpt = truncateAtBoundary(analysis, analysisBudget);
     sections.push(

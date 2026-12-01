@@ -81,6 +81,42 @@ describe("built-in agent prompts follow the app language", () => {
     }
   });
 
+  it("recognizes the 1.4.0 long and short prompts in both languages", () => {
+    const v140ProseRules = {
+      "zh-CN": `- 章节与信息预算：每章 1 个核心冲突、1 个主场景（至多 1 次自然转场）、1–2 条本章兑现的新线索。至少 3 个独立大事件须拆章，禁止清单概述或堆砌未用人名。
+- 节奏按题材与已授权参考卡灵活安排；冲突兑现前通常留 40%–50% 蓄力。禁止提前剧透底牌、末段跳场硬凑钩子或让回报冲掉既定时限。
+- 开篇落在当下处境，交代主角利害及出场人物关系/在场理由；第 1 章前千字具名人物 2–3 人、至多 4 人。金手指一句话说明 1 个触发、效果和限制。
+- 能动性与视角：遵守 AGENTS.md 的创作轨道，默认短剧改编向。主角主动选择推动情节，不连续两章被动；同场景不跳入他人内心。短剧轨以主角限知为主；正常网文可有计划地多视角，但须标清边界并回到主角利害。
+- 人物与表达：反派动机可信，配角有自身诉求；规则、战力和知情范围一致。少用套话、复述和说教，以符合身份的对白、行动和细节推进。具体题材节奏与已授权参考优先于通用模板。`,
+      "en-US": `- Chapter budget: use one core conflict, one main scene (at most one natural transition), and 1–2 actionable clues paid off in-chapter. Split 3+ independent major events instead of summarizing them or dumping unused names.
+- Let genre and authorized reference cards set flexible pacing; conflict-payoff chapters usually build pressure for 40%–50%. Do not pre-spoil reveals, teleport scenes at the ending, or invalidate established stakes.
+- Ground the opening in the protagonist's situation, stakes, and each character's relationship/reason to be present. In chapter 1's first ~1,000 characters, keep 2–3 named characters (max 4). Explain a special advantage in one sentence: trigger, effect, limit.
+- Agency and POV: follow the AGENTS.md track, defaulting to short-drama adaptation. Protagonist choices drive turns; avoid two passive chapters and mid-scene head-hopping. Adapted mode favors protagonist-limited POV; standard web fiction may use planned POVs with clear boundaries and a return to protagonist stakes.
+- Keep motives, rules, power, and knowledge consistent. Avoid clichés, repetition, and lectures; use character-fit dialogue, action, and detail. Genre and authorized references override generic templates.`
+    };
+    for (const key of ["long", "short"] as const) {
+      const current = BUILTIN_AGENT_SYSTEM_PROMPTS[key];
+      const v140 = {
+        "zh-CN": current["zh-CN"].replace(
+          /^- 章节与信息预算[\s\S]*?题材节奏与已授权参考优先于通用模板。/m,
+          v140ProseRules["zh-CN"]
+        ),
+        "en-US": current["en-US"].replace(
+          /^- Chapter budget[\s\S]*?Genre and authorized references override generic templates\./m,
+          v140ProseRules["en-US"]
+        )
+      };
+      for (const text of [v140["zh-CN"], v140["en-US"]]) {
+        expect(text).not.toBe(current["zh-CN"]);
+        expect(text).not.toBe(current["en-US"]);
+        expect(isBuiltinAgentSystemPrompt(key, text)).toBe(true);
+        expect(localizeAgentSystemPrompt(key, text, "en-US")).toBe(
+          current["en-US"]
+        );
+      }
+    }
+  });
+
   it("serves untouched saved prompts in the current language from every store", async () => {
     const root = await mkdtemp(join(tmpdir(), "deepwrite-prompt-locale-"));
     await mkdir(join(root, "config"), { recursive: true });

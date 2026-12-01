@@ -1,12 +1,12 @@
 {
   "skillId": "maomao-webnovel-long-team",
   "displayName": "长篇商业网文编辑室",
-  "summary": "4岗长篇商业网文编辑室，统筹黄金三章、分卷章纲、商业正文与毒点追读审稿",
-  "description": "4岗长篇商业网文编辑室，统筹选题定位、黄金三章、分卷章纲、商业正文撰写与毒点追读审稿，适用于番茄、起点及女频连载作品。内容版本1.4.0；按用户选择授权调用。",
+  "summary": "4岗长篇商业网文编辑室，内置A/B/C三档番茄排版几何、25/75容量预算、分流返修与机检追读把关",
+  "description": "4岗长篇商业网文编辑室，统筹选题定位、黄金三章、25/75容量章纲、手机竖屏碎段正文撰写与量化追读审稿，适用于番茄、起点及女频连载作品。内容版本1.5.0；按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
   "tags": ["毛毛写作", "网文", "长篇网文", "写作技能", "maomao-agent-team-v1"],
   "remoteDependencies": [],
   "offlineCapable": false,
-  "contentVersion": "1.4.0"
+  "contentVersion": "1.5.0"
 }

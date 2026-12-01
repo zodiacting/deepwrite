@@ -239,4 +239,36 @@ describe("team delivery through the real child lifecycle", () => {
       status: "aborted"
     });
   });
+
+  it("attaches deterministic prose geometry telemetry to writing handoffs without altering stored manuscript text", async () => {
+    const chapter = Array.from(
+      { length: 20 },
+      (_, idx) => `第${idx + 1}段短句推进，“对白交锋有力！”`
+    ).join("\n\n");
+    const h = harness([
+      submit("ch1", chapter),
+      fauxAssistantMessage("正文已交。")
+    ]);
+    const result = await h.spawn.execute(
+      "call",
+      {
+        tasks: [
+          {
+            subagent_id: "writer",
+            task: "撰写第1章正文",
+            output_kind: "writing",
+            sections: [{ id: "ch1", task: "第1章" }]
+          }
+        ]
+      },
+      undefined,
+      h.update
+    );
+    expect(h.store.get("result-1")?.text).toBe(chapter);
+    const handoff = textOf(result);
+    expect(handoff).toContain("【程序实测排版几何】");
+    expect(handoff).toContain("20 段（段间空行：是）");
+    expect(handoff).toContain("≤40字 100%");
+    expect(handoff).toContain("≥100字 0 段");
+  });
 });

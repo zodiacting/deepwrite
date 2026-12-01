@@ -7,6 +7,7 @@ import {
   type TeamResultReadQuery,
   type TeamResultReadResult
 } from "@maomaoxiezuo/contracts";
+import { formatProseGeometryReceipt } from "./prose-geometry";
 import { textResult } from "./subagent-helpers";
 
 export interface StoredTeamResult {
@@ -14,6 +15,7 @@ export interface StoredTeamResult {
   name: string;
   text: string;
   metadata: TeamResultMetadata;
+  includeProseGeometry?: boolean;
 }
 export function createTeamResultStore(
   sessionId: string,
@@ -131,11 +133,16 @@ export type TeamResultStore = ReturnType<typeof createTeamResultStore>;
 
 export function teamResultHandoff(
   result: StoredTeamResult,
-  previewCharacters = 2_000
+  previewCharacters = 2_000,
+  english = false
 ): string {
   const preview = result.text.slice(0, previewCharacters);
+  const geometryReceipt = result.includeProseGeometry
+    ? formatProseGeometryReceipt(result.text, english)
+    : null;
   return [
     `【${result.metadata.complete ? "提交齐全" : "部分成果，尚未完成"}】成果 ID：${result.id}；全文 ${result.text.length} 字符。`,
+    ...(geometryReceipt ? [geometryReceipt] : []),
     ...(result.metadata.missingSections.length
       ? [`待补单元：${result.metadata.missingSections.join("、")}`]
       : []),

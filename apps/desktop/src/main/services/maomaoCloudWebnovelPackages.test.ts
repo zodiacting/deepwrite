@@ -96,7 +96,7 @@ describe("commercial web-novel suite delivery", () => {
           ),
           "utf8"
         );
-        expect(manifest.contentVersion).toBe("1.4.0");
+        expect(manifest.contentVersion).toBe("1.5.0");
         for (const bundle of delivery.receipt.bundles) {
           const publish = JSON.parse(
             await readFile(
@@ -104,8 +104,8 @@ describe("commercial web-novel suite delivery", () => {
               "utf8"
             )
           ) as { contentVersion: string; description: string };
-          expect(publish.contentVersion).toBe("1.4.0");
-          expect(publish.description).toContain("内容版本1.4.0");
+          expect(publish.contentVersion).toBe("1.5.0");
+          expect(publish.description).toContain("内容版本1.5.0");
           expect(publish.description).not.toContain("1.1.0");
         }
         const packageSkillId =
@@ -160,6 +160,8 @@ describe("commercial web-novel suite delivery", () => {
           expect(document).toContain("先剧透底牌再假蓄压");
           expect(document).toContain("瞬移");
           expect(document).toContain("未铺垫人物");
+          expect(document).toContain("25/75");
+          expect(document).toContain("程序实测排版几何");
         }
         if (suite === "webnovel-short") {
           for (const document of [teamSkill, roomContract, teamJson]) {
@@ -167,6 +169,11 @@ describe("commercial web-novel suite delivery", () => {
             expect(document).not.toContain("主动拆章");
           }
         }
+      } else {
+        const manifest = JSON.parse(
+          await readFile(join(delivery.source, "manifest.json"), "utf8")
+        ) as { contentVersion: string };
+        expect(manifest.contentVersion).toBe("1.3.0");
       }
       expect(delivery.runtime.length).toBeLessThan(
         ATTACHED_CONTEXT_MAX_ITEMS / 2

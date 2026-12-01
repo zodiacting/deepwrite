@@ -10,23 +10,23 @@ export const WEBNOVEL_POLISH_MAX_CHARACTERS = 8_000;
 const instructions = {
   "zh-CN": {
     de_ai_voice:
-      "去 AI 味口语化：删套词、翻译腔、空泛比喻和替人物下结论的心理总结。用自然动作、具体用词和人物自己的口吻替换，保留有辨识度的原句，不统一磨成短句。",
+      "去 AI 味与竖屏碎段换骨：删套词、翻译腔、论文连接词和替人物下结论的心理总结；将超过 60 字的密排闷段按动作与呼吸拆成段间空一行的利落短段（杜绝连续 ≥50 字文字墙），保留有辨识度的原句与人物口吻。",
     sharpen_dialogue:
-      "强化对白与情绪张力：让说话者带着目的与立场交锋，用潜台词、停顿和即时动作反应呈现情绪。保留信息顺序与人物口吻，不添加角色尚未知晓的信息，不让旁白解释潜台词。",
+      "强化对白与同场反应张力：让说话者带着目的与立场交锋，每段空一行，用潜台词、短停顿和对手瞳孔/手抖/失手落物等可见微动作外化情绪。保留信息顺序与人物口吻，不添加角色未知信息，不切入他人内心或让旁白解释潜台词。",
     expand_scene_detail:
-      "细节扩写 / 加戏：把选区中的概括叙述展开为可感知的动作、空间和少量有效感官细节。新增文字控制在选区字数的 50% 以内；不新增剧情事件、人物、设定或因果证据，不复述已写细节。",
+      "25/75 情绪放大扩写：把选区中的概括叙述拆开为段间空一行的可感知慢镜动作、微观体感与同场反应特写。新增文字控制在选区字数的 50% 以内；不新增剧情事件、人物、设定或因果证据，不复述已写细节。",
     rewrite_ending_hook:
-      "重写章末断章卡点：仅重写给定章末片段，在现有冲突和已确认信息上落到将发生的行动、具体悬念或选择代价。紧迫感来自已有事实，不凭空造反派、危险或新证据，不提前兑现下一章；不加‘殊不知’式预告。"
+      "重写章末半秒断章卡点：仅重写给定章末片段，删去鸡汤总结，在现有冲突和已确认信息上将最后 1–2 段（严控 ≤40 字）精准卡在动作、揭示、打脸或心动落定前 0.5 秒。紧迫感来自已有事实，不凭空造反派、跨场景瞬移或新证据，不提前兑现下一章；不加‘殊不知’式预告。"
   },
   "en-US": {
     de_ai_voice:
-      "Remove generic filler, translated-sounding phrasing, empty metaphors and explanatory psychological summaries. Use concrete actions and the character's natural voice; preserve distinctive original phrasing and varied sentence lengths.",
+      "Remove generic filler, translated-sounding phrasing, essay transitions and explanatory psychological summaries; split dense >60-char wall paragraphs into blank-line-spaced mobile paragraphs while preserving distinctive original phrasing and natural voice.",
     sharpen_dialogue:
-      "Sharpen dialogue and emotional tension through conflicting intentions, subtext, pauses and immediate physical responses. Preserve each speaker's voice and information order. Never give a character unearned knowledge or explain the subtext in narration.",
+      "Sharpen dialogue and on-scene tension with blank-line paragraph spacing, conflicting intentions, subtext, pauses and visible micro-reactions. Preserve each speaker's voice and information order. Never give unearned knowledge, hop heads, or explain subtext in narration.",
     expand_scene_detail:
-      "Expand summarized moments into visible action, spatial detail and a few useful sensory impressions. Add at most 50% of the selected passage's length. Introduce no new plot events, characters, world rules or causal evidence; avoid repeating existing details.",
+      "Expand summarized moments into blank-line-spaced slow-motion actions, concrete sensory cues and visible on-scene reaction close-ups. Add at most 50% of the selected passage's length. Introduce no new plot events, characters, world rules or causal evidence; avoid repeating existing details.",
     rewrite_ending_hook:
-      "Rewrite only the supplied chapter ending into a specific unanswered question, imminent action or costly choice grounded in established conflict. Invent no threat, antagonist or evidence; do not resolve the next chapter early or add an omniscient teaser."
+      "Rewrite only the supplied chapter ending, cutting moral summaries so the final 1–2 tight paragraphs (<=40 chars) stop half a beat before an imminent action, reveal, or costly choice grounded in established conflict. Invent no threat, scene teleportation, antagonist or evidence; do not resolve the next chapter early or add an omniscient teaser."
   }
 } as const;
 

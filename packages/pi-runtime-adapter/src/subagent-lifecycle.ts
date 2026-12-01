@@ -45,7 +45,8 @@ export async function runSubagentLifecycle(
    * text reply; a returned string completes it with that summary instead.
    */
   finalSummary?: () => string | undefined,
-  resultCapture?: TeamResultCapture
+  resultCapture?: TeamResultCapture,
+  includeProseGeometry = false
 ): Promise<SubagentTaskOutcome> {
   const subagentRunId = progressBase.subagentRunId;
   const definition = { name: progressBase.name };
@@ -462,12 +463,17 @@ export async function runSubagentLifecycle(
         id: subagentRunId,
         name: definition.name,
         text,
-        metadata
+        metadata,
+        ...(includeProseGeometry ? { includeProseGeometry: true } : {})
       };
       input.resultStore.put(savedResult);
       summary = [
         status !== "completed" ? `${errorMessage ?? "任务未完成"}\n` : "",
-        teamResultHandoff(savedResult)
+        teamResultHandoff(
+          savedResult,
+          undefined,
+          input.promptLocale === "en-US"
+        )
       ].join("");
     }
   }
