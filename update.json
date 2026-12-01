@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.9.4",
-  "title": "毛毛写作 1.9.4",
-  "publishedAt": "2026-12-01T04:28:21.142Z",
+  "version": "1.9.5",
+  "title": "毛毛写作 1.9.5",
+  "publishedAt": "2026-12-01T23:29:06.398Z",
   "releaseNotes": [
-    "新增网文正文竖屏排版几何自动机检回执，精准拦截文字墙与容量失衡。",
-    "升级番茄三档节奏、25/75容量预算、双轨同场反应与去AI换骨引导提示词。",
-    "同步对接云端13张75章实测题材标杆执行卡1.3.0与长短篇编辑室1.5.0。"
+    "优化云端写作模型流式请求超时机制，改为 client-controlled 模式并移除 180 秒全程硬杀，避免长推理与长正文生成中途中断。",
+    "收紧子智能体单轮无响应超时为 3 分钟、超时重试上限为 1 次、单任务总上限为 10 分钟，杜绝近 20 分钟反复卡死重试。",
+    "新增同成员重复子任务拦截与自动分批幽灵卡片清理，清晰区分各批次交付单元。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.9.4",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.9.5",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
