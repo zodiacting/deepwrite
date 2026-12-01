@@ -284,6 +284,8 @@ export interface BuildSpawnSubagentToolInput {
    */
   contextPolicy?: ContextPolicy;
   timeoutMs?: number;
+  /** Per-turn inactivity deadline while a child awaits model output. */
+  idleTimeoutMs?: number;
   depth?: number;
   createRunId?: () => string;
   /**

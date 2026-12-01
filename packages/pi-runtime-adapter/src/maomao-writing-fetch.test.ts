@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentProviderRuntimeConfig } from "@maomaoxiezuo/contracts";
 import { buildProviderRuntime } from "./provider-runtime";
-import { createMaomaoWritingFetch } from "./maomao-writing-fetch";
+import {
+  createMaomaoWritingFetch,
+  MAOMAO_WRITING_FALLBACK_TIMEOUT_MS
+} from "./maomao-writing-fetch";
 import { withMaomaoCredentialProvider } from "./maomao-auth-token";
 
 const config: AgentProviderRuntimeConfig = {
@@ -75,6 +78,8 @@ describe("Maomao writing transport through Pi", () => {
         expect(body).toMatchObject({
           action: "writing_generate",
           requestKind: "agent",
+          deadlineMode: "client-controlled",
+          timeoutMs: MAOMAO_WRITING_FALLBACK_TIMEOUT_MS,
           requestBody: { model: config.modelId, stream: true }
         });
         expect(body.requestBody.tools).toHaveLength(1);
@@ -213,6 +218,42 @@ describe("Maomao writing transport through Pi", () => {
       })
     ).rejects.toThrow("端点");
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("delegates cancellation to caller signal instead of imposing a 180s wall-clock kill", async () => {
+    vi.useFakeTimers();
+    try {
+      const controller = new AbortController();
+      let capturedSignal: AbortSignal | undefined;
+      let capturedBody: Record<string, unknown> | undefined;
+      const fetcher = vi.fn<typeof fetch>(async (_input, init) => {
+        capturedSignal = init?.signal ?? undefined;
+        capturedBody = JSON.parse(String(init?.body)) as Record<
+          string,
+          unknown
+        >;
+        return new Response("ok");
+      });
+      await createMaomaoWritingFetch(
+        config,
+        config.apiKey,
+        fetcher
+      )("https://cloud.example.test/chat/completions", {
+        method: "POST",
+        body: "{}",
+        signal: controller.signal
+      });
+      expect(capturedBody).toMatchObject({
+        deadlineMode: "client-controlled",
+        timeoutMs: MAOMAO_WRITING_FALLBACK_TIMEOUT_MS
+      });
+      await vi.advanceTimersByTimeAsync(200_000);
+      expect(capturedSignal?.aborted).toBe(false);
+      controller.abort();
+      expect(capturedSignal?.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("stops an already cancelled request before calling the cloud", async () => {

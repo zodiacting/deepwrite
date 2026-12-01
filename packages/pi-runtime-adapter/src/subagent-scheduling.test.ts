@@ -123,6 +123,47 @@ describe("subagent task plan", () => {
       )
     ).toThrow("普通团队成员不能指定资料库管理目标");
   });
+
+  it("rejects identical duplicate tasks sent to the same member in one call", () => {
+    expect(() =>
+      planSubagentTasks(
+        [
+          {
+            key: "outline_1",
+            subagent_id: "chapter_writer",
+            task: "写黄金三章细纲"
+          },
+          {
+            key: "outline_2",
+            subagent_id: "chapter_writer",
+            task: "  写黄金三章细纲  "
+          }
+        ],
+        definitions
+      )
+    ).toThrow("任务内容完全重复");
+
+    // Distinct sections or distinct task scopes remain valid.
+    expect(() =>
+      planSubagentTasks(
+        [
+          {
+            key: "ch1",
+            subagent_id: "chapter_writer",
+            task: "写黄金三章细纲",
+            sections: [{ id: "ch1", task: "第1章" }]
+          },
+          {
+            key: "ch2",
+            subagent_id: "chapter_writer",
+            task: "写黄金三章细纲",
+            sections: [{ id: "ch2", task: "第2章" }]
+          }
+        ],
+        definitions
+      )
+    ).not.toThrow();
+  });
 });
 
 function request(

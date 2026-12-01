@@ -234,6 +234,8 @@ export function handleSubagentEvent(
 /**
  * Names every queued card of a multi-task call before its children start,
  * with the scheduler's final dependencies. Started cards keep their own state.
+ * Also drops a single-task `pending:<toolCallId>` placeholder when the runtime
+ * expanded one submitted task into multiple scheduled batches (`_batch1`, ...).
  */
 export function handleSubagentPlanned(
   ctx: Pick<AgentConversationContext, "ensureSubagentMessage">,
@@ -242,6 +244,19 @@ export function handleSubagentPlanned(
   const { parentToolCallId, runId, tasks } = event.payload;
   const message = ctx.ensureSubagentMessage(runId, event.timestamp);
   message.processingStartedAt ??= event.timestamp;
+  if (message.subagentRuns?.length) {
+    const plannedIndices = new Set(tasks.map((planned) => planned.index));
+    message.subagentRuns = message.subagentRuns.filter((candidate) => {
+      if (
+        candidate.parentToolCallId !== parentToolCallId ||
+        !candidate.subagentRunId.startsWith("pending:")
+      ) {
+        return true;
+      }
+      if (!candidate.batchTask) return false;
+      return plannedIndices.has(candidate.batchTask.index);
+    });
+  }
   for (const planned of tasks) {
     const batchTask = {
       index: planned.index,

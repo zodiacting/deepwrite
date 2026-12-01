@@ -1,7 +1,11 @@
 import type { TeamResultCapture } from "./team-result-capture";
 import { teamResultHandoff } from "./team-result-store";
 import type { Agent, AgentEvent } from "@earendil-works/pi-agent-core";
-import type { AssistantMessage, UserMessage } from "@earendil-works/pi-ai";
+import {
+  isRetryableAssistantError,
+  type AssistantMessage,
+  type UserMessage
+} from "@earendil-works/pi-ai";
 import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
 import { runAgentWithTurnRetries } from "./agent-turn-retry";
 import { createWriteApprovalGate } from "./kernel/write-approval-gate";
@@ -13,7 +17,9 @@ import {
   resolveSummaryModel
 } from "./kernel/context";
 import {
+  resolveSubagentIdleTimeoutMs,
   resolveSubagentTimeoutMs,
+  subagentIdleTimeoutMessage,
   subagentTimeoutMessage
 } from "./subagent-timeout";
 import {
@@ -67,16 +73,28 @@ export async function runSubagentLifecycle(
         })
       : undefined;
   const failureHandoff = createSubagentFailureHandoff();
-  // Declared before the handler so a cut-off reply can stop the child.
+  // Declared before the handler so a cut-off reply can stop the child, and
+  // model-stream activity resets the per-turn inactivity timer.
   let stopCutOff = (): void => {};
+  let resetTurnIdleTimeout = (): void => {};
+  let clearTurnIdleTimeout = (): void => {};
+  let modelRequestInFlight = false;
+  let turnIdleTimedOut = false;
+  let idleTimeoutFatal = false;
+  let currentTurnAttempt = 0;
+  let currentTurnMaxAttempts = 1;
+  let retryWaiting = false;
+  let turnIdleTimeouts = 0;
   const handleChildEvent = (event: AgentEvent): void => {
     if (!acceptingActivity) return;
     if (event.type === "message_start" && isAssistantMessage(event.message)) {
       lastReceivedText = "";
       lastStopReason = "pending";
+      resetTurnIdleTimeout();
     }
     failureHandoff.observe(event);
     if (event.type === "message_update" && isAssistantMessage(event.message)) {
+      resetTurnIdleTimeout();
       if (event.assistantMessageEvent.type === "thinking_delta") {
         emitProgress(
           {
@@ -107,6 +125,8 @@ export async function runSubagentLifecycle(
     }
 
     if (event.type === "tool_execution_start") {
+      modelRequestInFlight = false;
+      clearTurnIdleTimeout();
       emitProgress(
         {
           ...progressBase,
@@ -164,11 +184,18 @@ export async function runSubagentLifecycle(
     }
 
     if (event.type === "message_end" && isAssistantMessage(event.message)) {
+      modelRequestInFlight = false;
+      clearTurnIdleTimeout();
       lastReceivedText = readAssistantText(event.message);
       lastStopReason = event.message.stopReason;
       if (event.message.stopReason === "aborted") {
-        terminalAborted = true;
-        terminalError = event.message.errorMessage || "子智能体运行已中止。";
+        if (turnIdleTimedOut) {
+          idleTimeoutFatal = true;
+          terminalError = subagentIdleTimeoutMessage(idleTimeoutMs);
+        } else {
+          terminalAborted = true;
+          terminalError = event.message.errorMessage || "子智能体运行已中止。";
+        }
       } else if (
         event.message.stopReason === "error" ||
         event.message.errorMessage
@@ -221,8 +248,45 @@ export async function runSubagentLifecycle(
   let summary = "";
   let timedOut = false;
   let timeout: NodeJS.Timeout | undefined;
+  let idleTimeout: NodeJS.Timeout | undefined;
   let running: Promise<PromptOutcome> | undefined;
   const timeoutMs = resolveSubagentTimeoutMs(input.timeoutMs);
+  const idleTimeoutMs = resolveSubagentIdleTimeoutMs(input.idleTimeoutMs);
+  clearTurnIdleTimeout = () => {
+    if (idleTimeout) clearTimeout(idleTimeout);
+    idleTimeout = undefined;
+  };
+  resetTurnIdleTimeout = () => {
+    clearTurnIdleTimeout();
+    if (
+      !acceptingActivity ||
+      !modelRequestInFlight ||
+      retryWaiting ||
+      idleTimeoutMs <= 0
+    ) {
+      return;
+    }
+    idleTimeout = setTimeout(() => {
+      idleTimeout = undefined;
+      if (!acceptingActivity || !modelRequestInFlight) return;
+      turnIdleTimedOut = true;
+      turnIdleTimeouts += 1;
+      if (
+        turnIdleTimeouts <= 1 &&
+        currentTurnAttempt < currentTurnMaxAttempts
+      ) {
+        // Abort only this attempt so the retry coordinator can retry once.
+        child.abort();
+        return;
+      }
+      acceptingActivity = false;
+      idleTimeoutFatal = true;
+      lifecycleController.abort();
+      child.abort();
+      resolveEarly?.({ kind: "timeout" });
+    }, idleTimeoutMs);
+    idleTimeout.unref();
+  };
   try {
     if (cancellationRequested) {
       status = "aborted";
@@ -323,6 +387,14 @@ export async function runSubagentLifecycle(
             : {}),
           signal: lifecycleController.signal,
           ...(input.retryPolicy ? { retryPolicy: input.retryPolicy } : {}),
+          classifyFailure: (message) => {
+            if (turnIdleTimedOut && message.stopReason === "aborted") {
+              return subagentIdleTimeoutMessage(idleTimeoutMs);
+            }
+            return isRetryableAssistantError(message)
+              ? message.errorMessage || "模型连接暂时不可用。"
+              : undefined;
+          },
           onEvent: handleChildEvent,
           onAssistantMessageEnded: (message, attempt) => {
             const usage = normalizeUsage(message.usage);
@@ -347,6 +419,13 @@ export async function runSubagentLifecycle(
             );
           },
           onTurnStarted: (attempt) => {
+            retryWaiting = false;
+            modelRequestInFlight = true;
+            turnIdleTimedOut = false;
+            if (attempt.attempt === 1) turnIdleTimeouts = 0;
+            currentTurnAttempt = attempt.attempt;
+            currentTurnMaxAttempts = attempt.maxAttempts;
+            resetTurnIdleTimeout();
             if (!acceptingActivity) return;
             emitProgress(
               {
@@ -357,7 +436,15 @@ export async function runSubagentLifecycle(
               `子智能体正在进行第 ${attempt.attempt} 次模型请求。`
             );
           },
+          onRetryRollback: () => {
+            modelRequestInFlight = false;
+            turnIdleTimedOut = false;
+            clearTurnIdleTimeout();
+          },
           onRetryScheduled: (retry) => {
+            retryWaiting = true;
+            modelRequestInFlight = false;
+            clearTurnIdleTimeout();
             if (!acceptingActivity) return;
             emitProgress(
               {
@@ -385,6 +472,9 @@ export async function runSubagentLifecycle(
     if (timedOut) {
       status = "error";
       errorMessage = subagentTimeoutMessage(timeoutMs);
+    } else if (idleTimeoutFatal) {
+      status = "error";
+      errorMessage = subagentIdleTimeoutMessage(idleTimeoutMs);
     } else if (cutOff) {
       status = "error";
       errorMessage = replies.cutOffMessage();
@@ -405,20 +495,28 @@ export async function runSubagentLifecycle(
     status = cancellationRequested || signal?.aborted ? "aborted" : "error";
     errorMessage = timedOut
       ? subagentTimeoutMessage(timeoutMs)
-      : cutOff
-        ? replies.cutOffMessage()
-        : error instanceof Error
-          ? error.message
-          : "子智能体运行失败。";
+      : idleTimeoutFatal
+        ? subagentIdleTimeoutMessage(idleTimeoutMs)
+        : cutOff
+          ? replies.cutOffMessage()
+          : error instanceof Error
+            ? error.message
+            : "子智能体运行失败。";
   } finally {
     acceptingActivity = false;
+    clearTurnIdleTimeout();
     if (timeout) clearTimeout(timeout);
     resolveEarly = undefined;
     signal?.removeEventListener("abort", abortChild);
   }
 
   const deliveredSummary = finalSummary?.();
-  if (deliveredSummary && !timedOut && status !== "aborted") {
+  if (
+    deliveredSummary &&
+    !timedOut &&
+    !idleTimeoutFatal &&
+    status !== "aborted"
+  ) {
     status = "completed";
     errorMessage = undefined;
   }

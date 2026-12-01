@@ -249,6 +249,96 @@ describe("agent conversation controller: multi-task delegation", () => {
     controller.dispose();
   });
 
+  it("replaces a single pending placeholder when auto-batching expands one task into multiple batches", async () => {
+    const runId = "run_single_auto_batched";
+    const deferred = createDeferredApi();
+    const controller = useAgentConversation({
+      api: () => deferred.api,
+      idleTimeoutMs: 10_000
+    });
+    controller.draft.value = "拆批写黄金三章";
+    const sessionId = controller.sessionId.value;
+    const sending = controller.sendMessage(document);
+    deferred.resolveAccepted(0, {
+      sessionId,
+      runId,
+      acceptedAt: new Date().toISOString(),
+      runtime
+    });
+    await sending;
+    controller.handleEvent(
+      createEnvelope(
+        "tool.call_requested",
+        {
+          sessionId,
+          runId,
+          toolCallId: "spawn_single_batched",
+          toolName: "spawn_subagent",
+          args: {
+            tasks: [
+              {
+                key: "golden_three_outline",
+                subagent_id: "webnovel_long_plot_architect",
+                task: "定制黄金三章细纲",
+                sections: [
+                  { id: "vol", task: "卷纲" },
+                  { id: "ch1", task: "第1章" }
+                ]
+              }
+            ]
+          },
+          runtime
+        },
+        eventOptions(sessionId, runId, "evt_single_batched_req")
+      )
+    );
+    const runs = () => controller.messages.value.at(-1)?.subagentRuns ?? [];
+    expect(runs()).toHaveLength(1);
+    expect(runs()[0]?.subagentRunId).toBe("pending:spawn_single_batched");
+
+    controller.handleEvent(
+      createEnvelope(
+        "subagent.planned",
+        {
+          sessionId,
+          runId,
+          parentToolCallId: "spawn_single_batched",
+          tasks: [
+            {
+              index: 0,
+              key: "golden_three_outline_batch1",
+              dependsOn: [],
+              subagentId: "webnovel_long_plot_architect",
+              name: "02 分卷与章纲节拍师",
+              task: "【本批交付单元：vol】\n定制黄金三章细纲",
+              runtime
+            },
+            {
+              index: 1,
+              key: "golden_three_outline_batch2",
+              dependsOn: ["golden_three_outline_batch1"],
+              subagentId: "webnovel_long_plot_architect",
+              name: "02 分卷与章纲节拍师",
+              task: "【本批交付单元：ch1】\n定制黄金三章细纲",
+              runtime
+            }
+          ]
+        },
+        eventOptions(sessionId, runId, "evt_single_batched_planned")
+      )
+    );
+
+    expect(runs()).toHaveLength(2);
+    expect(runs().map((run) => run.batchTask?.key)).toEqual([
+      "golden_three_outline_batch1",
+      "golden_three_outline_batch2"
+    ]);
+    expect(
+      runs().some((run) => run.subagentRunId === "pending:spawn_single_batched")
+    ).toBe(false);
+    controller.dispose();
+  });
+
   it("marks every planned card as failed when the task list is rejected", async () => {
     const runId = "run_batch_rejected";
     const { controller, sessionId } = await startedController(runId);

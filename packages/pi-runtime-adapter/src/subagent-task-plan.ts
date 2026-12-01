@@ -231,5 +231,41 @@ export function planSubagentTasks(
     }
   }
   assertAcyclic(tasks);
+  assertNoDuplicateTasks(tasks);
   return tasks;
+}
+
+function normalizeTaskSignatureText(text: string): string {
+  return text.replace(/\s+/gu, " ").trim();
+}
+
+/**
+ * Prevents the parent model from fanning out identical duplicate subtasks to
+ * the same member in one call (e.g. retrying a failed task as multiple copies).
+ * Distinct `sections`, `resumeResultId`, `draw_variants`, or `task` scopes are
+ * allowed.
+ */
+function assertNoDuplicateTasks(tasks: readonly SubagentTaskRequest[]): void {
+  if (tasks.length < 2) return;
+  const seen = new Map<string, string>();
+  for (const task of tasks) {
+    const signature = JSON.stringify([
+      task.definition.id,
+      normalizeTaskSignatureText(task.task),
+      task.outputKind ?? "",
+      task.resumeResultId ?? "",
+      (task.sections ?? []).map((section) => [
+        section.id,
+        normalizeTaskSignatureText(section.task)
+      ]),
+      task.draw?.variants ?? []
+    ]);
+    const previousKey = seen.get(signature);
+    if (previousKey) {
+      throw new Error(
+        `任务 ${task.key} 与 ${previousKey} 派给同一成员「${task.definition.name}」且任务内容完全重复，未执行任何任务。不要重复提交相同子任务；若需同一成员探索不同方案请用 draw_variants，若需拆小范围请给各任务指定不同的 sections 或明确不同的任务范围。`
+      );
+    }
+    seen.set(signature, task.key);
+  }
 }

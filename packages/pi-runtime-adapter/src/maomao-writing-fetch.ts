@@ -1,6 +1,9 @@
 import type { AgentProviderRuntimeConfig } from "@maomaoxiezuo/contracts";
 import { fetchMaomaoAuthenticated } from "./maomao-authenticated-fetch";
 
+/** Fallback bounded timeout for older cloud gateways without client-controlled mode. */
+export const MAOMAO_WRITING_FALLBACK_TIMEOUT_MS = 360_000;
+
 /** Use Pi's serializers and SSE parsers with the authenticated writing envelope. */
 export function createMaomaoWritingFetch(
   config: AgentProviderRuntimeConfig,
@@ -36,10 +39,14 @@ export function createMaomaoWritingFetch(
           projectId: "maomaoxiezuo",
           action: "writing_generate",
           requestKind: "agent",
-          timeoutMs: 180_000,
+          deadlineMode: "client-controlled",
+          timeoutMs: MAOMAO_WRITING_FALLBACK_TIMEOUT_MS,
           requestBody
         }),
-        signal: AbortSignal.any([request.signal, AbortSignal.timeout(180_000)]),
+        // Rely on caller cancellation (idle timers, subagent deadlines, and
+        // connection-test timeouts) instead of a fixed wall-clock timer that
+        // cuts off active reasoning/streaming mid-generation.
+        signal: request.signal,
         redirect: "error"
       },
       fetcher

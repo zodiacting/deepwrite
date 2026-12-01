@@ -87,7 +87,11 @@ export function batchTeamTasks(
       const sectionText = sections
         .map((section) => `${section.id}：${section.task}`)
         .join("\n");
-      const taskText = `${task.task}\n\n【系统拆批范围，优先于上述整体范围】本次只完成以下单元，保持完整度；其他单元由后续批次完成：\n${sectionText}`;
+      const sectionIds = sections.map((section) => section.id).join("、");
+      const taskText =
+        task.sections.length > count
+          ? `【本批交付单元：${sectionIds}】\n${task.task}\n\n【系统拆批范围，优先于上述整体范围】本次只完成以下单元，保持完整度；其他单元由后续批次完成：\n${sectionText}`
+          : `${task.task}\n\n【系统拆批范围，优先于上述整体范围】本次只完成以下单元，保持完整度；其他单元由后续批次完成：\n${sectionText}`;
       if (taskText.length > 20_000)
         throw new Error(
           "拆批后的派工说明超过上限，请减少共同背景或单元说明，未执行任务。"

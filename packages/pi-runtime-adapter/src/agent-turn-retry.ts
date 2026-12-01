@@ -19,18 +19,23 @@ export const DEFAULT_AGENT_TURN_RETRY_DELAYS_MS = [
 const DEFAULT_RETRY_JITTER_RATIO = 0.2;
 
 /**
- * The DeepWrite site gateway returns this 504 only after its own failover and
- * first-content budget ran out. Re-sending the whole context again and again
- * rarely helps and multiplies upstream load, so such a turn retries once.
+ * Timeouts (site gateway 504s, fetch AbortSignal.timeout, or local idle
+ * aborts) already consumed minutes before failing. Re-sending the same large
+ * request five times multiplies wait time into 15–20+ minutes and rarely helps,
+ * so timeout failures retry at most once per turn.
  */
-const SITE_GATEWAY_TIMEOUT =
-  /upstream_(?:startup_)?timeout|等待上游响应超时|等待首段内容已超过总启动预算/u;
-const SITE_GATEWAY_TIMEOUT_MAX_RETRIES = 1;
+const TIMEOUT_RETRY_CAP_PATTERN =
+  /upstream_(?:startup_)?timeout|等待上游响应超时|等待首段内容已超过总启动预算|the operation was aborted due to timeout|timeout|timed out|超时|长时间没有返回新事件/iu;
+const TIMEOUT_FAILURE_MAX_RETRIES = 1;
 
-function isSiteGatewayTimeout(message: AssistantMessage): boolean {
+function isTimeoutFailure(
+  message: AssistantMessage,
+  reason: string | undefined
+): boolean {
   return (
-    message.stopReason === "error" &&
-    SITE_GATEWAY_TIMEOUT.test(message.errorMessage ?? "")
+    (message.stopReason === "error" || message.stopReason === "aborted") &&
+    (TIMEOUT_RETRY_CAP_PATTERN.test(message.errorMessage ?? "") ||
+      TIMEOUT_RETRY_CAP_PATTERN.test(reason ?? ""))
   );
 }
 
@@ -241,7 +246,7 @@ export async function runAgentWithTurnRetries(
     { schedule: AgentTurnRetrySchedule; message: AssistantMessage } | undefined;
   let overflowRecoveryAttempted = false;
   let overflowContinuationPending = false;
-  let siteGatewayTimeouts = 0;
+  let timeoutFailures = 0;
 
   const unsubscribe = options.agent.subscribe(async (event, signal) => {
     if (event.type === "turn_start") {
@@ -250,7 +255,7 @@ export async function runAgentWithTurnRetries(
         activeTurn = { ...activeTurn, attempt: activeTurn.attempt + 1 };
       } else {
         turnSequence += 1;
-        siteGatewayTimeouts = 0;
+        timeoutFailures = 0;
         activeTurn = {
           turnId: `${options.runId}:turn:${turnSequence}`,
           attempt: 1,
@@ -335,17 +340,11 @@ export async function runAgentWithTurnRetries(
       return;
     }
 
-    const siteGatewayTimeout =
-      event.type === "message_end" &&
-      isAssistantMessage(event.message) &&
-      isSiteGatewayTimeout(event.message);
-    if (siteGatewayTimeout) siteGatewayTimeouts += 1;
     if (
       event.type === "message_end" &&
       isAssistantMessage(event.message) &&
       activeTurn &&
-      activeTurn.attempt < maxAttempts &&
-      siteGatewayTimeouts <= SITE_GATEWAY_TIMEOUT_MAX_RETRIES
+      activeTurn.attempt < maxAttempts
     ) {
       const reason = emptyResponse
         ? event.message.errorMessage
@@ -353,7 +352,13 @@ export async function runAgentWithTurnRetries(
             getModelContentBlockReason(event.message)
           ? undefined
           : classifyFailure(event.message);
-      if (reason) {
+      const timeoutFailure =
+        reason !== undefined && isTimeoutFailure(event.message, reason);
+      if (timeoutFailure) timeoutFailures += 1;
+      if (
+        reason &&
+        (!timeoutFailure || timeoutFailures <= TIMEOUT_FAILURE_MAX_RETRIES)
+      ) {
         const baseDelayMs = policy.delaysMs[activeTurn.attempt - 1] ?? 0;
         const delayMs = jitterAgentTurnRetryDelay(baseDelayMs, policy.random);
         const schedule: AgentTurnRetrySchedule = {
@@ -361,9 +366,7 @@ export async function runAgentWithTurnRetries(
           failedAttempt: activeTurn.attempt,
           nextAttempt: activeTurn.attempt + 1,
           // The retry notice must not promise attempts the cap will refuse.
-          maxAttempts: siteGatewayTimeout
-            ? activeTurn.attempt + 1
-            : maxAttempts,
+          maxAttempts: timeoutFailure ? activeTurn.attempt + 1 : maxAttempts,
           delayMs,
           retryAt: new Date(policy.now() + delayMs).toISOString(),
           reason: reason.slice(0, 4_000)

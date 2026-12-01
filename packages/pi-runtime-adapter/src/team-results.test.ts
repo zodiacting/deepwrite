@@ -184,6 +184,8 @@ describe("complete team delivery", () => {
     expect(batches.slice(0, 3).map((t) => t.sections?.length)).toEqual([
       1, 1, 1
     ]);
+    expect(batches[0]!.task.startsWith("【本批交付单元：ep1】")).toBe(true);
+    expect(batches[1]!.task.startsWith("【本批交付单元：ep2】")).toBe(true);
     expect(teamOutputInstruction(input, batches[0]!)).toContain("完整交付");
     expect(
       teamOutputInstruction(

@@ -41,7 +41,10 @@ import type {
 } from "./subagent-types";
 export * from "./subagent-types";
 export { buildSubagentSystemPrompt } from "./subagent-helpers";
-export { DEFAULT_SUBAGENT_TIMEOUT_MS } from "./subagent-timeout";
+export {
+  DEFAULT_SUBAGENT_IDLE_TIMEOUT_MS,
+  DEFAULT_SUBAGENT_TIMEOUT_MS
+} from "./subagent-timeout";
 
 const BATCH_RESULT_MAX_LENGTH = 40_000;
 // 60 tasks × 600 characters stays within BATCH_RESULT_MAX_LENGTH.
@@ -164,9 +167,10 @@ function spawnDescription(
       : []),
     ...(hasResults
       ? [
-          "长篇成品、分集契约、逐集正文或多项审稿，请用 sections 显式列出要交付的单元，系统按模型输出预算自动拆批。output_kind 分 writing/review，分别沿用用户设置的详细度。完整结果通过成果 ID 用 read_team_result 分段读取；摘要不是成品。失败只补 missingSections，已交部分不得重写或改成极简版。"
+          "长篇成品、分集契约、逐集正文或多项审稿，请用 sections 显式列出要交付的单元，系统按模型输出预算自动拆批。output_kind 分 writing/review，分别沿用用户设置的详细度。完整结果通过成果 ID 用 read_team_result 分段读取；摘要不是成品。失败只补 missingSections（优先填 resume_result_id），已交部分不得重写或改成极简版。"
         ]
       : []),
+    "禁止在同一次调用里给同一成员重复提交相同任务；某个子任务因超时或错误失败后，先判断根因：有部分成果的用 resume_result_id 只补缺项，无成果的缩小单次范围/拆清边界后再派（或改写更聚焦的指令），不要把同一整包任务原样重发或拆成多个重复任务重试；若连续失败仍无进展，停止重复委派并向用户说明阻塞原因。",
     "用户消息里写作 #成员名 的是点名：对应工作必须交给该成员，不要自己做或改派他人。",
     "可用子智能体：",
     ...definitions.map((definition) => {
