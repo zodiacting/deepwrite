@@ -44,6 +44,9 @@ import {
   isNativeDeepSeekSearch
 } from "./deepseek-web-search";
 
+/** Streaming requests rely on idle timers and AbortSignal rather than OpenAI SDK's 10-minute default header timeout. */
+const DEFAULT_STREAMING_HEADER_TIMEOUT_MS = 60 * 60_000;
+
 type ProviderStreamFn = (
   model: Model<Api>,
   context: Context,
@@ -177,9 +180,12 @@ export function buildProviderRuntime(
     // "off" so pi-ai can serialize the provider-specific disable control
     // (`thinking: disabled`, `enable_thinking: false`, thinkingBudget: 0,
     // etc.). For catalog models, retain the catalog's known capability.
+    // For Maomao cloud routes, trust the server-synced capability flag.
     // Unknown/custom models are treated as capable: compatible providers can
     // honor the control, while providers without a control simply omit it.
-    reasoning: builtin?.reasoning ?? true,
+    reasoning: isMaomaoProvider(config.provider)
+      ? config.reasoning
+      : (builtin?.reasoning ?? true),
     // A custom endpoint has no Pi catalog metadata. Keep image blocks enabled
     // and let that endpoint return an explicit capability error if its selected
     // model is text-only; silently dropping a user image is never acceptable.
@@ -232,12 +238,16 @@ export function buildProviderRuntime(
         ...(isMaomao
           ? options
           : applyGeminiWritingSafetySettings(config, options ?? {})),
+        ...(options?.timeoutMs === undefined
+          ? { timeoutMs: DEFAULT_STREAMING_HEADER_TIMEOUT_MS }
+          : {}),
         ...(isMaomao
           ? {
               fetch: createMaomaoWritingFetch(
                 config,
                 effectiveApiKey,
-                options?.fetch
+                options?.fetch,
+                configuredThinkingLevel
               )
             }
           : {}),

@@ -5,12 +5,14 @@ import type {
   ThinkingLevel
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
+import { defaultSlotForDualModel } from "../utils/dualModelPresets";
 import { buildModelSelectOptions } from "../utils/modelSelectOptions";
 import PopupSelect from "./PopupSelect.vue";
 
 const t = createScopedTranslator("components.agentTeamCatalogFeature");
 const props = defineProps<{
   memberName: string;
+  role?: "planning" | "drafting" | undefined;
   modelId: string | null;
   thinkingLevel?: ThinkingLevel | undefined;
   temperature?: number | undefined;
@@ -69,6 +71,17 @@ function updateModel(value: string | number): void {
   const model = props.models.find((candidate) => candidate.id === modelId);
   if (!modelId || !model) {
     emit("select", { modelId: null });
+    return;
+  }
+  if (props.role) {
+    const defaults = defaultSlotForDualModel(props.role, model);
+    emit("select", {
+      modelId,
+      thinkingLevel: defaults.thinkingLevel,
+      ...(defaults.thinkingLevel === "off" && defaults.temperature !== undefined
+        ? { temperature: defaults.temperature }
+        : {})
+    });
     return;
   }
   const nextThinking = model.defaultThinkingLevel ?? "off";

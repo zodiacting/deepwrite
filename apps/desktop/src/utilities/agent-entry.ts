@@ -18,6 +18,9 @@ import { AgentRunRegistry } from "./agent-run-registry";
 import { createDecompositionServices } from "./agent-decomposition-services";
 import { bootUtility } from "./runtime";
 import { withAgentCloudCredentials } from "./agent-cloud-credentials";
+import { configureAgentFetchDispatcher } from "./agent-fetch-dispatcher";
+
+void configureAgentFetchDispatcher();
 
 /** A long project chat reads the book through the Core query bridge. */
 function readsLongProject({ task }: ExtrasAgentRunSpec): boolean {

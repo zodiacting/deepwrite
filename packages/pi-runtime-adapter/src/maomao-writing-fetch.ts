@@ -1,4 +1,7 @@
-import type { AgentProviderRuntimeConfig } from "@maomaoxiezuo/contracts";
+import type {
+  AgentProviderRuntimeConfig,
+  ThinkingLevel as ConfiguredThinkingLevel
+} from "@maomaoxiezuo/contracts";
 import { fetchMaomaoAuthenticated } from "./maomao-authenticated-fetch";
 
 /** Fallback bounded timeout for older cloud gateways without client-controlled mode. */
@@ -8,7 +11,8 @@ export const MAOMAO_WRITING_FALLBACK_TIMEOUT_MS = 360_000;
 export function createMaomaoWritingFetch(
   config: AgentProviderRuntimeConfig,
   accessToken: string,
-  fetcher: typeof fetch = globalThis.fetch
+  fetcher: typeof fetch = globalThis.fetch,
+  configuredThinkingLevel?: ConfiguredThinkingLevel
 ): typeof fetch {
   const base = new URL(config.baseUrl);
   const endpoint = new URL("/api/desktop/writing/llm", base);
@@ -41,6 +45,9 @@ export function createMaomaoWritingFetch(
           requestKind: "agent",
           deadlineMode: "client-controlled",
           timeoutMs: MAOMAO_WRITING_FALLBACK_TIMEOUT_MS,
+          ...(configuredThinkingLevel
+            ? { thinkingLevel: configuredThinkingLevel }
+            : {}),
           requestBody
         }),
         // Rely on caller cancellation (idle timers, subagent deadlines, and

@@ -194,6 +194,7 @@ watch(
       <p>{{ member.description }}</p>
       <AgentTeamMemberModelSelect
         :member-name="member.name"
+        :role="member.role"
         :model-id="member.modelId"
         :thinking-level="member.thinkingLevel"
         :temperature="member.temperature"

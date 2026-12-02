@@ -80,6 +80,7 @@ describe("Maomao writing transport through Pi", () => {
           requestKind: "agent",
           deadlineMode: "client-controlled",
           timeoutMs: MAOMAO_WRITING_FALLBACK_TIMEOUT_MS,
+          thinkingLevel: "off",
           requestBody: { model: config.modelId, stream: true }
         });
         expect(body.requestBody.tools).toHaveLength(1);
@@ -163,11 +164,15 @@ describe("Maomao writing transport through Pi", () => {
         );
       });
       vi.stubGlobal("fetch", fetcher);
-      const runtime = buildProviderRuntime({
-        ...config,
-        api,
-        cloudAuthSessionId: "00000000-0000-4000-8000-000000000001"
-      });
+      const runtime = buildProviderRuntime(
+        {
+          ...config,
+          api,
+          cloudAuthSessionId: "00000000-0000-4000-8000-000000000001"
+        },
+        undefined,
+        "off"
+      );
       const stream = await withMaomaoCredentialProvider(
         async () => ({
           baseUrl: config.baseUrl,
@@ -275,5 +280,26 @@ describe("Maomao writing transport through Pi", () => {
       })
     ).rejects.toMatchObject({ name: "AbortError" });
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("forwards explicit thinkingLevel in the cloud writing envelope", async () => {
+    let capturedBody: Record<string, unknown> | undefined;
+    const fetcher = vi.fn<typeof fetch>(async (_input, init) => {
+      capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return new Response("ok");
+    });
+    await createMaomaoWritingFetch(
+      config,
+      config.apiKey,
+      fetcher,
+      "off"
+    )("https://cloud.example.test/chat/completions", {
+      method: "POST",
+      body: "{}"
+    });
+    expect(capturedBody).toMatchObject({
+      deadlineMode: "client-controlled",
+      thinkingLevel: "off"
+    });
   });
 });
