@@ -2,16 +2,14 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.9.6",
-  "title": "毛毛写作 1.9.6",
-  "publishedAt": "2026-12-02T02:04:24.700Z",
+  "version": "1.9.7",
+  "title": "毛毛写作 1.9.7",
+  "publishedAt": "2026-12-02T02:50:16.821Z",
   "releaseNotes": [
-    "修复云端写作模型关闭思考未透传至上游的问题，写手模型关闭思考真实生效",
-    "修复智能体团队单成员选模型未按写手/策划角色套用默认思考与温度预设的问题",
-    "移除桌面端底层 undici 300 秒与 OpenAI SDK 10 分钟隐性请求超时截断，提升长章节与复杂对话稳定性"
+    "基于 1.9.6 当前源码重新打包发布，包含云端思考开关、角色模型预设及长请求稳定性修复。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.9.6",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.9.7",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
