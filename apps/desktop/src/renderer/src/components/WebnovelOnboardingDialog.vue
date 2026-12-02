@@ -125,8 +125,10 @@ const presetText = computed(() => dualModelPresetText(locale.value));
 const modelOptions = computed(() => buildModelSelectOptions(props.models));
 const hasModels = computed(() => modelOptions.value.length > 0);
 const trackPresetOptions = computed(() => [
-  { value: "fanqie_fast", label: t("presetFanqie") },
+  { value: "craft_farming", label: t("presetCraft") },
+  { value: "brainhole_light", label: t("presetBrainhole") },
   { value: "qidian_serial", label: t("presetQidian") },
+  { value: "fanqie_fast", label: t("presetFanqie") },
   { value: "female_emotion", label: t("presetFemale") },
   { value: "short_twist", label: t("presetShort") },
   { value: "none", label: t("presetNone") }
@@ -323,7 +325,8 @@ async function refreshNarrativeMode(): Promise<void> {
     if (requestId === narrativeModeRequestId && !narrativeModeDirty.value)
       narrativeMode.value = DEFAULT_WEBNOVEL_NARRATIVE_MODE;
   } finally {
-    if (requestId === narrativeModeRequestId) narrativeModeLoading.value = false;
+    if (requestId === narrativeModeRequestId)
+      narrativeModeLoading.value = false;
   }
 }
 
@@ -605,8 +608,8 @@ function skillSelected(skillId: string): boolean {
               <label v-if="selectedBook" class="field-label">
                 {{
                   formatWebnovelHubText(
-                    locale === 'en-US' ? 'en-US' : 'zh-CN',
-                    'hubNarrativeModeLabel'
+                    locale === "en-US" ? "en-US" : "zh-CN",
+                    "hubNarrativeModeLabel"
                   )
                 }}
                 <PopupSelect
@@ -619,17 +622,15 @@ function skillSelected(skillId: string): boolean {
                     )
                   "
                   :menu-z-index="2100"
-                  @update:model-value="
-                    selectNarrativeMode(String($event))
-                  "
+                  @update:model-value="selectNarrativeMode(String($event))"
                 />
                 <small>
                   {{
                     formatWebnovelHubText(
-                      locale === 'en-US' ? 'en-US' : 'zh-CN',
-                      narrativeMode === 'shortdrama_adapted'
-                        ? 'hubNarrativeModeShortHint'
-                        : 'hubNarrativeModeStandardHint'
+                      locale === "en-US" ? "en-US" : "zh-CN",
+                      narrativeMode === "shortdrama_adapted"
+                        ? "hubNarrativeModeShortHint"
+                        : "hubNarrativeModeStandardHint"
                     )
                   }}
                 </small>

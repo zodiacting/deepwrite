@@ -341,4 +341,102 @@ describe("applyCreateBookWebnovelSetup", () => {
       expect(dispatchPrompt).not.toHaveBeenCalled();
     }
   );
+
+  it("binds all four long webnovel cloud skills and writes the craft_farming engine without forced deathmatches", async () => {
+    const writeAgentsMd = vi.fn(
+      async (_input: { bookId: string; content: string }) => ({})
+    );
+    const updateBindings = vi.fn(async () => ({}));
+    const api = {
+      long: {
+        readAgentsMd: vi.fn(async ({ bookId }: { bookId: string }) => ({
+          bookId,
+          content: "# Long Book",
+          truncated: false
+        })),
+        writeAgentsMd,
+        list: vi.fn(async () => ({
+          books: [
+            {
+              id: "long-craft-1",
+              title: "废土修枪铺",
+              linkedMaterialIdsByKind: {
+                character: [],
+                gimmick: [],
+                plot: [],
+                draft: [],
+                other: []
+              },
+              linkedSkillIdsByKind: {
+                general: [],
+                plot: [],
+                style: [],
+                other: []
+              }
+            }
+          ]
+        })),
+        updateBindings
+      },
+      agentTeams: {
+        list: vi.fn(async () => ({ teams: [], bookBindings: {} }))
+      },
+      maomaoCloudSkills: {
+        syncCatalog: vi.fn(async () => ({
+          items: [
+            { skillId: "maomao-webnovel-exemplars" },
+            { skillId: "maomao-webnovel-long-market" },
+            { skillId: "maomao-webnovel-long-pacing" },
+            { skillId: "maomao-webnovel-long-prose" }
+          ]
+        }))
+      }
+    } as unknown as MaomaoxiezuoApi;
+
+    await applyCreateBookWebnovelSetup(
+      "long-craft-1",
+      {
+        workspaceType: "long",
+        title: "废土修枪铺",
+        genre: "科幻",
+        webnovelSetup: {
+          applyWebnovelPreset: true,
+          trackPresetId: "craft_farming",
+          genreSuiteId: "wasteland_craft",
+          narrativeMode: "shortdrama_adapted",
+          afterCreateAction: "workspace"
+        }
+      },
+      {
+        api: () => api,
+        models: [],
+        preferences: DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
+        currentCategory: () => null,
+        savePreferences: vi.fn(() => true),
+        applyStage: vi.fn(),
+        openWorkflowHub: vi.fn()
+      }
+    );
+
+    const written = writeAgentsMd.mock.calls[0]?.[0].content ?? "";
+    expect(written).toContain("经营手艺发育流");
+    expect(written).toContain("废土手艺 · 黑作坊与生存细账");
+    expect(written).toContain("严禁开篇强塞死斗");
+    expect(updateBindings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookId: "long-craft-1",
+        linkedSkillIdsByKind: {
+          general: [],
+          plot: [
+            "cloud:maomao-webnovel-exemplars",
+            "cloud:maomao-webnovel-long-market",
+            "cloud:maomao-webnovel-long-pacing",
+            "cloud:maomao-webnovel-long-prose"
+          ],
+          style: [],
+          other: []
+        }
+      })
+    );
+  });
 });

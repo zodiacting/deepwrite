@@ -66,8 +66,8 @@ const actualExemplars = readdirSync(referenceDirectory)
   });
 
 describe("bounded skill reference selection", () => {
-  it("keeps all 13 shipped Markdown cards below the maintenance and runtime caps", () => {
-    expect(actualExemplars).toHaveLength(13);
+  it("keeps all 16 shipped Markdown cards below the maintenance and runtime caps", () => {
+    expect(actualExemplars).toHaveLength(16);
     for (const card of actualExemplars) {
       expect(card.description, card.id).not.toBe("");
       expect(card.content.length, card.id).toBeGreaterThan(0);
@@ -76,6 +76,9 @@ describe("bounded skill reference selection", () => {
     }
   });
   it.each([
+    ["废土科幻 黑作坊 手艺 军火", "wasteland-craft"],
+    ["奇趣 摆烂 恋综 吃瓜", "urban-brainhole-light"],
+    ["走阴 法医 刑侦 尸检", "folklore-detective"],
     ["历史古代 毒士权谋 律法反杀", "history-prodigal"],
     ["古代种田 边关发配 开荒", "era-farming"],
     ["国运 民俗 中式恐怖 规则设计", "guoyun-folklore"],
@@ -129,7 +132,16 @@ describe("bounded skill reference selection", () => {
     ["职场", "female-modern-romance"],
     ["暧昧", "female-modern-romance"],
     ["死考", "suspense-rules"],
-    ["毒士", "history-prodigal"]
+    ["毒士", "history-prodigal"],
+    ["废土", "wasteland-craft"],
+    ["黑作坊", "wasteland-craft"],
+    ["手艺", "wasteland-craft"],
+    ["摆烂", "urban-brainhole-light"],
+    ["恋综", "urban-brainhole-light"],
+    ["吃瓜", "urban-brainhole-light"],
+    ["走阴", "folklore-detective"],
+    ["法医", "folklore-detective"],
+    ["刑侦", "folklore-detective"]
   ])(
     "routes the atomic keyword %s among all shipped siblings",
     (phrase, wanted) => {
@@ -242,10 +254,7 @@ describe("bounded skill reference selection", () => {
     ).toEqual([`${entry.id}:ref:fantasy`]);
   });
   it("matches the narrative-track POV card from a marked AGENTS.md block beyond the head snippet", () => {
-    const card = ref(
-      "narrative-track-and-pov.md",
-      "创作轨道与主角视角锚点"
-    );
+    const card = ref("narrative-track-and-pov.md", "创作轨道与主角视角锚点");
     const run = input([card], "继续");
     run.workspaceContext!.longWorkspace = {
       ...workspace("long", "draft", "chapter_one"),
@@ -254,7 +263,10 @@ describe("bounded skill reference selection", () => {
     expect(selectRelevantSkillReferences(run, [entry])).toEqual([card]);
   });
   it("lets prompt specific craft cards outrank a background narrative-mode anchor", () => {
-    const narrative = ref("narrative-track-and-pov.md", "创作轨道与主角视角锚点");
+    const narrative = ref(
+      "narrative-track-and-pov.md",
+      "创作轨道与主角视角锚点"
+    );
     const antiAi = ref("anti-ai-slop.md", "去AI味，避免翻译腔");
     const golden = ref("golden-three-chapters.md", "黄金三章开头");
     const run = input(
@@ -263,17 +275,17 @@ describe("bounded skill reference selection", () => {
     );
     run.workspaceContext!.longWorkspace = {
       ...workspace("long", "draft", "chapter_one"),
-      agentsMd: "<!-- maomao:narrative-mode:start -->\n<!-- mode: standard_webnovel -->\n正常网文向\n<!-- maomao:narrative-mode:end -->"
+      agentsMd:
+        "<!-- maomao:narrative-mode:start -->\n<!-- mode: standard_webnovel -->\n正常网文向\n<!-- maomao:narrative-mode:end -->"
     };
-    expect(selectRelevantSkillReferences(run, [entry]).map((card) => card.id)).toEqual([
-      antiAi.id,
-      golden.id
-    ]);
+    expect(
+      selectRelevantSkillReferences(run, [entry]).map((card) => card.id)
+    ).toEqual([antiAi.id, golden.id]);
 
     run.prompt = "继续";
-    expect(selectRelevantSkillReferences(run, [entry]).map((card) => card.id)).toContain(
-      narrative.id
-    );
+    expect(
+      selectRelevantSkillReferences(run, [entry]).map((card) => card.id)
+    ).toContain(narrative.id);
   });
   it("matches a history exemplar from book title and genre without evicting two craft cards", () => {
     const run = input(

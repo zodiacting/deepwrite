@@ -62,6 +62,7 @@ export type CreateBookAfterAction = "start-chat" | "open-hub" | "workspace";
 export interface CreateBookWebnovelSetup {
   applyWebnovelPreset: boolean;
   trackPresetId: WebnovelTrackPresetId;
+  genreSuiteId?: string;
   narrativeMode?: WebnovelNarrativeMode;
   dualModelPreferences?: DualModelWorkflowPreferences;
   afterCreateAction: CreateBookAfterAction;

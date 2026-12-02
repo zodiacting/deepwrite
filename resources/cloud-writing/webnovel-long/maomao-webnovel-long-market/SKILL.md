@@ -1,24 +1,27 @@
 ---
 name: maomao-webnovel-long-market
-description: 长篇商业网文平台打法与热门题材核心工艺，覆盖番茄免费流、起点订阅流、黄金三章留存、玄幻仙侠、都市系统、女频言情与悬疑末世。
+description: 长篇商业网文平台打法与全题材核心工艺，覆盖番茄免费流、起点订阅流、四大黄金三章开篇引擎、玄幻仙侠、废土手艺、都市脑洞、历史种田、奇幻领主、女频言情与悬疑民俗。
 ---
 
 # 长篇网文平台与题材打法
 
-本技能包提供商业中文长篇网文的平台定位与主流题材创作方法论，帮助作者与编辑室在立项、开篇及转折期精准命中目标读者的核心爽点与留存预期。
+本技能包提供商业中文长篇网文的平台定位与全题材创作方法论，帮助作者与编辑室在立项、开篇及转折期精准选对**开篇驱动引擎**，告别“任何题材上来都强塞死斗”的机械套路。
 
 ## 平台与开篇参考卡
 
 - [番茄免费长篇打法：前3章与前3万字留存](references/platform-fanqie.md)
 - [起点订阅流打法：世界观沉浸、力量体系与追读曲线](references/platform-qidian.md)
-- [黄金三章逐章结构：开篇抓手、金手指激活与防劝退](references/golden-three-chapters.md)
+- [黄金三章逐章结构：四大开篇引擎、碎段立关系与25/75放大](references/golden-three-chapters.md)
 
 ## 主流题材参考卡
 
-- [玄幻与仙侠：境界资源体系、宗门副本与越阶反杀](references/genre-xuanhuan-xianxia.md)
-- [都市、系统、脑洞与高武：现实痛点、正反馈与身份反差](references/genre-urban-system.md)
-- [女频言情、古言现言与宅斗宫斗：情绪价值、拉扯张力与女主主权](references/genre-female-romance.md)
-- [悬疑、规则怪谈与末世求生：信息阶梯、规则博弈与高能反转](references/genre-suspense-apocalypse.md)
+- [玄幻与仙侠：境界资源体系、修仙百艺、儒道洪荒与越阶反杀](references/genre-xuanhuan-xianxia.md)
+- [废土、科幻末世与手艺经营：生存细账、造物正反馈与势力跃迁](references/genre-wasteland-scifi-craft.md)
+- [都市、系统、脑洞与高武：现实账单、摆烂轻喜与身份反差](references/genre-urban-system.md)
+- [历史脑洞、儒道科举与年代种田：制度红利、家计算账与阳谋破局](references/genre-history-farming-era.md)
+- [西方奇幻、全民领主与游戏异界：资源置换、词条机制与基建碾压](references/genre-fantasy-lord-game.md)
+- [女频言情、古言现言与宅斗宫斗：情绪价值、读心吃瓜与女主主权](references/genre-female-romance.md)
+- [悬疑、民俗走阴、法医刑侦与规则末世：信息阶梯与高能反转](references/genre-suspense-apocalypse.md)
 
 ## 使用原则
 

@@ -16,7 +16,11 @@ const genreKeys: Readonly<Record<string, TranslationKey>> = {
   现实: "components.catalogLabels.realism",
   历史: "components.catalogLabels.historical",
   军事: "components.catalogLabels.military",
-  言情: "components.catalogLabels.romance"
+  言情: "components.catalogLabels.romance",
+  末世: "components.catalogLabels.apocalypse",
+  游戏: "components.catalogLabels.gaming",
+  古言: "components.catalogLabels.ancientRomance",
+  年代: "components.catalogLabels.periodFiction"
 };
 const formatKeys: Readonly<Record<string, TranslationKey>> = {
   正文: "components.catalogLabels.manuscript",

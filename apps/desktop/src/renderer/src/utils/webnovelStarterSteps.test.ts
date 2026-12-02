@@ -16,7 +16,7 @@ describe("webnovelStarterGuide", () => {
     expect(guide.steps[0].prompt).toContain("悬疑");
     expect(guide.steps[0].prompt).toContain("3 个差异化卖点方向");
     expect(guide.steps[0].description).toBe(
-      "先聊你的设定或直接抽卡，再锁定卖点与前三章骨架"
+      "先聊你的设定或直接抽卡，再锁定题材开篇引擎与前三章骨架"
     );
     expect(guide.steps[0].prompt).toContain("第一轮请先与我简短交流确认需求");
     expect(guide.steps[0].prompt).toContain(

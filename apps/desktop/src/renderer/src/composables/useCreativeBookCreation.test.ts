@@ -121,4 +121,56 @@ describe("creative book creation routing", () => {
     await flow.createCreativeBook(template);
     expect(createShort).toHaveBeenLastCalledWith(template);
   });
+
+  it("still runs webnovel setup to persist narrativeMode when applyWebnovelPreset is false", async () => {
+    const writeAgentsMd = vi.fn(async () => ({}));
+    const api = {
+      long: {
+        readAgentsMd: vi.fn(async ({ bookId }: { bookId: string }) => ({
+          bookId,
+          content: "# Rules",
+          truncated: false
+        })),
+        writeAgentsMd
+      }
+    };
+    const flow = useCreativeBookCreation({
+      open: ref(false),
+      pending: () => false,
+      settings: ref([]),
+      catalog: ref(null),
+      createLong: vi.fn(async () => "long-unchecked"),
+      createShort: vi.fn(async () => null),
+      webnovelSetupContext: () => ({
+        api: () => api as never,
+        models: [],
+        preferences: {
+          enabled: false,
+          onboardingDismissed: false,
+          planning: { modelId: null },
+          drafting: { modelId: null }
+        },
+        currentCategory: () => null,
+        applyStage: vi.fn()
+      }),
+      openSettings: vi.fn(async () => {})
+    });
+    await flow.createCreativeBook({
+      workspaceType: "long",
+      title: "自定义长篇",
+      genre: "玄幻",
+      webnovelSetup: {
+        applyWebnovelPreset: false,
+        trackPresetId: "qidian_serial",
+        narrativeMode: "standard_webnovel",
+        afterCreateAction: "workspace"
+      }
+    });
+    expect(writeAgentsMd).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookId: "long-unchecked",
+        content: expect.stringContaining("mode: standard_webnovel")
+      })
+    );
+  });
 });

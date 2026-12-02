@@ -48,7 +48,7 @@ export function useCreativeBookCreation(options: CreativeBookCreationOptions) {
   async function createCreativeBook(input: CreateCreativeBookPayload) {
     const { submitCreativeBook } = await import("./submitCreativeBook");
     const bookId = await submitCreativeBook(input, options);
-    if (bookId && input.webnovelSetup?.applyWebnovelPreset) {
+    if (bookId && input.webnovelSetup) {
       const { applyCreateBookWebnovelSetup } =
         await import("./applyCreateBookWebnovelSetup");
       const context = options.webnovelSetupContext?.();

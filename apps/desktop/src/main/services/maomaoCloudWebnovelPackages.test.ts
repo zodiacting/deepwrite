@@ -63,7 +63,7 @@ describe("commercial web-novel suite delivery", () => {
         suite === "webnovel-long" ? 4 : suite === "webnovel-short" ? 3 : 1
       );
       expect(delivery.runtime).toHaveLength(
-        suite === "webnovel-long" ? 24 : suite === "webnovel-short" ? 15 : 15
+        suite === "webnovel-long" ? 27 : suite === "webnovel-short" ? 15 : 18
       );
       if (suite === "webnovel-long" || suite === "webnovel-short") {
         const manifest = JSON.parse(
@@ -96,7 +96,7 @@ describe("commercial web-novel suite delivery", () => {
           ),
           "utf8"
         );
-        expect(manifest.contentVersion).toBe("1.5.0");
+        expect(manifest.contentVersion).toBe("1.6.0");
         for (const bundle of delivery.receipt.bundles) {
           const publish = JSON.parse(
             await readFile(
@@ -104,8 +104,8 @@ describe("commercial web-novel suite delivery", () => {
               "utf8"
             )
           ) as { contentVersion: string; description: string };
-          expect(publish.contentVersion).toBe("1.5.0");
-          expect(publish.description).toContain("内容版本1.5.0");
+          expect(publish.contentVersion).toBe("1.6.0");
+          expect(publish.description).toContain("内容版本1.6.0");
           expect(publish.description).not.toContain("1.1.0");
         }
         const packageSkillId =
@@ -173,7 +173,7 @@ describe("commercial web-novel suite delivery", () => {
         const manifest = JSON.parse(
           await readFile(join(delivery.source, "manifest.json"), "utf8")
         ) as { contentVersion: string };
-        expect(manifest.contentVersion).toBe("1.3.0");
+        expect(manifest.contentVersion).toBe("1.4.0");
       }
       expect(delivery.runtime.length).toBeLessThan(
         ATTACHED_CONTEXT_MAX_ITEMS / 2
@@ -514,7 +514,7 @@ describe("commercial web-novel suite delivery", () => {
         links += validateCloudWritingMarkdownLinks(
           await cloudWritingBundleEntries(join(delivery.source, entry.skillId))
         );
-    expect(links).toBe(38);
+    expect(links).toBe(44);
     const exemplars = delivered.find(
       (delivery) => delivery.suite === "webnovel-exemplars"
     )!;
@@ -523,9 +523,9 @@ describe("commercial web-novel suite delivery", () => {
         join(exemplars.source, "maomao-webnovel-exemplars")
       )
     );
-    expect(exemplarLinks).toBe(13);
+    expect(exemplarLinks).toBe(16);
     const runtime = delivered.flatMap((delivery) => delivery.runtime);
-    expect(runtime).toHaveLength(54);
+    expect(runtime).toHaveLength(60);
     expect(runtime.length).toBeLessThan(ATTACHED_CONTEXT_MAX_ITEMS);
   });
 

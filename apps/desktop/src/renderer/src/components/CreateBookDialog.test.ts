@@ -80,8 +80,20 @@ describe("CreateBookDialog shared libraries", () => {
       ]
     } as never;
     const view = renderBindings(CreateBookDialog, { open: true });
-    const state = (view.vm.$ as unknown as { setupState: Record<string, any> })
-      .setupState;
+    const state = (
+      view.vm.$ as unknown as { setupState: Record<string, unknown> }
+    ).setupState as {
+      webnovelText: unknown;
+      title: string;
+      planning: unknown;
+      drafting: unknown;
+      submit(): void;
+      workspaceType: string;
+      genre: string;
+      genreSuiteId: string;
+      trackPresetId: string;
+      narrativeMode: string;
+    };
     await vi.waitFor(() => {
       expect(state.webnovelText).not.toBeNull();
     });
@@ -110,7 +122,10 @@ describe("CreateBookDialog shared libraries", () => {
     activate(adjustButton!);
     await nextTick();
     expect(adjustButton?.props["aria-expanded"]).toBe(true);
-    const expandedText = view.nodes().map((node) => node.text).join(" ");
+    const expandedText = view
+      .nodes()
+      .map((node) => node.text)
+      .join(" ");
     expect(expandedText).toContain("规划 / 审稿模型");
     expect(expandedText).toContain("正文 / 润色模型");
     expect(expandedText).toContain("创作轨道");
@@ -130,6 +145,8 @@ describe("CreateBookDialog shared libraries", () => {
     expect(submit.webnovelSetup).toEqual(
       expect.objectContaining({
         applyWebnovelPreset: true,
+        trackPresetId: "short_twist",
+        genreSuiteId: "short_family_slap",
         narrativeMode: "shortdrama_adapted",
         afterCreateAction: "workspace",
         dualModelPreferences: expect.objectContaining({
@@ -138,6 +155,19 @@ describe("CreateBookDialog shared libraries", () => {
         })
       })
     );
+
+    state.workspaceType = "long";
+    await nextTick();
+    state.genre = "科幻";
+    await nextTick();
+    expect(state.genreSuiteId).toBe("wasteland_craft");
+    expect(state.trackPresetId).toBe("craft_farming");
+
+    state.genre = "古言";
+    await nextTick();
+    expect(state.genreSuiteId).toBe("ancient_melon");
+    expect(state.trackPresetId).toBe("brainhole_light");
+    expect(state.narrativeMode).toBe("standard_webnovel");
 
     state.workspaceType = "script";
     await nextTick();

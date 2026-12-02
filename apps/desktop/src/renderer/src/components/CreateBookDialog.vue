@@ -132,10 +132,46 @@ const bindings = ref<{
 const agentTeamIds = ref<string[]>([]);
 const webnovelText = ref<CreateBookWebnovelPresetText | null>(null);
 const applyWebnovelPreset = ref(true);
+const genreSuiteId = ref("short_family_slap");
 const trackPresetId = ref<WebnovelTrackPresetId>("short_twist");
 const narrativeMode = ref<WebnovelNarrativeMode>(
   DEFAULT_WEBNOVEL_NARRATIVE_MODE
 );
+const activeSuiteOptions = computed(() =>
+  workspaceType.value === "script" || !webnovelText.value
+    ? []
+    : webnovelText.value.suiteOptions(workspaceType.value, genre.value)
+);
+const activeSuite = computed(() =>
+  workspaceType.value === "script" || !webnovelText.value
+    ? null
+    : webnovelText.value.defaultSuiteFor(
+        workspaceType.value,
+        genre.value,
+        genreSuiteId.value
+      )
+);
+function syncSuiteDefaults(suiteId?: string | null): void {
+  if (workspaceType.value === "script") return;
+  if (!webnovelText.value) {
+    genreSuiteId.value =
+      workspaceType.value === "short"
+        ? "short_family_slap"
+        : "xuanhuan_scholar";
+    trackPresetId.value =
+      workspaceType.value === "short" ? "short_twist" : "qidian_serial";
+    narrativeMode.value = DEFAULT_WEBNOVEL_NARRATIVE_MODE;
+    return;
+  }
+  const suite = webnovelText.value.defaultSuiteFor(
+    workspaceType.value,
+    genre.value,
+    suiteId
+  );
+  genreSuiteId.value = suite.id;
+  trackPresetId.value = suite.trackPresetId;
+  narrativeMode.value = suite.narrativeMode;
+}
 const showDualModelEditor = ref(false);
 const { preferences: dualModelPreferences } = useDualModelWorkflowPreferences();
 const loadedModels = ref<readonly ModelConfig[]>([]);
@@ -302,10 +338,8 @@ function resetDraft(): void {
   bindings.value = undefined;
   agentTeamIds.value = [];
   applyWebnovelPreset.value = true;
-  narrativeMode.value = DEFAULT_WEBNOVEL_NARRATIVE_MODE;
   showDualModelEditor.value = false;
-  trackPresetId.value =
-    workspaceType.value === "short" ? "short_twist" : "fanqie_fast";
+  syncSuiteDefaults();
   initializeModels();
 }
 
@@ -328,6 +362,7 @@ function submit(): void {
   const setup = () => ({
     applyWebnovelPreset: applyWebnovelPreset.value,
     trackPresetId: trackPresetId.value,
+    genreSuiteId: genreSuiteId.value,
     narrativeMode: narrativeMode.value,
     ...(models.value.length &&
     (planning.value.modelId || drafting.value.modelId)
@@ -404,17 +439,21 @@ async function loadWebnovelText(): Promise<void> {
   if (workspaceType.value === "script" || webnovelText.value) return;
   const module = await import("../utils/createBookWebnovelPresetText");
   webnovelText.value = module.getCreateBookWebnovelPresetText();
+  syncSuiteDefaults();
 }
 
 watch(workspaceType, () => {
   genre.value = genreOptions.value[0] ?? "世情";
   bindings.value = undefined;
   agentTeamIds.value = [];
-  trackPresetId.value =
-    workspaceType.value === "short" ? "short_twist" : "fanqie_fast";
+  syncSuiteDefaults();
   if (workspaceType.value !== "script" && !webnovelText.value)
     void loadWebnovelText();
   if (workspaceType.value !== "script") void loadModelsOnce();
+});
+
+watch(genre, () => {
+  if (workspaceType.value !== "script") syncSuiteDefaults();
 });
 
 onMounted(() => document.addEventListener("keydown", handleKeydown));
@@ -582,10 +621,40 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                 {{
                   webnovelText.autoSummary(
                     genreLabel(genre),
-                    applyWebnovelPreset
+                    applyWebnovelPreset,
+                    activeSuite?.label[locale === "en-US" ? "en-US" : "zh-CN"]
                   )
                 }}
               </p>
+            </div>
+            <div v-if="applyWebnovelPreset" class="webnovel-suite-grid">
+              <label class="create-short-book-field">
+                <span>{{ webnovelText.genreSuiteLabel }}</span>
+                <PopupSelect
+                  :model-value="genreSuiteId"
+                  :options="activeSuiteOptions"
+                  :accessible-label="webnovelText.genreSuiteLabel"
+                  :disabled="submitting"
+                  :menu-z-index="2100"
+                  @update:model-value="syncSuiteDefaults(String($event))"
+                />
+                <small v-if="activeSuite">{{
+                  activeSuite.hint[locale === "en-US" ? "en-US" : "zh-CN"]
+                }}</small>
+              </label>
+              <label class="create-short-book-field">
+                <span>{{ webnovelText.track }}</span>
+                <PopupSelect
+                  :model-value="trackPresetId"
+                  :options="webnovelText.options"
+                  :accessible-label="webnovelText.track"
+                  :disabled="submitting"
+                  :menu-z-index="2100"
+                  @update:model-value="
+                    trackPresetId = String($event) as WebnovelTrackPresetId
+                  "
+                />
+              </label>
             </div>
             <label class="create-short-book-field narrative-mode-field">
               <span>{{ webnovelText.narrativeModeLabel }}</span>
@@ -602,14 +671,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
               <small>{{ webnovelText.narrativeModeHint(narrativeMode) }}</small>
             </label>
             <div class="webnovel-model-summary">
-              <span>{{
-                webnovelText.dualModelSummary(
-                  models.find((model) => model.id === planning.modelId)
-                    ?.label ?? null,
-                  models.find((model) => model.id === drafting.modelId)
-                    ?.label ?? null
-                )
-              }}</span>
+              <span>{{ dualModelSummary }}</span>
               <button
                 class="subtle-button"
                 type="button"
@@ -742,21 +804,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                 />
                 <strong>{{ webnovelText.title }}</strong>
               </label>
-              <template v-if="applyWebnovelPreset">
-                <label class="create-short-book-field">
-                  <span>{{ webnovelText.track }}</span>
-                  <PopupSelect
-                    :model-value="trackPresetId"
-                    :options="webnovelText.options"
-                    :accessible-label="webnovelText.track"
-                    :disabled="submitting"
-                    :menu-z-index="2100"
-                    @update:model-value="
-                      trackPresetId = String($event) as WebnovelTrackPresetId
-                    "
-                  />
-                </label>
-              </template>
               <BookLibraryBindings
                 :key="`${open}-${workspaceType}`"
                 :materials="materials"
@@ -890,6 +937,16 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
   padding: 10px 0;
 }
 
+.webnovel-suite-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.webnovel-suite-grid small {
+  color: var(--text-tertiary);
+}
+
 .webnovel-summary-bar,
 .webnovel-model-summary {
   display: flex;
@@ -933,7 +990,8 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
 }
 
 @media (max-width: 640px) {
-  .create-book-model-grid {
+  .create-book-model-grid,
+  .webnovel-suite-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

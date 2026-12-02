@@ -156,6 +156,28 @@ function keywords(text: string): string[] {
     "暧昧",
     "死考",
     "毒士",
+    "废土",
+    "黑作坊",
+    "手艺",
+    "军火",
+    "机械",
+    "摆烂",
+    "恋综",
+    "吃瓜",
+    "读心",
+    "走阴",
+    "法医",
+    "刑侦",
+    "尸检",
+    "阴司",
+    "领主",
+    "基建",
+    "科举",
+    "儒道",
+    "洪荒",
+    "百艺",
+    "经营",
+    "生存细账",
     "短剧改编向",
     "正常网文向",
     "短剧改编",
@@ -242,7 +264,8 @@ export function selectRelevantSkillReferences(
           matches(
             `${title} ${description} ${skill.id.split(":ref:")[1]}`,
             promptQuery
-          ) * 2 +
+          ) *
+            2 +
           matches(
             `${title} ${description} ${skill.id.split(":ref:")[1]}`,
             backgroundQuery

@@ -2,11 +2,11 @@
   "skillId": "maomao-webnovel-short-team",
   "displayName": "短篇爆款网文编辑室",
   "summary": "4岗短篇爆款网文编辑室，统筹高点击标题、25/75情绪容量卡点、竖屏碎段正文与机检完读审稿",
-  "description": "统筹番茄短篇、知乎盐选及情绪爆文的选题标题、黄金开局卡点、手机竖屏碎段爽文撰写与量化完读率审稿，打造高点击高完读的短篇爆款。内容版本1.5.0；按用户选择授权调用。",
+  "description": "统筹番茄短篇、知乎盐选及情绪爆文的选题标题、黄金开局卡点、手机竖屏碎段爽文撰写与量化完读率审稿，打造高点击高完读的短篇爆款。内容版本1.6.0；按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
   "tags": ["毛毛写作", "网文", "短篇网文", "写作技能", "maomao-agent-team-v1"],
   "remoteDependencies": [],
   "offlineCapable": false,
-  "contentVersion": "1.5.0"
+  "contentVersion": "1.6.0"
 }

@@ -173,15 +173,22 @@ async function bindRecommendedSkills(
   const cloudSkills = api.maomaoCloudSkills;
   if (!cloudSkills) return;
   const catalog = await cloudSkills.syncCatalog();
-  const preferred = [
-    "maomao-webnovel-exemplars",
+  const preferred =
     input.workspaceType === "long"
-      ? "maomao-webnovel-long-prose"
-      : "maomao-webnovel-short-prose",
-    ...(presetId === "short_twist"
-      ? ["maomao-webnovel-short-structure"]
-      : ["maomao-webnovel-long-pacing"])
-  ];
+      ? [
+          "maomao-webnovel-exemplars",
+          "maomao-webnovel-long-market",
+          "maomao-webnovel-long-pacing",
+          "maomao-webnovel-long-prose"
+        ]
+      : [
+          "maomao-webnovel-exemplars",
+          "maomao-webnovel-short-structure",
+          "maomao-webnovel-short-prose",
+          ...(presetId !== "short_twist" && presetId !== "none"
+            ? ["maomao-webnovel-long-pacing"]
+            : [])
+        ];
   const cloudRefs = preferred
     .filter((id) => catalog.items.some((item) => item.skillId === id))
     .map((id) => `cloud:${id}`);
@@ -291,7 +298,8 @@ export async function applyCreateBookWebnovelSetup(
       input.genre,
       input.title,
       setup.trackPresetId,
-      narrativeMode
+      narrativeMode,
+      setup.genreSuiteId
     );
     const merged = await mergeBookAgentsMd(api, book, (content) => {
       let nextContent = content;
