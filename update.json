@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "1.9.8",
-  "title": "毛毛写作 1.9.8",
-  "publishedAt": "2026-12-02T12:37:32.933Z",
+  "version": "1.9.9",
+  "title": "毛毛写作 1.9.9",
+  "publishedAt": "2026-12-02T15:31:41.349Z",
   "releaseNotes": [
-    "新增 16 大网文分类与 28 套细分题材开篇套件（废土手艺流、修仙苟道百艺、都市脑洞轻喜剧、民俗刑侦悬疑、年代种田经营、古言吃瓜宅斗等），开书自动匹配精准节奏与叙事视角",
-    "优化开篇引擎与内置/引导提示词，废除不分题材强行死斗，支持手艺细账、脑洞轻喜、稳健发育、规则解谜与高张力情感拉扯等多种开篇推进方式",
-    "同步适配并上线云端长篇/短篇网文编辑室与技能包 1.6.0 及番茄热榜拆书标杆库 1.4.0，新建长篇自动勾选全套 4 项云端技能"
+    "新增团队「通讯员」总调度模型槽位，开启团队自动切极速模型派工与落盘，单人模式自动按规划/正文切换",
+    "优化团队分工默认思考档位：保留 01/02 深度推演，04 审稿默认均衡快审，03 正文关闭思考高网感输出",
+    "提速云端长短篇网文编辑室审修流：已有章卡自动跳过 02、支持串联派工，免除轻微字数偏差的二轮删字与复审"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.9.8",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v1.9.9",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
