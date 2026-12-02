@@ -1,0 +1,331 @@
+# 毛毛写作 (`maomaoxiezuo`) 云端 Web 化可行性方案与迁移核对清单
+
+> **基线版本**：`v1.9.4`（`apps/desktop` Electron 42 + Vue 3.5 + Vite 8 + ProseMirror + `@maomaoxiezuo/pi-runtime-adapter`）
+> **文档定位**：本文件是毛毛写作从「本地优先桌面客户端」迁移为「纯云端 Web 应用」的唯一架构依据、接口级裁剪核对表与迁移前变更账本。在正式切换完成前，若桌面端继续迭代发版，涉及协议、存储、Preload 或智能体运行时的改动须同步登记至第 `0.4` 节。
+
+---
+
+## 0. 已拍板产品边界、防漂移红线与迁移前变更登记
+
+### 0.1 已确认的四大产品与架构决策
+
+1. **纯云端 Web 交付，彻底告别客户端维护（不含番茄资料下载）**
+   - 云端 Web 版**不迁移、不保留「番茄资料下载」（`fanqie.*`）**，也不再为此维护薄 Electron 插件壳；拆书与文风研究统一通过浏览器上传本地 `.txt` / `.md` / 章节文件夹 / `.zip` 完成。
+2. **砍掉封面 AI 生图与语音输入**
+   - **移除封面 AI 生图**：下线图片模型配置与用量（`imageModels.*` 全部 5 个接口、`ImageService`、设置页「图片模型」面板）以及封面出图队列（`bookIdentity.renderCover` / `cancelRender`）。「书名·简介·封面」模块仅保留纯文本的书名设计、简介设计、封面构思提示词生成及手动上传本地图片排版/采用（或按需简化为纯书名与简介）。
+   - **移除语音输入**：下线语音模型配置、麦克风权限申请与语音转写（`voice.*` 全部 6 个接口、`VoiceService`、对话框语音按钮与设置页「语音模型」面板）。
+3. **首期（V1）聚焦「个人独立云空间 + 多设备实时同步」**
+   - 首期不开发复杂的团队成员 RBAC 权限、多人同章实时协同锁或跨成员共享素材库界面；每个毛毛账号登录后拥有严格按 `user_id` 隔离的个人云端创作空间，换电脑/换浏览器登录即刻同步。
+   - **底层平滑预留**：PostgreSQL 核心表与腾讯云 COS 对象前缀在建表时预留可空的 `team_id` 与 `visibility ('private' | 'team')` 字段，二期开放团队共享素材库时无需推翻表结构。
+4. **复用毛毛云端既有底座**
+   - 继续沿用毛毛云端统一管理：**账号鉴权**（`maomaoAuth`）、**写作大模型网关**（`/api/desktop/writing/llm` 演进为 Web 同源接口）、**云端技能目录与运行时按需加载**（`maomaoCloudSkills`，纯内存不落盘）、**原生智能体团队**（17 岗短剧编剧室、4 岗长/短篇商业网文编辑室）与**云端联网搜索**（`web_search`）。
+
+---
+
+### 0.2 正式迁移前的 5 条日常开发红线（防清单失效）
+
+若在云端 Web 正式上线前仍需发布 `1.9.5+` 桌面版本，所有新改动必须遵守以下约束：
+
+1. **禁止新增裸调 `window.maomaoxiezuo`**：新组件、Store 或 Composable 必须通过统一注入的 API 访问器调用，不得在业务文件里直接新增 `window.maomaoxiezuo.*` 硬编码访问。
+2. **严守「零物理路径进 Renderer」边界**：继续执行 `apps/desktop/src/main/ipc/forbidden-commands.ts` 与 `tools/check-renderer-boundary.mjs`，新增能力一律使用业务 ID（`bookId`、`documentId`、`sessionId`）或临时令牌（`previewId`），禁止把本机磁盘路径暴露给前端状态。
+3. **禁止在浏览器 Renderer 新增多步后台循环**：新的批量任务必须将阶段推进与中间产物持久化放在后端/Core 侧，不得再新增类似 `long-book-analysis/analysis-pipeline.ts` 那样仅靠前端内存数组保存中间笔记的长耗时流水线。
+4. **禁止在已标记 `DELETE` 的模块上继续堆叠新特性**：`fanqie`、`imageModels`、`voice`、`deviceSync`、`cloudBackup`、`marketplace`、`externalControl` 均已列入云端下线范围，除紧急安全修复外不再扩写。
+5. **不引入原生 C++ 编译依赖或本机 Shell 工具**：保持写作智能体零 Shell / 零本地脚本执行边界，不引入任何绑定特定操作系统二进制的 npm 包。
+
+---
+
+### 0.3 Phase 0 零破坏前置重构项（可在桌面端主干提前合入）
+
+- [ ] **P0-1 抽取统一 `platformApi` 门面**：在 `apps/desktop/src/renderer/src/platform/` 下建立统一 `getPlatformApi()` / Vue `provide` 注入层，收敛当前 `60` 个生产文件（`157` 处）对 `window.maomaoxiezuo` 的直接读取；桌面端默认绑定 Preload IPC，Web 端切换绑定 `HttpSsePlatformClient`。
+- [ ] **P0-2 清理历史死依赖与停用页面残余**：从 `apps/desktop/package.json` 与 `pnpm-workspace.yaml` 移除全仓 `0` 引用的 `@office-ai/aioncli-core`（连带清除 `keytar`、`node-pty`、`tree-sitter-bash` 原生构建白名单），并移除早已停用的 `SkillMarketplacePage.vue` 前端残余引用。
+- [ ] **P0-3 语言包按需异步加载**：改造 `apps/desktop/scripts/i18n-resources.ts` 与 `src/renderer/src/i18n/`，首屏仅加载当前激活语言（默认 `zh-CN`），将另一套语言包（约 `425 KB` raw / `125 KB` gzip）改为切换语言时动态 `import()`，彻底解除当前首屏 JS 预算 `99.72%` 满载警报。
+
+---
+
+### 0.4 迁移前变更登记表（Pre-Migration Change Log）
+
+> **维护规则**：凡在 Web 版切流前合入仓库、且触及 `packages/contracts`、`apps/desktop/src/preload`、`src/utilities` 存储结构或 `pi-runtime-adapter` 的改动，提交者须在此表追加一行。
+
+| 日期 | 版本 / Commit | 改动模块与文件 | 契约 / 存储变更摘要 | 对 Web 迁移清单的影响与同步动作 |
+| :--- | :--- | :--- | :--- | :--- |
+| `2026-12-01` | `v1.9.4` 基线 | 全仓审计建档 | 建立 `42` 命名空间 / `280` 方法与存储、运行时基线；锁定四大裁剪决策 | 初始基线生效 |
+
+---
+
+## 1. 仓库现状量化基线与可行性总评
+
+### 1.1 核心结论
+
+**可行性评级：高（核心前端与智能体内核代码复用率 80%～85%，无音视频转码或原生客户端硬件锁死项）。**
+
+支撑高可行性的四项代码事实：
+
+1. **Renderer 天然具备纯 Web 基因**：`tools/check-renderer-boundary.mjs` 已在 CI 强制保证 `apps/desktop/src/renderer/` **零引入** `electron`、`node:*`、`sqlite` 或 `@maomaoxiezuo/pi-runtime-adapter`；正文编辑器基于 100% 浏览器原生 DOM 的 ProseMirror（含中文输入法合成保护与 Myers 块级偏移对齐）。
+2. **业务数据天然以 ID 寻址**：`catalogIndexStore`、`longWorkspaceStore`、`conversationStore`、`layoutStore` 四个核心 Pinia Store **零本机路径泄漏**；长篇内部文档引用（如 `long/chapters/<hash32>/body.md`）已是可移植的虚拟相对键。
+3. **无真实原生 C++ 运行包袱**：全仓无 `ffmpeg`、无本地浏览器爬虫侧车（砍掉番茄下载后）、无本地脚本执行（`tool-entry.ts` 仅 3 行空壳）；唯一使用的原生内置模块是 Node 24 自带的 `node:sqlite`（仅用于 `conversations.sqlite`），在服务端可直接由 PostgreSQL 替代。
+4. **核心 AI 与商业规则已在毛毛云端闭环**：登录鉴权、写作模型目录与代理（生产态 `ModelConfigStore` 已强制仅允许 `maomao-writing` 云端模型）、云端技能包与原生团队配置均已走毛毛云端 API。
+
+### 1.2 代码规模与边界量化基线（`v1.9.4`）
+
+| 审计项 | 精确基线数值 | 关键位置 |
+| :--- | :--- | :--- |
+| Preload 暴露顶层命名空间 | `42` 个（另有 `5` 个二级子命名空间） | `apps/desktop/src/preload/index.ts`、`packages/contracts/src/preload-api.ts` |
+| Preload 暴露叶节点方法总数 | `280` 个（`274` 请求方法 + `6` 事件订阅方法） | `239` 个走 `deepwrite:command` 信封，`16` 个独立 `invoke`，`1` 个 `send`，`4` 个事件通道 |
+| 锁定裁剪决策后需保留/适配方法数 | **`198` 个**（直接砍掉 **`82` 个**桌面专属/已裁减方法，瘦身 **29.3%**） | 详见第 `2.3` 节全量映射总表 |
+| Renderer 生产文件总数 | `1,426` 个 `.ts`/`.vue`（另含 `565` 个测试文件） | `apps/desktop/src/renderer/` |
+| 直接访问 `window.maomaoxiezuo` 的生产文件 | `60` 个文件 / `157` 处调用（`WorkspaceShell.vue` 占 `32` 处） | 其余约 `35` 个核心协调器已支持 `api: () => MaomaoxiezuoApi` 注入 |
+| 首屏应用 JS 包体积 / 预算上限 | `1,196,654 B` / `1,200,000 B`（占用率 `99.72%`，仅余 `3.3 KB`） | `tools/check-renderer-build.mjs`（另含双语 i18n 数据 `853,907 B`） |
+| 桌面端本地进程拓扑 | `1` Main + `3` UtilityProcess（`core`、`agent`、`tool`）+ `1` SQLite Worker 线程 | `apps/desktop/src/main/supervisor.ts`、`apps/desktop/electron.vite.config.ts` |
+
+---
+
+## 2. 全量接口与功能去留核对表
+
+### 2.1 明确下线删除的功能与接口清单（共砍掉 12 个整块命名空间 + 10 个局部方法 = 82 个方法）
+
+| 类别 | 命名空间 / 方法 | 方法数 | 涉及源码位置 | 下线依据与前端清理点 |
+| :--- | :--- | :---: | :--- | :--- |
+| **产品决策砍掉** | `fanqie.*` | 12 | `extras/fanqie/`、`renderer/src/extras/fanqie-download/`、`tools/fanqie-font-map/` | 已确认云端不要番茄资料下载；移除「更多功能」中的番茄入口卡片与路由视图 |
+| **产品决策砍掉** | `imageModels.*` + `bookIdentity.renderCover` / `cancelRender` | 7 | `main/image/`、`preload/image-models-api.ts`、`useImageModelSettings.ts`、`useCoverRenderQueue.ts` | 已确认不需要封面 AI 生图；移除设置页「图片模型」面板与封面工作台 AI 出图按钮/队列 |
+| **产品决策砍掉** | `voice.*` | 6 | `main/voice/`、`preload/voice-api.ts`、`useVoiceInput.ts`、`VoiceSettingsPanel.vue` | 已确认不需要语音输入；移除对话输入框麦克风按钮与设置页「语音模型」面板 |
+| **已停用残余清理** | `marketplace.*` | 18 | `preload/marketplace-api.ts`、`SkillMarketplacePage.vue`、`contracts/src/marketplace*.ts` | 上游技能广场早已停用（统一用毛毛云端技能库），趁 Web 化彻底清除死代码 |
+| **已停用本地团队写操作** | `agentTeams.create` / `rename` / `delete` / `save` / `saveBuiltins` / `download` / `install` | 7 | `preload/agent-teams-api.ts`、`main/agent-team-package-service.ts` | 云端团队模式下本地增删改与离线包导入导出早已禁用，仅保留 `list` / `setEnabled` / `setBookBinding` / `setMemberModel(s)` |
+| **已停用非毛毛模型接口** | `models.refreshFree` / `setFreeModelEnabled` / `refreshOfficial` / `queryOfficialBalance` / `saveOfficialToken` / `clearOfficialToken` / `saveSiteOfficialToken` / `clearSiteOfficialToken` / `refreshSiteOfficial` / `querySiteOfficialQuota` / `mergeSiteOfficialQuota` / `setSiteOfficialModelEnabled` / `save` / `test` / `listRemote` | — | `preload/session-models-api.ts`、`preload/site-official-models-api.ts`、`main/deepwrite-*model-config.ts` | 生产环境 `assertCloudWritingModels` 已强制仅允许毛毛云端 writing 模型；Web 端精简为只读云端可用模型列表与容量解析（`list` / `resolveCapacity`），可按需保留 `models` 兼容空方法或一次性瘦身（下表先按兼容瘦身计） |
+| **云端天然替代** | `deviceSync.*` | 1 | `extras/device-sync/`、`utilities/device-sync-*.ts` | Web 端天然跨设备实时在线读写，不再需要 WebDAV 双端同步与冲突合并向导 |
+| **云端天然替代** | `cloudBackup.*` | 5 | `extras/cloud-backup/`、`CloudBackupPage.vue` | 退役机器码直传阿里云 OSS 机制；改为个人空间单书/全量 `.zip` 浏览器下载与老客户端上云导入 |
+| **桌面壳专属** | `externalControl.*` | 3 | `extras/external-control/` | 本地 stdio + Unix Socket / Named Pipe 入站 MCP 服务，Web 端不适用 |
+| **桌面壳专属** | `updates.*` | 5 | `main/update-service.ts`、`scripts/maomao-release/` | Web 端发版即全员生效，移除客户端检查/下载/重启安装更新状态机 |
+| **桌面壳专属** | `storageSettings.*` + `workspaceDirectory.*` | 7 | `main/storage-settings-*.ts`、`main/workspace-directory-store.ts`、`StorageSettingsPanel.vue` | Web 端无本地 `userData` 与 `DeepWriteBooks` 路径管理，移除「设置 → 存储」面板 |
+| **桌面壳专属** | `windowFrame.*` + `textContextMenu.*` + `generalSettings.openNotificationSettings` + `appAlerts.acknowledgeDesktop` + `conversationPersistence.onBeforeClose` | 7 | `main/window-frame.ts`、`main/text-context-menu.ts`、`WindowFrame.vue` | 无边框窗口按钮、Electron 原生右键菜单、系统设置跳转及窗口关闭阻塞刷盘在浏览器中移除（页面卸载刷盘改用 `visibilitychange` + `fetch keepalive`） |
+
+---
+
+### 2.2 保留功能但需改造端侧交互形态的 6 个专项点
+
+1. **文件导入（替换 10 处 `dialog.showOpenDialog`）**
+   - 涉及：短篇/长篇拆书源导入、长篇章节文件夹续写导入、旧版 WriteClaw `.zip` / Portable `.json` 导入、素材库外部 `.txt/.md/.docx/.pdf` 导入、资料包 `.zip` 导入、正文插图上传、自定义字体 `.ttf/.otf/.woff2` 上传、封面本地底图上传。
+   - Web 做法：前端统一替换为 `<input type="file" multiple>`、文件夹 `<input webkitdirectory>` 与拖拽区；大文件（如几十 MB 的整书 TXT / ZIP）先直传或分片上传至服务端临时暂存对象，返回 `previewId` 后完全复用现有的两阶段校验与确认命令。
+2. **文稿与资料导出（替换 6 处 `dialog.showSaveDialog`）**
+   - 涉及：短篇/剧本导出（`.docx` / `.epub` / `.md` / `.txt`）、长篇导出（单文件 `.md`/`.txt` 或按卷章分文件夹）、素材资料包 `.zip`、会话记录 `.json`、封面 `.png`。
+   - Web 做法：
+     - 服务端流式生成并返回 `Content-Disposition: attachment` 触发浏览器下载；返回值由 `{ filePath }` 改为 `{ status: "saved", fileName }`。
+     - **多文件导出统一打 ZIP**：长篇「按卷/章目录结构导出」与短篇「含本地插图的 Markdown 导出」在服务端用现有纯内存 `zip-writer.ts` 打包成单个 `.zip` 输出；长篇导出改为后端按 `bookId` 直接读库拼装，禁止前端再把整书所有章节字符串放在请求体上传。
+     - **封面缩放脱离 Electron**：`extras/book-identity/cover-export.ts` 中的 `electron.nativeImage` 替换为服务端 `sharp` 或前端 `<canvas>`。
+3. **3 个自定义资源协议切换 HTTPS / COS 签名 URL**
+   - `deepwrite-book-image://asset/<projectType>/<projectId>/<filename>` → 后端鉴权跳转或短期签名 COS URL（正文 Markdown 源码仍存相对路径 `images/<filename>`，保持便携导入导出 100% 兼容）。
+   - `maomaoxiezuo-cover://asset/...` → COS 签名 URL（配合腾讯云数据万象实时缩放参数替代本地 `.thumb.jpg` 物理冗余文件）。
+   - `maomaoxiezuo-font://...` → 用户个人空间 COS 字体文件签名 URL（通过标准 `FontFace` API 动态注入文档）。
+4. **腾讯朱雀 AI 检测页去 `<webview>` 化**
+   - `ZhuqueDetectionPage.vue` 移除 Electron 专属 `<webview>` 标签，改为展示字数/分段概览 + **「一键复制待检正文并新窗口打开腾讯朱雀检测页」**。
+5. **补齐轻量 URL 路由同步（`vue-router`）**
+   - 当前应用无 `vue-router`，完全依赖 `layoutStore.ts` 内存字段。Web 端需映射核心 URL（如 `/workspace`、`/books/:bookId`、`/decomposition/:jobId`、`/analysis/:kind`、`/settings/:section`），使浏览器前进/后退、F5 刷新恢复当前作品章节、以及多标签页同时对照两本书正常工作。
+6. **Web 鉴权会话安全改造**
+   - 将桌面端写入本地 `maomao-auth.json` 的长期 `refreshToken` 改为由 Web BFF 下发 `HttpOnly; Secure; SameSite=Lax` Cookie 维护，前端仅在内存中持有短效 `accessToken`（或同源 Cookie + CSRF 防护），并完整保留 `maomao-authenticated-fetch.ts` 的单次并发续期与 401 重试语义。
+
+---
+
+### 2.3 `window.maomaoxiezuo` 全量 42 命名空间映射总表
+
+动作标记说明：
+- `DELETE`：Web 端直接移除
+- `ADAPT`：保留业务能力，改造端侧上传/下载/URL/Cookie 交互
+- `KEEP_RPC`：协议载荷保持不变，由 IPC 切换为 HTTPS JSON RPC / REST
+- `KEEP_SSE`：由 Electron `ipcRenderer.on` 切换为标准 `EventSource` / `fetch` 流式 SSE
+
+| # | 顶层命名空间 | 原方法数 | Web 保留数 | 处置动作 | 目标云端归属与改造说明 |
+| :---: | :--- | :---: | :---: | :--- | :--- |
+| 1 | `maomaoAuth` | 3 | 3 | `ADAPT` | 对接毛毛云端登录，Refresh Token 改走 `HttpOnly` Cookie |
+| 2 | `maomaoCloudSkills` | 3 | 3 | `KEEP_RPC` | 云端 BFF 内存缓存目录与授权校验，技能正文仍绝不下发浏览器 |
+| 3 | `catalog` | 38 | 36 | `ADAPT` / `KEEP_RPC` | 短篇/剧本/素材库/本地技能库 CRUD 迁入 PG；移除 `openProject`/`unregisterProject` 磁盘文件夹挂载概念，`chooseExternalLibraryEntries` 改为文件上传 |
+| 4 | `long` | 27 | 25 | `ADAPT` / `KEEP_RPC` | 长篇工作区、文档、检索与连续性账本迁入 PG+COS；移除 `openExisting`/`unregister`，3 处本地导入改为上传暂存 |
+| 5 | `versions` | 3 | 3 | `KEEP_RPC` | 文档最近 50 版历史列表、回读与回滚，底层 `.md.gz` 存 COS |
+| 6 | `bookImages` | 1 | 1 | `ADAPT` | `pick` 改为浏览器选图/粘贴直传个人 COS 空间并返回相对文件名 |
+| 7 | `bookTemplates` | 3 | 3 | `KEEP_RPC` | 开书模板存入 PG 用户配置表 |
+| 8 | `libraryPackage` | 4 | 4 | `ADAPT` | 资料包 `.zip` 改为浏览器上传预览导入与流式下载导出 |
+| 9 | `longMaterialPack` | 7 | 7 | `KEEP_RPC` | 长篇资料包解析、预览、转换与指南应用迁入后端领域服务 |
+| 10 | `manuscript` | 2 | 2 | `ADAPT` | 服务端按 `bookId` 读库流式生成 `.docx`/`.epub`/`.md`/`.txt`/`.zip` 下载 |
+| 11 | `session` | 4 | 4 | `KEEP_RPC` + `KEEP_SSE` | `prompt` / `abort` / `submitUserInput` / `steer` 经 Web 网关路由至 `Realtime Agent Worker` |
+| 12 | `events` | 1 | 1 | `KEEP_SSE` | 替代 `deepwrite:event`，基于 SSE + `Last-Event-ID (seq)` 推送智能体流式增量与后台拆书进度 |
+| 13 | `conversationPersistence` | 18 | 17 | `ADAPT` / `KEEP_RPC` | 增量日志 `commit`/`stage`/分页查询与 `teamResult` 迁入 PG+COS；移除 `onBeforeClose` 桌面关窗钩子 |
+| 14 | `conversationExport` | 4 | 1 | `ADAPT` | 简化为单次服务端流式导出会话 `.json` 下载（无需前端分块写本地盘） |
+| 15 | `models` | 17 | 3 | `ADAPT` | 仅保留云端 writing 模型 `list`、`resolveCapacity`（及必要的云端连接检测），清理 14 个旧版免费/官方/自填 Key 接口 |
+| 16 | `modelUsage` | 1 | 1 | `KEEP_RPC` | 查询个人模型 Token 用量统计（读 PG 用量汇总表） |
+| 17 | `workspaceAgents` | 3 | 3 | `KEEP_RPC` | 短篇/剧本单智能体配置覆盖存 PG 用户配置表 |
+| 18 | `longAgents` | 3 | 3 | `KEEP_RPC` | 长篇阶段智能体配置覆盖存 PG 用户配置表 |
+| 19 | `libraryAgents` | 3 | 3 | `KEEP_RPC` | 素材/技能库智能体配置存 PG 用户配置表 |
+| 20 | `agentTeams` | 12 | 5 | `KEEP_RPC` | 保留 `list`、`setEnabled`、`setBookBinding`、`setMemberModel`、`setMemberModels`；移除 7 个已禁用的本地团队写/装包方法 |
+| 21 | `extrasAgents` | 4 | 4 | `KEEP_RPC` | 扩展智能体任务发起与个人预设档案配置（`profiles.*`）迁入服务端 |
+| 22 | `shortBookAnalysis` | 5 | 5 | `ADAPT` | `chooseSources` 改为浏览器文件上传，其余列表/加载/删除存 PG+COS |
+| 23 | `longBookAnalysis` | 6 | 6 | `ADAPT` | `chooseSource` 改为浏览器上传 TXT/章节目录，章节校对与范围确认存 PG+COS，50 章流水线移入后台队列 |
+| 24 | `longBookDecomposition` | 9 | 9 | `KEEP_RPC` | 全部 9 个接口保留，但把原本跑在前端标签页的 `engine.ts` 循环移入服务端 BullMQ 后台 Worker |
+| 25 | `longBookTransformation` | 10 | 10 | `KEEP_RPC` | 关联剧本改编对话准备与历史旧版批量任务读取迁入后端 |
+| 26 | `bookIdentity` | 12 | 10 | `ADAPT` | 保留书名/简介/封面构思、本地传图排版与采用；**删除 `renderCover`、`cancelRender`** |
+| 27 | `appearance` | 5 | 5 | `ADAPT` | 主题字号外观存 PG；自定义字体上传至个人 COS 并返回签名 URL |
+| 28 | `generalSettings` | 3 | 2 | `ADAPT` | 保留 `list`、`save`；删除 `openNotificationSettings`（改用浏览器 Web Notification 权限） |
+| 29 | `appAlerts` | 2 | 1 | `ADAPT` | 保留云端公告拉取 `get`，已读状态存用户配置或 `localStorage` |
+| 30 | `system` | 1 | 1 | `KEEP_RPC` | 映射为 `/api/health` 服务健康检查 |
+| 31 | `fanqie` | 12 | 0 | `DELETE` | 决策确认：云端移除番茄资料下载 |
+| 32 | `imageModels` | 5 | 0 | `DELETE` | 决策确认：云端移除封面图片模型配置与测试 |
+| 33 | `voice` | 6 | 0 | `DELETE` | 决策确认：云端移除语音输入与语音模型配置 |
+| 34 | `marketplace` | 18 | 0 | `DELETE` | 清理已停用的上游技能广场 |
+| 35 | `deviceSync` | 1 | 0 | `DELETE` | 云端在线实时同步天然替代 WebDAV |
+| 36 | `cloudBackup` | 5 | 0 | `DELETE` | 退役机器码阿里云 OSS 备份，改用全库 ZIP 下载与老客户端迁云工具 |
+| 37 | `externalControl` | 3 | 0 | `DELETE` | 移除本地 stdio MCP 入站服务 |
+| 38 | `updates` | 5 | 0 | `DELETE` | 移除桌面端自动更新 |
+| 39 | `storageSettings` | 5 | 0 | `DELETE` | 移除本地 `userData` / 工作目录存储面板 |
+| 40 | `workspaceDirectory` | 2 | 0 | `DELETE` | 移除本地工作目录选择器 |
+| 41 | `windowFrame` | 2 | 0 | `DELETE` | 移除桌面无边框标题栏窗口控制 |
+| 42 | `textContextMenu` | 2 | 0 | `DELETE` | 移除 Electron 原生右键菜单 IPC |
+| **合计** | **42 个命名空间** | **280** | **188～198** | — | **净砍掉超过 80 个本机耦合方法，核心创作体验 100% 保留** |
+
+---
+
+## 3. 云端存储架构方案（PostgreSQL 行级真源 + 腾讯云 COS 内容寻址池）
+
+### 3.1 必须根治的 4 个单机存储瓶颈
+
+1. **`long/index.json` 全量序列化写放大**：桌面端每次修改单章状态、章卡、人物或提交账本，都会重写整本书的 `long/index.json` + `deepwrite.json`（`apps/desktop/src/utilities/long-project-store/documents.ts`）。
+2. **`source.json` 整书单文件内存尖峰**：`long-book-source-store.ts` 将整本几百万字小说及每次切章修订存为完整大 JSON（上限 `400 MB`）；整书拆解每提交一个单元都会 `JSON.parse` 整本书，在多用户服务端会造成单次 `30～150 MB` 的 V8 堆内存尖峰。
+3. **拆书小文件碎片爆炸**：一本 300 万字 / 1,500 章作品拆解会生成 `~5,000+` 个磁盘小文件（`records/*.json`、`receipts/*.md`、`body.md`、`card.md`），且 `job.json`（`1.5～4 MB`）每完成一个单元就要原子重写两次。
+4. **`conversations.sqlite` 单队列阻塞与大字段膨胀**：内置 SQLite Worker 挂起队列硬上限为 `32`（超限即抛 `queue_full`），且提问附图 Base64（最高 `25 MiB`/轮）与百万字修改提案 `beforeText`/`afterText` 直接混存在会话分块库中。
+
+---
+
+### 3.2 目标存储分层与核心表结构设计（首期个人空间，预留 `team_id`）
+
+所有核心业务表统一包含：`user_id UUID NOT NULL`（首期强制行级租户过滤）、`team_id UUID NULL`、`visibility VARCHAR(16) NOT NULL DEFAULT 'private'`。
+
+#### 第一层：腾讯云 COS 内容寻址池（CAS，不可变大对象与媒体层）
+
+- **对象键规则**：`cas/{user_id_or_org}/{sha256[0..2]}/{sha256}`（用户空间内相同内容自动去重，零拷贝）。
+- **承载内容**：
+  1. **导入原著章节原文块**：校对确认后的原著按单章切片写入 COS，拆书 Worker 按章号并发拉取对应几千字切片，彻底消灭 `400 MB` `source.json` 全量加载。
+  2. **文档历史快照（`.md.gz`）与长篇恢复点（`.json.gz`）**：对应原 `.deepwrite/versions/`（每文档保留最近 `50` 版）与 `.deepwrite/restore-points/`（保留最近 `100` 点），仅在查看历史或回滚时拉取。
+  3. **作品图片、封面与自定义字体**：正文插图、手动上传/排版后的封面图、提问附件图片（彻底告别 Base64 进数据库）、个人自定义字体文件；缩略图统一使用 COS 数据万象实时 URL 参数生成。
+  4. **超大会话字段卸载**：单条长度 `> 32 KB` 的提案 `beforeText`/`afterText` 差异原文与 `submit_team_result`（最高 200 万字符）团队交付全文存 COS，PG 仅保留摘要预览与 `cas_sha256` 指针。
+
+#### 第二层：PostgreSQL 核心业务表（行级 ACID 事务 + 乐观锁 CAS）
+
+| 表名 | 替代的原本地文件 | 关键设计要点 |
+| :--- | :--- | :--- |
+| `projects` | `catalog-registry.json`、`long-project-registry.json`、各书 `deepwrite.json` 顶层元数据 | 统一管理 `short`、`script`、`long` 三类作品；通过 `adaptation_source_book_id` 显式关联原著与嵌套改编剧本；维护作品级单调递增 `revision` |
+| `project_documents` | `stages/*.md`、`characters/*.md`、`adaptation/*.md`、`AGENTS.md`、`long/**/*.md` | **保留 `virtual_path` 唯一索引**（如 `stages/draft/sec_1.body.md`、`long/chapters/<hash32>/body.md`、`AGENTS.md`），使现有前端提案组件与 Agent 读写工具**零改名无缝衔接**；存当前最新 UTF-8 正文、`content_sha256`、`char_count`、`updated_at` 并建立全文检索索引（`pg_bigm` / `zhparser`）替代磁盘遍历搜索 |
+| `document_versions` | `.deepwrite/versions/<hash>/index.json` | 记录每篇文档最近 `50` 个版本的 `seq`、`origin`（合并同一 `runId` 的连续会话保存）、`cas_sha256`，由后台定时清理无引用的过期 COS 快照 |
+| `long_workspace_entities` | `long/index.json`、`long/ledger/<hash>.json` | 将长篇的世界观分类/条目、人物卡元数据、分卷、弧光、章卡、故事事件、伏笔线、连续性账本提交拆为按 `(project_id, entity_type, entity_id)` 主键存储的行记录；单章编辑或账本提交只锁单行，彻底消除整书大 JSON 重写 |
+| `libraries` & `library_entries` | `<workspace>/materials/*`、`material-groups/*`、`skills/*` | 统一承载个人素材库、素材分组与用户自建技能条目（每库上限 `4,096` 条保持不变）；保留拆书写入幂等回执表 `project_write_receipts` |
+| `analysis_sources` & `analysis_source_chapters` | `short-book-analysis-sources`、`long-book-analysis-sources/<id>/source.json` | 原著拆为「源头元数据/确认版本表 + 章节顺序与 COS 切片指针表」；切章校对只更新章节边界行，不复制正文 |
+| `book_identities` | `<projectDir>/book-identity/identity.json` | 保存书名、简介、封面构思轮次记录与当前采用项及封面 COS 引用 |
+| `user_settings` | `<userData>/config/*.json` | 按 `(user_id, domain)` 存储通用设置、外观主题、开书模板、各域单智能体覆盖参数、云端团队启用列表、作品团队绑定与成员模型绑定 |
+| `conversation_sessions`、`conversation_messages`、`conversation_team_results` | `renderer-state/conversations.sqlite` | 完整保留前端 `persistence-journal.ts` 的 `expectedRevision + generation + sequence + batchId` 幂等增量协议；小文本存 PG JSONB，超长文本/图片自动转存 COS CAS |
+| `decomposition_jobs` & `decomposition_units` | `long-book-decomposition-jobs/<jobId>/{job.json, records/*, drafts/*, completion.json}` | 任务主表 + 单元状态行级表（`pending` / `running` / `writing` / `done` / `conflict` / `failed`）+ 分批暂存表；每个单元状态推进只更新单行，彻底消灭 `job.json` 全量重写与 5,000 个小文件 |
+
+---
+
+## 4. 多用户服务端智能体与异步拆书架构
+
+### 4.1 现有客户端代码直接上云会触发的 6 处单租户故障点
+
+1. **全局扩展运行硬上限 `MAX_ACTIVE_EXTRAS_RUNS = 3`**（`apps/desktop/src/utilities/agent-run-registry.ts`）：第 4 个在线用户运行聊天、拆书或文风比对即报 `agent.extras_capacity_reached`。
+2. **内部命令桥硬上限 `MAX_PENDING_INTERNAL_COMMANDS = 32`**（`utilities/runtime.ts`、`main/supervisor.ts`）：多人子智能体并发读文稿或取凭证时，第 33 个请求不排队直接抛 `utility.internal_command_limit`。
+3. **SQLite 挂起写队列硬上限 `pending.size >= 32`**（`conversation-storage/worker-client.ts`）：多人流式落盘直接抛 `queue_full`。
+4. **整书拆解与 50 章分析的调度循环跑在浏览器标签页内**（`renderer/src/extras/long-book-decomposition/engine.ts`、`long-book-analysis/analysis-pipeline.ts`）：关闭网页即中断整书拆解推进，且 50 章分析的内存中间笔记直接丢失。
+5. **进程内常驻 `CONVERSATION_AGENT_CACHE_LIMIT = 100` 个活跃会话上下文**（`pi-runtime-adapter/src/kernel/run-agent.ts`）：多用户长上下文常驻单进程会导致数 GB V8 内存占用与频繁驱逐重水合。
+6. **等待用户点击「接受修改提案」时阻塞挂起运行协程**（`createWriteApprovalGate`）：桌面端挂起单个本地进程无妨，服务端若大量会话停在待用户点「接受」状态，会长期占死运行槽位与连接。
+
+---
+
+### 4.2 目标服务端双池架构（面向 30～100 人同时在线规模）
+
+```mermaid
+flowchart LR
+  Browser["浏览器 SPA\n(Vue 3 + Pinia)"]
+
+  subgraph Gateway["无状态 Web API / BFF 层"]
+    REST["REST / RPC 控制器\n(鉴权 / 作品读写 / 上传下载)"]
+    SSE["SSE 流式网关\n(按 Last-Event-ID 续传)"]
+  end
+
+  subgraph Workers["水平扩展 Worker 层"]
+    AgentW["Realtime Agent Worker 池\n• 复用 pi-runtime-adapter\n• 单回合无状态水合 (L1/L2 压缩)\n• 17岗短剧室 / 4岗网文室 / 抽卡"]
+    JobW["Background Job Worker 池 (BullMQ)\n• 长篇整书拆解工作流\n• 50章商业拆书 batch→reduce→final\n• 短篇多预设批量拆书"]
+  end
+
+  subgraph Infra["数据与外部网关"]
+    PG[("PostgreSQL")]
+    Redis[("Redis\n分布式锁 / 队列 / PubSub")]
+    COS[("腾讯云 COS")]
+    MaomaoLLM["毛毛云端网关\nLLM / 云端技能 / 联网搜索"]
+  end
+
+  Browser <-->|"HTTPS JSON"| REST
+  Browser <--|"SSE EventEnvelope"| SSE
+  REST --> PG
+  REST --> COS
+  REST --> Redis
+  Redis <--> AgentW
+  Redis <--> JobW
+  AgentW --> PG
+  AgentW --> COS
+  AgentW --> MaomaoLLM
+  JobW --> PG
+  JobW --> COS
+  JobW --> MaomaoLLM
+  AgentW -->|"写入 seq 事件流"| Redis
+  JobW -->|"推送进度事件"| Redis
+  Redis --> SSE
+```
+
+#### 核心改造规则：
+
+1. **`Realtime Agent Worker`（实时创作与团队协作对话）**
+   - **100% 复用 `@maomaoxiezuo/pi-runtime-adapter` 核心逻辑**：保留全部系统提示词、L1 确定性裁剪 + L2 摘要检查点压缩、`load_skill` 首轮强制预载与 64 项授权资源上限、`spawn_subagent` DAG 并行调度（单次子任务并发上限 `5`、含抽卡总并发上限 `10`）、以及网文【程序实测排版几何】自动机检。
+   - **直连数据层，废除跨进程 32 槽 IPC 桥**：在 Worker 内将 `callCore` 适配为直接读取 PostgreSQL / COS 的带租户校验 Repository（强制核对 `run.userId === project.userId`），彻底解除 32 并发内部命令瓶颈。
+   - **回合级无状态水合（Stateless Turn Execution）**：Worker 空闲时不驻留用户上下文；收到 `session.prompt` 后通过 Redis 获取 `lock:session:<sessionId>`，从 PG 水合最近一次 L2 检查点后的消息启动本轮运行，运行结束后立即释放内存。
+   - **SSE 断线无损续传**：沿用现有的 `EventEnvelope.seq` 单调序号写入 Redis Stream（TTL 30 分钟）；用户刷新网页或网络闪断重连时携带 `Last-Event-ID`，立即补齐缺失增量。
+   - **修改提案审批非阻塞化**：在「请求批准」模式下，智能体产出修改提案事件并持久化到会话消息后正常结束本轮流式计算、释放 Worker；用户在界面点「接受 / 拒绝」时通过独立 RPC 完成文档 CAS 写入（校验 `expectedSha256` / `revision`），彻底避免服务端协程挂起等待人工点击。
+
+2. **`Background Job Worker`（整书拆解与批量拆书分析）**
+   - **工作流控制器上移服务端**：把前端 `long-book-decomposition/engine.ts` 与 `long-book-analysis/analysis-pipeline.ts` 完整移入后端 BullMQ Worker。前端页面退化为纯状态展示与控制面板（开始、暂停、重试失败单元、确认名册），**关掉浏览器或电脑休眠完全不影响后台跑完几千章拆书**。
+   - **统一收口后台分析任务**：将「长篇整书拆解」「50 章长篇/商业网文拆书」「短篇多预设拆书」收口到同一套任务表与 BullMQ 调度器下，50 章拆书的 `batch` / `reduce` 中间笔记落盘 PG，不再因刷新网页丢失。
+   - **两级并发限流（防打爆上游大模型 429 与服务器内存）**：
+     - **个人级限额**：单账号同时运行 `1` 个整书拆解任务（单任务内部子智能体并发默认 `3～5`），且不挤占该用户自己在创作台写正文的实时对话通道。
+     - **全局并发池 + 友好排队**：服务端全局限制后台拆书池总并发 LLM 流（如 `20～30` 路，可按上游配额热调）；超出时任务自动进入排队态并向前端推送前方排队数，彻底消除硬报错。
+   - **个人同源拆书缓存复用**：同一账号对已导入确认的同一本原著（相同 `sourceFingerprint`）切换模式（例如先跑了「素材模式」，后续又想跑「改编模式」或新建目标），直接复用已持久化的通读记录与名册，跳过占总成本 70% 以上的通读阶段。
+
+3. **服务器容量测算（30～100 人活跃用户参考配置）**
+   - 由于 95% 负载为异步等待大模型流式 HTTP I/O、且已砍掉图片处理与音视频逻辑，资源开销极低：
+     - **Web API + Realtime Agent Worker**：`2 × 2C4G` 容器实例（支持水平扩容）
+     - **Background Job Worker（拆书队列）**：`1～2 × 4C8G` 容器实例
+     - **基础存储**：托管 PostgreSQL（2C4G 起）+ Redis（1G 起）+ 腾讯云 COS 标准存储
+
+---
+
+## 5. 分阶段实施路线图与验收清单（预计总工期：5～6.5 周）
+
+### Phase 0：前端传输层解耦与包体积减负（0.5～1 周，零破坏前置）
+- [ ] 建立 `PlatformApi` 接口注入层，替换 `60` 个生产文件中的 `window.maomaoxiezuo` 直接引用，补充 ESLint 规则禁止业务层新增裸调 `window.maomaoxiezuo`。
+- [ ] 移除废弃依赖 `@office-ai/aioncli-core` 与 `pnpm-workspace.yaml` 中的 `keytar` / `node-pty` / `tree-sitter-bash` 原生构建项。
+- [ ] 改造 i18n 语言资源为按需异步加载，首屏应用包腾出 `> 400 KB` 余量。
+- [ ] 新增独立纯 Web 构建配置 `vite.web.config.ts`（脱离 `electron-vite` 主进程/Preload 捆绑，直接产出纯静态 SPA 产物），验证 `pnpm lint:boundary` 与 `vue-tsc` 通过。
+
+### Phase 1：云端存储底座与核心写作台 Web 闭环（1.5～2 周）
+- [ ] 完成 PostgreSQL 初始化 Migration（含 `user_id` 强制隔离与 `team_id` 预留列）及腾讯云 COS CAS 上传/签名服务。
+- [ ] 对接毛毛云端 Web 登录（`HttpOnly` Refresh Cookie + 内存 Access Token 续期）。
+- [ ] 实现 `catalog.*`、`long.*`、`versions.*`、`bookTemplates.*`、`appearance.*`、`generalSettings.*` 的云端服务与 HTTP 接口（完整迁移短篇 `revision` CAS、长篇 `expectedSha256` CAS、关联改编剧本 `prepareScriptAdaptation` 事务）。
+- [ ] 切换正文插图、封面图与自定义字体至 COS 签名 URL；实现浏览器文件上传导入与服务端流式 `.docx` / `.epub` / `.md` / `.txt` / `.zip` 导出下载。
+- [ ] 接入 `vue-router` 同步作品、章节与功能页 URL；下线第 `2.1` 节全部 12 个已裁剪模块入口；将腾讯朱雀页改为一键复制外跳。
+
+### Phase 2：多租户流式智能体与会话持久化上云（1.5～2 周）
+- [ ] 实现 PostgreSQL + COS 大字段分离的会话历史服务（兼容 `persistence-journal.ts` 全部增量指令、`stage` 分片与 `teamResult` 分页读取）。
+- [ ] 搭建 `Realtime Agent Worker` 与 SSE 网关（含 Redis 会话互斥锁、`seq` 断线续传、直连 PG/COS 只读桥、云端技能内存加载与非阻塞写稿提案审批）。
+- [ ] 端到端回归验证：短篇/剧本/长篇日常对话写作、L1/L2 上下文自动压缩、17 岗短剧编剧室、4 岗长/短篇网文编辑室、子智能体抽卡模式及小说转短剧承接全链路。
+
+### Phase 3：后台异步拆书队列与扩展分析全闭环（1～1.5 周）
+- [ ] 完成原著按章切片上传 COS 与线上章节校对/范围确认持久化。
+- [ ] 将 `long-book-decomposition` 与 `long-book-analysis`（含商业网文拆书）工作流调度器迁入服务端 BullMQ `Background Job Worker`，配置单用户与全局并发池限流。
+- [ ] 接通短篇拆书、修改分析、文风比对、智能体聊天与书名/简介/封面构思（无 AI 出图版）。
+- [ ] 验证「发起百万字整书拆解 → 关闭浏览器 → 重开网页查看实时进度 → 名册确认 → 进入关联剧本改编」全流程不断连、无状态丢失。
+
+### Phase 4：桌面老用户数据一键上云与正式切流（0.5 周）
+- [ ] 提供「本地工作区打包上云」导入通道（支持上传现有桌面端作品目录 `.zip` 或备份快照包，按原 `bookId` / 素材库 ID 幂等导入个人云空间，完整保留关联改编剧本映射、连续性账本与历史设定）。
+- [ ] 完成多账号数据隔离审计（越权 ID 访问拦截测试）、30～50 并发压测与正式域名上线。
