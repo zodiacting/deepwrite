@@ -2,16 +2,12 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.0.0",
-  "title": "毛毛写作 2.0.0",
-  "publishedAt": "2026-12-02T17:01:59.445Z",
-  "releaseNotes": [
-    "升级番茄大白话文风降维引擎，封杀二代大模型文青精修词与枯燥工业说明书腔",
-    "优化运行时去AI味参考卡预载权重，写正文与局部润色精准命中黑名单与大白话范例",
-    "同步升级云端长短篇网文编辑室（1.6.1）与番茄标杆库（1.4.1），04审稿新增文青端腔P0拦截"
-  ],
+  "version": "2.0.1",
+  "title": "毛毛写作 2.0.1",
+  "publishedAt": "2026-12-03T08:14:33.559Z",
+  "releaseNotes": [],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.0",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.1",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
