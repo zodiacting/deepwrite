@@ -28,6 +28,7 @@ import {
   dualModelPresetApplicationHint,
   dualModelPresetText,
   isLightweightDraftingModel,
+  isReviewerTeamMember,
   resolveDualModelPreset,
   type DualModelKind,
   type DualModelPresetId
@@ -168,28 +169,28 @@ function modelFor(id: string | null): ModelConfig | undefined {
 }
 
 function initialSlot(
-  kind: "planning" | "drafting",
-  stored: DualModelSlotPreference
+  kind: DualModelKind,
+  stored: DualModelSlotPreference | undefined
 ): DualModelSlotPreference {
   const suggested =
     kind === "planning"
       ? props.models[0]
       : (props.models[1] ?? props.models[0]);
-  const model = modelFor(stored.modelId) ?? suggested;
+  const model = modelFor(stored?.modelId ?? null) ?? suggested;
   if (!model) return { modelId: null };
   const hasStoredSettings =
-    stored.modelId === model.id && stored.thinkingLevel !== undefined;
+    stored?.modelId === model.id && stored.thinkingLevel !== undefined;
   const storedLevelIsValid =
-    stored.thinkingLevel === "off" ||
-    (stored.thinkingLevel !== undefined &&
+    stored?.thinkingLevel === "off" ||
+    (stored?.thinkingLevel !== undefined &&
       model.thinkingLevelOptions.includes(stored.thinkingLevel));
   const defaults = defaultSlotForDualModel(kind, model);
   const thinkingLevel =
     hasStoredSettings && storedLevelIsValid
-      ? stored.thinkingLevel!
+      ? stored!.thinkingLevel!
       : defaults.thinkingLevel;
   const temperature =
-    hasStoredSettings && storedLevelIsValid && stored.thinkingLevel === "off"
+    hasStoredSettings && storedLevelIsValid && stored?.thinkingLevel === "off"
       ? (stored.temperature ?? defaults.temperature)
       : defaults.temperature;
   return {
@@ -262,22 +263,27 @@ const teamMemberTargets = computed(() => {
 const teamBindings = computed<AgentTeamMemberModelInput[]>(() =>
   teamMemberTargets.value.flatMap((target) => {
     const slot = settingsFor(target.role);
-    return slot.modelId
-      ? [
-          {
-            teamId: target.teamId,
-            parentAgentId: target.parentAgentId,
-            memberId: target.memberId,
-            modelId: slot.modelId,
-            ...(slot.thinkingLevel
-              ? { thinkingLevel: slot.thinkingLevel }
-              : {}),
-            ...(slot.thinkingLevel === "off" && slot.temperature !== undefined
-              ? { temperature: slot.temperature }
-              : {})
-          }
-        ]
-      : [];
+    if (!slot.modelId) return [];
+    const model = modelFor(slot.modelId);
+    const thinkingLevel =
+      target.role === "planning" &&
+      presetIds.value.planning === "deep" &&
+      model &&
+      isReviewerTeamMember({ id: target.memberId, name: target.name })
+        ? resolveDualModelPreset("planning", "balanced", model).thinkingLevel
+        : slot.thinkingLevel;
+    return [
+      {
+        teamId: target.teamId,
+        parentAgentId: target.parentAgentId,
+        memberId: target.memberId,
+        modelId: slot.modelId,
+        ...(thinkingLevel ? { thinkingLevel } : {}),
+        ...(thinkingLevel === "off" && slot.temperature !== undefined
+          ? { temperature: slot.temperature }
+          : {})
+      }
+    ];
   })
 );
 function resetDraft(): void {
@@ -372,7 +378,7 @@ watch([targetWorkspaceType, availableTeams], () => {
   )
     selectedTeamId.value = null;
 });
-function settingsFor(kind: "planning" | "drafting"): DualModelSlotPreference {
+function settingsFor(kind: DualModelKind): DualModelSlotPreference {
   return kind === "planning" ? planning.value : drafting.value;
 }
 
@@ -441,10 +447,7 @@ function temperatures(slot: DualModelSlotPreference) {
   }));
 }
 
-function selectModel(
-  kind: "planning" | "drafting",
-  value: string | number
-): void {
+function selectModel(kind: DualModelKind, value: string | number): void {
   const model = modelFor(String(value));
   const next = model
     ? {
@@ -1134,7 +1137,7 @@ function skillSelected(skillId: string): boolean {
   background: var(--surface-raised);
   color: var(--text-secondary);
 }
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   .onboarding-model-cards {
     grid-template-columns: minmax(0, 1fr);
   }

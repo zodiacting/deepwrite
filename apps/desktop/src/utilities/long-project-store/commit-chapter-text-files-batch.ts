@@ -59,7 +59,7 @@ export async function commitTextFilesBatch(
     throw new Error(`批量提交前必须完成章节正文：${emptyBody.reference.path}`);
   }
 
-  const targets = collectChapterBatchCommitTargets(
+  let targets = collectChapterBatchCommitTargets(
     loaded.index,
     input.chapterCardIds
   );
@@ -76,8 +76,13 @@ export async function commitTextFilesBatch(
         input.chapterCardIds
       )
     : undefined;
-  if (prepared)
+  if (prepared) {
     chapterEntries = resolveBatchEntries(loaded.index, input.chapterCardIds);
+    targets = collectChapterBatchCommitTargets(
+      loaded.index,
+      input.chapterCardIds
+    );
+  }
   const checkpointEntry = chapterEntries.at(-1)!;
   const continuityReferences = [
     checkpointEntry.characterState,

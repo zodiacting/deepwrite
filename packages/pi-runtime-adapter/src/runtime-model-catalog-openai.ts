@@ -135,6 +135,9 @@ export const OPENAI_RUNTIME_MODELS = [
     api: "openai-responses",
     provider: "openai",
     baseUrl: "https://api.openai.com/v1",
+    compat: {
+      supportsStrictMode: true
+    },
     reasoning: true,
     // The Codex model catalog exposes low through ultra for Sol. Pi carries
     // custom max/ultra values through xhigh at request time.
@@ -154,6 +157,9 @@ export const OPENAI_RUNTIME_MODELS = [
     api: "openai-responses",
     provider: "openai",
     baseUrl: "https://api.openai.com/v1",
+    compat: {
+      supportsStrictMode: true
+    },
     reasoning: true,
     // Terra supports the same low-through-ultra reasoning range as Sol.
     thinkingLevelMap: {
@@ -172,6 +178,9 @@ export const OPENAI_RUNTIME_MODELS = [
     api: "openai-responses",
     provider: "openai",
     baseUrl: "https://api.openai.com/v1",
+    compat: {
+      supportsStrictMode: true
+    },
     reasoning: true,
     // Luna tops out at max; max is carried through Pi's xhigh slot.
     thinkingLevelMap: {

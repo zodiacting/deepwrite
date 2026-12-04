@@ -11,7 +11,10 @@ import { getActiveLocale } from "../i18n";
 import { uiMessage } from "../ui-feedback";
 import {
   defaultSlotForDualModel,
-  isLightweightDraftingModel
+  detectDualModelPreset,
+  isLightweightDraftingModel,
+  isReviewerTeamMember,
+  resolveFastReviewPreset
 } from "../utils/dualModelPresets";
 import {
   agentTeamMemberParentId,
@@ -23,11 +26,13 @@ import {
 } from "../utils/dualModelWorkflowPreferences";
 import {
   genreStyleAnchorForBook,
+  webnovelGenreSuiteAnchorBody,
   webnovelNarrativeModeBody,
   webnovelTrackPresetBody
 } from "../utils/webnovelOnboardingPrompts";
 import {
   DEFAULT_WEBNOVEL_NARRATIVE_MODE,
+  upsertGenreSuiteInAgentsMd,
   upsertNarrativeModeInAgentsMd,
   upsertStyleAnchorInAgentsMd,
   upsertTrackPresetInAgentsMd
@@ -68,21 +73,14 @@ function pickedSkillIds(input: CreateCreativeBookPayload): string[] {
     .filter((id) => id.startsWith("cloud:"));
 }
 
-function selectedTeamIds(input: CreateCreativeBookPayload): string[] {
-  return input.linkedAgentTeamIds ?? [];
-}
-
 function recommendedPreferences(
   current: DualModelWorkflowPreferences,
   models: readonly ModelConfig[]
 ): DualModelWorkflowPreferences {
-  if (
-    current.planning.modelId ||
-    current.drafting.modelId ||
-    models.length === 0
-  )
-    return current;
-  const planning = models[0]!;
+  if (models.length === 0) return current;
+  if (current.planning.modelId || current.drafting.modelId) return current;
+  const planning =
+    models.find((model) => !isLightweightDraftingModel(model)) ?? models[0]!;
   const drafting =
     models.find((model) => !isLightweightDraftingModel(model)) ?? planning;
   return {
@@ -103,28 +101,34 @@ function recommendedPreferences(
 async function bindRecommendedTeam(
   api: MaomaoxiezuoApi,
   input: CreateCreativeBookPayload,
-  bookId: string
+  bookId: string,
+  settingsStore: ReturnType<typeof useSettingsStore> | undefined
 ): Promise<AgentTeamProfileView | null> {
-  const catalog = await api.agentTeams.list();
   const type = input.workspaceType;
-  const selectedId = selectedTeamIds(input)[0];
+  const selectedId = input.linkedAgentTeamIds?.[0];
+  if (type === "long" && !selectedId) return null;
+  const catalog = await api.agentTeams.list();
+  if (type === "long") {
+    const boundTeamId = catalog.bookBindings?.[bookId]?.[0];
+    return catalog.teams.find((team) => team.id === boundTeamId) ?? null;
+  }
   const team =
     catalog.teams.find((candidate) => candidate.id === selectedId) ??
     catalog.teams.find(
       (candidate) =>
         candidate.workspaceType === type &&
-        candidate.id.includes(
-          type === "long" ? "webnovel-long" : "webnovel-short"
-        )
+        candidate.id.includes("webnovel-short")
     ) ??
     catalog.teams.find((candidate) => candidate.workspaceType === type);
   if (!team) return null;
-  if (!selectedId)
-    await api.agentTeams.setBookBinding({
-      bookId,
-      workspaceType: type,
-      teamIds: [team.id]
-    });
+  const snapshot = selectedId
+    ? catalog
+    : await api.agentTeams.setBookBinding({
+        bookId,
+        workspaceType: type,
+        teamIds: [team.id]
+      });
+  settingsStore?.markLoaded("agentTeams", snapshot);
   return team;
 }
 
@@ -132,33 +136,58 @@ async function syncTeamModels(
   api: MaomaoxiezuoApi,
   team: AgentTeamProfileView,
   input: CreateCreativeBookPayload,
-  preferences: DualModelWorkflowPreferences
-): Promise<void> {
+  preferences: DualModelWorkflowPreferences,
+  models: readonly ModelConfig[],
+  settingsStore: ReturnType<typeof useSettingsStore> | undefined
+): Promise<boolean> {
   const parent = input.workspaceType === "long" ? "long" : input.workspaceType;
   const parentAgentId = agentTeamMemberParentId(team, parent);
   const members =
     team.settings.teams.find((group) => group.parentAgentId === parentAgentId)
       ?.subagents ?? [];
-  const bindings: AgentTeamMemberModelInput[] = members
-    .filter((member) => member.enabled)
-    .flatMap((member) => {
+  const enabledMembers = members.filter((member) => member.enabled);
+  const bindings: AgentTeamMemberModelInput[] = enabledMembers.flatMap(
+    (member) => {
       const kind = classifyAgentTeamMemberRole(member);
       const slot = preferences[kind];
       if (!slot.modelId) return [];
+      const model = models.find((candidate) => candidate.id === slot.modelId);
+      const thinkingLevel =
+        kind === "planning" &&
+        model &&
+        slot.thinkingLevel &&
+        detectDualModelPreset(
+          "planning",
+          {
+            thinkingLevel: slot.thinkingLevel,
+            ...(slot.temperature !== undefined
+              ? { temperature: slot.temperature }
+              : {})
+          },
+          model
+        ) !== "custom" &&
+        isReviewerTeamMember({ id: member.id, name: member.name })
+          ? resolveFastReviewPreset(model).thinkingLevel
+          : slot.thinkingLevel;
       return [
         {
           teamId: team.id,
           parentAgentId,
           memberId: member.id,
           modelId: slot.modelId,
-          ...(slot.thinkingLevel ? { thinkingLevel: slot.thinkingLevel } : {}),
-          ...(slot.thinkingLevel === "off" && slot.temperature !== undefined
+          ...(thinkingLevel ? { thinkingLevel } : {}),
+          ...(thinkingLevel === "off" && slot.temperature !== undefined
             ? { temperature: slot.temperature }
             : {})
         }
       ];
-    });
-  if (bindings.length) await api.agentTeams.setMemberModels({ bindings });
+    }
+  );
+  if (bindings.length) {
+    const snapshot = await api.agentTeams.setMemberModels({ bindings });
+    settingsStore?.markLoaded("agentTeams", snapshot);
+  }
+  return enabledMembers.length > 0 && bindings.length === enabledMembers.length;
 }
 
 async function bindRecommendedSkills(
@@ -169,56 +198,32 @@ async function bindRecommendedSkills(
     CreateCreativeBookPayload["webnovelSetup"]
   >["trackPresetId"]
 ): Promise<void> {
-  if (pickedSkillIds(input).length) return;
+  if (input.workspaceType === "long" || pickedSkillIds(input).length) return;
   const cloudSkills = api.maomaoCloudSkills;
   if (!cloudSkills) return;
   const catalog = await cloudSkills.syncCatalog();
-  const preferred =
-    input.workspaceType === "long"
-      ? [
-          "maomao-webnovel-exemplars",
-          "maomao-webnovel-long-market",
-          "maomao-webnovel-long-pacing",
-          "maomao-webnovel-long-prose"
-        ]
-      : [
-          "maomao-webnovel-exemplars",
-          "maomao-webnovel-short-structure",
-          "maomao-webnovel-short-prose",
-          ...(presetId !== "short_twist" && presetId !== "none"
-            ? ["maomao-webnovel-long-pacing"]
-            : [])
-        ];
+  const preferred = [
+    "maomao-webnovel-exemplars",
+    "maomao-webnovel-short-structure",
+    "maomao-webnovel-short-prose",
+    ...(presetId !== "short_twist" && presetId !== "none"
+      ? ["maomao-webnovel-long-pacing"]
+      : [])
+  ];
   const cloudRefs = preferred
     .filter((id) => catalog.items.some((item) => item.skillId === id))
     .map((id) => `cloud:${id}`);
   if (!cloudRefs.length) return;
-  const links = { general: [], plot: cloudRefs, style: [], other: [] };
-  if (input.workspaceType === "long") {
-    const summary = (await api.long.list()).books.find(
-      (book) => book.id === bookId
-    );
-    if (!summary) throw new Error("Created long book was not found.");
-    await api.long.updateBindings({
-      bookId,
-      linkedMaterialIdsByKind: summary.linkedMaterialIdsByKind,
-      linkedSkillIdsByKind: links,
-      ...(summary.linkedResourceStageScopes
-        ? { linkedResourceStageScopes: summary.linkedResourceStageScopes }
-        : {})
-    });
-  } else {
-    const snapshot = await api.catalog.index();
-    const book = snapshot.books.find((item) => item.id === bookId);
-    if (!book || book.projectRevision === undefined)
-      throw new Error("Created book cannot be safely updated.");
-    await api.catalog.updateBook({
-      bookId,
-      baseProjectRevision: book.projectRevision,
-      linkedMaterialIdsByKind: book.linkedMaterialIdsByKind,
-      linkedSkillIdsByKind: links
-    });
-  }
+  const snapshot = await api.catalog.index();
+  const book = snapshot.books.find((item) => item.id === bookId);
+  if (!book || book.projectRevision === undefined)
+    throw new Error("Created book cannot be safely updated.");
+  await api.catalog.updateBook({
+    bookId,
+    baseProjectRevision: book.projectRevision,
+    linkedMaterialIdsByKind: book.linkedMaterialIdsByKind,
+    linkedSkillIdsByKind: { general: [], plot: cloudRefs, style: [], other: [] }
+  });
 }
 
 export async function applyCreateBookWebnovelSetup(
@@ -230,9 +235,8 @@ export async function applyCreateBookWebnovelSetup(
   if (!setup) return;
   await nextTick();
   const api = context.api?.() ?? window.maomaoxiezuo;
-  const models =
-    context.models ??
-    (getActivePinia() ? (useSettingsStore().modelSettings?.models ?? []) : []);
+  const settingsStore = getActivePinia() ? useSettingsStore() : undefined;
+  const models = context.models ?? settingsStore?.modelSettings?.models ?? [];
   const savePreferences =
     context.savePreferences ?? updateDualModelWorkflowPreferences;
   if (input.workspaceType === "script") return;
@@ -301,6 +305,11 @@ export async function applyCreateBookWebnovelSetup(
       narrativeMode,
       setup.genreSuiteId
     );
+    const suiteBody = webnovelGenreSuiteAnchorBody(
+      workspaceType,
+      input.genre,
+      setup.genreSuiteId
+    );
     const merged = await mergeBookAgentsMd(api, book, (content) => {
       let nextContent = content;
       if (setup.trackPresetId !== "none") {
@@ -312,8 +321,10 @@ export async function applyCreateBookWebnovelSetup(
         nextContent,
         webnovelNarrativeModeBody(getActiveLocale(), narrativeMode)
       );
-      if (!mode.ok || !anchor) return mode;
-      return upsertStyleAnchorInAgentsMd(mode.content, anchor);
+      if (!mode.ok) return mode;
+      const suite = upsertGenreSuiteInAgentsMd(mode.content, suiteBody);
+      if (!suite.ok || !anchor) return suite;
+      return upsertStyleAnchorInAgentsMd(suite.content, anchor);
     });
     if (!merged.ok)
       uiMessage.warning(
@@ -342,8 +353,10 @@ export async function applyCreateBookWebnovelSetup(
   if (preferencesSaved && isStillActive()) {
     const category = context.currentCategory() ?? "planning";
     const slot = preferences[category];
-    const model = models.find((item) => item.id === slot.modelId);
-    if (model) {
+    const model = slot?.modelId
+      ? models.find((item) => item.id === slot.modelId)
+      : undefined;
+    if (model && slot) {
       const defaults = defaultSlotForDualModel(category, model);
       const thinkingLevel = slot.thinkingLevel ?? defaults.thinkingLevel;
       const temperature = slot.temperature ?? defaults.temperature;
@@ -358,10 +371,39 @@ export async function applyCreateBookWebnovelSetup(
   }
 
   try {
-    const team = await bindRecommendedTeam(api, input, bookId);
+    const team = await bindRecommendedTeam(api, input, bookId, settingsStore);
     if (team) {
-      if (isStillActive()) context.applyStage({ teamMode: "team" });
-      await syncTeamModels(api, team, input, preferences);
+      const allMembersBound = await syncTeamModels(
+        api,
+        team,
+        input,
+        preferences,
+        models,
+        settingsStore
+      );
+      if (isStillActive()) {
+        const planningSlot = preferences.planning;
+        const planningModel =
+          preferences.enabled && allMembersBound
+            ? models.find((item) => item.id === planningSlot.modelId)
+            : undefined;
+        if (planningModel) {
+          const defaults = defaultSlotForDualModel("planning", planningModel);
+          const thinkingLevel =
+            planningSlot.thinkingLevel ?? defaults.thinkingLevel;
+          const temperature = planningSlot.temperature ?? defaults.temperature;
+          context.applyStage({
+            teamMode: "team",
+            modelId: planningModel.id,
+            thinkingLevel,
+            ...(thinkingLevel === "off" && temperature !== undefined
+              ? { temperature }
+              : {})
+          });
+        } else {
+          context.applyStage({ teamMode: "team" });
+        }
+      }
     }
   } catch {
     uiMessage.warning("作品已创建，但推荐云端团队未能绑定。");

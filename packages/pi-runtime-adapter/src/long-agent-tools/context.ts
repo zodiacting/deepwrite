@@ -309,6 +309,8 @@ export function createLongToolContext(input: BuildLongWorkspaceToolsInput) {
 
   return {
     input,
+    teamResultStore: input.teamResultStore,
+    teamDispatchOnly: input.teamDispatchOnly,
     workspace,
     profile,
     readableRoots,

@@ -13,6 +13,7 @@ import type {
 
 /** Also the limit of the task text progress events carry. */
 export const SUBAGENT_TASK_MAX_LENGTH = 20_000;
+export const SUBAGENT_SECTION_TASK_MAX_LENGTH = 8_000;
 const TASK_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
 
 interface RawSubagentTask {
@@ -167,9 +168,10 @@ export function planSubagentTasks(
     if (
       raw.output_kind !== undefined &&
       raw.output_kind !== "writing" &&
-      raw.output_kind !== "review"
+      raw.output_kind !== "review" &&
+      raw.output_kind !== "landing"
     )
-      throw new Error("output_kind 必须为 writing 或 review。");
+      throw new Error("output_kind 必须为 writing、review 或 landing。");
     let sections: { id: string; task: string }[] | undefined;
     if (raw.sections !== undefined) {
       if (
@@ -191,10 +193,10 @@ export function planSubagentTasks(
           value.id.includes("/part") ||
           typeof value.task !== "string" ||
           !value.task.trim() ||
-          value.task.length > 2_000
+          value.task.length > SUBAGENT_SECTION_TASK_MAX_LENGTH
         )
           throw new Error(
-            "sections 中每项必须有唯一 id（1–100 字符）和 task（1–2000 字符）。"
+            `sections 中每项必须有唯一 id（1–100 字符）和 task（1–${SUBAGENT_SECTION_TASK_MAX_LENGTH} 字符）。`
           );
         if (seen.has(value.id)) throw new Error(`交付单元重复：${value.id}`);
         seen.add(value.id);
@@ -210,7 +212,7 @@ export function planSubagentTasks(
       task,
       dependsOn: stringList(raw.depends_on, "depends_on", key),
       ...(raw.output_kind
-        ? { outputKind: raw.output_kind as "writing" | "review" }
+        ? { outputKind: raw.output_kind as "writing" | "review" | "landing" }
         : {}),
       ...(sections ? { sections } : {}),
       ...(typeof raw.resume_result_id === "string"

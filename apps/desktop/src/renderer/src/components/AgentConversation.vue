@@ -84,6 +84,7 @@ const props = withDefaults(
     agentBookId?: string | undefined;
     agentBookGenre?: string | undefined;
     dualModelStageCategory?: DualModelStageCategory | null;
+    dualModelTeamLead?: boolean;
     allowLiveEditReview?: boolean;
     libraryDomain: LibraryAgentDomain | undefined;
     librarySkills: readonly Pick<LibraryAgentSkill, "name">[] | undefined;
@@ -299,13 +300,10 @@ const webnovelGuideGenre = computed(
 
 const lastStarterStep = ref<string | null>(null);
 const inlineStepsDismissed = ref(false);
-const nextSuggestedStep = computed(() =>
-  lastStarterStep.value === "01"
-    ? "02"
-    : lastStarterStep.value === "02"
-      ? "03"
-      : null
-);
+const nextSuggestedStep = computed(() => {
+  const n = Number(lastStarterStep.value);
+  return n >= 1 && n < 5 ? String(n + 1).padStart(2, "0") : null;
+});
 watch(
   () => `${props.agentBookId ?? ""}:${props.currentSessionId ?? ""}`,
   () => {
@@ -329,7 +327,7 @@ async function runStarterStep(step: { number: string }): Promise<void> {
     emit("update:draft", prompt);
     if (!props.responding) {
       applyDualModelStageSlot(
-        step.number === "03" ? "drafting" : "planning",
+        step.number === "05" ? "drafting" : "planning",
         props.models,
         {
           selectModel: (modelId) => emit("selectModel", modelId),
@@ -658,6 +656,7 @@ const {
         :agent-workspace-type="agentWorkspaceType"
         :agent-book-id="agentBookId"
         :dual-model-stage-category="dualModelStageCategory ?? null"
+        :dual-model-team-lead="dualModelTeamLead"
         :library-domain="libraryDomain"
         :available-skills="availableSkills"
         :available-materials="availableMaterials"
@@ -789,17 +788,17 @@ html[data-platform="darwin"] .conversation-pane.has-workflow {
 
 .webnovel-starter-steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
   gap: 10px;
 }
 
 .webnovel-starter-step {
   display: grid;
   align-content: start;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  min-height: 128px;
-  padding: 12px;
+  min-height: 104px;
+  padding: 11px 12px;
   border: 1px solid var(--theme-line);
   border-radius: 6px;
   background: var(--surface-raised);

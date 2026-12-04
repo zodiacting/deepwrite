@@ -39,10 +39,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function mountSelect(role?: "planning" | "drafting") {
+function mountSelect(role?: "planning" | "drafting", memberName?: string) {
   const onSelect = vi.fn();
   const view = renderBindings(AgentTeamMemberModelSelect, {
-    memberName: role === "drafting" ? "正文写手" : "大纲策划",
+    memberName: memberName ?? (role === "drafting" ? "正文写手" : "大纲策划"),
     ...(role ? { role } : {}),
     modelId: null,
     models,
@@ -75,6 +75,15 @@ describe("AgentTeamMemberModelSelect", () => {
     expect(view.onSelect).toHaveBeenCalledWith({
       modelId: "cloud-writer-model",
       thinkingLevel: "high"
+    });
+  });
+
+  it("defaults review members to balanced reasoning so review rounds stay crisp", () => {
+    const view = mountSelect("planning", "04 毒点与追读审稿编辑");
+    view.state.updateModel("cloud-writer-model");
+    expect(view.onSelect).toHaveBeenCalledWith({
+      modelId: "cloud-writer-model",
+      thinkingLevel: "medium"
     });
   });
 

@@ -11,6 +11,7 @@ import {
 } from "./plot-structure-confirmation";
 import { shortProposalSummary, unchanged } from "./unified-proposal";
 import type { ShortUnifiedTarget } from "./unified-target";
+import { assertPlotStageDescription } from "./create-team-content";
 
 export interface EditMeta {
   title?: string;
@@ -124,6 +125,7 @@ async function plotStageMetaProposal(
   rawSummary: string,
   request: { toolCallId: string; signal?: AbortSignal }
 ) {
+  assertPlotStageDescription(input, meta.description);
   if (meta.move !== undefined) {
     throw new Error(
       input.promptLocale === "en-US"

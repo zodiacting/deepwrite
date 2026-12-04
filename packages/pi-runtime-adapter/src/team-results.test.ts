@@ -108,6 +108,32 @@ describe("complete team delivery", () => {
     await expect(submit("ep9", "越界")).rejects.toThrow("不在本批");
   });
 
+  it("continues multipart submissions after a prior checkpoint", async () => {
+    const previous = createTeamResultCapture([], 2000, () => {});
+    await previous.tool.execute("submit", {
+      section_id: "ep1/part1",
+      content: "First part"
+    });
+    const continued = createTeamResultCapture(
+      [],
+      2000,
+      () => {},
+      "previous",
+      previous.metadata().completedSections
+    );
+    await expect(
+      continued.tool.execute("submit", {
+        section_id: "ep1/part2",
+        content: "Second part"
+      })
+    ).resolves.toBeDefined();
+    await continued.tool.execute("submit", {
+      section_id: "ep1",
+      content: "Final part"
+    });
+    expect(continued.metadata(true)).toMatchObject({ complete: true });
+  });
+
   it("does not mark missing units complete and resumes only missing whole units", async () => {
     const store = createTeamResultStore("session");
     const capture = createTeamResultCapture(
@@ -165,6 +191,34 @@ describe("complete team delivery", () => {
         resultStore: store
       })
     ).rejects.toThrow("找不到");
+  });
+
+  it("reserves one entry for the new result when resuming a chain", async () => {
+    const store = createTeamResultStore("session");
+    for (let depth = 1; depth <= 20; depth++) {
+      store.put({
+        id: `link-${depth}`,
+        name: "Writer",
+        text: "checkpoint",
+        metadata: {
+          ...(depth > 1 ? { continuedFrom: `link-${depth - 1}` } : {}),
+          characterCount: 10,
+          complete: depth === 20,
+          completedSections: [],
+          missingSections: []
+        }
+      });
+    }
+    const resume = (resumeResultId: string) =>
+      resumeTeamTasks([{ ...planned()[0]!, resumeResultId }], {
+        ...input,
+        resultStore: store
+      });
+    await expect(resume("link-19")).resolves.toHaveLength(1);
+    await expect(store.resolveFullText("link-20")).resolves.toMatchObject({
+      resultId: "link-20"
+    });
+    await expect(resume("link-20")).rejects.toThrow("层数过多");
   });
 
   it("uses model capacity to split units, preserves dependencies, and retains complete detail", () => {

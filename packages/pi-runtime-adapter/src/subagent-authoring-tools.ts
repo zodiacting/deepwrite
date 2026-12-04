@@ -29,6 +29,7 @@ function defineTool<T extends ReturnType<typeof Type.Object>>(definition: {
   label: string;
   description: string;
   parameters: T;
+  executionMode?: AgentTool["executionMode"];
   execute: (
     toolCallId: string,
     params: Static<T>,
@@ -41,6 +42,9 @@ function defineTool<T extends ReturnType<typeof Type.Object>>(definition: {
     description: definition.description,
     parameters: definition.parameters,
     ...piStrictToolSampling(definition.parameters),
+    ...(definition.executionMode
+      ? { executionMode: definition.executionMode }
+      : {}),
     execute: definition.execute
   };
 }
@@ -150,6 +154,7 @@ function buildWriteSubagentDraftTool(): AgentTool {
   return defineTool({
     name: "write_subagent_draft",
     label: "写入子智能体草稿",
+    executionMode: "sequential",
     description:
       "把生成的子智能体草稿写入界面预览区。只更新预览，不会直接保存到智能体团队；用户确认后才会加入。",
     parameters: Type.Object({

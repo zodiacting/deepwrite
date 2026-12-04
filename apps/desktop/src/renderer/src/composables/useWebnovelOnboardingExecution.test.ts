@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
-  type DualModelWorkflowPreferences
-} from "../utils/dualModelWorkflowPreferences";
+import { DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES } from "../utils/dualModelWorkflowPreferences";
 import { useWebnovelOnboardingExecution } from "./useWebnovelOnboardingExecution";
 
 function makePorts(overrides: Record<string, unknown> = {}) {
@@ -19,6 +16,7 @@ function makePorts(overrides: Record<string, unknown> = {}) {
     setAgentTeamMemberModels: vi.fn(async () => {}),
     savePreferences: vi.fn(() => true),
     currentCategory: vi.fn(() => "planning" as const),
+    teamLeadActive: vi.fn(() => false),
     selectModel: vi.fn(),
     selectThinking: vi.fn(),
     selectTemperature: vi.fn(),
@@ -59,6 +57,75 @@ const input = {
 };
 
 describe("useWebnovelOnboardingExecution", () => {
+  it.each([true, false])(
+    "selects the planning lead on a draft stage when all enabled members are bound (%s)",
+    async (allBound) => {
+      const ports = makePorts({
+        api: () => ({ catalog: { index: async () => ({ books: [] }) } }),
+        activeBookId: () => "book-1",
+        currentCategory: () => "drafting",
+        teamLeadActive: () => allBound
+      });
+      const binding = {
+        teamId: "team-1",
+        parentAgentId: "short",
+        memberId: "writer",
+        modelId: "writer"
+      };
+      const result = await useWebnovelOnboardingExecution(ports).execute({
+        ...input,
+        bookPlan: {
+          mode: "existing",
+          bookId: "book-1",
+          workspaceType: "short",
+          trackPresetId: "none"
+        },
+        selectedTeamId: binding.teamId,
+        selectedTeam: {
+          id: binding.teamId,
+          name: "Writing team",
+          workspaceType: "short",
+          settings: {
+            parallelSubagents: false,
+            teams: [
+              {
+                parentAgentId: binding.parentAgentId,
+                subagents: [
+                  {
+                    id: "writer",
+                    name: "Writer",
+                    description: "",
+                    enabled: true
+                  },
+                  {
+                    id: "review",
+                    name: "Reviewer",
+                    description: "",
+                    enabled: true
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        syncTeam: true,
+        teamBindings: allBound
+          ? [binding, { ...binding, memberId: "review", modelId: "planner" }]
+          : [binding],
+        preferences: { ...input.preferences, enabled: true }
+      });
+
+      expect(result.ok).toBe(true);
+      expect(ports.selectAgentTeamMode).toHaveBeenCalledWith("team");
+      expect(ports.selectModel).toHaveBeenCalledWith(
+        allBound ? "planner" : "writer"
+      );
+      expect(ports.selectThinking).toHaveBeenCalledWith(
+        allBound ? "high" : "off"
+      );
+    }
+  );
+
   it("saves global model defaults without requiring a book", async () => {
     const ports = makePorts();
     const result = await useWebnovelOnboardingExecution(ports).execute(input);

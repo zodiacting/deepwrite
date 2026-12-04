@@ -5,7 +5,11 @@ import type {
   ThinkingLevel
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
-import { defaultSlotForDualModel } from "../utils/dualModelPresets";
+import {
+  defaultSlotForDualModel,
+  isReviewerTeamMember,
+  resolveDualModelPreset
+} from "../utils/dualModelPresets";
 import { buildModelSelectOptions } from "../utils/modelSelectOptions";
 import PopupSelect from "./PopupSelect.vue";
 
@@ -74,7 +78,11 @@ function updateModel(value: string | number): void {
     return;
   }
   if (props.role) {
-    const defaults = defaultSlotForDualModel(props.role, model);
+    const defaults =
+      props.role === "planning" &&
+      isReviewerTeamMember({ id: "", name: props.memberName })
+        ? resolveDualModelPreset("planning", "balanced", model)
+        : defaultSlotForDualModel(props.role, model);
     emit("select", {
       modelId,
       thinkingLevel: defaults.thinkingLevel,

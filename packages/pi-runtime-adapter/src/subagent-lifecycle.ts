@@ -7,6 +7,7 @@ import {
   type UserMessage
 } from "@earendil-works/pi-ai";
 import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
+import type { AgentProviderRuntimeConfig } from "@maomaoxiezuo/contracts";
 import { runAgentWithTurnRetries } from "./agent-turn-retry";
 import { createWriteApprovalGate } from "./kernel/write-approval-gate";
 import { createSubagentReplyGuard } from "./subagent-reply-guard";
@@ -52,7 +53,9 @@ export async function runSubagentLifecycle(
    */
   finalSummary?: () => string | undefined,
   resultCapture?: TeamResultCapture,
-  includeProseGeometry = false
+  includeProseGeometry = false,
+  childRuntimeConfig?: AgentProviderRuntimeConfig,
+  autoShortCircuitSingleUnit = false
 ): Promise<SubagentTaskOutcome> {
   const subagentRunId = progressBase.subagentRunId;
   const definition = { name: progressBase.name };
@@ -73,6 +76,10 @@ export async function runSubagentLifecycle(
         })
       : undefined;
   const failureHandoff = createSubagentFailureHandoff();
+  // Subagents keep one fixed thinking tier for the entire run so upstream
+  // providers that split high/low pools never lose their prompt cache mid-run.
+  // Eliminating post-submit tail latency is handled via immediate short-circuit
+  // once all expected sections are submitted cleanly.
   // Declared before the handler so a cut-off reply can stop the child, and
   // model-stream activity resets the per-turn inactivity timer.
   let stopCutOff = (): void => {};
@@ -81,6 +88,26 @@ export async function runSubagentLifecycle(
   let modelRequestInFlight = false;
   let turnIdleTimedOut = false;
   let idleTimeoutFatal = false;
+  let completedEarly = false;
+  let lastTurnHadError = false;
+  let lastTurnSubmitted = false;
+  let lastAssistantMessage: AssistantMessage | undefined;
+  const previousFinishTurn = child.finishTurn;
+  if (resultCapture) {
+    child.finishTurn = async (turn, turnSignal) => {
+      if (
+        lastTurnSubmitted &&
+        !lastTurnHadError &&
+        (resultCapture.isCompleteExpected() ||
+          (autoShortCircuitSingleUnit &&
+            resultCapture.isCompleteUnstructured()))
+      ) {
+        completedEarly = true;
+        return { action: "end" };
+      }
+      return (await previousFinishTurn?.(turn, turnSignal)) ?? undefined;
+    };
+  }
   let currentTurnAttempt = 0;
   let currentTurnMaxAttempts = 1;
   let retryWaiting = false;
@@ -90,6 +117,8 @@ export async function runSubagentLifecycle(
     if (event.type === "message_start" && isAssistantMessage(event.message)) {
       lastReceivedText = "";
       lastStopReason = "pending";
+      lastTurnHadError = false;
+      lastTurnSubmitted = false;
       resetTurnIdleTimeout();
     }
     failureHandoff.observe(event);
@@ -147,6 +176,9 @@ export async function runSubagentLifecycle(
     }
 
     if (event.type === "tool_execution_end") {
+      if (event.isError) lastTurnHadError = true;
+      else if (event.toolName === "submit_team_result")
+        lastTurnSubmitted = true;
       const toolCallId = namespaceChildToolCallId(
         subagentRunId,
         event.toolCallId
@@ -186,6 +218,7 @@ export async function runSubagentLifecycle(
     if (event.type === "message_end" && isAssistantMessage(event.message)) {
       modelRequestInFlight = false;
       clearTurnIdleTimeout();
+      lastAssistantMessage = event.message;
       lastReceivedText = readAssistantText(event.message);
       lastStopReason = event.message.stopReason;
       if (event.message.stopReason === "aborted") {
@@ -327,7 +360,8 @@ export async function runSubagentLifecycle(
                 thinkingLevel: child.state.thinkingLevel,
                 runtime: childRuntime
               },
-              undefined
+              undefined,
+              childRuntimeConfig
             ),
             runId: subagentRunId,
             sessionId: input.parentSessionId,
@@ -469,7 +503,10 @@ export async function runSubagentLifecycle(
         errorMessage = "子智能体运行已中止。";
       }
     }
-    if (timedOut) {
+    if (completedEarly) {
+      status = "completed";
+      errorMessage = undefined;
+    } else if (timedOut) {
       status = "error";
       errorMessage = subagentTimeoutMessage(timeoutMs);
     } else if (idleTimeoutFatal) {
@@ -492,18 +529,25 @@ export async function runSubagentLifecycle(
       errorMessage = "子智能体运行结束，但没有返回最终交接摘要。";
     }
   } catch (error: unknown) {
-    status = cancellationRequested || signal?.aborted ? "aborted" : "error";
-    errorMessage = timedOut
-      ? subagentTimeoutMessage(timeoutMs)
-      : idleTimeoutFatal
-        ? subagentIdleTimeoutMessage(idleTimeoutMs)
-        : cutOff
-          ? replies.cutOffMessage()
-          : error instanceof Error
-            ? error.message
-            : "子智能体运行失败。";
+    if (completedEarly) {
+      status = "completed";
+      errorMessage = undefined;
+    } else {
+      status = cancellationRequested || signal?.aborted ? "aborted" : "error";
+      errorMessage = timedOut
+        ? subagentTimeoutMessage(timeoutMs)
+        : idleTimeoutFatal
+          ? subagentIdleTimeoutMessage(idleTimeoutMs)
+          : cutOff
+            ? replies.cutOffMessage()
+            : error instanceof Error
+              ? error.message
+              : "子智能体运行失败。";
+    }
   } finally {
     acceptingActivity = false;
+    if (previousFinishTurn) child.finishTurn = previousFinishTurn;
+    else delete child.finishTurn;
     clearTurnIdleTimeout();
     if (timeout) clearTimeout(timeout);
     resolveEarly = undefined;
@@ -521,7 +565,14 @@ export async function runSubagentLifecycle(
     errorMessage = undefined;
   }
   if (status === "completed") {
-    summary = (deliveredSummary ?? readAssistantText(terminalMessage!))
+    summary = (
+      deliveredSummary ??
+      (terminalMessage
+        ? readAssistantText(terminalMessage)
+        : completedEarly
+          ? "本批交付单元已全部提交。"
+          : "")
+    )
       .trim()
       .slice(0, SUBAGENT_SUMMARY_MAX_LENGTH);
     if (!summary) {
@@ -562,6 +613,9 @@ export async function runSubagentLifecycle(
         name: definition.name,
         text,
         metadata,
+        ...(resultCapture.hasSections()
+          ? { sections: resultCapture.sectionTexts() }
+          : {}),
         ...(includeProseGeometry ? { includeProseGeometry: true } : {})
       };
       input.resultStore.put(savedResult);
@@ -569,15 +623,14 @@ export async function runSubagentLifecycle(
         status !== "completed" ? `${errorMessage ?? "任务未完成"}\n` : "",
         teamResultHandoff(
           savedResult,
-          undefined,
+          savedResult.includeProseGeometry ? 8_000 : undefined,
           input.promptLocale === "en-US"
         )
       ].join("");
     }
   }
-  const usage = terminalMessage
-    ? normalizeUsage(terminalMessage.usage)
-    : undefined;
+  const usageMessage = terminalMessage ?? lastAssistantMessage;
+  const usage = usageMessage ? normalizeUsage(usageMessage.usage) : undefined;
   try {
     emitProgress(
       {

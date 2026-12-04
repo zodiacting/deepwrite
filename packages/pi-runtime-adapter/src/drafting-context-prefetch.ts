@@ -12,14 +12,63 @@ import type { AgentRunInput } from "./runtime-types";
 import { draftingLongState } from "./drafting-long-state";
 import { optional, render } from "./drafting-context-preview";
 import { createWritingReader } from "./short-agent-tools/core-reader";
+import { loadUserStyleExemplarContext } from "./writer-style-exemplar";
+
+const CHAPTER_CARD_ID_PATTERN = /\bchapter_[A-Za-z0-9_-]{3,}\b/u;
+
+function orderedLongChapters(
+  navigation: NonNullable<
+    NonNullable<AgentRunInput["workspaceContext"]>["longWorkspace"]
+  >["navigation"]
+) {
+  const volumeOrder = new Map(
+    navigation.volumes.map((volume) => [volume.id, volume.order])
+  );
+  return [...navigation.chapterCards].sort(
+    (a, b) =>
+      (volumeOrder.get(a.volumeId) ?? Infinity) -
+        (volumeOrder.get(b.volumeId) ?? Infinity) ||
+      a.narrativeOrder - b.narrativeOrder ||
+      a.id.localeCompare(b.id)
+  );
+}
+
+function pickFallbackLongChapterId(
+  navigation: NonNullable<
+    NonNullable<AgentRunInput["workspaceContext"]>["longWorkspace"]
+  >["navigation"],
+  hintText?: string
+): string | undefined {
+  const chapters = orderedLongChapters(navigation);
+  if (chapters.length === 0) return undefined;
+  const hintedId = hintText?.match(CHAPTER_CARD_ID_PATTERN)?.[0];
+  if (hintedId && chapters.some((card) => card.id === hintedId)) {
+    return hintedId;
+  }
+  const firstUnwritten = chapters.find((card) => card.bodyStatus !== "written");
+  return (firstUnwritten ?? chapters.at(-1))?.id;
+}
+
+function pickFallbackWritingSectionId(
+  sections: NonNullable<
+    NonNullable<AgentRunInput["workspaceContext"]>["shortWorkspace"]
+  >["expertDraft"]["sections"]
+): string | undefined {
+  if (sections.length === 0) return undefined;
+  const firstEmpty = sections.find((section) => !section.body.content.trim());
+  return (firstEmpty ?? sections.at(-1))?.id;
+}
 
 async function longPreview(
   input: AgentRunInput,
-  signal: AbortSignal
+  signal: AbortSignal,
+  hintText?: string
 ): Promise<string> {
   const workspace = input.workspaceContext?.longWorkspace;
   const execute = input.longCommandExecutor;
-  if (!workspace?.activeChapterCardId || !execute) return "";
+  if (!workspace || !execute) return "";
+  const hintedId = hintText?.match(CHAPTER_CARD_ID_PATTERN)?.[0];
+  const explicitTargetId = hintedId ?? workspace.activeChapterCardId;
   const context = {
     runId: input.runId,
     sessionId: input.sessionId,
@@ -45,27 +94,26 @@ async function longPreview(
   });
   let navigation = workspace.navigation;
   if (
-    !navigation.chapterCards.some(
-      (card) => card.id === workspace.activeChapterCardId
-    )
+    !explicitTargetId ||
+    !navigation.chapterCards.some((card) => card.id === explicitTargetId)
   ) {
     const index = await indexPromise;
-    if (!index) return "";
-    navigation = createLongWorkspaceNavigationSnapshot(index);
+    if (index) {
+      navigation = createLongWorkspaceNavigationSnapshot(index);
+    } else if (
+      explicitTargetId &&
+      !navigation.chapterCards.some((card) => card.id === explicitTargetId)
+    ) {
+      return "";
+    }
   }
-  const volumeOrder = new Map(
-    navigation.volumes.map((volume) => [volume.id, volume.order])
-  );
-  const chapters = [...navigation.chapterCards].sort(
-    (a, b) =>
-      (volumeOrder.get(a.volumeId) ?? Infinity) -
-        (volumeOrder.get(b.volumeId) ?? Infinity) ||
-      a.narrativeOrder - b.narrativeOrder ||
-      a.id.localeCompare(b.id)
-  );
-  const active = chapters.findIndex(
-    (card) => card.id === workspace.activeChapterCardId
-  );
+  const chapters = orderedLongChapters(navigation);
+  const targetChapterId =
+    explicitTargetId && chapters.some((card) => card.id === explicitTargetId)
+      ? explicitTargetId
+      : pickFallbackLongChapterId(navigation, hintText);
+  if (!targetChapterId) return "";
+  const active = chapters.findIndex((card) => card.id === targetChapterId);
   if (active < 0) return "";
   const read = async (
     fileId: string,
@@ -92,13 +140,9 @@ async function longPreview(
     return page;
   };
   const card = async () => {
-    const page = await read(
-      longChapterCardFileId(workspace.activeChapterCardId!),
-      0,
-      2_500
-    );
+    const page = await read(longChapterCardFileId(targetChapterId), 0, 2_500);
     return page.content.trim()
-      ? `[Active chapter card: ${workspace.activeChapterCardId}]\n${page.content.slice(0, 2_500)}`
+      ? `[Active chapter card: ${targetChapterId}]\n${page.content.slice(0, 2_500)}`
       : "";
   };
   const tail = async (chapterId: string, label: string) => {
@@ -125,12 +169,12 @@ async function longPreview(
     active > 0
       ? optional(() => tail(chapters[active - 1]!.id, "Previous chapter tail"))
       : undefined,
-    optional(() => tail(workspace.activeChapterCardId!, "Active chapter tail"))
+    optional(() => tail(targetChapterId, "Active chapter tail"))
   ]);
   const state = await optional(async () =>
     draftingLongState(
       await indexPromise,
-      workspace.activeChapterCardId!,
+      targetChapterId,
       {
         card: cardText ?? "",
         prevTail: prevTail ?? "",
@@ -149,10 +193,13 @@ async function writingPreview(
 ): Promise<string> {
   const script = input.workspaceContext?.scriptWorkspace;
   const workspace = script ?? input.workspaceContext?.shortWorkspace;
-  if (!workspace?.activeSectionId) return "";
+  if (!workspace) return "";
   const sections = workspace.expertDraft.sections;
+  const targetSectionId =
+    workspace.activeSectionId ?? pickFallbackWritingSectionId(sections);
+  if (!targetSectionId) return "";
   const active = sections.findIndex(
-    (section) => section.id === workspace.activeSectionId
+    (section) => section.id === targetSectionId
   );
   if (active < 0) return "";
   const reader =
@@ -197,25 +244,48 @@ async function writingPreview(
 
 /** Private per-run previews use Core directly, never writing-tool read evidence. */
 export function draftingContextPreparation(
-  input: AgentRunInput
+  input: AgentRunInput,
+  hintText?: string
 ): AgentRunAssembly["prepareInstructions"] {
-  if (
-    !input.workspaceContext?.longWorkspace?.activeChapterCardId &&
-    !input.workspaceContext?.shortWorkspace?.activeSectionId &&
-    !input.workspaceContext?.scriptWorkspace?.activeSectionId
-  )
-    return undefined;
+  const longWorkspace = input.workspaceContext?.longWorkspace;
+  const shortWorkspace = input.workspaceContext?.shortWorkspace;
+  const scriptWorkspace = input.workspaceContext?.scriptWorkspace;
+  const hasWorkspaceTarget = Boolean(
+    longWorkspace?.activeChapterCardId ||
+    longWorkspace?.navigation.chapterCards.length ||
+    (longWorkspace && hintText && CHAPTER_CARD_ID_PATTERN.test(hintText)) ||
+    shortWorkspace?.activeSectionId ||
+    shortWorkspace?.expertDraft.sections.length ||
+    scriptWorkspace?.activeSectionId ||
+    scriptWorkspace?.expertDraft.sections.length
+  );
+  const hasPotentialStyleMaterial = Boolean(
+    input.workspaceContext?.attachedMaterials?.length ||
+    input.workspaceContext?.materialCatalog?.entries?.length
+  );
+  if (!hasWorkspaceTarget && !hasPotentialStyleMaterial) return undefined;
   return async ({ signal }) => {
     const previewSignal = AbortSignal.any([signal, AbortSignal.timeout(5_000)]);
     // Bound even an executor that ignores AbortSignal; late reads have no effects.
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([
-        optional(() =>
-          input.workspaceContext?.longWorkspace
-            ? longPreview(input, previewSignal)
-            : writingPreview(input, previewSignal)
-        ).then((text) => text ?? ""),
+        Promise.all([
+          hasWorkspaceTarget
+            ? optional(() =>
+                longWorkspace
+                  ? longPreview(input, previewSignal, hintText)
+                  : writingPreview(input, previewSignal)
+              ).then((text) => text ?? "")
+            : Promise.resolve(""),
+          hasPotentialStyleMaterial
+            ? optional(() =>
+                loadUserStyleExemplarContext(input, previewSignal)
+              ).then((text) => text ?? "")
+            : Promise.resolve("")
+        ]).then(([workspacePreview, styleExemplar]) =>
+          [workspacePreview, styleExemplar].filter(Boolean).join("\n\n")
+        ),
         new Promise<string>((resolve) => {
           timer = setTimeout(() => resolve(""), 5_000);
         })

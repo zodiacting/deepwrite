@@ -1,14 +1,16 @@
-import { watch } from "vue";
+import { computed, watch } from "vue";
 import type { ThinkingLevel } from "@maomaoxiezuo/contracts/renderer";
 import type { AgentConversationController } from "./useAgentConversation";
 import type { DualModelStageCategory } from "../utils/dualModelWorkflowPreferences";
 import {
   applyDualModelStageSlot,
+  resolveEffectiveStageCategory,
   useDualModelWorkflowPreferences
 } from "../utils/dualModelWorkflowPreferences";
 
 export interface DualModelStageRoutingContext {
   stageCategory(): DualModelStageCategory | null;
+  teamLeadActive?(): boolean;
   conversation(): AgentConversationController | null;
   selectModel(modelId: string): void;
   selectThinking(level: ThinkingLevel): void;
@@ -19,9 +21,23 @@ export function useDualModelStageRouting(
   context: DualModelStageRoutingContext
 ) {
   const { preferences } = useDualModelWorkflowPreferences();
-  let pendingCategory: DualModelStageCategory | null = null;
+  let pending: {
+    category: DualModelStageCategory;
+    conversation: AgentConversationController;
+    sessionId: string;
+  } | null = null;
+  const conversation = computed(context.conversation);
+  const sessionId = computed(() => conversation.value?.sessionId.value);
+  const teamLeadActive = computed(() => context.teamLeadActive?.() ?? false);
+  const effectiveCategory = computed(() =>
+    resolveEffectiveStageCategory(
+      context.stageCategory(),
+      teamLeadActive.value,
+      preferences.value
+    )
+  );
 
-  function applyCurrent(category = context.stageCategory()): boolean {
+  function applyCurrent(category = effectiveCategory.value): boolean {
     if (!category) return false;
     const conversation = context.conversation();
     if (!conversation || conversation.isBusy.value) return false;
@@ -34,44 +50,50 @@ export function useDualModelStageRouting(
       )
     )
       return false;
-    pendingCategory = null;
+    pending = null;
     return true;
   }
 
   const stopStageWatching = watch(
-    () => context.stageCategory(),
-    (category, previous) => {
-      if (!category) {
-        pendingCategory = null;
-        return;
-      }
-      if (category === previous) return;
-      if (!preferences.value.enabled) {
-        pendingCategory = null;
-        return;
-      }
-      pendingCategory = applyCurrent(category) ? null : category;
+    [effectiveCategory, teamLeadActive, conversation, sessionId],
+    ([category, , target, targetSessionId]) => {
+      pending = null;
+      if (
+        preferences.value.enabled &&
+        category &&
+        target &&
+        targetSessionId &&
+        !applyCurrent(category)
+      )
+        pending = {
+          category,
+          conversation: target,
+          sessionId: targetSessionId
+        };
     }
   );
 
   const stopReadinessWatching = watch(
     [
-      () => context.conversation(),
-      () => context.conversation()?.isBusy.value ?? false,
-      () => context.conversation()?.configuredModels.value.length ?? 0,
+      () => conversation.value?.isBusy.value ?? false,
+      () => conversation.value?.configuredModels.value,
       () => preferences.value.enabled
     ],
     () => {
       if (!preferences.value.enabled) {
-        pendingCategory = null;
+        pending = null;
         return;
       }
-      if (!pendingCategory) return;
-      if (context.stageCategory() !== pendingCategory) {
-        pendingCategory = null;
+      if (!pending) return;
+      if (
+        conversation.value !== pending.conversation ||
+        sessionId.value !== pending.sessionId ||
+        effectiveCategory.value !== pending.category
+      ) {
+        pending = null;
         return;
       }
-      applyCurrent(pendingCategory);
+      applyCurrent(pending.category);
     }
   );
 
@@ -80,5 +102,5 @@ export function useDualModelStageRouting(
     stopReadinessWatching();
   }
 
-  return { applyCurrent, stopWatching };
+  return { effectiveCategory, applyCurrent, stopWatching };
 }

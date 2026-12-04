@@ -84,6 +84,7 @@ function harness(savedPrompt = legacyPrompt) {
   const longProfile = { ...profile("long"), systemPrompt: savedPrompt };
   let payload: AgentPromptCommandPayload | undefined;
   let runId = "";
+  const agentRunInputs: ReturnType<typeof createAgentRunInput>[] = [];
   const requestCommand = vi.fn(
     async (
       worker: string,
@@ -139,7 +140,11 @@ function harness(savedPrompt = legacyPrompt) {
     })
   } as unknown as IpcCommandContext;
 
-  async function run(mode: AgentTeamRunMode, turn: number) {
+  async function run(
+    mode: AgentTeamRunMode,
+    turn: number,
+    dispatcherOnly = false
+  ) {
     runId = `run_long_team_${turn}`;
     const command = CommandEnvelopeSchema.parse(
       createEnvelope(
@@ -150,6 +155,7 @@ function harness(savedPrompt = legacyPrompt) {
           modelId: config.id,
           thinkingLevel: "off",
           agentTeamMode: mode,
+          ...(dispatcherOnly ? { teamDispatchOnly: true as const } : {}),
           workspaceContext: { longWorkspace: workspace("long", "plot_design") }
         },
         { id: `command_long_team_${turn}`, context: { sessionId: SESSION_ID } }
@@ -159,10 +165,13 @@ function harness(savedPrompt = legacyPrompt) {
       expect.objectContaining({ status: "accepted" })
     );
     const events: AgentRuntimeEvent[] = [];
-    for await (const event of runtime.start(
-      createAgentRunInput(payload!, runId, new AbortController().signal)
-    ))
-      events.push(event);
+    const runInput = createAgentRunInput(
+      payload!,
+      runId,
+      new AbortController().signal
+    );
+    agentRunInputs.push(runInput);
+    for await (const event of runtime.start(runInput)) events.push(event);
     // Mirror terminal delivery before sending another turn in this session.
     releaseConversationRun(
       ctx.activeRuns,
@@ -174,7 +183,7 @@ function harness(savedPrompt = legacyPrompt) {
     expect(events.at(-1)?.type).toBe("agent.completed");
     return events;
   }
-  return { run, resolveMembers, longProfile };
+  return { run, resolveMembers, longProfile, agentRunInputs };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -210,7 +219,7 @@ describe("long team from Main through the Agent utility to the provider", () => 
     });
     const fixture = harness();
     await fixture.run("normal", 1);
-    const teamEvents = await fixture.run("team", 2);
+    const teamEvents = await fixture.run("team", 2, true);
     await fixture.run("normal", 3);
 
     expect(fixture.resolveMembers).toHaveBeenCalledExactlyOnceWith(
@@ -218,6 +227,9 @@ describe("long team from Main through the Agent utility to the provider", () => 
       "long",
       "longbook_tools"
     );
+    expect(fixture.agentRunInputs[1]?.teamDispatchOnly).toBe(true);
+    expect(fixture.agentRunInputs[0]?.teamDispatchOnly).toBeUndefined();
+    expect(fixture.agentRunInputs[2]?.teamDispatchOnly).toBeUndefined();
     expect(requests).toHaveLength(5);
     const names = (index: number) =>
       requests[index]!.tools.map(({ function: tool }) => tool.name);

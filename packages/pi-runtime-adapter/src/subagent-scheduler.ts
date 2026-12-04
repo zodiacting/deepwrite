@@ -59,9 +59,34 @@ export async function runSubagentTasks(
     options.settleUnstarted(request, outcome);
   };
 
+  const collectHandoffKeys = (request: SubagentTaskRequest): string[] => {
+    const isReview =
+      request.outputKind === "review" ||
+      /(?:reader_critic|review_editor|quality_review|审稿|审校|完读率|毒点|review|critic)/iu.test(
+        `${request.definition.id} ${request.definition.name}`
+      );
+    if (!isReview) return request.dependsOn;
+    // Include transitive upstream dependencies (e.g. chapter card -> prose -> review)
+    // in topological order so reviewers always receive both the card and the draft
+    // even when the parent only linked `depends_on: [prose]`.
+    const ordered: string[] = [];
+    const visited = new Set<string>();
+    const visit = (key: string): void => {
+      if (visited.has(key)) return;
+      visited.add(key);
+      const depTask = byKey.get(key);
+      if (depTask) {
+        for (const upstream of depTask.dependsOn) visit(upstream);
+      }
+      ordered.push(key);
+    };
+    for (const key of request.dependsOn) visit(key);
+    return ordered;
+  };
+
   const start = (request: SubagentTaskRequest): void => {
     pending.splice(pending.indexOf(request), 1);
-    const handoffs = request.dependsOn.flatMap((key) => {
+    const handoffs = collectHandoffKeys(request).flatMap((key) => {
       const outcome = outcomes.get(key);
       return outcome?.status === "completed"
         ? [

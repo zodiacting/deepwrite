@@ -32,6 +32,7 @@ export function buildBookIdentitySubmitTool(
   return defineStrictTool({
     name: "submit_book_identity_candidates",
     label: "保存设计候选",
+    executionMode: "sequential",
     description: `一次提交并保存恰好 ${task.input.candidateCount} 个候选。保存成功后才算完成。`,
     parameters: Type.Object({
       candidates: Type.Array(Type.Unsafe(schema), {

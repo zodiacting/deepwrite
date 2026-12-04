@@ -86,6 +86,8 @@ export interface AgentRunInput {
   subagentRuntimeConfigs?: Readonly<Record<string, AgentProviderRuntimeConfig>>;
   /** The enabled team runs independent delegated tasks concurrently. */
   parallelSubagents?: boolean;
+  /** Prevents the coordinator from drafting in creative workspaces. */
+  teamDispatchOnly?: boolean;
   teamOutputSettings?: TeamOutputSettings;
   readTeamResult?: (
     query: TeamResultReadQuery,

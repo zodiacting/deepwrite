@@ -11,6 +11,8 @@ export default {
   scienceFiction: "科幻",
   mystery: "悬疑",
   other: "其他",
+  farmingFiction: "种田",
+  quickTransmigration: "快穿",
   easternFantasy: "玄幻",
   fantasy: "奇幻",
   martialArts: "武侠",

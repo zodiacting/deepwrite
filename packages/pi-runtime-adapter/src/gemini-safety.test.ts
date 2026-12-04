@@ -138,12 +138,12 @@ describe("Gemini writing safety settings", () => {
         },
         tools: [expect.any(Object)],
         generationConfig: {
-          temperature: 0.7,
           maxOutputTokens: 512,
           thinkingConfig: expect.any(Object),
           responseMimeType: "text/plain"
         }
       });
+      expect(bodies[0]?.generationConfig).not.toHaveProperty("temperature");
       expect(bodies[0]?.generationConfig).not.toHaveProperty("safetySettings");
     }
   );

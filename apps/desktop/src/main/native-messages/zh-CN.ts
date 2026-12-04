@@ -8,6 +8,12 @@ export default {
   updateFilesInUse: "毛毛写作 文件正在使用",
   installAnyway: "仍然安装",
   updateNotInstalled: "毛毛写作 更新未完成",
+  updateAvailable: "发现新版本",
+  updateNow: "立即更新",
+  updateLater: "稍后",
+  updateReady: "更新已下载",
+  updateDownloadFailed: "下载更新失败",
+  updateRestartAndInstall: "重启并安装",
   externalClientTitle: "外部智能体连接",
   externalClientDetail:
     "允许后，该本机客户端可以读取本地作品和资料，打开作品并发起写作任务。任务沿用毛毛写作当前的云端账号、用量和审阅设置；不会提供直接覆盖正文、删除资料或读取密钥的工具。可随时在设置中撤销连接。",

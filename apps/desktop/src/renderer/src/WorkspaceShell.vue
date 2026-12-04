@@ -58,6 +58,10 @@ import {
   WorkspaceFeatureModules
 } from "./components/lazyAppComponents";
 import { useAgentConversation } from "./composables/useAgentConversation";
+import {
+  allTeamMembersHaveModelBindings,
+  isTeamDispatchOnly
+} from "./utils/teamDispatchOnly";
 import { useAppearance } from "./composables/useAppearance";
 import { useCatalogDocumentLoader } from "./composables/useCatalogDocumentLoader";
 import { useCatalogDocumentPersistence } from "./composables/useCatalogDocumentPersistence";
@@ -141,7 +145,6 @@ import { loadGeneralPreferences } from "./utils/generalPreferences";
 import {
   stageCategoryForLongRoot,
   stageCategoryForShortStage,
-  updateDualModelWorkflowPreferences,
   useDualModelWorkflowPreferences
 } from "./utils/dualModelWorkflowPreferences";
 import { longNavigationNodeId } from "./utils/longWorkspaceResourceTree";
@@ -515,6 +518,12 @@ const conversationRuntimeRegistry = useConversationRuntimeRegistryCoordinator({
       contextCompactionBudgetTokens: () =>
         generalSettings.value.contextCompaction.budgetTokens,
       onContextWarning: (message) => uiMessage.warning(message),
+      isTeamDispatchOnly: (params) =>
+        isTeamDispatchOnly(
+          params,
+          dualModelPreferences.value,
+          settingsStore.agentTeamCatalog
+        ),
       ...hooks
     }),
   resumeRecovered: (controllers) =>
@@ -1756,8 +1765,18 @@ const dualModelTeamTargets = computed(() => {
       }));
   });
 });
+const dualModelTeamLeadActive = computed(
+  () =>
+    dualModelPreferences.value.enabled &&
+    activeDualModelConversation.value?.agentTeamMode.value === "team" &&
+    allTeamMembersHaveModelBindings(
+      dualModelTeamTargets.value,
+      settingsStore.agentTeamCatalog
+    )
+);
 const dualModelRouter = useDualModelStageRouting({
   stageCategory: () => activeDualModelStage.value,
+  teamLeadActive: () => dualModelTeamLeadActive.value,
   conversation: () => activeDualModelConversation.value,
   selectModel: (modelId) =>
     isLongWorkspaceActive.value
@@ -1895,6 +1914,7 @@ async function saveWebnovelOnboarding(payload: {
       },
       models: {
         currentCategory: () => activeDualModelStage.value,
+        teamLeadActive: () => dualModelTeamLeadActive.value,
         longWorkspaceActive: () => activeLongBookId.value !== null,
         selectLongModel,
         selectLongThinking,
@@ -3205,7 +3225,8 @@ onBeforeUnmount(() => {
 
     <LongWorkspaceModule
       v-if="activeFeature === 'long-workspace'"
-      :dual-model-stage-category="activeDualModelStage"
+      :dual-model-stage-category="dualModelRouter.effectiveCategory.value"
+      :dual-model-team-lead="dualModelTeamLeadActive"
       :conversation-controller="activeLongConversation"
       :book="activeLongBookSummary"
       :selection="activeLongSelection"
@@ -3275,7 +3296,8 @@ onBeforeUnmount(() => {
 
     <WritingWorkspaceModule
       v-if="activeFeature === 'conversation'"
-      :dual-model-stage-category="activeDualModelStage"
+      :dual-model-stage-category="dualModelRouter.effectiveCategory.value"
+      :dual-model-team-lead="dualModelTeamLeadActive"
       :conversation-controller="activeConversation"
       :conversation-context="writingConversationContext"
       :editor="writingEditorViewModel"

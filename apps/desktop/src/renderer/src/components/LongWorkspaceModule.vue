@@ -71,6 +71,7 @@ const props = defineProps<{
   autoSaveEnabled: boolean;
   rightCollapsed: boolean;
   dualModelStageCategory?: DualModelStageCategory | null;
+  dualModelTeamLead?: boolean;
 }>();
 
 provideBookImageContext(() =>
@@ -375,6 +376,7 @@ function forwardPreviewMutation(
         agent-workspace-type="long"
         :agent-book-id="book.id"
         :dual-model-stage-category="dualModelStageCategory ?? null"
+        :dual-model-team-lead="dualModelTeamLead"
         :library-domain="undefined"
         :library-skills="undefined"
         :available-skills="availableSkillReferences"

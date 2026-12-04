@@ -6,7 +6,6 @@ import type {
   MaomaoxiezuoApi,
   ThinkingLevel
 } from "@maomaoxiezuo/contracts/renderer";
-import { agentTeamMemberParentId } from "@maomaoxiezuo/contracts/renderer";
 import type {
   DualModelStageCategory,
   DualModelWorkflowPreferences
@@ -22,7 +21,10 @@ import {
 } from "@maomaoxiezuo/contracts/renderer";
 import { mergeBookAgentsMd } from "../utils/bookAgentsMd";
 import { webnovelTrackPresetBody } from "../utils/webnovelOnboardingPrompts";
-import { updateDualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
+import {
+  resolveEffectiveStageCategory,
+  updateDualModelWorkflowPreferences
+} from "../utils/dualModelWorkflowPreferences";
 import { saveBookAgentTeamBinding } from "./useBookAgentTeamBinding";
 import { uiMessage } from "../ui-feedback";
 
@@ -69,6 +71,7 @@ export interface WebnovelOnboardingExecutionPorts {
   setAgentTeamMemberModels(inputs: AgentTeamMemberModelInput[]): Promise<void>;
   savePreferences(preferences: DualModelWorkflowPreferences): boolean;
   currentCategory(): DualModelStageCategory | null;
+  teamLeadActive(): boolean;
   selectModel(modelId: string): void;
   selectThinking(level: ThinkingLevel): void;
   selectTemperature(value: number): void;
@@ -102,7 +105,10 @@ export interface WebnovelOnboardingWorkspaceBridge {
     Partial<
       Pick<WebnovelOnboardingExecutionPorts, "api" | "saveBookTeamBinding">
     >;
-  models: Pick<WebnovelOnboardingExecutionPorts, "currentCategory"> &
+  models: Pick<
+    WebnovelOnboardingExecutionPorts,
+    "currentCategory" | "teamLeadActive"
+  > &
     Partial<Pick<WebnovelOnboardingExecutionPorts, "savePreferences">> & {
       longWorkspaceActive(): boolean;
       selectLongModel: WebnovelletSelection;
@@ -150,11 +156,11 @@ export function useWebnovelOnboardingExecution(
     input: WebnovelOnboardingExecutionInput
   ): Promise<{ ok: boolean; summary: string }> {
     const { bookPlan } = input;
-    let bookId = bookPlan.mode === "existing" ? bookPlan.bookId : "";
+    const bookId = bookPlan.mode === "existing" ? bookPlan.bookId : "";
     let title = "";
     let presetWarning = false;
     let narrativeModeWarning = false;
-    let styleAnchorWarning = false;
+    const styleAnchorWarning = false;
     try {
       if (bookPlan.mode === "existing") {
         if (ports.isSettingsOpen()) ports.closeSettings();
@@ -229,37 +235,40 @@ export function useWebnovelOnboardingExecution(
         if (
           bookPlan.trackPresetId !== "none" ||
           bookPlan.narrativeMode !== undefined
-        ) try {
-          const merged = await mergeBookAgentsMd(
-            api,
-            { id: bookId, title, workspaceType: bookPlan.workspaceType },
-            (content) => {
-              const withTrack =
-                bookPlan.trackPresetId === "none"
-                  ? { ok: true as const, content }
-                  : upsertTrackPresetInAgentsMd(content, body);
-              if (!withTrack.ok) return withTrack;
-              return bookPlan.narrativeMode === undefined
-                ? withTrack
-                : upsertNarrativeModeInAgentsMd(
-                    withTrack.content,
-                    webnovelNarrativeModeBody(
-                      input.locale,
-                      bookPlan.narrativeMode
-                    )
-                  );
+        )
+          try {
+            const merged = await mergeBookAgentsMd(
+              api,
+              { id: bookId, title, workspaceType: bookPlan.workspaceType },
+              (content) => {
+                const withTrack =
+                  bookPlan.trackPresetId === "none"
+                    ? { ok: true as const, content }
+                    : upsertTrackPresetInAgentsMd(content, body);
+                if (!withTrack.ok) return withTrack;
+                return bookPlan.narrativeMode === undefined
+                  ? withTrack
+                  : upsertNarrativeModeInAgentsMd(
+                      withTrack.content,
+                      webnovelNarrativeModeBody(
+                        input.locale,
+                        bookPlan.narrativeMode
+                      )
+                    );
+              }
+            );
+            if (!merged.ok) {
+              narrativeModeWarning = true;
+              presetWarning = bookPlan.trackPresetId !== "none";
+              ports.warning(
+                "创作轨道或赛道预设未写入：作品 AGENTS.md 已达到长度限制。"
+              );
             }
-          );
-          if (!merged.ok) {
+          } catch (error) {
             narrativeModeWarning = true;
             presetWarning = bookPlan.trackPresetId !== "none";
-            ports.warning("创作轨道或赛道预设未写入：作品 AGENTS.md 已达到长度限制。");
+            ports.warning(`创作轨道或赛道预设未写入：${errorText(error)}`);
           }
-        } catch (error) {
-          narrativeModeWarning = true;
-          presetWarning = bookPlan.trackPresetId !== "none";
-          ports.warning(`创作轨道或赛道预设未写入：${errorText(error)}`);
-        }
       }
 
       if (
@@ -268,20 +277,8 @@ export function useWebnovelOnboardingExecution(
         input.selectedTeam &&
         input.syncTeam
       ) {
-        const parentAgentId =
-          bookPlan.workspaceType === "long"
-            ? "long"
-            : bookPlan.workspaceType === "script"
-              ? "script"
-              : "short";
-        const resolvedParentId = agentTeamMemberParentId(
-          input.selectedTeam,
-          parentAgentId
-        );
         const bindings = input.teamBindings.filter(
-          (binding) =>
-            binding.teamId === input.selectedTeamId &&
-            binding.parentAgentId === resolvedParentId
+          (binding) => binding.teamId === input.selectedTeamId
         );
         if (bindings.length) await ports.setAgentTeamMemberModels(bindings);
       }
@@ -292,17 +289,24 @@ export function useWebnovelOnboardingExecution(
       };
       if (!ports.savePreferences(preferences))
         throw new Error("双模型偏好没有成功保存。");
-      const category = ports.currentCategory() ?? "planning";
+      if (bookPlan.mode === "existing")
+        ports.selectAgentTeamMode(input.selectedTeamId ? "team" : "normal");
+      const category =
+        resolveEffectiveStageCategory(
+          ports.currentCategory() ?? "planning",
+          preferences.enabled &&
+            bookPlan.mode === "existing" &&
+            ports.teamLeadActive(),
+          preferences
+        ) ?? "planning";
       const slot = preferences[category];
-      if (slot.modelId) {
+      if (slot?.modelId) {
         ports.selectModel(slot.modelId);
         const validThinking = slot.thinkingLevel ?? "off";
         ports.selectThinking(validThinking);
         if (validThinking === "off" && slot.temperature !== undefined)
           ports.selectTemperature(slot.temperature);
       }
-      if (bookPlan.mode === "existing")
-        ports.selectAgentTeamMode(input.selectedTeamId ? "team" : "normal");
 
       if (bookPlan.mode === "existing") {
         await ports.nextTick();

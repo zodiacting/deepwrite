@@ -33,6 +33,12 @@ import {
 import { formLongProposal } from "./proposals";
 import type { LongToolContext } from "./context";
 import { assertCreateMeta, CREATE_META_TABLE } from "./create-meta";
+import {
+  assertDispatchWrite,
+  resolveTeamSource,
+  sourceResultParameters,
+  validateTeamSource
+} from "../team-dispatch-guard";
 
 const CREATE_KIND_STAGES: Record<
   LongCreateKind,
@@ -96,12 +102,26 @@ export function buildCreateTool(ctx: LongToolContext): AgentTool {
       kind: StringEnum(LONG_CREATE_KINDS),
       meta: createMetaParameter,
       content: Type.Optional(contentParameter),
+      ...sourceResultParameters(ctx.input),
       summary: Type.Optional(summaryParameter)
     }),
     executionMode: "sequential",
     execute: async (toolCallId, params, signal) => {
       const kind = params.kind as LongCreateKind;
-      const content = params.content ?? "";
+      const { source_result_id: resultId, source_section_id: sectionId } =
+        params;
+      assertDispatchWrite(ctx.input, Boolean(params.content?.trim()), "create");
+      validateTeamSource(
+        ctx.input,
+        resultId,
+        sectionId,
+        params.content !== undefined ? ["content"] : []
+      );
+      const source =
+        resultId === undefined
+          ? undefined
+          : await resolveTeamSource(ctx.input, resultId, sectionId, signal);
+      const content = source?.text ?? params.content ?? "";
       const meta = normalizeCreateMeta(kind, params.meta, content);
       assertCreateMeta(kind, meta, ctx.workspace.activeChapterCardId);
       const stageKind = CREATE_KIND_STAGES[kind];

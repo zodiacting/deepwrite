@@ -27,9 +27,12 @@ import {
   createShortWorkspaceToolSharedState
 } from "./short-agent-tools";
 import { buildSubagentAuthoringTools } from "./subagent-authoring-tools";
+import { draftingContextPreparation } from "./drafting-context-prefetch";
 import { buildSubagentMaterialContext } from "./prompts-material";
-import { selectedSkillMethods } from "./workspace-selected-skills";
-import { createTeamResultStore } from "./team-result-store";
+import {
+  selectedSkillMethods,
+  selectedSkillMethodsForChild
+} from "./workspace-selected-skills";
 import { buildSpawnSubagentTool } from "./subagent-runtime";
 import { workspaceContextPolicy } from "./workspace-context-policy";
 import { longSubagentContext } from "./long-subagent-requirements";
@@ -37,6 +40,11 @@ import { writingSubagentContext } from "./writing-subagent-context";
 import { buildProviderRuntime, toPiThinkingLevel } from "./provider-runtime";
 import { buildCloudWebSearchTools } from "./maomao-web-search-tool";
 import { buildScriptAdaptationHandoffTools } from "./script-adaptation-handoff-tool";
+import {
+  createTeamDispatchResultStore,
+  parentTeamDispatchTools,
+  type TeamDispatchToolsInput
+} from "./team-dispatch-guard";
 export interface BuildRunToolsOptions extends Pick<
   BuildSpawnSubagentToolInput,
   | "model"
@@ -85,6 +93,8 @@ export function buildRunTools(
     libraryWorkspace,
     subagentAuthoring
   } = input.workspaceContext ?? {};
+  const resultStore = createTeamDispatchResultStore(input);
+  const parentDispatchTools = parentTeamDispatchTools(input, resultStore);
   const writingToolSharedState =
     scriptWorkspace && input.scriptAgentProfile
       ? createScriptWorkspaceToolSharedState(scriptWorkspace)
@@ -104,10 +114,12 @@ export function buildRunTools(
       settleWritingMutations(writingToolSharedState, ids, response)
     );
   const buildWritingTools = (
-    onContextCompacted = options.onContextCompacted
+    onContextCompacted = options.onContextCompacted,
+    dispatchTools?: TeamDispatchToolsInput
   ): AgentTool[] => {
     if (scriptWorkspace && input.scriptAgentProfile) {
       return buildScriptWorkspaceTools({
+        ...dispatchTools,
         promptLocale: input.promptLocale,
         writingReader: createWritingReader(input, scriptWorkspace.id, "script"),
         workspace: scriptWorkspace,
@@ -125,6 +137,7 @@ export function buildRunTools(
     }
     return shortWorkspace && input.agentProfile
       ? buildShortWorkspaceTools({
+          ...dispatchTools,
           promptLocale: input.promptLocale,
           writingReader: createWritingReader(input, shortWorkspace.id, "short"),
           workspace: shortWorkspace,
@@ -143,10 +156,13 @@ export function buildRunTools(
   };
   const buildLongTools = (
     includeAskUserQuestion = true,
-    onContextCompacted = options.onContextCompacted
+    onContextCompacted = options.onContextCompacted,
+    dispatchTools?: TeamDispatchToolsInput
   ): AgentTool[] =>
     longWorkspace && input.longAgentProfile
       ? buildLongWorkspaceTools({
+          ...dispatchTools,
+          promptLocale: input.promptLocale,
           workspace: longWorkspace,
           profile: input.longAgentProfile,
           sessionId: input.sessionId,
@@ -188,10 +204,10 @@ export function buildRunTools(
           input
         )
       : longWorkspace && input.longAgentProfile
-        ? buildLongTools()
+        ? buildLongTools(true, options.onContextCompacted, parentDispatchTools)
         : (scriptWorkspace && input.scriptAgentProfile) ||
             (shortWorkspace && input.agentProfile)
-          ? buildWritingTools()
+          ? buildWritingTools(options.onContextCompacted, parentDispatchTools)
           : cloudSkills.length
             ? [buildAttachedSkillTool(cloudSkills)]
             : [];
@@ -199,7 +215,7 @@ export function buildRunTools(
     ((scriptWorkspace && input.scriptAgentProfile) ||
       (shortWorkspace && input.agentProfile) ||
       (longWorkspace && input.longAgentProfile)) &&
-    !subagentAuthoring
+    resultStore
   ) {
     tools = [...tools, ...management.tools, ...teamManagement.tools];
     const parentPolicy = workspaceContextPolicy(input);
@@ -209,14 +225,33 @@ export function buildRunTools(
       toolCompactors: parentPolicy.toolCompactors,
       ...(parentPolicy.rehydrate ? { rehydrate: parentPolicy.rehydrate } : {})
     };
-    const resultStore = createTeamResultStore(
-      input.sessionId,
-      input.readTeamResult
-    );
-    const resultReader = resultStore.tool();
+    const resultReader = resultStore.tool(input.promptLocale);
     tools.push(resultReader);
+    const childDraftingCache = new Map<string, Promise<string>>();
+    const draftingContext = (taskHint?: string) => {
+      const chapterHint = taskHint?.match(
+        /\bchapter_[A-Za-z0-9_-]{3,}\b/u
+      )?.[0];
+      const cacheKey = chapterHint ?? "__default__";
+      let pending = childDraftingCache.get(cacheKey);
+      if (!pending) {
+        const prep = draftingContextPreparation(input, chapterHint);
+        pending = prep
+          ? prep({
+              signal:
+                options.parentSignal ??
+                input.signal ??
+                new AbortController().signal,
+              emit: () => {}
+            }).catch(() => "")
+          : Promise.resolve("");
+        childDraftingCache.set(cacheKey, pending);
+      }
+      return pending;
+    };
     const spawnTool = buildSpawnSubagentTool({
       resultStore,
+      teamDispatchOnly: input.teamDispatchOnly === true,
       promptLocale: input.promptLocale,
       ...(input.teamOutputSettings
         ? { teamOutputSettings: input.teamOutputSettings }
@@ -226,6 +261,12 @@ export function buildRunTools(
         ? { parentSignal: options.parentSignal ?? input.signal }
         : {}),
       parentRuntime: runtime,
+      ...(input.runtimeConfig
+        ? { parentRuntimeConfig: input.runtimeConfig }
+        : {}),
+      ...(input.compactionRuntimeConfig
+        ? { compactionRuntimeConfig: input.compactionRuntimeConfig }
+        : {}),
       model,
       thinkingLevel: effectiveThinkingLevel,
       streamFn: spawnStreamFn,
@@ -236,6 +277,9 @@ export function buildRunTools(
       ...(childContextPolicy ? { contextPolicy: childContextPolicy } : {}),
       materialContext: buildSubagentMaterialContext(input),
       skillContext: selectedSkillMethods(input),
+      skillContextForChild: (definition, request) =>
+        selectedSkillMethodsForChild(input, definition, request),
+      draftingContext,
       ...(input.subagentRuntimeConfigs
         ? { subagentRuntimeConfigs: input.subagentRuntimeConfigs }
         : {}),

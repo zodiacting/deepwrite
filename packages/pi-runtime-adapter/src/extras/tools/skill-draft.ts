@@ -60,6 +60,7 @@ export function buildSkillDraftTools(target: ExtrasOutputTarget): AgentTool[] {
         "根据修改分析新建一份可编辑的技能草稿。只需提供 title 标题、description 描述、content 内容；分析报告通过普通正文输出，无需放进工具参数。工具仅更新预览，保存到技能库需要用户确认。",
       parameters: draftParameters,
       ...piStrictToolSampling(draftParameters),
+      executionMode: "sequential",
       execute: async (_id, params) => {
         const draft = RevisionAnalysisSkillDraftSchema.parse(params);
         return submit({
@@ -77,6 +78,7 @@ export function buildSkillDraftTools(target: ExtrasOutputTarget): AgentTool[] {
         "一次提交完整的 report 修改分析报告、title 技能标题、description 技能用途与适用场景的简短描述、body 可复用技能正文。正文不需要包含 name / description 前置信息，保存时会自动生成。只更新预览，不保存到技能库。",
       parameters: legacyParameters,
       ...piStrictToolSampling(legacyParameters),
+      executionMode: "sequential",
       execute: async (_id, params) => {
         if (written) throw new Error("本次分析只能提交一份结果。");
         const result = RevisionAnalysisResultSchema.parse(params);

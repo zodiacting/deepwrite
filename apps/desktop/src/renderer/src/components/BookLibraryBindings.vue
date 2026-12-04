@@ -8,6 +8,8 @@ import type {
 import AppIcon from "./AppIcon.vue";
 import PopupSelect from "./PopupSelect.vue";
 import BookCloudSkillBindings from "./BookCloudSkillBindings.vue";
+import { SKILL_KINDS } from "../composables/bookLibraryKinds";
+import { useBookCloudSkills } from "../composables/useBookCloudSkills";
 import {
   useBookLibrarySelection,
   type BookLibrarySelectionProps
@@ -15,7 +17,11 @@ import {
 
 const t = createScopedTranslator("components.bookLibraryBindings");
 const props = defineProps<
-  BookLibrarySelectionProps & { loading?: boolean; submitting?: boolean }
+  BookLibrarySelectionProps & {
+    defaultCloudSkills?: LinkedSkillIdsByKind | undefined;
+    loading?: boolean;
+    submitting?: boolean;
+  }
 >();
 const emit = defineEmits<{
   change: [
@@ -41,6 +47,34 @@ const {
 const cloudSkillLinks = ref<LinkedSkillIdsByKind>(
   props.initialSkills ?? { general: [], plot: [], style: [], other: [] }
 );
+let cloudSkillsEdited = false;
+const {
+  options: cloudSkillOptions,
+  loading: cloudSkillsLoading,
+  loaded: cloudSkillsLoaded,
+  initialSyncPending,
+  refresh: refreshCloudSkills
+} = useBookCloudSkills();
+watch(
+  cloudSkillsLoaded,
+  () => {
+    const defaults = props.defaultCloudSkills;
+    if (!defaults || cloudSkillsEdited) return;
+    const available = new Set(
+      cloudSkillOptions.value.map(({ value }) => value)
+    );
+    const links = { ...defaults };
+    for (const { id } of SKILL_KINDS) {
+      links[id] = defaults[id].filter((reference) => available.has(reference));
+    }
+    cloudSkillLinks.value = links;
+  },
+  { once: true }
+);
+function changeCloudSkills(value: LinkedSkillIdsByKind): void {
+  cloudSkillsEdited = true;
+  cloudSkillLinks.value = value;
+}
 watch(
   () => props.initialSkills,
   (value) => {
@@ -53,14 +87,28 @@ watch(
   }
 );
 watch(
-  () => [selectedMaterialLinks(), cloudSkillLinks.value] as const,
-  ([linkedMaterialIdsByKind, linkedSkillIdsByKind]) =>
-    emit("change", { linkedMaterialIdsByKind, linkedSkillIdsByKind }),
+  () =>
+    [
+      selectedMaterialLinks(),
+      cloudSkillLinks.value,
+      initialSyncPending.value
+    ] as const,
+  ([linkedMaterialIdsByKind, linkedSkillIdsByKind, pending]) => {
+    if (props.defaultCloudSkills && pending) return;
+    emit("change", { linkedMaterialIdsByKind, linkedSkillIdsByKind });
+  },
   { immediate: true, deep: true }
 );
 </script>
 <template>
-  <BookCloudSkillBindings v-model="cloudSkillLinks" :disabled="submitting" />
+  <BookCloudSkillBindings
+    :model-value="cloudSkillLinks"
+    :options="cloudSkillOptions"
+    :loading="cloudSkillsLoading"
+    :disabled="submitting"
+    @refresh="refreshCloudSkills"
+    @update:model-value="changeCloudSkills"
+  />
 
   <section
     class="create-short-binding-panel"

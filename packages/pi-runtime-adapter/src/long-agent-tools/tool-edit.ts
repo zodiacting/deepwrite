@@ -40,6 +40,14 @@ import { resolveLongTarget, type LongResolvedTarget } from "./target";
 import { longStructureUpdateOperation } from "./structure-operations";
 import { volumeChapterOrderOperation } from "./volume-chapter-order";
 import type { LongToolContext } from "./context";
+import { formatProseGeometryReceipt } from "../prose-geometry";
+import {
+  assertDispatchWrite,
+  resolveTeamSource,
+  sourceResultParameters,
+  validateTeamSource
+} from "../team-dispatch-guard";
+import { localizedText } from "@maomaoxiezuo/contracts";
 
 interface Replacement {
   original_text: string;
@@ -77,11 +85,13 @@ function requireSingleIntent(params: {
   content?: string;
   replacements?: readonly Replacement[];
   meta?: Record<string, unknown>;
+  source_result_id?: string;
   target: LongResolvedTarget;
 }): void {
   const bodyIntents = [
     params.content !== undefined,
-    (params.replacements?.length ?? 0) > 0
+    (params.replacements?.length ?? 0) > 0,
+    params.source_result_id !== undefined
   ].filter(Boolean).length;
   if (bodyIntents > 1) {
     throw new Error("content 与 replacements 只能二选一。");
@@ -125,6 +135,7 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
           description: WRITING_EDIT_CONTENT_DESCRIPTION
         })
       ),
+      ...sourceResultParameters(ctx.input),
       replacements: Type.Optional(
         Type.Array(
           strictObject({
@@ -147,10 +158,21 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
     }),
     executionMode: "sequential",
     execute: async (toolCallId, params, signal) => {
+      const { source_result_id: resultId, source_section_id: sectionId } =
+        params;
+      assertDispatchWrite(
+        ctx.input,
+        params.replacements !== undefined || Boolean(params.content?.trim())
+      );
+      validateTeamSource(ctx.input, resultId, sectionId, [
+        ...(params.content !== undefined ? ["content"] : []),
+        ...(params.replacements !== undefined ? ["replacements"] : [])
+      ]);
       const document =
         params.document ??
         (params.meta &&
         params.content === undefined &&
+        resultId === undefined &&
         !params.replacements &&
         !params.chapter_id
           ? params.id.startsWith("character_")
@@ -180,14 +202,48 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
         }
       }
       requireSingleIntent({ ...params, target });
+      const replacesAll =
+        params.content !== undefined || resultId !== undefined;
+      const resolveBody = async (
+        current: string
+      ): Promise<
+        { content: string; sourceNote?: string } | { failure: string }
+      > => {
+        if (params.replacements)
+          return applyReplacements(current, params.replacements);
+        if (resultId === undefined) return { content: params.content! };
+        const source = await resolveTeamSource(
+          ctx.input,
+          resultId,
+          sectionId,
+          signal
+        );
+        const label = source.name
+          ? `${source.name} (${source.resultId})`
+          : source.resultId;
+        return {
+          content: source.text,
+          sourceNote: localizedText(
+            {
+              "zh-CN": `原文来自团队成果 ${label}。\n`,
+              "en-US": `Verbatim source: team result ${label}.\n`
+            },
+            ctx.input.promptLocale
+          )
+        };
+      };
       const summary = resolveWritingEditSummary(
         params.summary,
         target.title,
-        params
+        resultId === undefined
+          ? params
+          : { ...params, source_result_id: resultId },
+        ctx.input.promptLocale
       );
       const timestamp = new Date().toISOString();
 
       if (target.addressing === "field") {
+        let sourceNote = "";
         const contentTargets: WritingContentTarget[] = [];
         const { chapter_order: chapterOrder, ...recordMeta } =
           params.meta ?? {};
@@ -198,23 +254,22 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
           target.kind,
           recordMeta
         );
-        if (params.content !== undefined || params.replacements) {
+        if (replacesAll || params.replacements) {
           if (target.content.trim()) {
             const evidence = fullyReadRecords.get(target.id);
             if (evidence === undefined || evidence !== target.content) {
               return textResult(`未修改：请先用 read 完整读取 ${target.id}。`);
             }
             if (
-              params.content !== undefined &&
+              replacesAll &&
               params.overwrite_mode !== REPLACE_ALL_OVERWRITE_MODE
             ) {
               return textResult(WRITING_EDIT_OVERWRITE_RECOVERY);
             }
           }
-          const next = params.replacements
-            ? applyReplacements(target.content, params.replacements)
-            : { content: params.content! };
+          const next = await resolveBody(target.content);
           if ("failure" in next) return textResult(next.failure);
+          sourceNote = next.sourceNote ?? "";
           Object.assign(
             patch,
             longEntityContentPatch(target.record, next.content)
@@ -252,7 +307,7 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
           summary: reorder
             ? `${summary}（${reorder.relocation}）`.slice(0, 1_000)
             : summary,
-          message: `已形成《${target.title}》修改提案，等待客户端审阅。`,
+          message: `${sourceNote}已形成《${target.title}》修改提案，等待客户端审阅。`,
           contentTargets,
           index
         });
@@ -306,7 +361,7 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
       const evidence = fullyReadDocuments.get(live.file.id);
       if (live.content.trim()) {
         if (
-          params.content !== undefined &&
+          replacesAll &&
           params.overwrite_mode !== REPLACE_ALL_OVERWRITE_MODE
         ) {
           return textResult(WRITING_EDIT_OVERWRITE_RECOVERY);
@@ -321,12 +376,7 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
           );
         }
       }
-      const next = params.replacements
-        ? applyReplacements(
-            evidence?.content ?? live.content,
-            params.replacements
-          )
-        : { content: params.content! };
+      const next = await resolveBody(evidence?.content ?? live.content);
       if ("failure" in next) return textResult(next.failure);
       if (params.replacements && !evidence) {
         return textResult(`未修改：请先用 read 完整读取 ${target.title}。`);
@@ -335,6 +385,14 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
         content: next.content,
         file: { ...live.file, updatedAt: timestamp }
       });
+      const geometryReceipt =
+        target.stage === "draft" &&
+        (target.file.id.endsWith(":body") || target.file.id.endsWith("/body"))
+          ? formatProseGeometryReceipt(
+              next.content,
+              ctx.input.promptLocale === "en-US"
+            )
+          : null;
       return formLongProposal(ctx, {
         toolCallId,
         changes: [
@@ -349,9 +407,12 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
         operations: [],
         timestamp,
         summary,
-        message: `已形成《${target.title}》正文${
-          params.replacements ? "编辑" : "写入"
-        }提案，等待客户端审阅。`,
+        message: [
+          `${next.sourceNote ?? ""}已形成《${target.title}》正文${
+            params.replacements ? "编辑" : "写入"
+          }提案，等待客户端审阅。`,
+          ...(geometryReceipt ? [geometryReceipt] : [])
+        ].join("\n"),
         index
       });
     }

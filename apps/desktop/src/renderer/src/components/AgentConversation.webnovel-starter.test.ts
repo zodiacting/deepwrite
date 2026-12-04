@@ -115,7 +115,7 @@ function mount(overrides: Record<string, unknown> = {}) {
 
 describe("AgentConversation webnovel starter", () => {
   it.each(["long", "short"] as const)(
-    "shows all three linear steps for an empty %s conversation and sends a selected step",
+    "shows all five linear steps for an empty %s conversation and sends a selected step",
     async (agentWorkspaceType) => {
       const view = mount({ agentWorkspaceType });
       await nextTick();
@@ -123,15 +123,17 @@ describe("AgentConversation webnovel starter", () => {
         .nodes()
         .map((node) => node.text)
         .join(" ");
-      expect(text).toContain("定卖点与黄金三章大纲");
-      expect(text).toContain("拆第 1 章五拍章纲");
-      expect(text).toContain("写第 1 章正文（自动审修润色）");
+      expect(text).toContain("定故事框架");
+      expect(text).toContain("定核心人设");
+      expect(text).toContain("定黄金三章并落盘");
+      expect(text).toContain("拆第 1 章章卡");
+      expect(text).toContain("写第 1 章正文");
       expect(text).toContain("Rain Letter");
 
       const emit = vi.spyOn(view.vm.$, "emit");
       const step = view
         .nodes()
-        .filter((node) => node.props.class === "webnovel-starter-step")[1];
+        .filter((node) => node.props.class === "webnovel-starter-step")[3];
       await activate(step!);
       await nextTick();
       expect(emit).toHaveBeenCalledWith(
@@ -146,7 +148,7 @@ describe("AgentConversation webnovel starter", () => {
     const screenplay = mount({ agentWorkspaceType: "script" });
     await nextTick();
     expect(
-      screenplay.nodes().some((node) => node.text.includes("五拍章纲"))
+      screenplay.nodes().some((node) => node.text.includes("拆第 1 章章卡"))
     ).toBe(false);
 
     const activeConversation = mount({
@@ -158,10 +160,10 @@ describe("AgentConversation webnovel starter", () => {
       .filter((node) =>
         String(node.props.class ?? "").includes("webnovel-starter-pill")
       );
-    expect(pills).toHaveLength(3);
+    expect(pills).toHaveLength(5);
 
     const emit = vi.spyOn(activeConversation.vm.$, "emit");
-    await activate(pills[1]!);
+    await activate(pills[3]!);
     await nextTick();
     expect(emit).toHaveBeenCalledWith(
       "update:draft",
@@ -183,7 +185,7 @@ describe("AgentConversation webnovel starter", () => {
     ).toBe(false);
   });
 
-  it("routes starter steps 01/02 to planning and step 03 to drafting before sending when dual-model is enabled", async () => {
+  it("routes starter steps 01–04 to planning and step 05 to drafting before sending when dual-model is enabled", async () => {
     updateDualModelWorkflowPreferences({
       enabled: true,
       onboardingDismissed: true,
@@ -207,7 +209,7 @@ describe("AgentConversation webnovel starter", () => {
     const steps = view
       .nodes()
       .filter((node) => node.props.class === "webnovel-starter-step");
-    expect(steps).toHaveLength(3);
+    expect(steps).toHaveLength(5);
 
     await activate(steps[0]!);
     await nextTick();
@@ -219,7 +221,17 @@ describe("AgentConversation webnovel starter", () => {
     ]);
 
     emitted.length = 0;
-    await activate(steps[2]!);
+    await activate(steps[3]!);
+    await nextTick();
+    expect(emitted.map(([event, payload]) => [event, payload])).toEqual([
+      ["update:draft", expect.any(String)],
+      ["selectModel", "planning-model"],
+      ["selectThinking", "high"],
+      ["send", []]
+    ]);
+
+    emitted.length = 0;
+    await activate(steps[4]!);
     await nextTick();
     expect(emitted.map(([event, payload]) => [event, payload])).toEqual([
       ["update:draft", expect.any(String)],
@@ -235,7 +247,7 @@ describe("AgentConversation webnovel starter", () => {
     const busyEmit = vi.spyOn(busyView.vm.$, "emit");
     const busyStep = busyView
       .nodes()
-      .filter((node) => node.props.class === "webnovel-starter-step")[2];
+      .filter((node) => node.props.class === "webnovel-starter-step")[4];
     await activate(busyStep!);
     await nextTick();
     expect(busyEmit).not.toHaveBeenCalledWith("selectModel", expect.anything());

@@ -78,11 +78,11 @@ export function getCreateBookWebnovelPresetText(): CreateBookWebnovelPresetText 
         "No models are available. Configure models in Settings to adjust this later.",
       planningModel: "Planning / review model",
       draftingModel: "Drafting / polishing model",
-      autoSwitch: "Switch models automatically by stage",
+      autoSwitch: "Switch models automatically by stage and team mode",
       submitStart: "Create and start writing",
       dualModelSummary(planning, drafting) {
         return planning || drafting
-          ? `Dual models: planning ${planning || "Not set"} / drafting ${drafting || "Not set"}`
+          ? `Models: planning ${planning || "Not set"} / drafting ${drafting || "Not set"}`
           : "Dual models: recommended defaults apply after creation";
       },
       options: [
@@ -153,11 +153,11 @@ export function getCreateBookWebnovelPresetText(): CreateBookWebnovelPresetText 
     noModels: "暂无可用模型，可在设置配置后再调整",
     planningModel: "规划 / 审稿模型",
     draftingModel: "正文 / 润色模型",
-    autoSwitch: "按阶段自动切换模型",
+    autoSwitch: "按阶段与团队模式自动切换模型",
     submitStart: "创建并开始创作",
     dualModelSummary(planning, drafting) {
       return planning || drafting
-        ? `当前双模型：规划 ${planning || "未指定"} / 正文 ${drafting || "未指定"}`
+        ? `当前模型分工：规划 ${planning || "未指定"} / 正文 ${drafting || "未指定"}`
         : "双模型：创建后自动套用推荐配置";
     },
     options: [

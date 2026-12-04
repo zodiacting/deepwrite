@@ -5,23 +5,25 @@ import type {
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 import { SKILL_KINDS } from "../composables/bookLibraryKinds";
-import { useBookCloudSkills } from "../composables/useBookCloudSkills";
+import type { PopupSelectOption } from "./PopupSelect.vue";
 import AppIcon from "./AppIcon.vue";
 import PopupSelect from "./PopupSelect.vue";
 
 const props = defineProps<{
   modelValue: LinkedSkillIdsByKind;
+  options: readonly PopupSelectOption[];
+  loading: boolean;
   disabled?: boolean;
 }>();
 const emit = defineEmits<{
   "update:modelValue": [value: LinkedSkillIdsByKind];
+  refresh: [];
 }>();
 const t = createScopedTranslator("workspace.cloudSkills");
-const { options, loading, refresh } = useBookCloudSkills();
 function choices(kind: SkillKind) {
-  const available = new Set(options.value.map((option) => option.value));
+  const available = new Set(props.options.map((option) => option.value));
   return [
-    ...options.value,
+    ...props.options,
     ...props.modelValue[kind]
       .filter((id) => !available.has(id))
       .map((id) => ({
@@ -52,7 +54,7 @@ function change(kind: SkillKind, values: (string | number)[]) {
         class="cloud-binding-refresh"
         type="button"
         :disabled="loading || disabled"
-        @click="refresh"
+        @click="emit('refresh')"
       >
         <AppIcon name="refresh" :size="14" />{{
           loading ? t("syncing") : t("sync")

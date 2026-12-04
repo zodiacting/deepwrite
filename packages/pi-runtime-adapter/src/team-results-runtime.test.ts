@@ -49,6 +49,15 @@ function harness(responses: Responses) {
         modelMode: "inherit",
         agentMode: "pure-read",
         enabled: true
+      },
+      {
+        id: "critic",
+        name: "Reader critic",
+        description: "Review the draft",
+        systemPrompt: "Review the draft",
+        modelMode: "inherit",
+        agentMode: "pure-read",
+        enabled: true
       }
     ],
     buildChildTools: () => [store.tool()],
@@ -74,6 +83,22 @@ const textOf = (result: AgentToolResult<unknown>) =>
     .join("\n");
 
 describe("team delivery through the real child lifecycle", () => {
+  it.each([
+    ["writer", "她望着屏幕上的 error，第三次尝试还是失败了。", false],
+    ["writer", "返修失败。", false],
+    ["critic", "P0：因果断裂，退回 03。", true]
+  ] as const)("classifies %s output using task outcomes", async (subagent_id, prose, hasReviewFinding) => {
+    const h = harness([fauxAssistantMessage(fauxText(prose))]);
+    const result = await h.spawn.execute("call", {
+      tasks: [{ subagent_id, task: "Complete the assigned work" }]
+    });
+    expect(result.details).toEqual({
+      kind: "subagent-batch-result",
+      hasFailure: false,
+      hasIncompleteResult: false,
+      hasReviewFinding
+    });
+  });
   it("keeps three long plain replies intact instead of applying 20k/40k handoff clipping", async () => {
     const outputs = [1, 2, 3].map((n) =>
       `第${n}集：完整动作和对白。`.repeat(2400)
@@ -192,6 +217,10 @@ describe("team delivery through the real child lifecycle", () => {
     expect(h.store.get("result-1")?.metadata).toMatchObject({
       complete: false,
       missingSections: ["ep2"]
+    });
+    expect(result.details).toMatchObject({
+      hasFailure: true,
+      hasIncompleteResult: true
     });
     expect(textOf(result)).toContain("尚缺单元");
     expect(h.progress.at(-1)).toMatchObject({

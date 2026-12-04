@@ -7,6 +7,7 @@ export function resolveWritingEditSummary(
   title: string,
   params: {
     content?: unknown;
+    source_result_id?: string;
     replacements?: unknown;
     append?: string;
     insert?: unknown;
@@ -18,6 +19,7 @@ export function resolveWritingEditSummary(
   if (provided) return provided;
   const hasContent =
     params.content !== undefined ||
+    params.source_result_id !== undefined ||
     params.replacements !== undefined ||
     params.append !== undefined ||
     params.insert !== undefined;

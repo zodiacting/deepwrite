@@ -8,6 +8,7 @@ import {
 import { buildLongWorkspaceTools } from "@maomaoxiezuo/pi-runtime-adapter";
 import { DEFAULT_LONG_AGENT_PROFILES } from "@maomaoxiezuo/contracts";
 import {
+  FIXED_NOW,
   createFixture,
   describe,
   expect,
@@ -193,6 +194,161 @@ describe("combined continuity transaction", () => {
     expect(await readFile(join(h.dir, h.chapter.body.path), "utf8")).toBe(
       "合成章节正文。"
     );
+  });
+
+  it("commits chapter placements and foreshadowing beats on the prepared snapshot", async () => {
+    const { projectStore, created } = await createFixture("combined-semantic");
+    const dir = created.projectDirectory;
+    const initial = created.book.workspaceIndex;
+    const chapterId = initial.chapters[0]!.chapterCardId;
+    const arcId = initial.plot.arcs[0]!.id;
+    await projectStore.applyWorkspaceOperations(dir, {
+      batch: {
+        updatedAt: FIXED_NOW,
+        operations: [
+          {
+            type: "event.create",
+            event: {
+              id: "event_combined_semantic",
+              title: "雨夜来信",
+              summary: "收到关键来信。",
+              timeMode: "sequence",
+              timeLabel: "第一天",
+              storyOrder: 1,
+              location: "青石镇",
+              arcIds: [arcId],
+              characterIds: []
+            }
+          },
+          {
+            type: "placement.create",
+            placement: {
+              id: "placement_combined_semantic",
+              eventId: "event_combined_semantic",
+              chapterCardId: chapterId,
+              orderInChapter: 1,
+              mode: "scene",
+              disclosure: "hint",
+              writingPrompt: "写出雨夜拆信。",
+              status: "planned",
+              commitId: null
+            }
+          },
+          {
+            type: "foreshadowing.create",
+            thread: {
+              id: "foreshadow_combined_semantic",
+              title: "来信真伪",
+              coreQuestion: "信是谁写的？",
+              truthEventId: "event_combined_semantic",
+              expectedReaderEffect: "留下悬念。",
+              status: "planned",
+              beats: [
+                {
+                  id: "beat_combined_semantic",
+                  type: "plant",
+                  order: 1,
+                  eventId: "event_combined_semantic",
+                  placementId: "placement_combined_semantic",
+                  chapterCardId: chapterId,
+                  plannedScope: "",
+                  note: "埋下第一条线索。",
+                  status: "planned",
+                  commitId: null
+                }
+              ]
+            }
+          }
+        ],
+        documentWrites: []
+      }
+    });
+    await projectStore.writeDocument(dir, {
+      fileId: initial.chapters[0]!.body.id,
+      content: "包含落点与伏笔的章节正文。"
+    });
+    const index = (await projectStore.openBook(dir)).book.workspaceIndex;
+    const tools = buildLongWorkspaceTools({
+      workspace: {
+        bookId: index.bookId,
+        title: "合成语义书",
+        activeAgentId: "long",
+        activeRoot: "continuity_ledger",
+        activeChapterCardId: chapterId,
+        navigation: createLongWorkspaceNavigationSnapshot(index)
+      },
+      profile: DEFAULT_LONG_AGENT_PROFILES[0]!,
+      sessionId: "session_combined_semantic",
+      runId: "run_combined_semantic",
+      executor: async (command) => ({
+        status: "accepted",
+        requestId: command.id,
+        payload:
+          command.type === "long.getWorkspaceIndex"
+            ? {
+                bookId: index.bookId,
+                workspaceIndex: (await projectStore.openBook(dir)).book
+                  .workspaceIndex
+              }
+            : command.type === "long.readDocument"
+              ? await (async () => {
+                  const { file, content, offset, totalCharacters, nextOffset } =
+                    await projectStore.readDocument(dir, command.payload);
+                  return {
+                    bookId: index.bookId,
+                    file,
+                    content,
+                    offset,
+                    totalCharacters,
+                    nextOffset
+                  };
+                })()
+              : (() => {
+                  throw new Error("Unexpected command");
+                })()
+      })
+    });
+    const tool = tools.find(
+      (item) => item.name === "propose_continuity_commit"
+    )!;
+    const result = await tool.execute("combined-semantic-one", {
+      chapter_card_id: chapterId,
+      summary: "合并提交落点与伏笔",
+      foreshadowing_touchpoint_decisions: [
+        {
+          foreshadowing_id: "foreshadow_combined_semantic",
+          beat_id: "beat_combined_semantic",
+          status: "committed",
+          evidence: "已在雨夜拆信处埋下。"
+        }
+      ],
+      documents: {
+        chapter_end_state: "章末状态。",
+        handoff: "接续要点。",
+        foreshadowing_changes: "伏笔触点已兑现。",
+        world_reveals: "揭露世界观设定。"
+      }
+    });
+    if (result.details.kind !== "long-continuity-commit-proposal")
+      throw new Error(JSON.stringify(result));
+    const input = LongCommitChapterInputSchema.parse(result.details.input);
+    const committed = await projectStore.commitChapter(dir, input);
+    const after = (await projectStore.openBook(dir)).book.workspaceIndex;
+    expect(after.ledger.commits).toHaveLength(1);
+    expect(after.ledger.commits[0]!.placementIds).toEqual([
+      "placement_combined_semantic"
+    ]);
+    expect(after.ledger.commits[0]!.foreshadowingBeatIds).toEqual([
+      "beat_combined_semantic"
+    ]);
+    expect(after.plot.narrativePlacements[0]!.commitId).toBe(
+      committed.record.id
+    );
+    expect(after.plot.narrativePlacements[0]!.status).toBe("committed");
+    expect(after.plot.foreshadowing[0]!.beats[0]!.commitId).toBe(
+      committed.record.id
+    );
+    expect(after.plot.foreshadowing[0]!.beats[0]!.status).toBe("committed");
   });
 });
 

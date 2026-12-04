@@ -2,7 +2,13 @@ import type {
   LongWorkspaceFileReference,
   LongWorkspaceIndexSnapshot
 } from "@maomaoxiezuo/contracts";
-import { isLongChapterContinuityReadOnly } from "@maomaoxiezuo/contracts";
+import {
+  createEmptyLongMarkdownFileReference,
+  isLongChapterContinuityReadOnly,
+  longChapterContinuityFilePath,
+  longChapterWorldRevealsFileId
+} from "@maomaoxiezuo/contracts";
+import { orderedLongChapterCards } from "./chapter-ordering";
 import {
   LONG_BOOK_LINE_ID,
   LONG_CHAPTER_CHARACTER_DOCUMENTS,
@@ -96,15 +102,43 @@ function resolveDocumentKey(
   return raw as LongDocumentKey;
 }
 
+export interface ResolveLongTargetOptions {
+  /**
+   * Read-only tolerance: allow 1-based ordinal chapter aliases (`chapter_1`)
+   * when no exact id exists, and return an empty read-only notice for optional
+   * `world_reveals` files that have not been created yet.
+   */
+  readMode?: boolean;
+}
+
+const ORDINAL_CHAPTER_ALIAS_RE = /^chapter_([1-9]\d*)$/u;
+
+function resolveChapterCardForLookup(
+  index: LongWorkspaceIndexSnapshot,
+  chapterCardId: string,
+  readMode: boolean
+) {
+  const exact = index.plot.chapterCards.find(({ id }) => id === chapterCardId);
+  if (exact) return exact;
+  if (!readMode) return undefined;
+  const match = ORDINAL_CHAPTER_ALIAS_RE.exec(chapterCardId);
+  if (!match) return undefined;
+  const ordinal = Number(match[1]);
+  const ordered = orderedLongChapterCards(index);
+  return ordered[ordinal - 1];
+}
+
 function resolveChapterDocument(
   index: LongWorkspaceIndexSnapshot,
   chapterCardId: string,
   document: LongDocumentKey,
-  characterId: string | undefined
+  characterId: string | undefined,
+  readMode = false
 ): LongDocumentTarget {
-  const card = index.plot.chapterCards.find(({ id }) => id === chapterCardId);
+  const card = resolveChapterCardForLookup(index, chapterCardId, readMode);
+  const resolvedChapterId = card?.id ?? chapterCardId;
   const files = index.chapters.find(
-    (entry) => entry.chapterCardId === chapterCardId
+    (entry) => entry.chapterCardId === resolvedChapterId
   );
   if (!card || !files) fail(`章卡 ${chapterCardId} 不存在。`);
 
@@ -137,6 +171,24 @@ function resolveChapterDocument(
         : (entry?.history ?? null);
   }
   if (!file) {
+    if (readMode && document === "world_reveals") {
+      return {
+        addressing: "document",
+        kind: "chapter_card",
+        stage: longStageForTarget("chapter_card", document),
+        id: resolvedChapterId,
+        document,
+        chapterTitle: card.title,
+        title: `${card.title} / ${LONG_DOCUMENT_LABELS[document]}`,
+        file: createEmptyLongMarkdownFileReference(
+          longChapterWorldRevealsFileId(resolvedChapterId),
+          longChapterContinuityFilePath(resolvedChapterId, "world-reveals.md"),
+          index.updatedAt
+        ),
+        readOnly: true,
+        inlineContent: "（本章尚未建立世界观揭露，当前无新增世界观揭露记录。）"
+      };
+    }
     fail(
       `章卡《${card.title}》尚未建立${LONG_DOCUMENT_LABELS[document]}，请先用 create 创建。`
     );
@@ -149,7 +201,7 @@ function resolveChapterDocument(
     addressing: "document",
     kind: "chapter_card",
     stage: longStageForTarget("chapter_card", document),
-    id: chapterCardId,
+    id: resolvedChapterId,
     document,
     ...(characterId
       ? {
@@ -223,8 +275,10 @@ function resolveWorldbuildingTarget(
 
 export function resolveLongTarget(
   index: LongWorkspaceIndexSnapshot,
-  target: LongTargetInput
+  target: LongTargetInput,
+  options?: ResolveLongTargetOptions
 ): LongResolvedTarget {
+  const readMode = options?.readMode === true;
   const kind = longEntityKindForId(target.id);
   if (!kind) fail(`无法识别的 id：${target.id}。`);
   const document = resolveDocumentKey(kind, target.document);
@@ -240,7 +294,8 @@ export function resolveLongTarget(
         document === "current_state"
           ? "continuity_character_current_state"
           : "continuity_character_history",
-        target.id
+        target.id,
+        readMode
       );
       return {
         ...exact,
@@ -267,7 +322,13 @@ export function resolveLongTarget(
         "人物连续性文件请使用人物 id 和 document=current_state|history，并用 chapter_id 精确限定章节。"
       );
     }
-    return resolveChapterDocument(index, target.id, document!, undefined);
+    return resolveChapterDocument(
+      index,
+      target.id,
+      document!,
+      undefined,
+      readMode
+    );
   }
   if (kind === "character_overview") {
     if (!index.characterOverview) fail("人物概览文件不存在。");

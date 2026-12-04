@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { CloudAgentTeamReferences } from "./cloud-agent-team-references";
 import {
   AgentTeamMemberModels,
@@ -81,6 +82,9 @@ export class AgentTeamConfigStore {
   private readonly legacyScriptPath: string;
   private readonly legacyLongPath: string;
   private writeChain: Promise<void> = Promise.resolve();
+  private readonly sharedListScope = new AsyncLocalStorage<{
+    pending?: Promise<AgentTeamCatalogSnapshot>;
+  }>();
 
   private readonly cloudReferences?: CloudAgentTeamReferences;
   private readonly memberModels: AgentTeamMemberModels;
@@ -233,7 +237,25 @@ export class AgentTeamConfigStore {
     });
   }
 
+  /** Coalesces repeated `list()` reads within a single request without caching across requests. */
+  runWithSharedListCache<Result>(
+    operation: () => Promise<Result>
+  ): Promise<Result> {
+    if (this.sharedListScope.getStore()) return operation();
+    return this.sharedListScope.run({}, operation);
+  }
+
   async list(): Promise<AgentTeamCatalogSnapshot> {
+    const scope = this.sharedListScope.getStore();
+    if (scope) {
+      scope.pending ??= this.queue(async () =>
+        this.withBookBindings(
+          await this.readSnapshot(),
+          await readAgentTeamBookBindings(this.bookBindingsPath)
+        )
+      );
+      return cloneSnapshot(await scope.pending);
+    }
     return this.queue(async () =>
       this.withBookBindings(
         await this.readSnapshot(),

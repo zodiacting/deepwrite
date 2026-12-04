@@ -18,6 +18,114 @@ import {
 } from "./useAgentConversation.test-support";
 
 describe("agent conversation controller: workspace-context", () => {
+  it("keeps the next team mode through persistence and IPC failures until acceptance", async () => {
+    const deferred = createDeferredApi();
+    const flushPersistence = vi.fn(async () => {}).mockRejectedValueOnce(
+      new Error("Could not save")
+    );
+    const controller = useAgentConversation({
+      api: () => deferred.api,
+      flushPersistence,
+      idleTimeoutMs: 10_000
+    });
+    const documents = createShortWorkspaceDocuments();
+    const active = documents.find(({ stageId }) => stageId === "plot_design")!;
+    controller.selectAgentTeamMode("normal");
+    controller.overrideNextAgentTeamMode("team");
+    controller.draft.value = "Delegate the draft";
+    await controller.sendMessage(active, documents);
+    expect(deferred.prompts).toHaveLength(0);
+
+    const first = controller.sendMessage(active, documents);
+    await vi.waitFor(() => expect(deferred.prompts).toHaveLength(1));
+    deferred.rejectPrompt(0, new Error("Team unavailable"));
+    await first;
+    controller.draft.value = "Retry the delegation";
+    const retry = controller.sendMessage(active, documents);
+    await vi.waitFor(() => expect(deferred.prompts).toHaveLength(2));
+    expect(deferred.prompts.map(({ agentTeamMode }) => agentTeamMode)).toEqual([
+      "team", "team"
+    ]);
+    const sessionId = controller.sessionId.value;
+    deferred.resolveAccepted(1, {
+      sessionId,
+      runId: "run_team_retry",
+      acceptedAt: new Date().toISOString(),
+      runtime
+    });
+    await retry;
+    controller.newConversation();
+    controller.draft.value = "Another turn";
+    const next = controller.sendMessage(active, documents);
+    await vi.waitFor(() => expect(deferred.prompts).toHaveLength(3));
+    expect(deferred.prompts[2]?.agentTeamMode).toBe("normal");
+    deferred.rejectPrompt(2, new Error("End fixture"));
+    await next;
+    controller.dispose();
+  });
+
+  it("sends the team lead write guard only when the active team-mode callback approves", async () => {
+    const deferred = createDeferredApi();
+    const isTeamDispatchOnly = vi.fn(() => true);
+    const controller = useAgentConversation({
+      api: () => deferred.api,
+      idleTimeoutMs: 10_000,
+      isTeamDispatchOnly
+    });
+    const workspaceDocuments = createShortWorkspaceDocuments();
+    const activeDocument = workspaceDocuments.find(
+      (candidate) => candidate.stageId === "plot_design"
+    )!;
+    controller.selectAgentTeamMode("team");
+    controller.draft.value = "委派并逐字保存";
+    const sending = controller.sendMessage(activeDocument, workspaceDocuments);
+    deferred.resolveAccepted(0, {
+      sessionId: controller.sessionId.value,
+      runId: "run_team_lead",
+      acceptedAt: new Date().toISOString(),
+      runtime
+    });
+    await sending;
+    expect(deferred.prompts[0]).toMatchObject({
+      agentTeamMode: "team",
+      teamDispatchOnly: true
+    });
+    expect(isTeamDispatchOnly).toHaveBeenCalledWith(
+      expect.objectContaining({
+        agentTeamMode: "team",
+        workspaceContext: expect.objectContaining({
+          shortWorkspace: expect.any(Object)
+        })
+      })
+    );
+    controller.dispose();
+
+    const normalDeferred = createDeferredApi();
+    const normalCallback = vi.fn(() => true);
+    const normalController = useAgentConversation({
+      api: () => normalDeferred.api,
+      idleTimeoutMs: 10_000,
+      isTeamDispatchOnly: normalCallback
+    });
+    normalController.overrideNextAgentTeamMode("normal");
+    normalController.draft.value = "本轮使用普通模式";
+    const normalSending = normalController.sendMessage(
+      activeDocument,
+      workspaceDocuments
+    );
+    normalDeferred.resolveAccepted(0, {
+      sessionId: normalController.sessionId.value,
+      runId: "run_team_lead_normal",
+      acceptedAt: new Date().toISOString(),
+      runtime
+    });
+    await normalSending;
+    expect(normalDeferred.prompts[0]?.agentTeamMode).toBe("normal");
+    expect(normalDeferred.prompts[0]).not.toHaveProperty("teamDispatchOnly");
+    expect(normalCallback).not.toHaveBeenCalled();
+    normalController.dispose();
+  });
+
   it("sends short-stage navigation without embedding editor text", async () => {
     const deferred = createDeferredApi();
     const controller = useAgentConversation({

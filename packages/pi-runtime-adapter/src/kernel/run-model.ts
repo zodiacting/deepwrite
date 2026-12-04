@@ -37,9 +37,7 @@ export function resolveRunModel(
     const configuredThinkingLevel =
       target.thinkingLevel ?? target.runtimeConfig.defaultThinkingLevel;
     const effectiveTemperature =
-      configuredThinkingLevel === "off"
-        ? (target.temperature ?? target.runtimeConfig.temperatureOptions[1])
-        : undefined;
+      target.temperature ?? target.runtimeConfig.temperatureOptions[1];
     const providerRuntime = buildWorkspaceProviderRuntimes(
       target.runtimeConfig,
       effectiveTemperature,

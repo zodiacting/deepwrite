@@ -69,11 +69,15 @@ export function buildReadTool(ctx: LongToolContext): AgentTool {
       if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 8_000)
         throw new Error("max_chars 必须是1–8000的整数。");
       const index = await ctx.reloadIndex(signal);
-      const target = resolveLongTarget(index, {
-        id: params.id,
-        ...(params.document ? { document: params.document } : {}),
-        ...(params.chapter_id ? { chapter_id: params.chapter_id } : {})
-      });
+      const target = resolveLongTarget(
+        index,
+        {
+          id: params.id,
+          ...(params.document ? { document: params.document } : {}),
+          ...(params.chapter_id ? { chapter_id: params.chapter_id } : {})
+        },
+        { readMode: true }
+      );
       if (!ctx.readableRoots.has(LONG_STAGE_ROOTS[target.stage]))
         throw new Error(`当前智能体无权读取 ${target.stage} 阶段。`);
       const character = index.characters.find(({ id }) => id === params.id);

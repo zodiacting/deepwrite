@@ -6,6 +6,7 @@ const runtime = vi.hoisted(() => ({
   enabled: true,
   supported: true,
   minimumSupportedVersion: undefined as string | undefined,
+  beforeDownload: Promise.resolve(),
   downloadedVersions: [] as string[]
 }));
 
@@ -60,6 +61,7 @@ vi.mock("electron-updater", async () => {
     value: async (options: {
       updateInfoAndProvider: { info: { version: string } };
     }) => {
+      await runtime.beforeDownload;
       const version = options.updateInfoAndProvider.info.version;
       runtime.downloadedVersions.push(version);
       updater.emit("update-downloaded", {
@@ -86,6 +88,7 @@ describe("UpdateService character version ordering", () => {
     runtime.enabled = true;
     runtime.supported = true;
     runtime.minimumSupportedVersion = undefined;
+    runtime.beforeDownload = Promise.resolve();
     runtime.downloadedVersions.length = 0;
     autoUpdater.removeAllListeners();
     vi.mocked(autoUpdater.setFeedURL).mockClear();
@@ -104,11 +107,21 @@ describe("UpdateService character version ordering", () => {
       canDownload: true
     });
     expect(autoUpdater.allowDowngrade).toBe(true);
-    expect(await service.download()).toMatchObject({
+    let finishDownload!: () => void;
+    runtime.beforeDownload = new Promise<void>((resolve) => {
+      finishDownload = resolve;
+    });
+    const download = service.download();
+    const duringDownload = await service.check();
+    finishDownload();
+    expect(duringDownload.status).toBe("downloading");
+    expect(await download).toMatchObject({
       status: "downloaded",
       canDownload: false,
       canInstall: true
     });
+    expect((await service.check()).status).toBe("downloaded");
+    expect(autoUpdater.setFeedURL).toHaveBeenCalledTimes(1);
     expect(runtime.downloadedVersions).toEqual(["1.6.4"]);
   });
 

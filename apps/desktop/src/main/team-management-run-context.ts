@@ -1,4 +1,5 @@
 import type {
+  AgentTeamCatalogSnapshot,
   TeamManagementRuntimeContext,
   WorkspaceRuntimeContext
 } from "@maomaoxiezuo/contracts";
@@ -7,7 +8,8 @@ import type { AgentTeamConfigStore } from "./agent-team-config-store";
 export async function prepareTeamManagementRunContext(
   workspace: WorkspaceRuntimeContext | undefined,
   teams: Pick<AgentTeamConfigStore, "list"> &
-    Partial<Pick<AgentTeamConfigStore, "cloudOnly">>
+    Partial<Pick<AgentTeamConfigStore, "cloudOnly">>,
+  teamSnapshot?: AgentTeamCatalogSnapshot
 ): Promise<TeamManagementRuntimeContext | undefined> {
   if (teams.cloudOnly) return undefined;
   const scope = workspace?.longWorkspace
@@ -18,6 +20,6 @@ export async function prepareTeamManagementRunContext(
         ? { bookType: "short" as const, bookId: workspace.shortWorkspace.id }
         : undefined;
   if (!scope) return undefined;
-  const { team } = (await teams.list()).builtinSubagents;
+  const { team } = (teamSnapshot ?? (await teams.list())).builtinSubagents;
   return team.enabled ? { scope, description: team.description } : undefined;
 }

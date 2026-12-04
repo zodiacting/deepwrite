@@ -28,6 +28,7 @@ import type { AgentRunInput } from "./runtime-types";
 import type { AgentToolExecutionHooks } from "./subagent-runtime";
 import { workspaceContextPolicy } from "./workspace-context-policy";
 import { selectedSkillPreparation } from "./workspace-selected-skills";
+import { teamDispatchRule } from "./team-dispatch-guard";
 
 export interface WorkspaceRunPlanOptions {
   /** Overrides the localized ground rules; normally omitted. */
@@ -95,19 +96,17 @@ export function planWorkspaceRun(
         tools,
         context.runtime
       );
-      const draftingPreparation = draftingContextPreparation(input);
-      const prepareInstructions =
-        skillPreparation || draftingPreparation
-          ? async (
-              preparation: Parameters<NonNullable<typeof skillPreparation>>[0]
-            ) => {
-              const skills = await skillPreparation?.(preparation);
-              const preview = await draftingPreparation?.(preparation);
-              return [skills, preview].filter(Boolean).join("\n\n");
-            }
-          : undefined;
+      // In teamDispatchOnly mode the parent lead is forbidden from drafting;
+      // route drafting prefetch directly to writer/reviewer subagents instead.
+      const draftingPreparation =
+        input.teamDispatchOnly && input.subagentDefinitions?.length
+          ? undefined
+          : draftingContextPreparation(input);
       return {
-        ...(prepareInstructions ? { prepareInstructions } : {}),
+        ...(skillPreparation ? { prepareInstructions: skillPreparation } : {}),
+        ...(draftingPreparation
+          ? { prepareTurnContext: draftingPreparation }
+          : {}),
         systemPrompt: [
           buildEffectiveSystemPrompt(
             options.basePrompt,
@@ -123,6 +122,10 @@ export function planWorkspaceRun(
           input.longAgentProfile ? longScreenplayRequirements(input) : "",
           input.longAgentProfile && input.workspaceContext?.longWorkspace
             ? buildLongRuntimeToolBoundary(tools, input.promptLocale)
+            : "",
+          input.teamDispatchOnly &&
+          tools.some((tool) => tool.name === "spawn_subagent")
+            ? teamDispatchRule(input.promptLocale)
             : ""
         ]
           .filter(Boolean)
@@ -130,6 +133,10 @@ export function planWorkspaceRun(
         tools
       };
     },
+    fastToolContinuation:
+      input.teamDispatchOnly && input.subagentDefinitions?.length
+        ? "dispatch"
+        : "creative",
     ...(contextPolicy ? { contextPolicy } : {}),
     rawUserMessageContent: () => buildRawUserMessage(input).content,
     // Writing runs refresh navigation and AGENTS.md in the system prompt.

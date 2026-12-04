@@ -1,18 +1,31 @@
 import { describe, expect, it, vi } from "vitest";
-import type { MaomaoxiezuoApi } from "@maomaoxiezuo/contracts/renderer";
+import {
+  extractGenreSuiteBlockFromAgentsMd,
+  extractStyleAnchorBlockFromAgentsMd,
+  type MaomaoxiezuoApi
+} from "@maomaoxiezuo/contracts/renderer";
 import { DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES } from "../utils/dualModelWorkflowPreferences";
+import { saveBookStyleAnchor } from "../utils/bookAgentsMd";
+import {
+  webnovelGenreSuiteAnchorBody,
+  webnovelTrackPresetBody
+} from "../utils/webnovelOnboardingPrompts";
 import { applyCreateBookWebnovelSetup } from "./applyCreateBookWebnovelSetup";
 
 describe("applyCreateBookWebnovelSetup", () => {
   it("writes the selected track and genre anchor, then opens the hub", async () => {
+    let agentsMd = "# Existing rules";
     const writeWritingContext = vi.fn(
-      async (_input: { bookId: string; content: string }) => ({})
+      async (input: { bookId: string; content: string }) => {
+        agentsMd = input.content;
+        return {};
+      }
     );
     const api = {
       catalog: {
         readWritingContext: vi.fn(async ({ bookId }: { bookId: string }) => ({
           bookId,
-          content: "# Existing rules",
+          content: agentsMd,
           truncated: false
         })),
         writeWritingContext
@@ -63,9 +76,25 @@ describe("applyCreateBookWebnovelSetup", () => {
       "正常网文向"
     );
     expect(openWorkflowHub).toHaveBeenCalledOnce();
+    const suite = webnovelGenreSuiteAnchorBody("short", input.genre);
+    expect(extractGenreSuiteBlockFromAgentsMd(agentsMd)).toBe(suite);
+    const excerpt = "她把门推开，雨声涌了进来。";
+    const result = await saveBookStyleAnchor(
+      api,
+      { id: "book-1", title: input.title, workspaceType: "short" },
+      excerpt
+    );
+    expect(result.ok).toBe(true);
+    expect(extractGenreSuiteBlockFromAgentsMd(agentsMd)).toBe(suite);
+    expect(extractStyleAnchorBlockFromAgentsMd(agentsMd)).toContain(
+      `> ${excerpt}`
+    );
+    expect(extractStyleAnchorBlockFromAgentsMd(agentsMd)).not.toContain(
+      "匹配标签"
+    );
   });
 
-  it("syncs team member models with newly recommended dual-model preferences and skips hub if book is not active", async () => {
+  it("syncs models for the team bound during creation and skips hub if book is not active", async () => {
     const setMemberModels = vi.fn(async () => ({}));
     const setBookBinding = vi.fn(async () => ({}));
     const api = {
@@ -97,7 +126,7 @@ describe("applyCreateBookWebnovelSetup", () => {
               }
             }
           ],
-          bookBindings: {}
+          bookBindings: { "long-1": ["webnovel-long"] }
         })),
         setBookBinding,
         setMemberModels
@@ -113,6 +142,7 @@ describe("applyCreateBookWebnovelSetup", () => {
         workspaceType: "long",
         title: "长夜未央",
         genre: "都市",
+        linkedAgentTeamIds: ["webnovel-long"],
         webnovelSetup: {
           applyWebnovelPreset: true,
           trackPresetId: "fanqie_fast",
@@ -143,11 +173,7 @@ describe("applyCreateBookWebnovelSetup", () => {
       }
     );
 
-    expect(setBookBinding).toHaveBeenCalledWith({
-      bookId: "long-1",
-      workspaceType: "long",
-      teamIds: ["webnovel-long"]
-    });
+    expect(setBookBinding).not.toHaveBeenCalled();
     expect(setMemberModels).toHaveBeenCalledWith({
       bindings: [
         expect.objectContaining({
@@ -342,101 +368,109 @@ describe("applyCreateBookWebnovelSetup", () => {
     }
   );
 
-  it("binds all four long webnovel cloud skills and writes the craft_farming engine without forced deathmatches", async () => {
-    const writeAgentsMd = vi.fn(
-      async (_input: { bookId: string; content: string }) => ({})
-    );
-    const updateBindings = vi.fn(async () => ({}));
-    const api = {
-      long: {
-        readAgentsMd: vi.fn(async ({ bookId }: { bookId: string }) => ({
-          bookId,
-          content: "# Long Book",
-          truncated: false
-        })),
-        writeAgentsMd,
-        list: vi.fn(async () => ({
-          books: [
-            {
-              id: "long-craft-1",
-              title: "废土修枪铺",
-              linkedMaterialIdsByKind: {
-                character: [],
-                gimmick: [],
-                plot: [],
-                draft: [],
-                other: []
-              },
-              linkedSkillIdsByKind: {
-                general: [],
-                plot: [],
-                style: [],
-                other: []
-              }
-            }
-          ]
-        })),
-        updateBindings
-      },
-      agentTeams: {
-        list: vi.fn(async () => ({ teams: [], bookBindings: {} }))
-      },
-      maomaoCloudSkills: {
-        syncCatalog: vi.fn(async () => ({
-          items: [
-            { skillId: "maomao-webnovel-exemplars" },
-            { skillId: "maomao-webnovel-long-market" },
-            { skillId: "maomao-webnovel-long-pacing" },
-            { skillId: "maomao-webnovel-long-prose" }
-          ]
-        }))
-      }
-    } as unknown as MaomaoxiezuoApi;
+  it.each([
+    {
+      genre: "科幻",
+      genreSuiteId: "wasteland_craft",
+      trackPresetId: "craft_farming",
+      anchorLabel: "废土手艺 · 黑作坊与生存细账",
+      cadenceDetail: "严禁开篇强塞死斗"
+    },
+    {
+      genre: "种田",
+      genreSuiteId: "ancient_farming_homestead",
+      trackPresetId: "craft_farming",
+      anchorLabel: "古代种田 · 农门分家致富与美食空间经商",
+      cadenceDetail: "严禁前期强塞死斗"
+    },
+    {
+      genre: "种田",
+      genreSuiteId: "xianxia_farming",
+      trackPresetId: "craft_farming",
+      anchorLabel: "修仙种田 · 灵田灵泉洞府经营与杂役发育",
+      cadenceDetail: "坊市藏拙出货与阵法护田"
+    },
+    {
+      genre: "玄幻",
+      genreSuiteId: "xuanhuan_female_rise",
+      trackPresetId: "female_emotion",
+      anchorLabel: "女频玄幻 · 废柴大女主与炼丹御兽逆袭",
+      cadenceDetail: "关系转折须尊重她的目标与边界"
+    },
+    {
+      genre: "快穿",
+      genreSuiteId: "quick_transmigration_slap",
+      trackPresetId: "fanqie_fast",
+      anchorLabel: "女频快穿 · 炮灰逆袭系统与多世界精准打脸",
+      cadenceDetail: "结算只保留会影响下一世界的一项收获或代价"
+    }
+  ] as const)(
+    "keeps the long book's submitted bindings and writes the $genre anchor for $genreSuiteId",
+    async ({
+      genre,
+      genreSuiteId,
+      trackPresetId,
+      anchorLabel,
+      cadenceDetail
+    }) => {
+      const writeAgentsMd = vi.fn(
+        async (_input: { bookId: string; content: string }) => ({})
+      );
+      const updateBindings = vi.fn(async () => ({}));
+      const listTeams = vi.fn(async () => ({ teams: [], bookBindings: {} }));
+      const syncCatalog = vi.fn(async () => ({ items: [] }));
+      const api = {
+        long: {
+          readAgentsMd: vi.fn(async ({ bookId }: { bookId: string }) => ({
+            bookId,
+            content: "# Long Book",
+            truncated: false
+          })),
+          writeAgentsMd,
+          updateBindings
+        },
+        agentTeams: { list: listTeams },
+        maomaoCloudSkills: { syncCatalog }
+      } as unknown as MaomaoxiezuoApi;
 
-    await applyCreateBookWebnovelSetup(
-      "long-craft-1",
-      {
-        workspaceType: "long",
-        title: "废土修枪铺",
-        genre: "科幻",
-        webnovelSetup: {
-          applyWebnovelPreset: true,
-          trackPresetId: "craft_farming",
-          genreSuiteId: "wasteland_craft",
-          narrativeMode: "shortdrama_adapted",
-          afterCreateAction: "workspace"
+      await applyCreateBookWebnovelSetup(
+        "long-craft-1",
+        {
+          workspaceType: "long",
+          title: "废土修枪铺",
+          genre,
+          linkedSkillIdsByKind: { general: [], plot: [], style: [], other: [] },
+          webnovelSetup: {
+            applyWebnovelPreset: true,
+            trackPresetId,
+            genreSuiteId,
+            narrativeMode: "shortdrama_adapted",
+            afterCreateAction: "workspace"
+          }
+        },
+        {
+          api: () => api,
+          models: [],
+          preferences: DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
+          currentCategory: () => null,
+          savePreferences: vi.fn(() => true),
+          applyStage: vi.fn(),
+          openWorkflowHub: vi.fn()
         }
-      },
-      {
-        api: () => api,
-        models: [],
-        preferences: DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
-        currentCategory: () => null,
-        savePreferences: vi.fn(() => true),
-        applyStage: vi.fn(),
-        openWorkflowHub: vi.fn()
-      }
-    );
+      );
 
-    const written = writeAgentsMd.mock.calls[0]?.[0].content ?? "";
-    expect(written).toContain("经营手艺发育流");
-    expect(written).toContain("废土手艺 · 黑作坊与生存细账");
-    expect(written).toContain("严禁开篇强塞死斗");
-    expect(updateBindings).toHaveBeenCalledWith(
-      expect.objectContaining({
-        bookId: "long-craft-1",
-        linkedSkillIdsByKind: {
-          general: [],
-          plot: [
-            "cloud:maomao-webnovel-exemplars",
-            "cloud:maomao-webnovel-long-market",
-            "cloud:maomao-webnovel-long-pacing",
-            "cloud:maomao-webnovel-long-prose"
-          ],
-          style: [],
-          other: []
-        }
-      })
-    );
-  });
+      const written = writeAgentsMd.mock.calls[0]?.[0].content ?? "";
+      expect(extractGenreSuiteBlockFromAgentsMd(written)).toBe(
+        webnovelGenreSuiteAnchorBody("long", genre, genreSuiteId)
+      );
+      expect(written).toContain(
+        webnovelTrackPresetBody("zh-CN", trackPresetId)
+      );
+      expect(written).toContain(`${genre} · ${anchorLabel}`);
+      expect(written).toContain(cadenceDetail);
+      expect(updateBindings).not.toHaveBeenCalled();
+      expect(listTeams).not.toHaveBeenCalled();
+      expect(syncCatalog).not.toHaveBeenCalled();
+    }
+  );
 });

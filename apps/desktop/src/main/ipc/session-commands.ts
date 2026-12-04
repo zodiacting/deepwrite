@@ -1,7 +1,10 @@
 import { prepareScriptAdaptationSource } from "../script-adaptation-run-context";
 import { acquireConversationOperation } from "./conversation-operation-guard";
 import { createId } from "@maomaoxiezuo/shared";
-import { resolveAgentTeamRuntime } from "../agent-team-run-mode";
+import {
+  AgentTeamUnavailableError,
+  resolveAgentTeamRuntime
+} from "../agent-team-run-mode";
 import { prepareLibraryManagementRunContext } from "../library-management-run-context";
 import { prepareTeamManagementRunContext } from "../team-management-run-context";
 import { prepareMaterialRunContext } from "../material-run-context";
@@ -12,6 +15,7 @@ import {
   createEnvelope,
   conversationPromptBudgetError,
   isCloudWebSearchAvailable,
+  type AgentTeamCatalogSnapshot,
   type CommandEnvelope,
   type CommandResult
 } from "@maomaoxiezuo/contracts";
@@ -64,10 +68,38 @@ export async function handleSessionCommands(
         }
       };
     let keepOwnership = false;
+    const requestedTeamDispatchOnly = command.payload.teamDispatchOnly;
     try {
-      const runtimeConfig = await ctx
-        .requireModelConfigStore()
-        .resolve(command.payload.modelId);
+      const shortWorkspace = command.payload.workspaceContext?.shortWorkspace;
+      const scriptWorkspace = command.payload.workspaceContext?.scriptWorkspace;
+      const longWorkspace = command.payload.workspaceContext?.longWorkspace;
+      const libraryWorkspace =
+        command.payload.workspaceContext?.libraryWorkspace;
+      const creativeWorkspace = shortWorkspace ?? scriptWorkspace;
+      const creativeWorkspaceType = scriptWorkspace ? "script" : "short";
+      const [
+        runtimeConfig,
+        agentProfile,
+        longAgentProfile,
+        rawLibraryAgentProfile
+      ] = await Promise.all([
+        ctx.requireModelConfigStore().resolve(command.payload.modelId),
+        creativeWorkspace
+          ? ctx
+              .requireWorkspaceAgentConfigStore()
+              .resolveForWorkspace(creativeWorkspace, creativeWorkspaceType)
+          : undefined,
+        longWorkspace
+          ? ctx
+              .requireLongAgentConfigStore()
+              .resolve(longWorkspace.activeAgentId)
+          : undefined,
+        libraryWorkspace
+          ? ctx
+              .requireLibraryAgentConfigStore()
+              .resolve(libraryWorkspace.domain)
+          : undefined
+      ]);
       if (
         command.payload.webSearchEnabled === true &&
         (!runtimeConfig || !isCloudWebSearchAvailable(runtimeConfig))
@@ -76,25 +108,25 @@ export async function handleSessionCommands(
           "当前模型不支持联网搜索；请使用毛毛云端模型，或符合条件的 DeepSeek 模型。"
         );
       }
-      const shortWorkspace = command.payload.workspaceContext?.shortWorkspace;
-      const scriptWorkspace = command.payload.workspaceContext?.scriptWorkspace;
-      const longWorkspace = command.payload.workspaceContext?.longWorkspace;
-      const libraryWorkspace =
-        command.payload.workspaceContext?.libraryWorkspace;
-      const creativeWorkspace = shortWorkspace ?? scriptWorkspace;
-      const creativeWorkspaceType = scriptWorkspace ? "script" : "short";
-      const agentProfile = creativeWorkspace
-        ? await ctx
-            .requireWorkspaceAgentConfigStore()
-            .resolveForWorkspace(creativeWorkspace, creativeWorkspaceType)
-        : undefined;
-      const longAgentProfile = longWorkspace
-        ? await ctx
-            .requireLongAgentConfigStore()
-            .resolve(longWorkspace.activeAgentId)
-        : undefined;
-      const { subagentDefinitions, subagentRuntimeConfigs, parallelSubagents } =
-        await resolveAgentTeamRuntime(
+      const teamStore = ctx.requireAgentTeamConfigStore?.();
+      const withSharedTeamList = <T>(work: () => Promise<T>): Promise<T> =>
+        teamStore && typeof teamStore.runWithSharedListCache === "function"
+          ? teamStore.runWithSharedListCache(work)
+          : work();
+      let memoizedTeamSnapshot:
+        Promise<AgentTeamCatalogSnapshot | undefined> | undefined;
+      const getTeamSnapshot = () => {
+        if (!teamStore || typeof teamStore.list !== "function")
+          return Promise.resolve(undefined);
+        memoizedTeamSnapshot ??= teamStore.list();
+        return memoizedTeamSnapshot;
+      };
+      return await withSharedTeamList(async () => {
+        const {
+          subagentDefinitions,
+          subagentRuntimeConfigs,
+          parallelSubagents
+        } = await resolveAgentTeamRuntime(
           command.payload.agentTeamMode,
           agentProfile
             ? {
@@ -122,227 +154,282 @@ export async function handleSessionCommands(
                 .parallelSubagentsEnabled(workspaceType, bookId)
           }
         );
-      let libraryAgentProfile = libraryWorkspace
-        ? await ctx
-            .requireLibraryAgentConfigStore()
-            .resolve(libraryWorkspace.domain)
-        : undefined;
-      if (libraryAgentProfile && ctx.requireAgentTeamConfigStore().cloudOnly)
-        libraryAgentProfile = {
-          ...libraryAgentProfile,
-          readAccess: { ...libraryAgentProfile.readAccess, skills: [] }
-        };
-      const { thinkingLevel, temperature } = resolveModelRunSettings(
-        runtimeConfig,
-        {
-          thinkingLevel: command.payload.thinkingLevel,
-          temperature: command.payload.temperature
-        }
-      );
-      const {
-        agentTeamMode: _requestedAgentTeamMode,
-        thinkingLevel: _requestedThinkingLevel,
-        temperature: _requestedTemperature,
-        ...promptPayload
-      } = command.payload;
-      const compaction = await resolveContextCompactionRun(
-        async () => (await ctx.requireGeneralSettingsStore().list()).settings,
-        (modelId) => ctx.requireModelConfigStore().resolve(modelId),
-        runtimeConfig?.id
-      );
-      const promptError = conversationPromptBudgetError(
-        command.payload,
-        compaction.contextCompactionSettings.budgetTokens
-      );
-      if (promptError)
-        return {
-          status: "rejected",
-          requestId: command.id,
-          error: promptError
-        };
-      const usageContext = createUsageRunContext(
-        usageModuleForPrompt(command.payload),
-        runtimeConfig,
-        withCompactionUsageConfig(subagentRuntimeConfigs, compaction)
-      );
-      ctx.pendingUsageContexts.set(command.context.correlationId, usageContext);
-      const libraryManagement = await prepareLibraryManagementRunContext(
-        command.payload.workspaceContext,
-        ctx.requireAgentTeamConfigStore(),
-        (query) => ctx.supervisor.requestCommand("core", query, 60_000)
-      );
-      const teamManagement = await prepareTeamManagementRunContext(
-        command.payload.workspaceContext,
-        ctx.requireAgentTeamConfigStore()
-      );
-      const materialWorkspaceContext = await prepareMaterialRunContext(
-        {
-          workspaceContext: command.payload.workspaceContext,
-          ...(agentProfile ? { agentProfile } : {}),
-          ...(longAgentProfile ? { longAgentProfile } : {}),
-          snapshotMode: process.env.MAOMAOXIEZUO_MATERIAL_SNAPSHOT_MODE === "1"
-        },
-        (query) => ctx.supervisor.requestCommand("core", query, 60_000)
-      );
-      const workspaceContext = await prepareMaomaoCloudSkillContext(
-        materialWorkspaceContext || command.payload.workspaceContext
-      );
-      const adaptationSource = await prepareScriptAdaptationSource(
-        workspaceContext,
-        (query) => ctx.supervisor.requestCommand("core", query, 60_000)
-      );
-      const internalCommand = CommandEnvelopeSchema.parse(
-        createEnvelope(
-          "agent.prompt",
+        if (requestedTeamDispatchOnly && !subagentDefinitions?.length)
+          throw new AgentTeamUnavailableError(
+            "团队委派模式需要至少一名可用成员。"
+          );
+        let libraryAgentProfile = rawLibraryAgentProfile;
+        if (libraryAgentProfile && ctx.requireAgentTeamConfigStore().cloudOnly)
+          libraryAgentProfile = {
+            ...libraryAgentProfile,
+            readAccess: { ...libraryAgentProfile.readAccess, skills: [] }
+          };
+        const { thinkingLevel, temperature } = resolveModelRunSettings(
+          runtimeConfig,
           {
-            ...promptPayload,
-            promptLocale: nativeLocale(),
-            ...(libraryManagement ? { libraryManagement } : {}),
-            ...(teamManagement ? { teamManagement } : {}),
-            ...(adaptationSource ? { adaptationSource } : {}),
-            ...(workspaceContext ? { workspaceContext } : {}),
-            ...(thinkingLevel ? { thinkingLevel } : {}),
-            ...(temperature !== undefined ? { temperature } : {}),
-            ...(runtimeConfig ? { runtimeConfig } : {}),
-            ...compaction,
-            teamOutputSettings: (await ctx.requireGeneralSettingsStore().list())
-              .settings.teamOutput,
-            ...(agentProfile
-              ? scriptWorkspace
-                ? { scriptAgentProfile: agentProfile }
-                : { agentProfile }
-              : {}),
-            ...(longAgentProfile ? { longAgentProfile } : {}),
-            ...(subagentDefinitions ? { subagentDefinitions } : {}),
-            ...(parallelSubagents ? { parallelSubagents } : {}),
-            ...(Object.keys(subagentRuntimeConfigs).length > 0
-              ? { subagentRuntimeConfigs }
-              : {}),
-            ...(libraryAgentProfile ? { libraryAgentProfile } : {})
-          },
-          { id: ownerId, context: command.context }
-        )
-      );
-      // Once sent, a transport failure cannot prove that Agent did not start.
-      keepOwnership = true;
-      const result = await ctx.supervisor.requestCommand(
-        "agent",
-        internalCommand,
-        10_000
-      );
-      if (result.status === "accepted") {
-        const accepted = SessionPromptAcceptedPayloadSchema.parse(
-          result.payload
+            thinkingLevel: command.payload.thinkingLevel,
+            temperature: command.payload.temperature
+          }
         );
-        if (accepted.sessionId !== command.payload.sessionId) {
+        const {
+          agentTeamMode: _requestedAgentTeamMode,
+          teamDispatchOnly: _requestedTeamDispatchOnly,
+          thinkingLevel: _requestedThinkingLevel,
+          temperature: _requestedTemperature,
+          ...promptPayload
+        } = command.payload;
+        const generalSettings = (await ctx.requireGeneralSettingsStore().list())
+          .settings;
+        const compaction = await resolveContextCompactionRun(
+          async () => generalSettings,
+          (modelId) => ctx.requireModelConfigStore().resolve(modelId),
+          runtimeConfig?.id
+        );
+        const promptError = conversationPromptBudgetError(
+          command.payload,
+          compaction.contextCompactionSettings.budgetTokens
+        );
+        if (promptError)
           return {
             status: "rejected",
             requestId: command.id,
-            error: {
-              code: "ipc.invalid_agent_acceptance",
-              message:
-                "Agent acceptance sessionId does not match the prompt command."
-            }
+            error: promptError
           };
-        }
-        const provisional = [...ctx.activeRuns.entries()].find(
-          ([, run]) => run.correlationId === command.context.correlationId
+        const usageContext = createUsageRunContext(
+          usageModuleForPrompt(command.payload),
+          runtimeConfig,
+          withCompactionUsageConfig(subagentRuntimeConfigs, compaction)
         );
-        if (provisional && provisional[0] !== accepted.runId) {
-          return {
-            status: "rejected",
-            requestId: command.id,
-            error: {
-              code: "ipc.invalid_agent_acceptance",
-              message:
-                "Agent acceptance runId does not match the provisional event stream."
-            }
-          };
-        }
-        if (!ctx.terminalRuns.has(accepted.runId)) {
-          ctx.activeRuns.set(accepted.runId, {
-            sessionId: accepted.sessionId,
-            externalResourceIds: [
-              ...(creativeWorkspace ? [creativeWorkspace.id] : []),
-              ...(longWorkspace ? [longWorkspace.bookId] : []),
+        ctx.pendingUsageContexts.set(
+          command.context.correlationId,
+          usageContext
+        );
+        const coreRequest = (query: CommandEnvelope) =>
+          ctx.supervisor.requestCommand("core", query, 60_000);
+        const needsTeamSnapshotForManagement = Boolean(
+          command.payload.workspaceContext?.longWorkspace ||
+          command.payload.workspaceContext?.scriptWorkspace ||
+          command.payload.workspaceContext?.shortWorkspace
+        );
+        const [
+          teamSnapshot,
+          materialWorkspaceContext,
+          cloudSkillWorkspaceContext,
+          adaptationSource
+        ] = await Promise.all([
+          needsTeamSnapshotForManagement ? getTeamSnapshot() : undefined,
+          prepareMaterialRunContext(
+            {
+              workspaceContext: command.payload.workspaceContext,
+              ...(agentProfile ? { agentProfile } : {}),
+              ...(longAgentProfile ? { longAgentProfile } : {}),
+              snapshotMode:
+                process.env.MAOMAOXIEZUO_MATERIAL_SNAPSHOT_MODE === "1"
+            },
+            coreRequest
+          ),
+          prepareMaomaoCloudSkillContext(command.payload.workspaceContext),
+          prepareScriptAdaptationSource(
+            command.payload.workspaceContext,
+            coreRequest
+          )
+        ]);
+        const [libraryManagement, teamManagement] = await Promise.all([
+          prepareLibraryManagementRunContext(
+            command.payload.workspaceContext,
+            ctx.requireAgentTeamConfigStore(),
+            coreRequest,
+            teamSnapshot
+          ),
+          prepareTeamManagementRunContext(
+            command.payload.workspaceContext,
+            ctx.requireAgentTeamConfigStore(),
+            teamSnapshot
+          )
+        ]);
+        const baseWorkspaceContext =
+          materialWorkspaceContext || command.payload.workspaceContext;
+        const workspaceContext =
+          baseWorkspaceContext && cloudSkillWorkspaceContext
+            ? {
+                ...baseWorkspaceContext,
+                ...(cloudSkillWorkspaceContext.attachedSkills !== undefined
+                  ? {
+                      attachedSkills: cloudSkillWorkspaceContext.attachedSkills
+                    }
+                  : {})
+              }
+            : (baseWorkspaceContext ?? cloudSkillWorkspaceContext);
+        const internalCommand = CommandEnvelopeSchema.parse(
+          createEnvelope(
+            "agent.prompt",
+            {
+              ...promptPayload,
+              promptLocale: nativeLocale(),
+              ...(libraryManagement ? { libraryManagement } : {}),
+              ...(teamManagement ? { teamManagement } : {}),
+              ...(adaptationSource ? { adaptationSource } : {}),
+              ...(workspaceContext ? { workspaceContext } : {}),
+              ...(thinkingLevel ? { thinkingLevel } : {}),
+              ...(temperature !== undefined ? { temperature } : {}),
+              ...(runtimeConfig ? { runtimeConfig } : {}),
+              ...compaction,
+              teamOutputSettings: generalSettings.teamOutput,
+              ...(agentProfile
+                ? scriptWorkspace
+                  ? { scriptAgentProfile: agentProfile }
+                  : { agentProfile }
+                : {}),
+              ...(longAgentProfile ? { longAgentProfile } : {}),
+              ...(subagentDefinitions ? { subagentDefinitions } : {}),
+              ...(requestedTeamDispatchOnly
+                ? {
+                    agentTeamMode: "team" as const,
+                    teamDispatchOnly: true as const
+                  }
+                : {}),
+              ...(parallelSubagents ? { parallelSubagents } : {}),
+              ...(Object.keys(subagentRuntimeConfigs).length > 0
+                ? { subagentRuntimeConfigs }
+                : {}),
+              ...(libraryAgentProfile ? { libraryAgentProfile } : {})
+            },
+            { id: ownerId, context: command.context }
+          )
+        );
+        // Once sent, a transport failure cannot prove that Agent did not start.
+        keepOwnership = true;
+        const result = await ctx.supervisor.requestCommand(
+          "agent",
+          internalCommand,
+          10_000
+        );
+        if (result.status === "accepted") {
+          const accepted = SessionPromptAcceptedPayloadSchema.parse(
+            result.payload
+          );
+          if (accepted.sessionId !== command.payload.sessionId) {
+            return {
+              status: "rejected",
+              requestId: command.id,
+              error: {
+                code: "ipc.invalid_agent_acceptance",
+                message:
+                  "Agent acceptance sessionId does not match the prompt command."
+              }
+            };
+          }
+          const provisional = [...ctx.activeRuns.entries()].find(
+            ([, run]) => run.correlationId === command.context.correlationId
+          );
+          if (provisional && provisional[0] !== accepted.runId) {
+            return {
+              status: "rejected",
+              requestId: command.id,
+              error: {
+                code: "ipc.invalid_agent_acceptance",
+                message:
+                  "Agent acceptance runId does not match the provisional event stream."
+              }
+            };
+          }
+          if (!ctx.terminalRuns.has(accepted.runId)) {
+            ctx.activeRuns.set(accepted.runId, {
+              sessionId: accepted.sessionId,
+              externalResourceIds: [
+                ...(creativeWorkspace ? [creativeWorkspace.id] : []),
+                ...(longWorkspace ? [longWorkspace.bookId] : []),
+                ...(libraryWorkspace
+                  ? [
+                      `library-domain:${libraryWorkspace.domain}`,
+                      ...(
+                        libraryWorkspace.readableLibraries ?? [libraryWorkspace]
+                      )
+                        .filter((library) => !library.readOnly)
+                        .map((library) => library.libraryId)
+                    ]
+                  : []),
+                ...(libraryManagement?.libraries
+                  .filter((library) => !library.readOnly)
+                  .map((library) => library.libraryId) ?? [])
+              ],
+              correlationId: command.context.correlationId,
+              runtime: accepted.runtime,
+              accepted: true,
               ...(libraryWorkspace
-                ? [
-                    `library-domain:${libraryWorkspace.domain}`,
-                    ...(
-                      libraryWorkspace.readableLibraries ?? [libraryWorkspace]
-                    )
-                      .filter((library) => !library.readOnly)
-                      .map((library) => library.libraryId)
-                  ]
-                : []),
-              ...(libraryManagement?.libraries
-                .filter((library) => !library.readOnly)
-                .map((library) => library.libraryId) ?? [])
-            ],
-            correlationId: command.context.correlationId,
-            runtime: accepted.runtime,
-            accepted: true,
-            ...(libraryWorkspace
-              ? { libraryAgentScope: { domain: libraryWorkspace.domain } }
-              : {}),
-            ...(creativeWorkspace
-              ? {
-                  writingScope: {
-                    bookId: creativeWorkspace.id,
-                    bookType: creativeWorkspaceType
+                ? { libraryAgentScope: { domain: libraryWorkspace.domain } }
+                : {}),
+              ...(creativeWorkspace
+                ? {
+                    writingScope: {
+                      bookId: creativeWorkspace.id,
+                      bookType: creativeWorkspaceType
+                    }
                   }
-                }
-              : {}),
-            promptRequestId: internalCommand.id,
-            ...(teamManagement
-              ? { teamManagementScope: teamManagement.scope }
-              : {}),
-            ...(libraryManagement
-              ? {
-                  libraryManagementScope: {
-                    ...libraryManagement.scope,
-                    domains: libraryManagement.managers.map(
-                      ({ domain }) => domain
-                    )
+                : {}),
+              promptRequestId: internalCommand.id,
+              ...(teamManagement
+                ? { teamManagementScope: teamManagement.scope }
+                : {}),
+              ...(libraryManagement
+                ? {
+                    libraryManagementScope: {
+                      ...libraryManagement.scope,
+                      domains: libraryManagement.managers.map(
+                        ({ domain }) => domain
+                      )
+                    }
                   }
-                }
-              : {}),
-            ...(materialWorkspaceContext?.materialCatalog
-              ? {
-                  materialScope: materialWorkspaceContext.materialCatalog.scope
-                }
-              : {}),
-            usageContext,
-            ...(adaptationSource
-              ? {
-                  adaptationSourceBookId: adaptationSource.bookId,
-                  adaptationTargetBookId: scriptWorkspace!.id,
-                  ...(adaptationSource.sessionIds
-                    ? {
-                        adaptationSourceSessionIds: adaptationSource.sessionIds
-                      }
-                    : {}),
-                  ...(adaptationSource.sessionId
-                    ? { adaptationSourceSessionId: adaptationSource.sessionId }
-                    : {})
-                }
-              : {}),
-            ...(longWorkspace ? { resourceId: longWorkspace.bookId } : {})
-          });
+                : {}),
+              ...(materialWorkspaceContext?.materialCatalog
+                ? {
+                    materialScope:
+                      materialWorkspaceContext.materialCatalog.scope
+                  }
+                : {}),
+              usageContext,
+              ...(adaptationSource
+                ? {
+                    adaptationSourceBookId: adaptationSource.bookId,
+                    adaptationTargetBookId: scriptWorkspace!.id,
+                    ...(adaptationSource.sessionIds
+                      ? {
+                          adaptationSourceSessionIds:
+                            adaptationSource.sessionIds
+                        }
+                      : {}),
+                    ...(adaptationSource.sessionId
+                      ? {
+                          adaptationSourceSessionId: adaptationSource.sessionId
+                        }
+                      : {})
+                  }
+                : {}),
+              ...(longWorkspace ? { resourceId: longWorkspace.bookId } : {})
+            });
+          }
+          ctx.pendingUsageContexts.delete(command.context.correlationId);
+          return {
+            status: "accepted",
+            requestId: command.id,
+            payload: accepted
+          };
         }
         ctx.pendingUsageContexts.delete(command.context.correlationId);
-        return { status: "accepted", requestId: command.id, payload: accepted };
-      }
-      ctx.pendingUsageContexts.delete(command.context.correlationId);
-      keepOwnership = false;
-      return { ...result, requestId: command.id };
+        keepOwnership = false;
+        return { ...result, requestId: command.id };
+      });
     } catch (error: unknown) {
       ctx.pendingUsageContexts.delete(command.context.correlationId);
       return {
         status: "rejected",
         requestId: command.id,
         error: {
-          code: "ipc.agent_command_failed",
+          code:
+            requestedTeamDispatchOnly &&
+            error instanceof AgentTeamUnavailableError
+              ? "ipc.team_dispatch_unavailable"
+              : "ipc.agent_command_failed",
           message:
             error instanceof Error ? error.message : "Agent command failed.",
           details: safeErrorDetails(error)

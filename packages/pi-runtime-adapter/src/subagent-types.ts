@@ -89,6 +89,8 @@ export interface SubagentDrawPlan {
   variants?: string[];
 }
 
+export type SubagentOutputKind = "writing" | "review" | "landing";
+
 /** One validated entry of a `spawn_subagent` task list. */
 export interface SubagentTaskRequest {
   index: number;
@@ -97,8 +99,9 @@ export interface SubagentTaskRequest {
   task: string;
   libraryId?: string;
   dependsOn: string[];
-  outputKind?: "writing" | "review";
+  outputKind?: SubagentOutputKind;
   resumeResultId?: string;
+  priorSections?: string[];
   sections?: { id: string; task: string }[];
   /** Built-in managers own their tools and never run beside another task. */
   exclusive?: boolean;
@@ -196,7 +199,12 @@ export type SubagentToolProgress =
 
 export type SubagentToolDetails =
   | { kind: "subagent-progress"; progress: SubagentToolProgress }
-  | { kind: "subagent-result" };
+  | {
+      kind: "subagent-batch-result";
+      hasFailure: boolean;
+      hasIncompleteResult: boolean;
+      hasReviewFinding: boolean;
+    };
 
 export function isSubagentToolProgressDetails(
   value: unknown
@@ -214,11 +222,16 @@ export interface BuildSpawnSubagentToolInput {
   promptLocale?: PromptLocale | undefined;
   parentSessionId: string;
   resultStore?: TeamResultStore;
+  teamDispatchOnly?: boolean;
   teamOutputSettings?: TeamOutputSettings;
   /** Parent run lifetime, independent of the SDK's individual tool invocation. */
   parentSignal?: AbortSignal;
   /** Runtime attribution inherited by children using `modelMode: inherit`. */
   parentRuntime?: AgentRuntimeRef;
+  /** Parent provider runtime config, used for fast thinking gears on inherited children. */
+  parentRuntimeConfig?: AgentProviderRuntimeConfig;
+  /** Optional user-configured lightweight/summary model, reused first for `landing` card archiving. */
+  compactionRuntimeConfig?: AgentProviderRuntimeConfig;
   model: Model<Api>;
   thinkingLevel: PiThinkingLevel;
   streamFn: StreamFn;
@@ -234,6 +247,13 @@ export interface BuildSpawnSubagentToolInput {
   materialContext?: string;
   /** Authorized selected skill entry methods, separate from parent conversation history. */
   skillContext?: string;
+  /** Role-scoped skill context resolver; takes precedence over `skillContext` when provided. */
+  skillContextForChild?: (
+    definition: RuntimeSubagentDefinition,
+    request: SubagentTaskRequest
+  ) => string;
+  /** Lazily prefetched drafting context (active or task-hinted card + tails + state + style exemplar) routed directly to writer/reviewer children. */
+  draftingContext?: (taskHint?: string) => Promise<string>;
   /**
    * Resolved provider configs keyed by model config id, for subagents with
    * `modelMode: "custom"`.

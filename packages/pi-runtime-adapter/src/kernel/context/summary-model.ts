@@ -11,6 +11,7 @@ import {
   buildProviderRuntime,
   toPiThinkingLevel
 } from "../../provider-runtime";
+import { resolveFastToolThinkingLevel } from "../tool-thinking-gear";
 import type { SummaryModel } from "./summarize";
 
 /**
@@ -24,12 +25,22 @@ export function resolveSummaryModel(
     thinkingLevel: PiThinkingLevel;
     runtime: AgentRuntimeRef;
   },
-  dedicated: AgentProviderRuntimeConfig | undefined
+  dedicated: AgentProviderRuntimeConfig | undefined,
+  runRuntimeConfig?: AgentProviderRuntimeConfig
 ): SummaryModel {
   if (run.runtime.mode === "local-faux") {
     return { ...run, local: true };
   }
-  if (!dedicated) return { ...run, local: false };
+  if (!dedicated) {
+    const fastThinking = runRuntimeConfig
+      ? resolveFastToolThinkingLevel(runRuntimeConfig, run.thinkingLevel)
+      : undefined;
+    return {
+      ...run,
+      thinkingLevel: fastThinking ?? run.thinkingLevel,
+      local: false
+    };
+  }
   const { model, streamFn } = buildProviderRuntime(
     dedicated,
     undefined,

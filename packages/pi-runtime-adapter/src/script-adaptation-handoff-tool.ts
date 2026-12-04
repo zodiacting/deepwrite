@@ -25,6 +25,7 @@ export function buildScriptAdaptationHandoffTools(
       "用户明确要求将当前原书改编为剧本、开始写改编稿或进入关联剧本时调用。客户端将在本回合结束后创建或打开原书下面的独立剧本空间，并携带当前规划和团队成果，不需要素材库或用户手动点菜单。仅续写小说、只讨论方案而尚未要求进入剧本时不调用。writing_task 只在用户本次已明确要求开写或继续写时填写，忠实携带该写作指令与范围；仅进入或要求等待时必须省略，不得替用户决定开写。工具提交交接请求，不代表剧本正文已经落盘；不要声称已写入。本次调用后结束原书回合，客户端在剧本中接续 writing_task 或等待。",
     parameters,
     ...piStrictToolSampling(parameters),
+    executionMode: "sequential",
     execute: async (_id, params, signal) => {
       if (signal?.aborted) throw new Error("关联剧本交接已取消。");
       return {

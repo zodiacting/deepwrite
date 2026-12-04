@@ -10,6 +10,14 @@ import {
   VOLCENGINE_COMPLETIONS_COMPAT
 } from "./volcengine-runtime";
 
+const NON_STRICT_OPENAI_RESPONSES_PROVIDERS = new Set([
+  "xai",
+  "meta",
+  "github-copilot",
+  "opencode",
+  "opencode-go"
+]);
+
 export function resolveOpenAICompletionsCompat(
   config: AgentProviderRuntimeConfig,
   builtin: Model<Api> | undefined
@@ -50,6 +58,43 @@ export function resolveOpenAICompletionsCompat(
     baseUrl.includes("bigmodel.cn")
   ) {
     compat.thinkingFormat = "zai";
+  }
+  if (config.supportsDeveloperRole !== undefined) {
+    compat.supportsDeveloperRole = config.supportsDeveloperRole;
+  }
+  return Object.keys(compat).length > 0 ? compat : undefined;
+}
+
+export function resolveOpenAIResponsesCompat(
+  config: AgentProviderRuntimeConfig,
+  builtin: Model<Api> | undefined
+): Model<"openai-responses">["compat"] | undefined {
+  if (config.api !== "openai-responses") {
+    return undefined;
+  }
+
+  const responsesBuiltin =
+    builtin?.api === "openai-responses" ? builtin : undefined;
+  const compat: NonNullable<Model<"openai-responses">["compat"]> = {
+    ...responsesBuiltin?.compat
+  };
+  const provider = config.provider.toLowerCase();
+  const isKnownNonStrictResponsesProvider =
+    NON_STRICT_OPENAI_RESPONSES_PROVIDERS.has(provider) ||
+    (responsesBuiltin &&
+      NON_STRICT_OPENAI_RESPONSES_PROVIDERS.has(
+        responsesBuiltin.provider.toLowerCase()
+      ));
+  if (
+    compat.supportsStrictMode === undefined &&
+    !isKnownNonStrictResponsesProvider &&
+    (isMaomaoProvider(provider) ||
+      !responsesBuiltin ||
+      responsesBuiltin.provider === "openai")
+  ) {
+    // OpenAI Responses defaults omitted strict to true. This makes Pi emit
+    // strict: false for ordinary tools, preserving optional parameters.
+    compat.supportsStrictMode = true;
   }
   if (config.supportsDeveloperRole !== undefined) {
     compat.supportsDeveloperRole = config.supportsDeveloperRole;

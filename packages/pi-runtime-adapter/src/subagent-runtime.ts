@@ -29,6 +29,7 @@ import { createConcurrencyLimiter } from "./concurrency-limiter";
 import { runSubagentTasks } from "./subagent-scheduler";
 import {
   planSubagentTasks,
+  SUBAGENT_SECTION_TASK_MAX_LENGTH,
   SUBAGENT_TASK_MAX_LENGTH
 } from "./subagent-task-plan";
 import { createSubagentWriteLock } from "./subagent-write-lock";
@@ -49,6 +50,8 @@ export {
 const BATCH_RESULT_MAX_LENGTH = 40_000;
 // 60 tasks × 600 characters stays within BATCH_RESULT_MAX_LENGTH.
 const BATCH_RESULT_MIN_PER_TASK = 600;
+const reviewMember = /review|critic|审稿|审校|毒点|督导|监督/iu;
+const reviewFinding = /\bP0\b|拒收|退回\s*0[23]|返修|不通过|\brejected\b/iu;
 const STATUS_LABELS: Record<SubagentTaskOutcome["status"], string> = {
   completed: "已完成",
   error: "失败",
@@ -109,12 +112,17 @@ function spawnParameters(
                     "补交失败任务时填写已有成果 ID；系统保留已交单元，只运行 sections 中尚未交齐的单元。"
                 })
               ),
-              output_kind: Type.Optional(StringEnum(["writing", "review"])),
+              output_kind: Type.Optional(
+                StringEnum(["writing", "review", "landing"])
+              ),
               sections: Type.Optional(
                 Type.Array(
                   Type.Object({
                     id: Type.String({ minLength: 1, maxLength: 100 }),
-                    task: Type.String({ minLength: 1, maxLength: 2_000 })
+                    task: Type.String({
+                      minLength: 1,
+                      maxLength: SUBAGENT_SECTION_TASK_MAX_LENGTH
+                    })
                   }),
                   {
                     minItems: 1,
@@ -140,7 +148,8 @@ function spawnDescription(
   parallel: boolean,
   workspaceWrites: boolean,
   hasResults: boolean,
-  maxConcurrency: number
+  maxConcurrency: number,
+  input: BuildSpawnSubagentToolInput
 ): string {
   return [
     parallel
@@ -157,7 +166,9 @@ function spawnDescription(
       (definition) => subagentAgentMode(definition) !== "standard"
     )
       ? [
-          "带［纯净］标记的成员是受限运行模式：只读成员不能修改作品，无工具成员既看不到作品与素材也不能调用任何工具，需要写入时交给常规成员，或自行根据它们的交接摘要写入。"
+          input.promptLocale === "en-US"
+            ? "Pure read-only members cannot edit the work. Pure bare members have no workspace access or tools."
+            : "带［纯净］标记的成员是受限运行模式：只读成员不能修改作品，无工具成员既看不到作品与素材也不能调用任何工具。"
         ]
       : []),
     ...(subagentsAcceptDrawVariants(definitions)
@@ -167,7 +178,14 @@ function spawnDescription(
       : []),
     ...(hasResults
       ? [
-          "长篇成品、分集契约、逐集正文或多项审稿，请用 sections 显式列出要交付的单元，系统按模型输出预算自动拆批。output_kind 分 writing/review，分别沿用用户设置的详细度。完整结果通过成果 ID 用 read_team_result 分段读取；摘要不是成品。失败只补 missingSections（优先填 resume_result_id），已交部分不得重写或改成极简版。"
+          input.teamDispatchOnly
+            ? input.promptLocale === "en-US"
+              ? "Persist finished read-only or bare member outputs verbatim through edit/create with source_result_id. The team lead must never draft or rewrite from a handoff summary."
+              : "只读或无工具成员的成品必须经 edit/create 的 source_result_id 逐字写入。总编禁止根据交接摘要起草或改写。"
+            : input.promptLocale === "en-US"
+              ? "Prefer passing source_result_id to edit/create for verbatim persistence of completed results."
+              : "逐字写入已完成的团队成果时，优先将 source_result_id 传给 edit/create。",
+          "长篇成品、分集契约、逐集正文或多项审稿，请用 sections 显式列出要交付的单元，系统按模型输出预算自动拆批。output_kind 分 writing/review/landing：writing 用于正文与核心规划，review 用于审稿，landing 仅用于把已定稿方案拆成世界观/人设/卷纲等结构化短卡归档（系统会自动按短卡高密度并发拆批并启用快速低思考模型，且绝不降级正文主笔）。完整结果通过成果 ID 用 read_team_result 分段读取；摘要不是成品。失败只补 missingSections（优先填 resume_result_id），已交部分不得重写或改成极简版。"
         ]
       : []),
     "禁止在同一次调用里给同一成员重复提交相同任务；某个子任务因超时或错误失败后，先判断根因：有部分成果的用 resume_result_id 只补缺项，无成果的缩小单次范围/拆清边界后再派（或改写更聚焦的指令），不要把同一整包任务原样重发或拆成多个重复任务重试；若连续失败仍无进展，停止重复委派并向用户说明阻塞原因。",
@@ -274,7 +292,8 @@ export function buildSpawnSubagentTool(
       parallel,
       workspaceWrites,
       Boolean(input.resultStore),
-      maxConcurrency
+      maxConcurrency,
+      input
     ),
     parameters,
     ...piStrictToolSampling(parameters),
@@ -371,8 +390,27 @@ export function buildSpawnSubagentTool(
         settleUnstarted: (request, outcome) =>
           reportUnstartedSubagentTask(input, contextFor(request), outcome)
       });
+      const results = [...outcomes.values()];
       return textResult(formatSpawnResult(tasks, outcomes), {
-        kind: "subagent-result"
+        kind: "subagent-batch-result",
+        hasFailure: results.some(({ status }) => status !== "completed"),
+        hasIncompleteResult: results.some(
+          ({ result }) => result?.complete === false
+        ),
+        hasReviewFinding: tasks.some(({ definition, key, outputKind }) => {
+          if (
+            outputKind === "writing" ||
+            !reviewMember.test(`${definition.id} ${definition.name}`)
+          )
+            return false;
+          const outcome = outcomes.get(key)!;
+          const output = outcome.resultId
+            ? input.resultStore?.get(outcome.resultId)?.text
+            : outcome.summary;
+          return (
+            outcome.status === "completed" && reviewFinding.test(output ?? "")
+          );
+        })
       });
     }
   };

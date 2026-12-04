@@ -9,11 +9,11 @@ export const AGENTS_MD_MAX_CHARACTERS = WRITING_CONTEXT_MAX_CHARACTERS;
 
 const STYLE_START = "<!-- maomao:style-anchor:start -->";
 const STYLE_END = "<!-- maomao:style-anchor:end -->";
+const STYLE_START_LINE = /^<!-- maomao:style-anchor:start -->$/mu;
+const STYLE_END_LINE = /^<!-- maomao:style-anchor:end -->$/mu;
 const TRACK_PRESET_START = "<!-- maomao:track-preset:start -->";
 const TRACK_PRESET_END = "<!-- maomao:track-preset:end -->";
-export type WebnovelNarrativeMode =
-  | "shortdrama_adapted"
-  | "standard_webnovel";
+export type WebnovelNarrativeMode = "shortdrama_adapted" | "standard_webnovel";
 export const WEBNOVEL_NARRATIVE_MODES = [
   "shortdrama_adapted",
   "standard_webnovel"
@@ -22,6 +22,8 @@ export const DEFAULT_WEBNOVEL_NARRATIVE_MODE: WebnovelNarrativeMode =
   "shortdrama_adapted";
 export const NARRATIVE_MODE_START = "<!-- maomao:narrative-mode:start -->";
 export const NARRATIVE_MODE_END = "<!-- maomao:narrative-mode:end -->";
+const GENRE_SUITE_START = "<!-- maomao:genre-suite:start -->";
+const GENRE_SUITE_END = "<!-- maomao:genre-suite:end -->";
 const REVISION_HEADING = "## 作者改稿偏好（由修改分析沉淀）";
 
 type Failure<R extends string> = {
@@ -63,39 +65,41 @@ function failure<R extends string>(reason: R, content: string): Failure<R> {
   };
 }
 
-function narrativeModeOffsets(content: string): { start: number; end: number } | null {
-  const start = /^<!-- maomao:narrative-mode:start -->$/mu.exec(content);
-  if (!start || start.index === undefined) return null;
+function markedBlockOffsets(
+  content: string,
+  startMarker: string,
+  endMarker: string
+): { start: number; end: number } | null {
+  const start = new RegExp(`^${startMarker}$`, "mu").exec(content);
+  if (!start) return null;
   const bodyStart = start.index + start[0].length;
-  const end = /^<!-- maomao:narrative-mode:end -->$/mu.exec(
-    content.slice(bodyStart)
-  );
-  if (!end || end.index === undefined) return null;
+  const end = new RegExp(`^${endMarker}$`, "mu").exec(content.slice(bodyStart));
+  if (!end) return null;
   return { start: start.index, end: bodyStart + end.index };
 }
 
-/** Keeps the selected web-novel narrative track near the front of AGENTS.md. */
-export function upsertNarrativeModeInAgentsMd(
+function upsertLeadingBlock<R extends string>(
   existingContent: string,
-  rawModeBody: string
-): { ok: true; content: string; totalChars: number } | Failure<"empty_mode"> {
+  rawBody: string,
+  startMarker: string,
+  endMarker: string,
+  emptyReason: R
+): { ok: true; content: string; totalChars: number } | Failure<R> {
   const existing = normalize(existingContent);
-  const modeBody = normalize(rawModeBody).trim();
-  if (!modeBody) return failure("empty_mode", existing);
-  const block = [NARRATIVE_MODE_START, modeBody, NARRATIVE_MODE_END].join("\n");
-  const offsets = narrativeModeOffsets(existing);
+  const body = normalize(rawBody).trim();
+  if (!body) return failure(emptyReason, existing);
+  const block = [startMarker, body, endMarker].join("\n");
+  const offsets = markedBlockOffsets(existing, startMarker, endMarker);
   const cleaned = offsets
     ? existing
     : existing
         .split("\n")
         .filter(
-          (line) =>
-            line.trim() !== NARRATIVE_MODE_START &&
-            line.trim() !== NARRATIVE_MODE_END
+          (line) => line.trim() !== startMarker && line.trim() !== endMarker
         )
         .join("\n");
   const content = offsets
-    ? splice(existing, offsets.start, offsets.end + NARRATIVE_MODE_END.length, block)
+    ? splice(existing, offsets.start, offsets.end + endMarker.length, block)
     : [block, cleaned.trimStart()].filter(Boolean).join("\n\n");
   const totalChars = writingContextCharacterCount(content);
   if (totalChars > AGENTS_MD_MAX_CHARACTERS)
@@ -103,16 +107,51 @@ export function upsertNarrativeModeInAgentsMd(
   return { ok: true, content, totalChars };
 }
 
+function extractMarkedBlock(
+  content: string,
+  startMarker: string,
+  endMarker: string
+): string | null {
+  const normalized = normalize(content);
+  const offsets = markedBlockOffsets(normalized, startMarker, endMarker);
+  if (!offsets) return null;
+  return normalized
+    .slice(offsets.start + startMarker.length, offsets.end)
+    .trim();
+}
+
+/** Keeps the selected web-novel narrative track near the front of AGENTS.md. */
+export function upsertNarrativeModeInAgentsMd(content: string, body: string) {
+  return upsertLeadingBlock(
+    content,
+    body,
+    NARRATIVE_MODE_START,
+    NARRATIVE_MODE_END,
+    "empty_mode"
+  );
+}
+
 /** Returns only text inside standalone narrative-mode marker lines. */
 export function extractNarrativeModeBlockFromAgentsMd(
   content: string
 ): string | null {
-  const normalized = normalize(content);
-  const offsets = narrativeModeOffsets(normalized);
-  if (!offsets) return null;
-  return normalized
-    .slice(offsets.start + NARRATIVE_MODE_START.length, offsets.end)
-    .trim();
+  return extractMarkedBlock(content, NARRATIVE_MODE_START, NARRATIVE_MODE_END);
+}
+
+export function upsertGenreSuiteInAgentsMd(content: string, body: string) {
+  return upsertLeadingBlock(
+    content,
+    body,
+    GENRE_SUITE_START,
+    GENRE_SUITE_END,
+    "empty_suite"
+  );
+}
+
+export function extractGenreSuiteBlockFromAgentsMd(
+  content: string
+): string | null {
+  return extractMarkedBlock(content, GENRE_SUITE_START, GENRE_SUITE_END);
 }
 
 export function parseNarrativeModeFromAgentsMd(
@@ -137,6 +176,29 @@ export function parseNarrativeModeFromAgentsMd(
   return null;
 }
 
+/** Returns only text inside standalone style-anchor marker lines. */
+export function extractStyleAnchorBlockFromAgentsMd(
+  content: string
+): string | null {
+  const normalized = normalize(content);
+  const start = STYLE_START_LINE.exec(normalized);
+  if (!start) return null;
+  const afterStart = normalized.slice(start.index + STYLE_START.length);
+  const end = STYLE_END_LINE.exec(afterStart);
+  return end ? afterStart.slice(0, end.index).trim() : null;
+}
+
+/** Reads the original onboarding header from books created before genre-suite blocks. */
+export function extractLegacyGenreSuiteFromAgentsMd(
+  content: string
+): string | null {
+  const header =
+    /^(?:> )?《[^\n]+?》的初始文风锚点（([^\n]+? · [^\n]+?｜匹配标签：[^\n]+?｜[ABC]档)）：/mu.exec(
+      extractStyleAnchorBlockFromAgentsMd(content) ?? ""
+    );
+  return header ? `题材套件（${header[1]}）` : null;
+}
+
 export function upsertStyleAnchorInAgentsMd(
   existingContent: string,
   rawExcerpt: string
@@ -149,9 +211,22 @@ export function upsertStyleAnchorInAgentsMd(
       truncatedExcerpt: boolean;
     }
   | Failure<"empty_excerpt"> {
-  const existing = normalize(existingContent);
   const excerpt = normalize(rawExcerpt).trim();
+  let existing = normalize(existingContent);
   if (!excerpt) return failure("empty_excerpt", existing);
+  if (extractGenreSuiteBlockFromAgentsMd(existing) === null) {
+    const legacySuite = extractLegacyGenreSuiteFromAgentsMd(existing);
+    if (legacySuite) {
+      // Check the shared limit after replacing the old excerpt.
+      existing = [
+        GENRE_SUITE_START,
+        legacySuite,
+        GENRE_SUITE_END,
+        "",
+        existing.trimStart()
+      ].join("\n");
+    }
+  }
   const clipped = clip(excerpt, STYLE_ANCHOR_MAX_CHARACTERS);
   const block = [
     STYLE_START,
@@ -161,11 +236,10 @@ export function upsertStyleAnchorInAgentsMd(
     ...clipped.split("\n").map((line) => `> ${line}`),
     STYLE_END
   ].join("\n");
-  const start =
-    /^<!-- maomao:style-anchor:start -->$/mu.exec(existing)?.index ?? -1;
+  const start = STYLE_START_LINE.exec(existing)?.index ?? -1;
   const afterStart =
     start < 0 ? "" : existing.slice(start + STYLE_START.length);
-  const endMatch = /^<!-- maomao:style-anchor:end -->$/mu.exec(afterStart);
+  const endMatch = STYLE_END_LINE.exec(afterStart);
   const end = endMatch ? start + STYLE_START.length + endMatch.index : -1;
   const content =
     start >= 0 && end >= 0

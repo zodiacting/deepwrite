@@ -11,6 +11,8 @@ export default {
   scienceFiction: "Science fiction",
   mystery: "Mystery",
   other: "Other",
+  farmingFiction: "Farming & homestead",
+  quickTransmigration: "Quick transmigration",
   easternFantasy: "Eastern fantasy",
   fantasy: "Fantasy",
   martialArts: "Martial arts",

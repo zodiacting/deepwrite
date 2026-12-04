@@ -17,8 +17,10 @@ const model = {
 
 function setup() {
   const stage = ref<"planning" | "drafting" | null>("planning");
+  const teamLead = ref(false);
   const busy = ref(false);
   const controller = {
+    sessionId: ref("first"),
     configuredModels: ref([model]),
     isBusy: busy
   } as unknown as AgentConversationController;
@@ -38,10 +40,19 @@ function setup() {
   );
   const routing = useDualModelStageRouting({
     stageCategory: () => stage.value,
+    teamLeadActive: () => teamLead.value,
     conversation: () => conversation.value,
     ...actions
   });
-  return { stage, busy, controller, conversation, actions, ...routing };
+  return {
+    stage,
+    teamLead,
+    busy,
+    controller,
+    conversation,
+    actions,
+    ...routing
+  };
 }
 
 afterEach(() => {
@@ -185,6 +196,71 @@ describe("useDualModelStageRouting", () => {
     test.stage.value = "drafting";
     await nextTick();
     expect(test.actions.selectModel).not.toHaveBeenCalled();
+    test.stopWatching();
+  });
+
+  it("uses the planning model across team stages and restores solo drafting", async () => {
+    const test = setup();
+    test.stage.value = "drafting";
+    await nextTick();
+    expect(test.actions.selectThinking).toHaveBeenLastCalledWith("off");
+
+    test.teamLead.value = true;
+    await nextTick();
+    expect(test.effectiveCategory.value).toBe("planning");
+    expect(test.actions.selectThinking).toHaveBeenLastCalledWith("high");
+
+    test.stage.value = "planning";
+    await nextTick();
+    test.stage.value = "drafting";
+    await nextTick();
+    expect(test.effectiveCategory.value).toBe("planning");
+    expect(test.actions.selectThinking).toHaveBeenCalledTimes(2);
+
+    test.teamLead.value = false;
+    await nextTick();
+    expect(test.effectiveCategory.value).toBe("drafting");
+    expect(test.actions.selectThinking).toHaveBeenLastCalledWith("off");
+    expect(test.actions.selectTemperature).toHaveBeenLastCalledWith(0.7);
+    test.stopWatching();
+  });
+
+  it("applies the planning slot to a newly selected team conversation", async () => {
+    const test = setup();
+    test.teamLead.value = true;
+    await nextTick();
+    test.actions.selectThinking.mockClear();
+    test.stage.value = "drafting";
+    test.conversation.value = { ...test.controller };
+    await nextTick();
+    expect(test.effectiveCategory.value).toBe("planning");
+    expect(test.actions.selectThinking).toHaveBeenCalledExactlyOnceWith("high");
+    test.stopWatching();
+  });
+
+  it("reconciles the latest slot across normal conversations in the same stage", async () => {
+    const test = setup();
+    test.busy.value = true;
+    test.stage.value = "drafting";
+    await nextTick();
+    const { preferences } = useDualModelWorkflowPreferences();
+    preferences.value = {
+      ...preferences.value,
+      drafting: { modelId: "reasoner", thinkingLevel: "low" }
+    };
+    test.conversation.value = {
+      ...test.controller,
+      sessionId: ref("second"),
+      isBusy: ref(false)
+    };
+    await nextTick();
+    test.busy.value = false;
+    await nextTick();
+    expect(test.actions.selectThinking).toHaveBeenCalledExactlyOnceWith("low");
+
+    test.conversation.value.sessionId.value = "third";
+    await nextTick();
+    expect(test.actions.selectThinking).toHaveBeenCalledTimes(2);
     test.stopWatching();
   });
 });

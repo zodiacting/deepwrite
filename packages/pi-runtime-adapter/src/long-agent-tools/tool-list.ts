@@ -59,7 +59,9 @@ export function buildListTool(ctx: LongToolContext): AgentTool {
               ? plotScopeLines(index, scopeId)
               : stage === "draft"
                 ? readableRoots.has("plot_design") &&
-                  (scopeId.startsWith("volume_") || scopeId.startsWith("arc_"))
+                  (scopeId === "book_line" ||
+                    scopeId.startsWith("volume_") ||
+                    scopeId.startsWith("arc_"))
                   ? plotScopeLines(index, scopeId)
                   : draftScopeLines(index, scopeId)
                 : continuityScopeLines(index, scopeId);

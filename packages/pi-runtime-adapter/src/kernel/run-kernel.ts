@@ -48,6 +48,10 @@ import { createRequiredOutputGuard } from "./required-output-guard";
 import { createRunSteering, type RunSteeringRegistry } from "./run-steering";
 import { createWriteApprovalGate } from "./write-approval-gate";
 import { createTerminatedToolCompletion } from "./terminated-tool-completion";
+import {
+  createToolThinkingGearController,
+  resolveFastToolThinkingLevel
+} from "./tool-thinking-gear";
 
 export interface AgentRunKernelOptions {
   idleTimeoutMs: number;
@@ -59,6 +63,17 @@ export interface AgentRunKernelOptions {
   /** Where Agent Utility steering commands find this run; optional in tests. */
   steering?: RunSteeringRegistry;
   describe(config?: AgentProviderRuntimeConfig): AgentRuntimeRef;
+}
+
+const ephemeralTurnCleanup = new WeakMap<Agent, () => void>();
+
+function appendTurnContext(
+  content: UserMessage["content"],
+  turnContext: string
+): UserMessage["content"] {
+  if (!turnContext) return content;
+  if (typeof content === "string") return `${content}\n\n${turnContext}`;
+  return [...content, { type: "text", text: turnContext }];
 }
 
 /** Streams one agent run for any domain plan; see `AgentRunPlan`. */
@@ -121,6 +136,21 @@ export class AgentRunKernel {
           });
           const answered = await response;
           if (request.source === "write_approval") {
+            const approval = answered.writeApproval;
+            if (
+              !approval?.items.length ||
+              approval.omittedCount ||
+              approval.items.some(
+                (item) =>
+                  item.status !== "saved" ||
+                  Boolean(item.detail?.trim()) ||
+                  item.edited ||
+                  item.editedText !== undefined ||
+                  item.editedTextTruncated
+              )
+            ) {
+              toolThinkingGear?.escalate();
+            }
             writeApprovalGate?.settle(request.writeApproval?.toolCallIds ?? []);
             for (const listener of writeApprovalListeners)
               listener(
@@ -159,13 +189,19 @@ export class AgentRunKernel {
     });
     const { tools } = assembly;
     let systemPrompt = assembly.systemPrompt;
-    if (assembly.prepareInstructions) {
+    let turnContext = "";
+    if (assembly.prepareInstructions || assembly.prepareTurnContext) {
       try {
-        const instructions = await assembly.prepareInstructions({
+        const preparationContext = {
           signal: target.signal ?? lifecycle.signal,
-          emit: (event) => queue.push(event)
-        });
+          emit: (event: AgentRuntimeEvent) => queue.push(event)
+        };
+        const [instructions, dynamicContext] = await Promise.all([
+          assembly.prepareInstructions?.(preparationContext),
+          assembly.prepareTurnContext?.(preparationContext)
+        ]);
         if (instructions) systemPrompt += `\n\n${instructions}`;
+        if (dynamicContext) turnContext = dynamicContext;
       } catch (error) {
         queue.push({
           type: "agent.error",
@@ -209,6 +245,26 @@ export class AgentRunKernel {
       streamFn: interceptedStreamFn
     });
     prepared = agent;
+    const fastThinkingLevel = plan.fastToolContinuation
+      ? resolveFastToolThinkingLevel(target.runtimeConfig, thinkingLevel)
+      : undefined;
+    const toolThinkingGear =
+      fastThinkingLevel === undefined
+        ? undefined
+        : createToolThinkingGearController({
+            agent,
+            baseThinkingLevel: thinkingLevel,
+            fastThinkingLevel,
+            mode:
+              plan.fastToolContinuation === "creative" ? "creative" : "dispatch"
+          });
+    // Pi snapshots reasoning at loop start. This hook runs after approval
+    // settlement and steering delivery, immediately before each request.
+    if (toolThinkingGear) {
+      agent.prepareRequest = () => ({
+        thinkingLevel: agent.state.thinkingLevel
+      });
+    }
     const steering = createRunSteering({
       agent,
       sessionId: target.sessionId,
@@ -216,8 +272,10 @@ export class AgentRunKernel {
       messageId,
       runtime,
       emit: (event) => emit(event),
-      onDelivered: (message) =>
-        contextManager?.state.midRunMessages.add(message)
+      onDelivered: (message) => {
+        toolThinkingGear?.escalate();
+        contextManager?.state.midRunMessages.add(message);
+      }
     });
     const unregisterSteering =
       this.options.steering?.register(target.runId, steering) ?? (() => {});
@@ -294,6 +352,10 @@ export class AgentRunKernel {
         return;
       }
       settled = true;
+      if (toolThinkingGear) {
+        toolThinkingGear.restore();
+        delete agent.prepareRequest;
+      }
       steering.close();
       unregisterSteering();
       lifecycle.clearIdleTimer();
@@ -352,7 +414,8 @@ export class AgentRunKernel {
           model,
           summaryModel: resolveSummaryModel(
             { model, streamFn: spawnStreamFn, thinkingLevel, runtime },
-            target.compactionRuntimeConfig
+            target.compactionRuntimeConfig,
+            target.runtimeConfig
           ),
           runId: target.runId,
           sessionId: target.sessionId,
@@ -389,6 +452,8 @@ export class AgentRunKernel {
 
     const startRun = async (): Promise<void> => {
       if (settled) return;
+      ephemeralTurnCleanup.get(agent)?.();
+      ephemeralTurnCleanup.delete(agent);
       if (createdAgent)
         await contextManager?.restore(target.conversationHistory);
       // Preserve the first request wrapper as the stable prefix for later
@@ -397,14 +462,23 @@ export class AgentRunKernel {
         createdAgent ||
         agent.state.messages.length === 0 ||
         contextManager?.consumeFixedContextRefresh() === true;
-      const runtimeUserContent = plan.userMessageContent(
+      const baseRuntimeUserContent = plan.userMessageContent(
         persistInitialRuntimeContext
+      );
+      const runtimeUserContent = appendTurnContext(
+        baseRuntimeUserContent,
+        turnContext
       );
       const runtimeUserMessage: UserMessage = {
         role: "user",
         content: runtimeUserContent,
         timestamp: Date.now()
       };
+      if (turnContext) {
+        ephemeralTurnCleanup.set(agent, () => {
+          runtimeUserMessage.content = baseRuntimeUserContent;
+        });
+      }
       contextManager?.noteRunStart(
         runtimeUserMessage,
         plan.rawUserMessageContent?.()
@@ -513,6 +587,7 @@ export class AgentRunKernel {
         },
         onEvent: (event) => {
           steering.observe(event);
+          if (!settled) toolThinkingGear?.observeEvent(event);
           const terminatedMessage = terminatedToolCompletion.observe(event);
           if (
             event.type === "message_end" &&
@@ -577,6 +652,7 @@ export class AgentRunKernel {
           );
         })
         .finally(() => {
+          toolThinkingGear?.restore();
           if (!terminalEmitted) {
             emitError(
               "pi_agent.missing_terminal_event",

@@ -82,7 +82,31 @@ export function characterScopeLines(
     ];
   }
   if (scopeId === "character_overview") {
-    leafScope(scopeId, "read(id=character_overview)");
+    const groupedLines = index.characterTypes.flatMap((characterType) => {
+      const members = index.characters
+        .filter(({ group }) => group === characterType.id)
+        .sort(
+          (left, right) =>
+            left.order - right.order || left.id.localeCompare(right.id)
+        );
+      return [
+        `- 类型 ${characterType.id}（${characterType.title}，${members.length} 人）`,
+        ...members.map((character) => {
+          const aliases = character.aliases.length
+            ? `（别名：${character.aliases.join("、")}）`
+            : "";
+          return `  - ${character.id} ${character.name}${aliases}`;
+        })
+      ];
+    });
+    return [
+      listScopeHeader("character", "人物总览", "character_overview"),
+      countLine(index.characters.length, "人"),
+      ...groupedLines,
+      nextReadLine(
+        "read(id=character_overview) 或 read(id=<人物 id>, document=<人物文档>)"
+      )
+    ];
   }
   if (index.characters.some(({ id }) => id === scopeId)) {
     leafScope(scopeId, `read(id=${scopeId}, document=<人物文档>)`);

@@ -565,4 +565,27 @@ describe("毛毛 cloud skill preparation", () => {
       "REFERENCE_END"
     );
   });
+
+  it("coalesces concurrent syncCatalog and resolveSkill requests into one network call each", async () => {
+    server();
+    const [catA, catB, catC] = await Promise.all([
+      service.syncCatalog(),
+      service.syncCatalog(),
+      service.syncCatalog()
+    ]);
+    expect(catA).toEqual(catB);
+    expect(catB).toEqual(catC);
+    expect(
+      fetchMock.mock.calls.filter(([url]) => url.pathname.endsWith("/catalog"))
+    ).toHaveLength(1);
+
+    const [resA, resB] = await Promise.all([
+      service.resolveSkill(item.skillId),
+      service.resolveSkill(item.skillId)
+    ]);
+    expect(resA).toEqual(resB);
+    expect(
+      fetchMock.mock.calls.filter(([url]) => url.pathname.endsWith("/resolve"))
+    ).toHaveLength(1);
+  });
 });

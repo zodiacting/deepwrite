@@ -102,6 +102,7 @@ const props = defineProps<{
   refreshAdaptation?: () => Promise<unknown>;
   rightCollapsed: boolean;
   dualModelStageCategory?: DualModelStageCategory | null;
+  dualModelTeamLead?: boolean;
   polishBusy?: boolean;
 }>();
 const rightPane = computed(() => ({ collapsed: props.rightCollapsed }));
@@ -183,6 +184,7 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     v-if="paneLayout === 'agent-editor' || !rightCollapsed"
     v-bind="conversationContext"
     :dual-model-stage-category="dualModelStageCategory ?? null"
+    :dual-model-team-lead="dualModelTeamLead"
     :right-pane="paneLayout === 'editor-agent'"
     :messages="conversationController.messages.value"
     :conversation-history="conversationController.history.value"

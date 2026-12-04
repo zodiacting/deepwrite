@@ -113,7 +113,9 @@ async function checkUpdate(): Promise<void> {
 async function downloadUpdate(): Promise<void> {
   if (manualUpdateRequired.value) return;
   try {
-    updateState.value = await window.maomaoxiezuo!.updates.download();
+    const state = await window.maomaoxiezuo!.updates.download();
+    updateState.value = state;
+    if (profileDialog.value !== "update") showUpdateError(state);
   } catch (error: unknown) {
     uiMessage.error(formatError(error, t("couldNotDownloadUpdate")));
   }
@@ -193,7 +195,7 @@ onMounted(() => {
   document.addEventListener("keydown", handleDocumentKeydown);
   unsubscribeUpdates = window.maomaoxiezuo?.updates?.subscribe((state) => {
     updateState.value = state;
-    showUpdateError(state);
+    if (profileDialog.value === "update") showUpdateError(state);
   });
 });
 

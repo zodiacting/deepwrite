@@ -499,7 +499,12 @@ describe("blocking subagent runtime", () => {
         text: "连续性检查完成：第一节时间线一致。"
       }
     ]);
-    expect(result.details).toEqual({ kind: "subagent-result" });
+    expect(result.details).toEqual({
+      kind: "subagent-batch-result",
+      hasFailure: false,
+      hasIncompleteResult: false,
+      hasReviewFinding: false
+    });
     expect(JSON.stringify(result)).not.toContain("先检查当前工作区");
     expect(JSON.stringify(result)).not.toContain("已检查：第一节");
 

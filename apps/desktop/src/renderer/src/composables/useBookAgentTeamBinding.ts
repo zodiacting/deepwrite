@@ -1,4 +1,4 @@
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import type { AgentTeamBookBindingInput } from "@maomaoxiezuo/contracts";
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
@@ -10,18 +10,23 @@ const t = createScopedTranslator("workspace.bookAgentTeamBinding");
 /** Team catalog for the binding controls, which can open before any team page. */
 export function useBookAgentTeamCatalog() {
   const settingsStore = useSettingsStore();
+  const initialLoadPending = ref(true);
   onMounted(async () => {
-    const api = window.maomaoxiezuo;
-    if (!api) return;
     try {
-      await settingsStore.ensureAgentTeamsLoaded(() => api.agentTeams.list());
+      const api = window.maomaoxiezuo;
+      if (api?.agentTeams) {
+        await settingsStore.ensureAgentTeamsLoaded(() => api.agentTeams.list());
+      }
     } catch (error: unknown) {
       uiMessage.error(formatError(error, t("failedToLoadAgentTeams")));
+    } finally {
+      initialLoadPending.value = false;
     }
   });
   return {
     catalog: computed(() => settingsStore.agentTeamCatalog),
-    loaded: computed(() => settingsStore.agentTeamLoaded)
+    loaded: computed(() => settingsStore.agentTeamLoaded),
+    initialLoadPending
   };
 }
 

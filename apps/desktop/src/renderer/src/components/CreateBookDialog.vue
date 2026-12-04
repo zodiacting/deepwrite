@@ -59,6 +59,22 @@ import type { WebnovelTrackPresetId } from "../utils/webnovelOnboardingPrompts";
 import PopupSelect from "./PopupSelect.vue";
 
 const t = createScopedTranslator("components.createBookDialog");
+const longBookDefaultTeamId = "maomao-webnovel-long-room-v1";
+const longBookDefaultSkills: LinkedSkillIdsByKind = {
+  general: [
+    "cloud:maomao-webnovel-long-team",
+    "cloud:maomao-webnovel-long-market",
+    "cloud:maomao-webnovel-long-pacing",
+    "cloud:maomao-webnovel-long-prose",
+    "cloud:maomao-webnovel-exemplars"
+  ],
+  plot: ["cloud:maomao-webnovel-long-pacing"],
+  style: [
+    "cloud:maomao-webnovel-long-prose",
+    "cloud:maomao-webnovel-exemplars"
+  ],
+  other: []
+};
 
 const props = withDefaults(
   defineProps<{
@@ -129,7 +145,12 @@ const bindings = ref<{
   linkedMaterialIdsByKind: LinkedMaterialIdsByKind;
   linkedSkillIdsByKind: LinkedSkillIdsByKind;
 }>();
-const agentTeamIds = ref<string[]>([]);
+const agentTeamIds = ref<string[] | undefined>([]);
+const longBookDefaultsPending = computed(
+  () =>
+    workspaceType.value === "long" &&
+    (bindings.value === undefined || agentTeamIds.value === undefined)
+);
 const webnovelText = ref<CreateBookWebnovelPresetText | null>(null);
 const applyWebnovelPreset = ref(true);
 const genreSuiteId = ref("short_family_slap");
@@ -201,6 +222,9 @@ const dualModelSummary = computed(() => {
 function modelFor(id: string | null): ModelConfig | undefined {
   return models.value.find((model) => model.id === id);
 }
+function slotFor(kind: DualModelKind): DualModelSlotPreference {
+  return kind === "planning" ? planning.value : drafting.value;
+}
 function storedSlot(slot: DualModelSlotPreference): DualModelSlotPreference {
   return {
     modelId: slot.modelId,
@@ -220,13 +244,13 @@ function initializeModels(): void {
     available.find((model) => !isLightweightDraftingModel(model)) ?? first;
   const initialize = (
     kind: DualModelKind,
-    stored: DualModelSlotPreference,
+    stored: DualModelSlotPreference | undefined,
     fallback?: ModelConfig
   ) => {
-    const model = modelFor(stored.modelId) ?? fallback;
-    if (!model) return { ...stored };
+    const model = modelFor(stored?.modelId ?? null) ?? fallback;
+    if (!model) return { ...(stored ?? { modelId: null }) };
     const settings =
-      stored.modelId === model.id && stored.thinkingLevel !== undefined
+      stored?.modelId === model.id && stored.thinkingLevel !== undefined
         ? {
             thinkingLevel: stored.thinkingLevel,
             ...(stored.temperature !== undefined
@@ -236,10 +260,10 @@ function initializeModels(): void {
         : defaultSlotForDualModel(kind, model);
     return { modelId: model.id, ...settings };
   };
-  planning.value = initialize("planning", saved.planning, first);
+  planning.value = initialize("planning", saved.planning, strong);
   drafting.value = initialize("drafting", saved.drafting, strong);
   for (const kind of ["planning", "drafting"] as const) {
-    const slot = kind === "planning" ? planning.value : drafting.value;
+    const slot = slotFor(kind);
     const model = modelFor(slot.modelId);
     presetIds.value[kind] =
       model && slot.thinkingLevel
@@ -275,9 +299,7 @@ function presetOptions(kind: DualModelKind) {
   }));
 }
 function choosePreset(kind: DualModelKind, id: string | number): void {
-  const model = modelFor(
-    (kind === "planning" ? planning.value : drafting.value).modelId
-  );
+  const model = modelFor(slotFor(kind).modelId);
   presetIds.value[kind] = String(id) as DualModelPresetId;
   if (!model || id === "custom") return;
   const resolved = resolveDualModelPreset(kind, String(id), model);
@@ -286,7 +308,7 @@ function choosePreset(kind: DualModelKind, id: string | number): void {
   else drafting.value = slot;
 }
 function slotOptions(kind: DualModelKind) {
-  const slot = kind === "planning" ? planning.value : drafting.value;
+  const slot = slotFor(kind);
   const model = modelFor(slot.modelId);
   return {
     thinking: [
@@ -307,7 +329,7 @@ function updateSlot(
   field: "thinkingLevel" | "temperature",
   value: string | number
 ): void {
-  const slot = kind === "planning" ? planning.value : drafting.value;
+  const slot = slotFor(kind);
   if (field === "thinkingLevel")
     slot.thinkingLevel = String(value) as ThinkingLevel;
   else slot.temperature = Number(value);
@@ -348,6 +370,7 @@ function requestClose(): void {
 }
 
 function submit(): void {
+  if (longBookDefaultsPending.value) return;
   const normalizedTitle = title.value.trim();
   if (!normalizedTitle) {
     uiMessage.warning(t("enterABookTitle"));
@@ -356,7 +379,7 @@ function submit(): void {
   }
   const linkedMaterialIdsByKind = bindings.value?.linkedMaterialIdsByKind;
   const linkedSkillIdsByKind = bindings.value?.linkedSkillIdsByKind;
-  const teamChoice = agentTeamIds.value.length
+  const teamChoice = agentTeamIds.value?.length
     ? { linkedAgentTeamIds: agentTeamIds.value }
     : {};
   const setup = () => ({
@@ -445,7 +468,7 @@ async function loadWebnovelText(): Promise<void> {
 watch(workspaceType, () => {
   genre.value = genreOptions.value[0] ?? "世情";
   bindings.value = undefined;
-  agentTeamIds.value = [];
+  agentTeamIds.value = workspaceType.value === "long" ? undefined : [];
   syncSuiteDefaults();
   if (workspaceType.value !== "script" && !webnovelText.value)
     void loadWebnovelText();
@@ -700,11 +723,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                     }}
                   </h5>
                   <PopupSelect
-                    :model-value="
-                      (kind === 'planning'
-                        ? planning.modelId
-                        : drafting.modelId) ?? ''
-                    "
+                    :model-value="slotFor(kind).modelId ?? ''"
                     :options="modelOptions"
                     :accessible-label="
                       kind === 'planning'
@@ -715,11 +734,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                     :menu-z-index="2100"
                     @update:model-value="selectModel(kind, $event)"
                   />
-                  <template
-                    v-if="
-                      kind === 'planning' ? planning.modelId : drafting.modelId
-                    "
-                  >
+                  <template v-if="slotFor(kind).modelId">
                     <PopupSelect
                       :model-value="presetIds[kind]"
                       :options="presetOptions(kind)"
@@ -734,7 +749,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                         dualModelPresetApplicationHint(
                           locale,
                           kind,
-                          (kind === "planning" ? planning : drafting) as never
+                          slotFor(kind) as never
                         )
                       }}
                     </p>
@@ -749,10 +764,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                     </p>
                     <template v-if="presetIds[kind] === 'custom'">
                       <PopupSelect
-                        :model-value="
-                          (kind === 'planning' ? planning : drafting)
-                            .thinkingLevel ?? 'off'
-                        "
+                        :model-value="slotFor(kind).thinkingLevel ?? 'off'"
                         :options="slotOptions(kind).thinking"
                         :accessible-label="webnovelText.thinkingDepth"
                         :disabled="submitting"
@@ -764,14 +776,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                       />
                       <PopupSelect
                         v-if="
-                          (kind === 'planning' ? planning : drafting)
-                            .thinkingLevel === 'off' &&
+                          slotFor(kind).thinkingLevel === 'off' &&
                           slotOptions(kind).temperatures.length
                         "
-                        :model-value="
-                          (kind === 'planning' ? planning : drafting)
-                            .temperature ?? 0.7
-                        "
+                        :model-value="slotFor(kind).temperature ?? 0.7"
                         :options="slotOptions(kind).temperatures"
                         :accessible-label="webnovelText.temperature"
                         :disabled="submitting"
@@ -794,15 +802,24 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                 <span>{{ webnovelText.autoSwitch }}</span>
               </label>
             </section>
-            <details class="create-book-advanced">
-              <summary>{{ webnovelText.advanced }}</summary>
+            <section
+              class="create-book-advanced"
+              aria-labelledby="create-book-advanced-heading"
+            >
+              <h3 id="create-book-advanced-heading">
+                {{ webnovelText.advanced }}
+              </h3>
               <label class="webnovel-preset-heading">
                 <input
                   v-model="applyWebnovelPreset"
                   type="checkbox"
                   :disabled="submitting"
                 />
-                <strong>{{ webnovelText.title }}</strong>
+                <strong>{{
+                  workspaceType === "long"
+                    ? t("applyCommercialPreset")
+                    : webnovelText.title
+                }}</strong>
               </label>
               <BookLibraryBindings
                 :key="`${open}-${workspaceType}`"
@@ -811,25 +828,36 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                 :material-groups="materialGroups"
                 :skill-groups="skillGroups"
                 :workspace-type="workspaceType"
+                :default-cloud-skills="
+                  workspaceType === 'long' ? longBookDefaultSkills : undefined
+                "
                 :loading="loading"
                 :submitting="submitting"
                 @change="bindings = $event"
               />
               <BookAgentTeamBindings
+                :key="workspaceType"
                 v-model="agentTeamIds"
                 :workspace-type="workspaceType"
+                :default-team-id="
+                  workspaceType === 'long' ? longBookDefaultTeamId : undefined
+                "
                 :disabled="submitting"
               />
-            </details>
+            </section>
           </section>
 
           <div class="dialog-actions create-short-book-actions">
             <span
-              v-if="loading"
+              v-if="loading || longBookDefaultsPending"
               class="dialog-action-status"
               aria-live="polite"
             >
-              {{ t("loadingMaterialAndSkillLibraries") }}
+              {{
+                longBookDefaultsPending
+                  ? t("loadingDefaultSkillsAndTeam")
+                  : t("loadingMaterialAndSkillLibraries")
+              }}
             </span>
             <button
               class="dialog-secondary-button"
@@ -842,7 +870,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
             <button
               class="dialog-primary-button"
               type="submit"
-              :disabled="loading || submitting"
+              :disabled="loading || submitting || longBookDefaultsPending"
             >
               {{
                 submitting
@@ -984,9 +1012,11 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
   border-top: 1px solid var(--theme-line);
 }
 
-.create-book-advanced summary {
+.create-book-advanced h3 {
+  margin: 0;
   color: var(--text-secondary);
-  cursor: pointer;
+  font-size: inherit;
+  font-weight: inherit;
 }
 
 @media (max-width: 640px) {

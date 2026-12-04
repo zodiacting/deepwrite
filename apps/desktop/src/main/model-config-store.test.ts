@@ -221,4 +221,35 @@ describe("ModelConfigStore official models", () => {
       second.id
     ]);
   });
+
+  it("does not rewrite models.json on unchanged resolve calls", async () => {
+    const root = await mkdtemp(
+      join(tmpdir(), "deepwrite-model-store-no-rewrite-")
+    );
+    temporaryRoots.push(root);
+    const store = new ModelConfigStore(root, {
+      freeModelCatalog: {
+        initialize: async () => undefined,
+        getCatalog: async () => emptyCatalog()
+      },
+      officialModelCatalog: {
+        initialize: async () => undefined,
+        getCatalog: async () => emptyCatalog()
+      }
+    });
+    await store.save({
+      models: [customModel()],
+      defaultModelId: "custom-writer"
+    });
+    const writeSpy = vi.spyOn(
+      (store as unknown as { persistence: { write: () => Promise<void> } })
+        .persistence,
+      "write"
+    );
+    const first = await store.resolve("custom-writer");
+    const second = await store.resolve("custom-writer");
+    expect(first?.id).toBe("custom-writer");
+    expect(second?.id).toBe("custom-writer");
+    expect(writeSpy).not.toHaveBeenCalled();
+  });
 });

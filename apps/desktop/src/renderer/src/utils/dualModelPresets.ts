@@ -243,6 +243,27 @@ export function defaultSlotForDualModel(
   );
 }
 
+export function resolveFastReviewPreset(
+  model: DualModelPresetModel
+): DualModelPresetSettings {
+  return {
+    thinkingLevel: pickThinking(
+      model.thinkingLevelOptions,
+      ["low", "minimal", "medium"],
+      model.defaultThinkingLevel
+    )
+  };
+}
+
+export function isReviewerTeamMember(member: {
+  id: string;
+  name: string;
+}): boolean {
+  return /(?:reader_critic|review_editor|quality_review|审稿|审校|完读率|毒点)/iu.test(
+    `${member.id} ${member.name}`
+  );
+}
+
 export function isLightweightDraftingModel(
   model:
     | (Pick<ModelConfig, "id"> & { name?: string; label?: string })

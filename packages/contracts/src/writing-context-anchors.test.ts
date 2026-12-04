@@ -6,7 +6,10 @@ import {
   upsertStyleAnchorInAgentsMd as anchor,
   upsertTrackPresetInAgentsMd as track,
   upsertNarrativeModeInAgentsMd as narrativeMode,
+  upsertGenreSuiteInAgentsMd as genreSuite,
+  extractGenreSuiteBlockFromAgentsMd,
   extractNarrativeModeBlockFromAgentsMd,
+  extractStyleAnchorBlockFromAgentsMd,
   parseNarrativeModeFromAgentsMd,
   NARRATIVE_MODE_START,
   NARRATIVE_MODE_END,
@@ -24,6 +27,7 @@ import {
 function content(
   result:
     | ReturnType<typeof anchor>
+    | ReturnType<typeof genreSuite>
     | ReturnType<typeof track>
     | ReturnType<typeof revision>
 ) {
@@ -33,8 +37,88 @@ function content(
 }
 
 describe("book writing context anchor helpers", () => {
+  it("replaces the genre suite independently of the prose anchor", () => {
+    const body = "题材套件（古言 · 古言脑洞｜匹配标签：读心 吃瓜｜B档）";
+    const first = content(genreSuite("# Book\r\nKeep this.", body));
+    expect(first.startsWith("<!-- maomao:genre-suite:start -->\n")).toBe(true);
+    expect(first).toContain("# Book\nKeep this.");
+    expect(
+      extractGenreSuiteBlockFromAgentsMd(first.replaceAll("\n", "\r\n"))
+    ).toBe(body);
+    const replacement = "题材套件（古言 · 古言权谋｜匹配标签：宅斗｜A档）";
+    const updated = content(genreSuite(first, replacement));
+    expect(extractGenreSuiteBlockFromAgentsMd(updated)).toBe(replacement);
+    expect(content(genreSuite(updated, replacement))).toBe(updated);
+    const styled = content(anchor(updated, "她把门推开，雨声涌了进来。"));
+    expect(extractGenreSuiteBlockFromAgentsMd(styled)).toBe(replacement);
+    expect(extractGenreSuiteBlockFromAgentsMd("> " + first)).toBeNull();
+    expect(genreSuite(first, " ")).toMatchObject({
+      ok: false,
+      reason: "empty_suite"
+    });
+    expect(genreSuite("", "😀".repeat(AGENTS_MD_MAX_CHARACTERS))).toMatchObject(
+      {
+        ok: false,
+        reason: "exceeds_limit"
+      }
+    );
+  });
+
+  it("carries a legacy suite into its own block when a custom excerpt replaces the initial anchor", () => {
+    const header = "古言 · 古言脑洞｜匹配标签：读心 吃瓜｜B档";
+    const legacy = content(
+      anchor(
+        "# Book",
+        `《雨夜来信》的初始文风锚点（${header}）：采用轻喜节奏。`
+      )
+    );
+    expect(extractGenreSuiteBlockFromAgentsMd(legacy)).toBeNull();
+    const excerpt = "她把门推开，雨声涌了进来。";
+    const updated = content(anchor(legacy, excerpt));
+    expect(extractGenreSuiteBlockFromAgentsMd(updated)).toBe(
+      `题材套件（${header}）`
+    );
+    expect(extractStyleAnchorBlockFromAgentsMd(updated)).toContain(
+      `> ${excerpt}`
+    );
+    expect(extractStyleAnchorBlockFromAgentsMd(updated)).not.toContain(
+      "匹配标签"
+    );
+  });
+
+  it("extracts a complete style anchor after the book rules and normalizes CRLF", () => {
+    const body =
+      "《雨夜来信》的初始文风锚点（悬疑 · 女频无限流｜匹配标签：规则怪谈｜B档）：采用悬念长线。\n保留第二行。";
+    const original = `# Book\n${"书籍规则。".repeat(200)}`;
+    const saved = content(anchor(original, body));
+    expect(saved.indexOf("<!-- maomao:style-anchor:start -->")).toBeGreaterThan(
+      800
+    );
+    const extracted = extractStyleAnchorBlockFromAgentsMd(
+      (saved + "\n\n作者补记").replaceAll("\n", "\r\n")
+    );
+    expect(extracted).toContain("> " + body.replaceAll("\n", "\n> "));
+    expect(extracted).not.toMatch(/书籍规则|作者补记|maomao:style-anchor/u);
+    expect(extractStyleAnchorBlockFromAgentsMd(original)).toBeNull();
+    expect(
+      extractStyleAnchorBlockFromAgentsMd(
+        saved.replace("<!-- maomao:style-anchor:end -->", "")
+      )
+    ).toBeNull();
+    expect(
+      extractStyleAnchorBlockFromAgentsMd(
+        saved.replaceAll(
+          "<!-- maomao:style-anchor:",
+          "> <!-- maomao:style-anchor:"
+        )
+      )
+    ).toBeNull();
+  });
   it("prepends, replaces, parses, and normalizes narrative-mode blocks safely", () => {
-    const first = narrativeMode("# Book\r\nKeep this.", "<!-- mode: shortdrama_adapted -->\r\n短剧改编向");
+    const first = narrativeMode(
+      "# Book\r\nKeep this.",
+      "<!-- mode: shortdrama_adapted -->\r\n短剧改编向"
+    );
     expect(first.ok).toBe(true);
     if (!first.ok) throw new Error(first.reason);
     expect(first.content.startsWith(NARRATIVE_MODE_START)).toBe(true);
@@ -42,9 +126,9 @@ describe("book writing context anchor helpers", () => {
     expect(parseNarrativeModeFromAgentsMd(first.content)).toBe(
       "shortdrama_adapted"
     );
-    expect(
-      extractNarrativeModeBlockFromAgentsMd(first.content)
-    ).toContain("短剧改编向");
+    expect(extractNarrativeModeBlockFromAgentsMd(first.content)).toContain(
+      "短剧改编向"
+    );
 
     const replaced = narrativeMode(
       first.content,
@@ -52,9 +136,9 @@ describe("book writing context anchor helpers", () => {
     );
     expect(replaced.ok).toBe(true);
     if (!replaced.ok) throw new Error(replaced.reason);
-    expect(replaced.content.match(/maomao:narrative-mode:start/gu)).toHaveLength(
-      1
-    );
+    expect(
+      replaced.content.match(/maomao:narrative-mode:start/gu)
+    ).toHaveLength(1);
     expect(replaced.content).toContain("# Book\nKeep this.");
     expect(parseNarrativeModeFromAgentsMd(replaced.content)).toBe(
       "standard_webnovel"
@@ -94,7 +178,9 @@ describe("book writing context anchor helpers", () => {
       ok: true,
       totalChars: AGENTS_MD_MAX_CHARACTERS
     });
-    expect(narrativeMode(prefix + "x", "mode: shortdrama_adapted")).toMatchObject({
+    expect(
+      narrativeMode(prefix + "x", "mode: shortdrama_adapted")
+    ).toMatchObject({
       ok: false,
       reason: "exceeds_limit"
     });
@@ -107,7 +193,9 @@ describe("book writing context anchor helpers", () => {
     );
     expect(text.ok).toBe(true);
     if (!text.ok) throw new Error(text.reason);
-    expect(parseNarrativeModeFromAgentsMd(text.content)).toBe("standard_webnovel");
+    expect(parseNarrativeModeFromAgentsMd(text.content)).toBe(
+      "standard_webnovel"
+    );
   });
 
   it.each([NARRATIVE_MODE_START, NARRATIVE_MODE_END])(
@@ -119,8 +207,12 @@ describe("book writing context anchor helpers", () => {
       );
       expect(result.ok).toBe(true);
       if (!result.ok) throw new Error(result.reason);
-      expect(result.content.match(/maomao:narrative-mode:start/gu)).toHaveLength(1);
-      expect(result.content.match(/maomao:narrative-mode:end/gu)).toHaveLength(1);
+      expect(
+        result.content.match(/maomao:narrative-mode:start/gu)
+      ).toHaveLength(1);
+      expect(result.content.match(/maomao:narrative-mode:end/gu)).toHaveLength(
+        1
+      );
       expect(result.content).toContain("# Book\nKeep this");
     }
   );

@@ -14,7 +14,9 @@ import {
   dualModelPresetText,
   detectDualModelPreset,
   isLightweightDraftingModel,
+  isReviewerTeamMember,
   resolveDualModelPreset,
+  resolveFastReviewPreset,
   type DualModelKind,
   type DualModelPresetId
 } from "../utils/dualModelPresets";
@@ -23,6 +25,7 @@ import PopupSelect from "./PopupSelect.vue";
 type Role = "planning" | "drafting";
 interface MemberTarget {
   id: string;
+  name?: string;
   parentAgentId: string;
   role: Role;
   modelId?: string | null;
@@ -76,14 +79,16 @@ const draftingCount = computed(
 );
 const canApply = computed(
   () =>
-    props.runtimeAvailable && (planning.value.modelId || drafting.value.modelId)
+    props.runtimeAvailable &&
+    Boolean(planning.value.modelId || drafting.value.modelId)
 );
 const canReset = computed(() => props.runtimeAvailable && props.boundCount > 0);
 
-function resolveSlot(kind: Role): SlotSettings {
+function resolveSlot(kind: DualModelKind): SlotSettings {
   const saved = preferences.value[kind];
-  let model = saved.modelId ? modelFor(saved.modelId) : undefined;
-  let source: { thinkingLevel?: ThinkingLevel; temperature?: number } = saved;
+  let model = saved?.modelId ? modelFor(saved.modelId) : undefined;
+  let source: { thinkingLevel?: ThinkingLevel; temperature?: number } =
+    saved ?? {};
   if (!model) {
     const member = props.members.find(
       (item) => item.role === kind && item.modelId && modelFor(item.modelId)
@@ -100,7 +105,12 @@ function resolveSlot(kind: Role): SlotSettings {
         }
       : {};
   }
-  if (!model) return { modelId: "", thinkingLevel: "off", temperature: 0.7 };
+  if (!model)
+    return {
+      modelId: "",
+      thinkingLevel: "off",
+      temperature: 0.7
+    };
   const defaults = defaultSlotForDualModel(kind, model);
   const level = source.thinkingLevel;
   const validLevel =
@@ -258,14 +268,22 @@ function makeInputs(): AgentTeamMemberModelInput[] {
   return props.members.flatMap((member) => {
     const slot = member.role === "planning" ? planning.value : drafting.value;
     if (!slot.modelId) return [];
+    const model = modelFor(slot.modelId);
+    const thinkingLevel =
+      member.role === "planning" &&
+      presetIds.value.planning !== "custom" &&
+      model &&
+      isReviewerTeamMember({ id: member.id, name: member.name ?? "" })
+        ? resolveFastReviewPreset(model).thinkingLevel
+        : slot.thinkingLevel;
     return [
       {
         teamId: props.teamId,
         parentAgentId: member.parentAgentId,
         memberId: member.id,
         modelId: slot.modelId,
-        thinkingLevel: slot.thinkingLevel,
-        ...(slot.thinkingLevel === "off" && slot.temperature !== undefined
+        thinkingLevel,
+        ...(thinkingLevel === "off" && slot.temperature !== undefined
           ? { temperature: slot.temperature }
           : {})
       }
@@ -273,12 +291,13 @@ function makeInputs(): AgentTeamMemberModelInput[] {
   });
 }
 
-function settingsFor(kind: Role): SlotSettings {
+function settingsFor(kind: DualModelKind): SlotSettings {
   return kind === "planning" ? planning.value : drafting.value;
 }
 
 function applyRoleSplit(): void {
-  emit("applyBatch", makeInputs());
+  const inputs = makeInputs();
+  if (inputs.length) emit("applyBatch", inputs);
   const next = {
     ...preferences.value,
     enabled: true,

@@ -1,4 +1,5 @@
 import { SHORT_WORKSPACE_FILE_MAX_CHARACTERS } from "@maomaoxiezuo/contracts";
+import { formatProseGeometryReceipt } from "../prose-geometry";
 import { draftBodyFeedback } from "./draft-feedback";
 import { trackWritingMutation } from "./settlement";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
@@ -110,16 +111,23 @@ export function formShortContentProposal(
               .wordCountRequirement
           )
         : "";
-    return textResult([message, feedback].filter(Boolean).join("\n"), {
-      kind: "workspace-expert-draft-file-mutation",
-      workspaceId: input.workspace.id,
-      stageId: "draft",
-      documentId: target.documentId,
-      sectionId: target.sectionId!,
-      fileKind: target.fileKind!,
-      text: content,
-      baseRevision,
-      summary
-    });
+    const geometryReceipt =
+      target.fileKind === "body" && input.workspaceType !== "script"
+        ? formatProseGeometryReceipt(content, input.promptLocale === "en-US")
+        : null;
+    return textResult(
+      [message, feedback, geometryReceipt].filter(Boolean).join("\n"),
+      {
+        kind: "workspace-expert-draft-file-mutation",
+        workspaceId: input.workspace.id,
+        stageId: "draft",
+        documentId: target.documentId,
+        sectionId: target.sectionId!,
+        fileKind: target.fileKind!,
+        text: content,
+        baseRevision,
+        summary
+      }
+    );
   });
 }

@@ -1,6 +1,6 @@
 ---
 name: maomao-webnovel-long-market
-description: 长篇商业网文平台打法与全题材核心工艺，覆盖番茄免费流、起点订阅流、四大黄金三章开篇引擎、玄幻仙侠、废土手艺、都市脑洞、历史种田、奇幻领主、女频言情与悬疑民俗。
+description: 长篇商业网文平台与男女频分轨工艺，覆盖番茄免费流、起点订阅流、四大黄金三章开篇引擎、修仙种田、古代种田逃荒、女频玄幻仙侠、快穿、星际末世、西幻无限流、都市玄学神豪文娱、武侠军事与现实行业。
 ---
 
 # 长篇网文平台与题材打法
@@ -11,17 +11,17 @@ description: 长篇商业网文平台打法与全题材核心工艺，覆盖番�
 
 - [番茄免费长篇打法：前3章与前3万字留存](references/platform-fanqie.md)
 - [起点订阅流打法：世界观沉浸、力量体系与追读曲线](references/platform-qidian.md)
-- [黄金三章逐章结构：四大开篇引擎、碎段立关系与25/75放大](references/golden-three-chapters.md)
+- [黄金三章逐章结构：四大开篇引擎、男女频分轨与25/75放大](references/golden-three-chapters.md)
 
 ## 主流题材参考卡
 
-- [玄幻与仙侠：境界资源体系、修仙百艺、儒道洪荒与越阶反杀](references/genre-xuanhuan-xianxia.md)
-- [废土、科幻末世与手艺经营：生存细账、造物正反馈与势力跃迁](references/genre-wasteland-scifi-craft.md)
-- [都市、系统、脑洞与高武：现实账单、摆烂轻喜与身份反差](references/genre-urban-system.md)
-- [历史脑洞、儒道科举与年代种田：制度红利、家计算账与阳谋破局](references/genre-history-farming-era.md)
-- [西方奇幻、全民领主与游戏异界：资源置换、词条机制与基建碾压](references/genre-fantasy-lord-game.md)
-- [女频言情、古言现言与宅斗宫斗：情绪价值、读心吃瓜与女主主权](references/genre-female-romance.md)
-- [悬疑、民俗走阴、法医刑侦与规则末世：信息阶梯与高能反转](references/genre-suspense-apocalypse.md)
+- [玄幻与仙侠：修仙种田、家族宗门、女频玄幻仙侠、御兽与越阶反杀](references/genre-xuanhuan-xianxia.md)
+- [废土、科幻末世与手艺经营：女频星际美食机甲、空间囤货、深空舰队与赛博朋克](references/genre-wasteland-scifi-craft.md)
+- [都市、系统、脑洞与高武：玄学直播、神豪实业、文娱神医鉴宝与行业晋升](references/genre-urban-system.md)
+- [历史科举仕途、古代种田流放逃荒、年代男女分轨与武侠军事](references/genre-history-farming-era.md)
+- [西幻恶役、领主基建、诡秘魔药、第四天灾与全息电竞](references/genre-fantasy-lord-game.md)
+- [女频跨赛道：古言现言、快穿、星际末世、无限流、年代兽世与女性现实](references/genre-female-romance.md)
+- [悬疑、民俗走阴、刑侦女仵作与女频无限流：信息阶梯与公平反转](references/genre-suspense-apocalypse.md)
 
 ## 使用原则
 

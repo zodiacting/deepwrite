@@ -51,17 +51,41 @@ export function readTeamResult(
       const metadata = parsed.success ? parsed.data : undefined;
       let output = nodes.get(run, ["output"]);
       const sections = scalar(run, ["resultSections"]);
+      let historicalSectionLengths: number[] | undefined;
       if (
         sections &&
         typeof sections === "object" &&
         !Array.isArray(sections)
       ) {
+        const sectionValues = sections as Record<string, unknown>;
+        if (
+          metadata?.completedSections.length &&
+          metadata.completedSections.every(
+            (sectionId) => typeof sectionValues[sectionId] === "string"
+          )
+        ) {
+          const lengths = new Map<string, number>();
+          let groupCount = 0;
+          let lastBaseId: string | undefined;
+          for (const sectionId of metadata.completedSections) {
+            const baseId = sectionId.replace(/\/part[1-9]\d*$/u, "");
+            if (baseId !== lastBaseId) groupCount++;
+            lastBaseId = baseId;
+            const valueLength = (sectionValues[sectionId] as string).length;
+            lengths.set(
+              baseId,
+              (lengths.get(baseId) ?? 0) +
+                (lengths.has(baseId) ? 2 : 0) +
+                valueLength
+            );
+          }
+          if (groupCount === lengths.size)
+            historicalSectionLengths = [...lengths.values()];
+        }
         const text = (
           metadata?.completedSections.length
-            ? metadata.completedSections.map(
-                (id) => (sections as Record<string, unknown>)[id]
-              )
-            : Object.values(sections)
+            ? metadata.completedSections.map((id) => sectionValues[id])
+            : Object.values(sectionValues)
         )
           .filter((value) => typeof value === "string")
           .join("\n\n");
@@ -96,6 +120,8 @@ export function readTeamResult(
           ? { continuedFrom: metadata.continuedFrom }
           : {}),
         resultId: query.resultId,
+        expectedSections: metadata?.expectedSections,
+        sectionLengths: metadata?.sectionLengths ?? historicalSectionLengths,
         content,
         totalCharacters,
         nextOffset: next < totalCharacters ? next : null,

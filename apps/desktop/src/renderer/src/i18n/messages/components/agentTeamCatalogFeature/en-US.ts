@@ -17,10 +17,10 @@ export default {
   teamToggleLabel: "{action} {name}",
   disable: "Disable",
   enable: "Enable",
-  dualModelTitle: "Quick dual-model split",
+  dualModelTitle: "Quick team model split",
   dualModelExplanation:
-    "Plan with a reasoning model and draft with a prose model; fine-tune below.",
-  planningModel: "Planning and review model",
+    "With every enabled team member assigned a model, the planning model leads the team. It uses full reasoning for the first decision and triage, and lighter reasoning when supported for routine tool steps and saving finished work verbatim by source_result_id. Drafting members write the prose. Reviewers use lighter reasoning by default.",
+  planningModel: "Planning and team lead model",
   draftingModel: "Drafting and polishing model",
   planningMemberCount: "Applies to {count} planning/review roles",
   draftingMemberCount: "Applies to {count} drafting roles",

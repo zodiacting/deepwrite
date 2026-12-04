@@ -37,11 +37,9 @@ async function settle() {
   }
 }
 function api() {
-  const syncCatalog = vi
-    .fn()
-    .mockResolvedValue({
-      items: [{ skillId: "story", name: "Cloud Story", summary: "Metadata" }]
-    });
+  const syncCatalog = vi.fn().mockResolvedValue({
+    items: [{ skillId: "story", name: "Cloud Story", summary: "Metadata" }]
+  });
   const loadRuntimeSkills = vi.fn();
   vi.stubGlobal("window", {
     maomaoxiezuo: { maomaoCloudSkills: { syncCatalog, loadRuntimeSkills } }
@@ -50,10 +48,11 @@ function api() {
 }
 describe("book creation and template cloud skill bindings", () => {
   it("retains unavailable cloud references per purpose and emits cloud IDs without loading instructions", async () => {
-    const { loadRuntimeSkills } = api();
     const update = vi.fn();
     const view = renderBindings(BookCloudSkillBindings, {
       modelValue: { general: ["cloud:gone"], plot: [], style: [], other: [] },
+      options: [{ value: "cloud:story", label: "Cloud Story" }],
+      loading: false,
       "onUpdate:modelValue": update
     });
     cleanup.push(() => view.app.unmount());
@@ -76,7 +75,6 @@ describe("book creation and template cloud skill bindings", () => {
       style: [],
       other: []
     });
-    expect(loadRuntimeSkills).not.toHaveBeenCalled();
   });
   it.each(["short", "script", "long"] as const)(
     "keeps creation/template binding state cloud-only for %s",

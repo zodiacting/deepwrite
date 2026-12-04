@@ -9,14 +9,14 @@ export default {
   selectBookForBindings:
     "Select a book to configure its cloud team and skills.",
   modelsAndBindingsTitle: "Planning and drafting presets",
-  planningModel: "Planning / review model",
+  planningModel: "Planning / team lead model",
   draftingModel: "Drafting / polish model",
   chooseModel: "Choose model",
   thinkingDepth: "Reasoning depth",
   temperature: "Temperature",
-  autoSwitch: "Switch models by writing stage",
+  autoSwitch: "Switch models by stage and team mode",
   autoSwitchHint:
-    "Plan with the reasoning model and draft with the prose model, or switch manually.",
+    "When every enabled team member has a model, the planning model leads the team and saves member drafts verbatim. Solo mode switches models by writing stage.",
   noModels:
     "No models yet. Sign in and refresh the list in Settings, then return.",
   presetFanqie: "High-conflict fast payoff",
@@ -34,7 +34,8 @@ export default {
   teamPreview: "Planning: {planning}; drafting: {drafting}",
   none: "None",
   syncTeam: "Apply the split to this cloud team",
-  syncTeamHint: "Assign planning to planners and reviewers, prose to writers.",
+  syncTeamHint:
+    "Assign the planning model to planners and reviewers and the drafting model to writers. Reviewers use lighter reasoning by default.",
   cloudSkillsTitle: "Cloud skills (only checked skills will be bound)",
   skillsLoading: "Syncing cloud skills authorized for this account…",
   noCloudSkills:

@@ -77,7 +77,7 @@ export class ConversationAgentCache {
         delete reusable.afterToolCall;
       }
       reusable.sessionId = plan.target.sessionId;
-      reusable.toolExecution = "sequential";
+      reusable.toolExecution = "parallel";
       if (plan.agentKey) {
         cacheConversationAgent(this.agents, plan.agentKey, reusable);
       }
@@ -98,7 +98,7 @@ export class ConversationAgentCache {
       streamFn: state.streamFn,
       ...this.hooks,
       sessionId: plan.target.sessionId,
-      toolExecution: "sequential"
+      toolExecution: "parallel"
     });
     if (plan.agentKey) {
       cacheConversationAgent(this.agents, plan.agentKey, agent);

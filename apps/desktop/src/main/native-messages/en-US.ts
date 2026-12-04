@@ -9,6 +9,12 @@ export default {
   updateFilesInUse: "毛毛写作 Files Are In Use",
   installAnyway: "Install Anyway",
   updateNotInstalled: "毛毛写作 Update Did Not Complete",
+  updateAvailable: "Update available",
+  updateNow: "Update now",
+  updateLater: "Later",
+  updateReady: "Update downloaded",
+  updateDownloadFailed: "Update download failed",
+  updateRestartAndInstall: "Restart and install",
   externalClientTitle: "External agent connection",
   externalClientDetail:
     "This local client can read local works and libraries, open them and start writing tasks. Tasks use your current cloud account, quota and approval settings. Direct text replacement, deletion and key access tools are unavailable. Revoke access at any time in Settings.",

@@ -33,6 +33,10 @@ export interface ConversationStorage {
 }
 export interface UseAgentConversationOptions {
   api: () => MaomaoxiezuoApi | undefined;
+  isTeamDispatchOnly?: (params: {
+    agentTeamMode: AgentTeamRunMode;
+    workspaceContext?: WorkspaceRuntimeContext;
+  }) => boolean;
   contextCompactionBudgetTokens?: () => number;
   initialMessages?: ChatMessage[];
   idleTimeoutMs?: number;

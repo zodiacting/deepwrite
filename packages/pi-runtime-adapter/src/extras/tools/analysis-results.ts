@@ -28,6 +28,7 @@ export function buildAnalysisResultTool(
   return defineStrictTool({
     name: "write_analysis_result",
     label: options.label,
+    executionMode: "sequential",
     description: options.description,
     parameters: Type.Object({
       name: Type.String({
@@ -67,6 +68,7 @@ export function buildAnalysisNoteTool(
   return defineStrictTool({
     name: "write_analysis_note",
     label: "写入拆书中间笔记",
+    executionMode: "sequential",
     description:
       "写入当前批次或归并阶段的结构化中间笔记。必须压缩、去重并保留章节范围证据。",
     parameters: Type.Object({

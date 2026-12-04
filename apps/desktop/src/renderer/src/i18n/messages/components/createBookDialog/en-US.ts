@@ -23,6 +23,8 @@ export default {
   novelGenre: "Novel genre",
   valueCategory: "{arg0} category",
   loadingMaterialAndSkillLibraries: "Loading material and skill libraries…",
+  loadingDefaultSkillsAndTeam: "Loading default skills and team…",
+  applyCommercialPreset: "Commercial web-novel preset",
   cancel: "Cancel",
   creating: "Creating…",
   createNovel: "Create novel",

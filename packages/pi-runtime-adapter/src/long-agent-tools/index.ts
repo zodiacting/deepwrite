@@ -29,6 +29,7 @@ import { buildLedgerCommitTool } from "./ledger-tools";
 import { buildAskUserQuestionTool } from "./tool-ask-user-question";
 import type { AgentUserInputRequester } from "../runtime-types";
 import type { LongWorkspaceToolSharedState } from "./proposal-overlay";
+import type { TeamDispatchToolsInput } from "../team-dispatch-guard";
 
 export type LongQueryCommandEnvelope = Extract<
   LongWorkspaceCommandEnvelope,
@@ -99,7 +100,7 @@ export type LongAgentToolDetails =
       summary: string;
     };
 
-export interface BuildLongWorkspaceToolsInput {
+export interface BuildLongWorkspaceToolsInput extends TeamDispatchToolsInput {
   workspace: LongWorkspaceRuntimeContext;
   profile: LongAgentProfile;
   sessionId: string;

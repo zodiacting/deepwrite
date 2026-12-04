@@ -2,9 +2,9 @@
   "format": "maomao-cloud-writing-source",
   "version": 1,
   "suite": "webnovel-short",
-  "contentVersion": "1.6.0",
+  "contentVersion": "1.7.0",
   "status": "ready",
-  "checkedAt": "2026-12-02",
+  "checkedAt": "2026-12-03",
   "teamReference": {
     "skillId": "maomao-webnovel-short-team",
     "teamId": "maomao-webnovel-short-room-v1"

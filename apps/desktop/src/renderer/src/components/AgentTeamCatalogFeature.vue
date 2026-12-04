@@ -159,6 +159,7 @@ watch(
         members.map(
           ({
             id,
+            name,
             parentAgentId,
             role,
             modelId,
@@ -166,6 +167,7 @@ watch(
             temperature
           }) => ({
             id,
+            name,
             parentAgentId,
             role,
             modelId,

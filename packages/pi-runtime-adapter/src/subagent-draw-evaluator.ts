@@ -9,6 +9,7 @@ import { piStrictToolSampling } from "./pi-tool-schema";
 import { createSubagentRunId, emitter } from "./subagent-child";
 import { isAssistantMessage, textResult } from "./subagent-helpers";
 import { runSubagentLifecycle } from "./subagent-lifecycle";
+import { resolveFastReviewThinkingLevel } from "./kernel/tool-thinking-gear";
 import {
   resolveSubagentModel,
   subagentModelRuntime,
@@ -192,12 +193,25 @@ export async function runDrawEvaluator(
   let selection: { candidate: DrawCandidate; reason: string } | undefined;
   let child: Agent;
   let taskMessage: string;
+  let evaluatorRuntimeConfig:
+    BuildSpawnSubagentToolInput["parentRuntimeConfig"] | undefined;
   try {
     const resolved = resolveSubagentModel(
       input,
       evaluator,
       `「${request.definition.name}」的${DRAW_EVALUATOR_NAME}`
     );
+    evaluatorRuntimeConfig =
+      evaluator.modelMode === "custom" && evaluator.modelId
+        ? input.subagentRuntimeConfigs?.[evaluator.modelId]
+        : input.parentRuntimeConfig;
+    const evaluatorThinkingLevel =
+      evaluator.modelMode === "custom"
+        ? resolved.thinkingLevel
+        : resolveFastReviewThinkingLevel(
+            evaluatorRuntimeConfig,
+            resolved.thinkingLevel
+          );
     taskMessage = drawEvaluatorTaskMessage(
       request.task,
       candidates,
@@ -221,7 +235,7 @@ export async function runDrawEvaluator(
           ...(hasVariants(candidates) ? [VARIANT_BOUNDARY] : [])
         ].join("\n"),
         model: resolved.model,
-        thinkingLevel: resolved.thinkingLevel,
+        thinkingLevel: evaluatorThinkingLevel,
         messages: [],
         tools
       },
@@ -231,7 +245,7 @@ export async function runDrawEvaluator(
           emitProgress({ ...base, type: "activity", activity }, "模型调用记录")
       ),
       sessionId: `${input.parentSessionId}:${base.subagentRunId}`,
-      toolExecution: "sequential"
+      toolExecution: "parallel"
     });
   } catch (error: unknown) {
     const reason =
@@ -287,7 +301,10 @@ export async function runDrawEvaluator(
       () =>
         selection
           ? `选择候选 ${selection.candidate.number}。理由：${selection.reason}`
-          : undefined
+          : undefined,
+      undefined,
+      false,
+      evaluatorRuntimeConfig
     );
   } finally {
     unsubscribe();

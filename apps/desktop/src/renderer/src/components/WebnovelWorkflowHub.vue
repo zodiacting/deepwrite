@@ -82,7 +82,10 @@ const activeNarrativeMode = computed(
     DEFAULT_WEBNOVEL_NARRATIVE_MODE
 );
 const narrativeModeStatus = computed(() => {
-  if (!inspection.value?.narrativeMode && optimisticNarrativeMode.value === null)
+  if (
+    !inspection.value?.narrativeMode &&
+    optimisticNarrativeMode.value === null
+  )
     return ht("hubNarrativeModeUnset");
   return ht(
     activeNarrativeMode.value === "shortdrama_adapted"
@@ -332,8 +335,13 @@ async function clearAnchor(): Promise<void> {
           activeBook ? `${bookType} · 《${activeBook.title}》` : ht("hubNoBook")
         }}
       </p>
-      <label v-if="activeBook && activeBook.workspaceType !== 'script'" class="narrative-mode-control">
-        <span>{{ ht("hubNarrativeModeLabel") }} · {{ narrativeModeStatus }}</span>
+      <label
+        v-if="activeBook && activeBook.workspaceType !== 'script'"
+        class="narrative-mode-control"
+      >
+        <span
+          >{{ ht("hubNarrativeModeLabel") }} · {{ narrativeModeStatus }}</span
+        >
         <PopupSelect
           :model-value="activeNarrativeMode"
           :options="narrativeModeOptions"

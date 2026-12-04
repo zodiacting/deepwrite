@@ -1,8 +1,14 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  assertWebMigrationBaselineSynced,
   parseArgs,
   resolveReleaseVersion
 } from "../scripts/maomao-release/release-win-full.mjs";
+
+const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 describe("Windows release version selection", () => {
   it.each([
@@ -47,5 +53,42 @@ describe("Windows release version selection", () => {
     expect(() => parseArgs(["--verify", "--skip-build"])).toThrow(
       "--verify cannot be used"
     );
+  });
+
+  it("enforces syncing web-migration-checklist.md baseline and change log on every release", async () => {
+    const sample = [
+      "# Checklist",
+      "> **基线版本**：`v2.0.1`（Electron）",
+      "### 0.4 迁移前变更登记表",
+      "| `2026-12-03` | `v2.0.1` | 同步 | 摘要 | 动作 |",
+      "## 1. 仓库现状"
+    ].join("\n");
+
+    expect(() =>
+      assertWebMigrationBaselineSynced(sample, "2.0.1")
+    ).not.toThrow();
+    expect(() => assertWebMigrationBaselineSynced(sample, "2.0.2")).toThrow(
+      "基线版本未同步至 v2.0.2"
+    );
+    expect(() =>
+      assertWebMigrationBaselineSynced(
+        sample.replace(
+          "| `2026-12-03` | `v2.0.1` |",
+          "| `2026-12-01` | `v1.9.4` |"
+        ),
+        "2.0.1"
+      )
+    ).toThrow("第 0.4 节迁移前变更登记表缺少 `v2.0.1` 记录");
+
+    const repoChecklist = await readFile(
+      resolve(root, "docs/migration/web-migration-checklist.md"),
+      "utf8"
+    );
+    const repoPackage = JSON.parse(
+      await readFile(resolve(root, "package.json"), "utf8")
+    );
+    expect(() =>
+      assertWebMigrationBaselineSynced(repoChecklist, repoPackage.version)
+    ).not.toThrow();
   });
 });

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import {
+  upsertStyleAnchorInAgentsMd,
+  upsertTrackPresetInAgentsMd
+} from "@maomaoxiezuo/contracts";
+import {
   selectRelevantSkillReferences,
   selectedSkillMethods,
   selectedSkillPreparation
@@ -66,8 +70,187 @@ const actualExemplars = readdirSync(referenceDirectory)
   });
 
 describe("bounded skill reference selection", () => {
-  it("keeps all 16 shipped Markdown cards below the maintenance and runtime caps", () => {
-    expect(actualExemplars).toHaveLength(16);
+  const marketEntry = { ...entry, id: "cloud:maomao-webnovel-long-market" };
+  const pacingEntry = { ...entry, id: "cloud:maomao-webnovel-long-pacing" };
+  const proseEntry = { ...entry, id: "cloud:maomao-webnovel-long-prose" };
+  const draftingEntries = [marketEntry, pacingEntry, proseEntry, exemplarEntry];
+  const genre = {
+    ...ref("genre-xuanhuan-xianxia.md", "修仙种田 灵田 灵泉"),
+    id: `${marketEntry.id}:ref:genre-xuanhuan-xianxia.md`,
+    content: "修仙种田题材方法正文"
+  };
+  const pacing = {
+    ...ref("payoff-rhythm.md", "修仙种田 灵田回报"),
+    id: `${pacingEntry.id}:ref:payoff-rhythm.md`
+  };
+  const proseCraft = {
+    ...ref("anti-ai-slop.md", "长篇正文 / references/anti-ai-slop.md"),
+    id: `${proseEntry.id}:ref:hashed-id`,
+    content: "正文用自然口语，长短句错落。"
+  };
+  const matchedExemplar = actualExemplars.find((card) =>
+    card.id.endsWith(":exemplar-xianxia-farming.md")
+  )!;
+
+  function draftingRun(prompt: string, craft = proseCraft): AgentRunInput {
+    return {
+      ...input([], prompt),
+      workspaceContext: {
+        attachedSkills: [
+          ...draftingEntries,
+          genre,
+          pacing,
+          craft,
+          ...actualExemplars
+        ],
+        longWorkspace: {
+          ...workspace("long", "draft", "chapter_one"),
+          genre: "仙侠",
+          agentsMd:
+            "题材套件（仙侠 · 修仙种田｜匹配标签：修仙种田 灵田 灵泉｜B档）"
+        }
+      }
+    };
+  }
+
+  it.each([
+    "先写第一章",
+    "写第1章",
+    "写第1章正文",
+    "写第4章",
+    "写正文",
+    "起草正文",
+    "续写下一章",
+    "重写这一章",
+    "撰写第2章正文",
+    "继续写本章正文",
+    "写第1章草稿",
+    "写第1章全文",
+    "draft chapter 1",
+    "  Please rewrite the manuscript.  "
+  ])("preloads genre, prose craft and exemplar for %s", (prompt) => {
+    const run = draftingRun(prompt);
+    expect(selectRelevantSkillReferences(run, draftingEntries)).toEqual([
+      genre,
+      proseCraft,
+      matchedExemplar
+    ]);
+    const methods = selectedSkillMethods(run);
+    expect(methods).toContain(proseCraft.content);
+    expect(methods).toContain(matchedExemplar.content);
+    expect(methods).not.toContain(genre.content);
+  });
+
+  it.each([
+    "黄金三章",
+    "去AI味",
+    "你好，请继续",
+    "继续",
+    "写第1章章卡",
+    "写第1章 章卡",
+    "请先撰写下一章 节拍",
+    "写第1章：只给大纲，不要写正文",
+    "写第1章：先出章卡",
+    "写第1章：暂不写正文",
+    "draft chapter 1 outline",
+    "write chapter 1 card",
+    "draft chapter 1: outline only",
+    "draft chapter 1: chapter card only",
+    "draft chapter 1. Do not write prose.",
+    "draft chapter 1. Don’t write prose."
+  ])("keeps the prose craft card unread for %s", (prompt) => {
+    const run = draftingRun(prompt);
+    expect(selectRelevantSkillReferences(run, draftingEntries)).not.toContain(
+      proseCraft
+    );
+    const methods = selectedSkillMethods(run);
+    expect(methods).toContain(proseCraft.id);
+    expect(methods).not.toContain(proseCraft.content);
+  });
+
+  it("keeps the genre and exemplar when the prose craft card exceeds the remaining budget", () => {
+    const craft = { ...proseCraft, content: "文".repeat(8_000) };
+    const run = draftingRun("先写第一章", craft);
+    expect(selectRelevantSkillReferences(run, draftingEntries)).toEqual([
+      genre,
+      pacing,
+      matchedExemplar
+    ]);
+    expect(selectedSkillMethods(run)).not.toContain(craft.content);
+  });
+
+  it("requires the prose craft parent to be selected before preloading", () => {
+    const run = draftingRun("先写第一章");
+    const entries = draftingEntries.filter((skill) => skill !== proseEntry);
+    run.workspaceContext!.attachedSkills = run.workspaceContext!.attachedSkills!.filter(
+      (skill) => skill !== proseEntry
+    );
+    expect(selectRelevantSkillReferences(run, entries)).toEqual([
+      genre,
+      pacing,
+      matchedExemplar
+    ]);
+    expect(selectedSkillMethods(run)).not.toContain(proseCraft.content);
+  });
+
+  it("keeps the saved suite and one requested craft card when a prompt contains competing genres", () => {
+    const genre = ref("genre-fantasy.md", "女频仙侠 小师妹 无情道");
+    const wrongGenre = ref("genre-other.md", "悬疑 规则怪谈 死考");
+    const craft = ref("craft", "去AI味");
+    const wanted = exemplar("female", "女频仙侠 小师妹 无情道");
+    const wrong = exemplar("suspense", "悬疑 规则怪谈 死考 走阴 法医 民俗");
+    const preset = upsertTrackPresetInAgentsMd("", "悬疑 规则怪谈 死考");
+    if (!preset.ok) throw new Error(preset.reason);
+    const saved = upsertStyleAnchorInAgentsMd(
+      preset.content + "\n\n" + "创作要求。".repeat(200),
+      "《雨夜来信》的初始文风锚点（悬疑 · 女频仙侠（推荐）｜匹配标签：小师妹 无情道｜B档）：采用悬疑 规则怪谈 死考 走阴 法医 民俗 番茄。"
+    );
+    if (!saved.ok) throw new Error(saved.reason);
+    const run = input(
+      [wrong, wrongGenre, craft, wanted, genre],
+      "悬疑 规则怪谈 死考 走阴 法医 民俗 去AI味"
+    );
+    run.workspaceContext!.longWorkspace = {
+      ...workspace("long", "draft", "chapter_one"),
+      title: "雨夜来信",
+      genre: "悬疑",
+      agentsMd: saved.content
+    };
+    expect(selectRelevantSkillReferences(run, [entry, exemplarEntry])).toEqual([
+      genre,
+      craft,
+      wanted
+    ]);
+  });
+
+  it("routes author notes after generated blocks and ignores the prose in a custom style excerpt", () => {
+    const wanted = exemplar("suspense", "规则怪谈");
+    const wrong = exemplar("cultivation", "修仙种田 灵泉 灵植 洞府");
+    const preset = upsertTrackPresetInAgentsMd(
+      "",
+      "修仙种田 灵泉 灵植 洞府\n" + "创作要求。".repeat(200)
+    );
+    if (!preset.ok) throw new Error(preset.reason);
+    const saved = upsertStyleAnchorInAgentsMd(
+      preset.content,
+      "修仙种田 灵泉 灵植 洞府"
+    );
+    if (!saved.ok) throw new Error(saved.reason);
+    const run = input([wrong, wanted], "写第4章");
+    run.workspaceContext!.shortWorkspace = {
+      ...shortWorkspace("draft"),
+      agentsMd: (saved.content + "\n\n本书方向：规则怪谈").replaceAll(
+        "\n",
+        "\r\n"
+      )
+    };
+    expect(selectRelevantSkillReferences(run, [exemplarEntry])).toEqual([
+      wanted
+    ]);
+  });
+
+  it("keeps all 19 shipped Markdown cards below the maintenance and runtime caps", () => {
+    expect(actualExemplars).toHaveLength(19);
     for (const card of actualExemplars) {
       expect(card.description, card.id).not.toBe("");
       expect(card.content.length, card.id).toBeGreaterThan(0);
@@ -80,7 +263,13 @@ describe("bounded skill reference selection", () => {
     ["奇趣 摆烂 恋综 吃瓜", "urban-brainhole-light"],
     ["走阴 法医 刑侦 尸检", "folklore-detective"],
     ["历史古代 毒士权谋 律法反杀", "history-prodigal"],
-    ["古代种田 边关发配 开荒", "era-farming"],
+    ["年代种田 边关发配 随军 赶山", "era-farming"],
+    ["古代种田 农门分家 流放逃荒 开荒", "ancient-farming-famine"],
+    ["修仙种田 灵田 灵泉 家族修仙", "xianxia-farming"],
+    ["女频玄幻仙侠 团宠小师妹", "female-xuanhuan-xianxia"],
+    ["女频古言 真假千金 重生宅斗", "female-ancient-revenge"],
+    ["修仙 苟道 长生 扮猪吃虎", "xianxia-goudao"],
+    ["短篇 追妻火葬场 复仇反转", "short-emotion-hook"],
     ["国运 民俗 中式恐怖 规则设计", "guoyun-folklore"],
     ["悬疑脑洞 死考 智斗 信息危害", "suspense-rules"],
     ["末世言情 阴湿反派救赎", "apocalypse-romance"],
@@ -122,8 +311,25 @@ describe("bounded skill reference selection", () => {
     ["解析", "apocalypse-hoarding"],
     ["救赎", "apocalypse-romance"],
     ["阴湿", "apocalypse-romance"],
+    ["年代", "era-farming"],
     ["边关", "era-farming"],
     ["发配", "era-farming"],
+    ["随军", "era-farming"],
+    ["赶山", "era-farming"],
+    ["修仙种田", "xianxia-farming"],
+    ["灵田", "xianxia-farming"],
+    ["灵泉", "xianxia-farming"],
+    ["家族修仙", "xianxia-farming"],
+    ["古代种田", "ancient-farming-famine"],
+    ["逃荒", "ancient-farming-famine"],
+    ["流放", "ancient-farming-famine"],
+    ["开荒", "ancient-farming-famine"],
+    ["兽世", "ancient-farming-famine"],
+    ["女频玄幻", "female-xuanhuan-xianxia"],
+    ["女频仙侠", "female-xuanhuan-xianxia"],
+    ["小师妹", "female-xuanhuan-xianxia"],
+    ["无情道", "female-xuanhuan-xianxia"],
+    ["御兽", "female-xuanhuan-xianxia"],
     ["脑洞", "suspense-rules"],
     ["妖魔", "xuanhuan-faceslap"],
     ["镇魔", "xuanhuan-faceslap"],
@@ -146,12 +352,15 @@ describe("bounded skill reference selection", () => {
     "routes the atomic keyword %s among all shipped siblings",
     (phrase, wanted) => {
       const run = input(actualExemplars, phrase);
-      run.workspaceContext!.attachedSkills!.push(exemplarEntry);
-      expect(
-        selectRelevantSkillReferences(run, [exemplarEntry]).map(
-          (card) => card.id
-        )
-      ).toEqual([`${exemplarEntry.id}:ref:exemplar-${wanted}.md`]);
+      const expected = [`${exemplarEntry.id}:ref:exemplar-${wanted}.md`];
+      for (const siblings of [actualExemplars, actualExemplars.toReversed()]) {
+        run.workspaceContext!.attachedSkills = [exemplarEntry, ...siblings];
+        expect(
+          selectRelevantSkillReferences(run, [exemplarEntry]).map(
+            (card) => card.id
+          )
+        ).toEqual(expected);
+      }
     }
   );
   it("caps at two files and 8000 characters, skips oversized cards and never loads unselected parents or parts", () => {
@@ -267,7 +476,10 @@ describe("bounded skill reference selection", () => {
       "narrative-track-and-pov.md",
       "创作轨道与主角视角锚点"
     );
-    const antiAi = ref("anti-ai-slop.md", "去AI味，避免翻译腔");
+    const antiAi = ref(
+      "anti-ai-slop.md",
+      "番茄大白话与去AI味精修匠气黑名单（防AI套话），避免翻译腔"
+    );
     const golden = ref("golden-three-chapters.md", "黄金三章开头");
     const run = input(
       [narrative, antiAi, golden],
@@ -281,6 +493,11 @@ describe("bounded skill reference selection", () => {
     expect(
       selectRelevantSkillReferences(run, [entry]).map((card) => card.id)
     ).toEqual([antiAi.id, golden.id]);
+
+    run.prompt = "检查这一章的AI套话与文青精修匠气";
+    expect(
+      selectRelevantSkillReferences(run, [entry]).map((card) => card.id)
+    ).toContain(antiAi.id);
 
     run.prompt = "继续";
     expect(

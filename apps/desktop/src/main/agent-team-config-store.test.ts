@@ -8,7 +8,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_AGENT_TEAM_SETTINGS,
   DEFAULT_LONG_AGENT_TEAM_SETTINGS,
@@ -449,5 +449,50 @@ describe("AgentTeamConfigStore", () => {
     expect(recovered.teams.some((team) => team.name === "恢复后的团队")).toBe(
       true
     );
+  });
+
+  it("coalesces list, resolve, and parallelSubagentsEnabled inside runWithSharedListCache without caching across requests", async () => {
+    const root = await temporaryRoot();
+    let cloudCalls = 0;
+    const cloud = {
+      load: vi.fn(async () => {
+        cloudCalls += 1;
+        return {
+          teams: [
+            {
+              id: `cloud_team_${cloudCalls}`,
+              name: "云端团队",
+              workspaceType: "long" as const,
+              settings: structuredClone(DEFAULT_LONG_AGENT_TEAM_SETTINGS)
+            }
+          ],
+          enabledTeamIds: { long: `cloud_team_${cloudCalls}` }
+        };
+      })
+    };
+    const store = new AgentTeamConfigStore(root, cloud as never);
+
+    const inside = await store.runWithSharedListCache(async () => {
+      const [first, second, members, parallel] = await Promise.all([
+        store.list(),
+        store.list(),
+        store.resolve("long", "long"),
+        store.parallelSubagentsEnabled("long")
+      ]);
+      const third = await store.list();
+      return { first, second, third, members, parallel };
+    });
+
+    expect(cloud.load).toHaveBeenCalledTimes(1);
+    expect(inside.first.teams[0]?.id).toBe("cloud_team_1");
+    expect(inside.second.teams[0]?.id).toBe("cloud_team_1");
+    expect(inside.third.teams[0]?.id).toBe("cloud_team_1");
+    expect(inside.members).toEqual([]);
+    expect(inside.parallel).toBe(false);
+
+    // Outside the scope, subsequent requests must read fresh state (preserving immediate revocation)
+    const outside = await store.list();
+    expect(cloud.load).toHaveBeenCalledTimes(2);
+    expect(outside.teams[0]?.id).toBe("cloud_team_2");
   });
 });

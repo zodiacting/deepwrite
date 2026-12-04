@@ -1,7 +1,54 @@
 import { describe, expect, it, vi } from "vitest";
-import { CommandEnvelopeSchema, createEnvelope } from "@maomaoxiezuo/contracts";
+import {
+  CommandEnvelopeSchema,
+  DEFAULT_SHORT_WORKSPACE_AGENT_PROFILES,
+  createDefaultGeneralSettings,
+  createEnvelope
+} from "@maomaoxiezuo/contracts";
+import { shortWorkspaceRuntimeFixture } from "../../../../../packages/contracts/src/index.test-support";
 import type { IpcCommandContext } from "./command-types";
 import { handleSessionCommands } from "./session-commands";
+
+it("rejects dispatch-only prompts when the workspace team has no available members", async () => {
+  const sessionId = "session_missing_team";
+  const command = CommandEnvelopeSchema.parse(
+    createEnvelope(
+      "session.prompt",
+      {
+        sessionId,
+        message: "Delegate the draft",
+        agentTeamMode: "team",
+        teamDispatchOnly: true,
+        workspaceContext: {
+          shortWorkspace: shortWorkspaceRuntimeFixture()
+        }
+      },
+      { id: "command_missing_team", context: { sessionId } }
+    )
+  );
+  const requestCommand = vi.fn();
+  const activeRuns = new Map();
+  const resolveTeam = vi.fn(async () => []);
+  const ctx = {
+    activeRuns,
+    pendingUsageContexts: new Map(),
+    supervisor: { requestCommand },
+    requireModelConfigStore: () => ({ resolve: async () => undefined }),
+    requireWorkspaceAgentConfigStore: () => ({
+      resolveForWorkspace: async () => ({ id: "short" })
+    }),
+    requireAgentTeamConfigStore: () => ({ resolve: resolveTeam })
+  } as unknown as IpcCommandContext;
+
+  await expect(handleSessionCommands(ctx, command)).resolves.toMatchObject({
+    status: "rejected",
+    requestId: command.id,
+    error: { code: "ipc.team_dispatch_unavailable" }
+  });
+  expect(resolveTeam).toHaveBeenCalledOnce();
+  expect(requestCommand).not.toHaveBeenCalled();
+  expect(activeRuns.size).toBe(0);
+});
 
 describe("session user-input commands", () => {
   it("forwards an answer to the authoritative Agent even when Main's run mirror lags", async () => {
@@ -97,5 +144,108 @@ describe("session prompt web search", () => {
         message: expect.stringMatching(/当前模型不支持联网搜索/u)
       }
     });
+  });
+
+  it("loads team catalog and general settings at most once per session.prompt", async () => {
+    const sessionId = "session_single_team_load";
+    const command = CommandEnvelopeSchema.parse(
+      createEnvelope(
+        "session.prompt",
+        {
+          sessionId,
+          message: "写第一章",
+          agentTeamMode: "team",
+          workspaceContext: {
+            shortWorkspace: shortWorkspaceRuntimeFixture()
+          }
+        },
+        {
+          id: "command_single_team_load",
+          context: { sessionId, correlationId: "corr_single_team_load" }
+        }
+      )
+    );
+    const listTeams = vi.fn(async () => ({
+      teams: [],
+      enabledTeamIds: {},
+      builtinSubagents: {
+        skill: { enabled: false, description: "" },
+        material: { enabled: false, description: "" },
+        team: { enabled: false, description: "" }
+      }
+    }));
+    const resolveTeam = vi.fn(async () => [
+      {
+        id: "writer",
+        name: "03 主笔",
+        description: "写正文",
+        systemPrompt: "写",
+        enabled: true,
+        agentMode: "pure-read" as const,
+        modelMode: "inherit" as const
+      }
+    ]);
+    const parallelSubagentsEnabled = vi.fn(async () => true);
+    const listGeneralSettings = vi.fn(async () => ({
+      settings: createDefaultGeneralSettings()
+    }));
+    const requestCommand = vi.fn(
+      async (target: string, cmd: { id: string; type: string }) => {
+        if (target === "core") {
+          return {
+            status: "accepted" as const,
+            requestId: cmd.id,
+            payload: {
+              status: "ok" as const,
+              entries: [],
+              total: 0,
+              notices: []
+            }
+          };
+        }
+        return {
+          status: "accepted" as const,
+          requestId: cmd.id,
+          payload: {
+            runId: "run_1",
+            sessionId,
+            acceptedAt: "2026-10-17T00:00:00.000Z",
+            runtime: { mode: "local-faux", provider: "faux", model: "faux" }
+          }
+        };
+      }
+    );
+    const ctx = {
+      activeRuns: new Map(),
+      terminalRuns: new Set(),
+      pendingUsageContexts: new Map(),
+      supervisor: { requestCommand },
+      requireModelConfigStore: () => ({ resolve: async () => undefined }),
+      requireWorkspaceAgentConfigStore: () => ({
+        resolveForWorkspace: async () =>
+          structuredClone(DEFAULT_SHORT_WORKSPACE_AGENT_PROFILES[0]!)
+      }),
+      requireAgentTeamConfigStore: () => ({
+        cloudOnly: true,
+        list: listTeams,
+        resolve: resolveTeam,
+        parallelSubagentsEnabled
+      }),
+      requireGeneralSettingsStore: () => ({ list: listGeneralSettings })
+    } as unknown as IpcCommandContext;
+
+    const result = await handleSessionCommands(ctx, command);
+    expect(result).toMatchObject({ status: "accepted" });
+    expect(listTeams).toHaveBeenCalledTimes(1);
+    expect(listGeneralSettings).toHaveBeenCalledTimes(1);
+    expect(resolveTeam).toHaveBeenCalledExactlyOnceWith(
+      "short",
+      "short",
+      expect.any(String)
+    );
+    expect(parallelSubagentsEnabled).toHaveBeenCalledExactlyOnceWith(
+      "short",
+      expect.any(String)
+    );
   });
 });

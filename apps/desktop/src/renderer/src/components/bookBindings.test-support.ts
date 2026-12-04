@@ -1,4 +1,4 @@
-import { createRenderer, type Component } from "vue";
+import { createRenderer, type Component, type Plugin } from "vue";
 
 /** Minimal host for exercising real Vue rendering and component event handlers. */
 export class BindingNode extends EventTarget {
@@ -15,6 +15,12 @@ export class BindingNode extends EventTarget {
     this.tagName = tag.toUpperCase();
   }
   focus() {}
+  contains(node: unknown): boolean {
+    return node === this || this.children.some((child) => child.contains(node));
+  }
+  getBoundingClientRect() {
+    return { top: 0, bottom: 40, height: 40, width: 300, left: 0, right: 300 };
+  }
   getRootNode() {
     return this;
   }
@@ -30,7 +36,11 @@ function detach(node: BindingNode) {
     node.parent.children.splice(node.parent.children.indexOf(node), 1);
   node.parent = null;
 }
-export function renderBindings(component: Component, props = {}) {
+export function renderBindings(
+  component: Component,
+  props = {},
+  plugin?: Plugin
+) {
   const body = new BindingNode("body");
   const renderer = createRenderer<BindingNode, BindingNode>({
     patchProp: (el, key, _previous, value) => {
@@ -62,6 +72,7 @@ export function renderBindings(component: Component, props = {}) {
   });
   const root = new BindingNode();
   const app = renderer.createApp(component, props);
+  if (plugin) app.use(plugin);
   const vm = app.mount(root);
   const nodes = () => {
     function walk(node: BindingNode): BindingNode[] {

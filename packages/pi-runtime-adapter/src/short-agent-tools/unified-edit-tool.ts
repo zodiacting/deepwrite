@@ -13,6 +13,12 @@ import {
   WRITING_EDIT_OVERWRITE_RECOVERY
 } from "../writing-edit-guidance";
 import { WRITING_CONTENT_COUNT_DESCRIPTION } from "../writing-content-counts";
+import {
+  assertDispatchWrite,
+  resolveTeamSource,
+  sourceResultParameters,
+  validateTeamSource
+} from "../team-dispatch-guard";
 import { defineTool, literalUnion } from "./schema";
 import {
   replaceText,
@@ -72,6 +78,7 @@ export function buildShortUnifiedEditTool(
                 : WRITING_EDIT_CONTENT_DESCRIPTION
           })
         ),
+        ...sourceResultParameters(input),
         append: Type.Optional(
           Type.String({
             ...writingContentParameter,
@@ -126,6 +133,19 @@ export function buildShortUnifiedEditTool(
     ),
     executionMode: "sequential",
     execute: async (toolCallId, params, signal) => {
+      const { source_result_id: resultId, source_section_id: sectionId } =
+        params;
+      assertDispatchWrite(
+        input,
+        params.replacements !== undefined ||
+          params.append !== undefined ||
+          params.insert !== undefined ||
+          Boolean(params.content?.trim())
+      );
+      validateTeamSource(input, resultId, sectionId, [
+        ...(params.content !== undefined ? ["content"] : []),
+        ...(params.replacements !== undefined ? ["replacements"] : [])
+      ]);
       assertWritingDocumentAvailable(input, state, "");
       const callInput = { ...input, mutationToolCallId: toolCallId };
       const kind = resolveWritingEditKind(input, state, params);
@@ -148,12 +168,17 @@ export function buildShortUnifiedEditTool(
         Number(Boolean(params.replacements?.length)) +
         Number(params.append !== undefined) +
         Number(params.insert !== undefined) +
-        Number(params.meta !== undefined);
+        Number(params.meta !== undefined) +
+        Number(resultId !== undefined);
       if (intentCount !== 1) {
         throw new Error(
-          input.promptLocale === "en-US"
-            ? "edit requires exactly one of content, replacements, append, insert or meta."
-            : "edit 必须且只能选择 content、replacements、append、insert 或 meta。"
+          input.teamResultStore
+            ? input.promptLocale === "en-US"
+              ? "edit requires exactly one of source_result_id, content, replacements, append, insert or meta."
+              : "edit 必须且只能选择 source_result_id、content、replacements、append、insert 或 meta。"
+            : input.promptLocale === "en-US"
+              ? "edit requires exactly one of content, replacements, append, insert or meta."
+              : "edit 必须且只能选择 content、replacements、append、insert 或 meta。"
         );
       }
       const summary = resolveWritingEditSummary(
@@ -201,7 +226,7 @@ export function buildShortUnifiedEditTool(
             : `未修改：请先用 read 完整读取「${target.title}」。`
         );
       }
-      if (params.content !== undefined) {
+      if (params.content !== undefined || resultId !== undefined) {
         if (
           target.content.trim() &&
           params.overwrite_mode !== REPLACE_ALL_OVERWRITE_MODE
@@ -212,12 +237,16 @@ export function buildShortUnifiedEditTool(
               : WRITING_EDIT_OVERWRITE_RECOVERY
           );
         }
+        const source =
+          resultId === undefined
+            ? undefined
+            : await resolveTeamSource(input, resultId, sectionId, signal);
         return formShortContentProposal(
           callInput,
           state,
           readState,
           target,
-          String(params.content),
+          source?.text ?? String(params.content),
           summary
         );
       }

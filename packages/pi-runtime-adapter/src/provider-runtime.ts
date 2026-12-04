@@ -36,7 +36,10 @@ import {
   isGeminiOpenAIConfig,
   withGeminiOpenAIToolSignatures
 } from "./gemini-openai";
-import { resolveOpenAICompletionsCompat } from "./provider-completions-compat";
+import {
+  resolveOpenAICompletionsCompat,
+  resolveOpenAIResponsesCompat
+} from "./provider-completions-compat";
 import { isMaomaoProvider } from "./maomao-auth-token";
 import { createMaomaoWritingFetch } from "./maomao-writing-fetch";
 import {
@@ -138,28 +141,14 @@ export function buildProviderRuntime(
   if (!baseUrl) {
     throw new Error("当前模型不在 Pi 内置目录中，请填写 API 地址后再试。");
   }
-  const effectiveTemperature =
-    configuredThinkingLevel === "off" &&
-    builtin?.reasoning === true &&
-    builtin.thinkingLevelMap?.off === null
-      ? undefined
-      : temperature;
   const requestModelId = config.requestModelId ?? config.modelId;
 
   const thinkingLevelMap: ThinkingLevelMap = {
     ...(builtin?.thinkingLevelMap ?? {})
   };
-  const compat = resolveOpenAICompletionsCompat(config, builtin);
-  // Pi's Z.AI serializer emits `thinking: disabled` whenever reasoning is
-  // absent, even when the catalog marks off as unsupported. GLM-5.3 rejects
-  // that payload, so stale/off run settings must degrade to its lowest valid
-  // effort instead of attempting to disable mandatory thinking.
-  const mandatoryZaiThinkingFallback =
-    configuredThinkingLevel === "off" &&
-    builtin?.thinkingLevelMap?.off === null &&
-    compat?.thinkingFormat === "zai"
-      ? "low"
-      : undefined;
+  const completionsCompat = resolveOpenAICompletionsCompat(config, builtin);
+  const compat =
+    completionsCompat ?? resolveOpenAIResponsesCompat(config, builtin);
   if (configuredThinkingLevel && configuredThinkingLevel !== "off") {
     const carrier = toPiThinkingLevel(configuredThinkingLevel);
     if (configuredThinkingLevel !== carrier) {
@@ -218,6 +207,24 @@ export function buildProviderRuntime(
     context: Context,
     options?: SimpleStreamOptions
   ) => {
+    const { temperature: requestTemperature, ...streamOptions } = options ?? {};
+    const requestThinkingLevel =
+      options?.reasoning === "xhigh" &&
+      configuredThinkingLevel &&
+      configuredThinkingLevel !== "xhigh" &&
+      toPiThinkingLevel(configuredThinkingLevel) === "xhigh"
+        ? configuredThinkingLevel
+        : (options?.reasoning ?? "off");
+    const allowOff = builtin?.thinkingLevelMap?.off !== null;
+    const effectiveTemperature =
+      requestThinkingLevel === "off" && allowOff
+        ? (temperature ?? requestTemperature)
+        : undefined;
+    // Z.AI rejects Pi's disabled-thinking payload for mandatory-thinking models.
+    const mandatoryZaiThinkingFallback =
+      requestThinkingLevel === "off" &&
+      !allowOff &&
+      completionsCompat?.thinkingFormat === "zai";
     const upstreamOnPayload = options?.onPayload;
     const openCodeHeaders = openCodeRequestHeaders(options?.sessionId);
 
@@ -236,8 +243,8 @@ export function buildProviderRuntime(
       ),
       applyGoogleClaudeThinkingCompatibility(config.api, requestModel.id, {
         ...(isMaomao
-          ? options
-          : applyGeminiWritingSafetySettings(config, options ?? {})),
+          ? streamOptions
+          : applyGeminiWritingSafetySettings(config, streamOptions)),
         ...(options?.timeoutMs === undefined
           ? { timeoutMs: DEFAULT_STREAMING_HEADER_TIMEOUT_MS }
           : {}),
@@ -247,7 +254,7 @@ export function buildProviderRuntime(
                 config,
                 effectiveApiKey,
                 options?.fetch,
-                configuredThinkingLevel
+                requestThinkingLevel
               )
             }
           : {}),
@@ -267,9 +274,7 @@ export function buildProviderRuntime(
               }
             }
           : {}),
-        ...(mandatoryZaiThinkingFallback
-          ? { reasoning: mandatoryZaiThinkingFallback }
-          : {}),
+        ...(mandatoryZaiThinkingFallback ? { reasoning: "low" } : {}),
         ...(effectiveTemperature !== undefined
           ? { temperature: effectiveTemperature }
           : {}),

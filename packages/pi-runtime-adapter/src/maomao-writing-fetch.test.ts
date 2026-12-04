@@ -29,6 +29,45 @@ const config: AgentProviderRuntimeConfig = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Maomao writing transport through Pi", () => {
+  it("uses each request's reasoning for both Pi and the cloud envelope", async () => {
+    const payloads: {
+      thinkingLevel: string;
+      requestBody: Record<string, unknown>;
+    }[] = [];
+    const fetcher: typeof fetch = async (_input, init) => {
+      payloads.push(JSON.parse(String(init?.body)));
+      return new Response("data: [DONE]\n\n", {
+        headers: { "content-type": "text/event-stream" }
+      });
+    };
+    const runtime = buildProviderRuntime(
+      { ...config, reasoning: true },
+      0.7,
+      "max"
+    );
+    const context = {
+      messages: [
+        { role: "user" as const, content: "Reply OK", timestamp: Date.now() }
+      ]
+    };
+    for (const reasoning of ["xhigh", "low", undefined] as const) {
+      const stream = await runtime.streamFn(runtime.model, context, {
+        fetch: fetcher,
+        temperature: 1,
+        ...(reasoning === undefined ? {} : { reasoning })
+      });
+      await stream.result();
+    }
+
+    expect(payloads).toMatchObject([
+      { thinkingLevel: "max", requestBody: { reasoning_effort: "max" } },
+      { thinkingLevel: "low", requestBody: { reasoning_effort: "low" } },
+      { thinkingLevel: "off", requestBody: { temperature: 0.7 } }
+    ]);
+    expect(payloads[0]?.requestBody).not.toHaveProperty("temperature");
+    expect(payloads[1]?.requestBody).not.toHaveProperty("temperature");
+  });
+
   it.each(["gemini-3.1-pro", "deepseek-v4-pro"])(
     "keeps cloud route metadata and completions controls for %s",
     (family) => {
@@ -112,6 +151,16 @@ describe("Maomao writing transport through Pi", () => {
           );
         }
         expect(body.requestBody.input).toBeDefined();
+        expect(body.requestBody.tools).toMatchObject([
+          {
+            name: "lookup",
+            strict: false,
+            parameters: {
+              required: ["id"],
+              properties: { query: { type: "string" } }
+            }
+          }
+        ]);
         const item = {
           type: "message",
           id: "msg-test",
@@ -190,7 +239,14 @@ describe("Maomao writing transport through Pi", () => {
                   {
                     name: "lookup",
                     description: "Lookup",
-                    parameters: { type: "object", properties: {} }
+                    parameters: {
+                      type: "object",
+                      properties: {
+                        id: { type: "string" },
+                        query: { type: "string" }
+                      },
+                      required: ["id"]
+                    }
                   }
                 ]
               },

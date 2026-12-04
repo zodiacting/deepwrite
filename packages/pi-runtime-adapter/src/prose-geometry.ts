@@ -130,14 +130,82 @@ export function measureProseGeometry(text: string): ProseGeometryStats | null {
   };
 }
 
+export interface ProseFastGateVerdict {
+  status: "PASS" | "ALERT";
+  alerts: string[];
+  aiClicheHits: string[];
+}
+
+const HIGH_SIGNAL_AI_CLICHES = [
+  "嘴角勾起一抹",
+  "眼神微眯",
+  "空气仿佛凝固",
+  "心中涌起一股",
+  "垂下眼睑",
+  "心头微凛",
+  "呼吸微顿",
+  "纤毫毕现",
+  "暗金冷泽",
+  "阻滞感骤然",
+  "赫然撞入眼底",
+  "这不仅是一次"
+] as const;
+
+/** Millisecond deterministic red-line audit for drafted prose (shared by team & single-player). */
+export function auditProseFastGate(
+  text: string,
+  precomputed?: ProseGeometryStats | null
+): ProseFastGateVerdict | null {
+  const stats =
+    precomputed === undefined ? measureProseGeometry(text) : precomputed;
+  if (!stats) return null;
+  const alerts: string[] = [];
+  if (!stats.blankLineSeparated) alerts.push("段间未空行");
+  if (stats.maxConsecutiveGe50Paragraphs >= 3)
+    alerts.push(`连续${stats.maxConsecutiveGe50Paragraphs}段≥50字文字墙`);
+  if (stats.ge100ParagraphCount > 0)
+    alerts.push(`含${stats.ge100ParagraphCount}段≥100字大段`);
+  const aiClicheHits: string[] = [];
+  let totalHits = 0;
+  for (const phrase of HIGH_SIGNAL_AI_CLICHES) {
+    let index = text.indexOf(phrase);
+    let count = 0;
+    while (index !== -1) {
+      count += 1;
+      index = text.indexOf(phrase, index + phrase.length);
+    }
+    if (count > 0) {
+      totalHits += count;
+      aiClicheHits.push(count > 1 ? `${phrase}×${count}` : phrase);
+    }
+  }
+  if (totalHits >= 3) {
+    alerts.push(`高频AI套词(${aiClicheHits.slice(0, 4).join("/")})`);
+  }
+  return {
+    status: alerts.length === 0 ? "PASS" : "ALERT",
+    alerts,
+    aiClicheHits
+  };
+}
+
 export function formatProseGeometryReceipt(
   text: string,
   english = false
 ): string | null {
   const stats = measureProseGeometry(text);
   if (!stats) return null;
+  const gate = auditProseFastGate(text, stats);
   if (english) {
-    return `[Measured Prose Geometry] chars ${stats.charCount} | ${stats.paragraphCount} paras (blank-line spaced: ${stats.blankLineSeparated ? "yes" : "NO"}) | avg para ${stats.avgParagraphLength} | 1-sent paras ${stats.singleSentenceParagraphRatio}% | <=40 chars ${stats.le40ParagraphRatio}% | >=80 chars ${stats.ge80ParagraphRatio}% (>=100 chars: ${stats.ge100ParagraphCount}) | max para ${stats.maxParagraphLength} | max >=50-char streak ${stats.maxConsecutiveGe50Paragraphs} | dialogue ${stats.dialogueRatio}% | tail para ${stats.tailParagraphLength}`;
+    const gateLabel =
+      gate?.status === "ALERT"
+        ? ` | fast-gate: ALERT (${gate.alerts.join("; ")})`
+        : " | fast-gate: PASS";
+    return `[Measured Prose Geometry] chars ${stats.charCount} | ${stats.paragraphCount} paras (blank-line spaced: ${stats.blankLineSeparated ? "yes" : "NO"}) | avg para ${stats.avgParagraphLength} | 1-sent paras ${stats.singleSentenceParagraphRatio}% | <=40 chars ${stats.le40ParagraphRatio}% | >=80 chars ${stats.ge80ParagraphRatio}% (>=100 chars: ${stats.ge100ParagraphCount}) | max para ${stats.maxParagraphLength} | max >=50-char streak ${stats.maxConsecutiveGe50Paragraphs} | dialogue ${stats.dialogueRatio}% | tail para ${stats.tailParagraphLength}${gateLabel}`;
   }
-  return `【程序实测排版几何】非空字数 ${stats.charCount}｜${stats.paragraphCount} 段（段间空行：${stats.blankLineSeparated ? "是" : "否"}）｜段均 ${stats.avgParagraphLength} 字｜单句段 ${stats.singleSentenceParagraphRatio}%｜≤20字 ${stats.le20ParagraphRatio}%｜≤40字 ${stats.le40ParagraphRatio}%｜≥80字 ${stats.ge80ParagraphRatio}%（≥100字 ${stats.ge100ParagraphCount} 段）｜最长段 ${stats.maxParagraphLength} 字｜连续≥50字连击 ${stats.maxConsecutiveGe50Paragraphs} 段｜对白 ${stats.dialogueRatio}%｜尾段 ${stats.tailParagraphLength} 字`;
+  const gateLabel =
+    gate?.status === "ALERT"
+      ? `｜硬指标机检：ALERT（${gate.alerts.join("；")}）`
+      : "｜硬指标机检：PASS（零文字墙/空行合规/低AI套话）";
+  return `【程序实测排版几何】非空字数 ${stats.charCount}｜${stats.paragraphCount} 段（段间空行：${stats.blankLineSeparated ? "是" : "否"}）｜段均 ${stats.avgParagraphLength} 字｜单句段 ${stats.singleSentenceParagraphRatio}%｜≤20字 ${stats.le20ParagraphRatio}%｜≤40字 ${stats.le40ParagraphRatio}%｜≥80字 ${stats.ge80ParagraphRatio}%（≥100字 ${stats.ge100ParagraphCount} 段）｜最长段 ${stats.maxParagraphLength} 字｜连续≥50字连击 ${stats.maxConsecutiveGe50Paragraphs} 段｜对白 ${stats.dialogueRatio}%｜尾段 ${stats.tailParagraphLength} 字${gateLabel}`;
 }

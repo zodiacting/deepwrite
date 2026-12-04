@@ -3,6 +3,7 @@
 ## 上游更新与本项目边界
 
 - 功能上游为 `https://github.com/swjybky/deepwrite`；采用按功能移植，禁止用上游目录覆盖本地工作区。更新范围、来源、验证和回滚记录统一维护在 `MIGRATION_PLAN.md`。
+- **网页端迁移基线同步（硬性约定）**：`docs/migration/web-migration-checklist.md` 是云端 Web 化的活基线账本。每次功能更新、契约/存储/运行时改造或执行版本打包发布前，必须同步更新该文档顶部的「基线版本」（对齐目标版本号）、第 `1.2` 节量化指标（若首屏体积、文件数或 IPC 数变化）、第 `0.4` 节「迁移前变更登记表」及受影响章节；`pnpm release:win:full` 已内置前置校验，基线未同步至目标版本将直接阻断发布。
 - 毛毛写作品牌、包命名空间 `@maomaoxiezuo/*`、`window.maomaoxiezuo` 和 `MAOMAOXIEZUO_*` 运行环境约定必须保留；既有作品文件格式和兼容标识不因品牌更新而迁移。
 - 登录与令牌以 `maomaoAuthService`、`maomaoAuthBridge`、`MaomaoLogin.vue`、`maomao-auth-token.ts` 为准；云端技能以 `maomaoCloudSkillService`、`maomaoCloudSkillsBridge` 为准。上游功能更新不得替换这些实现、接口、端点、会话或凭据存储。
 - 上游新增的云端市场、账号流程、官方模型服务迁移或发布源，不属于常规功能移植范围；没有用户明确指示时不要接入。新增本地资料包功能复用 Core 写入、预览和冲突校验，不影响云端技能服务。

@@ -12,6 +12,7 @@ import { prepareContinuityDocuments } from "./continuity-documents";
 import { stableIdParameter, strictObject } from "./schemas";
 import type { LongToolContext } from "./context";
 import { AUTO_APPROVE_PROPOSAL_SUBMITTED } from "../write-approval";
+import { assertDispatchWrite } from "../team-dispatch-guard";
 
 const ROLE_TITLES: Record<LongContinuityFileRole, string> = {
   foreshadowing_changes: "伏笔变化",
@@ -97,13 +98,32 @@ export function buildLedgerCommitTool(ctx: LongToolContext): AgentTool {
           foreshadowing_id: stableIdParameter("foreshadow"),
           beat_id: stableIdParameter("beat"),
           status: StringEnum(["committed", "missed"] as const),
-          evidence: Type.String({ minLength: 1, maxLength: 4_000 })
+          evidence: Type.String({
+            minLength: 1,
+            maxLength: input.teamDispatchOnly ? 80 : 4_000,
+            ...(input.teamDispatchOnly
+              ? { description: "仅填写简短的单行正文证据定位。" }
+              : {})
+          })
         }),
         { maxItems: 100_000 }
       )
     }),
     executionMode: "sequential",
     execute: async (toolCallId, params, signal) => {
+      assertDispatchWrite(input, params.documents !== undefined);
+      if (
+        input.teamDispatchOnly &&
+        params.foreshadowing_touchpoint_decisions.some(
+          ({ evidence }) =>
+            evidence.length > 80 || /[\r\n\u2028\u2029]/u.test(evidence)
+        )
+      )
+        throw new Error(
+          input.promptLocale === "en-US"
+            ? "In team dispatch mode, continuity evidence must be a single-line reference of at most 80 characters."
+            : "团队委派模式下，连续性证据仅接受不超过 80 字的单行定位。"
+        );
       if (params.review_commit_id) {
         if (
           params.documents ||

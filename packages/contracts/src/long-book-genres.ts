@@ -16,6 +16,8 @@ export const LONG_BOOK_GENRES = [
   "武侠",
   "军事",
   "现实",
+  "种田",
+  "快穿",
   "其他"
 ] as const;
 

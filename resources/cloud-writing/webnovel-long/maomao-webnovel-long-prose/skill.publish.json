@@ -1,12 +1,12 @@
 {
   "skillId": "maomao-webnovel-long-prose",
   "displayName": "长篇网文商业正文与去AI味",
-  "summary": "手机竖屏碎段空行规范、去AI文字墙改写、口语化对白潜台词与16大网文毒点清单",
-  "description": "长篇商业网文正文质感与审稿排雷工艺，包含手机竖屏碎段空行几何、去AI味硬性黑名单、口语化对白与潜台词、以及16大商业网文毒点自检清单。内容版本1.6.0；按用户选择授权调用。",
+  "summary": "手机竖屏碎段空行规范、番茄大白话去精修匠气黑名单、口语化对白与17大网文毒点清单",
+  "description": "长篇商业网文正文质感与审稿排雷工艺，包含手机竖屏碎段空行几何、番茄大白话降维与两代去AI味黑名单、口语化对白与潜台词、以及17大商业网文毒点自检清单。内容版本1.7.0；按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
   "tags": ["毛毛写作", "网文", "长篇网文", "写作技能"],
   "remoteDependencies": [],
   "offlineCapable": false,
-  "contentVersion": "1.6.0"
+  "contentVersion": "1.7.0"
 }

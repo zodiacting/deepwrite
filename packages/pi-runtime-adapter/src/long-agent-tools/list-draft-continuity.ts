@@ -30,6 +30,21 @@ export function draftScopeLines(
   index: LongWorkspaceIndexSnapshot,
   scopeId: string
 ): string[] {
+  if (scopeId === "book_line") {
+    const volumes = [...index.plot.volumes].sort(
+      (left, right) =>
+        left.order - right.order || left.id.localeCompare(right.id)
+    );
+    const chapters = orderedLongChapterCards(index);
+    return [
+      listScopeHeader("draft", "全书正文目录", "book_line"),
+      countLine(volumes.length, "卷"),
+      ...volumes.map((volume) => `- ${volume.id} ${volume.title}`),
+      countLine(chapters.length, "张章卡"),
+      ...chapters.map((chapter) => chapterDraftLine(index, chapter)),
+      nextReadLine("read(id=<chapter_id>, document=body)")
+    ];
+  }
   const volume = index.plot.volumes.find(({ id }) => id === scopeId);
   if (volume) {
     const chapters = orderedLongChapterCards(index).filter(

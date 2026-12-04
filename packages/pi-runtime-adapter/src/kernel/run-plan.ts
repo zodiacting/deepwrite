@@ -84,8 +84,13 @@ export interface AgentRunBuildContext {
 export interface AgentRunAssembly {
   systemPrompt: string;
   tools: AgentTool[];
-  /** Execute runtime-owned reads before any model request; return private instructions. */
+  /** Execute runtime-owned reads before any model request; return private instructions appended to systemPrompt. */
   prepareInstructions?(context: {
+    signal: AbortSignal;
+    emit(event: AgentRuntimeEvent): void;
+  }): Promise<string>;
+  /** Execute dynamic per-turn reads appended to the turn's user message without busting systemPrompt prompt cache. */
+  prepareTurnContext?(context: {
     signal: AbortSignal;
     emit(event: AgentRuntimeEvent): void;
   }): Promise<string>;
@@ -102,6 +107,8 @@ export interface AgentRunPlan {
   eventSource: AgentRunEventSource;
   /** Reuses the cached conversation agent under this key; omit for one-shot runs. */
   agentKey?: string;
+  /** Allows routine tool continuations to use a lower reasoning level. */
+  fastToolContinuation?: boolean | "dispatch" | "creative";
   portableToolSchemaProfile: PortableToolSchemaProfile;
   fauxResponses(thinkingLevel: PiThinkingLevel): FauxResponseStep[];
   assertModelBudget?(model: Model<Api>): void;

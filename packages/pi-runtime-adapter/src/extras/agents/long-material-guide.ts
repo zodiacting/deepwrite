@@ -78,6 +78,7 @@ function submissionTool(task: GuideTask): AgentTool {
       "一次提交仿写指南、人设功能位、爽点与钩子模式、开篇拆解；按 needs 决定是否附带核心梗与文风。只能调用一次。",
     parameters,
     ...piStrictToolSampling(parameters),
+    executionMode: "sequential",
     execute: async (_id, params) => {
       if (submitted) throw new Error("本次运行已经提交过仿写指南。");
       const parsed = LongMaterialGuideSubmissionSchema.parse(params);

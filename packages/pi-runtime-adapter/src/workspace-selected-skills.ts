@@ -1,11 +1,29 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { selectRelevantSkillReferences } from "./workspace-skill-references";
+import {
+  isExemplarSkill,
+  isGenreCraft,
+  isPlannerCoreReference,
+  isProseCraft,
+  isReviewerPoisonChecklist,
+  selectRelevantSkillReferences
+} from "./workspace-skill-references";
 export { selectRelevantSkillReferences } from "./workspace-skill-references";
-import type { AgentRuntimeRef } from "@maomaoxiezuo/contracts";
+import type {
+  AgentRuntimeRef,
+  WorkspaceRuntimeContext
+} from "@maomaoxiezuo/contracts";
+type AttachedSkillSnapshot = NonNullable<
+  WorkspaceRuntimeContext["attachedSkills"]
+>[number];
 import { toRuntimeEvents } from "./event-mapping";
 import type { AgentRunAssembly } from "./kernel/run-plan";
 import { formatLoadSkillToolResult } from "./resolve-attached-skill";
 import type { AgentRunInput } from "./runtime-types";
+import type {
+  RuntimeSubagentDefinition,
+  SubagentTaskRequest
+} from "./subagent-types";
+import { hasUserStyleExemplarOverride } from "./writer-style-exemplar";
 
 /** Every explicitly selected cloud entry point is required, without filtering. */
 function selectedEntries(input: AgentRunInput) {
@@ -50,7 +68,8 @@ function instructions(
 /** Share selected methods and a discovery list, never unread reference bodies. */
 export function selectedSkillMethods(input: AgentRunInput): string {
   const entries = selectedEntries(input);
-  const exemplars = selectRelevantSkillReferences(input, entries).filter(
+  const references = selectRelevantSkillReferences(input, entries);
+  const exemplars = references.filter(
     (skill) =>
       skill.id.includes(":ref:exemplar-") ||
       skill.id.startsWith("cloud:maomao-webnovel-exemplars:ref:")
@@ -63,6 +82,15 @@ export function selectedSkillMethods(input: AgentRunInput): string {
         ...exemplars.map((skill) => `#### ${skill.title}\n\n${skill.content}`)
       ].join("\n\n")
     : "";
+  const proseCraft = references.filter(isProseCraft);
+  const proseCraftBlock = proseCraft.length
+    ? [
+        input.promptLocale === "en-US"
+          ? "### Automatically loaded commercial prose guide (use natural spoken rhythm and avoid AI clichés, while preserving story facts)"
+          : "### 本轮自动预载的商业正文与大白话语感参考（对齐自然口语与去 AI 味，作品事实以原稿为准）",
+        ...proseCraft.map((skill) => `#### ${skill.title}\n\n${skill.content}`)
+      ].join("\n\n")
+    : "";
   return instructions(
     [
       ...entries.map((skill) =>
@@ -73,7 +101,8 @@ export function selectedSkillMethods(input: AgentRunInput): string {
           input.promptLocale === "en-US"
         )
       ),
-      ...(exemplarBlock ? [exemplarBlock] : [])
+      ...(exemplarBlock ? [exemplarBlock] : []),
+      ...(proseCraftBlock ? [proseCraftBlock] : [])
     ],
     true,
     (input.workspaceContext?.attachedSkills ?? [])
@@ -89,6 +118,193 @@ export function selectedSkillMethods(input: AgentRunInput): string {
   );
 }
 
+export type ChildSkillRole =
+  "writer" | "reviewer" | "planner" | "landing" | "other";
+
+export function isProseWriterMember(
+  definition: Pick<RuntimeSubagentDefinition, "id" | "name">
+): boolean {
+  return /(?:prose_writer|主笔)/u.test(`${definition.id} ${definition.name}`);
+}
+
+export function classifyChildSkillRole(
+  definition: Pick<RuntimeSubagentDefinition, "id" | "name">,
+  request?: Pick<SubagentTaskRequest, "outputKind">
+): ChildSkillRole {
+  const identity = `${definition.id} ${definition.name}`;
+  // Hard writer lock: prose writers never downgrade to landing mode.
+  if (isProseWriterMember(definition)) return "writer";
+  if (request?.outputKind === "landing") return "landing";
+  if (
+    request?.outputKind === "review" ||
+    /(?:reader_critic|review_editor|quality_review|审稿|审校|完读率|毒点|review|critic)/iu.test(
+      identity
+    )
+  )
+    return "reviewer";
+  if (
+    /(?:opening_editor|plot_architect|hook_planner|beat_architect|卖点|节拍|策划|大纲|章纲)/u.test(
+      identity
+    )
+  )
+    return "planner";
+  if (request?.outputKind === "writing") return "writer";
+  return "other";
+}
+
+function filterEntriesForRole(
+  entries: ReturnType<typeof selectedEntries>,
+  role: ChildSkillRole
+) {
+  if (role === "other") return entries;
+  return entries.filter((entry) => {
+    // Never dump the team-lead orchestration handbook into individual team members.
+    if (/^cloud:maomao-webnovel-(?:long|short)-team$/u.test(entry.id))
+      return false;
+    // Writers and reviewers don't need the broad opening/market encyclopedia entry.
+    if (
+      (role === "writer" || role === "reviewer") &&
+      /^cloud:maomao-webnovel-(?:long|short)-market$/u.test(entry.id)
+    )
+      return false;
+    // Reviewers don't need the exemplar catalog index entry.
+    if (role === "reviewer" && entry.id === "cloud:maomao-webnovel-exemplars")
+      return false;
+    return true;
+  });
+}
+
+/**
+ * Role-scoped child skill injection:
+ * - Strips irrelevant team-lead handbooks to cut prompt noise and latency.
+ * - Preserves matched `genre-*` craft cards so members don't burn warmup `load_skill` turns.
+ * - Always preloads `anti-ai-slop` for writer/reviewer roles when authorized.
+ * - Respects user-owned style exemplars by suppressing competing generic cloud exemplars for writers.
+ */
+export function selectedSkillMethodsForChild(
+  input: AgentRunInput,
+  definition: Pick<RuntimeSubagentDefinition, "id" | "name">,
+  request?: Pick<SubagentTaskRequest, "outputKind">
+): string {
+  const role = classifyChildSkillRole(definition, request);
+  if (role === "landing") return "";
+  if (role === "other") return selectedSkillMethods(input);
+  const allEntries = selectedEntries(input);
+  if (!allEntries.length) return "";
+  const english = input.promptLocale === "en-US";
+  const entries = filterEntriesForRole(allEntries, role);
+  const effectiveEntries = entries.length ? entries : allEntries;
+  const parentIds = new Set(allEntries.map((entry) => entry.id));
+  const references = selectRelevantSkillReferences(input, allEntries);
+  const genreCards = references.filter(isGenreCraft);
+  const genreBlock = genreCards.length
+    ? [
+        english
+          ? "### Automatically matched genre craft guide (apply directly without re-loading)"
+          : "### 本轮自动预载的题材工艺卡（已直接提供，无需重复调用 load_skill）",
+        ...genreCards.map((skill) => `#### ${skill.title}\n\n${skill.content}`)
+      ].join("\n\n")
+    : "";
+
+  const suppressGenericExemplar =
+    role === "writer" && hasUserStyleExemplarOverride(input);
+  const exemplars =
+    role === "reviewer" || suppressGenericExemplar
+      ? []
+      : references.filter(isExemplarSkill);
+  const exemplarBlock = exemplars.length
+    ? [
+        english
+          ? "### Automatically matched genre exemplar (align pacing, emotional contour, and sentence rhythm only; never copy names or plot beats)"
+          : "### 自动匹配的题材标杆样章与情节模板（仅对齐节奏、情绪起伏与句式，严禁照抄示例人名与桥段）",
+        ...exemplars.map((skill) => `#### ${skill.title}\n\n${skill.content}`)
+      ].join("\n\n")
+    : "";
+
+  let proseCraft = references.filter(isProseCraft);
+  if (proseCraft.length === 0 && (role === "writer" || role === "reviewer")) {
+    const authorizedProseCraft = (
+      input.workspaceContext?.attachedSkills ?? []
+    ).find(
+      (skill) =>
+        isProseCraft(skill) &&
+        /^cloud:[^:]+:ref:[^:]+$/u.test(skill.id) &&
+        parentIds.has(skill.id.split(":ref:")[0]!) &&
+        skill.content.length <= 8_000
+    );
+    if (authorizedProseCraft) proseCraft = [authorizedProseCraft];
+  }
+  const proseCraftBlock = proseCraft.length
+    ? [
+        english
+          ? "### Automatically loaded commercial prose guide (use natural spoken rhythm and avoid AI clichés, while preserving story facts)"
+          : "### 本轮自动预载的商业正文与大白话语感参考（对齐自然口语与去 AI 味，作品事实以原稿为准）",
+        ...proseCraft.map((skill) => `#### ${skill.title}\n\n${skill.content}`)
+      ].join("\n\n")
+    : "";
+
+  const preloadedIds = new Set([
+    ...genreCards.map((skill) => skill.id),
+    ...exemplars.map((skill) => skill.id),
+    ...proseCraft.map((skill) => skill.id)
+  ]);
+
+  const roleExtras: AttachedSkillSnapshot[] = [];
+  const authorizedRefs = (input.workspaceContext?.attachedSkills ?? []).filter(
+    (skill) =>
+      /^cloud:[^:]+:ref:[^:]+$/u.test(skill.id) &&
+      !preloadedIds.has(skill.id) &&
+      parentIds.has(skill.id.split(":ref:")[0]!) &&
+      skill.content.length <= 8_000
+  );
+  if (role === "reviewer") {
+    const poisonChecklist = authorizedRefs.find(isReviewerPoisonChecklist);
+    if (poisonChecklist) roleExtras.push(poisonChecklist);
+  } else if (role === "planner") {
+    for (const ref of authorizedRefs) {
+      if (isPlannerCoreReference(ref) && roleExtras.length < 3) {
+        roleExtras.push(ref);
+      }
+    }
+  }
+  for (const extra of roleExtras) preloadedIds.add(extra.id);
+  const roleExtrasBlock = roleExtras.length
+    ? [
+        english
+          ? "### Role-essential reference cards (preloaded directly; do not re-call load_skill for these)"
+          : "### 本岗位必备参考卡（已直接预载，无需再调用 load_skill 重复读取）",
+        ...roleExtras.map((skill) => `#### ${skill.title}\n\n${skill.content}`)
+      ].join("\n\n")
+    : "";
+
+  return instructions(
+    [
+      ...effectiveEntries.map((skill) =>
+        formatLoadSkillToolResult(
+          skill.id,
+          { status: "found", skill },
+          [skill],
+          english
+        )
+      ),
+      ...(genreBlock ? [genreBlock] : []),
+      ...(exemplarBlock ? [exemplarBlock] : []),
+      ...(proseCraftBlock ? [proseCraftBlock] : []),
+      ...(roleExtrasBlock ? [roleExtrasBlock] : [])
+    ],
+    true,
+    (input.workspaceContext?.attachedSkills ?? [])
+      .filter(
+        (skill) =>
+          /:ref:|:part-/u.test(skill.id) &&
+          !preloadedIds.has(skill.id) &&
+          parentIds.has(skill.id.split(/:ref:|:part-/u)[0]!)
+      )
+      .map((skill) => `- ${skill.title} (${skill.id})`),
+    english
+  );
+}
+
 export function selectedSkillPreparation(
   input: AgentRunInput,
   tools: AgentTool[],
@@ -96,10 +312,12 @@ export function selectedSkillPreparation(
 ): AgentRunAssembly["prepareInstructions"] {
   const entries = selectedEntries(input);
   if (!entries.length) return undefined;
-  const required = [
-    ...entries,
-    ...selectRelevantSkillReferences(input, entries)
-  ];
+  const suppressGenericExemplar =
+    !input.teamDispatchOnly && hasUserStyleExemplarOverride(input);
+  const references = selectRelevantSkillReferences(input, entries).filter(
+    (skill) => !(suppressGenericExemplar && isExemplarSkill(skill))
+  );
+  const required = [...entries, ...references];
   return async ({ signal, emit }) => {
     const loader = tools.find((tool) => tool.name === "load_skill");
     if (!loader) throw new Error("所选云端技能的加载工具不可用，本轮已停止。");

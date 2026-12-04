@@ -59,7 +59,7 @@ export function applyDualModelStageSlot(
 ): boolean {
   if (!preferences.enabled) return false;
   const slot = preferences[category];
-  if (!slot.modelId) return false;
+  if (!slot?.modelId) return false;
   const model = models.find((candidate) => candidate.id === slot.modelId);
   if (!model) return false;
   const thinkingLevel =
@@ -195,4 +195,15 @@ export function stageCategoryForLongRoot(
   agentRoot: string | undefined | null
 ): DualModelStageCategory {
   return agentRoot === "draft" ? "drafting" : "planning";
+}
+
+export function resolveEffectiveStageCategory(
+  base: DualModelStageCategory | null,
+  teamLeadActive: boolean,
+  preferences: DualModelWorkflowPreferences = workflowPreferences.value
+): DualModelStageCategory | null {
+  if (!base) return null;
+  return teamLeadActive && Boolean(preferences.planning.modelId)
+    ? "planning"
+    : base;
 }

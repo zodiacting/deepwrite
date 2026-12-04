@@ -1,7 +1,6 @@
 import type { MaterialQueryRunner } from "../material-query-runtime";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import {
-  type PromptLocale,
   type AgentWriteApprovalMode,
   type ExpertDraftSectionSnapshot,
   type ScriptWorkspaceAgentProfile,
@@ -12,6 +11,7 @@ import {
   type WorkspaceRuntimeContext
 } from "@maomaoxiezuo/contracts";
 import type { AgentUserInputRequester } from "../runtime-types";
+import type { TeamDispatchToolsInput } from "../team-dispatch-guard";
 
 export type ShortWorkspaceToolDetails =
   | { kind: "none" }
@@ -139,8 +139,7 @@ export type ShortWorkspaceToolDetails =
 /** Script-facing alias kept separate so its mutation protocol can diverge later. */
 export type ScriptWorkspaceToolDetails = ShortWorkspaceToolDetails;
 
-export interface BuildShortWorkspaceToolsInput {
-  promptLocale?: PromptLocale | undefined;
+export interface BuildShortWorkspaceToolsInput extends TeamDispatchToolsInput {
   workspace: ShortWorkspaceSnapshot;
   profile: ShortWorkspaceAgentProfile;
   writeApprovalMode?: AgentWriteApprovalMode;
@@ -158,8 +157,7 @@ export interface BuildShortWorkspaceToolsInput {
   sharedState?: ShortWorkspaceToolSharedState;
 }
 
-export interface BuildScriptWorkspaceToolsInput {
-  promptLocale?: PromptLocale | undefined;
+export interface BuildScriptWorkspaceToolsInput extends TeamDispatchToolsInput {
   workspace: ScriptWorkspaceSnapshot;
   profile: ScriptWorkspaceAgentProfile;
   writeApprovalMode?: AgentWriteApprovalMode;
@@ -198,8 +196,7 @@ export interface WritingWorkspaceAgentProfile {
     | ScriptWorkspaceAgentProfile["readAccess"];
 }
 
-export interface BuildWritingWorkspaceToolsInput {
-  promptLocale?: PromptLocale | undefined;
+export interface BuildWritingWorkspaceToolsInput extends TeamDispatchToolsInput {
   mutationToolCallId?: string;
   workspaceType: WritingWorkspaceType;
   workspace: WritingWorkspaceSnapshot;

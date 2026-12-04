@@ -185,6 +185,7 @@ export function createAgentRunInput(
       ? { subagentRuntimeConfigs: payload.subagentRuntimeConfigs }
       : {}),
     ...(payload.parallelSubagents ? { parallelSubagents: true } : {}),
+    ...(payload.teamDispatchOnly ? { teamDispatchOnly: true } : {}),
     ...(payload.teamOutputSettings
       ? { teamOutputSettings: payload.teamOutputSettings }
       : {}),

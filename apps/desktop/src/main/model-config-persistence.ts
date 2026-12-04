@@ -70,7 +70,10 @@ export class ModelConfigPersistence {
     this.legacySecretsPath = join(userDataPath, "config", "model-secrets.json");
   }
 
-  async read(): Promise<ModelConfigState> {
+  async readWithStatus(): Promise<{
+    state: ModelConfigState;
+    persistedV3: boolean;
+  }> {
     const raw = await readJson(this.path);
     if (isRecord(raw) && raw.version === 3) {
       if (
@@ -81,11 +84,14 @@ export class ModelConfigPersistence {
       )
         throw new Error("模型配置中的加密密钥数据损坏，无法读取。");
       return {
-        settings: normalizeDiskModelSettings({ ...raw, version: 2 }),
-        secrets: {
-          version: 1,
-          encryptedApiKeys: raw.encryptedApiKeys as Record<string, string>
-        }
+        state: {
+          settings: normalizeDiskModelSettings({ ...raw, version: 2 }),
+          secrets: {
+            version: 1,
+            encryptedApiKeys: raw.encryptedApiKeys as Record<string, string>
+          }
+        },
+        persistedV3: true
       };
     }
     if (
@@ -95,9 +101,16 @@ export class ModelConfigPersistence {
       throw new Error("模型配置版本不受支持，无法读取。");
     }
     return {
-      settings: normalizeDiskModelSettings(raw),
-      secrets: legacySecrets(await readJson(this.legacySecretsPath))
+      state: {
+        settings: normalizeDiskModelSettings(raw),
+        secrets: legacySecrets(await readJson(this.legacySecretsPath))
+      },
+      persistedV3: false
     };
+  }
+
+  async read(): Promise<ModelConfigState> {
+    return (await this.readWithStatus()).state;
   }
 
   async write({ settings, secrets }: ModelConfigState): Promise<void> {

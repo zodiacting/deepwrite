@@ -48,6 +48,10 @@ const dynamicMessages = {
       `原工作目录与应用安装目录重叠（位于安装目录内，或包含安装目录）：\n${rejected}\n\n安装目录由安装程序管理，安装、更新或卸载都可能改动其中的内容。为避免作品丢失，已改用：\n${replacement}\n\n原目录中的文件没有被移动或删除。请把它们移到安装目录之外后，再到“设置 → 工作目录”重新选择。`,
     updateFilesInUseDetail: (count: number) =>
       `还有 ${count} 个其他毛毛写作进程正在运行，可能占用更新所需文件。请先关闭这些进程，或继续安装并在重启后检查版本。`,
+    updateAvailableVersion: (version: string) =>
+      `发现毛毛写作 v${version}，现在下载更新？`,
+    updateReadyVersion: (version: string) =>
+      `毛毛写作 v${version} 已下载，现在重启并安装？`,
     updateNotInstalledDetail: (expected: string, current: string) =>
       `上次预计安装 v${expected}，但本次启动仍是 v${current}。请关闭其他程序进程后重新检查更新。`
   },
@@ -75,6 +79,10 @@ const dynamicMessages = {
       `The previous workspace folder overlaps the application installation folder (it is inside it or contains it):\n${rejected}\n\nThe installation folder is managed by the installer, and installing, updating or uninstalling can change what is inside it. To protect your work 毛毛写作 is now using:\n${replacement}\n\nNothing in the previous folder was moved or deleted. Move it outside the installation folder, then choose it again in Settings → Workspace folder.`,
     updateFilesInUseDetail: (count: number) =>
       `${count} other 毛毛写作 process(es) are still running. They can keep files locked and prevent this update from installing. Close them first, or continue and check the installed version after restart.`,
+    updateAvailableVersion: (version: string) =>
+      `Download 毛毛写作 v${version} now?`,
+    updateReadyVersion: (version: string) =>
+      `毛毛写作 v${version} is ready. Restart and install now?`,
     updateNotInstalledDetail: (expected: string, current: string) =>
       `The installer was expected to install v${expected}, but 毛毛写作 started as v${current}. Close other app processes and retry the update.`
   }

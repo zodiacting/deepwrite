@@ -227,6 +227,7 @@ import {
 import { WorkspaceAgentConfigStore } from "./workspace-agent-config-store";
 import { WorkspaceDirectoryStore } from "./workspace-directory-store";
 import { UpdateService } from "./update-service";
+import { offerStartupUpdate } from "./startup-update";
 import {
   confirmUpdateInstall,
   showFailedUpdateNotice
@@ -2836,11 +2837,26 @@ if (!hasSingleInstanceLock) {
       supervisor.startAll();
       utilitiesStarted = true;
     });
-    await desktopStartup.step("window", () => {
+    const startupWindow = await desktopStartup.step("window", () => {
       mainWindow = createMainWindow();
+      return mainWindow;
     });
-    const failedUpdate = updateService.takeFailedInstall();
-    if (failedUpdate) showFailedUpdateNotice(mainWindow, failedUpdate);
+    const startupUpdates = updateService;
+    const failedUpdate = startupUpdates.takeFailedInstall();
+    const checkStartupUpdate = async (): Promise<void> => {
+      if (failedUpdate)
+        await showFailedUpdateNotice(startupWindow, failedUpdate);
+      if (app.isPackaged) {
+        await offerStartupUpdate(startupWindow, startupUpdates, () => quitting);
+      }
+    };
+    const startUpdateCheck = (): void => {
+      void checkStartupUpdate().catch((error: unknown) => {
+        desktopStartup.log.write("startup-update.failed", { error });
+      });
+    };
+    if (startupWindow.isVisible()) startUpdateCheck();
+    else startupWindow.once("show", startUpdateCheck);
     mainWindowStartupGate.markReady();
     void externalControl.sync(cachedGeneralSettings.externalControlEnabled);
 

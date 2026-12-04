@@ -60,8 +60,24 @@ const models: ModelConfig[] = [
 ];
 
 const members = [
-  { id: "planner", parentAgentId: "long", role: "planning" as const },
-  { id: "writer", parentAgentId: "long", role: "drafting" as const }
+  {
+    id: "planner",
+    name: "02 分卷与章纲节拍师",
+    parentAgentId: "long",
+    role: "planning" as const
+  },
+  {
+    id: "writer",
+    name: "03 商业正文主笔",
+    parentAgentId: "long",
+    role: "drafting" as const
+  },
+  {
+    id: "reviewer",
+    name: "04 毒点与追读审稿编辑",
+    parentAgentId: "long",
+    role: "planning" as const
+  }
 ];
 
 const cleanups: Array<() => void> = [];
@@ -94,8 +110,17 @@ function mount() {
     onApplyBatch: applyBatch
   });
   cleanups.push(() => view.app.unmount());
-  const state = (view.vm.$ as unknown as { setupState: Record<string, any> })
-    .setupState;
+  const state = (
+    view.vm.$ as unknown as { setupState: Record<string, unknown> }
+  ).setupState as {
+    planning: Record<string, unknown>;
+    drafting: Record<string, unknown>;
+    presetIds: Record<string, string>;
+    selectModel(kind: string, slot: unknown, value: string): void;
+    selectPreset(kind: string, slot: unknown, value: string): void;
+    updateThinking(kind: string, slot: unknown, value: string): void;
+    updateTemperature(kind: string, slot: unknown, value: number): void;
+  };
   return { ...view, state, applyBatch };
 }
 
@@ -187,9 +212,14 @@ describe("AgentTeamDualModelBar", () => {
         modelId: "writer-flagship-model",
         thinkingLevel: "off",
         temperature: 0.7
+      }),
+      expect.objectContaining({
+        memberId: "reviewer",
+        modelId: "planning-model",
+        thinkingLevel: "low"
       })
     ]);
-    expect(useDualModelWorkflowPreferences().preferences.value).toMatchObject({
+    expect(useDualModelWorkflowPreferences().preferences.value).toEqual({
       enabled: true,
       onboardingDismissed: true,
       planning: { modelId: "planning-model", thinkingLevel: "high" },

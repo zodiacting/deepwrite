@@ -34,6 +34,7 @@ export default {
   imageNeedsNextTurn: "Images go in the next turn",
   reviewFirst: "Review changes first",
   withdrawTooManyAttachments: "Too many attachments to move back.",
+  dualModelTeamLead: "Team · Lead",
   dualModelPlanning: "Dual model · Planning",
   dualModelDrafting: "Dual model · Drafting",
   openWebnovelOnboarding: "Open novel setup"

@@ -102,12 +102,20 @@ export const SessionPromptCommandPayloadSchema = z
     /** Outcomes of earlier write proposals, reported once with the next turn. */
     proposalSettlements: ProposalSettlementsSchema.optional(),
     agentTeamMode: AgentTeamRunModeSchema.optional(),
+    teamDispatchOnly: z.literal(true).optional(),
     autoApproveCrossStageOperations: z.boolean().optional(),
     /** The user's switch for this run; Main still checks the search settings. */
     webSearchEnabled: z.boolean().optional(),
     workspaceContext: WorkspaceRuntimeContextSchema.optional()
   })
   .superRefine((value, context) => {
+    if (value.teamDispatchOnly && value.agentTeamMode !== "team") {
+      context.addIssue({
+        code: "custom",
+        path: ["teamDispatchOnly"],
+        message: "Team dispatch-only mode requires agentTeamMode=team."
+      });
+    }
     if (
       value.agentTeamMode !== undefined &&
       !value.workspaceContext?.shortWorkspace &&
@@ -259,6 +267,16 @@ export const AgentPromptCommandPayloadSchema =
     const shortWorkspace = value.workspaceContext?.shortWorkspace;
     const scriptWorkspace = value.workspaceContext?.scriptWorkspace;
     const longWorkspace = value.workspaceContext?.longWorkspace;
+    if (
+      value.teamDispatchOnly &&
+      (!value.subagentDefinitions || value.subagentDefinitions.length === 0)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["teamDispatchOnly"],
+        message: "Team dispatch-only mode requires subagent definitions."
+      });
+    }
     if (
       (value.subagentDefinitions !== undefined ||
         value.libraryManagement !== undefined ||

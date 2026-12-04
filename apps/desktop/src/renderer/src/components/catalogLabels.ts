@@ -20,7 +20,9 @@ const genreKeys: Readonly<Record<string, TranslationKey>> = {
   末世: "components.catalogLabels.apocalypse",
   游戏: "components.catalogLabels.gaming",
   古言: "components.catalogLabels.ancientRomance",
-  年代: "components.catalogLabels.periodFiction"
+  年代: "components.catalogLabels.periodFiction",
+  种田: "components.catalogLabels.farmingFiction",
+  快穿: "components.catalogLabels.quickTransmigration"
 };
 const formatKeys: Readonly<Record<string, TranslationKey>> = {
   正文: "components.catalogLabels.manuscript",

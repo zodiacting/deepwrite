@@ -5,12 +5,14 @@ import { formatError } from "../i18n/errors";
 import { uiMessage } from "../ui-feedback";
 
 const t = createScopedTranslator("workspace.cloudSkills");
+const cachedCloudSkillCatalog = new WeakMap<object, CloudSkillCatalogItem[]>();
 
 /** Discovery only. The existing Main service retains all instructions. */
 export function useBookCloudSkills() {
   const items = ref<CloudSkillCatalogItem[]>([]);
   const loading = ref(false);
   const loaded = ref(false);
+  const initialSyncPending = ref(true);
   const error = ref<unknown>(null);
   let pending: Promise<void> | undefined;
   function refresh(): Promise<void> {
@@ -23,7 +25,9 @@ export function useBookCloudSkills() {
     loading.value = true;
     pending = (async () => {
       try {
-        items.value = (await api.syncCatalog()).items;
+        const fetched = (await api.syncCatalog()).items;
+        items.value = fetched;
+        cachedCloudSkillCatalog.set(api, fetched);
         error.value = null;
         loaded.value = true;
       } catch (cause) {
@@ -36,11 +40,25 @@ export function useBookCloudSkills() {
     })();
     return pending;
   }
-  onMounted(() => void refresh());
+  onMounted(async () => {
+    const api =
+      typeof window === "undefined"
+        ? undefined
+        : window.maomaoxiezuo?.maomaoCloudSkills;
+    const cached = api ? cachedCloudSkillCatalog.get(api) : undefined;
+    if (cached) {
+      items.value = cached;
+      loaded.value = true;
+    } else {
+      await refresh();
+    }
+    initialSyncPending.value = false;
+  });
   return {
     items,
     loading,
     loaded,
+    initialSyncPending,
     error,
     refresh,
     options: computed(() =>

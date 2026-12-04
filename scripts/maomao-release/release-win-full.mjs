@@ -43,6 +43,29 @@ export function resolveReleaseVersion(currentVersion, requestedVersion) {
   return next;
 }
 
+export function assertWebMigrationBaselineSynced(
+  checklistMarkdown,
+  targetVersion
+) {
+  const versionTag = `\`v${targetVersion}\``;
+  const headerPattern = new RegExp(
+    `^>\\s*\\*\\*基线版本\\*\\*：\`v${targetVersion.replaceAll(".", "\\.")}\``,
+    "m"
+  );
+  if (!headerPattern.test(checklistMarkdown)) {
+    throw new Error(
+      `docs/migration/web-migration-checklist.md 基线版本未同步至 v${targetVersion}（请先更新顶部 "**基线版本**：${versionTag}" 及第 0.4 节变更登记表后再发布）`
+    );
+  }
+  const logSection =
+    checklistMarkdown.split("### 0.4")[1]?.split("\n## ")[0] ?? "";
+  if (!logSection.includes(versionTag)) {
+    throw new Error(
+      `docs/migration/web-migration-checklist.md 第 0.4 节迁移前变更登记表缺少 ${versionTag} 记录，请先补齐后再发布`
+    );
+  }
+}
+
 export function parseArgs(argv) {
   const options = {
     skipBuild: false,
@@ -98,9 +121,14 @@ async function main() {
   const rootPackagePath = resolve(root, "package.json");
   const desktopPackagePath = resolve(root, "apps/desktop/package.json");
   const updateManifestPath = resolve(root, "update.json");
+  const webChecklistPath = resolve(
+    root,
+    "docs/migration/web-migration-checklist.md"
+  );
   const originalRootPackage = await readJson(rootPackagePath);
   const originalDesktopPackage = await readJson(desktopPackagePath);
   const originalUpdateManifest = await readFile(updateManifestPath, "utf8");
+  const webChecklistMarkdown = await readFile(webChecklistPath, "utf8");
   let bumped = false;
   try {
     if (!options.skipBuild) {
@@ -110,6 +138,7 @@ async function main() {
         originalRootPackage.version,
         options.version
       );
+      assertWebMigrationBaselineSynced(webChecklistMarkdown, nextVersion);
       await writeJson(rootPackagePath, {
         ...originalRootPackage,
         version: nextVersion
@@ -136,6 +165,11 @@ async function main() {
           "never"
         ],
         env
+      );
+    } else {
+      assertWebMigrationBaselineSynced(
+        webChecklistMarkdown,
+        originalRootPackage.version
       );
     }
     run("pnpm", ["release:prepare:win"], env);

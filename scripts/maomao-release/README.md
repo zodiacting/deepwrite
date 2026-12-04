@@ -6,6 +6,7 @@
 
 默认步骤（通常几分钟）：
 
+0. **前置硬性门禁**：在运行发布命令前，先将 `docs/migration/web-migration-checklist.md` 顶部的「基线版本」更新为本次目标版本（如 `v2.0.2`），并在第 `0.4` 节「迁移前变更登记表」追加本次版本的改动与对 Web 迁移的影响（若触及契约、存储、Preload、首屏预算或运行时，同步修订对应章节）。`release:win:full` 启动时会首先校验该基线，未同步会立即报错退出。
 1. 两个 `package.json` 升到下一稳定补丁版本（按字符串排序，`1.7.0` → `1.7.1`）。
 2. `pnpm build`：生产构建、Renderer 检查、构建溯源。
 3. electron-builder 生成 Windows x64 NSIS 安装包。

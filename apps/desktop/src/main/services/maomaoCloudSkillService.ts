@@ -39,6 +39,14 @@ export class MaomaoCloudSkillService {
   private readonly skillsPath: string;
   private readonly appVersion: () => string;
   private epoch = 0;
+  private catalogPending: {
+    epoch: number;
+    task: Promise<CloudSkillCatalog>;
+  } | null = null;
+  private readonly resolvePending = new Map<
+    string,
+    Promise<CloudSkillResolveResult>
+  >();
   private preparation: {
     epoch: number;
     selection: string;
@@ -70,6 +78,8 @@ export class MaomaoCloudSkillService {
   /** Auth bridge invalidates work captured before login, account change or logout. */
   invalidateRuntimeCache(): void {
     this.epoch += 1;
+    this.catalogPending = null;
+    this.resolvePending.clear();
     this.preparation = null;
     this.releases.clear();
     this.privateResources.clear();
@@ -139,13 +149,20 @@ export class MaomaoCloudSkillService {
 
   async syncCatalog(): Promise<CloudSkillCatalog> {
     const epoch = this.epoch;
-    const response = await this.request(
-      `/api/desktop/skills/catalog?client=${CLOUD_SKILL_CLIENT}`
-    );
-    const catalog = parseCloudSkillCatalog(await response.json());
-    this.assertEpoch(epoch);
-    this.catalog = catalog;
-    return catalog;
+    if (this.catalogPending?.epoch === epoch) return this.catalogPending.task;
+    const task = (async () => {
+      const response = await this.request(
+        `/api/desktop/skills/catalog?client=${CLOUD_SKILL_CLIENT}`
+      );
+      const catalog = parseCloudSkillCatalog(await response.json());
+      this.assertEpoch(epoch);
+      this.catalog = catalog;
+      return catalog;
+    })().finally(() => {
+      if (this.catalogPending?.task === task) this.catalogPending = null;
+    });
+    this.catalogPending = { epoch, task };
+    return task;
   }
 
   /** Main-only: native team/default JSON is never part of public discovery. */
@@ -212,25 +229,40 @@ export class MaomaoCloudSkillService {
     );
     const channel = cloudSkillChannel(item, input.channel);
     const epoch = this.epoch;
-    const response = await this.request("/api/desktop/skills/resolve", {
-      method: "POST",
-      body: JSON.stringify({
-        skillId: input.skillId,
-        channel,
-        appVersion: this.appVersion(),
-        // 毛毛 uses Markdown prompt skills rather than an AIONUI ACP backend.
-        agentType: input.agentType || "",
-        client: CLOUD_SKILL_CLIENT
-      })
-    });
-    const resolved = parseCloudSkillResolve(
-      await response.json(),
+    const key = JSON.stringify([
+      epoch,
       input.skillId,
-      channel
-    );
-    this.assertEpoch(epoch);
-    cloudSkillArtifactEndpoint(resolved);
-    return resolved;
+      channel,
+      input.agentType || ""
+    ]);
+    const existing = this.resolvePending.get(key);
+    if (existing) return existing;
+    const task = (async () => {
+      const response = await this.request("/api/desktop/skills/resolve", {
+        method: "POST",
+        body: JSON.stringify({
+          skillId: input.skillId,
+          channel,
+          appVersion: this.appVersion(),
+          // 毛毛 uses Markdown prompt skills rather than an AIONUI ACP backend.
+          agentType: input.agentType || "",
+          client: CLOUD_SKILL_CLIENT
+        })
+      });
+      const resolved = parseCloudSkillResolve(
+        await response.json(),
+        input.skillId,
+        channel
+      );
+      this.assertEpoch(epoch);
+      cloudSkillArtifactEndpoint(resolved);
+      return resolved;
+    })().finally(() => {
+      if (this.resolvePending.get(key) === task)
+        this.resolvePending.delete(key);
+    });
+    this.resolvePending.set(key, task);
+    return task;
   }
 
   async ensureInstalled(

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import type { AgentTeamWorkspaceType } from "@maomaoxiezuo/contracts";
 import { agentTeamSupportsBook } from "@maomaoxiezuo/contracts/renderer";
 import { useBookAgentTeamCatalog } from "../composables/useBookAgentTeamBinding";
@@ -11,21 +11,32 @@ const t = createScopedTranslator("components.bookAgentTeamBindings");
 
 const props = defineProps<{
   workspaceType: AgentTeamWorkspaceType;
-  modelValue: readonly string[];
+  modelValue: readonly string[] | undefined;
+  defaultTeamId?: string | undefined;
   disabled?: boolean;
 }>();
 const emit = defineEmits<{ "update:modelValue": [teamIds: string[]] }>();
 
-const { catalog, loaded } = useBookAgentTeamCatalog();
+const { catalog, loaded, initialLoadPending } = useBookAgentTeamCatalog();
+const boundTeamIds = computed(() => props.modelValue ?? []);
 const teams = computed(() =>
   (catalog.value?.teams ?? []).filter((team) =>
     agentTeamSupportsBook(team, props.workspaceType)
   )
 );
+watch(initialLoadPending, (pending) => {
+  if (pending || !props.defaultTeamId || props.modelValue !== undefined) return;
+  const team = teams.value.find(
+    (candidate) =>
+      candidate.id === props.defaultTeamId &&
+      candidate.workspaceType === props.workspaceType
+  );
+  emit("update:modelValue", team ? [team.id] : []);
+});
 const options = computed(() => [
   { value: "", label: t("addATeam") },
   ...teams.value
-    .filter((team) => !props.modelValue.includes(team.id))
+    .filter((team) => !boundTeamIds.value.includes(team.id))
     .map((team) => ({
       value: team.id,
       label: team.name,
@@ -39,7 +50,7 @@ const enabledTeamName = computed(() => {
   return teams.value.find((team) => team.id === enabledId)?.name;
 });
 const hint = computed(() => {
-  if (props.modelValue.length > 0) return t("onlyTheBoundTeamsRun");
+  if (boundTeamIds.value.length > 0) return t("onlyTheBoundTeamsRun");
   return enabledTeamName.value
     ? t("usesTheEnabledTeam", { name: enabledTeamName.value })
     : t("usesTheEnabledTeamNoneEnabled");
@@ -54,15 +65,15 @@ function teamLabel(id: string): string {
 
 function add(value: unknown): void {
   const id = String(value ?? "").trim();
-  if (id && !props.modelValue.includes(id)) {
-    emit("update:modelValue", [...props.modelValue, id]);
+  if (id && !boundTeamIds.value.includes(id)) {
+    emit("update:modelValue", [...boundTeamIds.value, id]);
   }
 }
 
 function remove(id: string): void {
   emit(
     "update:modelValue",
-    props.modelValue.filter((candidate) => candidate !== id)
+    boundTeamIds.value.filter((candidate) => candidate !== id)
   );
 }
 </script>
@@ -90,8 +101,8 @@ function remove(id: string): void {
       </div>
     </div>
 
-    <div v-if="modelValue.length" class="book-agent-team-chips">
-      <span v-for="id in modelValue" :key="id" class="book-agent-team-chip">
+    <div v-if="boundTeamIds.length" class="book-agent-team-chips">
+      <span v-for="id in boundTeamIds" :key="id" class="book-agent-team-chip">
         {{ teamLabel(id) }}
         <button
           type="button"

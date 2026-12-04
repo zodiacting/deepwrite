@@ -59,6 +59,22 @@ const query = {
 };
 
 describe("persisted team result queries", () => {
+  it("preserves interleaved historical parts without reporting false section boundaries", async () => {
+    const database = await open({
+      subagentRunId: "child",
+      resultSections: { "ep1/part1": "one", ep2: "bee", ep1: "two" },
+      result: {
+        characterCount: 13,
+        complete: true,
+        completedSections: ["ep1/part1", "ep2", "ep1"],
+        missingSections: []
+      }
+    });
+    const page = database.teamResult(query);
+    expect(page?.content).toBe("one\n\nbee\n\ntwo");
+    expect(page?.sectionLengths).toBeUndefined();
+  });
+
   it("pages the exact long result after reopen without hydrating unrelated conversation text", async () => {
     const output = "😀人物：沈宁\n△门开了。\n沈宁：请交给我。\n".repeat(6_000);
     const database = await open({
@@ -113,6 +129,7 @@ describe("persisted team result queries", () => {
     expect(database.teamResult(query)).toMatchObject({
       content: "第一集\n\n第二集",
       complete: false,
+      sectionLengths: [3, 3],
       missingSections: ["ep3"]
     });
     expect(

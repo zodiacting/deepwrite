@@ -13,6 +13,15 @@ import {
 } from "../writing-content-counts";
 import { defineTool } from "./schema";
 import {
+  sourceResultParameters,
+  stateSourceResultParameters
+} from "../team-dispatch-guard";
+import {
+  assertPlotStageDescription,
+  resolveCreateText,
+  validateCreateText
+} from "./create-team-content";
+import {
   draftUnitLabel,
   provisionalIdHint,
   textResult,
@@ -223,6 +232,13 @@ export function buildShortUnifiedCreateTool(
     writingCreateMetaParameter,
     writingSummaryParameter
   } = writingParameters(input);
+  const sources = {
+    ...sourceResultParameters(input),
+    ...stateSourceResultParameters(input)
+  };
+  const stateAlias = {
+    character_state: Type.Optional(writingContentParameter)
+  };
   return defineTool({
     name: "create",
     label:
@@ -248,7 +264,11 @@ export function buildShortUnifiedCreateTool(
                 word_count_requirement:
                   writingCreateMetaParameter.properties.word_count_requirement,
                 content: Type.Optional(writingContentParameter),
-                state: Type.Optional(writingContentParameter)
+                state: Type.Optional(writingContentParameter),
+                ...(input.teamResultStore
+                  ? stateAlias
+                  : ({} as typeof stateAlias)),
+                ...sources
               },
               { additionalProperties: false }
             ),
@@ -264,6 +284,7 @@ export function buildShortUnifiedCreateTool(
         ),
         after_id: writingCreateMetaParameter.properties.after_id,
         content: Type.Optional(writingContentParameter),
+        ...sources,
         state: Type.Optional(
           Type.Unsafe<string>({
             ...writingContentParameter,
@@ -288,6 +309,7 @@ export function buildShortUnifiedCreateTool(
     ),
     executionMode: "sequential",
     execute: async (toolCallId, params, signal) => {
+      validateCreateText(input, params);
       assertWritingDocumentAvailable(input, state, "");
       const callInput = { ...input, mutationToolCallId: toolCallId };
       if (params.items !== undefined) {
@@ -296,13 +318,22 @@ export function buildShortUnifiedCreateTool(
           params.meta ||
           params.content !== undefined ||
           params.state !== undefined ||
-          params.character_state !== undefined
+          params.character_state !== undefined ||
+          params.source_result_id !== undefined ||
+          params.state_source_result_id !== undefined
         )
           throw new Error(
             input.promptLocale === "en-US"
-              ? "items requires draft_section and excludes top-level meta, content and state."
-              : "items 仅用于 draft_section，不能与顶层 meta、content、state 混用。"
+              ? "items requires draft_section and excludes top-level meta, content, state and result references."
+              : "items 仅用于 draft_section，不能与顶层 meta、content、state 或成果引用混用。"
           );
+        for (const item of params.items) validateCreateText(input, item);
+        const items = [];
+        for (const item of params.items)
+          items.push({
+            ...item,
+            ...(await resolveCreateText(input, item, signal))
+          });
         const summary =
           params.summary?.trim() ||
           (input.promptLocale === "en-US"
@@ -311,7 +342,7 @@ export function buildShortUnifiedCreateTool(
         return draftSectionCreation(
           callInput,
           state,
-          params.items,
+          items,
           params.after_id,
           summary
         );
@@ -323,15 +354,25 @@ export function buildShortUnifiedCreateTool(
             : "单项创建必须提供 meta，插入位置使用 meta.after_id。"
         );
       const meta = params.meta;
+      if (params.kind === "plot_stage")
+        assertPlotStageDescription(input, meta.description);
       const title = requireTitle(input, meta);
-      if (params.state !== undefined && params.character_state !== undefined)
+      if (
+        params.kind !== "draft_section" &&
+        (params.state !== undefined ||
+          params.character_state !== undefined ||
+          params.state_source_result_id !== undefined)
+      )
         throw new Error(
           input.promptLocale === "en-US"
-            ? "Supply only one of state and character_state."
-            : "state 和 character_state 只能传一个。"
+            ? `${params.kind} does not accept state.`
+            : `${params.kind} 不接受 state。`
         );
-      const stateContent = params.state ?? params.character_state;
-      const content = String(params.content ?? "");
+      const { content, state: stateContent } = await resolveCreateText(
+        input,
+        params,
+        signal
+      );
       const summary =
         String(params.summary ?? "").trim() ||
         (input.promptLocale === "en-US"
@@ -344,24 +385,10 @@ export function buildShortUnifiedCreateTool(
           "word_count_requirement",
           "after_id"
         ]);
-        if (stateContent !== undefined) {
-          throw new Error(
-            input.promptLocale === "en-US"
-              ? "character does not accept state."
-              : "character 不接受 state。"
-          );
-        }
         return characterCreation(callInput, state, title, content, summary);
       }
       if (params.kind === "plot_stage") {
         rejectFields(input, meta, ["word_count_requirement", "after_id"]);
-        if (stateContent !== undefined) {
-          throw new Error(
-            input.promptLocale === "en-US"
-              ? "plot_stage does not accept state."
-              : "plot_stage 不接受 state。"
-          );
-        }
         const description = meta.description?.trim() ?? "";
         if (!description) {
           throw new Error(
@@ -389,7 +416,7 @@ export function buildShortUnifiedCreateTool(
             title,
             word_count_requirement: meta.word_count_requirement ?? "",
             content,
-            state: stateContent ?? ""
+            state: stateContent
           }
         ],
         meta.after_id?.trim(),

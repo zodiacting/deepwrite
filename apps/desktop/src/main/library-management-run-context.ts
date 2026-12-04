@@ -4,6 +4,7 @@ import {
   CommandEnvelopeSchema,
   LibraryManagementQueryResultSchema,
   LibraryManagementRuntimeContextSchema,
+  type AgentTeamCatalogSnapshot,
   type CommandEnvelope,
   type CommandResult,
   type WorkspaceRuntimeContext,
@@ -15,7 +16,8 @@ export async function prepareLibraryManagementRunContext(
   workspace: WorkspaceRuntimeContext | undefined,
   teams: Pick<AgentTeamConfigStore, "list"> &
     Partial<Pick<AgentTeamConfigStore, "cloudOnly">>,
-  request: (command: CommandEnvelope) => Promise<CommandResult>
+  request: (command: CommandEnvelope) => Promise<CommandResult>,
+  teamSnapshot?: AgentTeamCatalogSnapshot
 ): Promise<LibraryManagementRuntimeContext | undefined> {
   const scope = workspace?.longWorkspace
     ? { bookType: "long" as const, bookId: workspace.longWorkspace.bookId }
@@ -25,7 +27,7 @@ export async function prepareLibraryManagementRunContext(
         ? { bookType: "short" as const, bookId: workspace.shortWorkspace.id }
         : undefined;
   if (!scope) return undefined;
-  const settings = (await teams.list()).builtinSubagents;
+  const settings = (teamSnapshot ?? (await teams.list())).builtinSubagents;
   const managers: LibraryManagementRuntimeContext["managers"] = [];
   for (const domain of ["skill", "material"] as const) {
     if (settings[domain].enabled && !(teams.cloudOnly && domain === "skill")) {

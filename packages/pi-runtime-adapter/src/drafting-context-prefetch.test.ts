@@ -133,6 +133,28 @@ describe("read-only drafting context prefetch", () => {
     expect(await preview(input)).toContain("chapter_two/body");
     expect(executor.mock.calls[0]![0].type).toBe("long.getWorkspaceIndex");
   });
+  it("falls back to the first unwritten chapter when activeChapterCardId is unset, and honors explicit chapter hints", async () => {
+    const { input, bodies, index } = longHarness();
+    index.chapters[1]!.body.updatedAt = index.chapters[1]!.body.updatedAt;
+    bodies.set(index.chapters[1]!.body.id, "");
+    input.workspaceContext!.longWorkspace!.navigation.chapterCards[1]!.bodyStatus =
+      "empty";
+    delete input.workspaceContext!.longWorkspace!.activeChapterCardId;
+
+    const fallbackText = await preview(input);
+    expect(fallbackText).toContain("[Active chapter card: chapter_two]");
+    expect(fallbackText).toContain("Previous chapter tail: chapter_one/body");
+
+    const hintedText =
+      (await draftingContextPreparation(
+        input,
+        "按章卡 chapter_one 精修第1章正文"
+      )?.({
+        signal: new AbortController().signal,
+        emit: () => {}
+      })) ?? "";
+    expect(hintedText).toContain("[Active chapter card: chapter_one]");
+  });
   it.each([false, true])(
     "preloads bounded in-memory short/script tails (script=%s)",
     async (script) => {

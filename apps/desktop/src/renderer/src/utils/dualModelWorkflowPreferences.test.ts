@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
   DUAL_MODEL_WORKFLOW_STORAGE_KEY,
   loadDualModelWorkflowPreferences,
   parseDualModelWorkflowPreferences,
+  resolveEffectiveStageCategory,
   saveDualModelWorkflowPreferences,
   stageCategoryForLongRoot,
   stageCategoryForShortStage
@@ -72,4 +73,43 @@ describe("dual model workflow preferences", () => {
     expect(stageCategoryForLongRoot("draft")).toBe("drafting");
     expect(stageCategoryForLongRoot("plot_design")).toBe("planning");
   });
+
+  it("uses the planning slot for team leads when configured", () => {
+    const preferences = {
+      ...DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
+      enabled: true,
+      planning: { modelId: "reasoner" }
+    };
+    expect(resolveEffectiveStageCategory("drafting", true, preferences)).toBe(
+      "planning"
+    );
+    expect(resolveEffectiveStageCategory("drafting", false, preferences)).toBe(
+      "drafting"
+    );
+    expect(resolveEffectiveStageCategory(null, true, preferences)).toBeNull();
+    expect(
+      resolveEffectiveStageCategory(
+        "drafting",
+        true,
+        DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES
+      )
+    ).toBe("drafting");
+  });
+
+  it.each([{ modelId: "flash", thinkingLevel: "off" }, "obsolete-value"])(
+    "ignores legacy dispatching data %j without resetting the two slots",
+    (dispatching) => {
+      const saved = {
+        enabled: true,
+        onboardingDismissed: true,
+        planning: { modelId: "reasoner", thinkingLevel: "high" },
+        drafting: { modelId: "writer", thinkingLevel: "off", temperature: 0.9 }
+      };
+      expect(
+        parseDualModelWorkflowPreferences(
+          JSON.stringify({ ...saved, dispatching })
+        )
+      ).toEqual(saved);
+    }
+  );
 });

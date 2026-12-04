@@ -2,11 +2,11 @@
   "skillId": "maomao-webnovel-long-pacing",
   "displayName": "长篇网文爽点节奏与分卷设计",
   "summary": "长篇25/75情绪容量放大、高潮切片连发、半拍断章卡点、人设功能位与双轨POV纪律",
-  "description": "长篇商业网文的25/75容量配比、爽点与经营发育正反馈、半拍断章卡点公式、人物功能位、分卷高潮切片与双轨视角纪律，用于章纲拆解与长篇防崩盘。内容版本1.6.0；按用户选择授权调用。",
+  "description": "长篇商业网文的25/75容量配比、爽点与经营发育正反馈、半拍断章卡点公式、人物功能位、分卷高潮切片与双轨视角纪律，用于章纲拆解与长篇防崩盘。内容版本1.7.0；按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
   "tags": ["毛毛写作", "网文", "长篇网文", "写作技能"],
   "remoteDependencies": [],
   "offlineCapable": false,
-  "contentVersion": "1.6.0"
+  "contentVersion": "1.7.0"
 }

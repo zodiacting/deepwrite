@@ -15,9 +15,10 @@ export default {
   teamToggleLabel: "{action}{name}",
   disable: "关闭",
   enable: "启用",
-  dualModelTitle: "双模型快速分工",
-  dualModelExplanation: "规划审稿用推理模型，正文用文笔模型；下方可逐人微调。",
-  planningModel: "规划与审稿模型",
+  dualModelTitle: "团队模型快速分工",
+  dualModelExplanation:
+    "启用的团队成员都绑定模型后，规划模型兼任总编。首轮判断和异常研判使用预设思考深度，常规工具步骤和通过 source_result_id 原样保存定稿时，在模型支持的情况下自动降低思考深度。正文岗执笔，审稿岗默认轻思考。",
+  planningModel: "规划与团队总编模型",
   draftingModel: "正文与润色模型",
   planningMemberCount: "应用到 {count} 个规划/审稿岗",
   draftingMemberCount: "应用到 {count} 个正文岗",

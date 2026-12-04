@@ -19,6 +19,7 @@ export function decompositionTopicTool(
   return defineStrictTool({
     name: "plan_decomposition_topic",
     label: "登记专题",
+    executionMode: "sequential",
     description:
       "只在整合或审校阶段登记有必要的补充专题，每包至多 5 个、每任务至多 20 个，且本包总单元不能超过 20。登记成功后必须分派 generalist 完成。",
     parameters: Type.Object({

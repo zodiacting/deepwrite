@@ -1,6 +1,6 @@
 ---
 name: maomao-webnovel-long-prose
-description: 长篇商业网文正文质感与审稿排雷工艺，包含去AI味硬性黑名单、口语化对白与潜台词、以及15大商业网文毒点自检清单。
+description: 长篇商业网文正文质感与审稿排雷工艺，包含去AI味硬性黑名单、口语化对白与潜台词、以及17大商业网文毒点自检清单。
 ---
 
 # 长篇网文商业正文与去AI味
@@ -11,7 +11,7 @@ description: 长篇商业网文正文质感与审稿排雷工艺，包含去AI�
 
 - [网文去 AI 味硬性黑名单：套词替换、禁鸡汤与改写范例](references/anti-ai-slop.md)
 - [网文口语化对白、立场交锋与潜台词工艺](references/dialogue-and-subtext.md)
-- [网文常见 15 大毒点自检清单](references/reader-poison-checklist.md)
+- [网文常见 17 大毒点自检清单](references/reader-poison-checklist.md)
 
 ## 使用原则
 

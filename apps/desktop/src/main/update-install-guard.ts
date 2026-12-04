@@ -96,11 +96,11 @@ export async function confirmUpdateInstall(
   return response === 0;
 }
 
-export function showFailedUpdateNotice(
+export async function showFailedUpdateNotice(
   window: BrowserWindow | undefined,
   expectedVersion: string
-): void {
-  void showWarning(window, {
+): Promise<void> {
+  await showWarning(window, {
     type: "warning",
     title: nativeText("updateNotInstalled"),
     message: nativeText("updateNotInstalled"),

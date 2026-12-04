@@ -94,6 +94,13 @@ export class UpdateService {
 
   check(): Promise<UpdateState> {
     if (this.checkPromise) return this.checkPromise;
+    if (
+      this.downloadPromise ||
+      this.state.status === "downloaded" ||
+      this.state.status === "installing"
+    ) {
+      return Promise.resolve(this.getState());
+    }
     this.checkPromise = this.performCheck().finally(() => {
       this.checkPromise = undefined;
     });

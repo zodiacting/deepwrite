@@ -18,7 +18,16 @@ export const createDefaultTeamOutputSettings = (): TeamOutputSettings => ({
 
 export const TEAM_RESULT_MAX_CHARACTERS = 2_000_000;
 export const TEAM_RESULT_PAGE_CHARACTERS = 8_000;
+export const TEAM_RESULT_MAX_PAGE_CHARACTERS = 24_000;
+const teamResultSectionLayout = {
+  expectedSections: z.array(z.string().min(1).max(120)).optional(),
+  // Lengths of the grouped sections in completedSections order, without
+  // the separators between sections. Persisted results can then be split
+  // without guessing boundaries from the manuscript.
+  sectionLengths: z.array(z.number().int().positive()).optional()
+};
 export const TeamResultMetadataSchema = z.object({
+  ...teamResultSectionLayout,
   continuedFrom: z.string().min(1).max(200).optional(),
   characterCount: z.number().int().nonnegative(),
   complete: z.boolean(),
@@ -35,14 +44,15 @@ export const TeamResultReadQuerySchema = z.object({
     .number()
     .int()
     .min(1)
-    .max(12_000)
+    .max(TEAM_RESULT_MAX_PAGE_CHARACTERS)
     .default(TEAM_RESULT_PAGE_CHARACTERS)
 });
 export type TeamResultReadQuery = z.infer<typeof TeamResultReadQuerySchema>;
 export const TeamResultReadPageSchema = z.object({
+  ...teamResultSectionLayout,
   resultId: z.string().min(1),
   continuedFrom: z.string().min(1).max(200).optional(),
-  content: z.string().max(12_000),
+  content: z.string().max(TEAM_RESULT_MAX_PAGE_CHARACTERS),
   totalCharacters: z.number().int().nonnegative(),
   nextOffset: z.number().int().nonnegative().nullable(),
   complete: z.boolean(),

@@ -80,6 +80,7 @@ const props = defineProps<{
   agentWorkspaceType: "short" | "script" | "long" | undefined;
   agentBookId?: string | undefined;
   dualModelStageCategory?: DualModelStageCategory | null;
+  dualModelTeamLead?: boolean;
   libraryDomain: LibraryAgentDomain | undefined;
   availableSkills: ComposerReferenceOption[];
   availableMaterials: ComposerReferenceOption[];
@@ -545,9 +546,11 @@ defineExpose({ focusInput });
                 type="button"
                 :aria-label="
                   t(
-                    props.dualModelStageCategory === 'planning'
-                      ? 'dualModelPlanning'
-                      : 'dualModelDrafting'
+                    props.dualModelTeamLead
+                      ? 'dualModelTeamLead'
+                      : props.dualModelStageCategory === 'planning'
+                        ? 'dualModelPlanning'
+                        : 'dualModelDrafting'
                   )
                 "
                 :title="t('openWebnovelOnboarding')"
@@ -555,9 +558,11 @@ defineExpose({ focusInput });
               >
                 {{
                   t(
-                    props.dualModelStageCategory === "planning"
-                      ? "dualModelPlanning"
-                      : "dualModelDrafting"
+                    props.dualModelTeamLead
+                      ? "dualModelTeamLead"
+                      : props.dualModelStageCategory === "planning"
+                        ? "dualModelPlanning"
+                        : "dualModelDrafting"
                   )
                 }}
               </button>

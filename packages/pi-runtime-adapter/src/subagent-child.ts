@@ -13,9 +13,12 @@ import {
   createTeamResultCapture,
   type TeamResultCapture
 } from "./team-result-capture";
+import { formatProseGeometryReceipt } from "./prose-geometry";
+import { resolveFastReviewThinkingLevel } from "./kernel/tool-thinking-gear";
+import { classifyChildSkillRole } from "./workspace-selected-skills";
 import {
   teamOutputInstruction,
-  teamSubmissionCharacters
+  teamSubmitMaxCharacters
 } from "./team-output-policy";
 import { runSubagentLifecycle } from "./subagent-lifecycle";
 import { waitForSubagentPreparation } from "./subagent-preparation";
@@ -34,6 +37,8 @@ import {
   SUBAGENT_SUMMARY_MAX_LENGTH
 } from "./subagent-helpers";
 import {
+  landingSubagentRuntime,
+  resolveLandingSubagentModel,
   resolveSubagentModel,
   subagentModelRuntime,
   withoutProviderRetries
@@ -54,7 +59,117 @@ import {
   type SubagentWriteLock
 } from "./subagent-write-lock";
 
-const HANDOFF_SUMMARY_MAX_LENGTH = 6_000;
+const HANDOFF_SUMMARY_MAX_LENGTH = 12_000;
+const REVIEWER_INLINE_RESULT_MAX_LENGTH = 10_000;
+const REVIEWER_MATERIAL_CATALOG_MAX_LENGTH = 2_000;
+const TASK_REFERENCED_RESULTS_MAX_CHARS = 16_000;
+const SUBRUN_ID_PATTERN = /\bsubrun_[a-f0-9]{8}\b/gu;
+const REVISION_TASK_PATTERN =
+  /返修|精修|润色|微调|修改单|审稿单|按审稿|依审稿|\brev(?:ise|ision)\b|\bpolish\b/iu;
+const WRITER_RESULT_NAME_PATTERN = /主笔|writer|prose/iu;
+const REVIEWER_RESULT_NAME_PATTERN = /审稿|审校|毒点|完读率|review|critic/iu;
+
+function isRevisionSubagentTask(
+  request: Pick<SubagentTaskRequest, "key" | "task">
+): boolean {
+  return REVISION_TASK_PATTERN.test(`${request.key} ${request.task}`);
+}
+
+async function inlineReferencedTeamResults(
+  request: Pick<SubagentTaskRequest, "key" | "task">,
+  isWriter: boolean,
+  handoffs: readonly SubagentHandoff[],
+  resultStore: BuildSpawnSubagentToolInput["resultStore"],
+  signal: AbortSignal | undefined,
+  english: boolean
+): Promise<AgentMessage | undefined> {
+  if (!resultStore) return undefined;
+  const handoffIds = new Set(
+    handoffs
+      .map((item) => item.resultId)
+      .filter((id): id is string => Boolean(id))
+  );
+  const referencedIds = [
+    ...new Set(
+      [...request.task.matchAll(SUBRUN_ID_PATTERN)]
+        .map((match) => match[0])
+        .filter((id) => !handoffIds.has(id))
+    )
+  ].slice(0, 3);
+  if (
+    !referencedIds.length &&
+    isWriter &&
+    isRevisionSubagentTask(request) &&
+    typeof resultStore.recent === "function"
+  ) {
+    const recent = resultStore.recent(6);
+    const latestDraft = recent.find(
+      (item) =>
+        !handoffIds.has(item.id) &&
+        !item.metadata.continuedFrom &&
+        (item.includeProseGeometry ||
+          WRITER_RESULT_NAME_PATTERN.test(item.name))
+    );
+    const latestReview = recent.find(
+      (item) =>
+        !handoffIds.has(item.id) &&
+        item.id !== latestDraft?.id &&
+        !item.metadata.continuedFrom &&
+        REVIEWER_RESULT_NAME_PATTERN.test(item.name)
+    );
+    if (latestDraft) referencedIds.push(latestDraft.id);
+    if (latestReview) referencedIds.push(latestReview.id);
+  }
+  if (!referencedIds.length) return undefined;
+  let remaining = TASK_REFERENCED_RESULTS_MAX_CHARS;
+  const blocks: string[] = [];
+  for (const id of referencedIds) {
+    if (remaining < 400) break;
+    const stored =
+      resultStore.get(id) ??
+      (await resultStore
+        .read(id, 0, remaining, signal)
+        .then((page) =>
+          page
+            ? {
+                id: page.resultId,
+                name: page.resultId,
+                text: page.content,
+                totalCharacters: page.totalCharacters,
+                truncated: page.nextOffset !== null
+              }
+            : undefined
+        )
+        .catch(() => undefined));
+    if (!stored || !stored.text.trim()) continue;
+    const totalCharacters =
+      "totalCharacters" in stored ? stored.totalCharacters : stored.text.length;
+    const slice = stored.text.slice(0, remaining);
+    const complete =
+      slice.length === stored.text.length &&
+      !("truncated" in stored && stored.truncated);
+    remaining -= slice.length;
+    blocks.push(
+      [
+        english
+          ? `### Referenced result ${id} (${stored.name}, ${totalCharacters} chars${complete ? ", full text inlined — no need to call read_team_result" : ", head inlined — read remainder via offset if needed"})`
+          : `### 任务引用的前置成果 ${id}（${stored.name}｜共 ${totalCharacters} 字${complete ? "｜完整全文已直传，无需再调用 read_team_result" : "｜前段已直传，如需后段再按 offset 补读"}）`,
+        slice
+      ].join("\n")
+    );
+  }
+  if (!blocks.length) return undefined;
+  return {
+    role: "user",
+    content: [
+      english
+        ? "[Inlined referenced team results] These prior results were referenced in your task and are provided directly:"
+        : "【已直传的任务引用成果】以下为你任务中提到的历史成果原文，请直接使用，勿重复调用 read_team_result：",
+      ...blocks
+    ].join("\n\n"),
+    timestamp: Date.now()
+  };
+}
 
 export interface SubagentTaskContext {
   parentToolCallId: string;
@@ -74,7 +189,9 @@ export function childRuntime(
   input: BuildSpawnSubagentToolInput,
   request: SubagentTaskRequest
 ): AgentRuntimeRef {
-  return subagentModelRuntime(input, request.definition);
+  return classifyChildSkillRole(request.definition, request) === "landing"
+    ? landingSubagentRuntime(input, request.definition)
+    : subagentModelRuntime(input, request.definition);
 }
 
 export function createSubagentRunId(
@@ -124,15 +241,39 @@ export function reportUnstartedSubagentTask(
   );
 }
 
-function handoffMessage(handoffs: readonly SubagentHandoff[]): AgentMessage {
+function handoffMessage(
+  handoffs: readonly SubagentHandoff[],
+  resultStore: BuildSpawnSubagentToolInput["resultStore"],
+  inlineFullForReview: boolean,
+  english = false
+): AgentMessage {
   return {
     role: "user",
     content: [
-      "【前置任务交接】本任务依赖的前置子任务已经完成，以下是它们的交接摘要，按需参考：",
-      ...handoffs.map(
-        (handoff) =>
-          `### ${handoff.key}（${handoff.name}）${handoff.resultId ? `｜完整成果 ID：${handoff.resultId}，请用 read_team_result 读全文` : ""}\n${handoff.summary.slice(0, HANDOFF_SUMMARY_MAX_LENGTH)}`
-      )
+      english
+        ? "[Prior task handoff] Dependent upstream tasks finished. Review the handoffs below:"
+        : "【前置任务交接】本任务依赖的前置子任务已经完成，以下是它们的交接内容，按需参考：",
+      ...handoffs.map((handoff) => {
+        const stored =
+          inlineFullForReview && handoff.resultId
+            ? resultStore?.get(handoff.resultId)
+            : undefined;
+        if (
+          stored &&
+          !stored.metadata.continuedFrom &&
+          stored.text.length <= REVIEWER_INLINE_RESULT_MAX_LENGTH
+        ) {
+          const geometry = stored.includeProseGeometry
+            ? formatProseGeometryReceipt(stored.text, english)
+            : null;
+          return [
+            `### ${handoff.key}（${handoff.name}）｜成果 ID：${handoff.resultId}（${stored.text.length} 字｜完整全文已直传，无需再调用 read_team_result）`,
+            ...(geometry ? [geometry] : []),
+            stored.text
+          ].join("\n");
+        }
+        return `### ${handoff.key}（${handoff.name}）${handoff.resultId ? `｜完整成果 ID：${handoff.resultId}，请用 read_team_result 读全文` : ""}\n${handoff.summary.slice(0, HANDOFF_SUMMARY_MAX_LENGTH)}`;
+      })
     ].join("\n\n"),
     timestamp: Date.now()
   };
@@ -147,25 +288,69 @@ export async function runSubagentTask(
   const { request, signal } = context;
   const definition = request.definition;
   const mode = subagentAgentMode(definition);
+  const childRole = classifyChildSkillRole(definition, request);
+  const isWriter = childRole === "writer";
+  const isReviewer = childRole === "reviewer";
+  const isLanding = childRole === "landing";
+  const english = input.promptLocale === "en-US";
   const childMessages =
     definition.contextMode === "parent-snapshot"
       ? snapshotSubagentHistory(input.getParentMessages?.() ?? [])
       : [];
   if (mode !== "pure-bare" && input.materialContext?.trim()) {
+    const trimmedMaterials = input.materialContext.trim();
+    const materialBody =
+      (isReviewer || isLanding) &&
+      trimmedMaterials.length > REVIEWER_MATERIAL_CATALOG_MAX_LENGTH
+        ? english
+          ? "Linked materials are available on demand via query_linked_material_entries (omitted here to keep this step fast)."
+          : "本轮关联素材可通过 query_linked_material_entries 按需查询（本步省略全量目录以提速）。"
+        : trimmedMaterials;
     childMessages.push({
       role: "user",
-      content: `【本轮可按需读取的素材上下文】\n${input.materialContext.trim()}`,
+      content: `【本轮可按需读取的素材上下文】\n${materialBody}`,
       timestamp: Date.now()
     });
   }
-  if (mode !== "pure-bare" && input.skillContext?.trim()) {
+  const resolvedSkillContext = input.skillContextForChild
+    ? input.skillContextForChild(definition, request)
+    : input.skillContext;
+  if (mode !== "pure-bare" && resolvedSkillContext?.trim()) {
     childMessages.push({
       role: "user",
-      content: input.skillContext,
+      content: resolvedSkillContext,
       timestamp: Date.now()
     });
   }
-  if (handoffs.length > 0) childMessages.push(handoffMessage(handoffs));
+  if (
+    mode !== "pure-bare" &&
+    (isWriter || isReviewer) &&
+    input.draftingContext
+  ) {
+    const prefetched = await input.draftingContext(request.task);
+    if (prefetched.trim()) {
+      childMessages.push({
+        role: "user",
+        content: prefetched.trim(),
+        timestamp: Date.now()
+      });
+    }
+  }
+  if (handoffs.length > 0)
+    childMessages.push(
+      handoffMessage(handoffs, input.resultStore, isReviewer, english)
+    );
+  if (mode !== "pure-bare") {
+    const referencedMessage = await inlineReferencedTeamResults(
+      request,
+      isWriter,
+      handoffs,
+      input.resultStore,
+      signal,
+      english
+    );
+    if (referencedMessage) childMessages.push(referencedMessage);
+  }
   const base = progressBase(input, context);
   const emitProgress = emitter(context);
   emitProgress(
@@ -183,15 +368,52 @@ export async function runSubagentTask(
   let child: Agent;
   let resultCapture: TeamResultCapture | undefined;
   let childTask = request.task;
+  let childRuntimeConfig:
+    BuildSpawnSubagentToolInput["parentRuntimeConfig"] | undefined;
   try {
-    const resolvedModel = resolveSubagentModel(
-      input,
-      definition,
-      `子智能体「${definition.name}」`
-    );
-    const childModel = resolvedModel.model;
-    let childStreamFn = resolvedModel.streamFn;
-    const childThinkingLevel = resolvedModel.thinkingLevel;
+    const landingModel = isLanding
+      ? resolveLandingSubagentModel(
+          input,
+          definition,
+          `子智能体「${definition.name}」`
+        )
+      : undefined;
+    const resolvedModel =
+      landingModel ??
+      resolveSubagentModel(input, definition, `子智能体「${definition.name}」`);
+    if (landingModel) base.runtime = landingModel.runtimeRef;
+    childRuntimeConfig = landingModel
+      ? landingModel.runtimeConfig
+      : definition.modelMode === "custom" && definition.modelId
+        ? input.subagentRuntimeConfigs?.[definition.modelId]
+        : input.parentRuntimeConfig;
+    const fastReviewThinking =
+      !landingModel && isReviewer
+        ? resolveFastReviewThinkingLevel(
+            childRuntimeConfig,
+            resolvedModel.thinkingLevel
+          )
+        : undefined;
+    const effectiveResolvedModel =
+      fastReviewThinking &&
+      fastReviewThinking !== resolvedModel.thinkingLevel &&
+      definition.modelMode === "custom" &&
+      childRuntimeConfig &&
+      input.buildCustomModelRuntime
+        ? input.buildCustomModelRuntime(childRuntimeConfig, {
+            thinkingLevel: fastReviewThinking,
+            ...(fastReviewThinking === "off" &&
+            definition.temperature !== undefined
+              ? { temperature: definition.temperature }
+              : {})
+          })
+        : resolvedModel;
+    const childModel = effectiveResolvedModel.model;
+    let childStreamFn = effectiveResolvedModel.streamFn;
+    const childThinkingLevel = landingModel
+      ? landingModel.thinkingLevel
+      : (fastReviewThinking ?? effectiveResolvedModel.thinkingLevel);
+    const isRevisionWriter = isWriter && isRevisionSubagentTask(request);
     const prepared =
       input.workspaceAccess === "none"
         ? await waitForSubagentPreparation(
@@ -240,7 +462,15 @@ export async function runSubagentTask(
             .filter(
               (tool) =>
                 tool.name !== "spawn_subagent" &&
-                tool.name !== "ask_user_question"
+                tool.name !== "ask_user_question" &&
+                // Reviewers and revision writers already receive the draft,
+                // review notes, chapter card, and prefetched context inline;
+                // stripping broad `search` prevents 10+ turn search spirals.
+                !(
+                  (isReviewer || isRevisionWriter) &&
+                  input.resultStore &&
+                  tool.name === "search"
+                )
             )
             .map((tool): AgentTool => ({
               ...tool,
@@ -272,13 +502,16 @@ export async function runSubagentTask(
         mode === "pure-bare"
           ? []
           : (request.sections?.map((section) => section.id) ?? []),
-        teamSubmissionCharacters(input, request),
+        teamSubmitMaxCharacters(input, request),
         (sectionId, content, result) => {
           input.resultStore!.put({
             id: base.subagentRunId,
             name: definition.name,
             text: resultCapture!.text(),
-            metadata: result
+            metadata: result,
+            ...(resultCapture!.hasSections()
+              ? { sections: resultCapture!.sectionTexts() }
+              : {})
           });
           emitProgress(
             {
@@ -294,7 +527,8 @@ export async function runSubagentTask(
             `已保存单元 ${sectionId}。`
           );
         },
-        request.resumeResultId
+        request.resumeResultId,
+        request.priorSections
       );
       if (mode !== "pure-bare")
         childTools = [...childTools, resultCapture.tool];
@@ -341,7 +575,7 @@ export async function runSubagentTask(
           emitProgress({ ...base, type: "activity", activity }, "模型调用记录")
       ),
       sessionId: `${input.parentSessionId}:${base.subagentRunId}`,
-      toolExecution: "sequential",
+      toolExecution: "parallel",
       ...input.toolExecutionHooks
     });
   } catch (error: unknown) {
@@ -385,7 +619,8 @@ export async function runSubagentTask(
     },
     undefined,
     resultCapture,
-    request.outputKind === "writing" ||
-      /prose_writer|主笔/u.test(`${definition.id} ${definition.name}`)
+    isWriter,
+    childRuntimeConfig,
+    isWriter || isReviewer
   );
 }

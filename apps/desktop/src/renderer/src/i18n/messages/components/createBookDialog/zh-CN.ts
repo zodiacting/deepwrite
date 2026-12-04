@@ -21,6 +21,8 @@ export default {
   novelGenre: "长篇题材",
   valueCategory: "{arg0}分类",
   loadingMaterialAndSkillLibraries: "正在加载素材库和技能库目录…",
+  loadingDefaultSkillsAndTeam: "正在加载默认技能和团队…",
+  applyCommercialPreset: "网文商业预设",
   cancel: "取消",
   creating: "创建中…",
   createNovel: "创建长篇",

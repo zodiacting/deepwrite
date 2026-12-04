@@ -9,7 +9,15 @@ import {
   ATTACHED_CONTEXT_MAX_ITEMS,
   CLOUD_WRITING_DEFAULTS_ID,
   CloudWritingDefaultsSchema,
+  DEFAULT_LONG_AGENTS_MD,
+  DEFAULT_SHORT_WRITING_CONTEXT,
+  LONG_BOOK_GENRES,
+  SHORT_BOOK_GENRES,
   defaultBuiltinSubagentSettings,
+  upsertGenreSuiteInAgentsMd,
+  upsertNarrativeModeInAgentsMd,
+  upsertStyleAnchorInAgentsMd,
+  upsertTrackPresetInAgentsMd,
   type CloudSkillCatalogItem
 } from "@maomaoxiezuo/contracts";
 import {
@@ -28,12 +36,26 @@ import { resolveAttachedSkill } from "../../../../../packages/pi-runtime-adapter
 import { selectRelevantSkillReferences } from "../../../../../packages/pi-runtime-adapter/src/workspace-selected-skills";
 import { shortWorkspace } from "../../../../../packages/pi-runtime-adapter/src/short-agent-tools.test-support";
 import { workspace } from "../../../../../packages/pi-runtime-adapter/src/long-agent-tools.test-support";
+import { i18n } from "../../renderer/src/i18n";
+import {
+  WEBNOVEL_GENRE_SUITES,
+  genreSuitesForSelection
+} from "../../renderer/src/utils/webnovelGenreSuites";
+import {
+  genreStyleAnchorForBook,
+  webnovelDailyWorkflowPrompts,
+  webnovelGenreSuiteAnchorBody,
+  webnovelNarrativeModeBody,
+  webnovelTrackPresetBody
+} from "../../renderer/src/utils/webnovelOnboardingPrompts";
+import { webnovelStarterGuide } from "../../renderer/src/utils/webnovelStarterPrompts";
 import { cloudSkillDigest, unpackCloudSkill } from "./maomaoCloudSkillArchive";
 import { AgentTeamConfigStore } from "../agent-team-config-store";
 import { MaomaoCloudTeamCatalog } from "./maomaoCloudTeamCatalog";
 import {
   catalogItem,
   deliveredSuite,
+  expectedSavedSuiteRoutes,
   jsonFile,
   novelSuites,
   resolvedArchive,
@@ -63,12 +85,31 @@ describe("commercial web-novel suite delivery", () => {
         suite === "webnovel-long" ? 4 : suite === "webnovel-short" ? 3 : 1
       );
       expect(delivery.runtime).toHaveLength(
-        suite === "webnovel-long" ? 27 : suite === "webnovel-short" ? 15 : 18
+        suite === "webnovel-long" ? 27 : suite === "webnovel-short" ? 15 : 21
       );
+      const version = suite === "webnovel-exemplars" ? "1.5.0" : "1.7.0";
+      const manifest = JSON.parse(
+        await readFile(join(delivery.source, "manifest.json"), "utf8")
+      ) as { contentVersion: string };
+      expect(manifest.contentVersion).toBe(version);
+      expect(delivery.receipt.contentVersion).toBe(version);
+      for (const bundle of delivery.receipt.bundles) {
+        const publish = JSON.parse(
+          await readFile(
+            join(delivery.source, bundle.skillId, "skill.publish.json"),
+            "utf8"
+          )
+        ) as { contentVersion: string; description: string; summary: string };
+        expect(publish.contentVersion).toBe(version);
+        expect(publish.description).toContain(`内容版本${version}`);
+        expect(publish.description).not.toContain("1.1.0");
+        if (suite === "webnovel-exemplars") {
+          expect(publish.summary).toContain("19张");
+          expect(publish.summary).toContain("内容版本1.5.0");
+          expect(publish.description).toContain("19张");
+        }
+      }
       if (suite === "webnovel-long" || suite === "webnovel-short") {
-        const manifest = JSON.parse(
-          await readFile(join(delivery.source, "manifest.json"), "utf8")
-        ) as { contentVersion: string };
         const teamSkill = await readFile(
           join(
             delivery.source,
@@ -96,18 +137,6 @@ describe("commercial web-novel suite delivery", () => {
           ),
           "utf8"
         );
-        expect(manifest.contentVersion).toBe("1.6.0");
-        for (const bundle of delivery.receipt.bundles) {
-          const publish = JSON.parse(
-            await readFile(
-              join(delivery.source, bundle.skillId, "skill.publish.json"),
-              "utf8"
-            )
-          ) as { contentVersion: string; description: string };
-          expect(publish.contentVersion).toBe("1.6.0");
-          expect(publish.description).toContain("内容版本1.6.0");
-          expect(publish.description).not.toContain("1.1.0");
-        }
         const packageSkillId =
           suite === "webnovel-long"
             ? "maomao-webnovel-long-pacing"
@@ -155,6 +184,20 @@ describe("commercial web-novel suite delivery", () => {
         ])
           expect(teamJson).toContain(phrase);
         expect(teamJson).not.toContain("承接（10%）");
+        if (suite === "webnovel-long") {
+          for (const member of delivery.team!.profile.settings.teams[0]!
+            .subagents)
+            for (const genre of [
+              "男频/女频分轨",
+              "古代种田",
+              "修仙种田",
+              "女频玄幻仙侠",
+              "快穿",
+              "星际",
+              "武侠"
+            ])
+              expect(member.systemPrompt, member.name).toContain(genre);
+        }
         for (const document of [teamSkill, roomContract]) {
           expect(document).toContain("非机械字数配比");
           expect(document).toContain("先剧透底牌再假蓄压");
@@ -169,11 +212,6 @@ describe("commercial web-novel suite delivery", () => {
             expect(document).not.toContain("主动拆章");
           }
         }
-      } else {
-        const manifest = JSON.parse(
-          await readFile(join(delivery.source, "manifest.json"), "utf8")
-        ) as { contentVersion: string };
-        expect(manifest.contentVersion).toBe("1.4.0");
       }
       expect(delivery.runtime.length).toBeLessThan(
         ATTACHED_CONTEXT_MAX_ITEMS / 2
@@ -208,6 +246,11 @@ describe("commercial web-novel suite delivery", () => {
           const receipt = entry.files.find((item) => item.path === file.name)!;
           expect(receipt.bytes).toBe(file.data.length);
           expect(receipt.sha256).toBe(cloudSkillDigest(file.data));
+          if (/^references\/genre-.*\.md$/u.test(file.name))
+            expect(
+              file.data.toString("utf8").length,
+              file.name
+            ).toBeLessThanOrEqual(3_600);
         }
         for (const skill of runtime)
           expect(resolveAttachedSkill(skill.id, runtime, () => true)).toEqual({
@@ -272,6 +315,48 @@ describe("commercial web-novel suite delivery", () => {
       expect(rebuilt.sha256).toBe(delivery.result.sha256);
     }
   );
+
+  it("ships consistent long-team length rules and a complete 17-item prose checklist", async () => {
+    const delivery = delivered.find(({ suite }) => suite === "webnovel-long")!;
+    const preset = webnovelTrackPresetBody("zh-CN", "qidian_serial");
+    expect(preset).toContain("2100–3200 字");
+    const team = delivery.bundles.find(
+      ({ entry }) => entry.skillId === "maomao-webnovel-long-team"
+    )!;
+    const reviewer = delivery.team!.profile.settings.teams[0]!.subagents.find(
+      ({ id }) => id === "webnovel_long_reader_critic"
+    )!;
+    expect(reviewer.systemPrompt).toContain("3,000 字合规");
+    for (const rules of [
+      ...team.bundle.resources
+        .filter(({ name }) =>
+          ["SKILL.md", "references/room-contract.md"].includes(name)
+        )
+        .map(({ content }) => content),
+      reviewer.systemPrompt
+    ]) {
+      expect(rules).toContain("AGENTS.md");
+      expect(rules).toContain("B 档");
+      expect(rules).toContain("qidian_serial");
+      expect(rules).toContain("2,100–3,200 字");
+    }
+    const prose = delivery.bundles.find(
+      ({ entry }) => entry.skillId === "maomao-webnovel-long-prose"
+    )!;
+    const file = (name: string) =>
+      prose.bundle.resources.find((resource) => resource.name === name)!
+        .content;
+    const checklist = file("references/reader-poison-checklist.md");
+    expect(checklist).toMatch(/^# .*17 大毒点/u);
+    expect(
+      [...checklist.matchAll(/^(\d+)\. \*\*/gmu)].map((item) => Number(item[1]))
+    ).toEqual(Array.from({ length: 17 }, (_, index) => index + 1));
+    expect(file("SKILL.md")).toContain("17 大毒点自检清单");
+    expect(file("skill.publish.json")).toContain("17大");
+    expect(
+      await readFile(resolve("docs/网文创作团队与技能包.md"), "utf8")
+    ).toContain("17 大网文毒点清单");
+  });
 
   it("resolves both actual native teams through the cloud catalog, stores only ids, and rejects revoked authority", async () => {
     const teamDeliveries = delivered.filter((delivery) => delivery.team);
@@ -388,6 +473,61 @@ describe("commercial web-novel suite delivery", () => {
       genre: "追妻",
       prompt: "去AI味",
       names: ["genre-wife-chasing.md", "anti-ai-slop-short.md"]
+    },
+    {
+      suite: "webnovel-long",
+      genre: "修仙种田",
+      prompt: "黄金三章",
+      names: ["genre-xuanhuan-xianxia.md", "golden-three-chapters.md"]
+    },
+    {
+      suite: "webnovel-long",
+      genre: "古代种田 流放逃荒",
+      prompt: "黄金三章",
+      names: ["genre-history-farming-era.md", "golden-three-chapters.md"]
+    },
+    {
+      suite: "webnovel-long",
+      genre: "女频星际 军校机甲",
+      prompt: "黄金三章",
+      names: ["genre-wasteland-scifi-craft.md", "golden-three-chapters.md"]
+    },
+    {
+      suite: "webnovel-long",
+      genre: "快穿攻略",
+      prompt: "黄金三章",
+      names: ["genre-female-romance.md", "golden-three-chapters.md"]
+    },
+    {
+      suite: "webnovel-long",
+      genre: "武侠 江湖 客栈",
+      prompt: "黄金三章",
+      names: ["genre-history-farming-era.md", "golden-three-chapters.md"]
+    },
+    {
+      suite: "webnovel-short",
+      genre: "仙侠替身火葬场",
+      prompt: "去AI味",
+      names: ["genre-wife-chasing.md", "anti-ai-slop-short.md"]
+    },
+    {
+      suite: "webnovel-short",
+      genre: "古言换嫁和离",
+      prompt: "去AI味",
+      names: ["genre-revenge-slap.md", "anti-ai-slop-short.md"]
+    },
+    {
+      suite: "webnovel-short",
+      genre: "末世重生囤货断亲",
+      prompt: "去AI味",
+      names: ["genre-family-drama.md", "anti-ai-slop-short.md"]
+    },
+    {
+      suite: "webnovel-long",
+      genre: "科幻",
+      prompt:
+        "依据已确认的第 1 章章卡写出正文，强制执行番茄大白话与去AI味规范，核查 AI 套话与文青精修匠气",
+      names: ["anti-ai-slop.md", "platform-fanqie.md"]
     }
   ])(
     "matches actual authorized $suite cards by genre and craft while unrelated requests remain lazy",
@@ -438,32 +578,200 @@ describe("commercial web-novel suite delivery", () => {
     }
   );
 
-  it("matches the packaged history exemplar for a bare chapter prompt", () => {
-    const delivery = delivered.find(
-      (item) => item.suite === "webnovel-exemplars"
-    )!;
-    const entries = delivery.runtime.filter((skill) =>
-      /^cloud:[^:]+$/u.test(skill.id)
-    );
-    const selected = selectRelevantSkillReferences(
-      {
-        runId: "exemplar-match",
-        sessionId: "exemplar-match-session",
-        prompt: "写第4章",
-        workspaceContext: {
-          longWorkspace: {
-            ...workspace("long", "draft", "chapter_one"),
-            title: "《大宋败家子》",
-            genre: "历史"
-          },
-          attachedSkills: delivery.runtime
+  it.each([
+    {
+      genre: "历史",
+      title: "《大宋败家子》",
+      file: "exemplar-history-prodigal.md"
+    },
+    { genre: "修仙种田", file: "exemplar-xianxia-farming.md" },
+    { genre: "女频玄幻", file: "exemplar-female-xuanhuan-xianxia.md" },
+    { genre: "古代种田", file: "exemplar-ancient-farming-famine.md" },
+    { genre: "都市玄学", file: "exemplar-metaphysics-urban.md" }
+  ])(
+    "matches the packaged $genre exemplar for a bare chapter prompt",
+    ({ genre, title, file }) => {
+      const delivery = delivered.find(
+        (item) => item.suite === "webnovel-exemplars"
+      )!;
+      const entries = delivery.runtime.filter((skill) =>
+        /^cloud:[^:]+$/u.test(skill.id)
+      );
+      const selected = selectRelevantSkillReferences(
+        {
+          runId: "exemplar-match",
+          sessionId: "exemplar-match-session",
+          prompt: "写第4章",
+          workspaceContext: {
+            longWorkspace: {
+              ...workspace("long", "draft", "chapter_one"),
+              ...(title ? { title } : {}),
+              genre
+            },
+            attachedSkills: delivery.runtime
+          }
+        },
+        entries
+      );
+      expect(selected).toHaveLength(1);
+      expect(selected[0]!.title).toContain(file);
+    }
+  );
+
+  it("routes every selectable saved suite using the packaged genre and exemplar cards", () => {
+    const locale = i18n.global.locale;
+    const initialLocale = locale.value;
+    const auditedSuites = new Set<string>();
+    const mismatches: string[] = [];
+    let combinations = 0;
+    try {
+      for (const [type, genres, initialContent] of [
+        ["long", LONG_BOOK_GENRES, DEFAULT_LONG_AGENTS_MD],
+        ["short", SHORT_BOOK_GENRES, DEFAULT_SHORT_WRITING_CONTEXT]
+      ] as const) {
+        expect(initialContent.length).toBeGreaterThan(600);
+        const attachedSkills = delivered
+          .filter(
+            ({ suite }) =>
+              suite === `webnovel-${type}` || suite === "webnovel-exemplars"
+          )
+          .flatMap(({ runtime }) => runtime);
+        const entries = attachedSkills.filter(({ id }) =>
+          /^cloud:[^:]+$/u.test(id)
+        );
+        const title = "雨夜来信";
+        for (const genre of genres) {
+          for (const suite of genreSuitesForSelection(type, genre)) {
+            combinations += 1;
+            const track = upsertTrackPresetInAgentsMd(
+              initialContent,
+              webnovelTrackPresetBody("zh-CN", suite.trackPresetId)
+            );
+            if (!track.ok) throw new Error(track.reason);
+            const mode = upsertNarrativeModeInAgentsMd(
+              track.content,
+              webnovelNarrativeModeBody("zh-CN", suite.narrativeMode)
+            );
+            if (!mode.ok) throw new Error(mode.reason);
+            const anchor = genreStyleAnchorForBook(
+              type,
+              genre,
+              title,
+              suite.trackPresetId,
+              suite.narrativeMode,
+              suite.id
+            );
+            if (!anchor) throw new Error(`Missing anchor for ${suite.id}`);
+            const saved = upsertStyleAnchorInAgentsMd(mode.content, anchor);
+            if (!saved.ok) throw new Error(saved.reason);
+            const selectedSuite = upsertGenreSuiteInAgentsMd(
+              mode.content,
+              webnovelGenreSuiteAnchorBody(type, genre, suite.id)
+            );
+            if (!selectedSuite.ok) throw new Error(selectedSuite.reason);
+            const currentAnchor = upsertStyleAnchorInAgentsMd(
+              selectedSuite.content,
+              anchor
+            );
+            if (!currentAnchor.ok) throw new Error(currentAnchor.reason);
+            const excerpt = "她把门推开，雨声涌了进来。";
+            const custom = upsertStyleAnchorInAgentsMd(
+              currentAnchor.content,
+              excerpt
+            );
+            if (!custom.ok) throw new Error(custom.reason);
+            const migrated = upsertStyleAnchorInAgentsMd(
+              saved.content,
+              excerpt
+            );
+            if (!migrated.ok) throw new Error(migrated.reason);
+            expect(migrated.content).toBe(custom.content);
+            expect(
+              saved.content.indexOf("<!-- maomao:style-anchor:start -->")
+            ).toBeGreaterThan(800);
+            const current = (agentsMd: string) =>
+              type === "long"
+                ? {
+                    longWorkspace: {
+                      ...workspace("long", "draft", "chapter_one"),
+                      agentsMd,
+                      title,
+                      genre
+                    }
+                  }
+                : {
+                    shortWorkspace: {
+                      ...shortWorkspace("draft"),
+                      agentsMd,
+                      title,
+                      categories: [genre]
+                    }
+                  };
+            const prompts = [{ label: "bare", prompt: "写第4章" }];
+            for (const language of ["zh-CN", "en-US"] as const) {
+              locale.value = language;
+              prompts.push(
+                ...webnovelStarterGuide(title, genre).steps.map(
+                  ({ prompt }, index) => ({
+                    label: `${language} starter ${index + 1}`,
+                    prompt
+                  })
+                ),
+                ...webnovelDailyWorkflowPrompts(language).map(
+                  ({ id, prompt }) => ({ label: `${language} ${id}`, prompt })
+                )
+              );
+            }
+            const expected = expectedSavedSuiteRoutes.get(suite.id);
+            if (!expected)
+              throw new Error(`Missing expected route for ${suite.id}`);
+            auditedSuites.add(suite.id);
+            for (const [state, agentsMd] of [
+              ["legacy", saved.content],
+              ["custom style", custom.content]
+            ] as const) {
+              const workspaceContext = { ...current(agentsMd), attachedSkills };
+              for (const { label, prompt } of prompts) {
+                const files = selectRelevantSkillReferences(
+                  {
+                    runId: "saved-suite",
+                    sessionId: "saved-suite-session",
+                    prompt,
+                    workspaceContext
+                  },
+                  entries
+                ).map(({ title }) => title.split("/").at(-1)!.trim());
+                const genreCard = files.find((name) =>
+                  name.startsWith("genre-")
+                );
+                const exemplar = files.find((name) =>
+                  name.startsWith("exemplar-")
+                );
+                if (
+                  !genreCard ||
+                  !expected.genres.includes(genreCard) ||
+                  exemplar !== expected.exemplar
+                ) {
+                  mismatches.push(
+                    `${type}/${genre}/${suite.id} (${state}, ${label}) got ${genreCard}, ${exemplar} and expected ${expected.genres.join(" or ")}, ${expected.exemplar}`
+                  );
+                }
+              }
+            }
+          }
         }
-      },
-      entries
+      }
+    } finally {
+      locale.value = initialLocale;
+    }
+    expect(combinations).toBe(135);
+    expect(auditedSuites.size).toBe(74);
+    expect(auditedSuites).toEqual(
+      new Set(WEBNOVEL_GENRE_SUITES.map(({ id }) => id))
     );
-    expect(selected).toHaveLength(1);
-    expect(selected[0]!.title).toContain("exemplar-history-prodigal.md");
-  });
+    expect(auditedSuites).toEqual(new Set(expectedSavedSuiteRoutes.keys()));
+    expect(mismatches).toEqual([]);
+  }, 30_000);
 
   it.each(["webnovel-long", "webnovel-short"] as const)(
     "auto-matches the %s POV card from the full narrative-mode anchor",
@@ -514,7 +822,7 @@ describe("commercial web-novel suite delivery", () => {
         links += validateCloudWritingMarkdownLinks(
           await cloudWritingBundleEntries(join(delivery.source, entry.skillId))
         );
-    expect(links).toBe(44);
+    expect(links).toBe(47);
     const exemplars = delivered.find(
       (delivery) => delivery.suite === "webnovel-exemplars"
     )!;
@@ -523,9 +831,10 @@ describe("commercial web-novel suite delivery", () => {
         join(exemplars.source, "maomao-webnovel-exemplars")
       )
     );
-    expect(exemplarLinks).toBe(16);
+    expect(exemplarLinks).toBe(19);
     const runtime = delivered.flatMap((delivery) => delivery.runtime);
-    expect(runtime).toHaveLength(60);
+    expect(runtime).toHaveLength(63);
+    expect(ATTACHED_CONTEXT_MAX_ITEMS).toBe(64);
     expect(runtime.length).toBeLessThan(ATTACHED_CONTEXT_MAX_ITEMS);
   });
 

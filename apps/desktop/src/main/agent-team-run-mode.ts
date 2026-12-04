@@ -40,6 +40,8 @@ export interface ResolvedAgentTeamRuntime {
   parallelSubagents?: true;
 }
 
+export class AgentTeamUnavailableError extends Error {}
+
 export async function resolveAgentTeamRuntime(
   mode: AgentTeamRunMode | undefined,
   target: AgentTeamRunTarget | undefined,
@@ -49,7 +51,9 @@ export async function resolveAgentTeamRuntime(
     return { subagentRuntimeConfigs: {} };
   }
   if (!target) {
-    throw new Error("团队模式仅适用于短篇、剧本或长篇创作智能体。");
+    throw new AgentTeamUnavailableError(
+      "团队模式仅适用于短篇、剧本或长篇创作智能体。"
+    );
   }
 
   const subagentDefinitions = await dependencies.resolveDefinitions(
@@ -58,7 +62,7 @@ export async function resolveAgentTeamRuntime(
     target.bookId
   );
   if (subagentDefinitions.length === 0) {
-    throw new Error(
+    throw new AgentTeamUnavailableError(
       "当前智能体没有已启用且含可用成员的团队，请先在“智能体团队”中完成配置。"
     );
   }

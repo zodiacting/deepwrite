@@ -27,14 +27,17 @@ export function defineStrictTool<
   label: string;
   description: string;
   parameters: T;
+  executionMode?: AgentTool["executionMode"];
   execute: (
     toolCallId: string,
     params: Static<T>
   ) => Promise<AgentToolResult<Details>>;
 }): AgentTool<T, Details> {
+  const { executionMode, ...rest } = definition;
   return {
-    ...definition,
-    ...piStrictToolSampling(definition.parameters)
+    ...rest,
+    ...piStrictToolSampling(definition.parameters),
+    ...(executionMode ? { executionMode } : {})
   };
 }
 

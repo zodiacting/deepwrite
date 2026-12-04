@@ -254,7 +254,10 @@ export class ModelConfigStore {
           : this.officialModelCatalog.getCatalog()
       ]);
       return withConfigurationLock(this.settingsPath, async () => {
-        const stored = await this.persistence.read();
+        const { state: stored, persistedV3 } =
+          await this.persistence.readWithStatus();
+        const storedDigest =
+          persistedV3 && !mutate ? JSON.stringify(stored) : undefined;
         const prepared: ModelConfigSnapshot = {
           ...stored,
           freeCatalog,
@@ -285,8 +288,13 @@ export class ModelConfigStore {
             requested.settings.defaultModelId
           );
         }
-        // Every mutation and catalog refresh uses the same atomic commit.
-        await this.persistence.write({ settings, secrets });
+        // Only commit to disk when migrating, mutating, or catalog sync changed state.
+        if (
+          !storedDigest ||
+          storedDigest !== JSON.stringify({ settings, secrets })
+        ) {
+          await this.persistence.write({ settings, secrets });
+        }
         return {
           settings,
           secrets,
