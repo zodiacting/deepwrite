@@ -117,6 +117,8 @@ const visibleQuestions = computed(() =>
   )
 );
 const currentQuestion = computed(() => visibleQuestions.value[0]);
+const hasMultipleQuestions = computed(() => props.request.questions.length > 1);
+const isFirstQuestion = computed(() => activeQuestionIndex.value <= 0);
 const isLastQuestion = computed(
   () => activeQuestionIndex.value >= props.request.questions.length - 1
 );
@@ -124,8 +126,23 @@ const cardTitle = computed(() => currentQuestion.value?.question ?? "");
 const requiresConfirmation = computed(
   () => currentQuestion.value?.multi_select === true
 );
+
+function questionAnswered(question: AgentUserInputQuestion): boolean {
+  return (
+    (selectedByQuestion.value[question.id]?.length ?? 0) > 0 ||
+    !!textByQuestion.value[question.id]?.trim()
+  );
+}
+
+const allQuestionsAnswered = computed(
+  () =>
+    props.request.questions.length > 0 &&
+    props.request.questions.every((question) => questionAnswered(question))
+);
+
 const showsSubmitButton = computed(
   () =>
+    hasMultipleQuestions.value ||
     requiresConfirmation.value ||
     !currentQuestion.value?.options ||
     (currentQuestion.value
@@ -151,6 +168,29 @@ watch(() => props.request.requestId, resetAnswers, { immediate: true });
 
 function selected(questionId: string, optionId: string): boolean {
   return selectedByQuestion.value[questionId]?.includes(optionId) ?? false;
+}
+
+function questionSummary(question: AgentUserInputQuestion): string {
+  const chosenIds = selectedByQuestion.value[question.id] ?? [];
+  const labels = chosenIds
+    .map(
+      (id) => question.options?.find((option) => option.id === id)?.label ?? id
+    )
+    .map((label) => optionLabel(label));
+  const text = textByQuestion.value[question.id]?.trim() ?? "";
+  if (text) labels.push(text);
+  return labels.length ? labels.join(" / ") : t("unansweredSummary");
+}
+
+function goToQuestion(index: number): void {
+  if (props.submitting) return;
+  if (index < 0 || index >= props.request.questions.length) return;
+  hideOptionDetail();
+  activeQuestionIndex.value = index;
+}
+
+function previousQuestion(): void {
+  goToQuestion(activeQuestionIndex.value - 1);
 }
 
 function answers(): AgentUserInputAnswer[] {
@@ -183,19 +223,43 @@ function chooseOption(
   }
 
   if (question.multi_select !== true) {
-    advanceOrSubmit();
+    if (!hasMultipleQuestions.value) {
+      emit("submit", answers());
+      return;
+    }
+    const nextUnansweredIndex = props.request.questions.findIndex(
+      (item, index) =>
+        index > activeQuestionIndex.value && !questionAnswered(item)
+    );
+    if (nextUnansweredIndex !== -1) {
+      activeQuestionIndex.value = nextUnansweredIndex;
+    } else if (!isLastQuestion.value) {
+      activeQuestionIndex.value += 1;
+    }
   }
 }
 
 const canSubmit = computed(() =>
-  currentQuestion.value
-    ? (selectedByQuestion.value[currentQuestion.value.id]?.length ?? 0) > 0 ||
-      !!textByQuestion.value[currentQuestion.value.id]?.trim()
-    : false
+  hasMultipleQuestions.value
+    ? isLastQuestion.value
+      ? allQuestionsAnswered.value
+      : currentQuestion.value
+        ? questionAnswered(currentQuestion.value)
+        : false
+    : currentQuestion.value
+      ? questionAnswered(currentQuestion.value)
+      : false
 );
 
 function advanceOrSubmit(): void {
   if (isLastQuestion.value) {
+    if (hasMultipleQuestions.value && !allQuestionsAnswered.value) {
+      const firstUnanswered = props.request.questions.findIndex(
+        (question) => !questionAnswered(question)
+      );
+      if (firstUnanswered !== -1) activeQuestionIndex.value = firstUnanswered;
+      return;
+    }
     emit("submit", answers());
     return;
   }
@@ -260,7 +324,15 @@ function recommended(label: string): boolean {
     "
   >
     <header class="agent-user-input-heading">
-      <strong>{{ cardTitle }}</strong>
+      <div class="agent-user-input-heading-main">
+        <span v-if="hasMultipleQuestions" class="agent-user-input-step-badge">{{
+          t("questionStep", {
+            current: activeQuestionIndex + 1,
+            total: request.questions.length
+          })
+        }}</span>
+        <strong>{{ cardTitle }}</strong>
+      </div>
       <button
         class="agent-user-input-close"
         type="button"
@@ -271,6 +343,38 @@ function recommended(label: string): boolean {
         <AppIcon name="close" :size="18" />
       </button>
     </header>
+
+    <nav
+      v-if="hasMultipleQuestions"
+      class="agent-user-input-tabs"
+      role="tablist"
+      :aria-label="t('agentQuestion')"
+    >
+      <button
+        v-for="(question, questionIndex) in request.questions"
+        :key="question.id"
+        class="agent-user-input-tab"
+        :class="{
+          'is-active': questionIndex === activeQuestionIndex,
+          'is-answered': questionAnswered(question)
+        }"
+        type="button"
+        role="tab"
+        :aria-selected="questionIndex === activeQuestionIndex"
+        :disabled="submitting"
+        :title="`${question.header || question.question} · ${questionSummary(question)}`"
+        @click="goToQuestion(questionIndex)"
+      >
+        <span class="agent-user-input-tab-index">
+          <AppIcon v-if="questionAnswered(question)" name="check" :size="12" />
+          <template v-else>{{ questionIndex + 1 }}</template>
+        </span>
+        <span class="agent-user-input-tab-copy">
+          <strong>{{ question.header || `${questionIndex + 1}` }}</strong>
+          <small>{{ questionSummary(question) }}</small>
+        </span>
+      </button>
+    </nav>
 
     <div class="agent-user-input-questions" @scroll.passive="hideOptionDetail">
       <AgentTeamPromptReview
@@ -370,11 +474,23 @@ function recommended(label: string): boolean {
 
     <footer class="agent-user-input-actions">
       <span v-if="submitting">{{ t("submitting") }}</span>
+      <span v-else-if="hasMultipleQuestions">{{
+        t("chooseAnOptionMultiQuestion")
+      }}</span>
       <span v-else-if="requiresConfirmation">{{
         t("confirmYourSelectionsToContinue")
       }}</span>
       <span v-else>{{ t("chooseAnOptionOrWriteYourOwnAnswer") }}</span>
       <div>
+        <button
+          v-if="hasMultipleQuestions && !isFirstQuestion"
+          class="agent-user-input-back"
+          type="button"
+          :disabled="submitting"
+          @click="previousQuestion"
+        >
+          {{ t("previousQuestion") }}
+        </button>
         <button
           v-if="showsSubmitButton"
           class="agent-user-input-submit"
@@ -386,7 +502,9 @@ function recommended(label: string): boolean {
             submitting
               ? t("submittingLabel")
               : isLastQuestion
-                ? t("confirm")
+                ? hasMultipleQuestions
+                  ? t("confirmAll")
+                  : t("confirm")
                 : t("nextQuestion")
           }}
         </button>

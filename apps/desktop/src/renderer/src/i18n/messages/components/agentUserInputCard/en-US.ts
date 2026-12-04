@@ -31,14 +31,21 @@ export default {
   agentQuestion: "Agent question",
   skipQuestion: "Skip question",
   recommended: "Recommended",
-  writeYourOwnAnswer: "Write your own answer",
+  writeYourOwnAnswer: "Write your own answer or adjustments",
   enterAnAnswer: "Enter an answer",
   textAnswerForValue: "Text answer for {arg0}",
   submitting: "Submitting…",
   confirmYourSelectionsToContinue: "Confirm your selections to continue",
   chooseAnOptionOrWriteYourOwnAnswer:
-    "Choose an option or write your own answer",
+    "Choose an option, or click below to enter custom details/tweaks",
+  chooseAnOptionMultiQuestion:
+    "Review or change any question before submitting",
   submittingLabel: "Submitting…",
   confirm: "Confirm",
-  nextQuestion: "Next question"
+  confirmAll: "Submit all",
+  previousQuestion: "Previous",
+  nextQuestion: "Next question",
+  questionStep: "Question {current}/{total}",
+  answeredSummary: "Selected: {value}",
+  unansweredSummary: "Not answered"
 };

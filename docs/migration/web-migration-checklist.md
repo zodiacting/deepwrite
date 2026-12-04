@@ -1,6 +1,6 @@
 # 毛毛写作 (`maomaoxiezuo`) 云端 Web 化可行性方案与迁移核对清单
 
-> **基线版本**：`v2.0.3`（`apps/desktop` Electron 42 + Vue 3.5 + Vite 8 + ProseMirror + `@maomaoxiezuo/pi-runtime-adapter`）
+> **基线版本**：`v2.0.4`（`apps/desktop` Electron 42 + Vue 3.5 + Vite 8 + ProseMirror + `@maomaoxiezuo/pi-runtime-adapter`）
 > **文档定位**：本文件是毛毛写作从「本地优先桌面客户端」迁移为「纯云端 Web 应用」的唯一架构依据、接口级裁剪核对表与迁移前变更账本。在正式切换完成前，桌面端每次功能更新或版本发布（`pnpm release:win:full` 已内置基线校验门禁），均须同步更新本文档的基线版本号、量化指标与第 `0.4` 节变更登记表。
 
 ---
@@ -38,7 +38,7 @@
 
 - [ ] **P0-1 抽取统一 `platformApi` 门面**：在 `apps/desktop/src/renderer/src/platform/` 下建立统一 `getPlatformApi()` / Vue `provide` 注入层，收敛当前 `56` 个生产文件（`151` 处；剔除待下线的 `SkillMarketplacePage.vue` 与 `CloudBackupPage.vue` 后实为 `54` 个文件 / `121` 处）对 `window.maomaoxiezuo` 的直接读取；桌面端默认绑定 Preload IPC，Web 端切换绑定 `HttpSsePlatformClient`。
 - [ ] **P0-2 清理历史死依赖与停用页面残余**：从 `apps/desktop/package.json` 与 `pnpm-workspace.yaml` 移除全仓 `0` 引用的 `@office-ai/aioncli-core`（连带清除 `keytar`、`node-pty`、`tree-sitter-bash` 原生构建白名单），并移除早已停用的 `SkillMarketplacePage.vue` 前端残余引用。
-- [ ] **P0-3 语言包与题材静态表按需异步加载（高优必做）**：改造 `apps/desktop/scripts/i18n-resources.ts` 与 `src/renderer/src/i18n/`，首屏仅加载当前激活语言（默认 `zh-CN`），将另一套语言包及 `src/renderer/src/utils/webnovelGenreSuites.ts` 的 `74` 个细分题材套件改为按需动态 `import()`。`v2.0.3` 首屏应用 JS 预算见第 `1.2` 节。
+- [ ] **P0-3 语言包与题材静态表按需异步加载（高优必做）**：改造 `apps/desktop/scripts/i18n-resources.ts` 与 `src/renderer/src/i18n/`，首屏仅加载当前激活语言（默认 `zh-CN`），将另一套语言包及 `src/renderer/src/utils/webnovelGenreSuites.ts` 的 `74` 个细分题材套件改为按需动态 `import()`。`v2.0.4` 首屏应用 JS 预算见第 `1.2` 节。
 
 ---
 
@@ -65,6 +65,7 @@
 | `2026-12-04` | `v2.0.2`（五步渐进开书） | `webnovelStarterSteps.ts`、`webnovelStarterPrompts.ts`、`AgentConversation.vue`、`resources/cloud-writing/webnovel-{long,short}/*` | 开书对话引导由 3 步拆细为 5 步（故事框架 → 核心人设 → 黄金三章并统一落盘 → 第 1 章章卡 → 第 1 章正文），强化 `ask_user_question` 选项卡片互动并聊完第 3 步后统一落盘；同步约束长/短篇云端团队立项不抢跑 | 无协议或存储变更；首屏应用 JS 保持 `1,199,791 B`（提示词正文仍在异步 chunk） |
 | `2026-12-04` | `v2.0.2`（长篇写审提速） | `pi-runtime-adapter`（`subagent-child.ts`、`drafting-context-prefetch.ts`、`run-tools.ts`、`team-result-store.ts`、`team-output-policy.ts`、`team-dispatch-guard.ts`、`long-agent-tools/target.ts`） | 放开 `04` 审稿低思考快审封顶覆盖老双模型 `custom` 绑定；`draftingContextPreparation` 在未选中章节时自动回退至首个未写章卡/首空分节并支持按任务 `chapter_` ID 精准预载；`03` 返修任务自动直传最近初稿+审稿单并禁用广域 `search`；强化免二次终审与防扫库纪律；顺手修复缺省 `world_reveals` 占位 `file_` ID 校验 | 无契约/存储或前端首屏体积变化；第 `4.2` 节 Web Worker 直接复用同源 `pi-runtime-adapter` 提速逻辑 |
 | `2026-12-04` | `v2.0.3` | `startup-update.ts`、网文开书与团队写审、更新发布脚本 | 将启动更新提示、五步开书、团队成果直写及长篇写审提速纳入已提交源码，Windows 发布前校验迁移基线 | 沿用第 `2.1` 节桌面更新边界与第 `4.2` 节写作运行时契约，第 `1.2` 节刷新文件计数，实测首屏应用 JS `1,199,791 B` |
+| `2026-12-04` | `v2.0.4`（选项卡片交互优化） | `AgentUserInputCard.vue`、`AgentUserInputCard.css`、`agentUserInputCard/{zh-CN,en-US}.ts`、`ask-user-question-tool.ts`、`prompts-{writing,long}-rules.ts`、`webnovelStarterPrompts.ts` | 多题选项卡片支持顶部问题切换标签、已选摘要回显、「上一题」返回改选及全部完成后统一「确认提交」；单题仍保持一键直出；工具与提示词允许提供“需要微调”等选项并同时提醒下方自定义输入，用户选中“需要微调”后立即跟进后续选项卡片追问具体调整维度 | 无契约或存储变更；第 `1.2` 节同步双语 i18n 数据体积 `856,322 B` 与测试文件计数，首屏应用 JS 维持 `1,199,791 B` |
 
 ---
 
@@ -81,16 +82,16 @@
 3. **无真实原生 C++ 运行包袱**：全仓无 `ffmpeg`、无本地浏览器爬虫侧车（砍掉番茄下载后）、无本地脚本执行（`tool-entry.ts` 仅 3 行空壳）；唯一使用的原生内置模块是 Node 24 自带的 `node:sqlite`（仅用于 `conversations.sqlite`），在服务端可直接由 PostgreSQL 替代。
 4. **核心 AI 与商业规则已在毛毛云端闭环**：登录鉴权、写作模型目录与代理（生产态 `ModelConfigStore` 已强制仅允许 `maomao-writing` 云端模型）、云端技能包与原生团队配置均已走毛毛云端 API。
 
-### 1.2 代码规模与边界量化基线（`v2.0.3`）
+### 1.2 代码规模与边界量化基线（`v2.0.4`）
 
 | 审计项 | 精确基线数值 | 关键位置 |
 | :--- | :--- | :--- |
 | Preload 暴露顶层命名空间 | `42` 个（另有 `5` 个二级子命名空间） | `apps/desktop/src/preload/index.ts`、`packages/contracts/src/preload-api.ts` |
 | Preload 暴露叶节点方法总数 | `280` 个（`274` 请求方法 + `6` 事件订阅方法） | `239` 个走 `deepwrite:command` 信封，`16` 个独立 `invoke`，`1` 个 `send`，`4` 个事件通道 |
 | 锁定裁剪决策后需保留/适配方法数 | **`198` 个**（直接砍掉 **`82` 个**桌面专属/已裁减方法，瘦身 **29.3%**） | 详见第 `2.3` 节全量映射总表 |
-| Renderer 生产文件总数 | `1,456` 个 `.ts`/`.vue`（另含 `546` 个测试文件） | `apps/desktop/src/renderer/` |
+| Renderer 生产文件总数 | `1,456` 个 `.ts`/`.vue`（另含 `547` 个测试文件） | `apps/desktop/src/renderer/` |
 | 直接访问 `window.maomaoxiezuo` 的生产文件 | `56` 个文件 / `151` 处调用（`WorkspaceShell.vue` 占 `32` 处，待下线残余页占 `30` 处） | 其余核心协调器已支持 `api: () => MaomaoxiezuoApi` 注入 |
-| 首屏应用 JS 包体积 / 预算上限 | `1,199,791 B` / `1,200,000 B`（占用率 **`99.98%`**，仅余 **`209 B`**） | `tools/check-renderer-build.mjs`（另含双语 i18n 数据 `855,731 B`） |
+| 首屏应用 JS 包体积 / 预算上限 | `1,199,791 B` / `1,200,000 B`（占用率 **`99.98%`**，仅余 **`209 B`**） | `tools/check-renderer-build.mjs`（另含双语 i18n 数据 `856,322 B`） |
 | 桌面端本地进程拓扑 | `1` Main + `3` UtilityProcess（`core`、`agent`、`tool`）+ `1` SQLite Worker 线程 | `apps/desktop/src/main/supervisor.ts`、`apps/desktop/electron.vite.config.ts` |
 
 ---

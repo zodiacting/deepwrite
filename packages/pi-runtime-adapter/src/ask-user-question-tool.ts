@@ -49,8 +49,8 @@ export function buildAskUserQuestionTool(
     label: locale === "en-US" ? "Ask the user" : "询问用户",
     description:
       locale === "en-US"
-        ? "Ask only for essential choices or missing facts. Use 1–3 questions with stable question and option ids. The client adds a free-text option. Put any recommended option first and mark it (Recommended). Do not duplicate write approval."
-        : "仅在继续执行确实缺少用户确认、选择或关键信息时提问。除非确有必要或用户明确要求，否则不要频繁向用户提问。一次可提 1 到 3 个简短问题；问题和选项必须带稳定 id。客户端会为每个选择题自动追加“输入自己的回答”，不要自行创建其他或自定义选项。若推荐某一选项，将它放在首位并在 label 后加“(Recommended)”。上下文足够时应直接行动，不要用它重复确认普通写入审批。",
+        ? "Ask only for essential choices or missing facts. Use 1–3 questions with stable question and option ids. The client automatically adds a free-text input button ('Write your own answer or adjustments') below every choice question, so do not create duplicate generic 'Other' or 'Custom' options. Action options like 'Need tweaks' are allowed: note in the option description or question text that the user can also type specific edits directly in the custom input box below, and if the user picks 'Need tweaks', immediately follow up with another ask_user_question card listing concrete areas to adjust. Put any recommended option first and mark it (Recommended). Do not duplicate write approval."
+        : "仅在继续执行确实缺少用户确认、选择或关键信息时提问。除非确有必要或用户明确要求，否则不要频繁向用户提问。一次可提 1 到 3 个简短问题；问题和选项必须带稳定 id。客户端会自动在每个选择题下方提供“输入自己的回答或修改意见”自定义输入框，不要重复创建“其他 / 自定义”这类通用占位选项；可以提供“需要微调”等动作选项，但须在选项说明或题干中提示用户也可直接点下方自定义输入一步写明修改意见，且当用户选择了“需要微调”后，应立即再发起一次 ask_user_question 后续追问卡片列出具体可调维度。若推荐某一选项，将它放在首位并在 label 后加“(Recommended)”。上下文足够时应直接行动，不要用它重复确认普通写入审批。",
     parameters,
     ...piStrictToolSampling(parameters),
     executionMode: "sequential",

@@ -50,7 +50,7 @@ function renderChineseRules(options: WritingRulesOptions): string {
       : []),
     ...(!options.toolNames || options.toolNames.includes("ask_user_question")
       ? [
-          "ask_user_question 只在确实需要简短确认、选择或补充缺失事实时使用：一次最多三个问题，问题和选项使用稳定 id；上下文已经足够时直接执行，不要用它重复客户端的写入审批。用户跳过且关键信息仍然不足时，不得猜测目标或内容。"
+          "ask_user_question 只在确实需要简短确认、选择或补充缺失事实时使用：一次最多三个问题，问题和选项使用稳定 id；客户端已自带自定义输入框，不要重复造“其他/自定义”选项；若提供“需要微调”等选项，应提示用户也可直接在下方自定义输入，且用户选中后需再弹后续选项卡片追问具体调整点；上下文已经足够时直接执行，不要用它重复客户端的写入审批。用户跳过且关键信息仍然不足时，不得猜测目标或内容。"
         ]
       : []),
     "",
@@ -106,7 +106,7 @@ function renderEnglishRules(options: WritingRulesOptions): string {
       : []),
     ...(!options.toolNames || options.toolNames.includes("ask_user_question")
       ? [
-          "Use ask_user_question only when a short confirmation, a choice or a missing fact is needed: at most three focused questions at once, with stable ids for questions and options. When the context is sufficient, act directly, and never use it to duplicate the client's write approval. If the user skips and key information is still missing, do not guess the target or the content."
+          "Use ask_user_question only when a short confirmation, a choice or a missing fact is needed: at most three focused questions at once, with stable ids for questions and options. The client already adds a custom input box below every question, so do not duplicate generic 'Other/Custom' options; if you include 'Need tweaks', mention that the user can also type edits directly below, and follow up with a refinement choice card if chosen. When the context is sufficient, act directly, and never use it to duplicate the client's write approval. If the user skips and key information is still missing, do not guess the target or the content."
         ]
       : []),
     "",

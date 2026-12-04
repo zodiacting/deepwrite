@@ -9,7 +9,7 @@ import { joinNames } from "./prompt-locale";
  */
 const LONG_WORKSPACE_TOOL_RULES_ZH = `【长篇工具】
 基础工具为 list、read、search、create、edit、delete、query_linked_material_entries、load_skill、propose_continuity_commit 和 ask_user_question，可按当前配置追加可选工具；以本轮实际工具清单为准。search 可检索已保存的作品全文。
-ask_user_question 只在确实需要简短确认、选择或补充缺失事实时使用：一次最多三个问题，问题和选项使用稳定 id；上下文已经足够时直接执行，不要用它重复客户端的写入审批。用户跳过且关键信息仍然不足时，不得猜测目标或内容。`;
+ask_user_question 只在确实需要简短确认、选择或补充缺失事实时使用：一次最多三个问题，问题和选项使用稳定 id；客户端已自带自定义输入框，不要重复造“其他/自定义”选项；若提供“需要微调”等选项，应提示用户也可直接在下方自定义输入，且用户选中后需再弹后续选项卡片追问具体调整点；上下文已经足够时直接执行，不要用它重复客户端的写入审批。用户跳过且关键信息仍然不足时，不得猜测目标或内容。`;
 
 const LONG_WORKSPACE_QUERY_RULES_ZH = `【对象定位】
 每个对象用一个稳定业务 id 定位，id 前缀决定类型：world_ 世界观分类，worlditem_ 世界观条目；character_ 人物，固定 id character_overview 为人物概览；book_line 全书主线；volume_ 卷，arc_ 剧情点，storyplot_ 故事情节；chapter_ 章卡；event_ 故事事件，connection_ 事件关联，placement_ 叙事位置；foreshadow_ 伏笔线，beat_ 伏笔节点。主目标始终放在 id 中。
@@ -55,7 +55,7 @@ content 只放对象自身的正文。写小说正文时不要包含章节标题
 
 const LONG_WORKSPACE_TOOL_RULES_EN = `[Long-form tools]
 The base tools are list, read, search, create, edit, delete, query_linked_material_entries, load_skill, propose_continuity_commit and ask_user_question; optional tools may be added by the current configuration. The tool list for this turn is authoritative. Use search to find text in the saved book.
-Use ask_user_question only when a short confirmation, a choice or a missing fact is genuinely needed: at most three focused questions at once, with stable ids for questions and options. When the context is sufficient, act directly, and never use it to duplicate the client's write approval. If the user skips and key information is still missing, do not guess the target or the content.`;
+Use ask_user_question only when a short confirmation, a choice or a missing fact is genuinely needed: at most three focused questions at once, with stable ids for questions and options. The client already adds a custom input box below every question, so do not duplicate generic 'Other/Custom' options; if you include 'Need tweaks', mention that the user can also type edits directly below, and follow up with a refinement choice card if chosen. When the context is sufficient, act directly, and never use it to duplicate the client's write approval. If the user skips and key information is still missing, do not guess the target or the content.`;
 
 const LONG_WORKSPACE_QUERY_RULES_EN = `[Addressing objects]
 Every object is addressed by one stable business id, and its prefix sets its type: world_ is a worldbuilding category and worlditem_ a worldbuilding entry; character_ is a character, and the fixed id character_overview is the character overview; book_line is the whole-book story line; volume_ is a volume, arc_ a plot point and storyplot_ a story plot; chapter_ is a chapter card; event_ is a story event, connection_ an event connection and placement_ a narrative placement; foreshadow_ is a foreshadowing thread and beat_ a foreshadowing beat. Always put the primary target in id.

@@ -41,8 +41,21 @@
 
 .agent-user-input-heading {
   justify-content: space-between;
+  align-items: flex-start;
   gap: 16px;
   padding: 0 2px;
+}
+
+.agent-user-input-heading-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.agent-user-input-step-badge {
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .agent-user-input-heading strong {
@@ -50,6 +63,84 @@
   font-size: 1.142857rem;
   font-weight: 680;
   line-height: 1.35;
+}
+
+.agent-user-input-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+}
+
+.agent-user-input-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 10px;
+  background: var(--surface-main);
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.agent-user-input-tab:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.agent-user-input-tab.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.agent-user-input-tab-index {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  place-items: center;
+  border: 1px solid var(--theme-line);
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--text-tertiary);
+  font-size: 0.714286rem;
+  font-weight: 650;
+}
+
+.agent-user-input-tab.is-answered .agent-user-input-tab-index,
+.agent-user-input-tab.is-active .agent-user-input-tab-index {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface-main);
+}
+
+.agent-user-input-tab-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+
+.agent-user-input-tab-copy strong,
+.agent-user-input-tab-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-user-input-tab-copy strong {
+  font-size: 0.785714rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.agent-user-input-tab-copy small {
+  color: var(--text-tertiary);
+  font-size: 0.714286rem;
+  line-height: 1.3;
 }
 
 .agent-user-input-close {
@@ -298,6 +389,7 @@
 }
 
 .agent-user-input-submit,
+.agent-user-input-back,
 .agent-user-input-skip {
   min-height: 34px;
   padding: 0 13px;
@@ -313,12 +405,14 @@
   color: var(--surface-main);
 }
 
+.agent-user-input-back,
 .agent-user-input-skip {
   border: 1px solid var(--theme-line);
   background: var(--surface-raised);
   color: var(--text-primary);
 }
 
+.agent-user-input-back:hover:not(:disabled),
 .agent-user-input-skip:hover:not(:disabled) {
   background: var(--surface-hover);
 }

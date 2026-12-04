@@ -31,13 +31,20 @@ export default {
   agentQuestion: "智能体提问",
   skipQuestion: "跳过问题",
   recommended: "推荐",
-  writeYourOwnAnswer: "输入自己的回答",
+  writeYourOwnAnswer: "输入自己的回答或修改意见",
   enterAnAnswer: "请输入回答",
   textAnswerForValue: "{arg0}的文本回答",
   submitting: "正在提交…",
   confirmYourSelectionsToContinue: "选择完成后确认继续",
-  chooseAnOptionOrWriteYourOwnAnswer: "选择一项，或输入自己的回答",
+  chooseAnOptionOrWriteYourOwnAnswer:
+    "选择一项，或点下方输入自定义内容/修改意见",
+  chooseAnOptionMultiQuestion: "选好全部问题后点确认提交，可随时切回修改",
   submittingLabel: "提交中…",
   confirm: "确认",
-  nextQuestion: "下一题"
+  confirmAll: "确认提交",
+  previousQuestion: "上一题",
+  nextQuestion: "下一题",
+  questionStep: "第 {current}/{total} 题",
+  answeredSummary: "已选：{value}",
+  unansweredSummary: "未选择"
 };
