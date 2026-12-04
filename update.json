@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.0.2",
-  "title": "毛毛写作 2.0.2",
-  "publishedAt": "2026-12-04T03:40:32.671Z",
+  "version": "2.0.3",
+  "title": "毛毛写作 2.0.3",
+  "publishedAt": "2026-12-04T12:19:20.081Z",
   "releaseNotes": [
-    "扩充网文题材套件，新增种田、快穿长篇题材",
-    "优化写作运行时的题材和文风参考选择",
-    "减少重复的云端技能请求与模型配置写入"
+    "安装版启动后自动检查更新，可选择下载并重启安装",
+    "网文开书改为五步引导，支持确认大纲后统一保存",
+    "优化长篇团队写稿、审稿与返修，支持将团队成果直接写入正文"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.2",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.3",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
