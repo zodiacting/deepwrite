@@ -2,16 +2,15 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.0.3",
-  "title": "毛毛写作 2.0.3",
-  "publishedAt": "2026-12-04T12:19:20.081Z",
+  "version": "2.0.4",
+  "title": "毛毛写作 2.0.4",
+  "publishedAt": "2026-12-04T14:02:14.234Z",
   "releaseNotes": [
-    "安装版启动后自动检查更新，可选择下载并重启安装",
-    "网文开书改为五步引导，支持确认大纲后统一保存",
-    "优化长篇团队写稿、审稿与返修，支持将团队成果直接写入正文"
+    "多题选项卡支持切换题目、查看已选答案和返回改选，答完后统一确认提交",
+    "开书选项支持选择需要微调，再按具体调整方向继续追问"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.3",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.4",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
