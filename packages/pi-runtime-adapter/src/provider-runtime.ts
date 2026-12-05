@@ -46,9 +46,11 @@ import {
   appendDeepSeekWebSearchTool,
   isNativeDeepSeekSearch
 } from "./deepseek-web-search";
+import { recoverUnnamedToolCalls } from "./tool-stream";
 
 /** Streaming requests rely on idle timers and AbortSignal rather than OpenAI SDK's 10-minute default header timeout. */
 const DEFAULT_STREAMING_HEADER_TIMEOUT_MS = 60 * 60_000;
+const HAJIMI_PROVIDER_MARKER = /hajimi|哈基米|哈吉米/iu;
 
 type ProviderStreamFn = (
   model: Model<Api>,
@@ -69,6 +71,36 @@ function providerStreams(
     return anthropicMessagesApi();
   }
   return googleGenerativeAIApi();
+}
+
+type ProviderRuntimeIdentity = Pick<
+  AgentProviderRuntimeConfig,
+  "api" | "provider" | "modelId" | "baseUrl"
+> &
+  Partial<Pick<AgentProviderRuntimeConfig, "requestModelId">>;
+
+export function isHajimiOpenAICompatibility(
+  config: ProviderRuntimeIdentity
+): boolean {
+  return (
+    config.api === "openai-completions" &&
+    [
+      config.provider,
+      config.modelId,
+      config.requestModelId ?? "",
+      config.baseUrl
+    ].some((value) => HAJIMI_PROVIDER_MARKER.test(value))
+  );
+}
+
+function disableParallelToolCalls(payload: unknown): unknown {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return payload;
+  }
+  const request = payload as Record<string, unknown>;
+  if (!Array.isArray(request.tools) || request.tools.length === 0)
+    return payload;
+  return { ...request, parallel_tool_calls: false };
 }
 
 export function toPiThinkingLevel(
@@ -200,6 +232,7 @@ export function buildProviderRuntime(
   });
   const isOllamaProvider = isOllamaProviderName(config.provider);
   const isMaomao = isMaomaoProvider(config.provider);
+  const serializeHajimiToolCalls = isHajimiOpenAICompatibility(config);
   const nativeWebSearch =
     compatibility.webSearchEnabled && isNativeDeepSeekSearch(config);
   const streamFn = async (
@@ -261,16 +294,24 @@ export function buildProviderRuntime(
         ...(openCodeHeaders
           ? { headers: { ...options?.headers, ...openCodeHeaders } }
           : {}),
-        ...(nativeWebSearch
+        ...(nativeWebSearch || serializeHajimiToolCalls
           ? {
               onPayload: async (payload: unknown) => {
                 const transformed = upstreamOnPayload
                   ? await upstreamOnPayload(payload, requestModel)
                   : undefined;
-                return appendDeepSeekWebSearchTool(
-                  transformed === undefined ? payload : transformed,
-                  config.api
-                );
+                let nextPayload =
+                  transformed === undefined ? payload : transformed;
+                if (nativeWebSearch) {
+                  nextPayload = appendDeepSeekWebSearchTool(
+                    nextPayload,
+                    config.api
+                  );
+                }
+                if (serializeHajimiToolCalls) {
+                  nextPayload = disableParallelToolCalls(nextPayload);
+                }
+                return nextPayload;
               }
             }
           : {}),
@@ -288,12 +329,15 @@ export function buildProviderRuntime(
       })
     );
   };
+  const compatibleStreamFn = serializeHajimiToolCalls
+    ? recoverUnnamedToolCalls(streamFn)
+    : streamFn;
   return {
     model,
     streamFn:
       !isMaomao && isGeminiOpenAIConfig(config)
-        ? withGeminiOpenAIToolSignatures(streamFn)
-        : streamFn
+        ? withGeminiOpenAIToolSignatures(compatibleStreamFn)
+        : compatibleStreamFn
   };
 }
 

@@ -12,6 +12,8 @@ export type ToolCallAssistantEvent = Extract<
   { type: "toolcall_start" | "toolcall_delta" | "toolcall_end" }
 >;
 
+export const UNKNOWN_TOOL_NAME = "unknown_tool";
+
 /**
  * Observes provider tool-call chunks before pi-agent-core processes or executes
  * the completed tool. This keeps UI activity tied to the raw model stream.
@@ -100,6 +102,21 @@ export function observeAssistantStream(
     })();
     return forwarded;
   };
+}
+
+/** Keep unnamed provider calls on the existing recoverable unknown-tool path. */
+export function recoverUnnamedToolCalls<T extends StreamFn>(
+  sourceStreamFn: T
+): T {
+  return observeAssistantStream(sourceStreamFn, (event) => {
+    if (event.type !== "toolcall_end" || event.toolCall.name.trim()) return;
+
+    event.toolCall.name = UNKNOWN_TOOL_NAME;
+    const partialToolCall = event.partial.content[event.contentIndex];
+    if (partialToolCall?.type === "toolCall") {
+      partialToolCall.name = UNKNOWN_TOOL_NAME;
+    }
+  }) as T;
 }
 
 function createStreamFailureMessage(
