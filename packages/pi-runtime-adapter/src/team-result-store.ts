@@ -118,12 +118,22 @@ export function createTeamResultStore(
             limit?: number;
           };
           if (!args.result_id) {
-            const current = [...results.values()]
-              .map(
-                (result) =>
-                  `${result.id}｜${result.name}｜${result.text.length} 字符｜${result.metadata.complete ? "提交齐全" : "部分成果"}`
-              )
-              .join("\n");
+            const current: string[] = [];
+            for (const result of [...results.values()]) {
+              const complete =
+                result.metadata.complete &&
+                (!result.metadata.continuedFrom ||
+                  (await store
+                    .resolveFullText(result.id, signal ? { signal } : undefined)
+                    .then(
+                      () => true,
+                      () => false
+                    )));
+              signal?.throwIfAborted();
+              current.push(
+                `${result.id}｜${result.name}｜${result.text.length} 字符｜${complete ? "提交齐全" : "部分成果"}`
+              );
+            }
             const historical = await readPersisted?.(
               {
                 sessionId,
@@ -134,7 +144,7 @@ export function createTeamResultStore(
               signal
             );
             return textResult(
-              [current, historical?.content].filter(Boolean).join("\n") ||
+              [...current, historical?.content].filter(Boolean).join("\n") ||
                 "本会话尚无可读取的成果。",
               { nextOffset: historical?.nextOffset ?? null }
             );
@@ -159,21 +169,73 @@ export function createTeamResultStore(
 }
 export type TeamResultStore = ReturnType<typeof createTeamResultStore>;
 
-export function teamResultHandoff(
+export function teamResultProseGeometryReceipt(
+  result: Pick<StoredTeamResult, "text" | "metadata" | "includeProseGeometry">,
+  english = false,
+  completeText?: string
+): string | null {
+  if (!result.includeProseGeometry) return null;
+  if (result.metadata.continuedFrom && completeText === undefined) return null;
+  return formatProseGeometryReceipt(completeText ?? result.text, english);
+}
+
+export async function resolveTeamResultProseGeometryReceipt(
+  result: Pick<
+    StoredTeamResult,
+    "id" | "text" | "metadata" | "includeProseGeometry"
+  >,
+  resultStore: TeamResultStore | undefined,
+  english = false
+): Promise<string | null> {
+  if (!result.includeProseGeometry) return null;
+  if (!result.metadata.continuedFrom)
+    return teamResultProseGeometryReceipt(result, english);
+  if (!resultStore) return null;
+  try {
+    const { text } = await resultStore.resolveFullText(result.id);
+    return teamResultProseGeometryReceipt(result, english, text);
+  } catch {
+    // Incomplete, missing, cyclic, or over-depth chains cannot attest a full-draft receipt.
+    return null;
+  }
+}
+
+export async function teamResultHandoff(
   result: StoredTeamResult,
   previewCharacters = 2_000,
-  english = false
-): string {
+  english = false,
+  resultStore?: TeamResultStore
+): Promise<string> {
   const preview = result.text.slice(0, previewCharacters);
   const persistenceHint = english
     ? "Pass source_result_id directly to edit/create to persist this completed result verbatim without retyping it."
     : "可将 source_result_id 直接传给 edit/create 逐字持久化，无需重新输入全文。";
-  const geometryReceipt = result.includeProseGeometry
-    ? formatProseGeometryReceipt(result.text, english)
-    : null;
+  let complete = result.metadata.complete;
+  let continuationNote: string | undefined;
+  let completeText: string | undefined;
+  if (result.metadata.continuedFrom) {
+    if (complete && resultStore) {
+      try {
+        completeText = (await resultStore.resolveFullText(result.id)).text;
+      } catch {
+        // A continuation is complete only when the full chain can be resolved.
+      }
+    }
+    complete = complete && completeText !== undefined;
+    if (!complete)
+      continuationNote = english
+        ? "The continuation chain is incomplete."
+        : "续补链未完整，仍有缺项未交齐。";
+  }
+  const geometryReceipt = teamResultProseGeometryReceipt(
+    result,
+    english,
+    completeText
+  );
   return [
-    `【${result.metadata.complete ? "提交齐全" : "部分成果，尚未完成"}】成果 ID：${result.id}；全文 ${result.text.length} 字符。`,
+    `【${complete ? "提交齐全" : "部分成果，尚未完成"}】成果 ID：${result.id}；全文 ${result.text.length} 字符。`,
     ...(geometryReceipt ? [geometryReceipt] : []),
+    ...(continuationNote ? [continuationNote] : []),
     ...(result.metadata.missingSections.length
       ? [`待补单元：${result.metadata.missingSections.join("、")}`]
       : []),
@@ -185,8 +247,9 @@ export function teamResultHandoff(
     preview,
     ...(preview.length < result.text.length
       ? [
-          `【以上仅为预览，全文已保留】必须调用 read_team_result 按 nextOffset 分段读取全文后再合并、改写或审稿；不要因预览不全而重派或压缩成极简版。\n${persistenceHint}`
+          "【以上仅为预览，全文已保留】必须调用 read_team_result 按 nextOffset 分段读取全文后再合并、改写或审稿；不要因预览不全而重派或压缩成极简版。"
         ]
-      : [persistenceHint])
+      : []),
+    ...(complete ? [persistenceHint] : [])
   ].join("\n");
 }

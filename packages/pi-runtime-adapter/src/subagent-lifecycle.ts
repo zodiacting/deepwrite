@@ -621,10 +621,11 @@ export async function runSubagentLifecycle(
       input.resultStore.put(savedResult);
       summary = [
         status !== "completed" ? `${errorMessage ?? "任务未完成"}\n` : "",
-        teamResultHandoff(
+        await teamResultHandoff(
           savedResult,
           savedResult.includeProseGeometry ? 8_000 : undefined,
-          input.promptLocale === "en-US"
+          input.promptLocale === "en-US",
+          input.resultStore
         )
       ].join("");
     }

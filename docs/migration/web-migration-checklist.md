@@ -1,6 +1,6 @@
 # 毛毛写作 (`maomaoxiezuo`) 云端 Web 化可行性方案与迁移核对清单
 
-> **基线版本**：`v2.0.5`（`apps/desktop` Electron 42 + Vue 3.5 + Vite 8 + ProseMirror + `@maomaoxiezuo/pi-runtime-adapter`）
+> **基线版本**：`v2.0.6`（`apps/desktop` Electron 42 + Vue 3.5 + Vite 8 + ProseMirror + `@maomaoxiezuo/pi-runtime-adapter`）
 > **文档定位**：本文件是毛毛写作从「本地优先桌面客户端」迁移为「纯云端 Web 应用」的唯一架构依据、接口级裁剪核对表与迁移前变更账本。在正式切换完成前，桌面端每次功能更新或版本发布（`pnpm release:win:full` 已内置基线校验门禁），均须同步更新本文档的基线版本号、量化指标与第 `0.4` 节变更登记表。
 
 ---
@@ -38,7 +38,7 @@
 
 - [ ] **P0-1 抽取统一 `platformApi` 门面**：在 `apps/desktop/src/renderer/src/platform/` 下建立统一 `getPlatformApi()` / Vue `provide` 注入层，收敛当前 `56` 个生产文件（`151` 处；剔除待下线的 `SkillMarketplacePage.vue` 与 `CloudBackupPage.vue` 后实为 `54` 个文件 / `121` 处）对 `window.maomaoxiezuo` 的直接读取；桌面端默认绑定 Preload IPC，Web 端切换绑定 `HttpSsePlatformClient`。
 - [ ] **P0-2 清理历史死依赖与停用页面残余**：从 `apps/desktop/package.json` 与 `pnpm-workspace.yaml` 移除全仓 `0` 引用的 `@office-ai/aioncli-core`（连带清除 `keytar`、`node-pty`、`tree-sitter-bash` 原生构建白名单），并移除早已停用的 `SkillMarketplacePage.vue` 前端残余引用。
-- [ ] **P0-3 语言包与题材静态表按需异步加载（高优必做）**：改造 `apps/desktop/scripts/i18n-resources.ts` 与 `src/renderer/src/i18n/`，首屏仅加载当前激活语言（默认 `zh-CN`），将另一套语言包及 `src/renderer/src/utils/webnovelGenreSuites.ts` 的 `74` 个细分题材套件改为按需动态 `import()`。`v2.0.5` 首屏应用 JS 预算见第 `1.2` 节。
+- [ ] **P0-3 语言包与题材静态表按需异步加载（高优必做）**：改造 `apps/desktop/scripts/i18n-resources.ts` 与 `src/renderer/src/i18n/`，首屏仅加载当前激活语言（默认 `zh-CN`），将另一套语言包及 `src/renderer/src/utils/webnovelGenreSuites.ts` 的 `74` 个细分题材套件改为按需动态 `import()`。`v2.0.6` 首屏应用 JS 预算见第 `1.2` 节。
 
 ---
 
@@ -67,6 +67,8 @@
 | `2026-12-04` | `v2.0.3` | `startup-update.ts`、网文开书与团队写审、更新发布脚本 | 将启动更新提示、五步开书、团队成果直写及长篇写审提速纳入已提交源码，Windows 发布前校验迁移基线 | 沿用第 `2.1` 节桌面更新边界与第 `4.2` 节写作运行时契约，第 `1.2` 节刷新文件计数，实测首屏应用 JS `1,199,791 B` |
 | `2026-12-04` | `v2.0.4`（选项卡片交互优化） | `AgentUserInputCard.vue`、`AgentUserInputCard.css`、`agentUserInputCard/{zh-CN,en-US}.ts`、`ask-user-question-tool.ts`、`prompts-{writing,long}-rules.ts`、`webnovelStarterPrompts.ts` | 多题选项卡片支持顶部问题切换标签、已选摘要回显、「上一题」返回改选及全部完成后统一「确认提交」；单题仍保持一键直出；工具与提示词允许提供“需要微调”等选项并同时提醒下方自定义输入，用户选中“需要微调”后立即跟进后续选项卡片追问具体调整维度 | 无契约或存储变更；第 `1.2` 节同步双语 i18n 数据体积 `856,322 B` 与测试文件计数，首屏应用 JS 维持 `1,199,791 B` |
 | `2026-12-05` | `v2.0.5`（Hajimi 工具调用恢复） | `pi-runtime-adapter/provider-runtime.ts`、`pi-runtime-adapter/tool-stream.ts` | Hajimi OpenAI-compatible 请求关闭并行工具调用；未命名的工具调用在 Agent 处理前转为不可执行的 `unknown_tool`，由既有工具错误结果回送模型，避免事件校验中止整轮 | 第 `4.2` 节 Realtime Agent Worker 复用同一供应商级参数与未命名工具恢复；无契约、存储、Preload、Renderer 首屏或 IPC 变化，第 `1.2` 节指标不变 |
+| `2026-12-07` | `v2.0.6`（正文叙事质感与机检） | `prose-paragraphs.ts`、`prose-ai-signals.ts`、`prose-geometry.ts`、网文参考卡及编辑室 | 共享正文切片与 P1 起算段号；对白剥离后按硬套词族计数，PASS 显示 1–2 次提示；11 类软告警附计数和最多 3 个段号。保留无空格编号和内含英文句点的旧标题兼容，`连X都` 告警以对白边界断开。02 补主角内驱与群像设计，03 静默写前三问，04 第三道门禁做最小段落返修；技能内容版本保持 1.7.0 | 第 `4.2` 节 Worker 同源复用；契约、存储、Preload、Renderer 与 IPC 指标不变。验收覆盖信号单测、写作提案与团队交接回归、技能包及类型检查；按本次文件差异回滚，文学质感保留作者连读判断 |
+| `2026-12-07` | `v2.0.6`（团队续补链完整性） | `team-result-resolve.ts`、`team-result-store.ts`、`subagent-lifecycle.ts` | 子任务按本批交付判定完成，自动拆批依赖正常接续。整链校验合并必交与历史缺项，缺项时报告部分成果并收起全文回执 | 第 `4.2` 节 Worker 同源校验，首屏与 IPC 指标不变 |
 
 ---
 
@@ -83,7 +85,7 @@
 3. **无真实原生 C++ 运行包袱**：全仓无 `ffmpeg`、无本地浏览器爬虫侧车（砍掉番茄下载后）、无本地脚本执行（`tool-entry.ts` 仅 3 行空壳）；唯一使用的原生内置模块是 Node 24 自带的 `node:sqlite`（仅用于 `conversations.sqlite`），在服务端可直接由 PostgreSQL 替代。
 4. **核心 AI 与商业规则已在毛毛云端闭环**：登录鉴权、写作模型目录与代理（生产态 `ModelConfigStore` 已强制仅允许 `maomao-writing` 云端模型）、云端技能包与原生团队配置均已走毛毛云端 API。
 
-### 1.2 代码规模与边界量化基线（`v2.0.5`）
+### 1.2 代码规模与边界量化基线（`v2.0.6`）
 
 | 审计项 | 精确基线数值 | 关键位置 |
 | :--- | :--- | :--- |
@@ -296,13 +298,13 @@ flowchart LR
 #### 核心改造规则：
 
 1. **`Realtime Agent Worker`（实时创作与团队协作对话）**
-   - **100% 复用 `@maomaoxiezuo/pi-runtime-adapter` 核心逻辑**：保留全部系统提示词、L1 确定性裁剪 + L2 摘要检查点压缩、`load_skill` 首轮强制预载与 `64` 项授权资源上限（当前 `v2.0.1` 三个网文套件合计 `63` 项，后续扩卡须控容）、`spawn_subagent` DAG 并行调度（单次子任务并发上限 `5`、含抽卡总并发上限 `10`、`10 分钟` 硬超时 + `3 分钟` 单轮无响应超时、超时最多重试 `1` 次）、`tool-thinking-gear` 工具与干净委派回合自动降思考档（遇报错/追问/`P0` 返修自动升回原档）、`teamDispatchOnly` 纯委派写稿守卫，以及网文【程序实测排版几何】自动机检。
+   - **100% 复用 `@maomaoxiezuo/pi-runtime-adapter` 核心逻辑**：保留全部系统提示词、L1 确定性裁剪 + L2 摘要检查点压缩、`load_skill` 首轮强制预载与 `64` 项授权资源上限（当前 `v2.0.1` 三个网文套件合计 `63` 项，后续扩卡须控容）、`spawn_subagent` DAG 并行调度（单次子任务并发上限 `5`、含抽卡总并发上限 `10`、`10 分钟` 硬超时 + `3 分钟` 单轮无响应超时、超时最多重试 `1` 次）、`tool-thinking-gear` 工具与干净委派回合自动降思考档（遇报错/追问/`P0` 返修自动升回原档）、`teamDispatchOnly` 纯委派写稿守卫，以及网文【程序实测排版几何】自动机检。Web Worker 同源复用 `prose-paragraphs.ts` 的章节标题过滤与正文段号、`prose-ai-signals.ts` 的对白剥离/硬套词族/11 类软告警；PASS 回执保留少量套词提示，独立【AI句式告警】行只提供审稿证据。
    - **Hajimi 工具调用恢复**：Hajimi OpenAI-compatible Worker 请求须设置 `parallel_tool_calls: false`；若该线路仍返回空工具名，在 Agent 执行前归一化为不可执行的 `unknown_tool`，将工具错误回送模型并继续处理同批有效调用，不得因 IPC 事件 schema 校验错误终止整轮。
    - **直连数据层与长流传输保障**：在 Worker 内将 `callCore` 适配为直接读取 PostgreSQL / COS 的带租户校验 Repository（强制核对 `run.userId === project.userId`），彻底解除 32 并发内部命令瓶颈；Worker 进程启动时同步调用 `configureAgentFetchDispatcher()` 关闭 Node `undici` 默认 `300s` `headersTimeout`/`bodyTimeout`，并将网关/Nginx SSE 读超时设为 `≥ 10 分钟`。
    - **回合级无状态水合（Stateless Turn Execution）**：Worker 空闲时不驻留用户上下文；收到 `session.prompt` 后通过 Redis 获取 `lock:session:<sessionId>`，从 PG 水合最近一次 L2 检查点后的消息启动本轮运行，运行结束后立即释放内存。
    - **题材和文风参考**：正文回合复用题材套件、参考卡和作者文风选择逻辑。合并并发云端技能目录与解析请求时，按租户与登录会话隔离，并在会话切换后丢弃旧响应。
    - **SSE 断线无损续传**：沿用现有的 `EventEnvelope.seq` 单调序号写入 Redis Stream（TTL 30 分钟）；用户刷新网页或网络闪断重连时携带 `Last-Event-ID`，立即补齐缺失增量。
-   - **修改提案审批非阻塞化与团队成果直写**：在「请求批准」模式下，智能体产出修改提案事件并持久化到会话消息后正常结束本轮流式计算、释放 Worker；用户在界面点「接受 / 拒绝」时通过独立 RPC 完成文档 CAS 写入（校验 `expectedSha256` / `revision`）。若提案携带 `source_result_id` / `source_section_id`（或 `state_source_result_id`），服务端直接复用 `resolveFullTeamResult` 从 `conversation_team_results` + COS CAS 校验完整性（支持最高 `20` 层 `continuedFrom` 续补链）并逐字落库，既避免协程挂起，也无需将百万字团队成果往返浏览器。
+   - **修改提案审批非阻塞化与团队成果直写**：在「请求批准」模式下，智能体产出修改提案事件并持久化到会话消息后正常结束本轮流式计算、释放 Worker；用户在界面点「接受 / 拒绝」时通过独立 RPC 完成文档 CAS 写入（校验 `expectedSha256` / `revision`）。若提案携带 `source_result_id` / `source_section_id`（或 `state_source_result_id`），服务端直接复用 `resolveFullTeamResult` 从 `conversation_team_results` + COS CAS 校验完整性（支持最高 `20` 层 `continuedFrom` 续补链）并逐字落库，既避免协程挂起，也无需将百万字团队成果往返浏览器。子任务交齐本批后即可接续调度。交接与全文回执按整链汇总 `expectedSections` 和历史 `missingSections`，尚有缺项时按部分成果交接并省略全文回执。
 
 2. **`Background Job Worker`（整书拆解与批量拆书分析）**
    - **工作流控制器上移服务端**：把前端 `long-book-decomposition/engine.ts` 与 `long-book-analysis/analysis-pipeline.ts` 完整移入后端 BullMQ Worker。前端页面退化为纯状态展示与控制面板（开始、暂停、重试失败单元、确认名册），**关掉浏览器或电脑休眠完全不影响后台跑完几千章拆书**。

@@ -13,7 +13,7 @@ import {
   createTeamResultCapture,
   type TeamResultCapture
 } from "./team-result-capture";
-import { formatProseGeometryReceipt } from "./prose-geometry";
+import { resolveTeamResultProseGeometryReceipt } from "./team-result-store";
 import { resolveFastReviewThinkingLevel } from "./kernel/tool-thinking-gear";
 import { classifyChildSkillRole } from "./workspace-selected-skills";
 import {
@@ -241,39 +241,55 @@ export function reportUnstartedSubagentTask(
   );
 }
 
-function handoffMessage(
+async function handoffMessage(
   handoffs: readonly SubagentHandoff[],
   resultStore: BuildSpawnSubagentToolInput["resultStore"],
   inlineFullForReview: boolean,
   english = false
-): AgentMessage {
+): Promise<AgentMessage> {
   return {
     role: "user",
     content: [
       english
         ? "[Prior task handoff] Dependent upstream tasks finished. Review the handoffs below:"
         : "【前置任务交接】本任务依赖的前置子任务已经完成，以下是它们的交接内容，按需参考：",
-      ...handoffs.map((handoff) => {
-        const stored =
-          inlineFullForReview && handoff.resultId
-            ? resultStore?.get(handoff.resultId)
-            : undefined;
-        if (
-          stored &&
-          !stored.metadata.continuedFrom &&
-          stored.text.length <= REVIEWER_INLINE_RESULT_MAX_LENGTH
-        ) {
-          const geometry = stored.includeProseGeometry
-            ? formatProseGeometryReceipt(stored.text, english)
+      ...(await Promise.all(
+        handoffs.map(async (handoff) => {
+          const stored =
+            inlineFullForReview && handoff.resultId
+              ? resultStore?.get(handoff.resultId)
+              : undefined;
+          if (
+            stored &&
+            !stored.metadata.continuedFrom &&
+            stored.text.length <= REVIEWER_INLINE_RESULT_MAX_LENGTH
+          ) {
+            const geometry = await resolveTeamResultProseGeometryReceipt(
+              stored,
+              resultStore,
+              english
+            );
+            return [
+              `### ${handoff.key}（${handoff.name}）｜成果 ID：${handoff.resultId}（${stored.text.length} 字｜完整全文已直传，无需再调用 read_team_result）`,
+              ...(geometry ? [geometry] : []),
+              stored.text
+            ].join("\n");
+          }
+          const summary = handoff.summary.slice(0, HANDOFF_SUMMARY_MAX_LENGTH);
+          const geometry = stored
+            ? await resolveTeamResultProseGeometryReceipt(
+                stored,
+                resultStore,
+                english
+              )
             : null;
           return [
-            `### ${handoff.key}（${handoff.name}）｜成果 ID：${handoff.resultId}（${stored.text.length} 字｜完整全文已直传，无需再调用 read_team_result）`,
-            ...(geometry ? [geometry] : []),
-            stored.text
+            `### ${handoff.key}（${handoff.name}）${handoff.resultId ? `｜完整成果 ID：${handoff.resultId}，请用 read_team_result 读全文` : ""}`,
+            ...(geometry && !summary.includes(geometry) ? [geometry] : []),
+            summary
           ].join("\n");
-        }
-        return `### ${handoff.key}（${handoff.name}）${handoff.resultId ? `｜完整成果 ID：${handoff.resultId}，请用 read_team_result 读全文` : ""}\n${handoff.summary.slice(0, HANDOFF_SUMMARY_MAX_LENGTH)}`;
-      })
+        })
+      ))
     ].join("\n\n"),
     timestamp: Date.now()
   };
@@ -338,7 +354,7 @@ export async function runSubagentTask(
   }
   if (handoffs.length > 0)
     childMessages.push(
-      handoffMessage(handoffs, input.resultStore, isReviewer, english)
+      await handoffMessage(handoffs, input.resultStore, isReviewer, english)
     );
   if (mode !== "pure-bare") {
     const referencedMessage = await inlineReferencedTeamResults(

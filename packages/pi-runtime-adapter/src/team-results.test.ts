@@ -83,8 +83,12 @@ describe("complete team delivery", () => {
         offset = page!.nextOffset;
       }
       expect(received).toBe(text);
-      expect(teamResultHandoff(store.get(id)!)).toContain(`成果 ID：${id}`);
-      expect(teamResultHandoff(store.get(id)!)).toContain("全文已保留");
+      await expect(teamResultHandoff(store.get(id)!)).resolves.toContain(
+        `成果 ID：${id}`
+      );
+      await expect(teamResultHandoff(store.get(id)!)).resolves.toContain(
+        "全文已保留"
+      );
     }
   });
 

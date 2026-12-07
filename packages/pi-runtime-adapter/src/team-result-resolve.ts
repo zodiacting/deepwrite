@@ -158,7 +158,7 @@ function mergeSections(entries: readonly ResultEntry[]): Map<string, string[]> {
   return merged;
 }
 
-/** Only the selected result must be complete. Ancestors may hold checkpoints. */
+/** The selected result must be complete and cover requirements across the chain. */
 export async function resolveFullTeamResult(
   get: (id: string) => StoredTeamResult | undefined,
   read: ReadResult,
@@ -194,9 +194,23 @@ export async function resolveFullTeamResult(
     chain.push(entry);
     id = entry.metadata.continuedFrom;
   }
-  const completedSections = new Set(
-    chain.flatMap((entry) => entry.metadata.completedSections)
-  );
+  const completedSections = new Set<string>();
+  const expectedSections = new Set<string>();
+  const missingSections = new Set<string>();
+  // The chain is newest first, so only later submissions can clear a checkpoint's missing sections.
+  for (const { metadata } of chain) {
+    for (const id of metadata.missingSections)
+      if (!completedSections.has(id)) missingSections.add(id);
+    for (const id of metadata.completedSections) completedSections.add(id);
+    for (const id of metadata.expectedSections ?? []) expectedSections.add(id);
+  }
+  for (const id of expectedSections)
+    if (!completedSections.has(id)) missingSections.add(id);
+  if (missingSections.size)
+    resolverError(locale, {
+      "zh-CN": `续补链尚缺交付单元：${[...missingSections].join("、")}。`,
+      "en-US": `The continuation chain is missing required sections: ${[...missingSections].join(", ")}.`
+    });
   if (
     [...completedSections].some((sectionId) => {
       const match = /^(.*)\/part[1-9]\d*$/u.exec(sectionId);

@@ -1,3 +1,15 @@
+import {
+  auditProseAiSignals,
+  formatProseAiSignalsLine,
+  type ProseAiSignalsReport
+} from "./prose-ai-signals";
+import {
+  nonWhitespaceLength,
+  scanProseBodyDialogue,
+  splitProseBody,
+  splitProseSentences
+} from "./prose-paragraphs";
+
 export interface ProseGeometryStats {
   charCount: number;
   paragraphCount: number;
@@ -14,84 +26,30 @@ export interface ProseGeometryStats {
   tailParagraphLength: number;
 }
 
-const SENTENCE_END = new Set(["。", "！", "？", "!", "?", ".", "…"]);
-const SENTENCE_CLOSERS = new Set(["”", "」", "』", '"', "'"]);
-const NON_WHITESPACE = /\s/gu;
-
-function nonWhitespaceLength(value: string): number {
-  return Array.from(value.replace(NON_WHITESPACE, "")).length;
-}
-
-function splitProseSentences(text: string): string[] {
-  const sentences: string[] = [];
-  let start = 0;
-  let index = 0;
-  while (index < text.length) {
-    const char = text[index]!;
-    if (!SENTENCE_END.has(char)) {
-      index += 1;
-      continue;
-    }
-    if (
-      char === "." &&
-      /\d/u.test(text[index - 1] ?? "") &&
-      /\d/u.test(text[index + 1] ?? "")
-    ) {
-      index += 1;
-      continue;
-    }
-    let end = index + 1;
-    while (end < text.length && SENTENCE_END.has(text[end]!)) end += 1;
-    while (end < text.length && SENTENCE_CLOSERS.has(text[end]!)) end += 1;
-    const sentence = text.slice(start, end).trim();
-    if (sentence) sentences.push(sentence);
-    start = end;
-    index = end;
-  }
-  const remainder = text.slice(start).trim();
-  if (remainder) sentences.push(remainder);
-  return sentences;
-}
-
-function dialogueCharacterCount(text: string): number {
-  const quotePattern = /“([^”]*)”|「([^」]*)」|『([^』]*)』|"([^"]*)"/gu;
-  let count = 0;
-  for (const match of text.matchAll(quotePattern)) {
-    count += nonWhitespaceLength(
-      match[1] ?? match[2] ?? match[3] ?? match[4] ?? ""
-    );
-  }
-  return count;
-}
-
 /** Deterministic vertical-screen geometry audit for drafted novel chapters. */
 export function measureProseGeometry(text: string): ProseGeometryStats | null {
-  const normalized = text.replace(/\r\n?/gu, "\n").trim();
+  const {
+    normalized,
+    paragraphs: bodyLines,
+    paragraphLineIndices
+  } = splitProseBody(text);
   if (!normalized) return null;
-  const rawLines = normalized.split("\n");
-  const bodyLines = rawLines.filter((line, idx) => {
-    const trimmed = line.trim();
-    if (!trimmed) return false;
-    if (
-      idx === 0 &&
-      /^(?:#+\s*)?(?:第\s*[0-9零一二三四五六七八九十百千万]+\s*[章节回]|\d{1,3}[.、\s])\S*/u.test(
-        trimmed
-      ) &&
-      nonWhitespaceLength(trimmed) <= 30
-    ) {
-      return false;
-    }
-    return true;
-  });
   const lengths = bodyLines
     .map((line) => nonWhitespaceLength(line))
     .filter((len) => len > 0);
   const charCount = lengths.reduce((sum, len) => sum + len, 0);
   if (charCount < 300 || lengths.length === 0) return null;
 
-  const blankGaps = (normalized.match(/\n\s*\n/gu) ?? []).length;
+  const blankGaps = paragraphLineIndices
+    .slice(1)
+    .reduce(
+      (count, lineIndex, index) =>
+        count + (lineIndex - paragraphLineIndices[index]! > 1 ? 1 : 0),
+      0
+    );
   const blankLineSeparated =
     lengths.length <= 1 || blankGaps >= Math.floor((lengths.length - 1) * 0.7);
+  const dialogueScans = scanProseBodyDialogue(bodyLines, paragraphLineIndices);
   const singleSentenceCount = bodyLines.filter(
     (line) => splitProseSentences(line).length <= 1
   ).length;
@@ -124,7 +82,12 @@ export function measureProseGeometry(text: string): ProseGeometryStats | null {
     maxParagraphLength: Math.max(...lengths),
     maxConsecutiveGe50Paragraphs,
     dialogueRatio: Math.round(
-      (dialogueCharacterCount(bodyLines.join("\n")) / charCount) * 100
+      (dialogueScans.reduce(
+        (count, scan) => count + scan.dialogueCharacterCount,
+        0
+      ) /
+        charCount) *
+        100
     ),
     tailParagraphLength: lengths.at(-1) ?? 0
   };
@@ -134,22 +97,8 @@ export interface ProseFastGateVerdict {
   status: "PASS" | "ALERT";
   alerts: string[];
   aiClicheHits: string[];
+  aiSignals?: ProseAiSignalsReport;
 }
-
-const HIGH_SIGNAL_AI_CLICHES = [
-  "嘴角勾起一抹",
-  "眼神微眯",
-  "空气仿佛凝固",
-  "心中涌起一股",
-  "垂下眼睑",
-  "心头微凛",
-  "呼吸微顿",
-  "纤毫毕现",
-  "暗金冷泽",
-  "阻滞感骤然",
-  "赫然撞入眼底",
-  "这不仅是一次"
-] as const;
 
 /** Millisecond deterministic red-line audit for drafted prose (shared by team & single-player). */
 export function auditProseFastGate(
@@ -165,27 +114,19 @@ export function auditProseFastGate(
     alerts.push(`连续${stats.maxConsecutiveGe50Paragraphs}段≥50字文字墙`);
   if (stats.ge100ParagraphCount > 0)
     alerts.push(`含${stats.ge100ParagraphCount}段≥100字大段`);
-  const aiClicheHits: string[] = [];
-  let totalHits = 0;
-  for (const phrase of HIGH_SIGNAL_AI_CLICHES) {
-    let index = text.indexOf(phrase);
-    let count = 0;
-    while (index !== -1) {
-      count += 1;
-      index = text.indexOf(phrase, index + phrase.length);
-    }
-    if (count > 0) {
-      totalHits += count;
-      aiClicheHits.push(count > 1 ? `${phrase}×${count}` : phrase);
-    }
-  }
+  const aiSignals = auditProseAiSignals(text);
+  const aiClicheHits = aiSignals.hardHits.map(({ label, count }) =>
+    count > 1 ? `${label}×${count}` : label
+  );
+  const totalHits = aiSignals.hardHits.reduce((sum, hit) => sum + hit.count, 0);
   if (totalHits >= 3) {
     alerts.push(`高频AI套词(${aiClicheHits.slice(0, 4).join("/")})`);
   }
   return {
     status: alerts.length === 0 ? "PASS" : "ALERT",
     alerts,
-    aiClicheHits
+    aiClicheHits,
+    aiSignals
   };
 }
 
@@ -196,16 +137,24 @@ export function formatProseGeometryReceipt(
   const stats = measureProseGeometry(text);
   if (!stats) return null;
   const gate = auditProseFastGate(text, stats);
+  const warningLine = gate?.aiSignals
+    ? formatProseAiSignalsLine(gate.aiSignals, english)
+    : null;
+  const warningSuffix = warningLine ? `\n${warningLine}` : "";
   if (english) {
     const gateLabel =
       gate?.status === "ALERT"
         ? ` | fast-gate: ALERT (${gate.alerts.join("; ")})`
-        : " | fast-gate: PASS";
-    return `[Measured Prose Geometry] chars ${stats.charCount} | ${stats.paragraphCount} paras (blank-line spaced: ${stats.blankLineSeparated ? "yes" : "NO"}) | avg para ${stats.avgParagraphLength} | 1-sent paras ${stats.singleSentenceParagraphRatio}% | <=40 chars ${stats.le40ParagraphRatio}% | >=80 chars ${stats.ge80ParagraphRatio}% (>=100 chars: ${stats.ge100ParagraphCount}) | max para ${stats.maxParagraphLength} | max >=50-char streak ${stats.maxConsecutiveGe50Paragraphs} | dialogue ${stats.dialogueRatio}% | tail para ${stats.tailParagraphLength}${gateLabel}`;
+        : gate?.aiClicheHits.length
+          ? ` | fast-gate: PASS (cliché hints: ${gate.aiClicheHits.join("/")})`
+          : " | fast-gate: PASS";
+    return `[Measured Prose Geometry] chars ${stats.charCount} | ${stats.paragraphCount} paras (blank-line spaced: ${stats.blankLineSeparated ? "yes" : "NO"}) | avg para ${stats.avgParagraphLength} | 1-sent paras ${stats.singleSentenceParagraphRatio}% | <=40 chars ${stats.le40ParagraphRatio}% | >=80 chars ${stats.ge80ParagraphRatio}% (>=100 chars: ${stats.ge100ParagraphCount}) | max para ${stats.maxParagraphLength} | max >=50-char streak ${stats.maxConsecutiveGe50Paragraphs} | dialogue ${stats.dialogueRatio}% | tail para ${stats.tailParagraphLength}${gateLabel}${warningSuffix}`;
   }
   const gateLabel =
     gate?.status === "ALERT"
       ? `｜硬指标机检：ALERT（${gate.alerts.join("；")}）`
-      : "｜硬指标机检：PASS（零文字墙/空行合规/低AI套话）";
-  return `【程序实测排版几何】非空字数 ${stats.charCount}｜${stats.paragraphCount} 段（段间空行：${stats.blankLineSeparated ? "是" : "否"}）｜段均 ${stats.avgParagraphLength} 字｜单句段 ${stats.singleSentenceParagraphRatio}%｜≤20字 ${stats.le20ParagraphRatio}%｜≤40字 ${stats.le40ParagraphRatio}%｜≥80字 ${stats.ge80ParagraphRatio}%（≥100字 ${stats.ge100ParagraphCount} 段）｜最长段 ${stats.maxParagraphLength} 字｜连续≥50字连击 ${stats.maxConsecutiveGe50Paragraphs} 段｜对白 ${stats.dialogueRatio}%｜尾段 ${stats.tailParagraphLength} 字${gateLabel}`;
+      : gate?.aiClicheHits.length
+        ? `｜硬指标机检：PASS（零文字墙/空行合规；套词提示：${gate.aiClicheHits.join("/")}）`
+        : "｜硬指标机检：PASS（零文字墙/空行合规/零硬套词）";
+  return `【程序实测排版几何】非空字数 ${stats.charCount}｜${stats.paragraphCount} 段（段间空行：${stats.blankLineSeparated ? "是" : "否"}）｜段均 ${stats.avgParagraphLength} 字｜单句段 ${stats.singleSentenceParagraphRatio}%｜≤20字 ${stats.le20ParagraphRatio}%｜≤40字 ${stats.le40ParagraphRatio}%｜≥80字 ${stats.ge80ParagraphRatio}%（≥100字 ${stats.ge100ParagraphCount} 段）｜最长段 ${stats.maxParagraphLength} 字｜连续≥50字连击 ${stats.maxConsecutiveGe50Paragraphs} 段｜对白 ${stats.dialogueRatio}%｜尾段 ${stats.tailParagraphLength} 字${gateLabel}${warningSuffix}`;
 }

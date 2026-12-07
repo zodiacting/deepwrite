@@ -347,15 +347,15 @@ describe("commercial web-novel suite delivery", () => {
       prose.bundle.resources.find((resource) => resource.name === name)!
         .content;
     const checklist = file("references/reader-poison-checklist.md");
-    expect(checklist).toMatch(/^# .*17 大毒点/u);
+    expect(checklist).toMatch(/^# .*18 大毒点/u);
     expect(
       [...checklist.matchAll(/^(\d+)\. \*\*/gmu)].map((item) => Number(item[1]))
-    ).toEqual(Array.from({ length: 17 }, (_, index) => index + 1));
-    expect(file("SKILL.md")).toContain("17 大毒点自检清单");
-    expect(file("skill.publish.json")).toContain("17大");
+    ).toEqual(Array.from({ length: 18 }, (_, index) => index + 1));
+    expect(file("SKILL.md")).toContain("18 大毒点自检清单");
+    expect(file("skill.publish.json")).toContain("18大");
     expect(
       await readFile(resolve("docs/网文创作团队与技能包.md"), "utf8")
-    ).toContain("17 大网文毒点清单");
+    ).toContain("18 大网文毒点清单");
   });
 
   it("resolves both actual native teams through the cloud catalog, stores only ids, and rejects revoked authority", async () => {

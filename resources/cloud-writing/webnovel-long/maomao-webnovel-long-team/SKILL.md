@@ -26,7 +26,7 @@ description: 统筹长篇商业网文双轨创作、A/B/C三档番茄排版几�
 | --- | --- |
 | `maomao-webnovel-long-market` | 番茄实测几何与留存打法、起点长线、四大开篇引擎、七大题材工艺卡 |
 | `maomao-webnovel-long-pacing` | 25/75 情绪放大与爽点模型、8 大半秒断章公式、人设功能位、分卷高潮切片与双轨 POV |
-| `maomao-webnovel-long-prose` | 手机竖屏碎段改写、去 AI 味黑名单、口语化对白与潜台词、17 大网文毒点清单 |
+| `maomao-webnovel-long-prose` | 手机竖屏碎段改写、去 AI 味黑名单、口语化对白与潜台词、18 大网文毒点清单 |
 
 ## 标准协作流与分流返修路由
 

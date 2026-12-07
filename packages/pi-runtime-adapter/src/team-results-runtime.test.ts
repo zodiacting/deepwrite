@@ -15,10 +15,15 @@ import {
   type SubagentToolDetails,
   type SubagentToolProgress
 } from "./subagent-runtime";
-import { createTeamResultStore } from "./team-result-store";
+import {
+  createTeamResultStore,
+  resolveTeamResultProseGeometryReceipt,
+  teamResultHandoff
+} from "./team-result-store";
+import { formatProseGeometryReceipt } from "./prose-geometry";
 
 type Responses = Parameters<ReturnType<typeof fauxProvider>["setResponses"]>[0];
-function harness(responses: Responses) {
+function harness(responses: Responses, maxTokens = 100_000) {
   const faux = fauxProvider({
     api: `team-results-${Math.random()}`,
     provider: `team-results-${Math.random()}`,
@@ -34,7 +39,7 @@ function harness(responses: Responses) {
   let id = 0;
   const spawn = buildSpawnSubagentTool({
     parentSessionId: "session",
-    model: { ...faux.getModel("writer"), maxTokens: 100_000 } as Model<Api>,
+    model: { ...faux.getModel("writer"), maxTokens } as Model<Api>,
     thinkingLevel: "medium",
     streamFn: ((model, context, options) => {
       contexts.push(JSON.stringify(context));
@@ -87,18 +92,21 @@ describe("team delivery through the real child lifecycle", () => {
     ["writer", "她望着屏幕上的 error，第三次尝试还是失败了。", false],
     ["writer", "返修失败。", false],
     ["critic", "P0：因果断裂，退回 03。", true]
-  ] as const)("classifies %s output using task outcomes", async (subagent_id, prose, hasReviewFinding) => {
-    const h = harness([fauxAssistantMessage(fauxText(prose))]);
-    const result = await h.spawn.execute("call", {
-      tasks: [{ subagent_id, task: "Complete the assigned work" }]
-    });
-    expect(result.details).toEqual({
-      kind: "subagent-batch-result",
-      hasFailure: false,
-      hasIncompleteResult: false,
-      hasReviewFinding
-    });
-  });
+  ] as const)(
+    "classifies %s output using task outcomes",
+    async (subagent_id, prose, hasReviewFinding) => {
+      const h = harness([fauxAssistantMessage(fauxText(prose))]);
+      const result = await h.spawn.execute("call", {
+        tasks: [{ subagent_id, task: "Complete the assigned work" }]
+      });
+      expect(result.details).toEqual({
+        kind: "subagent-batch-result",
+        hasFailure: false,
+        hasIncompleteResult: false,
+        hasReviewFinding
+      });
+    }
+  );
   it("keeps three long plain replies intact instead of applying 20k/40k handoff clipping", async () => {
     const outputs = [1, 2, 3].map((n) =>
       `第${n}集：完整动作和对白。`.repeat(2400)
@@ -299,5 +307,210 @@ describe("team delivery through the real child lifecycle", () => {
     expect(handoff).toContain("20 段（段间空行：是）");
     expect(handoff).toContain("≤40字 100%");
     expect(handoff).toContain("≥100字 0 段");
+  });
+
+  it("keeps a complete geometry and AI-signal receipt on paginated prose handoffs", async () => {
+    const chapter = Array.from({ length: 450 }, (_, index) =>
+      index === 0
+        ? "殊不知，第一批货已经放到门边，验货单还压在木箱底下。"
+        : `第${index + 1}段把木料送到工作台，先核对数量再继续。`
+    ).join("\n\n");
+    expect(chapter.length).toBeGreaterThan(10_000);
+    const store = createTeamResultStore("session");
+    store.put({
+      id: "long-draft",
+      name: "写手",
+      text: chapter,
+      metadata: {
+        characterCount: chapter.length,
+        complete: true,
+        completedSections: ["chapter-1"],
+        missingSections: []
+      },
+      includeProseGeometry: true
+    });
+    const handoff = await teamResultHandoff(
+      store.get("long-draft")!,
+      8_000,
+      false,
+      store
+    );
+    expect(handoff).toContain("【程序实测排版几何】");
+    expect(handoff).toContain("【AI句式告警】全知引导");
+    expect(handoff).toContain("以上仅为预览，全文已保留");
+    expect(handoff).toContain("read_team_result");
+  });
+
+  it("rejects a continuation chain missing a section declared by its ancestor", async () => {
+    const store = createTeamResultStore("session");
+    store.put({
+      id: "original",
+      name: "写手",
+      text: "A",
+      sections: { a: "A" },
+      metadata: {
+        expectedSections: ["a", "b", "c"],
+        sectionLengths: [1],
+        characterCount: 1,
+        complete: false,
+        completedSections: ["a"],
+        missingSections: ["b", "c"]
+      }
+    });
+    store.put({
+      id: "continued",
+      name: "写手",
+      text: "B",
+      sections: { b: "B" },
+      metadata: {
+        expectedSections: ["b"],
+        sectionLengths: [1],
+        continuedFrom: "original",
+        characterCount: 1,
+        complete: true,
+        completedSections: ["b"],
+        missingSections: []
+      },
+      includeProseGeometry: true
+    });
+
+    await expect(store.resolveFullText("continued")).rejects.toThrow(
+      "续补链尚缺交付单元：c"
+    );
+    await expect(
+      resolveTeamResultProseGeometryReceipt(store.get("continued")!, store)
+    ).resolves.toBeNull();
+    const handoff = await teamResultHandoff(
+      store.get("continued")!,
+      undefined,
+      false,
+      store
+    );
+    expect(handoff).toContain("部分成果，尚未完成");
+    expect(handoff).toContain("续补链未完整");
+    expect(handoff).not.toContain("提交齐全");
+    expect(handoff).not.toContain("【程序实测排版几何】");
+    expect(textOf(await store.tool().execute("list", {}))).toContain(
+      "continued｜写手｜1 字符｜部分成果"
+    );
+  });
+
+  it("runs both automatic continuation batches while their handoffs report remaining chain gaps", async () => {
+    const chapter = "他把木料搬到工作台，低头核对了收货单上的数量。\n\n".repeat(
+      20
+    );
+    const h = harness([submit("ep3", chapter), submit("ep4", chapter)], 2_400);
+    for (const [id, section, continuedFrom] of [
+      ["original", "ep1", undefined],
+      ["legacy", "ep2", "original"]
+    ] as const) {
+      h.store.put({
+        id,
+        name: "写手",
+        text: section,
+        metadata: {
+          ...(continuedFrom ? { continuedFrom } : {}),
+          characterCount: section.length,
+          complete: false,
+          completedSections: [section],
+          missingSections: continuedFrom ? ["ep3", "ep4"] : []
+        }
+      });
+    }
+    const result = await h.spawn.execute(
+      "call",
+      {
+        tasks: [
+          {
+            subagent_id: "writer",
+            task: "续补正文",
+            output_kind: "writing",
+            resume_result_id: "legacy",
+            sections: [
+              { id: "ep3", task: "交第三集" },
+              { id: "ep4", task: "交第四集" }
+            ]
+          }
+        ]
+      },
+      undefined,
+      h.update
+    );
+    expect(result.details).toMatchObject({
+      hasFailure: false,
+      hasIncompleteResult: false
+    });
+    expect(
+      h.progress.filter((event) => event.type === "completed")
+    ).toMatchObject(
+      ["ep3", "ep4"].map((id) => ({
+        status: "completed",
+        result: { complete: true, completedSections: [id] }
+      }))
+    );
+    expect(textOf(result).match(/续补链未完整/gu)).toHaveLength(2);
+    expect(textOf(result)).not.toMatch(
+      /提交齐全|【程序实测排版几何】|source_result_id/u
+    );
+    await expect(h.store.resolveFullText("result-1")).rejects.toThrow("ep4");
+    await expect(h.store.resolveFullText("result-2")).rejects.toThrow("ep3");
+  });
+
+  it("measures a continued result using the full continuation chain", async () => {
+    const previousText = Array.from(
+      { length: 10 },
+      (_, index) => `前段${index + 1}已送到工作台，验货人逐项核对了木料数量。`
+    ).join("\n\n");
+    const continuedText = Array.from(
+      { length: 10 },
+      (_, index) =>
+        `续段${index + 1}把剩余木料送到门边，双方签下收货单，收货后还要重新登记单号和日期。`
+    ).join("\n\n");
+    const store = createTeamResultStore("session");
+    store.put({
+      id: "previous-draft",
+      name: "写手",
+      text: previousText,
+      metadata: {
+        characterCount: previousText.length,
+        complete: false,
+        completedSections: [],
+        missingSections: []
+      }
+    });
+    store.put({
+      id: "continued-draft",
+      name: "写手",
+      text: continuedText,
+      metadata: {
+        continuedFrom: "previous-draft",
+        characterCount: continuedText.length,
+        complete: true,
+        completedSections: [],
+        missingSections: []
+      },
+      includeProseGeometry: true
+    });
+
+    const expectedFullText = `${previousText}\n\n${continuedText}`;
+    const receipt = await resolveTeamResultProseGeometryReceipt(
+      store.get("continued-draft")!,
+      store
+    );
+    const handoff = await teamResultHandoff(
+      store.get("continued-draft")!,
+      undefined,
+      false,
+      store
+    );
+
+    const fullReceipt = formatProseGeometryReceipt(expectedFullText);
+    const partialReceipt = formatProseGeometryReceipt(continuedText);
+    expect(fullReceipt).not.toBeNull();
+    expect(partialReceipt).not.toBeNull();
+    expect(receipt).toBe(fullReceipt);
+    expect(handoff).toContain(fullReceipt!);
+    expect(handoff).not.toContain(partialReceipt!);
+    expect(store.get("continued-draft")?.text).toBe(continuedText);
   });
 });
