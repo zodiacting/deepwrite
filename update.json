@@ -2,15 +2,15 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.0.6",
-  "title": "毛毛写作 2.0.6",
-  "publishedAt": "2026-12-07T07:49:05.598Z",
+  "version": "2.0.7",
+  "title": "毛毛写作 2.0.7",
+  "publishedAt": "2026-12-07T13:32:39.701Z",
   "releaseNotes": [
-    "正文审稿增加句式提示，可按段号定位套话和重复句式",
-    "修复团队分批交付后续补的问题，成果缺项时会明确标示"
+    "主窗口恢复显示后再弹出更新提示，下载和重启前都会再次核对更新状态",
+    "新增传统修仙、玄幻脑洞和都市概念脑洞题材选项，优化相关参考卡匹配"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.6",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.7",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
