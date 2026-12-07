@@ -57,7 +57,7 @@ export const xuanhuanXianxiaSuites: readonly WebnovelGenreSuiteProfile[] = [
     trackPresetId: "fanqie_fast",
     narrativeMode: "shortdrama_adapted",
     rhythmTier: "A",
-    routingKeywords: "仙侠 玄幻 退婚 打脸",
+    routingKeywords: "仙侠 宗门争锋 宗门大比 秘境名额 退婚 打脸",
     cadenceRule:
       "让冲突严格围绕功法、丹药、秘境名额等硬资源展开，铺足压迫后跳过冗余招式对轰，直出破防结果与战利品转化。"
   },
@@ -80,6 +80,49 @@ export const xuanhuanXianxiaSuites: readonly WebnovelGenreSuiteProfile[] = [
     routingKeywords: "玄幻 儒道文战 寒门科举",
     cadenceRule:
       "从寒门家计与考期倒计时平实切入（不硬塞上门逼债恶霸），靠科举制度台阶、诗文异象与朝堂法理交锋层层破圈。"
+  },
+  {
+    id: "xuanhuan_brainhole",
+    workspaceTypes: ["long"],
+    genres: ["玄幻", "仙侠"],
+    label: {
+      "zh-CN": "玄幻脑洞 · 迪化反差、收徒返利与奇葩词条",
+      "en-US":
+        "Fantasy brainhole · misunderstanding comedy, disciple rebates & odd affixes"
+    },
+    hint: {
+      "zh-CN":
+        "收徒百倍返利 / 满级大号伪装杂役 / 离谱规则词条，靠信息差迪化脑补与反套路碾压出彩",
+      "en-US":
+        "Disciple investment rebates, disguised powerhouse misunderstandings, and absurd rule affixes"
+    },
+    trackPresetId: "brainhole_light",
+    narrativeMode: "shortdrama_adapted",
+    rhythmTier: "B",
+    routingKeywords: "玄幻脑洞 迪化 收徒返利 奇葩词条 反套路 玄幻 轻喜",
+    cadenceRule:
+      "前60字以离谱脑洞规则或身份错位切入（如给废柴徒弟送一碗面触发百倍暴击、杂役随手画符被长老奉为剑意残篇）；一句话钉清脑洞规则的1触发+1效果+1限制，把65%以上篇幅留给正经大佬迪化脑补、主角表面淡定内心算账吐槽与降维反差结果。"
+  },
+  {
+    id: "xianxia_classic_trials",
+    workspaceTypes: ["long"],
+    genres: ["仙侠", "玄幻"],
+    label: {
+      "zh-CN": "传统修仙 · 凡人起步、宗门大比与闯秘境",
+      "en-US": "Classic cultivation · sect tournament & secret-realm trials"
+    },
+    hint: {
+      "zh-CN":
+        "凡人拜师入外门、宗门大比爆冷夺丹、结伴闯秘境黄雀反杀与摸尸转战力",
+      "en-US":
+        "Mortal-origin rise through sect tournaments, treacherous secret realms, and loot conversion"
+    },
+    trackPresetId: "qidian_serial",
+    narrativeMode: "shortdrama_adapted",
+    rhythmTier: "B",
+    routingKeywords: "传统修仙 凡人流 宗门大比 闯秘境 秘境夺宝 筑基 仙侠",
+    cadenceRule:
+      "以凡人灵根受限、外门资源紧缺或筑基丹名额倒计时入局（禁背诵大陆修真史）；紧扣「外门筹备→宗门大比借规则/底牌爆冷（写足赌盘赔率与看台长老神色）→结伴闯秘境识破假盟友、借禁制妖兽黄雀反杀→战后当场摸尸开储物袋转化为破境战力」，越阶必有破防机制与代价，保留大境界威压。"
   },
   {
     id: "xuanhuan_longevity",

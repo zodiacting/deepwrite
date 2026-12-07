@@ -50,6 +50,7 @@ const STOPWORDS = new Set([
   "method",
   "writing",
   "参考",
+  "规则",
   "说明",
   "方法",
   "写作",
@@ -154,6 +155,15 @@ function keywords(text: string): string[] {
     "洞府",
     "家族修仙",
     "宗门基建",
+    "传统修仙",
+    "凡人流",
+    "宗门大比",
+    "闯秘境",
+    "秘境夺宝",
+    "秘境试炼",
+    "秘境名额",
+    "宗门争锋",
+    "筑基",
     "古代种田",
     "农门",
     "逃荒",
@@ -196,6 +206,19 @@ function keywords(text: string): string[] {
     "鉴宝",
     "文娱",
     "娱乐圈",
+    "玄幻脑洞",
+    "收徒返利",
+    "奇葩词条",
+    "迪化",
+    "都市脑洞",
+    "概念规则",
+    "奇葩系统",
+    "万物修改",
+    "系统漏洞",
+    "奇趣",
+    // The shared card heading must not match the generic suspense keyword.
+    "脑洞反差",
+    "错位机制",
     "换嫁",
     "和离",
     "替身",
@@ -412,25 +435,46 @@ export function selectRelevantSkillReferences(
         parent.title.replace(/^云端技能 · /u, ""),
         ""
       );
-      const words = keywords(
-        `${title} ${description} ${skill.id.split(":ref:")[1]}`
-      );
       const exemplar = isExemplar(skill.id);
       const genre =
         /(?:^|[/:])genre-[\w-]+\.md$/u.test(skill.id) ||
         /(?:^|\/)genre-[\w-]+\.md$/u.test(title.trim());
       // Some cards cover related suites that are more specific than their H1.
       const suiteKeywords =
-        suiteHeaderQuery && (genre || exemplar)
+        (genre || exemplar
           ? /^<!-- maomao:suite-keywords: ([^\n]+) -->$/mu.exec(
               skill.content
             )?.[1]
-          : undefined;
-      const explicitMatches =
-        suiteKeywords
-          ?.split(/\s+/u)
-          .filter((phrase) => suiteHeaderQuery.includes(phrase)) ?? [];
+          : undefined
+        )?.split(/\s+/u) ?? [];
+      const words = keywords(
+        `${title} ${description} ${skill.id.split(":ref:")[1]}`
+      );
+      // Standalone requests can use a declared tag that the title omits or
+      // overlaps with another phrase in the title.
+      if (!suiteHeaderQuery) {
+        for (const phrase of suiteKeywords) {
+          if (
+            (promptWords.has(phrase) || backgroundWords.has(phrase)) &&
+            !words.includes(phrase)
+          ) {
+            words.push(phrase);
+          }
+        }
+      }
+      const explicitMatches = suiteKeywords.filter((phrase) =>
+        suiteHeaderQuery.includes(phrase)
+      );
       const suiteMatch = words.filter((word) => suiteWords.has(word)).length;
+      // In a bare workspace, favor whole subgenres over their parent genres,
+      // which can score in both the prompt and the workspace background.
+      const specificPromptMatches =
+        !suiteHeaderQuery && (genre || exemplar)
+          ? words.filter(
+              (word) =>
+                /^\p{Script=Han}{4,}$/u.test(word) && promptWords.has(word)
+            ).length
+          : 0;
       return {
         skill,
         order,
@@ -448,6 +492,7 @@ export function selectRelevantSkillReferences(
               matches(words, bookQuery) * 2 +
               matches(words, promptQuery)
             : matches(words, promptQuery) * 2 +
+              specificPromptMatches * 2 +
               matches(words, backgroundQuery) +
               (genre ? explicitMatches.length + suiteMatch : 0),
         // On a tie, prefer a whole genre phrase to its embedded generic word.

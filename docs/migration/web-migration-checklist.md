@@ -38,7 +38,7 @@
 
 - [ ] **P0-1 抽取统一 `platformApi` 门面**：在 `apps/desktop/src/renderer/src/platform/` 下建立统一 `getPlatformApi()` / Vue `provide` 注入层，收敛当前 `56` 个生产文件（`151` 处；剔除待下线的 `SkillMarketplacePage.vue` 与 `CloudBackupPage.vue` 后实为 `54` 个文件 / `121` 处）对 `window.maomaoxiezuo` 的直接读取；桌面端默认绑定 Preload IPC，Web 端切换绑定 `HttpSsePlatformClient`。
 - [ ] **P0-2 清理历史死依赖与停用页面残余**：从 `apps/desktop/package.json` 与 `pnpm-workspace.yaml` 移除全仓 `0` 引用的 `@office-ai/aioncli-core`（连带清除 `keytar`、`node-pty`、`tree-sitter-bash` 原生构建白名单），并移除早已停用的 `SkillMarketplacePage.vue` 前端残余引用。
-- [ ] **P0-3 语言包与题材静态表按需异步加载（高优必做）**：改造 `apps/desktop/scripts/i18n-resources.ts` 与 `src/renderer/src/i18n/`，首屏仅加载当前激活语言（默认 `zh-CN`），将另一套语言包及 `src/renderer/src/utils/webnovelGenreSuites.ts` 的 `74` 个细分题材套件改为按需动态 `import()`。`v2.0.6` 首屏应用 JS 预算见第 `1.2` 节。
+- [ ] **P0-3 语言包与题材静态表按需异步加载（高优必做）**：改造 `apps/desktop/scripts/i18n-resources.ts` 与 `src/renderer/src/i18n/`，首屏仅加载当前激活语言（默认 `zh-CN`），将另一套语言包及 `src/renderer/src/utils/webnovelGenreSuites.ts` 的 `77` 个细分题材套件改为按需动态 `import()`。`v2.0.6` 首屏应用 JS 预算见第 `1.2` 节。
 
 ---
 
@@ -69,6 +69,10 @@
 | `2026-12-05` | `v2.0.5`（Hajimi 工具调用恢复） | `pi-runtime-adapter/provider-runtime.ts`、`pi-runtime-adapter/tool-stream.ts` | Hajimi OpenAI-compatible 请求关闭并行工具调用；未命名的工具调用在 Agent 处理前转为不可执行的 `unknown_tool`，由既有工具错误结果回送模型，避免事件校验中止整轮 | 第 `4.2` 节 Realtime Agent Worker 复用同一供应商级参数与未命名工具恢复；无契约、存储、Preload、Renderer 首屏或 IPC 变化，第 `1.2` 节指标不变 |
 | `2026-12-07` | `v2.0.6`（正文叙事质感与机检） | `prose-paragraphs.ts`、`prose-ai-signals.ts`、`prose-geometry.ts`、网文参考卡及编辑室 | 共享正文切片与 P1 起算段号；对白剥离后按硬套词族计数，PASS 显示 1–2 次提示；11 类软告警附计数和最多 3 个段号。保留无空格编号和内含英文句点的旧标题兼容，`连X都` 告警以对白边界断开。02 补主角内驱与群像设计，03 静默写前三问，04 第三道门禁做最小段落返修；技能内容版本保持 1.7.0 | 第 `4.2` 节 Worker 同源复用；契约、存储、Preload、Renderer 与 IPC 指标不变。验收覆盖信号单测、写作提案与团队交接回归、技能包及类型检查；按本次文件差异回滚，文学质感保留作者连读判断 |
 | `2026-12-07` | `v2.0.6`（团队续补链完整性） | `team-result-resolve.ts`、`team-result-store.ts`、`subagent-lifecycle.ts` | 子任务按本批交付判定完成，自动拆批依赖正常接续。整链校验合并必交与历史缺项，缺项时报告部分成果并收起全文回执 | 第 `4.2` 节 Worker 同源校验，首屏与 IPC 指标不变 |
+| `2026-12-07` | `v2.0.6`（启动更新提示修正，待随下一版发出） | `main/startup-update.ts`、`main/startup-update.test.ts` | 主窗口在检查或下载期间隐藏或最小化时，恢复显示后再提示。弹窗前重新核对版本和更新状态，下载与重启均需用户确认 | 沿用第 `2.1` 节桌面更新边界，首屏与 IPC 指标不变 |
+| `2026-12-07` | `v2.0.6`（传统修仙题材套件） | `webnovel-genre-suites/xuanhuanXianxia.ts`、`workspace-skill-references.ts`、网文技能包 | 仙侠与玄幻可选传统修仙，套件增至 `75` 个。传统修仙和宗门争锋匹配玄幻仙侠方法卡及传统修仙执行卡。长短篇技能元数据 `1.7.1`，标杆库 `1.5.1`，合计 `64 / 64` 项运行时资源 | 第 `4.2` 节同步参考卡标签路由。第 `1.2` 节首屏应用 JS 实测 `1,199,791 B`。回滚按本次套件、匹配器和技能包差异操作，正文质感由作者连读确认 |
+| `2026-12-07` | `v2.0.6`（玄幻脑洞与都市概念脑洞） | `webnovel-genre-suites/`、`workspace-skill-references.ts`、现有脑洞执行卡及两张长篇方法卡 | 玄幻、仙侠新增玄幻脑洞，都市、科幻新增概念规则方向，合计 `77` 个套件。长短篇技能沿用待发布的 `1.7.1`，标杆库沿用 `1.5.1`，资源合计 `64 / 64` | 第 `4.2` 节同步完整词路由，首屏应用 JS 实测 `1,199,791 B`。回滚可撤销本条对应的套件、词表和参考卡差异，正文质感由作者连读确认 |
+| `2026-12-07` | `v2.0.6`（网文参考卡评审修复） | `workspace-skill-references.ts`、都市脑洞套件及相关参考卡 | 无套件作品按提示中的完整复合题材加权，悬疑规则与都市系统分流，恢复「奇趣」匹配。悬疑规则执行卡支持仅凭提示中的「规则怪谈」预载。传统修仙执行卡按作品档位区分 B 档长线和 A 档快打字数 | 第 `4.2` 节沿用同源路由，验收覆盖未保存套件的实际卡片匹配 |
 
 ---
 
@@ -308,7 +312,7 @@ flowchart LR
 
 2. **`Background Job Worker`（整书拆解与批量拆书分析）**
    - **工作流控制器上移服务端**：把前端 `long-book-decomposition/engine.ts` 与 `long-book-analysis/analysis-pipeline.ts` 完整移入后端 BullMQ Worker。前端页面退化为纯状态展示与控制面板（开始、暂停、重试失败单元、确认名册），**关掉浏览器或电脑休眠完全不影响后台跑完几千章拆书**。
-   - **网文参考卡路由**：Worker 从整份作品 `AGENTS.md` 读取 `maomao:genre-suite`。旧作品在缺少专用块时读取初始文风锚点的套件标签，保存自定义文风时将旧标签写入专用块。预载题材方法卡及标杆卡时，套件名称、标签及题材匹配优先于通用提示词的同分排序，剩余方法卡按当前任务匹配。中英文直接写稿指令优先预载去 AI 味参考卡，明确的规划指令优先于写稿匹配。
+   - **网文参考卡路由**：Worker 从整份作品 `AGENTS.md` 读取 `maomao:genre-suite`。旧作品在缺少专用块时读取初始文风锚点的套件标签，保存自定义文风时将旧标签写入专用块。预载题材方法卡及标杆卡时，套件名称、标签及题材匹配优先于通用提示词的同分排序，剩余方法卡按当前任务匹配。没有已存套件时用查询或作品背景中的完整词匹配 `maomao:suite-keywords`，提示中匹配的四字及以上完整中文词在题材方法卡和标杆卡计分时加权。「秘境夺宝」匹配传统修仙执行卡，「玄幻脑洞」「都市脑洞」「奇趣」匹配共用脑洞执行卡，单独的「脑洞」沿用悬疑脑洞执行卡。都市概念脑洞使用「系统漏洞」作为标签，悬疑中的「规则漏洞」按悬疑题材匹配。中英文直接写稿指令优先预载去 AI 味参考卡，明确的规划指令优先于写稿匹配。
    - **统一收口后台分析任务**：将「长篇整书拆解」「50 章长篇/商业网文拆书」「短篇多预设拆书」收口到同一套任务表与 BullMQ 调度器下，50 章拆书的 `batch` / `reduce` 中间笔记落盘 PG，不再因刷新网页丢失。
    - **两级并发限流（防打爆上游大模型 429 与服务器内存）**：
      - **个人级限额**：单账号同时运行 `1` 个整书拆解任务（单任务内部子智能体并发默认 `3～5`），且不挤占该用户自己在创作台写正文的实时对话通道。

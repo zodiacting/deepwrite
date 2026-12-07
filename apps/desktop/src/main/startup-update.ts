@@ -2,22 +2,59 @@ import { dialog, type BrowserWindow } from "electron";
 import { nativeMessages, nativeText } from "./native-i18n";
 import type { UpdateService } from "./update-service";
 
+function waitForPromptWindow(
+  window: BrowserWindow,
+  isQuitting: () => boolean
+): Promise<boolean> {
+  const isClosed = () => isQuitting() || window.isDestroyed();
+  const isShowing = () => window.isVisible() && !window.isMinimized();
+  if (isClosed()) return Promise.resolve(false);
+  if (isShowing()) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const finish = (visible: boolean): void => {
+      window.removeListener("show", onShown);
+      window.removeListener("restore", onShown);
+      window.removeListener("focus", onShown);
+      window.removeListener("closed", onClosed);
+      resolve(visible);
+    };
+    const onShown = (): void => {
+      if (isClosed()) finish(false);
+      else if (isShowing()) finish(true);
+    };
+    const onClosed = (): void => finish(false);
+    window.on("show", onShown);
+    window.on("restore", onShown);
+    // macOS can emit focus without another show event when reopening a window.
+    window.on("focus", onShown);
+    window.once("closed", onClosed);
+  });
+}
+
 export async function offerStartupUpdate(
   window: BrowserWindow,
   updates: Pick<UpdateService, "check" | "getState" | "download" | "install">,
   isQuitting: () => boolean
 ): Promise<void> {
   const canPrompt = () =>
-    !isQuitting() && !window.isDestroyed() && window.isVisible();
-  if (!canPrompt()) return;
+    !isQuitting() &&
+    !window.isDestroyed() &&
+    window.isVisible() &&
+    !window.isMinimized();
+  if (isQuitting() || window.isDestroyed()) return;
 
-  const update = await updates.check();
-  const version = update.latestVersion;
+  const checked = await updates.check();
+  const version = checked.latestVersion;
+  if (checked.status !== "available" || !checked.canDownload || !version)
+    return;
+  if (!(await waitForPromptWindow(window, isQuitting)) || !canPrompt()) return;
+
+  const update = updates.getState();
   if (
     update.status !== "available" ||
     !update.canDownload ||
-    !version ||
-    !canPrompt()
+    update.latestVersion !== version
   )
     return;
 
@@ -45,17 +82,28 @@ export async function offerStartupUpdate(
     return;
 
   const downloaded = await updates.download();
-  if (!canPrompt() || downloaded.latestVersion !== version) return;
-  if (downloaded.status === "error") {
+  if (
+    downloaded.latestVersion !== version ||
+    (downloaded.status !== "downloaded" && downloaded.status !== "error")
+  )
+    return;
+  if (!(await waitForPromptWindow(window, isQuitting)) || !canPrompt()) return;
+
+  const afterDownload = updates.getState();
+  if (
+    afterDownload.latestVersion !== version ||
+    afterDownload.status !== downloaded.status
+  )
+    return;
+  if (afterDownload.status === "error") {
     await dialog.showMessageBox(window, {
       type: "warning",
       title: nativeText("updateDownloadFailed"),
       message: nativeText("updateDownloadFailed"),
-      ...(downloaded.message ? { detail: downloaded.message } : {})
+      ...(afterDownload.message ? { detail: afterDownload.message } : {})
     });
     return;
   }
-  if (downloaded.status !== "downloaded") return;
 
   const install = await dialog.showMessageBox(window, {
     ...choices,
@@ -63,5 +111,9 @@ export async function offerStartupUpdate(
     message: nativeMessages().updateReadyVersion(version),
     buttons: [nativeText("updateRestartAndInstall"), nativeText("updateLater")]
   });
-  if (install.response === 0 && canPrompt()) await updates.install();
+  if (install.response !== 0 || !canPrompt()) return;
+
+  const ready = updates.getState();
+  if (ready.status === "downloaded" && ready.latestVersion === version)
+    await updates.install();
 }

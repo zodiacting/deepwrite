@@ -1,6 +1,6 @@
 {
   "name": "@maomaoxiezuo/desktop",
-  "version": "2.0.2",
+  "version": "2.0.6",
   "description": "毛毛写作本地桌面创作客户端",
   "private": true,
   "type": "module",

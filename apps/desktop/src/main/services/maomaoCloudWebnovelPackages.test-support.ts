@@ -135,6 +135,7 @@ export async function textFiles(root: string): Promise<string[]> {
 // including the closest packaged exemplar where there is no dedicated one.
 const savedSuiteRoutes = [
   ["xuanhuan-xianxia", "history-prodigal", "xuanhuan_scholar"],
+  ["xuanhuan-xianxia", "urban-brainhole-light", "xuanhuan_brainhole"],
   [
     "xuanhuan-xianxia",
     "xianxia-goudao",
@@ -143,7 +144,12 @@ const savedSuiteRoutes = [
   [
     "xuanhuan-xianxia",
     "xuanhuan-faceslap",
-    "xuanhuan_slay xuanhuan_beast_taming xianxia_sect_clash"
+    "xuanhuan_slay xuanhuan_beast_taming"
+  ],
+  [
+    "xuanhuan-xianxia",
+    "xianxia-classic-trials",
+    "xianxia_classic_trials xianxia_sect_clash"
   ],
   [
     "xuanhuan-xianxia",
@@ -163,7 +169,7 @@ const savedSuiteRoutes = [
   [
     "urban-system",
     "urban-brainhole-light",
-    "urban_brainhole_chill urban_daily_career urban_entertainment"
+    "urban_brainhole_chill urban_brainhole_concept urban_daily_career urban_entertainment"
   ],
   [
     "urban-system",

@@ -34,12 +34,13 @@ describe("webnovel genre suites", () => {
     expect(LONG_BOOK_GENRES.slice(-3)).toEqual(["种田", "快穿", "其他"]);
   });
 
-  it("includes all 65 long and 9 short suites", () => {
+  it("includes all 77 suites across 68 long and 9 short selections", () => {
+    expect(WEBNOVEL_GENRE_SUITES).toHaveLength(77);
     expect(
       WEBNOVEL_GENRE_SUITES.filter((suite) =>
         suite.workspaceTypes.includes("long")
       )
-    ).toHaveLength(65);
+    ).toHaveLength(68);
     expect(
       WEBNOVEL_GENRE_SUITES.filter((suite) =>
         suite.workspaceTypes.includes("short")
@@ -187,6 +188,38 @@ describe("webnovel genre suites", () => {
       trackPresetId: "qidian_serial",
       narrativeMode: "standard_webnovel",
       rhythmTier: "B"
+    });
+  });
+
+  it.each(["仙侠", "玄幻"])("offers classic cultivation under %s", (genre) => {
+    const suite = resolveGenreSuiteProfile(
+      "long",
+      genre,
+      "xianxia_classic_trials"
+    );
+    expect(genreSuitesForSelection("long", genre)).toContain(suite);
+    expect(suite).toMatchObject({
+      id: "xianxia_classic_trials",
+      trackPresetId: "qidian_serial",
+      narrativeMode: "shortdrama_adapted",
+      rhythmTier: "B"
+    });
+  });
+
+  it.each([
+    ["玄幻", "xuanhuan_brainhole", "B"],
+    ["仙侠", "xuanhuan_brainhole", "B"],
+    ["都市", "urban_brainhole_concept", "A"],
+    ["科幻", "urban_brainhole_concept", "A"]
+  ])("offers the long brainhole suite %s / %s", (genre, id, rhythmTier) => {
+    const suite = resolveGenreSuiteProfile("long", genre, id);
+    expect(genreSuitesForSelection("long", genre)).toContain(suite);
+    expect(suite).toMatchObject({
+      id,
+      workspaceTypes: ["long"],
+      trackPresetId: "brainhole_light",
+      narrativeMode: "shortdrama_adapted",
+      rhythmTier
     });
   });
 

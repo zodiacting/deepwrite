@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { dialog, type BrowserWindow } from "electron";
 import type { UpdateState } from "@maomaoxiezuo/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,15 +28,33 @@ function setup() {
   const isQuitting = vi.fn(() => false);
   const isDestroyed = vi.fn(() => false);
   const isVisible = vi.fn(() => true);
-  const window = { isDestroyed, isVisible } as unknown as BrowserWindow;
+  const isMinimized = vi.fn(() => false);
+  const events = new EventEmitter();
+  const window = Object.assign(events, {
+    isDestroyed,
+    isVisible,
+    isMinimized
+  }) as unknown as BrowserWindow;
+  const getState = vi.fn(() => available);
   const updates = {
     check: vi.fn(async () => available),
-    getState: vi.fn(() => available),
-    download: vi.fn(async () => downloaded),
+    getState,
+    download: vi.fn(async () => {
+      getState.mockReturnValue(downloaded);
+      return downloaded;
+    }),
     install: vi.fn(async () => undefined)
   };
   const offer = () => offerStartupUpdate(window, updates, isQuitting);
-  return { window, isQuitting, isDestroyed, updates, offer };
+  return {
+    window,
+    events,
+    isDestroyed,
+    isVisible,
+    isMinimized,
+    updates,
+    offer
+  };
 }
 
 const showMessageBox = vi.mocked(dialog.showMessageBox);
@@ -97,10 +116,14 @@ describe("startup update offer", () => {
 
   it("reports download failure without asking for a restart", async () => {
     const { updates, offer } = setup();
-    updates.download.mockResolvedValue({
+    const failure: UpdateState = {
       ...available,
       status: "error",
       message: "Download failed"
+    };
+    updates.download.mockImplementation(async () => {
+      updates.getState.mockReturnValue(failure);
+      return failure;
     });
     choose(0);
     choose(0);
@@ -123,10 +146,76 @@ describe("startup update offer", () => {
     expect(showMessageBox).not.toHaveBeenCalled();
   });
 
+  it.each(["show", "restore", "focus"] as const)(
+    "prompts once when a window that became unavailable during the check emits %s",
+    async (event) => {
+      const { events, isMinimized, isVisible, updates, offer } = setup();
+      updates.check.mockImplementation(async () => {
+        isVisible.mockReturnValue(event === "restore");
+        isMinimized.mockReturnValue(event === "restore");
+        return available;
+      });
+      choose(1);
+      const pending = offer();
+      await Promise.resolve();
+
+      expect(showMessageBox).not.toHaveBeenCalled();
+      isVisible.mockReturnValue(true);
+      isMinimized.mockReturnValue(false);
+      events.emit(event);
+      await pending;
+      events.emit(event);
+
+      expect(showMessageBox).toHaveBeenCalledTimes(1);
+      expect(updates.check).toHaveBeenCalledTimes(1);
+      expect(updates.download).not.toHaveBeenCalled();
+      expect(events.eventNames()).toEqual([]);
+    }
+  );
+
+  it("releases the pending offer when a hidden window closes", async () => {
+    const { events, isVisible, offer } = setup();
+    isVisible.mockReturnValue(false);
+    const pending = offer();
+    await Promise.resolve();
+    events.emit("closed");
+    await pending;
+
+    expect(showMessageBox).not.toHaveBeenCalled();
+    expect(events.eventNames()).toEqual([]);
+  });
+
+  it("offers to restart after a window hidden during download returns", async () => {
+    const { events, isVisible, updates, offer } = setup();
+    updates.download.mockImplementation(async () => {
+      isVisible.mockReturnValue(false);
+      updates.getState.mockReturnValue(downloaded);
+      return downloaded;
+    });
+    choose(0);
+    choose(0);
+    const pending = offer();
+    await vi.waitFor(() => expect(events.listenerCount("show")).toBe(1));
+
+    expect(showMessageBox).toHaveBeenCalledTimes(1);
+    expect(updates.install).not.toHaveBeenCalled();
+    isVisible.mockReturnValue(true);
+    events.emit("show");
+    await pending;
+
+    expect(showMessageBox).toHaveBeenCalledTimes(2);
+    expect(updates.install).toHaveBeenCalledTimes(1);
+  });
+
   it("does not download a different release if the state changes during the prompt", async () => {
     const { updates, offer } = setup();
-    updates.getState.mockReturnValue({ ...available, latestVersion: "2.0.4" });
-    choose(0);
+    showMessageBox.mockImplementationOnce(async () => {
+      updates.getState.mockReturnValue({
+        ...available,
+        latestVersion: "2.0.4"
+      });
+      return { response: 0, checkboxChecked: false };
+    });
     await offer();
     expect(updates.download).not.toHaveBeenCalled();
   });

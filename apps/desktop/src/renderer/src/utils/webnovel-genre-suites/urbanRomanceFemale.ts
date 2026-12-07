@@ -23,6 +23,27 @@ export const urbanRomanceSuites: readonly WebnovelGenreSuiteProfile[] = [
       "前60字以职场/病房/节目组的荒诞对话或反差账单切入，靠钻规则漏洞、拒绝内卷的松弛选择与旁人/弹幕错愕回声拉满追读。"
   },
   {
+    id: "urban_brainhole_concept",
+    workspaceTypes: ["long"],
+    genres: ["都市", "科幻"],
+    label: {
+      "zh-CN": "都市脑洞 · 概念规则、万物修改与奇葩系统",
+      "en-US": "Urban brainhole · concept rules, reality edits & quirky systems"
+    },
+    hint: {
+      "zh-CN":
+        "概念级异能 / 万物词条修改 / 离谱系统规则漏洞，用日常小物撬动超凡反转",
+      "en-US":
+        "Concept-level powers, item-tag edits, and loophole exploits turning mundane scenes upside down"
+    },
+    trackPresetId: "brainhole_light",
+    narrativeMode: "shortdrama_adapted",
+    rhythmTier: "A",
+    routingKeywords: "都市脑洞 概念规则 奇葩系统 万物修改 系统漏洞 都市 脑洞",
+    cadenceRule:
+      "前60字抛出现实痛点与违背常识的脑洞规则（如能修改身边物品的一字标签、把负债/坏运气转嫁具象化）；每章只玩透1个规则漏洞或升级组合，65%篇幅写活普通场景瞬间颠覆的错愕回声与实打实的收益落地，禁堆砌晦涩设定说明。"
+  },
+  {
     id: "urban_daily_career",
     workspaceTypes: ["long"],
     genres: ["都市"],

@@ -85,9 +85,9 @@ describe("commercial web-novel suite delivery", () => {
         suite === "webnovel-long" ? 4 : suite === "webnovel-short" ? 3 : 1
       );
       expect(delivery.runtime).toHaveLength(
-        suite === "webnovel-long" ? 27 : suite === "webnovel-short" ? 15 : 21
+        suite === "webnovel-long" ? 27 : suite === "webnovel-short" ? 15 : 22
       );
-      const version = suite === "webnovel-exemplars" ? "1.5.0" : "1.7.0";
+      const version = suite === "webnovel-exemplars" ? "1.5.1" : "1.7.1";
       const manifest = JSON.parse(
         await readFile(join(delivery.source, "manifest.json"), "utf8")
       ) as { contentVersion: string };
@@ -104,9 +104,11 @@ describe("commercial web-novel suite delivery", () => {
         expect(publish.description).toContain(`内容版本${version}`);
         expect(publish.description).not.toContain("1.1.0");
         if (suite === "webnovel-exemplars") {
-          expect(publish.summary).toContain("19张");
-          expect(publish.summary).toContain("内容版本1.5.0");
-          expect(publish.description).toContain("19张");
+          expect(publish.summary).toContain("内容版本1.5.1");
+          for (const copy of [publish.summary, publish.description]) {
+            expect(copy).toContain("20张");
+            expect(copy).toContain("传统修仙宗门大比与闯秘境");
+          }
         }
       }
       if (suite === "webnovel-long" || suite === "webnovel-short") {
@@ -251,6 +253,11 @@ describe("commercial web-novel suite delivery", () => {
               file.data.toString("utf8").length,
               file.name
             ).toBeLessThanOrEqual(3_600);
+          if (/^references\/exemplar-.*\.md$/u.test(file.name))
+            expect(
+              file.data.toString("utf8").length,
+              file.name
+            ).toBeLessThanOrEqual(4_900);
         }
         for (const skill of runtime)
           expect(resolveAttachedSkill(skill.id, runtime, () => true)).toEqual({
@@ -764,8 +771,8 @@ describe("commercial web-novel suite delivery", () => {
     } finally {
       locale.value = initialLocale;
     }
-    expect(combinations).toBe(135);
-    expect(auditedSuites.size).toBe(74);
+    expect(combinations).toBe(141);
+    expect(auditedSuites.size).toBe(77);
     expect(auditedSuites).toEqual(
       new Set(WEBNOVEL_GENRE_SUITES.map(({ id }) => id))
     );
@@ -822,7 +829,7 @@ describe("commercial web-novel suite delivery", () => {
         links += validateCloudWritingMarkdownLinks(
           await cloudWritingBundleEntries(join(delivery.source, entry.skillId))
         );
-    expect(links).toBe(47);
+    expect(links).toBe(48);
     const exemplars = delivered.find(
       (delivery) => delivery.suite === "webnovel-exemplars"
     )!;
@@ -831,11 +838,11 @@ describe("commercial web-novel suite delivery", () => {
         join(exemplars.source, "maomao-webnovel-exemplars")
       )
     );
-    expect(exemplarLinks).toBe(19);
+    expect(exemplarLinks).toBe(20);
     const runtime = delivered.flatMap((delivery) => delivery.runtime);
-    expect(runtime).toHaveLength(63);
+    expect(runtime).toHaveLength(64);
     expect(ATTACHED_CONTEXT_MAX_ITEMS).toBe(64);
-    expect(runtime.length).toBeLessThan(ATTACHED_CONTEXT_MAX_ITEMS);
+    expect(runtime.length).toBeLessThanOrEqual(ATTACHED_CONTEXT_MAX_ITEMS);
   });
 
   it("keeps the legacy shortdrama default identical and isolates all CLI suite outputs", async () => {

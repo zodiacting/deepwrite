@@ -182,9 +182,10 @@ describe("bounded skill reference selection", () => {
   it("requires the prose craft parent to be selected before preloading", () => {
     const run = draftingRun("先写第一章");
     const entries = draftingEntries.filter((skill) => skill !== proseEntry);
-    run.workspaceContext!.attachedSkills = run.workspaceContext!.attachedSkills!.filter(
-      (skill) => skill !== proseEntry
-    );
+    run.workspaceContext!.attachedSkills =
+      run.workspaceContext!.attachedSkills!.filter(
+        (skill) => skill !== proseEntry
+      );
     expect(selectRelevantSkillReferences(run, entries)).toEqual([
       genre,
       pacing,
@@ -249,8 +250,16 @@ describe("bounded skill reference selection", () => {
     ]);
   });
 
-  it("keeps all 19 shipped Markdown cards below the maintenance and runtime caps", () => {
-    expect(actualExemplars).toHaveLength(19);
+  it("selects the shipped rules suspense exemplar from the prompt alone", () => {
+    const run = input(actualExemplars, "写第4章，规则怪谈里的规则漏洞");
+
+    expect(
+      selectRelevantSkillReferences(run, [exemplarEntry]).map((card) => card.id)
+    ).toEqual([`${exemplarEntry.id}:ref:exemplar-suspense-rules.md`]);
+  });
+
+  it("keeps all 20 shipped Markdown cards below the maintenance and runtime caps", () => {
+    expect(actualExemplars).toHaveLength(20);
     for (const card of actualExemplars) {
       expect(card.description, card.id).not.toBe("");
       expect(card.content.length, card.id).toBeGreaterThan(0);
@@ -261,11 +270,14 @@ describe("bounded skill reference selection", () => {
   it.each([
     ["废土科幻 黑作坊 手艺 军火", "wasteland-craft"],
     ["奇趣 摆烂 恋综 吃瓜", "urban-brainhole-light"],
+    ["玄幻脑洞 迪化 收徒返利 奇葩词条", "urban-brainhole-light"],
+    ["都市脑洞 概念规则 万物修改 系统漏洞", "urban-brainhole-light"],
     ["走阴 法医 刑侦 尸检", "folklore-detective"],
     ["历史古代 毒士权谋 律法反杀", "history-prodigal"],
     ["年代种田 边关发配 随军 赶山", "era-farming"],
     ["古代种田 农门分家 流放逃荒 开荒", "ancient-farming-famine"],
     ["修仙种田 灵田 灵泉 家族修仙", "xianxia-farming"],
+    ["传统修仙 宗门大比 闯秘境 筑基", "xianxia-classic-trials"],
     ["女频玄幻仙侠 团宠小师妹", "female-xuanhuan-xianxia"],
     ["女频古言 真假千金 重生宅斗", "female-ancient-revenge"],
     ["修仙 苟道 长生 扮猪吃虎", "xianxia-goudao"],
@@ -299,6 +311,72 @@ describe("bounded skill reference selection", () => {
     ).toEqual(expected);
   });
   it.each([
+    "写第4章，她终于找到一条规则漏洞。",
+    "写第4章，规则怪谈里的规则漏洞"
+  ])(
+    "keeps suspense cards in a workspace without a saved suite for %s",
+    (prompt) => {
+      const marketDirectory = new URL(
+        "../../../resources/cloud-writing/webnovel-long/maomao-webnovel-long-market/references/",
+        import.meta.url
+      );
+      const genreCards = [
+        "genre-urban-system.md",
+        "genre-suspense-apocalypse.md"
+      ].map((filename) => {
+        const content = readFileSync(
+          new URL(filename, marketDirectory),
+          "utf8"
+        );
+        return {
+          ...marketEntry,
+          id: `${marketEntry.id}:ref:${filename}`,
+          title: `${marketEntry.title} / references/${filename}`,
+          description: /^#\s+(.+)$/mu.exec(content)?.[1] ?? "",
+          content
+        };
+      });
+      const run = input([...genreCards, ...actualExemplars], prompt);
+      run.workspaceContext!.longWorkspace = {
+        ...workspace("long", "draft", "chapter_one"),
+        genre: "悬疑"
+      };
+      expect(
+        selectRelevantSkillReferences(run, [marketEntry, exemplarEntry]).map(
+          (card) => card.id
+        )
+      ).toEqual([
+        `${marketEntry.id}:ref:genre-suspense-apocalypse.md`,
+        `${exemplarEntry.id}:ref:exemplar-suspense-rules.md`
+      ]);
+    }
+  );
+
+  it.each([
+    ["玄幻", "玄幻脑洞", "urban-brainhole-light"],
+    ["都市", "都市脑洞", "urban-brainhole-light"],
+    ["仙侠", "传统修仙", "xianxia-classic-trials"],
+    ["仙侠", "修仙种田", "xianxia-farming"],
+    ["古言", "古代种田", "ancient-farming-famine"],
+    ["玄幻", "女频玄幻", "female-xuanhuan-xianxia"],
+    ["仙侠", "女频仙侠", "female-xuanhuan-xianxia"]
+  ])(
+    "prefers the explicit subgenre in a bare %s workspace for %s",
+    (genre, phrase, wanted) => {
+      const run = input(actualExemplars, `写第4章，${phrase}`);
+      run.workspaceContext!.longWorkspace = {
+        ...workspace("long", "draft", "chapter_one"),
+        genre
+      };
+      expect(
+        selectRelevantSkillReferences(run, [exemplarEntry]).map(
+          (card) => card.id
+        )
+      ).toEqual([`${exemplarEntry.id}:ref:exemplar-${wanted}.md`]);
+    }
+  );
+
+  it.each([
     ["国运", "guoyun-folklore"],
     ["民俗", "guoyun-folklore"],
     ["中式恐怖", "guoyun-folklore"],
@@ -320,6 +398,15 @@ describe("bounded skill reference selection", () => {
     ["灵田", "xianxia-farming"],
     ["灵泉", "xianxia-farming"],
     ["家族修仙", "xianxia-farming"],
+    ["传统修仙", "xianxia-classic-trials"],
+    ["凡人流", "xianxia-classic-trials"],
+    ["宗门大比", "xianxia-classic-trials"],
+    ["闯秘境", "xianxia-classic-trials"],
+    ["秘境夺宝", "xianxia-classic-trials"],
+    ["秘境试炼", "xianxia-classic-trials"],
+    ["秘境名额", "xianxia-classic-trials"],
+    ["宗门争锋", "xianxia-classic-trials"],
+    ["筑基", "xianxia-classic-trials"],
     ["古代种田", "ancient-farming-famine"],
     ["逃荒", "ancient-farming-famine"],
     ["流放", "ancient-farming-famine"],
@@ -331,6 +418,16 @@ describe("bounded skill reference selection", () => {
     ["无情道", "female-xuanhuan-xianxia"],
     ["御兽", "female-xuanhuan-xianxia"],
     ["脑洞", "suspense-rules"],
+    ["奇趣", "urban-brainhole-light"],
+    ["玄幻脑洞", "urban-brainhole-light"],
+    ["迪化", "urban-brainhole-light"],
+    ["收徒返利", "urban-brainhole-light"],
+    ["奇葩词条", "urban-brainhole-light"],
+    ["都市脑洞", "urban-brainhole-light"],
+    ["概念规则", "urban-brainhole-light"],
+    ["奇葩系统", "urban-brainhole-light"],
+    ["万物修改", "urban-brainhole-light"],
+    ["系统漏洞", "urban-brainhole-light"],
     ["妖魔", "xuanhuan-faceslap"],
     ["镇魔", "xuanhuan-faceslap"],
     ["公会", "urban-system"],
@@ -345,6 +442,10 @@ describe("bounded skill reference selection", () => {
     ["摆烂", "urban-brainhole-light"],
     ["恋综", "urban-brainhole-light"],
     ["吃瓜", "urban-brainhole-light"],
+    ["读心", "urban-brainhole-light"],
+    ["躺平", "urban-brainhole-light"],
+    ["松弛", "urban-brainhole-light"],
+    ["错位机制", "urban-brainhole-light"],
     ["走阴", "folklore-detective"],
     ["法医", "folklore-detective"],
     ["刑侦", "folklore-detective"]

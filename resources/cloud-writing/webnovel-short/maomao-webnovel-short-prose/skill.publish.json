@@ -2,11 +2,11 @@
   "skillId": "maomao-webnovel-short-prose",
   "displayName": "短篇网文爽感正文与爆款标题",
   "summary": "短篇竖屏碎段空行几何、番茄大白话去精修匠气、禁说教收尾与爆款标题4大公式",
-  "description": "短篇爆款网文的正文质感与点击转化工艺，包含短篇竖屏碎段空行几何、番茄大白话去AI精修味与禁说教收尾，以及番茄/知乎爆款标题4大公式与开篇模板。内容版本1.7.0；按用户选择授权调用。",
+  "description": "短篇爆款网文的正文质感与点击转化工艺，包含短篇竖屏碎段空行几何、番茄大白话去AI精修味与禁说教收尾，以及番茄/知乎爆款标题4大公式与开篇模板。内容版本1.7.1；按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
   "tags": ["毛毛写作", "网文", "短篇网文", "写作技能"],
   "remoteDependencies": [],
   "offlineCapable": false,
-  "contentVersion": "1.7.0"
+  "contentVersion": "1.7.1"
 }
