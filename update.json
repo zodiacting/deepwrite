@@ -2,14 +2,15 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.0.5",
-  "title": "毛毛写作 2.0.5",
-  "publishedAt": "2026-12-05T06:58:00.560Z",
+  "version": "2.0.6",
+  "title": "毛毛写作 2.0.6",
+  "publishedAt": "2026-12-07T07:49:05.598Z",
   "releaseNotes": [
-    "修复 Hajimi 返回空工具名时写作对话被中断的问题，有效的工具调用仍可继续"
+    "正文审稿增加句式提示，可按段号定位套话和重复句式",
+    "修复团队分批交付后续补的问题，成果缺项时会明确标示"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.5",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.6",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
