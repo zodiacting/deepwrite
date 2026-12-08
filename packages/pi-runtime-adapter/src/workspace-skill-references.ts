@@ -79,7 +79,21 @@ const normalize = (text: string) =>
     .toLowerCase()
     .replaceAll("女频玄幻仙侠", "女频玄幻 女频仙侠");
 
+/**
+ * Read-only samples under `references/samples/` are on-demand evidence only.
+ * Cloud reference IDs are hashed, so the runtime title and description carry
+ * the path; no preload slot may pick a sample.
+ */
+export function isSampleReference(skill: AttachedSkillSnapshot): boolean {
+  return (
+    skill.id.includes(":ref:samples/") ||
+    skill.title.includes("references/samples/") ||
+    (skill.description ?? "").includes("references/samples/")
+  );
+}
+
 export function isProseCraft(skill: AttachedSkillSnapshot): boolean {
+  if (isSampleReference(skill)) return false;
   return (
     /(?:^|[/:])anti-ai-slop(?:-short)?\.md$/u.test(skill.id) ||
     /(?:^|\/)anti-ai-slop(?:-short)?\.md$/u.test(skill.title.trim())
@@ -89,6 +103,7 @@ export function isProseCraft(skill: AttachedSkillSnapshot): boolean {
 export function isReviewerPoisonChecklist(
   skill: AttachedSkillSnapshot
 ): boolean {
+  if (isSampleReference(skill)) return false;
   return (
     /(?:^|[/:])reader-poison-checklist\.md$/u.test(skill.id) ||
     /(?:^|\/)reader-poison-checklist\.md$/u.test(skill.title.trim())
@@ -96,6 +111,7 @@ export function isReviewerPoisonChecklist(
 }
 
 export function isPlannerCoreReference(skill: AttachedSkillSnapshot): boolean {
+  if (isSampleReference(skill)) return false;
   return (
     /(?:^|[/:])(?:golden-three-chapters|narrative-track-and-pov|chapter-hooks)\.md$/u.test(
       skill.id
@@ -107,6 +123,7 @@ export function isPlannerCoreReference(skill: AttachedSkillSnapshot): boolean {
 }
 
 export function isGenreCraft(skill: AttachedSkillSnapshot): boolean {
+  if (isSampleReference(skill)) return false;
   return (
     /(?:^|[/:])genre-[\w-]+\.md$/u.test(skill.id) ||
     /(?:^|\/)genre-[\w-]+\.md$/u.test(skill.title.trim())
@@ -114,6 +131,7 @@ export function isGenreCraft(skill: AttachedSkillSnapshot): boolean {
 }
 
 export function isExemplarSkill(skill: AttachedSkillSnapshot): boolean {
+  if (isSampleReference(skill)) return false;
   return (
     skill.id.includes(":ref:exemplar-") ||
     skill.id.startsWith("cloud:maomao-webnovel-exemplars:ref:")
@@ -420,11 +438,9 @@ export function selectRelevantSkillReferences(
   const candidates = (context?.attachedSkills ?? []).filter(
     (skill) =>
       /^cloud:[^:]+:ref:[^:]+$/u.test(skill.id) &&
-      parents.has(skill.id.split(":ref:")[0]!)
+      parents.has(skill.id.split(":ref:")[0]!) &&
+      !isSampleReference(skill)
   );
-  const isExemplar = (id: string) =>
-    id.includes(":ref:exemplar-") ||
-    id.startsWith("cloud:maomao-webnovel-exemplars:ref:");
   const scored = candidates
     .map((skill, order) => {
       const parent = parents.get(skill.id.split(":ref:")[0]!)!;
@@ -435,7 +451,7 @@ export function selectRelevantSkillReferences(
         parent.title.replace(/^云端技能 · /u, ""),
         ""
       );
-      const exemplar = isExemplar(skill.id);
+      const exemplar = isExemplarSkill(skill);
       const genre =
         /(?:^|[/:])genre-[\w-]+\.md$/u.test(skill.id) ||
         /(?:^|\/)genre-[\w-]+\.md$/u.test(title.trim());

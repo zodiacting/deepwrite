@@ -71,4 +71,4 @@
 
 ## 六、只读样本
 
-- [市场样本（只读，禁止复用）](samples/xuanhuan-xianxia-samples.md)
+- [市场样本（只读，禁止复用）](samples/long-market-samples.md)，见合集中「genre-xuanhuan-xianxia.md」一节

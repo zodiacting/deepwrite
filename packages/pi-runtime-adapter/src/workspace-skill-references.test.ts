@@ -9,6 +9,14 @@ import {
   selectedSkillMethods,
   selectedSkillPreparation
 } from "./workspace-selected-skills";
+import {
+  isExemplarSkill,
+  isGenreCraft,
+  isPlannerCoreReference,
+  isProseCraft,
+  isReviewerPoisonChecklist,
+  isSampleReference
+} from "./workspace-skill-references";
 import { shortWorkspace } from "./short-agent-tools.test-support";
 import { profile, workspace } from "./long-agent-tools.test-support";
 import {
@@ -91,6 +99,86 @@ describe("bounded skill reference selection", () => {
   const matchedExemplar = actualExemplars.find((card) =>
     card.id.endsWith(":exemplar-xianxia-farming.md")
   )!;
+
+  // Cloud runtime IDs are hashed; the title and description carry the path.
+  const executionCardSample = {
+    ...exemplarEntry,
+    id: `${exemplarEntry.id}:ref:abcdef123456`,
+    title:
+      "云端技能 · 番茄热榜爆款拆书结构与节奏库 / references/samples/execution-card-samples.md",
+    description:
+      "「番茄热榜爆款拆书结构与节奏库」的参考资料：references/samples/execution-card-samples.md；悬疑脑洞规则怪谈去 AI 换骨市场样本",
+    content: "悬疑脑洞规则怪谈去 AI 换骨市场样本".repeat(120)
+  };
+  const longMarketSample = {
+    ...marketEntry,
+    id: `${marketEntry.id}:ref:abcdef654321`,
+    title:
+      "云端技能 · 长篇商业网文市场 / references/samples/long-market-samples.md",
+    description:
+      "「长篇商业网文市场」的参考资料：references/samples/long-market-samples.md；修仙种田灵田灵泉市场样本",
+    content: "修仙种田灵田灵泉市场样本".repeat(120)
+  };
+
+  it("classifies samples independently of their misleading card names", () => {
+    for (const sample of [executionCardSample, longMarketSample]) {
+      expect(isSampleReference(sample)).toBe(true);
+      expect(isExemplarSkill(sample)).toBe(false);
+      expect(isGenreCraft(sample)).toBe(false);
+      expect(isProseCraft(sample)).toBe(false);
+      expect(isReviewerPoisonChecklist(sample)).toBe(false);
+      expect(isPlannerCoreReference(sample)).toBe(false);
+    }
+    expect(
+      isSampleReference({
+        id: `${entry.id}:ref:plain`,
+        title: "普通参考",
+        content: "",
+        source: "attached-skill"
+      })
+    ).toBe(false);
+    expect(isExemplarSkill(matchedExemplar)).toBe(true);
+    expect(isSampleReference(matchedExemplar)).toBe(false);
+    expect(isGenreCraft(genre)).toBe(true);
+  });
+
+  it("never gives an execution-card sample the exemplar slot, whatever its score", () => {
+    const suspenseExemplar = actualExemplars.find((card) =>
+      card.id.endsWith(":exemplar-suspense-rules.md")
+    )!;
+    const run = input(
+      [executionCardSample, suspenseExemplar],
+      "请核对悬疑脑洞去 AI 换骨市场样本"
+    );
+
+    // Small enough for the exemplar budget, so exclusion is not by size.
+    expect(executionCardSample.content.length).toBeLessThanOrEqual(5_500);
+    expect(
+      selectRelevantSkillReferences(run, [exemplarEntry]).map(
+        (skill) => skill.id
+      )
+    ).toEqual([suspenseExemplar.id]);
+  });
+
+  it("never gives a long-market sample a method slot, even a free one", () => {
+    const longRun = (prompt: string) => {
+      const run = input([longMarketSample, genre, proseCraft], prompt);
+      run.workspaceContext!.longWorkspace = {
+        ...workspace("long", "draft", "chapter_one"),
+        genre: "仙侠"
+      };
+      return selectRelevantSkillReferences(run, [marketEntry, proseEntry]);
+    };
+
+    expect(longMarketSample.content.length).toBeLessThanOrEqual(8_000);
+    // Not a drafting request, so the second method slot is open.
+    expect(longRun("请核对修仙种田灵田市场样本")).toEqual([genre]);
+    // Drafting keeps the genre card and the prose craft card.
+    expect(longRun("先写第一章，请核对修仙种田市场样本")).toEqual([
+      genre,
+      proseCraft
+    ]);
+  });
 
   function draftingRun(prompt: string, craft = proseCraft): AgentRunInput {
     return {

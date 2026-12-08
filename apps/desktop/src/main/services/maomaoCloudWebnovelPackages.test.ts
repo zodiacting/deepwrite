@@ -34,6 +34,7 @@ import {
 } from "../../../../../tools/cloud-writing-suite-validation.mjs";
 import { resolveAttachedSkill } from "../../../../../packages/pi-runtime-adapter/src/resolve-attached-skill";
 import { selectRelevantSkillReferences } from "../../../../../packages/pi-runtime-adapter/src/workspace-selected-skills";
+import { isSampleReference } from "../../../../../packages/pi-runtime-adapter/src/workspace-skill-references";
 import { shortWorkspace } from "../../../../../packages/pi-runtime-adapter/src/short-agent-tools.test-support";
 import { workspace } from "../../../../../packages/pi-runtime-adapter/src/long-agent-tools.test-support";
 import { i18n } from "../../renderer/src/i18n";
@@ -85,9 +86,14 @@ describe("commercial web-novel suite delivery", () => {
         suite === "webnovel-long" ? 4 : suite === "webnovel-short" ? 3 : 1
       );
       expect(delivery.runtime).toHaveLength(
-        suite === "webnovel-long" ? 27 : suite === "webnovel-short" ? 15 : 22
+        suite === "webnovel-long" ? 28 : suite === "webnovel-short" ? 15 : 23
       );
-      const version = suite === "webnovel-exemplars" ? "1.5.1" : "1.7.1";
+      const version =
+        suite === "webnovel-long"
+          ? "1.8.0"
+          : suite === "webnovel-short"
+            ? "1.7.1"
+            : "1.6.0";
       const manifest = JSON.parse(
         await readFile(join(delivery.source, "manifest.json"), "utf8")
       ) as { contentVersion: string };
@@ -104,7 +110,7 @@ describe("commercial web-novel suite delivery", () => {
         expect(publish.description).toContain(`内容版本${version}`);
         expect(publish.description).not.toContain("1.1.0");
         if (suite === "webnovel-exemplars") {
-          expect(publish.summary).toContain("内容版本1.5.1");
+          expect(publish.summary).toContain(`内容版本${version}`);
           for (const copy of [publish.summary, publish.description]) {
             expect(copy).toContain("20张");
             expect(copy).toContain("传统修仙宗门大比与闯秘境");
@@ -739,7 +745,7 @@ describe("commercial web-novel suite delivery", () => {
             ] as const) {
               const workspaceContext = { ...current(agentsMd), attachedSkills };
               for (const { label, prompt } of prompts) {
-                const files = selectRelevantSkillReferences(
+                const selectedSkills = selectRelevantSkillReferences(
                   {
                     runId: "saved-suite",
                     sessionId: "saved-suite-session",
@@ -747,7 +753,13 @@ describe("commercial web-novel suite delivery", () => {
                     workspaceContext
                   },
                   entries
-                ).map(({ title }) => title.split("/").at(-1)!.trim());
+                );
+                expect(
+                  selectedSkills.every((skill) => !isSampleReference(skill))
+                ).toBe(true);
+                const files = selectedSkills.map(({ title }) =>
+                  title.split("/").at(-1)!.trim()
+                );
                 const genreCard = files.find((name) =>
                   name.startsWith("genre-")
                 );
@@ -829,7 +841,7 @@ describe("commercial web-novel suite delivery", () => {
         links += validateCloudWritingMarkdownLinks(
           await cloudWritingBundleEntries(join(delivery.source, entry.skillId))
         );
-    expect(links).toBe(48);
+    expect(links).toBe(76);
     const exemplars = delivered.find(
       (delivery) => delivery.suite === "webnovel-exemplars"
     )!;
@@ -838,11 +850,32 @@ describe("commercial web-novel suite delivery", () => {
         join(exemplars.source, "maomao-webnovel-exemplars")
       )
     );
-    expect(exemplarLinks).toBe(20);
-    const runtime = delivered.flatMap((delivery) => delivery.runtime);
-    expect(runtime).toHaveLength(64);
+    expect(exemplarLinks).toBe(40);
+    const longAndExemplars = delivered
+      .filter(
+        (delivery) =>
+          delivery.suite === "webnovel-long" ||
+          delivery.suite === "webnovel-exemplars"
+      )
+      .flatMap((delivery) => delivery.runtime);
+    const shortAndExemplars = delivered
+      .filter(
+        (delivery) =>
+          delivery.suite === "webnovel-short" ||
+          delivery.suite === "webnovel-exemplars"
+      )
+      .flatMap((delivery) => delivery.runtime);
+    expect(longAndExemplars).toHaveLength(51);
+    expect(shortAndExemplars).toHaveLength(38);
+    // Long and short suites are preselected separately by workspace type;
+    // selecting all three suites in one session (66 items) exceeds the cap.
     expect(ATTACHED_CONTEXT_MAX_ITEMS).toBe(64);
-    expect(runtime.length).toBeLessThanOrEqual(ATTACHED_CONTEXT_MAX_ITEMS);
+    expect(longAndExemplars.length).toBeLessThanOrEqual(
+      ATTACHED_CONTEXT_MAX_ITEMS
+    );
+    expect(shortAndExemplars.length).toBeLessThanOrEqual(
+      ATTACHED_CONTEXT_MAX_ITEMS
+    );
   });
 
   it("keeps the legacy shortdrama default identical and isolates all CLI suite outputs", async () => {

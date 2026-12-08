@@ -69,11 +69,7 @@ function instructions(
 export function selectedSkillMethods(input: AgentRunInput): string {
   const entries = selectedEntries(input);
   const references = selectRelevantSkillReferences(input, entries);
-  const exemplars = references.filter(
-    (skill) =>
-      skill.id.includes(":ref:exemplar-") ||
-      skill.id.startsWith("cloud:maomao-webnovel-exemplars:ref:")
-  );
+  const exemplars = references.filter(isExemplarSkill);
   const exemplarBlock = exemplars.length
     ? [
         input.promptLocale === "en-US"

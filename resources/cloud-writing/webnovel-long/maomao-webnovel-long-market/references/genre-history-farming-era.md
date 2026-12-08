@@ -71,4 +71,4 @@
 
 ## 六、只读样本
 
-- [市场样本（只读，禁止复用）](samples/history-farming-era-samples.md)
+- [市场样本（只读，禁止复用）](samples/long-market-samples.md)，见合集中「genre-history-farming-era.md」一节

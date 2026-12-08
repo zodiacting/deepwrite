@@ -76,4 +76,4 @@
 
 ## 六、只读样本
 
-- [市场样本（只读，禁止复用）](samples/female-romance-samples.md)
+- [市场样本（只读，禁止复用）](samples/long-market-samples.md)，见合集中「genre-female-romance.md」一节
