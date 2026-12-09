@@ -7,17 +7,23 @@ import { keepDevServerUntilElectronExits } from "./scripts/dev-server-lifecycle"
 const workspaceRoot = resolve(__dirname, "../..");
 const appRoot = resolve(__dirname);
 
-const aliases = {
-  "@maomaoxiezuo/contracts": resolve(
-    workspaceRoot,
-    "packages/contracts/src/index.ts"
-  ),
-  "@maomaoxiezuo/pi-runtime-adapter": resolve(
-    workspaceRoot,
-    "packages/pi-runtime-adapter/src/index.ts"
-  ),
-  "@maomaoxiezuo/shared": resolve(workspaceRoot, "packages/shared/src/index.ts")
-};
+const aliases = [
+  {
+    find: /^@maomaoxiezuo\/contracts$/,
+    replacement: resolve(workspaceRoot, "packages/contracts/src/index.ts")
+  },
+  {
+    find: "@maomaoxiezuo/pi-runtime-adapter",
+    replacement: resolve(
+      workspaceRoot,
+      "packages/pi-runtime-adapter/src/index.ts"
+    )
+  },
+  {
+    find: "@maomaoxiezuo/shared",
+    replacement: resolve(workspaceRoot, "packages/shared/src/index.ts")
+  }
+];
 
 const rendererAliases = [
   {
