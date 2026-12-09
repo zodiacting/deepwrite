@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.0.9",
-  "title": "毛毛写作 2.0.9",
-  "publishedAt": "2026-12-09T15:08:14.746Z",
+  "version": "2.1.0",
+  "title": "毛毛写作 2.1.0",
+  "publishedAt": "2026-12-09T16:22:55.269Z",
   "releaseNotes": [
-    "日常创作统一由主智能体直接完成，优化上下文读取、技能加载及慢请求重试和取消处理",
-    "新增 AI 运行诊断日志与一键导出，便于排查运行问题",
-    "改进修改提案审阅恢复、网文去 AI 味检查及模型兼容性"
+    "简化单智能体写作界面，统一规划与正文阶段模型切换",
+    "完善正文局部润色、章卡校验与文风参考，优化去 AI 味流程",
+    "增强写作上下文隔离与参考内容写入保护"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.9",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.1.0",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
