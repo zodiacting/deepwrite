@@ -7,7 +7,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { useSettingsStore } from "../stores/settingsStore";
 import {
   DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
-  updateDualModelWorkflowPreferences
+  updateDualModelWorkflowPreferences,
+  useDualModelWorkflowPreferences
 } from "../utils/dualModelWorkflowPreferences";
 import {
   activate,
@@ -61,7 +62,7 @@ describe("CreateBookDialog shared libraries", () => {
     expect(source).toContain("linkedSkillIdsByKind");
   });
 
-  it("keeps advanced options visible and opens dual-model editing inline", async () => {
+  it("keeps book options visible without editing or submitting model preferences", async () => {
     stubDialogDom();
     updateDualModelWorkflowPreferences({
       ...DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
@@ -103,8 +104,6 @@ describe("CreateBookDialog shared libraries", () => {
     ).setupState as {
       webnovelText: unknown;
       title: string;
-      planning: unknown;
-      drafting: unknown;
       submit(): void;
       workspaceType: string;
       genre: string;
@@ -127,7 +126,9 @@ describe("CreateBookDialog shared libraries", () => {
       .join(" ");
     expect(renderedText).toContain("自动启用内置「世情」");
     expect(renderedText).toContain("写完自动追读审稿润色");
-    expect(renderedText).toContain("规划 Planner / 正文 Writer");
+    expect(renderedText).not.toContain("规划 Planner / 正文 Writer");
+    expect(renderedText).not.toContain("双模型");
+    expect(renderedText).not.toContain("云端团队");
     const advancedOptions = () =>
       view.nodes().find((node) => node.props.class === "create-book-advanced");
     expect(advancedOptions()?.tagName).toBe("SECTION");
@@ -138,29 +139,16 @@ describe("CreateBookDialog shared libraries", () => {
     expect(view.nodes().some((node) => node.tagName === "TEXTAREA")).toBe(
       false
     );
-    const adjustButton = view
-      .nodes()
-      .find((node) => node.text === "调整双模型");
-    expect(adjustButton?.props["aria-expanded"]).toBe(false);
-    activate(adjustButton!);
-    await nextTick();
-    expect(adjustButton?.props["aria-expanded"]).toBe(true);
-    const expandedText = view
-      .nodes()
-      .map((node) => node.text)
-      .join(" ");
-    expect(expandedText).toContain("规划 / 审稿模型");
-    expect(expandedText).toContain("正文 / 润色模型");
-    expect(expandedText).toContain("创作轨道");
-    expect(expandedText).toContain("短剧改编向（默认）");
+    expect(
+      view.nodes().some((node) => node.props.class === "create-book-models")
+    ).toBe(false);
+    expect(renderedText).toContain("创作轨道");
+    expect(renderedText).toContain("短剧改编向（默认）");
+    const savedPreferences = structuredClone(
+      useDualModelWorkflowPreferences().preferences.value
+    );
     const emit = vi.spyOn(view.vm.$, "emit");
     state.title = "新书";
-    state.planning = { modelId: "planner-id", thinkingLevel: "high" };
-    state.drafting = {
-      modelId: "writer-id",
-      thinkingLevel: "off",
-      temperature: 0.9
-    };
     state.submit();
     const submit = emit.mock.calls.find(
       ([event]) => event === "submit"
@@ -171,12 +159,13 @@ describe("CreateBookDialog shared libraries", () => {
         trackPresetId: "short_twist",
         genreSuiteId: "short_family_slap",
         narrativeMode: "shortdrama_adapted",
-        afterCreateAction: "workspace",
-        dualModelPreferences: expect.objectContaining({
-          planning: expect.objectContaining({ modelId: "planner-id" }),
-          drafting: expect.objectContaining({ modelId: "writer-id" })
-        })
+        afterCreateAction: "workspace"
       })
+    );
+
+    expect(submit.webnovelSetup).not.toHaveProperty("dualModelPreferences");
+    expect(useDualModelWorkflowPreferences().preferences.value).toEqual(
+      savedPreferences
     );
 
     state.workspaceType = "long";
@@ -241,6 +230,74 @@ describe("CreateBookDialog shared libraries", () => {
     expect(advancedOptions()?.tagName).toBe("SECTION");
     view.app.unmount();
   });
+
+  it.each([0, 1])(
+    "creates short and long books without a second model (%s configured)",
+    async (modelCount) => {
+      const listModels = vi.fn(async () => {
+        throw new Error("model loading must not gate creation");
+      });
+      stubDialogDom({ models: { list: listModels } });
+      const pinia = createPinia();
+      setActivePinia(pinia);
+      useSettingsStore().modelSettings = {
+        models: modelCount ? [{ id: "current-model" }] : []
+      } as never;
+      updateDualModelWorkflowPreferences(
+        DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES
+      );
+      const onSubmit = vi.fn();
+      const view = renderBindings(
+        CreateBookDialog,
+        { open: true, onSubmit },
+        pinia
+      );
+      const state = (
+        view.vm.$ as unknown as {
+          setupState: {
+            title: string;
+            workspaceType: "short" | "long";
+            webnovelText: unknown;
+            bindings: {
+              linkedMaterialIdsByKind: object;
+              linkedSkillIdsByKind: object;
+            };
+            submit(): void;
+          };
+        }
+      ).setupState;
+      try {
+        await vi.waitFor(() => expect(state.webnovelText).not.toBeNull());
+        for (const workspaceType of ["short", "long"] as const) {
+          state.workspaceType = workspaceType;
+          await nextTick();
+          state.title = "直接开书";
+          state.bindings = {
+            linkedMaterialIdsByKind: {},
+            linkedSkillIdsByKind: {}
+          };
+          await nextTick();
+          const button = view
+            .nodes()
+            .find(({ props }) => props.type === "submit");
+          expect(button?.props.disabled).toBe(false);
+          state.submit();
+          expect(onSubmit).toHaveBeenLastCalledWith(
+            expect.objectContaining({ workspaceType, title: "直接开书" })
+          );
+          expect(onSubmit.mock.lastCall?.[0].webnovelSetup).not.toHaveProperty(
+            "dualModelPreferences"
+          );
+        }
+        expect(listModels).not.toHaveBeenCalled();
+        expect(useDualModelWorkflowPreferences().preferences.value).toEqual(
+          DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES
+        );
+      } finally {
+        view.app.unmount();
+      }
+    }
+  );
 
   it.each([true, false])(
     "preselects available long-book skills without requiring a team (complete catalog: %s)",

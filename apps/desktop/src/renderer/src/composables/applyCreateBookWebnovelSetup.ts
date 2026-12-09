@@ -1,5 +1,4 @@
 import { nextTick } from "vue";
-import { getActivePinia } from "pinia";
 import type {
   MaomaoxiezuoApi,
   ModelConfig
@@ -7,10 +6,6 @@ import type {
 import type { CreateCreativeBookPayload } from "../components/WorkspaceDialogLayer.types";
 import { getActiveLocale } from "../i18n";
 import { uiMessage } from "../ui-feedback";
-import {
-  defaultSlotForDualModel,
-  isLightweightDraftingModel
-} from "../utils/dualModelPresets";
 import {
   type DualModelStageCategory,
   type DualModelWorkflowPreferences
@@ -30,8 +25,6 @@ import {
 } from "@maomaoxiezuo/contracts/renderer";
 import type { WebnovelNarrativeMode } from "@maomaoxiezuo/contracts/renderer";
 import { mergeBookAgentsMd } from "../utils/bookAgentsMd";
-import { useSettingsStore } from "../stores/settingsStore";
-import { updateDualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
 
 export interface CreateBookWebnovelStagePatch {
   modelId?: string;
@@ -43,12 +36,13 @@ export interface CreateBookWebnovelStagePatch {
 
 export interface CreateBookWebnovelSetupContext {
   api?(): MaomaoxiezuoApi | undefined;
+  /** @deprecated Legacy callers may pass model settings; creation ignores them. */
   models?: readonly ModelConfig[];
-  preferences: DualModelWorkflowPreferences;
-  currentCategory(): DualModelStageCategory | null;
+  preferences?: DualModelWorkflowPreferences;
+  currentCategory?(): DualModelStageCategory | null;
   isBookActive?(bookId: string, workspaceType: "short" | "long"): boolean;
   savePreferences?(value: DualModelWorkflowPreferences): boolean;
-  applyStage(patch: CreateBookWebnovelStagePatch): void;
+  applyStage?(patch: CreateBookWebnovelStagePatch): void;
   openWorkflowHub(): void;
   drainConversationRegistry?(): Promise<void>;
   dispatchPrompt?(payload: {
@@ -61,31 +55,6 @@ function pickedSkillIds(input: CreateCreativeBookPayload): string[] {
   return Object.values(input.linkedSkillIdsByKind ?? {})
     .flatMap((values) => values ?? [])
     .filter((id) => id.startsWith("cloud:"));
-}
-
-function recommendedPreferences(
-  current: DualModelWorkflowPreferences,
-  models: readonly ModelConfig[]
-): DualModelWorkflowPreferences {
-  if (models.length === 0) return current;
-  if (current.planning.modelId || current.drafting.modelId) return current;
-  const planning =
-    models.find((model) => !isLightweightDraftingModel(model)) ?? models[0]!;
-  const drafting =
-    models.find((model) => !isLightweightDraftingModel(model)) ?? planning;
-  return {
-    ...current,
-    enabled: true,
-    onboardingDismissed: true,
-    planning: {
-      modelId: planning.id,
-      ...defaultSlotForDualModel("planning", planning)
-    },
-    drafting: {
-      modelId: drafting.id,
-      ...defaultSlotForDualModel("drafting", drafting)
-    }
-  };
 }
 
 async function bindRecommendedSkills(
@@ -133,10 +102,6 @@ export async function applyCreateBookWebnovelSetup(
   if (!setup) return;
   await nextTick();
   const api = context.api?.() ?? window.maomaoxiezuo;
-  const settingsStore = getActivePinia() ? useSettingsStore() : undefined;
-  const models = context.models ?? settingsStore?.modelSettings?.models ?? [];
-  const savePreferences =
-    context.savePreferences ?? updateDualModelWorkflowPreferences;
   if (input.workspaceType === "script") return;
   const workspaceType = input.workspaceType;
   const isStillActive = () =>
@@ -222,7 +187,11 @@ export async function applyCreateBookWebnovelSetup(
       if (!mode.ok) return mode;
       const suite = upsertGenreSuiteInAgentsMd(mode.content, suiteBody);
       if (!suite.ok || !anchor) return suite;
-      return upsertStyleAnchorInAgentsMd(suite.content, anchor, "initial_preset");
+      return upsertStyleAnchorInAgentsMd(
+        suite.content,
+        anchor,
+        "initial_preset"
+      );
     });
     if (!merged.ok)
       uiMessage.warning(
@@ -230,42 +199,6 @@ export async function applyCreateBookWebnovelSetup(
       );
   } catch {
     uiMessage.warning("作品已创建，但赛道或文风锚点未能写入。");
-  }
-
-  const preferences =
-    setup.dualModelPreferences ??
-    recommendedPreferences(context.preferences, models);
-  let preferencesSaved = true;
-  if (setup.dualModelPreferences || preferences !== context.preferences) {
-    if (!savePreferences(preferences)) {
-      preferencesSaved = false;
-      uiMessage.warning("作品已创建，但双模型预设未能保存。");
-    }
-  } else if (!context.preferences.onboardingDismissed) {
-    preferencesSaved = savePreferences({
-      ...context.preferences,
-      enabled: true,
-      onboardingDismissed: true
-    });
-  }
-  if (preferencesSaved && isStillActive()) {
-    const category = context.currentCategory() ?? "planning";
-    const slot = preferences[category];
-    const model = slot?.modelId
-      ? models.find((item) => item.id === slot.modelId)
-      : undefined;
-    if (model && slot) {
-      const defaults = defaultSlotForDualModel(category, model);
-      const thinkingLevel = slot.thinkingLevel ?? defaults.thinkingLevel;
-      const temperature = slot.temperature ?? defaults.temperature;
-      context.applyStage({
-        modelId: model.id,
-        thinkingLevel,
-        ...(thinkingLevel === "off" && temperature !== undefined
-          ? { temperature }
-          : {})
-      });
-    }
   }
 
   try {

@@ -1427,20 +1427,10 @@ const {
   createShort: (input) => shortBookLifecycle.createBook(input),
   createLong: createLongBook,
   webnovelSetupContext: () => ({
-    preferences: dualModelPreferences.value,
-    currentCategory: () => activeDualModelStage.value,
     isBookActive: (id, type) =>
       type === "long"
         ? activeLongBookId.value === id
         : activeAgentDocument.value.workspaceId === id,
-    applyStage(p) {
-      const l = activeLongBookId.value !== null;
-      if (p.modelId) (l ? selectLongModel : selectModel)(p.modelId);
-      if (p.thinkingLevel)
-        (l ? selectLongThinking : selectThinking)(p.thinkingLevel);
-      if (p.temperature !== undefined)
-        (l ? selectLongTemperature : selectTemperature)(p.temperature);
-    },
     drainConversationRegistry: conversationRuntimeRegistry.drain,
     dispatchPrompt: dispatchWebnovelWorkflowPrompt
   }),

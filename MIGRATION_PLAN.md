@@ -1,5 +1,21 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+## 2026-12-09 提交并发布 2.1.1
+
+- 任务契约：按用户“提交打包并上传新版”授权，提交开书移除双模型配置的当前改动，构建 Windows x64 NSIS 并发布至既有 COS 更新源；不推送 Git、不部署云端技能、不修改真实作品及账号配置。
+- 复用与取舍：沿用已核查的 `scripts/maomao-release/README.md` 与发布脚本，无新依赖或技术选型。确认线上与本地均为 2.1.0，目标 2.1.1；客户端清单 URL、electron-builder feed 与 COS 发布地址一致。
+- 验收与人工判断：按项目固定约定不运行全量测试，执行生产构建、性能预算、包内容/源码溯源及公网安装包哈希校验；Windows 安装与开书连续操作保留人工验收。
+- 回滚：发布前源码差异、版本/文档与公网旧清单备份于 `/tmp/maomaoxiezuo-release-2.1.1/`；沿用最近五版安装包保留规则。必要时恢复匹配旧清单和安装包，仅反向应用本次增量。
+
+## 2026-12-09 开书移除双模型配置（用户反馈修正）
+
+- 核查与原因：上一轮移除了团队配置，却保留 `CreateBookDialog` 的双模型摘要/内联编辑器；即使用户未编辑，开书提交仍携带双模型偏好，后处理还会默认生成并启用配置。本轮按用户反馈将开书与模型配置解耦。
+- 任务契约：短篇、长篇开书无需填写规划/正文模型，不读取或等待模型列表，不保存或自动启用阶段模型偏好；延用当前会话模型机制。独立“阶段模型”入口与用户主动设置保持有效，保留旧载荷结构兼容、技能/素材选择、赛道/叙事设置、新手引导、首条指令和审阅边界；不修改真实作品、版本号、发布源或运行时 Pass。
+- 复用与调研：复用已有 Vue 表单、开书 coordinator、会话模型选择与配置持久化，不加依赖；删除重复的开书模型编辑器及自动初始化。Vue 官方表单文档检索返回 HTTP 403，以仓库锁定版本和现有测试验证，不声称完成在线文档核验。
+- 改动文件：`components/CreateBookDialog.vue` / `.test.ts`、`composables/applyCreateBookWebnovelSetup.ts` / `.test.ts`、`utils/createBookWebnovelPresetText.ts`、`WorkspaceShell.vue`（均位于 Renderer），以及 README、本记录和迁移清单。开书高级设置文案同步移除云端团队/编辑室含义。
+- 验收：定向 Vitest 4 文件 / 36 项通过，覆盖无模型/单模型下短长篇创建、模型列表不参与开书、提交不带双模型配置、旧 inline override 不改模型、首条指令及独立阶段路由；`vue-tsc --noEmit -p apps/desktop/tsconfig.web.json`、定向 ESLint、Renderer 边界、本地化及 `git diff --check` 通过。未打包、未发布；实际桌面连续操作留人工验收。
+- 回滚：仅反向应用本条增量；修改前快照在 `/tmp/deepwrite-create-solo-original/`，不能用快照覆盖后续并行修改，不执行 git reset。保留原有两个 package.json 版本未提交改动。
+
 ## 2026-12-09 提交并发布 2.1.0（已完成）
 
 - 任务契约：按用户“提交打包并上传新版”授权，提交当前源码、构建 Windows x64 NSIS 并发布至既有 COS 更新源。沿用字符串版本比较规则，2.0.9 的下一兼容版本为 2.1.0。

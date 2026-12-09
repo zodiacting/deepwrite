@@ -13,7 +13,6 @@ export type CreateBookWebnovelPresetText = {
   track: string;
   narrativeModeLabel: string;
   narrativeModeHint(mode: WebnovelNarrativeMode): string;
-  adjustModels: string;
   advanced: string;
   autoSummary(genre: string, enabled: boolean, suiteLabel?: string): string;
   suiteOptions(
@@ -25,15 +24,7 @@ export type CreateBookWebnovelPresetText = {
     genre: string,
     suiteId?: string | null
   ): WebnovelGenreSuiteProfile;
-  thinkingDepth: string;
-  temperature: string;
-  thinkingOff: string;
-  noModels: string;
-  planningModel: string;
-  draftingModel: string;
-  autoSwitch: string;
   submitStart: string;
-  dualModelSummary(planning: string | null, drafting: string | null): string;
   options: {
     value: Exclude<WebnovelTrackPresetId, "none">;
     label: string;
@@ -61,30 +52,15 @@ export function getCreateBookWebnovelPresetText(): CreateBookWebnovelPresetText 
           ? "Default: protagonist-led limited POV and visible agency."
           : "Planned multi-POV and slower setup are allowed with clear boundaries.";
       },
-      adjustModels: "Adjust dual models",
-      advanced:
-        "Advanced settings (preset toggle, libraries, cloud skills, team)",
+      advanced: "Advanced settings (preset toggle, materials and cloud skills)",
       autoSummary(genre, enabled, suiteLabel) {
         return enabled
-          ? `Built-in “${genre}”${suiteLabel ? ` (${suiteLabel})` : ""} pacing references and editorial room enabled (automatic reader review and polish after drafting)`
-          : "Built-in pacing references and editorial room are off";
+          ? `Built-in “${genre}”${suiteLabel ? ` (${suiteLabel})` : ""} pacing references enabled (automatic reader review and polish after drafting)`
+          : "Built-in pacing references are off";
       },
       suiteOptions,
       defaultSuiteFor: resolveGenreSuiteProfile,
-      thinkingDepth: "Thinking depth",
-      temperature: "Temperature",
-      thinkingOff: "Off",
-      noModels:
-        "No models are available. Configure models in Settings to adjust this later.",
-      planningModel: "Planning / review model",
-      draftingModel: "Drafting / polishing model",
-      autoSwitch: "Switch models automatically by stage and team mode",
       submitStart: "Create and start writing",
-      dualModelSummary(planning, drafting) {
-        return planning || drafting
-          ? `Models: planning ${planning || "Not set"} / drafting ${drafting || "Not set"}`
-          : "Dual models: recommended defaults apply after creation";
-      },
       options: [
         {
           value: "craft_farming",
@@ -138,28 +114,15 @@ export function getCreateBookWebnovelPresetText(): CreateBookWebnovelPresetText 
         ? "默认短剧改编向：主角主动推进，叙事锚定主角视角。"
         : "正常网文向：可按题材安排多视角与慢热铺垫。";
     },
-    adjustModels: "调整双模型",
-    advanced: "高级自定义（预设开关 / 素材库 / 云端技能 / 云端团队）",
+    advanced: "高级自定义（预设开关 / 素材库 / 云端技能）",
     autoSummary(genre, enabled, suiteLabel) {
       return enabled
-        ? `自动启用内置「${genre}」${suiteLabel ? `（${suiteLabel}）` : ""}爆款节奏参考库与编辑室（写完自动追读审稿润色）`
-        : "已关闭内置爆款节奏参考库与编辑室";
+        ? `自动启用内置「${genre}」${suiteLabel ? `（${suiteLabel}）` : ""}爆款节奏参考库（写完自动追读审稿润色）`
+        : "已关闭内置爆款节奏参考库";
     },
     suiteOptions,
     defaultSuiteFor: resolveGenreSuiteProfile,
-    thinkingDepth: "思考深度",
-    temperature: "温度",
-    thinkingOff: "关闭",
-    noModels: "暂无可用模型，可在设置配置后再调整",
-    planningModel: "规划 / 审稿模型",
-    draftingModel: "正文 / 润色模型",
-    autoSwitch: "按阶段与团队模式自动切换模型",
     submitStart: "创建并开始创作",
-    dualModelSummary(planning, drafting) {
-      return planning || drafting
-        ? `当前模型分工：规划 ${planning || "未指定"} / 正文 ${drafting || "未指定"}`
-        : "双模型：创建后自动套用推荐配置";
-    },
     options: [
       {
         value: "craft_farming",

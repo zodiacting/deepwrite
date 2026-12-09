@@ -26,28 +26,6 @@ import type {
   SkillLibraryGroup
 } from "@maomaoxiezuo/contracts";
 import { uiMessage } from "../ui-feedback";
-import { getActivePinia } from "pinia";
-import { useSettingsStore } from "../stores/settingsStore";
-import { useDualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
-import type {
-  DualModelSlotPreference,
-  DualModelWorkflowPreferences
-} from "../utils/dualModelWorkflowPreferences";
-import { buildModelSelectOptions } from "../utils/modelSelectOptions";
-import {
-  defaultSlotForDualModel,
-  detectDualModelPreset,
-  dualModelPresetApplicationHint,
-  dualModelPresetText,
-  isLightweightDraftingModel,
-  resolveDualModelPreset,
-  type DualModelKind,
-  type DualModelPresetId
-} from "../utils/dualModelPresets";
-import type {
-  ModelConfig,
-  ThinkingLevel
-} from "@maomaoxiezuo/contracts/renderer";
 import { DEFAULT_WEBNOVEL_NARRATIVE_MODE } from "@maomaoxiezuo/contracts/renderer";
 import type { WebnovelNarrativeMode } from "@maomaoxiezuo/contracts/renderer";
 import { locale } from "../i18n";
@@ -189,159 +167,6 @@ function syncSuiteDefaults(suiteId?: string | null): void {
   trackPresetId.value = suite.trackPresetId;
   narrativeMode.value = suite.narrativeMode;
 }
-const showDualModelEditor = ref(false);
-const { preferences: dualModelPreferences } = useDualModelWorkflowPreferences();
-const loadedModels = ref<readonly ModelConfig[]>([]);
-const planning = ref<DualModelSlotPreference>({ modelId: null });
-const drafting = ref<DualModelSlotPreference>({ modelId: null });
-const presetIds = ref<Record<DualModelKind, DualModelPresetId>>({
-  planning: "custom",
-  drafting: "custom"
-});
-const autoSwitch = ref(true);
-const models = computed(() => {
-  const configured = getActivePinia()
-    ? useSettingsStore().modelSettings?.models
-    : undefined;
-  return configured?.length ? configured : loadedModels.value;
-});
-const modelOptions = computed(() => buildModelSelectOptions(models.value));
-const presetText = computed(() => dualModelPresetText(locale.value));
-const dualModelSummary = computed(() => {
-  const labelFor = (id: string | null) =>
-    models.value.find((model) => model.id === id)?.label ?? id;
-  return webnovelText.value?.dualModelSummary(
-    labelFor(planning.value.modelId),
-    labelFor(drafting.value.modelId)
-  );
-});
-function modelFor(id: string | null): ModelConfig | undefined {
-  return models.value.find((model) => model.id === id);
-}
-function slotFor(kind: DualModelKind): DualModelSlotPreference {
-  return kind === "planning" ? planning.value : drafting.value;
-}
-function storedSlot(slot: DualModelSlotPreference): DualModelSlotPreference {
-  return {
-    modelId: slot.modelId,
-    ...(slot.thinkingLevel !== undefined
-      ? { thinkingLevel: slot.thinkingLevel }
-      : {}),
-    ...(slot.thinkingLevel === "off" && slot.temperature !== undefined
-      ? { temperature: slot.temperature }
-      : {})
-  };
-}
-function initializeModels(): void {
-  const available = models.value;
-  const saved = dualModelPreferences.value;
-  const first = available[0];
-  const strong =
-    available.find((model) => !isLightweightDraftingModel(model)) ?? first;
-  const initialize = (
-    kind: DualModelKind,
-    stored: DualModelSlotPreference | undefined,
-    fallback?: ModelConfig
-  ) => {
-    const model = modelFor(stored?.modelId ?? null) ?? fallback;
-    if (!model) return { ...(stored ?? { modelId: null }) };
-    const settings =
-      stored?.modelId === model.id && stored.thinkingLevel !== undefined
-        ? {
-            thinkingLevel: stored.thinkingLevel,
-            ...(stored.temperature !== undefined
-              ? { temperature: stored.temperature }
-              : {})
-          }
-        : defaultSlotForDualModel(kind, model);
-    return { modelId: model.id, ...settings };
-  };
-  planning.value = initialize("planning", saved.planning, strong);
-  drafting.value = initialize("drafting", saved.drafting, strong);
-  for (const kind of ["planning", "drafting"] as const) {
-    const slot = slotFor(kind);
-    const model = modelFor(slot.modelId);
-    presetIds.value[kind] =
-      model && slot.thinkingLevel
-        ? detectDualModelPreset(
-            kind,
-            slot as { thinkingLevel: ThinkingLevel },
-            model
-          )
-        : kind === "planning"
-          ? "deep"
-          : "vivid";
-  }
-  autoSwitch.value = saved.onboardingDismissed ? saved.enabled : true;
-}
-function selectModel(kind: DualModelKind, id: string | number): void {
-  const model = modelFor(String(id));
-  const slot = model
-    ? { modelId: model.id, ...defaultSlotForDualModel(kind, model) }
-    : { modelId: null };
-  if (kind === "planning") planning.value = slot;
-  else drafting.value = slot;
-  presetIds.value[kind] = model
-    ? kind === "planning"
-      ? "deep"
-      : "vivid"
-    : "custom";
-}
-function presetOptions(kind: DualModelKind) {
-  return presetText.value[kind].map((option) => ({
-    value: option.id,
-    label: option.label,
-    description: option.hint
-  }));
-}
-function choosePreset(kind: DualModelKind, id: string | number): void {
-  const model = modelFor(slotFor(kind).modelId);
-  presetIds.value[kind] = String(id) as DualModelPresetId;
-  if (!model || id === "custom") return;
-  const resolved = resolveDualModelPreset(kind, String(id), model);
-  const slot = { modelId: model.id, ...resolved };
-  if (kind === "planning") planning.value = slot;
-  else drafting.value = slot;
-}
-function slotOptions(kind: DualModelKind) {
-  const slot = slotFor(kind);
-  const model = modelFor(slot.modelId);
-  return {
-    thinking: [
-      { value: "off", label: webnovelText.value?.thinkingOff ?? "off" },
-      ...(model?.thinkingLevelOptions ?? []).map((value) => ({
-        value,
-        label: value
-      }))
-    ],
-    temperatures: (model?.temperatureOptions ?? []).map((value) => ({
-      value,
-      label: String(value)
-    }))
-  };
-}
-function updateSlot(
-  kind: DualModelKind,
-  field: "thinkingLevel" | "temperature",
-  value: string | number
-): void {
-  const slot = slotFor(kind);
-  if (field === "thinkingLevel")
-    slot.thinkingLevel = String(value) as ThinkingLevel;
-  else slot.temperature = Number(value);
-  presetIds.value[kind] = "custom";
-}
-async function loadModelsOnce(): Promise<void> {
-  if (models.value.length || !window.maomaoxiezuo?.models?.list) return;
-  try {
-    const settings = await window.maomaoxiezuo.models.list();
-    loadedModels.value = settings.models;
-    if (getActivePinia()) useSettingsStore().markLoaded("models", settings);
-    initializeModels();
-  } catch {
-    // The dialog remains usable when model settings are unavailable.
-  }
-}
 function workspaceTypeLabel(): string {
   return (
     workspaceTypeOptions.find((option) => option.value === workspaceType.value)
@@ -356,9 +181,7 @@ function resetDraft(): void {
   bindings.value = undefined;
   agentTeamIds.value = [];
   applyWebnovelPreset.value = true;
-  showDualModelEditor.value = false;
   syncSuiteDefaults();
-  initializeModels();
 }
 
 function requestClose(): void {
@@ -383,18 +206,6 @@ function submit(): void {
     trackPresetId: trackPresetId.value,
     genreSuiteId: genreSuiteId.value,
     narrativeMode: narrativeMode.value,
-    ...(models.value.length &&
-    (planning.value.modelId || drafting.value.modelId)
-      ? {
-          dualModelPreferences: {
-            ...dualModelPreferences.value,
-            enabled: autoSwitch.value,
-            onboardingDismissed: true,
-            planning: storedSlot(planning.value),
-            drafting: storedSlot(drafting.value)
-          } satisfies DualModelWorkflowPreferences
-        }
-      : {}),
     afterCreateAction: "workspace" as const
   });
   if (workspaceType.value === "long") {
@@ -446,8 +257,6 @@ watch(
     if (open) {
       resetDraft();
       void loadWebnovelText();
-      initializeModels();
-      void loadModelsOnce();
       void nextTick(() => titleInput.value?.focus());
     }
   },
@@ -468,7 +277,6 @@ watch(workspaceType, () => {
   syncSuiteDefaults();
   if (workspaceType.value !== "script" && !webnovelText.value)
     void loadWebnovelText();
-  if (workspaceType.value !== "script") void loadModelsOnce();
 });
 
 watch(genre, () => {
@@ -684,115 +492,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
               />
               <small>{{ webnovelText.narrativeModeHint(narrativeMode) }}</small>
             </label>
-            <div class="webnovel-model-summary">
-              <span>{{ dualModelSummary }}</span>
-              <button
-                class="subtle-button"
-                type="button"
-                :aria-expanded="showDualModelEditor"
-                :disabled="submitting"
-                @click="showDualModelEditor = !showDualModelEditor"
-              >
-                {{ webnovelText.adjustModels }}
-              </button>
-            </div>
-            <section v-if="showDualModelEditor" class="create-book-models">
-              <p v-if="!modelOptions.length" class="create-book-model-note">
-                {{ webnovelText.noModels }}
-              </p>
-              <div v-else class="create-book-model-grid">
-                <section
-                  v-for="kind in ['planning', 'drafting'] as const"
-                  :key="kind"
-                  class="create-book-model-card"
-                >
-                  <h5>
-                    {{
-                      kind === "planning"
-                        ? webnovelText.planningModel
-                        : webnovelText.draftingModel
-                    }}
-                  </h5>
-                  <PopupSelect
-                    :model-value="slotFor(kind).modelId ?? ''"
-                    :options="modelOptions"
-                    :accessible-label="
-                      kind === 'planning'
-                        ? webnovelText.planningModel
-                        : webnovelText.draftingModel
-                    "
-                    :disabled="submitting"
-                    :menu-z-index="2100"
-                    @update:model-value="selectModel(kind, $event)"
-                  />
-                  <template v-if="slotFor(kind).modelId">
-                    <PopupSelect
-                      :model-value="presetIds[kind]"
-                      :options="presetOptions(kind)"
-                      :accessible-label="presetText.presetLabel"
-                      :disabled="submitting"
-                      variant="compact"
-                      :menu-z-index="2100"
-                      @update:model-value="choosePreset(kind, $event)"
-                    />
-                    <p class="create-book-model-hint">
-                      {{
-                        dualModelPresetApplicationHint(
-                          locale,
-                          kind,
-                          slotFor(kind) as never
-                        )
-                      }}
-                    </p>
-                    <p
-                      v-if="
-                        kind === 'drafting' &&
-                        isLightweightDraftingModel(modelFor(drafting.modelId))
-                      "
-                      class="create-book-model-caution"
-                    >
-                      {{ presetText.lightweightDraftingWarning }}
-                    </p>
-                    <template v-if="presetIds[kind] === 'custom'">
-                      <PopupSelect
-                        :model-value="slotFor(kind).thinkingLevel ?? 'off'"
-                        :options="slotOptions(kind).thinking"
-                        :accessible-label="webnovelText.thinkingDepth"
-                        :disabled="submitting"
-                        variant="compact"
-                        :menu-z-index="2100"
-                        @update:model-value="
-                          updateSlot(kind, 'thinkingLevel', $event)
-                        "
-                      />
-                      <PopupSelect
-                        v-if="
-                          slotFor(kind).thinkingLevel === 'off' &&
-                          slotOptions(kind).temperatures.length
-                        "
-                        :model-value="slotFor(kind).temperature ?? 0.7"
-                        :options="slotOptions(kind).temperatures"
-                        :accessible-label="webnovelText.temperature"
-                        :disabled="submitting"
-                        variant="compact"
-                        :menu-z-index="2100"
-                        @update:model-value="
-                          updateSlot(kind, 'temperature', $event)
-                        "
-                      />
-                    </template>
-                  </template>
-                </section>
-              </div>
-              <label v-if="modelOptions.length" class="create-book-auto-switch">
-                <input
-                  v-model="autoSwitch"
-                  type="checkbox"
-                  :disabled="submitting"
-                />
-                <span>{{ webnovelText.autoSwitch }}</span>
-              </label>
-            </section>
             <section
               class="create-book-advanced"
               aria-labelledby="create-book-advanced-heading"
@@ -890,49 +589,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
   border-top: 1px solid var(--theme-line);
 }
 
-.create-book-models {
-  display: grid;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--theme-line);
-}
-
-.create-book-model-card h5 {
-  margin: 0;
-  color: var(--text-primary);
-  font-size: 0.9rem;
-}
-
-.create-book-model-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.create-book-model-card {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--theme-line);
-  border-radius: 8px;
-  background: var(--surface-raised);
-}
-
-.create-book-model-note,
-.create-book-model-hint,
-.create-book-model-caution {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-}
-
-.create-book-model-caution {
-  color: var(--accent);
-}
-
-.create-book-auto-switch,
 .webnovel-preset-heading {
   display: flex;
   align-items: flex-start;
@@ -957,8 +613,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
   color: var(--text-tertiary);
 }
 
-.webnovel-summary-bar,
-.webnovel-model-summary {
+.webnovel-summary-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -974,17 +629,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
   color: var(--text-secondary);
 }
 
-.webnovel-summary-bar p,
-.webnovel-model-summary span {
+.webnovel-summary-bar p {
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
-}
-
-.webnovel-model-summary {
-  flex-wrap: wrap;
-  color: var(--text-secondary);
-  font-size: 0.85rem;
 }
 
 .create-book-advanced {
@@ -1002,7 +650,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
 }
 
 @media (max-width: 640px) {
-  .create-book-model-grid,
   .webnovel-suite-grid {
     grid-template-columns: minmax(0, 1fr);
   }

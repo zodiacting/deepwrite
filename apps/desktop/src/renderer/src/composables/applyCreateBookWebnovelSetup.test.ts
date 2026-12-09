@@ -228,87 +228,88 @@ describe("applyCreateBookWebnovelSetup", () => {
     expect(openWorkflowHub).toHaveBeenCalledOnce();
   });
 
-  it("persists the selected dual models and dispatches the opening prompt", async () => {
-    const api = {
-      catalog: {
-        readWritingContext: vi.fn(async ({ bookId }: { bookId: string }) => ({
-          bookId,
-          content: "",
-          truncated: false
-        })),
-        writeWritingContext: vi.fn(
-          async (_input?: { bookId: string; content: string }) => ({})
-        )
-      },
-      agentTeams: {
-        list: vi.fn(async () => ({ teams: [], bookBindings: {} }))
-      },
-      maomaoCloudSkills: { syncCatalog: vi.fn(async () => ({ items: [] })) }
-    } as unknown as MaomaoxiezuoApi;
-    const preferences = {
-      enabled: true,
-      onboardingDismissed: true,
-      planning: { modelId: "planner", thinkingLevel: "high" as const },
-      drafting: {
-        modelId: "writer",
-        thinkingLevel: "off" as const,
-        temperature: 0.9
-      }
-    };
-    const savePreferences = vi.fn(() => true);
-    const applyStage = vi.fn();
-    const drainConversationRegistry = vi.fn(async () => {});
-    const dispatchPrompt = vi.fn(async () => {});
-
-    await applyCreateBookWebnovelSetup(
-      "book-2",
-      {
-        workspaceType: "short",
-        title: "新书",
-        genre: "世情",
-        webnovelSetup: {
-          applyWebnovelPreset: true,
-          trackPresetId: "short_twist",
-          dualModelPreferences: preferences,
-          afterCreateAction: "start-chat",
-          initialPrompt: "  先定核心卖点  "
+  it.each([false, true])(
+    "keeps current model settings when opening a book (legacy override: %s)",
+    async (legacyOverride) => {
+      const api = {
+        catalog: {
+          readWritingContext: vi.fn(async ({ bookId }: { bookId: string }) => ({
+            bookId,
+            content: "",
+            truncated: false
+          })),
+          writeWritingContext: vi.fn(
+            async (_input?: { bookId: string; content: string }) => ({})
+          )
+        },
+        agentTeams: {
+          list: vi.fn(async () => ({ teams: [], bookBindings: {} }))
+        },
+        maomaoCloudSkills: { syncCatalog: vi.fn(async () => ({ items: [] })) }
+      } as unknown as MaomaoxiezuoApi;
+      const preferences = {
+        enabled: true,
+        onboardingDismissed: true,
+        planning: { modelId: "planner", thinkingLevel: "high" as const },
+        drafting: {
+          modelId: "writer",
+          thinkingLevel: "off" as const,
+          temperature: 0.9
         }
-      },
-      {
-        api: () => api,
-        models: [
-          {
-            id: "planner",
-            name: "Planner",
-            provider: "openai",
-            model: "planner",
-            thinkingLevelOptions: ["off", "high"],
-            defaultThinkingLevel: "high",
-            temperatureOptions: [],
-            capabilities: { reasoning: true }
-          } as never
-        ],
-        preferences: DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
-        currentCategory: () => "planning",
-        isBookActive: () => true,
-        savePreferences,
-        applyStage,
-        openWorkflowHub: vi.fn(),
-        drainConversationRegistry,
-        dispatchPrompt
-      }
-    );
+      };
+      const savePreferences = vi.fn(() => true);
+      const applyStage = vi.fn();
+      const drainConversationRegistry = vi.fn(async () => {});
+      const dispatchPrompt = vi.fn(async () => {});
 
-    expect(savePreferences).toHaveBeenCalledWith(preferences);
-    expect(applyStage).toHaveBeenCalledWith(
-      expect.objectContaining({ modelId: "planner", thinkingLevel: "high" })
-    );
-    expect(drainConversationRegistry).toHaveBeenCalledOnce();
-    expect(dispatchPrompt).toHaveBeenCalledWith({
-      prompt: "先定核心卖点",
-      sendImmediately: true
-    });
-  });
+      await applyCreateBookWebnovelSetup(
+        "book-2",
+        {
+          workspaceType: "short",
+          title: "新书",
+          genre: "世情",
+          webnovelSetup: {
+            applyWebnovelPreset: true,
+            trackPresetId: "short_twist",
+            ...(legacyOverride ? { dualModelPreferences: preferences } : {}),
+            afterCreateAction: "start-chat",
+            initialPrompt: "  先定核心卖点  "
+          }
+        },
+        {
+          api: () => api,
+          models: [
+            {
+              id: "planner",
+              name: "Planner",
+              provider: "openai",
+              model: "planner",
+              thinkingLevelOptions: ["off", "high"],
+              defaultThinkingLevel: "high",
+              temperatureOptions: [],
+              capabilities: { reasoning: true }
+            } as never
+          ],
+          preferences: DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
+          currentCategory: () => "planning",
+          isBookActive: () => true,
+          savePreferences,
+          applyStage,
+          openWorkflowHub: vi.fn(),
+          drainConversationRegistry,
+          dispatchPrompt
+        }
+      );
+
+      expect(savePreferences).not.toHaveBeenCalled();
+      expect(applyStage).not.toHaveBeenCalled();
+      expect(drainConversationRegistry).toHaveBeenCalledOnce();
+      expect(dispatchPrompt).toHaveBeenCalledWith({
+        prompt: "先定核心卖点",
+        sendImmediately: true
+      });
+    }
+  );
 
   it.each(["open-hub", "workspace"] as const)(
     "honors the %s post-create action",
