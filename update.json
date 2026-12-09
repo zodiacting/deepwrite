@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.1.0",
-  "title": "毛毛写作 2.1.0",
-  "publishedAt": "2026-12-09T16:22:55.269Z",
+  "version": "2.1.1",
+  "title": "毛毛写作 2.1.1",
+  "publishedAt": "2026-12-09T16:32:55.102Z",
   "releaseNotes": [
-    "简化单智能体写作界面，统一规划与正文阶段模型切换",
-    "完善正文局部润色、章卡校验与文风参考，优化去 AI 味流程",
-    "增强写作上下文隔离与参考内容写入保护"
+    "开书无需配置双模型，简化作品创建流程",
+    "创建作品不再自动改写阶段模型偏好，沿用当前会话模型",
+    "保留独立阶段模型设置及素材、云端技能选择"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.1.0",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.1.1",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
