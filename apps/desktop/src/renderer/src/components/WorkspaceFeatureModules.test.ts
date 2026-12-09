@@ -20,7 +20,8 @@ describe("WorkspaceFeatureModules boundary", () => {
       expect(source).toContain(`module.kind === '${kind}'`);
     }
     expect(source).toContain("<SettingsPage");
-    expect(source).toContain("<AgentTeamSettingsPanel");
+    expect(source).not.toContain("<AgentTeamSettingsPanel");
+    expect(source).toContain('t("stageModels")');
     expect(source).toContain("<WorkspaceDirectoryFeature");
     expect(source).not.toContain("<ModelSettingsFeature");
     expect(source).not.toContain("LearningImitation");
@@ -62,15 +63,11 @@ describe("WorkspaceFeatureModules boundary", () => {
     expect(source).not.toContain("DialogHost");
   });
 
-  it("keeps settings whole and reads authoring refs below the shell boundary", () => {
+  it("keeps settings whole and replaces legacy team navigation with stage setup", () => {
     expect(source).toContain("v-if=\"module.kind === 'settings'\"");
     expect(source).toContain(':initial-category="module.initialCategory"');
-    expect(source).toContain(
-      ':authoring-generating="module.authoring.isBusy.value"'
-    );
-    expect(source).toContain(':authoring-draft="module.authoring.draft.value"');
-    expect(source).toContain(
-      "generateWorkspaceFeatureSubagent(module, $event)"
-    );
+    expect(source).not.toContain(":authoring-generating=");
+    expect(source).not.toContain("generateWorkspaceFeatureSubagent");
+    expect(source).toContain("emit('openWebnovelOnboarding')");
   });
 });

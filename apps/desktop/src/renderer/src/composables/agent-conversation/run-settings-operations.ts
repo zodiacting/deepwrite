@@ -1,8 +1,4 @@
-import type {
-  AgentTeamRunMode,
-  ModelSettings,
-  ThinkingLevel
-} from "@maomaoxiezuo/contracts";
+import type { ModelSettings, ThinkingLevel } from "@maomaoxiezuo/contracts";
 import type { AgentApprovalMode } from "../../types/conversation";
 import type { AgentRunSettings } from "./types";
 export interface RunSettingsOperations {
@@ -13,5 +9,4 @@ export interface RunSettingsOperations {
   selectWebSearchEnabled(enabled: boolean): void;
   selectTemperature(value: number): void;
   selectApprovalMode(mode: AgentApprovalMode): void;
-  selectAgentTeamMode(mode: AgentTeamRunMode): void;
 }

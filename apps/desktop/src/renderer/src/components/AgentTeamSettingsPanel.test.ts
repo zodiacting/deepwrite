@@ -1,4 +1,11 @@
 import { describe, expect, it } from "vitest";
+import featureSource from "./WorkspaceFeatureModules.vue?raw";
+import configurationSource from "./ConfigurationSettingsPanel.vue?raw";
+import settingsSource from "./SettingsPage.vue?raw";
+import createBookSource from "./CreateBookDialog.vue?raw";
+import templateEditorSource from "./BookTemplateEditor.vue?raw";
+import onboardingSource from "./WebnovelOnboardingDialog.vue?raw";
+import bindingsSource from "../composables/useBookBindingsDraft.ts?raw";
 import componentSource from "./AgentTeamSettingsPanel.vue?raw";
 import templateSource from "./AgentTeamSettingsPanel.template.html?raw";
 import longComponentSource from "./LongAgentTeamSettingsPanel.vue?raw";
@@ -20,6 +27,18 @@ const longSource = `${longComponentSource}\n${longTemplateSource}`;
 const source = `${componentSource}\n${templateSource}\n${metaSource}`;
 
 describe("AgentTeamSettingsPanel", () => {
+  it("keeps legacy team editors and output controls out of the active UI", () => {
+    expect(featureSource).not.toContain("<AgentTeamSettingsPanel");
+    expect(configurationSource).not.toContain("TeamOutputSettingsCard");
+    expect(settingsSource).not.toContain("teamOutput");
+    expect(createBookSource).not.toContain("BookAgentTeamBindings");
+    expect(templateEditorSource).not.toContain("BookAgentTeamBindings");
+    expect(onboardingSource).not.toContain('t("teamTitle")');
+    expect(bindingsSource).toContain(
+      'const sectionIds = ["skill", "material"]'
+    );
+  });
+
   it("explains the isolated subagent prompt and skill boundary", () => {
     expect(templateSource).toContain(
       ":note=\"t('subagentsUseThePrimaryAgentSModelByDefault')\""

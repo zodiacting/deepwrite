@@ -11,6 +11,7 @@ const HUB_MESSAGES = {
     hubAnchor_initial_preset: "冷启动 · 赛道默认初始锚点",
     hubAnchor_fingerprint: "冷启动 · 本地真样章实测指纹",
     hubAnchor_author_prose: "已成型 · 作者黄金正文样章",
+    hubAnchor_book_chapter: "已自举 · 本书第一章文风",
     hubEditSetup: "修改模型 / 团队 / 技能",
     hubNewBook: "新建作品",
     hubGoCreate: "+ 去开书（新建作品）",
@@ -25,7 +26,8 @@ const HUB_MESSAGES = {
     hubNarrativeModeStandard: "正常网文向",
     hubNarrativeModeUnset: "未设定，默认短剧改编向",
     hubNarrativeModeShortHint: "主角主动推进，叙事锚定主角视角。",
-    hubNarrativeModeStandardHint: "可按题材安排多视角与慢热铺垫，标清边界并回到主角利害。",
+    hubNarrativeModeStandardHint:
+      "可按题材安排多视角与慢热铺垫，标清边界并回到主角利害。",
     hubNarrativeModeSaved: "创作轨道已保存到本书规则。",
     hubNarrativeModeSaveFailed: "创作轨道保存失败，已恢复原选择。",
     hubAnchorPreview: "文风锚点 · {count} 字",
@@ -72,6 +74,7 @@ const HUB_MESSAGES = {
     hubAnchor_initial_preset: "Cold start · track preset anchor",
     hubAnchor_fingerprint: "Cold start · measured local sample",
     hubAnchor_author_prose: "Mature · author-approved prose sample",
+    hubAnchor_book_chapter: "Bootstrapped · first-chapter voice",
     hubEditSetup: "Edit models / team / skills",
     hubNewBook: "Create book",
     hubGoCreate: "+ Create a book",
@@ -85,10 +88,13 @@ const HUB_MESSAGES = {
     hubNarrativeModeShort: "Short-drama adapted (default)",
     hubNarrativeModeStandard: "Standard web novel",
     hubNarrativeModeUnset: "Unset; short-drama adapted by default",
-    hubNarrativeModeShortHint: "Protagonist-led action anchored to the protagonist's POV.",
-    hubNarrativeModeStandardHint: "Genre-led multi-POV and slower setup are allowed with clear boundaries and a return to protagonist stakes.",
+    hubNarrativeModeShortHint:
+      "Protagonist-led action anchored to the protagonist's POV.",
+    hubNarrativeModeStandardHint:
+      "Genre-led multi-POV and slower setup are allowed with clear boundaries and a return to protagonist stakes.",
     hubNarrativeModeSaved: "Narrative track saved to this book's rules.",
-    hubNarrativeModeSaveFailed: "Could not save the narrative track; the prior choice was restored.",
+    hubNarrativeModeSaveFailed:
+      "Could not save the narrative track; the prior choice was restored.",
     hubAnchorPreview: "Style anchor · {count} chars",
     hubClearAnchor: "Clear style anchor",
     hubSampleLabel: "Paste 1–3 local reference chapters",

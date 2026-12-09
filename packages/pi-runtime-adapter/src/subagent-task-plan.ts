@@ -169,9 +169,13 @@ export function planSubagentTasks(
       raw.output_kind !== undefined &&
       raw.output_kind !== "writing" &&
       raw.output_kind !== "review" &&
-      raw.output_kind !== "landing"
+      raw.output_kind !== "landing" &&
+      raw.output_kind !== "planning" &&
+      raw.output_kind !== "local_polish"
     )
-      throw new Error("output_kind 必须为 writing、review 或 landing。");
+      throw new Error(
+        "output_kind 必须为 writing、review、landing、planning 或 local_polish。"
+      );
     let sections: { id: string; task: string }[] | undefined;
     if (raw.sections !== undefined) {
       if (
@@ -212,7 +216,10 @@ export function planSubagentTasks(
       task,
       dependsOn: stringList(raw.depends_on, "depends_on", key),
       ...(raw.output_kind
-        ? { outputKind: raw.output_kind as "writing" | "review" | "landing" }
+        ? {
+            outputKind: raw.output_kind as
+              "writing" | "review" | "landing" | "planning" | "local_polish"
+          }
         : {}),
       ...(sections ? { sections } : {}),
       ...(typeof raw.resume_result_id === "string"

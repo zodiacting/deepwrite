@@ -344,7 +344,8 @@ export function buildShortUnifiedCreateTool(
           state,
           items,
           params.after_id,
-          summary
+          summary,
+          signal
         );
       }
       if (!params.meta || params.after_id !== undefined)
@@ -420,7 +421,8 @@ export function buildShortUnifiedCreateTool(
           }
         ],
         meta.after_id?.trim(),
-        summary
+        summary,
+        signal
       );
     }
   });

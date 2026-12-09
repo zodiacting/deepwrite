@@ -33,7 +33,6 @@ export interface SettingsFeatureModule {
   showContextUsage: boolean;
   textAttachmentMaxCharacters: number;
   contextCompaction: ContextCompactionSettings;
-  teamOutput: import("@maomaoxiezuo/contracts").TeamOutputSettings;
   showInMenuBar: boolean;
   taskNotification: boolean;
   externalControlEnabled?: boolean;

@@ -44,8 +44,9 @@ describe("FolderCatalogStore writing context", () => {
             join(root, "books")
           ));
       const scope = { bookType, bookId: book.resource.id };
-      const read = (query: import("@maomaoxiezuo/contracts").WritingReadQuery) =>
-        store.readWritingWorkspace({ ...scope, query }, "run-test");
+      const read = (
+        query: import("@maomaoxiezuo/contracts").WritingReadQuery
+      ) => store.readWritingWorkspace({ ...scope, query }, "run-test");
       const index = WritingIndexSchema.parse(await read({ mode: "index" }));
       const documentId = index.sections[0]!.characterState.id;
       const disabledStage = book.resource.plotStages.find(
@@ -204,4 +205,38 @@ describe("FolderCatalogStore writing context", () => {
       store.readWritingContext({ bookId: copy.projectId })
     ).resolves.toMatchObject({ workspaceType: "script", content: custom });
   });
+});
+
+it("conditionally writes AGENTS without replacing a concurrent author change", async () => {
+  const root = await temporaryRoot();
+  const store = new FolderCatalogStore({
+    userDataPath: join(root, "user-data")
+  });
+  const book = await store.createShortBook(
+    { title: "保护锚点", genre: "其他" },
+    join(root, "books")
+  );
+  const before = await store.readWritingContext({ bookId: book.resource.id });
+  await store.writeWritingContext({
+    bookId: book.resource.id,
+    content: "## Style Anchor\n作者新锚点"
+  });
+  await expect(
+    store.writeWritingContext({
+      bookId: book.resource.id,
+      content: "自动锚点",
+      expectedContent: before.content
+    })
+  ).rejects.toThrow("已变化");
+  expect(
+    (await store.readWritingContext({ bookId: book.resource.id })).content
+  ).toContain("作者新锚点");
+  await store.writeWritingContext({
+    bookId: book.resource.id,
+    content: "新的内容",
+    expectedContent: "## Style Anchor\n作者新锚点"
+  });
+  expect(
+    (await store.readWritingContext({ bookId: book.resource.id })).content
+  ).toBe("新的内容");
 });

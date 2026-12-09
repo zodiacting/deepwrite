@@ -1,3 +1,4 @@
+import { createShortWorkspaceContentRevision } from "./workspace";
 import {
   WRITING_CONTEXT_MAX_CHARACTERS,
   writingContextCharacterCount
@@ -166,7 +167,9 @@ export function upsertStorySlotsInAgentsMd(content: string, body: string) {
   );
 }
 
-export function extractStorySlotsBlockFromAgentsMd(content: string): string | null {
+export function extractStorySlotsBlockFromAgentsMd(
+  content: string
+): string | null {
   return extractMarkedBlock(content, STORY_SLOTS_START, STORY_SLOTS_END);
 }
 
@@ -217,7 +220,8 @@ export function extractLegacyGenreSuiteFromAgentsMd(
 
 export function upsertStyleAnchorInAgentsMd(
   existingContent: string,
-  rawExcerpt: string
+  rawExcerpt: string,
+  source?: Exclude<StyleAnchorSource, "none">
 ):
   | {
       ok: true;
@@ -246,6 +250,12 @@ export function upsertStyleAnchorInAgentsMd(
   const clipped = clip(excerpt, STYLE_ANCHOR_MAX_CHARACTERS);
   const block = [
     STYLE_START,
+    ...(source ? [`<!-- maomao:style-source:${source} -->`] : []),
+    ...(source === "initial_preset"
+      ? [
+          `<!-- maomao:initial-style-revision:${createShortWorkspaceContentRevision(clipped)} -->`
+        ]
+      : []),
     "## 本书文风锚点（Style Anchor）",
     "以下为作者选定的本书标杆正文片段。撰写正文时请对齐其句长节奏、断句呼吸感、对白密度与叙事口吻，但严禁照搬原句或剧情：",
     "",
@@ -384,4 +394,46 @@ export function appendRevisionPreferenceToAgentsMd(
   if (totalChars > AGENTS_MD_MAX_CHARACTERS)
     return failure("exceeds_limit", content);
   return { ok: true, content, totalChars, truncatedEntry: clipped !== body };
+}
+
+export {
+  extractBookChapterStyleAnchorExcerpt,
+  isUserStyleSample
+} from "./writing-context-style-excerpt";
+export type StyleAnchorSource =
+  "none" | "initial_preset" | "book_chapter_1" | "author_prose" | "fingerprint";
+
+export function styleAnchorSourceFromAgentsMd(
+  content: string
+): StyleAnchorSource {
+  const outside = content.replace(
+    /<!-- maomao:style-anchor:start -->[\s\S]*?<!-- maomao:style-anchor:end -->/gu,
+    ""
+  );
+  if (/^#{1,6}[^\n]*(?:文风锚点|Style Anchor)/imu.test(outside))
+    return "author_prose";
+  const block = extractStyleAnchorBlockFromAgentsMd(content);
+  if (!block) return "none";
+  if (block.includes("<!-- maomao:style-source:author_prose -->"))
+    return "author_prose";
+  if (
+    block.includes("<!-- maomao:style-source:fingerprint -->") ||
+    /【实测定量节奏指纹】|来源：本地真实样章/u.test(block)
+  )
+    return "fingerprint";
+  if (block.includes("<!-- maomao:style-source:initial_preset -->")) {
+    const excerpt = block
+      .split("\n")
+      .filter((line) => line.startsWith("> "))
+      .map((line) => line.slice(2))
+      .join("\n");
+    return block.includes(
+      `<!-- maomao:initial-style-revision:${createShortWorkspaceContentRevision(excerpt)} -->`
+    )
+      ? "initial_preset"
+      : "author_prose";
+  }
+  if (block.includes("<!-- maomao:style-source:book_chapter_1 -->"))
+    return "book_chapter_1";
+  return "author_prose";
 }

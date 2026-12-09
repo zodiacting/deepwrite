@@ -257,9 +257,7 @@ export interface AgentConversationController {
   selectWebSearchEnabled(enabled: boolean): void;
   selectTemperature(temperature: number): void;
   overrideNextApprovalMode(mode: AgentApprovalMode | null): void;
-  overrideNextAgentTeamMode(mode: AgentTeamRunMode | null): void;
   selectApprovalMode(mode: AgentApprovalMode): void;
-  selectAgentTeamMode(mode: AgentTeamRunMode): void;
   useSuggestion(value: string): void;
   capturePersistenceSnapshot(): AgentConversationPersistenceSnapshot;
   capturePersistenceChanges(): ConversationPersistenceChanges;

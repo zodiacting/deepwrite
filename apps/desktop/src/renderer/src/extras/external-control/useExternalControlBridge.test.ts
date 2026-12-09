@@ -163,26 +163,23 @@ describe("external control bridge", () => {
     test.dispose();
   });
 
-  it("runs with the team for that one send when there is one", async () => {
+  it("uses normal mode even when a team is available", async () => {
     const test = harness();
     const { result } = await test.start();
-    expect(test.overrideNextAgentTeamMode.mock.calls).toEqual([
-      ["team"],
-      [null]
-    ]);
-    expect(result).toMatchObject({ mode: "team" });
+    expect(test.overrideNextAgentTeamMode).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ mode: "normal" });
     test.dispose();
   });
 
   it("falls back to the main agent when there is no team", async () => {
     const test = harness({ teamAvailable: () => false });
     const { result } = await test.start();
-    expect(test.overrideNextAgentTeamMode.mock.calls[0]).toEqual(["normal"]);
+    expect(test.overrideNextAgentTeamMode).not.toHaveBeenCalled();
     expect(result).toMatchObject({ mode: "normal" });
     test.dispose();
   });
 
-  it("refuses an explicit team run without a team", async () => {
+  it("normalizes a legacy explicit team request without a team", async () => {
     const test = harness({ teamAvailable: () => false });
     expect(
       await test.ask({
@@ -191,8 +188,8 @@ describe("external control bridge", () => {
         message: "外部消息",
         mode: "team"
       })
-    ).toMatchObject({ ok: false, code: "external.invalid_input" });
-    expect(test.sentDrafts).toEqual([]);
+    ).toMatchObject({ ok: true, result: { mode: "normal" } });
+    expect(test.sentDrafts).toEqual(["外部消息"]);
     test.dispose();
   });
 
@@ -204,7 +201,7 @@ describe("external control bridge", () => {
       message: "外部消息",
       mode: "normal"
     });
-    expect(test.overrideNextAgentTeamMode.mock.calls[0]).toEqual(["normal"]);
+    expect(test.overrideNextAgentTeamMode).not.toHaveBeenCalled();
     test.dispose();
   });
 
@@ -215,8 +212,8 @@ describe("external control bridge", () => {
       target: { kind: "library", id: "library" },
       message: "外部消息"
     });
-    expect(test.overrideNextAgentTeamMode.mock.calls[0]).toEqual([null]);
-    expect(result).not.toHaveProperty("mode");
+    expect(test.overrideNextAgentTeamMode).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ mode: "normal" });
     test.dispose();
   });
 
@@ -235,14 +232,10 @@ describe("external control bridge", () => {
     test.dispose();
   });
 
-  it("waits for the team catalog before choosing a mode", async () => {
-    const catalog: { available?: boolean } = {};
-    const test = harness({ teamAvailable: () => catalog.available });
-    const started = test.start();
-    await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(test.sentDrafts).toEqual([]);
-    catalog.available = true;
-    expect(await started).toMatchObject({ result: { mode: "team" } });
+  it("does not wait for the unused team catalog", async () => {
+    const test = harness({ teamAvailable: () => undefined });
+    expect(await test.start()).toMatchObject({ result: { mode: "normal" } });
+    expect(test.sentDrafts).toEqual(["外部消息"]);
     test.dispose();
   });
 

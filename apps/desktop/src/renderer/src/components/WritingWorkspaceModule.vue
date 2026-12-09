@@ -4,7 +4,6 @@ import type { AdaptationGuideBook } from "@maomaoxiezuo/contracts/renderer";
 import { appendAdaptationPrompt } from "../utils/appendAdaptationPrompt";
 import { provideBookImageContext } from "../composables/bookImageContext";
 import type {
-  AgentTeamRunMode,
   ThinkingLevel,
   UserPromptAttachment,
   WorkspacePaneLayout
@@ -102,7 +101,6 @@ const props = defineProps<{
   refreshAdaptation?: () => Promise<unknown>;
   rightCollapsed: boolean;
   dualModelStageCategory?: DualModelStageCategory | null;
-  dualModelTeamLead?: boolean;
   polishBusy?: boolean;
 }>();
 const rightPane = computed(() => ({ collapsed: props.rightCollapsed }));
@@ -137,7 +135,6 @@ const emit = defineEmits<{
   selectThinking: [level: ThinkingLevel];
   selectTemperature: [temperature: number];
   selectApproval: [mode: AgentApprovalMode];
-  selectAgentTeamMode: [mode: AgentTeamRunMode];
   openWebnovelOnboarding: [];
   reviewEdit: [
     payload: {
@@ -184,7 +181,6 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     v-if="paneLayout === 'agent-editor' || !rightCollapsed"
     v-bind="conversationContext"
     :dual-model-stage-category="dualModelStageCategory ?? null"
-    :dual-model-team-lead="dualModelTeamLead"
     :right-pane="paneLayout === 'editor-agent'"
     :messages="conversationController.messages.value"
     :conversation-history="conversationController.history.value"
@@ -201,7 +197,6 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     :web-search-enabled="conversationController.webSearchEnabled.value"
     :temperature="conversationController.temperature.value"
     :approval-mode="conversationController.approvalMode.value"
-    :agent-team-mode="conversationController.agentTeamMode.value"
     :user-input-request="conversationController.pendingUserInput.value"
     :user-input-submitting="conversationController.submittingUserInput.value"
     :write-approval-items="conversationController.writeApprovalItems.value"
@@ -221,7 +216,6 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     @toggle-web-search="conversationController.selectWebSearchEnabled($event)"
     @select-temperature="emit('selectTemperature', $event)"
     @select-approval="emit('selectApproval', $event)"
-    @select-agent-team-mode="emit('selectAgentTeamMode', $event)"
     @open-webnovel-onboarding="emit('openWebnovelOnboarding')"
     @review-edit="emit('reviewEdit', $event)"
     @locate-edit-proposal="emit('locateEditProposal', $event)"

@@ -422,7 +422,11 @@ export class LongWorkspaceService {
   ): Promise<LongWriteAgentsMdResult> {
     const parsed = LongWriteAgentsMdInputSchema.parse(input);
     const opened = await this.openProject(parsed);
-    await this.store.writeAgentsMd(opened.projectDirectory, parsed.content);
+    await this.store.writeAgentsMd(
+      opened.projectDirectory,
+      parsed.content,
+      parsed.expectedContent
+    );
     return LongWriteAgentsMdResultSchema.parse({
       bookId: parsed.bookId
     });

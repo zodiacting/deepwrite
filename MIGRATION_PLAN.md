@@ -1,5 +1,94 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+## 2026-12-09 提交并发布 2.1.0
+
+- 任务契约：按用户“提交打包并上传新版”授权，提交当前源码、构建 Windows x64 NSIS 并发布至既有 COS 更新源。沿用字符串版本比较规则，2.0.9 的下一兼容版本为 2.1.0。
+- 范围：包含当前单智能体 UI 收口与去 AI 味三阶段改造；不推送 Git，不更新云端技能注册表，不修改真实作品及账号配置。
+- 复用与调研：采用仓库 `scripts/maomao-release/README.md`、既有发布脚本与 electron-builder generic feed；官方发布文档访问返回 HTTP 403，不据此引入新方案或依赖。已核对客户端更新清单地址、安装包 feed 与 COS 目标一致。
+- 验收：按固定发布约定不运行全量测试，以生产构建、Renderer 性能预算、ASAR 内容/源码溯源、COS 公网清单与完整安装包校验为准。Windows 实机安装与连续写作体验仍由人工验收。
+- 回滚：发布前差异、未跟踪源码、包版本、文档与公网旧清单备份于 `/tmp/maomaoxiezuo-release-2.1.0/`。保留最近五版安装包；需要时恢复同版旧清单和安装包，不覆盖其他工作树改动。
+
+## 2026-12-09 去 AI 味三阶段重构（本地未发布）
+
+- 本轮契约与逐阶段验收、文件清单记录在 [执行计划](docs/anti-ai-webnovel-refactor-plan.md)。保留工作区原版本改动及并行单智能体 UI 改动；不提交、不打包、不部署云端技能。
+- 复用 Pi 生命周期、原有机检/提案/Core 原子事务，不增加依赖。机检迁至 contracts 的纯文本模块供 Agent 与 Renderer 同源使用，原 Adapter 导出路径兼容。
+- Phase 1：完整正文局部修订，两轮上限、等义替换约束、几何复检、独立取消、团队完整回收与顺序保护。
+- Phase 2：角色分流、工具/历史/压缩恢复隔离、章卡具体字段校验、无剧情微对照和精简初始文风锚点；旧作品文件不迁移。
+- Phase 3：接受首章后 Core 回读机检、500–800 字连续片段自举、用户参考优先。AGENTS 现有写入载荷增加可选 `expectedContent`，队列和事务拒绝陈旧自动写入；用户旧 Anchor 和无法确认的素材绑定保守保护。
+- 回滚：仅逆向本轮文件差异，参考执行计划中的清单；不得整份覆盖有并行改动的文件。正文与用户 AGENTS 不批量迁移，无需数据格式回滚。
+
+
+## 2026-12-09 单智能体 UI、阶段模型与设置链路收口
+
+- 任务契约：保留当前工作树全部未提交改动，在已有单智能体发送边界上关闭失效团队配置；规划与正文自动切换保留，用户手动模型/参数选择优先于等待中的自动路由。沿用已有设置、引导、持久化及 Vue watcher，不引入依赖、协议、存储版本或新任务系统；不发布、不改真实作品、不删除局部润色 Pass。
+- 只读核查：`b470b518` 的发送与恢复已固定 `normal`，但 Shell/引导/开书后的团队总编路由仍可覆盖正文模型；侧栏实际通过 lazy loader 加载 `AgentTeamCatalogFeature`，不是旧版 `AgentTeamSettingsPanel`。设置里仍有团队输出，新建/模板/作品绑定及网文引导仍可配置团队。对话模型已有测试明确限定 `managedBy === "maomao-writing"`，`modelSelectOptions` 也使用相同过滤；保留此产品边界，自定义模型仍供独立扩展调用链使用。
+- 调研与选择：已核对 README、AGENTS、现有迁移记录、配置与回归测试。尝试查询 Vue 官方 watcher 文档（https://vuejs.org/guide/essentials/watchers.html）返回 HTTP 403，未声称核实最新文档；依据锁定的 Vue 3.5 API 复用现有 watcher，选择删除团队阶段覆盖并显式取消 pending 路由，而不是新增状态框架或依赖。无新增许可证、供应链或部署成本。
+- 用户可见变化：侧栏改为“阶段模型”，打开已有写作引导；移除团队输出、成员独立模型、团队绑定与同步入口；旧团队页面导航保留阶段模型说明和入口。引导和开书不再写团队绑定/成员配置，不再覆盖正文槽位。移除 Composer→Shell→controller 的旧模式 props/emits 与 next-send override，外控的旧 team 请求归一为 normal，不再等待团队目录。
+- 兼容与边界：保留旧团队配置、绑定、会话和抽卡反序列化/展示；保留 skill 授权、创建作品、赛道/叙事预设、首条指令、新手引导和 reviewPending 审阅拦截。Renderer 不增加 Electron/Node/Pi 依赖。`prose-local-polish-runner` 及所有既有内部 Pass 未修改，既有 Faux 运行时测试验证无 team 参数时复用当前 model/streamFn，关闭 thinking 且不暴露工具。
+- 验收：定向 Vitest 25 个文件 / 303 项通过（包含下列所有受影响 UI/引导/会话测试及局部润色、subagent-runtime）；随后将规划/正文夹具改成不同模型 ID，定向 2 文件 / 18 项通过。最终 `pnpm exec tsc --noEmit -p packages/contracts/tsconfig.json`、`pnpm exec tsc --noEmit -p packages/pi-runtime-adapter/tsconfig.json`、`pnpm exec vue-tsc --noEmit -p apps/desktop/tsconfig.web.json` 均退出 0；定向 ESLint、Prettier、Renderer 边界、本地化与 `git diff --check` 通过。最后移除 run-settings 废弃 setter 后，会话/阶段路由 3 文件 38 项复查通过。实际桌面连续操作手感与可读性留人工验收；本轮未做发布或生产构建，不用单测替代人工体验。
+- 回滚：仅逆向应用本条改动；逐文件修改前快照位于 `/tmp/deepwrite-ui-close-original/`。快照用于核对或生成反向补丁，不整份覆盖后来产生的工作树修改，禁止 git reset。其余并行工作树增量保持原样。
+
+本轮改动文件（路径均相对于仓库；运行时/契约包的现有未提交改动不属于本轮）：
+
+- `README.md`
+- `apps/desktop/src/renderer/src/WorkspaceShell.vue`
+- `apps/desktop/src/renderer/src/components/AgentConversation.test.ts`
+- `apps/desktop/src/renderer/src/components/AgentConversation.vue`
+- `apps/desktop/src/renderer/src/components/AgentTeamSettingsPanel.test.ts`
+- `apps/desktop/src/renderer/src/components/BookBindingsDialog.lifecycle.test.ts`
+- `apps/desktop/src/renderer/src/components/BookBindingsDialog.test.ts`
+- `apps/desktop/src/renderer/src/components/BookBindingsDialog.vue`
+- `apps/desktop/src/renderer/src/components/BookTemplateEditor.vue`
+- `apps/desktop/src/renderer/src/components/ConfigurationSettingsPanel.vue`
+- `apps/desktop/src/renderer/src/components/ConversationComposer.vue`
+- `apps/desktop/src/renderer/src/components/ConversationViewBehavior.test.ts`
+- `apps/desktop/src/renderer/src/components/CreateBookDialog.test.ts`
+- `apps/desktop/src/renderer/src/components/CreateBookDialog.vue`
+- `apps/desktop/src/renderer/src/components/LeftSidebar.test.ts`
+- `apps/desktop/src/renderer/src/components/LeftSidebar.vue`
+- `apps/desktop/src/renderer/src/components/LongWorkspaceModule.vue`
+- `apps/desktop/src/renderer/src/components/SettingsPage.vue`
+- `apps/desktop/src/renderer/src/components/WebnovelOnboardingDialog.test.ts`
+- `apps/desktop/src/renderer/src/components/WebnovelOnboardingDialog.vue`
+- `apps/desktop/src/renderer/src/components/WorkspaceFeatureModules.test.ts`
+- `apps/desktop/src/renderer/src/components/WorkspaceFeatureModules.types.ts`
+- `apps/desktop/src/renderer/src/components/WorkspaceFeatureModules.vue`
+- `apps/desktop/src/renderer/src/components/WritingWorkspaceModule.vue`
+- `apps/desktop/src/renderer/src/composables/agent-conversation/bind-operations.ts`
+- `apps/desktop/src/renderer/src/composables/agent-conversation/context.ts`
+- `apps/desktop/src/renderer/src/composables/agent-conversation/run-settings-operations.ts`
+- `apps/desktop/src/renderer/src/composables/agent-conversation/run-settings.ts`
+- `apps/desktop/src/renderer/src/composables/agent-conversation/send-message.ts`
+- `apps/desktop/src/renderer/src/composables/agent-conversation/types.ts`
+- `apps/desktop/src/renderer/src/composables/applyCreateBookWebnovelSetup.test.ts`
+- `apps/desktop/src/renderer/src/composables/applyCreateBookWebnovelSetup.ts`
+- `apps/desktop/src/renderer/src/composables/settingsFeatureModule.ts`
+- `apps/desktop/src/renderer/src/composables/useAgentConversation.conversation-model-settings.test.ts`
+- `apps/desktop/src/renderer/src/composables/useAgentConversation.ts`
+- `apps/desktop/src/renderer/src/composables/useAgentConversation.workspace-context.test.ts`
+- `apps/desktop/src/renderer/src/composables/useBookBindingsDraft.ts`
+- `apps/desktop/src/renderer/src/composables/useConversationModelOptions.ts`
+- `apps/desktop/src/renderer/src/composables/useDualModelStageRouting.test.ts`
+- `apps/desktop/src/renderer/src/composables/useDualModelStageRouting.ts`
+- `apps/desktop/src/renderer/src/composables/useLongConversationCoordinator.ts`
+- `apps/desktop/src/renderer/src/composables/useShortConversationCoordinator.ts`
+- `apps/desktop/src/renderer/src/composables/useWebnovelOnboardingExecution.test.ts`
+- `apps/desktop/src/renderer/src/composables/useWebnovelOnboardingExecution.ts`
+- `apps/desktop/src/renderer/src/extras/external-control/useExternalControlBridge.test.ts`
+- `apps/desktop/src/renderer/src/extras/external-control/useExternalControlBridge.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/leftSidebar/en-US.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/leftSidebar/zh-CN.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/shortAgentSettingsPanel/en-US.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/shortAgentSettingsPanel/zh-CN.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/webnovelOnboardingDialog/en-US.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/webnovelOnboardingDialog/zh-CN.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/workspaceFeatureModules/en-US.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/workspaceFeatureModules/zh-CN.ts`
+- `apps/desktop/src/renderer/src/utils/dualModelWorkflowPreferences.test.ts`
+- `apps/desktop/src/renderer/src/utils/dualModelWorkflowPreferences.ts`
+- `MIGRATION_PLAN.md`
+- `docs/migration/web-migration-checklist.md`
+
 ## 2026-12-09 提交并发布 2.0.9（已完成）
 
 - 任务契约：按用户“提交并打包上传新版程序到 COS”授权，提交当前客户端及配套源码，将 Windows x64 从 2.0.8 升至 2.0.9，并更新既有 COS 自动更新源；不推送 Git、不发布云端技能注册表、不修改真实作品或账号配置。

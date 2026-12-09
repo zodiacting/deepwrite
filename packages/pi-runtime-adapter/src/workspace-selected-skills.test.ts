@@ -307,7 +307,7 @@ describe("relevant authorized reference preloading", () => {
       expect(JSON.stringify(loaded)).not.toContain("PRIVATE_");
     }
   );
-  it("preloads the matched exemplar directly into authorized child skill context", () => {
+  it("excludes external plot exemplars from authorized child skill context", () => {
     const exemplarEntry = {
       ...entry,
       id: "cloud:maomao-webnovel-exemplars",
@@ -333,9 +333,7 @@ describe("relevant authorized reference preloading", () => {
       }
     };
     const methods = selectedSkillMethods(run);
-    expect(methods).toContain(
-      "自动匹配的题材标杆样章与情节模板（仅对齐节奏、情绪起伏与句式，严禁照抄示例人名与桥段）"
-    );
-    expect(methods).toContain("FULL_MATCHED_EXEMPLAR_BODY");
+    expect(methods).not.toContain("自动匹配的题材标杆样章与情节模板");
+    expect(methods).not.toContain("FULL_MATCHED_EXEMPLAR_BODY");
   });
 });

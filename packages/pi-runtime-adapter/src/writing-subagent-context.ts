@@ -1,3 +1,7 @@
+import {
+  applyWritingContextPolicy,
+  type WritingContextRole
+} from "./writing-context-policy";
 import { adaptationSourceRequirements } from "./script-adaptation-tools";
 import { promptLocaleOf } from "./prompt-locale";
 import {
@@ -23,27 +27,31 @@ export function writingSubagentContext(
   "systemPromptRequirements" | "pureReadSystemPromptRequirements"
 > {
   const { scriptWorkspace, shortWorkspace } = input.workspaceContext ?? {};
-  const currentInput = (): AgentRunInput => ({
-    ...input,
-    workspaceContext: {
-      ...input.workspaceContext,
-      ...(scriptWorkspace && state
-        ? {
-            scriptWorkspace: currentWritingWorkspaceNavigation(
-              scriptWorkspace,
-              state
-            )
-          }
-        : shortWorkspace && state
-          ? {
-              shortWorkspace: currentWritingWorkspaceNavigation(
-                shortWorkspace,
-                state
-              )
-            }
-          : {})
-    }
-  });
+  const currentInput = (role?: WritingContextRole): AgentRunInput =>
+    applyWritingContextPolicy(
+      {
+        ...input,
+        workspaceContext: {
+          ...input.workspaceContext,
+          ...(scriptWorkspace && state
+            ? {
+                scriptWorkspace: currentWritingWorkspaceNavigation(
+                  scriptWorkspace,
+                  state
+                )
+              }
+            : shortWorkspace && state
+              ? {
+                  shortWorkspace: currentWritingWorkspaceNavigation(
+                    shortWorkspace,
+                    state
+                  )
+                }
+              : {})
+        }
+      },
+      role
+    );
   const standard = scriptWorkspace
     ? scriptRuntimeSystemRequirements
     : shortRuntimeSystemRequirements;
@@ -51,21 +59,26 @@ export function writingSubagentContext(
     ? scriptReadOnlyRuntimeSystemRequirements
     : shortReadOnlyRuntimeSystemRequirements;
   const workspaceType = scriptWorkspace ? "script" : "short";
-  const agentsMd = (scriptWorkspace ?? shortWorkspace)?.agentsMd?.trim();
+  const agentsMd = (role?: WritingContextRole) =>
+    (
+      currentInput(role).workspaceContext?.scriptWorkspace ??
+      currentInput(role).workspaceContext?.shortWorkspace
+    )?.agentsMd?.trim();
   const english = promptLocaleOf(input) === "en-US";
-  const agentsMdBlock = agentsMd
-    ? [
-        english
-          ? "[Work context (AGENTS.md)]"
-          : `【${workspaceType === "script" ? "剧本" : "短篇"}上下文（AGENTS.md）】`,
-        agentsMd
-      ].join("\n")
-    : "";
+  const agentsMdBlock = (role?: WritingContextRole) =>
+    agentsMd(role)
+      ? [
+          english
+            ? "[Work context (AGENTS.md)]"
+            : `【${workspaceType === "script" ? "剧本" : "短篇"}上下文（AGENTS.md）】`,
+          agentsMd(role)
+        ].join("\n")
+      : "";
   return {
-    systemPromptRequirements: (toolNames) =>
+    systemPromptRequirements: (toolNames, role) =>
       [
-        agentsMdBlock,
-        standard(currentInput(), toolNames),
+        agentsMdBlock(role),
+        standard(currentInput(role), toolNames),
         adaptationSourceRequirements(input),
         ...(input.webSearchEnabled
           ? [renderCloudWebSearchCapabilityPrompt()]
@@ -73,10 +86,10 @@ export function writingSubagentContext(
       ]
         .filter(Boolean)
         .join("\n\n"),
-    pureReadSystemPromptRequirements: (toolNames) =>
+    pureReadSystemPromptRequirements: (toolNames, role) =>
       [
-        agentsMdBlock,
-        readOnly(currentInput(), toolNames),
+        agentsMdBlock(role),
+        readOnly(currentInput(role), toolNames),
         adaptationSourceRequirements(input)
       ]
         .filter(Boolean)

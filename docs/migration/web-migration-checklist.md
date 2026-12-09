@@ -1,6 +1,6 @@
 # 毛毛写作 (`maomaoxiezuo`) 云端 Web 化可行性方案与迁移核对清单
 
-> **基线版本**：`v2.0.9`（`apps/desktop` Electron 42 + Vue 3.5 + Vite 8 + ProseMirror + `@maomaoxiezuo/pi-runtime-adapter`）
+> **基线版本**：`v2.1.0`（`apps/desktop` Electron 42 + Vue 3.5 + Vite 8 + ProseMirror + `@maomaoxiezuo/pi-runtime-adapter`）
 > **文档定位**：本文件是毛毛写作从「本地优先桌面客户端」迁移为「纯云端 Web 应用」的唯一架构依据、接口级裁剪核对表与迁移前变更账本。在正式切换完成前，桌面端每次功能更新或版本发布（`pnpm release:win:full` 已内置基线校验门禁），均须同步更新本文档的基线版本号、量化指标与第 `0.4` 节变更登记表。
 
 ---
@@ -48,6 +48,8 @@
 
 | 日期 | 版本 / Commit | 改动模块与文件 | 契约 / 存储变更摘要 | 对 Web 迁移清单的影响与同步动作 |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-09` | `v2.1.0`（Windows COS 发布） | 单智能体 UI 与阶段模型收口、去 AI 味三阶段改造、同源正文机检与文风锚点 | 复用现有命令，AGENTS 写入载荷增加可选 `expectedContent` 乐观并发保护；旧作品不迁移。完整正文局部修订最多两轮，提案接受后 Core 回读生成参考 | Web 端同步同源机检、章卡验证、文风锚点与并发保护；无新 Preload 方法。按字符串版本规则由 2.0.9 升至 2.1.0；构建后更新第 1.2 节指标。云端技能注册表不在本次部署范围 |
+| `2026-12-09` | `v2.0.9`（单智能体 UI 收口，工作树） | Shell、Composer、阶段路由、设置/开书/绑定/引导与外控桥 | 移除失效团队配置入口与模式切换；规划/正文按阶段选择，手动选择取消 pending 路由；旧持久化与抽卡解析保留，无新 IPC/存储字段 | Web 端沿用单智能体与阶段模型行为；局部润色 Pass 保留。25 文件/303 项定向回归、三项指定类型检查及 Renderer 边界通过。本轮未构建，首屏体积沿用最近实测值；文件/IPC 数无新增，版本不变 |
 | `2026-12-01` | `v1.9.4` (`c5297416`) | 全仓审计建档 | 建立 `42` 命名空间 / `280` 方法与存储、运行时基线；锁定四大裁剪决策 | 初始基线生效 |
 | `2026-12-02` | `v1.9.5` (`5187cea7` / `abf10943`) | `pi-runtime-adapter`（`subagent-timeout.ts`、`agent-turn-retry.ts`、`subagent-lifecycle.ts`、`subagent-task-plan.ts`） | 子智能体硬超时由 60 分钟收敛为 `10 分钟` + 单轮 `3 分钟` 无响应超时；超时失败最多重试 `1 次`；新增同批重复任务拦截 | 第 `4.2` 节 `Realtime Agent Worker` 与网关 SSE 超时对齐 `≥ 10 分钟`，沿用单轮空闲超时与重试封顶 |
 | `2026-12-02` | `v1.9.6` (`0f8aa605` / `50758ca3`) | `pi-runtime-adapter/maomao-writing-fetch.ts`、`utilities/agent-fetch-dispatcher.ts`、`dualModelPresets.ts` | 向毛毛云端显式透传 `thinkingLevel: "off"`；新增规划/正文角色档位预设；重置 Node `undici` 全局 Dispatcher 关闭默认 `300s` `headersTimeout`/`bodyTimeout` | 第 `4.2` 节服务端 Worker 启动入口须同步调用 `configureAgentFetchDispatcher()` 防止长思考被 `undici` 300s 隐式断流 |
@@ -67,6 +69,7 @@
 | `2026-12-04` | `v2.0.3` | `startup-update.ts`、网文开书与团队写审、更新发布脚本 | 将启动更新提示、五步开书、团队成果直写及长篇写审提速纳入已提交源码，Windows 发布前校验迁移基线 | 沿用第 `2.1` 节桌面更新边界与第 `4.2` 节写作运行时契约，第 `1.2` 节刷新文件计数，实测首屏应用 JS `1,199,791 B` |
 | `2026-12-04` | `v2.0.4`（选项卡片交互优化） | `AgentUserInputCard.vue`、`AgentUserInputCard.css`、`agentUserInputCard/{zh-CN,en-US}.ts`、`ask-user-question-tool.ts`、`prompts-{writing,long}-rules.ts`、`webnovelStarterPrompts.ts` | 多题选项卡片支持顶部问题切换标签、已选摘要回显、「上一题」返回改选及全部完成后统一「确认提交」；单题仍保持一键直出；工具与提示词允许提供“需要微调”等选项并同时提醒下方自定义输入，用户选中“需要微调”后立即跟进后续选项卡片追问具体调整维度 | 无契约或存储变更；第 `1.2` 节同步双语 i18n 数据体积 `856,322 B` 与测试文件计数，首屏应用 JS 维持 `1,199,791 B` |
 | `2026-12-05` | `v2.0.5`（Hajimi 工具调用恢复） | `pi-runtime-adapter/provider-runtime.ts`、`pi-runtime-adapter/tool-stream.ts` | Hajimi OpenAI-compatible 请求关闭并行工具调用；未命名的工具调用在 Agent 处理前转为不可执行的 `unknown_tool`，由既有工具错误结果回送模型，避免事件校验中止整轮 | 第 `4.2` 节 Realtime Agent Worker 复用同一供应商级参数与未命名工具恢复；无契约、存储、Preload、Renderer 首屏或 IPC 变化，第 `1.2` 节指标不变 |
+| `2026-12-09` | `v2.0.9`（小说语剧分离与本书文风自举，工作树未发布） | `contracts/prose-quality`、局部修订 Runner、角色策略、章卡校验、正文接受协调器 | `fix` 两轮上限、完整团队回收、角色上下文隔离、首章机检后自举；用户 Anchor 永不自动覆盖。现有 AGENTS 写入增加可选 `expectedContent`，Core 原子事务 CAS | 第 `4.2` 节复用同源 Worker 规则；未增加 IPC/Preload 方法，Renderer 当前非测试文件 `1458`、测试 `547`（含并行任务）；首屏体积未重测，不将旧发布值当作本轮构建结果 |
 | `2026-12-07` | `v2.0.6`（正文叙事质感与机检） | `prose-paragraphs.ts`、`prose-ai-signals.ts`、`prose-geometry.ts`、网文参考卡及编辑室 | 共享正文切片与 P1 起算段号；对白剥离后按硬套词族计数，PASS 显示 1–2 次提示；11 类软告警附计数和最多 3 个段号。保留无空格编号和内含英文句点的旧标题兼容，`连X都` 告警以对白边界断开。02 补主角内驱与群像设计，03 静默写前三问，04 第三道门禁做最小段落返修；技能内容版本保持 1.7.0 | 第 `4.2` 节 Worker 同源复用；契约、存储、Preload、Renderer 与 IPC 指标不变。验收覆盖信号单测、写作提案与团队交接回归、技能包及类型检查；按本次文件差异回滚，文学质感保留作者连读判断 |
 | `2026-12-07` | `v2.0.6`（团队续补链完整性） | `team-result-resolve.ts`、`team-result-store.ts`、`subagent-lifecycle.ts` | 子任务按本批交付判定完成，自动拆批依赖正常接续。整链校验合并必交与历史缺项，缺项时报告部分成果并收起全文回执 | 第 `4.2` 节 Worker 同源校验，首屏与 IPC 指标不变 |
 | `2026-12-07` | `v2.0.7`（启动更新提示修正） | `main/startup-update.ts`、`main/startup-update.test.ts` | 主窗口在检查或下载期间隐藏或最小化时，恢复显示后再提示。弹窗前重新核对版本和更新状态，下载与重启均需用户确认 | 沿用第 `2.1` 节桌面更新边界，首屏与 IPC 指标不变 |
@@ -98,14 +101,14 @@
 3. **无真实原生 C++ 运行包袱**：全仓无 `ffmpeg`、无本地浏览器爬虫侧车（砍掉番茄下载后）、无本地脚本执行（`tool-entry.ts` 仅 3 行空壳）；唯一使用的原生内置模块是 Node 24 自带的 `node:sqlite`（仅用于 `conversations.sqlite`），在服务端可直接由 PostgreSQL 替代。
 4. **核心 AI 与商业规则已在毛毛云端闭环**：登录鉴权、写作模型目录与代理（生产态 `ModelConfigStore` 已强制仅允许 `maomao-writing` 云端模型）、云端技能包与原生团队配置均已走毛毛云端 API。
 
-### 1.2 代码规模与边界量化基线（`v2.0.9`）
+### 1.2 代码规模与边界量化基线（`v2.1.0`）
 
 | 审计项 | 精确基线数值 | 关键位置 |
 | :--- | :--- | :--- |
 | Preload 暴露顶层命名空间 | `42` 个（另有 `5` 个二级子命名空间） | `apps/desktop/src/preload/index.ts`、`packages/contracts/src/preload-api.ts` |
 | Preload 暴露叶节点方法总数 | `281` 个（`275` 请求方法 + `6` 事件订阅方法） | `240` 个走 `deepwrite:command` 信封，`16` 个独立 `invoke`，`1` 个 `send`，`4` 个事件通道 |
 | 锁定裁剪决策后需保留/适配方法数 | **`199` 个**（直接砍掉 **`82` 个**桌面专属/已裁减方法，瘦身 **29.2%**） | 详见第 `2.3` 节全量映射总表 |
-| Renderer 生产文件总数 | `1,456` 个 `.ts`/`.vue`（另含 `546` 个测试文件） | `apps/desktop/src/renderer/` |
+| Renderer 生产文件总数 | `1,458` 个 `.ts`/`.vue`（另含 `547` 个测试文件；2026-12-09 工作树，含并行任务） | `apps/desktop/src/renderer/` |
 | 直接访问 `window.maomaoxiezuo` 的生产文件 | `55` 个文件 / `152` 处调用（`WorkspaceShell.vue` 占 `34` 处，待下线残余页占 `30` 处） | 其余核心协调器已支持 `api: () => MaomaoxiezuoApi` 注入 |
 | 首屏应用 JS 包体积 / 预算上限 | `1,188,965 B` / `1,200,000 B`（占用率 **`99.08%`**，余量 **`11,035 B`**） | `tools/check-renderer-build.mjs`（另含双语 i18n 数据 `857,064 B`） |
 | 桌面端本地进程拓扑 | `1` Main + `3` UtilityProcess（`core`、`agent`、`tool`）+ `1` SQLite Worker 线程 | `apps/desktop/src/main/supervisor.ts`、`apps/desktop/electron.vite.config.ts` |
@@ -319,6 +322,8 @@ flowchart LR
    - **回合级无状态水合（Stateless Turn Execution）**：Worker 空闲时不驻留用户上下文；收到 `session.prompt` 后通过 Redis 获取 `lock:session:<sessionId>`，从 PG 水合最近一次 L2 检查点后的消息启动本轮运行，运行结束后立即释放内存。
    - **题材和文风参考**：正文回合复用题材套件、参考卡和作者文风选择逻辑。合并并发云端技能目录与解析请求时，按租户与登录会话隔离，并在会话切换后丢弃旧响应。
    - **SSE 断线无损续传**：沿用现有的 `EventEnvelope.seq` 单调序号写入 Redis Stream（TTL 30 分钟）；用户刷新网页或网络闪断重连时携带 `Last-Event-ID`，立即补齐缺失增量。
+   - **语剧分离与自举锚点**：规划/审稿隔离用户样章、外部剧情样章及旧写作历史；正文读取本书事实与无剧情微对照。第 1 章接受且机检通过后提取 500–800 字风格片段；第 2 章起使用，用户显式样章优先。沿用现有 AGENTS 写入命令，`expectedContent` 映射后端事务 CAS，冲突时保留原锚点。
+   - **小说正文局部修改**：`fix` 模式由 Agent Worker 在完成团队成果回收后、形成正文提案前执行。复用运行时内部 Zod 补丁契约，失败返回回执，审批与 Core 写入沿用既有契约。
    - **修改提案审批非阻塞化与团队成果直写**：在「请求批准」模式下，智能体产出修改提案事件并持久化到会话消息后正常结束本轮流式计算、释放 Worker；用户在界面点「接受 / 拒绝」时通过独立 RPC 完成文档 CAS 写入（校验 `expectedSha256` / `revision`）。若提案携带 `source_result_id` / `source_section_id`（或 `state_source_result_id`），服务端直接复用 `resolveFullTeamResult` 从 `conversation_team_results` + COS CAS 校验完整性（支持最高 `20` 层 `continuedFrom` 续补链）并逐字落库，既避免协程挂起，也无需将百万字团队成果往返浏览器。子任务交齐本批后即可接续调度。交接与全文回执按整链汇总 `expectedSections` 和历史 `missingSections`，尚有缺项时按部分成果交接并省略全文回执。
 
 2. **`Background Job Worker`（整书拆解与批量拆书分析）**

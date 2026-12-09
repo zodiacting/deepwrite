@@ -1,4 +1,7 @@
 export default {
+  singleAgentSettingsHint:
+    "Writing uses a single agent. Configure stage models in the writing guide.",
+  stageModels: "Stage models",
   marketplace: "Skills and teams",
   skills: "Skills",
   teams: "Teams",

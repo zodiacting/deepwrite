@@ -39,6 +39,7 @@ const props = defineProps<{
   revisionAnalysisRunning?: boolean;
   libraryEntryClipboardDomain?: "skill" | "material" | undefined;
   activePrimaryFeature:
+    | "agent-teams" // Legacy navigation state; no editable team entry.
     | PrimaryFeatureId
     | "chat-assistant"
     | "skill-marketplace"
@@ -57,7 +58,6 @@ const emit = defineEmits<{
   createBook: [];
   openDialog: [mode: DialogMode];
   openChatAssistant: [];
-  openAgentTeams: [];
   openMarketplace: [];
   openCloudBackup: [];
   openDeviceSync: [];
@@ -132,7 +132,7 @@ const newBookItem = {
   shortcut: "Ctrl N"
 } as const;
 
-type PrimaryFeatureId = DialogMode | "agent-teams";
+type PrimaryFeatureId = DialogMode | "stage-models";
 
 const navItems: Array<{
   id: PrimaryFeatureId;
@@ -140,9 +140,9 @@ const navItems: Array<{
   icon: "directory" | "model" | "wand" | "message" | "brain" | "sparkles";
 }> = [
   {
-    id: "agent-teams",
+    id: "stage-models",
     get label() {
-      return t("agentTeams");
+      return t("stageModels");
     },
     icon: "brain"
   }
@@ -234,8 +234,8 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
     emit("createBook");
     return;
   }
-  if (id === "agent-teams") {
-    emit("openAgentTeams");
+  if (id === "stage-models") {
+    emit("openWebnovelOnboarding");
     return;
   }
   emit("openDialog", id);

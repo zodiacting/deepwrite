@@ -198,12 +198,7 @@ export function stageCategoryForLongRoot(
 }
 
 export function resolveEffectiveStageCategory(
-  base: DualModelStageCategory | null,
-  teamLeadActive: boolean,
-  preferences: DualModelWorkflowPreferences = workflowPreferences.value
+  base: DualModelStageCategory | null
 ): DualModelStageCategory | null {
-  if (!base) return null;
-  return teamLeadActive && Boolean(preferences.planning.modelId)
-    ? "planning"
-    : base;
+  return base;
 }

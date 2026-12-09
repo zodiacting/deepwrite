@@ -193,8 +193,4 @@ export function bindConversationOperations(
   );
   ctx.selectTemperature = runSettings.selectTemperature.bind(undefined, ctx);
   ctx.selectApprovalMode = runSettings.selectApprovalMode.bind(undefined, ctx);
-  ctx.selectAgentTeamMode = runSettings.selectAgentTeamMode.bind(
-    undefined,
-    ctx
-  );
 }

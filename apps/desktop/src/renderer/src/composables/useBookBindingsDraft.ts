@@ -11,8 +11,8 @@ import { bindingsT } from "../components/bookBindingsLabels";
 import { MATERIAL_KINDS, SKILL_KINDS } from "./bookLibraryKinds";
 
 export function useBookBindingsDraft() {
-  const sectionIds = ["skill", "material", "team"] as const;
-  type Section = (typeof sectionIds)[number];
+  const sectionIds = ["skill", "material"] as const;
+  type Section = "skill" | "material" | "team";
   const skillKinds: readonly SkillKind[] = [
     "general",
     "plot",

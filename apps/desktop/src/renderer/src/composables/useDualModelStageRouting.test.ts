@@ -17,11 +17,10 @@ const model = {
 
 function setup() {
   const stage = ref<"planning" | "drafting" | null>("planning");
-  const teamLead = ref(false);
   const busy = ref(false);
   const controller = {
     sessionId: ref("first"),
-    configuredModels: ref([model]),
+    configuredModels: ref([model, { ...model, id: "writer" }]),
     isBusy: busy
   } as unknown as AgentConversationController;
   const actions = {
@@ -33,20 +32,18 @@ function setup() {
     ...DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
     enabled: true,
     planning: { modelId: "reasoner", thinkingLevel: "high" },
-    drafting: { modelId: "reasoner", thinkingLevel: "off", temperature: 0.7 }
+    drafting: { modelId: "writer", thinkingLevel: "off", temperature: 0.7 }
   });
   const conversation = shallowRef<AgentConversationController | null>(
     controller
   );
   const routing = useDualModelStageRouting({
     stageCategory: () => stage.value,
-    teamLeadActive: () => teamLead.value,
     conversation: () => conversation.value,
     ...actions
   });
   return {
     stage,
-    teamLead,
     busy,
     controller,
     conversation,
@@ -67,6 +64,7 @@ describe("useDualModelStageRouting", () => {
     expect(test.actions.selectThinking).toHaveBeenLastCalledWith("high");
     test.stage.value = "drafting";
     await nextTick();
+    expect(test.actions.selectModel).toHaveBeenLastCalledWith("writer");
     expect(test.actions.selectThinking).toHaveBeenLastCalledWith("off");
     expect(test.actions.selectTemperature).toHaveBeenLastCalledWith(0.7);
     test.stopWatching();
@@ -199,44 +197,45 @@ describe("useDualModelStageRouting", () => {
     test.stopWatching();
   });
 
-  it("uses the planning model across team stages and restores solo drafting", async () => {
+  it("applies the drafting slot to a newly selected conversation in draft", async () => {
     const test = setup();
-    test.stage.value = "drafting";
-    await nextTick();
-    expect(test.actions.selectThinking).toHaveBeenLastCalledWith("off");
-
-    test.teamLead.value = true;
-    await nextTick();
-    expect(test.effectiveCategory.value).toBe("planning");
-    expect(test.actions.selectThinking).toHaveBeenLastCalledWith("high");
-
-    test.stage.value = "planning";
-    await nextTick();
-    test.stage.value = "drafting";
-    await nextTick();
-    expect(test.effectiveCategory.value).toBe("planning");
-    expect(test.actions.selectThinking).toHaveBeenCalledTimes(2);
-
-    test.teamLead.value = false;
-    await nextTick();
-    expect(test.effectiveCategory.value).toBe("drafting");
-    expect(test.actions.selectThinking).toHaveBeenLastCalledWith("off");
-    expect(test.actions.selectTemperature).toHaveBeenLastCalledWith(0.7);
-    test.stopWatching();
-  });
-
-  it("applies the planning slot to a newly selected team conversation", async () => {
-    const test = setup();
-    test.teamLead.value = true;
-    await nextTick();
-    test.actions.selectThinking.mockClear();
     test.stage.value = "drafting";
     test.conversation.value = { ...test.controller };
     await nextTick();
-    expect(test.effectiveCategory.value).toBe("planning");
-    expect(test.actions.selectThinking).toHaveBeenCalledExactlyOnceWith("high");
+    expect(test.effectiveCategory.value).toBe("drafting");
+    expect(test.actions.selectThinking).toHaveBeenCalledExactlyOnceWith("off");
     test.stopWatching();
   });
+
+  it.each(["busy", "models"] as const)(
+    "does not replay a deferred transition after manual selection while waiting for %s",
+    async (reason) => {
+      const test = setup();
+      if (reason === "busy") test.busy.value = true;
+      else test.controller.configuredModels.value = [];
+      test.stage.value = "drafting";
+      await nextTick();
+      expect(test.actions.selectModel).not.toHaveBeenCalled();
+      test.cancelPending();
+      test.actions.selectModel("manual");
+      vi.clearAllMocks();
+      test.busy.value = false;
+      test.controller.configuredModels.value = [
+        model,
+        { ...model, id: "writer" }
+      ] as never;
+      await nextTick();
+      expect(test.actions.selectModel).not.toHaveBeenCalled();
+      expect(test.actions.selectThinking).not.toHaveBeenCalled();
+      // A real later stage transition resumes automatic routing.
+      test.stage.value = "planning";
+      await nextTick();
+      expect(test.actions.selectThinking).toHaveBeenCalledExactlyOnceWith(
+        "high"
+      );
+      test.stopWatching();
+    }
+  );
 
   it("reconciles the latest slot across normal conversations in the same stage", async () => {
     const test = setup();

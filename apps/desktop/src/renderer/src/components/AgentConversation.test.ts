@@ -50,10 +50,10 @@ describe("AgentConversation edit proposal placement", () => {
     expect(teamModeSource).toContain("teamMode");
     expect(teamModeSource).toContain("disabled: !availability.value.available");
     expect(teamModeSource).toContain('emit("update:modelValue", "normal")');
-    expect(writingWorkspaceSource).toContain(
+    expect(writingWorkspaceSource).not.toContain(
       ':agent-team-mode="conversationController.agentTeamMode.value"'
     );
-    expect(longWorkspaceSource).toContain(
+    expect(longWorkspaceSource).not.toContain(
       ':agent-team-mode="conversationController.agentTeamMode.value"'
     );
   });

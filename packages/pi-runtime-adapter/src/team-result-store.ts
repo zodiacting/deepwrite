@@ -1,3 +1,4 @@
+import type { LocalPolishRunner } from "./prose-local-polish-runner";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { Type } from "@earendil-works/pi-ai";
 import {
@@ -10,7 +11,10 @@ import {
   type TeamResultReadResult
 } from "@maomaoxiezuo/contracts";
 import { formatProseGeometryReceipt } from "./prose-geometry";
-import { auditProseSampleReuse, formatProseSampleReuseLine } from "./prose-sample-reuse";
+import {
+  auditProseSampleReuse,
+  formatProseSampleReuseLine
+} from "./prose-sample-reuse";
 import type { AntiAiMode } from "./anti-ai-mode";
 import { parseProseGenreTier } from "./prose-genre-tier";
 import { textResult } from "./subagent-helpers";
@@ -62,6 +66,59 @@ export function createTeamResultStore(
         id,
         options
       );
+    },
+    async polishCompleted(
+      id: string,
+      run: LocalPolishRunner,
+      signal?: AbortSignal
+    ) {
+      const original = results.get(id);
+      if (
+        !original?.metadata.complete ||
+        !original.includeProseGeometry ||
+        proseReceiptOptions?.mode !== "fix" ||
+        proseReceiptOptions.workspaceType === "script"
+      )
+        return;
+      const full = await store.resolveFullText(id, {
+        includeSections: true,
+        ...(signal ? { signal } : {})
+      });
+      if (!full.sections || !full.sectionOrder)
+        throw new Error(
+          "完整成果缺少可靠分段信息，不能自动局部修订；原文已保留。"
+        );
+      const sections = full.sections;
+      const sectionOrder = full.sectionOrder;
+      const polished: Record<string, string> = {};
+      for (const section of sectionOrder) {
+        const content = sections[section]!;
+        const result = await run(
+          content,
+          `${id}:${section}`,
+          parseProseGenreTier(proseReceiptOptions.agentsMd),
+          signal
+        );
+        signal?.throwIfAborted();
+        if (!result.ok) throw new Error(result.reason);
+        polished[section] = result.text;
+      }
+      const text = sectionOrder.map((id) => polished[id]!).join("\n\n");
+      const { continuedFrom: _continuedFrom, ...metadata } = original.metadata;
+      store.put({
+        ...original,
+        text,
+        sections: polished,
+        metadata: {
+          ...metadata,
+          characterCount: text.length,
+          complete: true,
+          expectedSections: sectionOrder,
+          completedSections: sectionOrder,
+          missingSections: [],
+          sectionLengths: sectionOrder.map((id) => polished[id]!.length)
+        }
+      });
     },
     async read(
       id: string,

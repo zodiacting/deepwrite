@@ -21,6 +21,8 @@ const MODEL_GROUPS = [
   }
 ] as const;
 
+// Writing conversations use the authorized cloud catalog. Custom providers remain
+// available in settings for the separate extension-agent workflows.
 function modelGroup(model: ModelConfig): string {
   return model.managedBy === "maomao-writing" ? "cloud" : "";
 }

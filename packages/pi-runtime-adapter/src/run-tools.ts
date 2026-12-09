@@ -1,3 +1,6 @@
+import { applyWritingContextPolicy } from "./writing-context-policy";
+import { shouldRunLocalPolish } from "./anti-ai-mode";
+import { createRuntimeLocalPolishRunner } from "./prose-local-polish-runner";
 import { createWritingReader } from "./short-agent-tools/core-reader";
 import { settleWritingMutations } from "./short-agent-tools/settlement";
 import type { AgentWriteApprovalResponse } from "@maomaoxiezuo/contracts";
@@ -62,6 +65,7 @@ export function buildRunTools(
   input: AgentRunInput,
   options: BuildRunToolsOptions
 ): AgentTool[] {
+  input = applyWritingContextPolicy(input);
   const attachedSkills = input.workspaceContext?.attachedSkills?.filter(
     (skill) => !isTeamOrchestrationSkill(skill)
   );
@@ -73,6 +77,14 @@ export function buildRunTools(
     libraryWorkspace,
     subagentAuthoring
   } = input.workspaceContext ?? {};
+  const localPolish = shouldRunLocalPolish(input.antiAiMode)
+    ? {
+        localPolishRunner: createRuntimeLocalPolishRunner({
+          ...options,
+          parentSessionId: input.sessionId
+        })
+      }
+    : {};
   // Team configurations stay available to the management UI. A creation-space
   // run never builds member-dispatch tools, even for a stale direct caller.
   const writingToolSharedState =
@@ -115,6 +127,7 @@ export function buildRunTools(
     }
     return shortWorkspace && input.agentProfile
       ? buildShortWorkspaceTools({
+          ...localPolish,
           promptLocale: input.promptLocale,
           writingReader: createWritingReader(input, shortWorkspace.id, "short"),
           workspace: shortWorkspace,
@@ -136,6 +149,7 @@ export function buildRunTools(
   const buildLongTools = (): AgentTool[] =>
     longWorkspace && input.longAgentProfile
       ? buildLongWorkspaceTools({
+          ...localPolish,
           promptLocale: input.promptLocale,
           workspace: longWorkspace,
           ...(input.antiAiMode ? { antiAiMode: input.antiAiMode } : {}),

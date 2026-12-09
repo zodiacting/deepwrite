@@ -157,7 +157,7 @@ describe("bounded skill reference selection", () => {
       selectRelevantSkillReferences(run, [exemplarEntry]).map(
         (skill) => skill.id
       )
-    ).toEqual([suspenseExemplar.id]);
+    ).toEqual([]);
   });
 
   it("never gives a long-market sample a method slot, even a free one", () => {
@@ -174,10 +174,7 @@ describe("bounded skill reference selection", () => {
     // Not a drafting request, so the second method slot is open.
     expect(longRun("请核对修仙种田灵田市场样本")).toEqual([genre]);
     // Drafting keeps the genre card and the prose craft card.
-    expect(longRun("先写第一章，请核对修仙种田市场样本")).toEqual([
-      genre,
-      proseCraft
-    ]);
+    expect(longRun("先写第一章，请核对修仙种田市场样本")).toEqual([proseCraft]);
   });
 
   function draftingRun(prompt: string, craft = proseCraft): AgentRunInput {
@@ -216,18 +213,20 @@ describe("bounded skill reference selection", () => {
     "写第1章全文",
     "draft chapter 1",
     "  Please rewrite the manuscript.  "
-  ])("preloads genre, prose craft and exemplar for %s", (prompt) => {
-    const run = draftingRun(prompt);
-    expect(selectRelevantSkillReferences(run, draftingEntries)).toEqual([
-      genre,
-      proseCraft,
-      matchedExemplar
-    ]);
-    const methods = selectedSkillMethods(run);
-    expect(methods).toContain(proseCraft.content);
-    expect(methods).toContain(matchedExemplar.content);
-    expect(methods).not.toContain(genre.content);
-  });
+  ])(
+    "preloads prose craft while excluding genre plots and exemplars for %s",
+    (prompt) => {
+      const run = draftingRun(prompt);
+      expect(selectRelevantSkillReferences(run, draftingEntries)).toEqual([
+        pacing,
+        proseCraft
+      ]);
+      const methods = selectedSkillMethods(run);
+      expect(methods).toContain(proseCraft.content);
+      expect(methods).not.toContain(matchedExemplar.content);
+      expect(methods).not.toContain(genre.content);
+    }
+  );
 
   it.each([
     "黄金三章",
@@ -260,9 +259,7 @@ describe("bounded skill reference selection", () => {
     const craft = { ...proseCraft, content: "文".repeat(8_000) };
     const run = draftingRun("先写第一章", craft);
     expect(selectRelevantSkillReferences(run, draftingEntries)).toEqual([
-      genre,
-      pacing,
-      matchedExemplar
+      pacing
     ]);
     expect(selectedSkillMethods(run)).not.toContain(craft.content);
   });
@@ -274,11 +271,7 @@ describe("bounded skill reference selection", () => {
       run.workspaceContext!.attachedSkills!.filter(
         (skill) => skill !== proseEntry
       );
-    expect(selectRelevantSkillReferences(run, entries)).toEqual([
-      genre,
-      pacing,
-      matchedExemplar
-    ]);
+    expect(selectRelevantSkillReferences(run, entries)).toEqual([pacing]);
     expect(selectedSkillMethods(run)).not.toContain(proseCraft.content);
   });
 
@@ -307,8 +300,7 @@ describe("bounded skill reference selection", () => {
     };
     expect(selectRelevantSkillReferences(run, [entry, exemplarEntry])).toEqual([
       genre,
-      craft,
-      wanted
+      craft
     ]);
   });
 
@@ -333,17 +325,15 @@ describe("bounded skill reference selection", () => {
         "\r\n"
       )
     };
-    expect(selectRelevantSkillReferences(run, [exemplarEntry])).toEqual([
-      wanted
-    ]);
+    expect(selectRelevantSkillReferences(run, [exemplarEntry])).toEqual([]);
   });
 
-  it("selects the shipped rules suspense exemplar from the prompt alone", () => {
+  it("excludes the shipped rules suspense exemplar from the prompt alone", () => {
     const run = input(actualExemplars, "写第4章，规则怪谈里的规则漏洞");
 
     expect(
       selectRelevantSkillReferences(run, [exemplarEntry]).map((card) => card.id)
-    ).toEqual([`${exemplarEntry.id}:ref:exemplar-suspense-rules.md`]);
+    ).toEqual([]);
   });
 
   it("keeps all 20 shipped Markdown cards below the maintenance and runtime caps", () => {
@@ -378,14 +368,14 @@ describe("bounded skill reference selection", () => {
     ["玄幻 妖魔收录 镇魔 暗黑杀伐", "xuanhuan-faceslap"],
     ["都市言情 职场双强 暧昧推拉", "female-modern-romance"],
     ["都市高武 天赋 公会羁绊", "urban-system"]
-  ])("selects the dedicated shipped card for %s", (genre, wanted) => {
+  ])("excludes dedicated external cards for %s", (genre, _wanted) => {
     const run = input(actualExemplars, "写下一章");
     run.workspaceContext!.attachedSkills!.push(exemplarEntry);
     run.workspaceContext!.longWorkspace = {
       ...workspace("long", "draft", "chapter_one"),
       genre
     };
-    const expected = [`${exemplarEntry.id}:ref:exemplar-${wanted}.md`];
+    const expected: string[] = [];
     expect(
       selectRelevantSkillReferences(run, [exemplarEntry]).map((card) => card.id)
     ).toEqual(expected);
@@ -433,10 +423,7 @@ describe("bounded skill reference selection", () => {
         selectRelevantSkillReferences(run, [marketEntry, exemplarEntry]).map(
           (card) => card.id
         )
-      ).toEqual([
-        `${marketEntry.id}:ref:genre-suspense-apocalypse.md`,
-        `${exemplarEntry.id}:ref:exemplar-suspense-rules.md`
-      ]);
+      ).toEqual([]);
     }
   );
 
@@ -449,8 +436,8 @@ describe("bounded skill reference selection", () => {
     ["玄幻", "女频玄幻", "female-xuanhuan-xianxia"],
     ["仙侠", "女频仙侠", "female-xuanhuan-xianxia"]
   ])(
-    "prefers the explicit subgenre in a bare %s workspace for %s",
-    (genre, phrase, wanted) => {
+    "excludes the external subgenre in a bare %s workspace for %s",
+    (genre, phrase, _wanted) => {
       const run = input(actualExemplars, `写第4章，${phrase}`);
       run.workspaceContext!.longWorkspace = {
         ...workspace("long", "draft", "chapter_one"),
@@ -460,7 +447,7 @@ describe("bounded skill reference selection", () => {
         selectRelevantSkillReferences(run, [exemplarEntry]).map(
           (card) => card.id
         )
-      ).toEqual([`${exemplarEntry.id}:ref:exemplar-${wanted}.md`]);
+      ).toEqual([]);
     }
   );
 
@@ -537,21 +524,18 @@ describe("bounded skill reference selection", () => {
     ["走阴", "folklore-detective"],
     ["法医", "folklore-detective"],
     ["刑侦", "folklore-detective"]
-  ])(
-    "routes the atomic keyword %s among all shipped siblings",
-    (phrase, wanted) => {
-      const run = input(actualExemplars, phrase);
-      const expected = [`${exemplarEntry.id}:ref:exemplar-${wanted}.md`];
-      for (const siblings of [actualExemplars, actualExemplars.toReversed()]) {
-        run.workspaceContext!.attachedSkills = [exemplarEntry, ...siblings];
-        expect(
-          selectRelevantSkillReferences(run, [exemplarEntry]).map(
-            (card) => card.id
-          )
-        ).toEqual(expected);
-      }
+  ])("excludes all external siblings for keyword %s", (phrase, _wanted) => {
+    const run = input(actualExemplars, phrase);
+    const expected: string[] = [];
+    for (const siblings of [actualExemplars, actualExemplars.toReversed()]) {
+      run.workspaceContext!.attachedSkills = [exemplarEntry, ...siblings];
+      expect(
+        selectRelevantSkillReferences(run, [exemplarEntry]).map(
+          (card) => card.id
+        )
+      ).toEqual(expected);
     }
-  );
+  });
   it("caps at two files and 8000 characters, skips oversized cards and never loads unselected parents or parts", () => {
     const cards = [
       ref("large", "玄幻", 8001),
@@ -693,7 +677,7 @@ describe("bounded skill reference selection", () => {
       selectRelevantSkillReferences(run, [entry]).map((card) => card.id)
     ).toContain(narrative.id);
   });
-  it("matches a history exemplar from book title and genre without evicting two craft cards", () => {
+  it("excludes a history exemplar from book title and genre without evicting two craft cards", () => {
     const run = input(
       [
         ref("genre-history", "历史题材卡"),
@@ -711,15 +695,14 @@ describe("bounded skill reference selection", () => {
     const selected = selectRelevantSkillReferences(run, [entry, exemplarEntry]);
     expect(selected.map((card) => card.id)).toEqual([
       `${entry.id}:ref:genre-history`,
-      `${entry.id}:ref:prodigal-politics`,
-      `${exemplarEntry.id}:ref:exemplar-history-prodigal.md`
+      `${entry.id}:ref:prodigal-politics`
     ]);
   });
   it.each([
     { phrase: "规则怪谈", wanted: "suspense-rules" },
     { phrase: "先婚后爱", wanted: "female-modern-romance" }
   ])(
-    "matches the $phrase exemplar from the AGENTS.md snippet",
+    "excludes the $phrase exemplar from the AGENTS.md snippet",
     ({ phrase, wanted }) => {
       const run = input([exemplar(wanted, `${phrase}题材标杆`)], "写第1章");
       run.workspaceContext!.attachedSkills!.push(exemplarEntry);
@@ -732,7 +715,7 @@ describe("bounded skill reference selection", () => {
         selectRelevantSkillReferences(run, [entry, exemplarEntry]).map(
           (card) => card.id
         )
-      ).toEqual([`${exemplarEntry.id}:ref:exemplar-${wanted}.md`]);
+      ).toEqual([]);
     }
   );
   it("keeps long follow-up references visible using the same discovery helper as turn one", () => {

@@ -180,3 +180,127 @@ pnpm exec vue-tsc --noEmit -p apps/desktop/tsconfig.web.json
 ```
 
 必须验证：第 1 章未接受/未过机检不写入；500–800 字按段落边界截取且避开系统框；用户自定义 Anchor 永不被第 1 章覆盖；第 2 章起自动命中本书第 1 章自举锚点。
+
+## 执行记录（2026-12-09）
+
+- 基线：main 领先 origin/main 6 个提交；根目录和桌面 package.json 的原有版本改动保留。本轮不打包、不发布、不修改云端配置。
+- 复用：已有 Zod、Pi Agent/lifecycle、段落机检、团队成果回收、Core 提案及 AGENTS.md 合并机制；不新增依赖。官方资料检索返回 HTTP 403，以锁定依赖的本地 API 为实施依据。
+- Phase 1：178 项指定测试通过；Contracts/Adapter tsc 与 Vue vue-tsc 通过；独立只读复核通过。局部修订仅接受已审查等义词表内的表层替换，未知语义改写、无法恢复分段的历史成果和无法保持结构的几何告警失败关闭。作者仍须审阅提案；不会自动保存正文。
+- 回滚：按本轮任务涉及文件的差异逐项撤销；不得重置整个工作树或覆盖原有版本改动。主观文风和连续阅读效果保留作者体验验收。
+- Phase 2：365 项指定测试通过；三项类型检查、suite-validation 与 Renderer 边界检查通过；独立复核通过。角色隔离同时覆盖运行时历史、压缩恢复、工具结果与旧式未标记 Anchor；云端仅修改维护源文件，未发布。
+
+### 最终验收与交付记录
+
+| 阶段 | 指定 Vitest | 类型 / 其他检查 | 独立只读复核 |
+| --- | --- | --- | --- |
+| Phase 1 | 8 文件、178 项通过 | Contracts/Adapter tsc、Vue vue-tsc 通过 | 通过 |
+| Phase 2 | 最终回归 12 文件、378 项通过（含 Phase 3 新增锚点回归） | suite-validation、Contracts/Adapter tsc、Vue vue-tsc 通过 | 通过 |
+| Phase 3 | 4 文件、64 项通过 | Contracts/Adapter tsc、Vue vue-tsc；另加 Core CAS 2 文件、20 项通过 | 通过 |
+
+- 定向 ESLint、Renderer 边界及 git diff --check 通过。pnpm 命令增加 `--config.verify-deps-before-run=false` 使用现有已安装依赖，未重装依赖。
+- 旧未标记来源的样章/Anchor 一律按作者内容保护，不自动自举替换；新初始预设以来源标记和原文版本检测识别。人工手感和连读未由自动测试替代。本轮没有真实模型计费调用、桌面启动或云端发布。
+- 并行团队/UI 调整的文件保留，不计入下面清单。`applyCreateBookWebnovelSetup.ts` / 对应测试及迁移账本存在双方改动；本轮仅增加初始锚点来源与调整对应断言，不覆盖并行功能。
+
+### 本轮文件清单（相对仓库根目录）
+
+- `MIGRATION_PLAN.md`
+- `apps/desktop/src/main/services/maomaoCloudWebnovelPackages.test.ts`
+- `apps/desktop/src/renderer/src/composables/applyCreateBookWebnovelSetup.test.ts`
+- `apps/desktop/src/renderer/src/composables/applyCreateBookWebnovelSetup.ts`
+- `apps/desktop/src/renderer/src/composables/useLazyLongWorkspaceProposals.ts`
+- `apps/desktop/src/renderer/src/composables/useLongWorkspaceProposals.ts`
+- `apps/desktop/src/renderer/src/composables/useProposalCoordinator.ts`
+- `apps/desktop/src/renderer/src/composables/webnovelPolishExecution.ts`
+- `apps/desktop/src/renderer/src/utils/bookAgentsMd.test.ts`
+- `apps/desktop/src/renderer/src/utils/bookAgentsMd.ts`
+- `apps/desktop/src/renderer/src/utils/derivedBookStyleAnchor.ts`
+- `apps/desktop/src/renderer/src/utils/webnovelOnboardingPrompts.ts`
+- `apps/desktop/src/renderer/src/utils/webnovelWorkflowHubText.ts`
+- `apps/desktop/src/utilities/folder-catalog-store.ts`
+- `apps/desktop/src/utilities/folder-catalog-store/writing-context.ts`
+- `apps/desktop/src/utilities/folder-catalog-writing-context.test.ts`
+- `apps/desktop/src/utilities/long-project-store.creation-and-migration.test.ts`
+- `apps/desktop/src/utilities/long-project-store.ts`
+- `apps/desktop/src/utilities/long-project-store/documents.ts`
+- `apps/desktop/src/utilities/long-workspace-service.ts`
+- `docs/anti-ai-webnovel-refactor-plan.md`
+- `docs/migration/web-migration-checklist.md`
+- `packages/contracts/package.json`
+- `packages/contracts/src/index.ts`
+- `packages/contracts/src/long-workspace-api.ts`
+- `packages/contracts/src/long-workspace/ids.ts`
+- `packages/contracts/src/prose-local-polish.ts`
+- `packages/contracts/src/prose-quality/anti-ai-mode.ts`
+- `packages/contracts/src/prose-quality/prose-ai-patterns.ts`
+- `packages/contracts/src/prose-quality/prose-ai-receipt.ts`
+- `packages/contracts/src/prose-quality/prose-ai-shape-signals.ts`
+- `packages/contracts/src/prose-quality/prose-ai-signals.ts`
+- `packages/contracts/src/prose-quality/prose-genre-tier.ts`
+- `packages/contracts/src/prose-quality/prose-geometry.ts`
+- `packages/contracts/src/prose-quality/prose-paragraphs.ts`
+- `packages/contracts/src/renderer.ts`
+- `packages/contracts/src/writing-context-anchors.test.ts`
+- `packages/contracts/src/writing-context-anchors.ts`
+- `packages/contracts/src/writing-context-style-excerpt.ts`
+- `packages/contracts/src/writing-context.ts`
+- `packages/pi-runtime-adapter/src/anti-ai-mode.ts`
+- `packages/pi-runtime-adapter/src/chapter-card-policy.test.ts`
+- `packages/pi-runtime-adapter/src/chapter-card-policy.ts`
+- `packages/pi-runtime-adapter/src/drafting-context-prefetch.ts`
+- `packages/pi-runtime-adapter/src/long-agent-tools/schemas.ts`
+- `packages/pi-runtime-adapter/src/long-agent-tools/tool-create.ts`
+- `packages/pi-runtime-adapter/src/long-agent-tools/tool-edit.ts`
+- `packages/pi-runtime-adapter/src/long-subagent-requirements.ts`
+- `packages/pi-runtime-adapter/src/material-query-runtime.ts`
+- `packages/pi-runtime-adapter/src/prompts-long-rules.ts`
+- `packages/pi-runtime-adapter/src/prompts-writing-rules.ts`
+- `packages/pi-runtime-adapter/src/prose-ai-patterns.ts`
+- `packages/pi-runtime-adapter/src/prose-ai-receipt.ts`
+- `packages/pi-runtime-adapter/src/prose-ai-shape-signals.ts`
+- `packages/pi-runtime-adapter/src/prose-ai-signals.ts`
+- `packages/pi-runtime-adapter/src/prose-genre-tier.ts`
+- `packages/pi-runtime-adapter/src/prose-geometry.ts`
+- `packages/pi-runtime-adapter/src/prose-local-polish-constraints.ts`
+- `packages/pi-runtime-adapter/src/prose-local-polish-runner.test.ts`
+- `packages/pi-runtime-adapter/src/prose-local-polish-runner.ts`
+- `packages/pi-runtime-adapter/src/prose-local-polish.test.ts`
+- `packages/pi-runtime-adapter/src/prose-local-polish.ts`
+- `packages/pi-runtime-adapter/src/prose-paragraphs.ts`
+- `packages/pi-runtime-adapter/src/run-tools.ts`
+- `packages/pi-runtime-adapter/src/short-agent-tools/draft-section-creation.ts`
+- `packages/pi-runtime-adapter/src/short-agent-tools/unified-create-tool.ts`
+- `packages/pi-runtime-adapter/src/short-agent-tools/unified-edit-tool.ts`
+- `packages/pi-runtime-adapter/src/short-agent-tools/unified-proposal.ts`
+- `packages/pi-runtime-adapter/src/subagent-child.ts`
+- `packages/pi-runtime-adapter/src/subagent-lifecycle.ts`
+- `packages/pi-runtime-adapter/src/subagent-mode.ts`
+- `packages/pi-runtime-adapter/src/subagent-runtime.test.ts`
+- `packages/pi-runtime-adapter/src/subagent-runtime.ts`
+- `packages/pi-runtime-adapter/src/subagent-task-plan.ts`
+- `packages/pi-runtime-adapter/src/subagent-types.ts`
+- `packages/pi-runtime-adapter/src/subagent-workspace-handoff.test-support.ts`
+- `packages/pi-runtime-adapter/src/team-dispatch-guard.ts`
+- `packages/pi-runtime-adapter/src/team-output-policy.ts`
+- `packages/pi-runtime-adapter/src/team-result-resolve.ts`
+- `packages/pi-runtime-adapter/src/team-result-store.ts`
+- `packages/pi-runtime-adapter/src/team-results-runtime.test.ts`
+- `packages/pi-runtime-adapter/src/workspace-run-plan.ts`
+- `packages/pi-runtime-adapter/src/workspace-selected-skills.test.ts`
+- `packages/pi-runtime-adapter/src/workspace-selected-skills.ts`
+- `packages/pi-runtime-adapter/src/workspace-skill-references.test.ts`
+- `packages/pi-runtime-adapter/src/workspace-skill-references.ts`
+- `packages/pi-runtime-adapter/src/writer-style-exemplar.test.ts`
+- `packages/pi-runtime-adapter/src/writer-style-exemplar.ts`
+- `packages/pi-runtime-adapter/src/writing-context-policy.test.ts`
+- `packages/pi-runtime-adapter/src/writing-context-policy.ts`
+- `packages/pi-runtime-adapter/src/writing-context-tools.ts`
+- `packages/pi-runtime-adapter/src/writing-subagent-context.ts`
+- `packages/pi-runtime-adapter/src/writing-workflow-fastpath.test.ts`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-prose/SKILL.md`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-prose/references/anti-ai-contrastive-examples.md`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-prose/skill.publish.json`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-team/agent-team.json`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-team/references/room-contract.md`
+- `resources/cloud-writing/webnovel-short/maomao-webnovel-short-prose/SKILL.md`
+- `resources/cloud-writing/webnovel-short/maomao-webnovel-short-prose/references/anti-ai-contrastive-examples-short.md`
+- `resources/cloud-writing/webnovel-short/maomao-webnovel-short-prose/skill.publish.json`

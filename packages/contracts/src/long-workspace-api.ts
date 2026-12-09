@@ -699,7 +699,11 @@ export type LongReadAgentsMdResult = z.infer<
 export const LongWriteAgentsMdInputSchema = z
   .object({
     bookId: LongBookIdSchema,
-    content: z.string().max(LONG_AGENTS_MD_MAX_CHARACTERS * 2)
+    content: z.string().max(LONG_AGENTS_MD_MAX_CHARACTERS * 2),
+    expectedContent: z
+      .string()
+      .max(LONG_AGENTS_MD_MAX_CHARACTERS * 2)
+      .optional()
   })
   .strict()
   .superRefine((value, context) => {

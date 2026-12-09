@@ -27,7 +27,6 @@ import type {
 import AppIcon from "./AppIcon.vue";
 import {
   BookIdentityPage,
-  AgentTeamSettingsPanel,
   CloudBackupPage,
   DeviceSyncPage,
   FanqieDownloadPage,
@@ -46,11 +45,6 @@ import {
 import type { WorkspaceFeatureModule } from "./WorkspaceFeatureModules.types";
 import type { WritableBook } from "../utils/bookAgentsMd";
 import WorkspaceFeatureFrame from "./WorkspaceFeatureFrame.vue";
-import {
-  generateWorkspaceFeatureSubagent,
-  resetWorkspaceFeatureSubagent,
-  stopWorkspaceFeatureSubagent
-} from "./workspaceFeatureModuleAuthoring";
 
 const t = createScopedTranslator("components.workspaceFeatureModules");
 const identityT = createScopedTranslator("extras.bookIdentity");
@@ -98,9 +92,6 @@ const emit = defineEmits<{
   updateShowContextUsage: [enabled: boolean];
   updateTextAttachmentMaxCharacters: [value: number];
   updateContextCompaction: [settings: ContextCompactionSettings];
-  updateTeamOutput: [
-    settings: import("@maomaoxiezuo/contracts").TeamOutputSettings
-  ];
   updateShowInMenuBar: [enabled: boolean];
   updateTaskNotification: [enabled: boolean];
   updateExternalControlEnabled: [enabled: boolean];
@@ -153,8 +144,6 @@ const emit = defineEmits<{
     :show-context-usage="module.showContextUsage"
     :text-attachment-max-characters="module.textAttachmentMaxCharacters"
     :context-compaction="module.contextCompaction"
-    :team-output="module.teamOutput"
-    @update-team-output="emit('updateTeamOutput', $event)"
     :show-in-menu-bar="module.showInMenuBar"
     :task-notification="module.taskNotification"
     :external-control-enabled="module.externalControlEnabled ?? false"
@@ -222,40 +211,19 @@ const emit = defineEmits<{
     class="agent-team-main-view"
     :left-collapsed="leftCollapsed"
     expand-button-class="agent-team-expand-sidebar"
-    :label="t('agentTeams')"
+    :label="t('stageModels')"
     @expand-left="emit('expandLeft')"
   >
-    <AgentTeamSettingsPanel
-      v-if="module.authoring"
-      :catalog="module.catalog"
-      :navigation-epoch="module.navigationEpoch"
-      :models="module.models"
-      :skills="module.skills"
-      :preferred-model-id="module.preferredModelId"
-      :loading="module.loading"
-      :saving="module.saving"
-      :installing="Boolean(module.installing)"
-      :load-error="module.loadError"
-      :runtime-available="module.runtimeAvailable"
-      :authoring-generating="module.authoring.isBusy.value"
-      :authoring-draft="module.authoring.draft.value"
-      :authoring-status-text="module.authoring.statusText.value"
-      :authoring-error="module.authoring.error.value"
-      @retry="emit('retryAgentTeam')"
-      @create="emit('createAgentTeam', $event)"
-      @rename="emit('renameAgentTeam', $event)"
-      @delete="emit('deleteAgentTeam', $event)"
-      @download="emit('downloadAgentTeam', $event)"
-      @install="emit('installAgentTeam')"
-      @set-enabled="emit('setAgentTeamEnabled', $event)"
-      @set-member-model="emit('setAgentTeamMemberModel', $event)"
-      @apply-batch="emit('setAgentTeamMemberModels', $event)"
-      @open-guide="emit('openWebnovelOnboarding')"
-      @save="emit('saveAgentTeam', $event)"
-      @authoring-generate="generateWorkspaceFeatureSubagent(module, $event)"
-      @authoring-stop="stopWorkspaceFeatureSubagent(module)"
-      @authoring-reset="resetWorkspaceFeatureSubagent(module)"
-    />
+    <p class="settings-field-hint">
+      {{ t("singleAgentSettingsHint") }}
+      <button
+        type="button"
+        class="secondary-button"
+        @click="emit('openWebnovelOnboarding')"
+      >
+        {{ t("stageModels") }}
+      </button>
+    </p>
   </WorkspaceFeatureFrame>
 
   <WorkspaceFeatureFrame

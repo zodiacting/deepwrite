@@ -1,3 +1,4 @@
+import type { WritingContextRole } from "./writing-context-policy";
 import type {
   TeamOutputSettings,
   TeamResultMetadata
@@ -89,7 +90,8 @@ export interface SubagentDrawPlan {
   variants?: string[];
 }
 
-export type SubagentOutputKind = "writing" | "review" | "landing";
+export type SubagentOutputKind =
+  "writing" | "review" | "landing" | "planning" | "local_polish";
 
 /** One validated entry of a `spawn_subagent` task list. */
 export interface SubagentTaskRequest {
@@ -219,6 +221,8 @@ export function isSubagentToolProgressDetails(
 }
 
 export interface BuildSpawnSubagentToolInput {
+  writingWorkspaceType?: "short" | "long" | "script";
+  localPolishRunner?: import("./prose-local-polish-runner").LocalPolishRunner;
   promptLocale?: PromptLocale | undefined;
   parentSessionId: string;
   resultStore?: TeamResultStore;
@@ -239,10 +243,18 @@ export interface BuildSpawnSubagentToolInput {
   getParentMessages?: () => readonly AgentMessage[];
   /** Runtime-owned requirements; factories resolve the live view at child startup. */
   systemPromptRequirements?:
-    string | ((toolNames?: readonly string[]) => string | Promise<string>);
+    | string
+    | ((
+        toolNames?: readonly string[],
+        role?: WritingContextRole
+      ) => string | Promise<string>);
   /** Read-only variant, also resolved at child startup, without any write rules. */
   pureReadSystemPromptRequirements?:
-    string | ((toolNames?: readonly string[]) => string | Promise<string>);
+    | string
+    | ((
+        toolNames?: readonly string[],
+        role?: WritingContextRole
+      ) => string | Promise<string>);
   /** Material directory for ordinary team members, never library managers. */
   materialContext?: string;
   /** Authorized selected skill entry methods, separate from parent conversation history. */
@@ -253,7 +265,10 @@ export interface BuildSpawnSubagentToolInput {
     request: SubagentTaskRequest
   ) => string;
   /** Lazily prefetched drafting context (active or task-hinted card + tails + state + style exemplar) routed directly to writer/reviewer children. */
-  draftingContext?: (taskHint?: string) => Promise<string>;
+  draftingContext?: (
+    taskHint?: string,
+    role?: WritingContextRole
+  ) => Promise<string>;
   /**
    * Resolved provider configs keyed by model config id, for subagents with
    * `modelMode: "custom"`.
@@ -277,7 +292,8 @@ export interface BuildSpawnSubagentToolInput {
   buildChildTools: (
     onContextCompacted?: (
       listener: (removedToolCallIds?: readonly string[]) => void
-    ) => void
+    ) => void,
+    role?: WritingContextRole
   ) => AgentTool[];
   prepareChild?: (
     definition: RuntimeSubagentDefinition,

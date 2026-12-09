@@ -604,3 +604,7 @@ export type * from "./document-versions";
 export * from "./book-images";
 
 export * from "./writing-context-anchors";
+
+export { auditProseAiSignals } from "./prose-quality/prose-ai-signals";
+export { auditProseFastGate } from "./prose-quality/prose-geometry";
+export { parseProseGenreTier } from "./prose-quality/prose-genre-tier";

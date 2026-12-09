@@ -51,7 +51,6 @@ import type {
 import { DEFAULT_WEBNOVEL_NARRATIVE_MODE } from "@maomaoxiezuo/contracts/renderer";
 import type { WebnovelNarrativeMode } from "@maomaoxiezuo/contracts/renderer";
 import { locale } from "../i18n";
-import BookAgentTeamBindings from "./BookAgentTeamBindings.vue";
 import BookLibraryBindings from "./BookLibraryBindings.vue";
 import type { CreateCreativeBookPayload } from "./WorkspaceDialogLayer.types";
 import type { CreateBookWebnovelPresetText } from "../utils/createBookWebnovelPresetText";
@@ -59,7 +58,6 @@ import type { WebnovelTrackPresetId } from "../utils/webnovelOnboardingPrompts";
 import PopupSelect from "./PopupSelect.vue";
 
 const t = createScopedTranslator("components.createBookDialog");
-const longBookDefaultTeamId = "maomao-webnovel-long-room-v1";
 const longBookDefaultSkills: LinkedSkillIdsByKind = {
   general: [
     "cloud:maomao-webnovel-long-team",
@@ -147,9 +145,7 @@ const bindings = ref<{
 }>();
 const agentTeamIds = ref<string[] | undefined>([]);
 const longBookDefaultsPending = computed(
-  () =>
-    workspaceType.value === "long" &&
-    (bindings.value === undefined || agentTeamIds.value === undefined)
+  () => workspaceType.value === "long" && bindings.value === undefined
 );
 const webnovelText = ref<CreateBookWebnovelPresetText | null>(null);
 const applyWebnovelPreset = ref(true);
@@ -468,7 +464,7 @@ async function loadWebnovelText(): Promise<void> {
 watch(workspaceType, () => {
   genre.value = genreOptions.value[0] ?? "世情";
   bindings.value = undefined;
-  agentTeamIds.value = workspaceType.value === "long" ? undefined : [];
+  agentTeamIds.value = [];
   syncSuiteDefaults();
   if (workspaceType.value !== "script" && !webnovelText.value)
     void loadWebnovelText();
@@ -627,11 +623,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
               :loading="loading"
               :submitting="submitting"
               @change="bindings = $event"
-            />
-            <BookAgentTeamBindings
-              v-model="agentTeamIds"
-              :workspace-type="workspaceType"
-              :disabled="submitting"
             />
           </template>
 
@@ -835,15 +826,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                 :submitting="submitting"
                 @change="bindings = $event"
               />
-              <BookAgentTeamBindings
-                :key="workspaceType"
-                v-model="agentTeamIds"
-                :workspace-type="workspaceType"
-                :default-team-id="
-                  workspaceType === 'long' ? longBookDefaultTeamId : undefined
-                "
-                :disabled="submitting"
-              />
             </section>
           </section>
 
@@ -855,7 +837,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
             >
               {{
                 longBookDefaultsPending
-                  ? t("loadingDefaultSkillsAndTeam")
+                  ? t("loadingMaterialAndSkillLibraries")
                   : t("loadingMaterialAndSkillLibraries")
               }}
             </span>

@@ -10,7 +10,6 @@ import {
 
 export interface DualModelStageRoutingContext {
   stageCategory(): DualModelStageCategory | null;
-  teamLeadActive?(): boolean;
   conversation(): AgentConversationController | null;
   selectModel(modelId: string): void;
   selectThinking(level: ThinkingLevel): void;
@@ -28,13 +27,8 @@ export function useDualModelStageRouting(
   } | null = null;
   const conversation = computed(context.conversation);
   const sessionId = computed(() => conversation.value?.sessionId.value);
-  const teamLeadActive = computed(() => context.teamLeadActive?.() ?? false);
   const effectiveCategory = computed(() =>
-    resolveEffectiveStageCategory(
-      context.stageCategory(),
-      teamLeadActive.value,
-      preferences.value
-    )
+    resolveEffectiveStageCategory(context.stageCategory())
   );
 
   function applyCurrent(category = effectiveCategory.value): boolean {
@@ -55,8 +49,8 @@ export function useDualModelStageRouting(
   }
 
   const stopStageWatching = watch(
-    [effectiveCategory, teamLeadActive, conversation, sessionId],
-    ([category, , target, targetSessionId]) => {
+    [effectiveCategory, conversation, sessionId],
+    ([category, target, targetSessionId]) => {
       pending = null;
       if (
         preferences.value.enabled &&
@@ -97,10 +91,15 @@ export function useDualModelStageRouting(
     }
   );
 
+  // Explicit user selection wins over a transition deferred by busy/model loading.
+  function cancelPending(): void {
+    pending = null;
+  }
+
   function stopWatching(): void {
     stopStageWatching();
     stopReadinessWatching();
   }
 
-  return { effectiveCategory, applyCurrent, stopWatching };
+  return { effectiveCategory, applyCurrent, cancelPending, stopWatching };
 }

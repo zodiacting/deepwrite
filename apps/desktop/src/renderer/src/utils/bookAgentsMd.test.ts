@@ -5,6 +5,7 @@ import {
   type MaomaoxiezuoApi
 } from "@maomaoxiezuo/contracts/renderer";
 import {
+  saveDerivedBookStyleAnchor,
   clearBookStyleAnchor,
   inspectBookAgentsMd,
   readBookAgentsMd,
@@ -212,4 +213,333 @@ describe("book agents markdown API helpers", () => {
     ).resolves.toEqual({ ok: false, reason: "truncated" });
     expect(fixture.writeAgentsMd).not.toHaveBeenCalled();
   });
+});
+
+describe("accepted first-chapter bootstrap", () => {
+  const clean = Array.from(
+    { length: 32 },
+    (_, i) => `编号${i}的杯子放在架子左边，他搬开木箱走进屋。`
+  ).join("\n\n");
+  const book: WritableBook = {
+    id: "book",
+    title: "书",
+    workspaceType: "short"
+  };
+  function source(initial = "# Book", body = clean, first = "body-1") {
+    const h = apiFor(initial);
+    Object.assign(h.api.catalog, {
+      index: vi.fn(async () => ({
+        books: [
+          {
+            id: "book",
+            bookType: "short",
+            draft: { sections: [{ body: { id: first } }] }
+          }
+        ]
+      })),
+      readDocument: vi.fn(async () => ({
+        target: "document",
+        projectId: "book",
+        documentId: "body-1",
+        content: body
+      }))
+    });
+    return h;
+  }
+  it("writes only after accepted Core content is read back and audited", async () => {
+    const h = source();
+    expect(
+      (
+        await saveDerivedBookStyleAnchor(h.api, book, {
+          accepted: false,
+          documentId: "body-1",
+          content: clean
+        })
+      ).ok
+    ).toBe(false);
+    expect(h.writeWritingContext).not.toHaveBeenCalled();
+    expect(
+      (
+        await saveDerivedBookStyleAnchor(h.api, book, {
+          accepted: true,
+          documentId: "body-1",
+          content: clean
+        })
+      ).ok
+    ).toBe(true);
+    expect(inspectBookAgentsMd(h.getStored()).styleAnchorKind).toBe(
+      "book_chapter"
+    );
+    expect(h.writeWritingContext).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    "## Style Anchor\n作者原句",
+    "<!-- maomao:style-anchor:start -->\n作者自定义\n<!-- maomao:style-anchor:end -->"
+  ])("never overwrites author anchors: %s", async (initial) => {
+    const h = source(initial);
+    expect(
+      (
+        await saveDerivedBookStyleAnchor(h.api, book, {
+          accepted: true,
+          documentId: "body-1",
+          content: clean
+        })
+      ).ok
+    ).toBe(false);
+    expect(h.getStored()).toBe(initial);
+    expect(h.writeWritingContext).not.toHaveBeenCalled();
+  });
+  it("rejects failed audits, stale content and non-first chapters", async () => {
+    for (const [body, accepted, first] of [
+      ["他眼神微眯。\n\n" + clean, "他眼神微眯。\n\n" + clean, "body-1"],
+      [clean, clean + "变动", "body-1"],
+      [clean, clean, "body-0"]
+    ]) {
+      const h = source("# Book", body, first);
+      expect(
+        (
+          await saveDerivedBookStyleAnchor(h.api, book, {
+            accepted: true,
+            documentId: "body-1",
+            content: accepted!
+          })
+        ).ok
+      ).toBe(false);
+      expect(h.writeWritingContext).not.toHaveBeenCalled();
+    }
+  });
+  it("replaces only an initial preset and is idempotent", async () => {
+    const preset = upsertStyleAnchorInAgentsMd(
+      "# Book",
+      "《书》的初始文风锚点：口语",
+      "initial_preset"
+    );
+    if (!preset.ok) throw new Error("preset");
+    const h = source(preset.content);
+    const accepted = { accepted: true, documentId: "body-1", content: clean };
+    expect((await saveDerivedBookStyleAnchor(h.api, book, accepted)).ok).toBe(
+      true
+    );
+    expect((await saveDerivedBookStyleAnchor(h.api, book, accepted)).ok).toBe(
+      false
+    );
+    expect(h.writeWritingContext).toHaveBeenCalledTimes(1);
+  });
+});
+
+it("does not derive beside an unmarked author anchor or an edited preset", async () => {
+  const preset = upsertStyleAnchorInAgentsMd(
+    "# Book",
+    "《书》的初始文风锚点：口语",
+    "initial_preset"
+  );
+  if (!preset.ok) throw new Error("preset");
+  for (const content of [
+    preset.content + "\n\n## Style Anchor\n作者专属风格",
+    preset.content.replace("：口语", "：用户改写")
+  ]) {
+    const h = apiFor(content);
+    const result = await saveDerivedBookStyleAnchor(
+      h.api,
+      { id: "book", title: "书", workspaceType: "short" },
+      { accepted: true, documentId: "body", content: "已存" }
+    );
+    expect(result.ok).toBe(false);
+    expect(h.writeWritingContext).not.toHaveBeenCalled();
+  }
+});
+it("passes the original AGENTS content to Core as a compare-and-set condition", async () => {
+  const clean = Array.from(
+    { length: 32 },
+    (_, i) => `编号${i}的杯子放在架子左边，他搬开木箱走进屋。`
+  ).join("\n\n");
+  const h = apiFor("# Original");
+  let finish!: () => void;
+  let announce!: () => void;
+  const reading = new Promise<void>((resolve) => {
+    announce = resolve;
+  });
+  let stored = "# Original";
+  h.api.catalog.index = vi.fn(
+    async () =>
+      ({
+        books: [
+          {
+            id: "book",
+            bookType: "short",
+            draft: { sections: [{ body: { id: "body" } }] }
+          }
+        ]
+      }) as never
+  );
+  h.api.catalog.readDocument = vi.fn(async () => {
+    announce();
+    await new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    return {
+      target: "document",
+      projectId: "book",
+      documentId: "body",
+      content: clean
+    };
+  }) as never;
+  h.api.catalog.writeWritingContext = vi.fn(async (args) => {
+    expect(args.expectedContent).toBe("# Original");
+    if (args.expectedContent !== stored) throw new Error("changed");
+    stored = args.content;
+    return { bookId: "book", workspaceType: "short" as const };
+  });
+  const result = saveDerivedBookStyleAnchor(
+    h.api,
+    { id: "book", title: "书", workspaceType: "short" },
+    { accepted: true, documentId: "body", content: clean }
+  );
+  await reading;
+  stored = "## Style Anchor\n新的作者锚点";
+  finish();
+  expect((await result).ok).toBe(false);
+  expect(stored).toContain("新的作者锚点");
+});
+it("does not derive when a bound library contains the author's style sample", async () => {
+  const clean = Array.from(
+    { length: 32 },
+    (_, i) => `编号${i}的杯子放在架子左边，他搬开木箱走进屋。`
+  ).join("\n\n");
+  const h = apiFor();
+  h.api.catalog.index = vi.fn(
+    async () =>
+      ({
+        books: [
+          {
+            id: "book",
+            bookType: "short",
+            linkedMaterialIdsByKind: { draft: ["lib"] },
+            draft: { sections: [{ body: { id: "body" } }] }
+          }
+        ],
+        materials: [
+          { id: "lib", title: "素材", entries: [{ title: "作者样章" }] }
+        ],
+        materialGroups: []
+      }) as never
+  );
+  h.api.catalog.readDocument = vi.fn(
+    async () =>
+      ({
+        target: "document",
+        projectId: "book",
+        documentId: "body",
+        content: clean
+      }) as never
+  );
+  expect(
+    (
+      await saveDerivedBookStyleAnchor(
+        h.api,
+        { id: "book", title: "书", workspaceType: "short" },
+        { accepted: true, documentId: "body", content: clean }
+      )
+    ).ok
+  ).toBe(false);
+  expect(h.writeWritingContext).not.toHaveBeenCalled();
+});
+
+it("derives from the first long chapter in narrative order after a full readback", async () => {
+  const clean = Array.from(
+    { length: 32 },
+    (_, i) => `编号${i}的杯子放在架子左边，他搬开木箱走进屋。`
+  ).join("\n\n");
+  const h = apiFor();
+  h.api.long.getWorkspaceIndex = vi.fn(
+    async () =>
+      ({
+        bookId: "book",
+        metadata: { id: "book", linkedMaterialIdsByKind: {} },
+        workspaceIndex: {
+          bookId: "book",
+          plot: {
+            volumes: [{ id: "v", order: 0 }],
+            chapterCards: [
+              { id: "second", volumeId: "v", narrativeOrder: 2 },
+              { id: "first", volumeId: "v", narrativeOrder: 1 }
+            ]
+          },
+          chapters: [
+            { chapterCardId: "first", body: { id: "first:body" } },
+            { chapterCardId: "second", body: { id: "second:body" } }
+          ]
+        }
+      }) as never
+  );
+  h.api.long.readDocument = vi.fn(async () => ({
+    bookId: "book",
+    file: { id: "first:body" },
+    content: clean,
+    nextOffset: null
+  })) as never;
+  const book = { id: "book", title: "Long", workspaceType: "long" as const };
+  expect(
+    (
+      await saveDerivedBookStyleAnchor(h.api, book, {
+        accepted: true,
+        documentId: "second:body",
+        content: clean
+      })
+    ).ok
+  ).toBe(false);
+  expect(
+    (
+      await saveDerivedBookStyleAnchor(h.api, book, {
+        accepted: true,
+        documentId: "first:body",
+        content: clean
+      })
+    ).ok
+  ).toBe(true);
+  expect(h.writeAgentsMd).toHaveBeenCalledWith(
+    expect.objectContaining({ expectedContent: "# Book" })
+  );
+});
+
+it("does not assume missing members of a bound material group contain no user sample", async () => {
+  const clean = Array.from(
+    { length: 32 },
+    (_, i) => `编号${i}的杯子放在架子左边，他搬开木箱走进屋。`
+  ).join("\n\n");
+  const h = apiFor();
+  h.api.catalog.index = vi.fn(
+    async () =>
+      ({
+        books: [
+          {
+            id: "book",
+            bookType: "short",
+            linkedMaterialIdsByKind: { draft: ["group"] },
+            draft: { sections: [{ body: { id: "body" } }] }
+          }
+        ],
+        materials: [],
+        materialGroups: [{ id: "group", members: { draft: "missing-lib" } }]
+      }) as never
+  );
+  h.api.catalog.readDocument = vi.fn(
+    async () =>
+      ({
+        target: "document",
+        projectId: "book",
+        documentId: "body",
+        content: clean
+      }) as never
+  );
+  expect(
+    (
+      await saveDerivedBookStyleAnchor(
+        h.api,
+        { id: "book", title: "书", workspaceType: "short" },
+        { accepted: true, documentId: "body", content: clean }
+      )
+    ).ok
+  ).toBe(false);
+  expect(h.writeWritingContext).not.toHaveBeenCalled();
 });

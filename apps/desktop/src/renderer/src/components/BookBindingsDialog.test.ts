@@ -60,7 +60,7 @@ describe("unified Maomao book bindings", () => {
   });
 
   it.each(["short", "script", "long"] as const)(
-    "saves cloud references, materials and supported cloud teams for %s books",
+    "saves cloud references and materials while preserving legacy teams for %s books",
     async (type) => {
       const view = await mount(type);
       check(view, cloud.name);
@@ -73,11 +73,14 @@ describe("unified Maomao book bindings", () => {
       section(view, 1);
       await nextTick();
       check(view, "Full Local Material Name");
-      section(view, 2);
-      await nextTick();
-      const expectedTeam =
-        type === "short" ? "a" : type === "script" ? "b" : "c";
-      check(view, `Cloud team ${expectedTeam}`);
+      expect(
+        view
+          .nodes()
+          .filter(({ props }) => props.class === "book-bindings-section-button")
+      ).toHaveLength(2);
+      const originalBindings = JSON.parse(
+        JSON.stringify(catalog.value.bookBindings)
+      );
       await submit(view);
       expect(view.saveLibraries).toHaveBeenCalledWith({
         linkedSkillIdsByKind: { ...emptySkills(), general: ["cloud:story"] },
@@ -86,11 +89,8 @@ describe("unified Maomao book bindings", () => {
           character: ["material"]
         }
       });
-      expect(sources.saveTeams).toHaveBeenCalledWith({
-        bookId: "book",
-        workspaceType: type,
-        teamIds: type === "short" ? [] : ["a", expectedTeam]
-      });
+      expect(sources.saveTeams).not.toHaveBeenCalled();
+      expect(catalog.value.bookBindings).toEqual(originalBindings);
       expect(view.close).toHaveBeenCalledOnce();
       expect(localSkillRead).not.toHaveBeenCalled();
       expect(loadRuntimeSkills).not.toHaveBeenCalled();
@@ -164,33 +164,29 @@ describe("unified Maomao book bindings", () => {
       style: ["cloud:story"]
     });
   });
-  it("keeps drafts after library failures and retries only the failed team save after partial success", async () => {
+  it("keeps library drafts after a write failure without touching legacy team bindings", async () => {
     const view = await mount();
     check(view, cloud.name);
-    section(view, 2);
-    await nextTick();
-    check(view, "Cloud team a");
-    sources.saveTeams.mockRejectedValueOnce(new Error("team unavailable"));
+    view.saveLibraries.mockRejectedValueOnce(new Error("library unavailable"));
     await submit(view);
     expect(view.close).not.toHaveBeenCalled();
     expect(sources.messages.error).toHaveBeenCalledOnce();
     await submit(view);
-    expect(view.saveLibraries).toHaveBeenCalledOnce();
-    expect(sources.saveTeams).toHaveBeenCalledTimes(2);
+    expect(view.saveLibraries).toHaveBeenCalledTimes(2);
+    expect(sources.saveTeams).not.toHaveBeenCalled();
     expect(view.close).toHaveBeenCalledOnce();
   });
-  it("does not replace edited teams when the catalog updates", async () => {
+  it("does not overwrite updated legacy team bindings when saving skills", async () => {
     const view = await mount();
-    section(view, 2);
-    await nextTick();
-    check(view, "Cloud team a");
+    check(view, cloud.name);
     catalog.value = {
       ...catalog.value,
       bookBindings: { book: ["a", "stale"] }
     };
     await settle();
     await submit(view);
-    expect(sources.saveTeams.mock.calls[0]?.[0].teamIds).toEqual([]);
+    expect(sources.saveTeams).not.toHaveBeenCalled();
+    expect(catalog.value.bookBindings.book).toEqual(["a", "stale"]);
   });
   it("confirms abandoning drafts and retains them when returning to editing", async () => {
     const view = await mount();

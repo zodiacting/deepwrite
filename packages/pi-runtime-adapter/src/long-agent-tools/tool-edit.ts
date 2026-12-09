@@ -1,3 +1,4 @@
+import { validateChapterCard } from "../chapter-card-policy";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { Type } from "@earendil-works/pi-ai";
 import type { LongWorkspaceOperation } from "@maomaoxiezuo/contracts";
@@ -379,8 +380,34 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
       }
       const next = await resolveBody(evidence?.content ?? live.content);
       if ("failure" in next) return textResult(next.failure);
+      if (
+        target.kind === "chapter_card" &&
+        (target.file.id.endsWith(":card") || target.file.id.endsWith("/card"))
+      ) {
+        const validation = validateChapterCard(next.content);
+        if (!validation.ok) return textResult(validation.reason);
+      }
       if (params.replacements && !evidence) {
         return textResult(`未修改：请先用 read 完整读取 ${target.title}。`);
+      }
+      if (
+        target.stage === "draft" &&
+        (target.file.id.endsWith(":body") ||
+          target.file.id.endsWith("/body")) &&
+        next.content.trim() &&
+        next.content !== live.content &&
+        ctx.input.antiAiMode === "fix"
+      ) {
+        if (!ctx.input.localPolishRunner)
+          return textResult("局部修改运行时不可用，未形成提案。");
+        const polished = await ctx.input.localPolishRunner(
+          next.content,
+          live.file.updatedAt,
+          parseProseGenreTier(ctx.input.workspace.agentsMd),
+          signal
+        );
+        if (!polished.ok) return textResult(`未形成提案：${polished.reason}`);
+        next.content = polished.text;
       }
       fullyReadDocuments.set(live.file.id, {
         content: next.content,

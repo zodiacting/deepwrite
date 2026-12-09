@@ -1,3 +1,7 @@
+import {
+  commitProjectTransaction,
+  projectTransactionContentSha256
+} from "../project-transaction";
 import { lstat, realpath } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
@@ -89,7 +93,8 @@ export async function readOrCreateWritingContext(
 
 export async function writeWritingContextFile(
   rawProjectDirectory: string,
-  content: string
+  content: string,
+  expectedContent?: string
 ): Promise<void> {
   if (writingContextCharacterCount(content) > WRITING_CONTEXT_MAX_CHARACTERS) {
     throw new Error(
@@ -97,10 +102,30 @@ export async function writeWritingContextFile(
     );
   }
   const projectDirectory = await secureProjectRoot(rawProjectDirectory);
-  await atomicWriteText(
-    await secureWritingContextTarget(projectDirectory),
-    content
-  );
+  if (
+    expectedContent !== undefined &&
+    (await readExistingWritingContext(projectDirectory)) !== expectedContent
+  )
+    throw new Error("作品上下文已变化，自动文风锚点未写入。");
+  if (expectedContent !== undefined) {
+    await secureWritingContextTarget(projectDirectory);
+    await commitProjectTransaction({
+      projectRoot: projectDirectory,
+      operations: [
+        {
+          path: WRITING_CONTEXT_PATH,
+          content,
+          expectedSha256: projectTransactionContentSha256(expectedContent)
+        }
+      ],
+      maxFileBytes: MAX_WRITING_CONTEXT_BYTES
+    });
+  } else {
+    await atomicWriteText(
+      await secureWritingContextTarget(projectDirectory),
+      content
+    );
+  }
 }
 
 export async function initializeWritingContextFile(

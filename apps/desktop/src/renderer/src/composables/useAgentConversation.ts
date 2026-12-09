@@ -211,10 +211,6 @@ export function useAgentConversation(
     overrideNextApprovalMode(mode) {
       ctx.nextApprovalMode = mode;
     },
-    overrideNextAgentTeamMode(mode) {
-      ctx.nextAgentTeamMode = mode;
-    },
-    selectAgentTeamMode: ctx.selectAgentTeamMode,
     capturePersistenceSnapshot: ctx.capturePersistenceSnapshot,
     capturePersistenceChanges() {
       ctx.flushPendingAgentTextDelta();

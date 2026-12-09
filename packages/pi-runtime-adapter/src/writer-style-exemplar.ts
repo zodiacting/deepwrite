@@ -1,5 +1,7 @@
 import {
   extractStyleAnchorBlockFromAgentsMd,
+  styleAnchorSourceFromAgentsMd,
+  isUserStyleSample,
   type WorkspaceRuntimeContext
 } from "@maomaoxiezuo/contracts";
 import { attachedMaterialMetadata } from "./material-catalog";
@@ -9,27 +11,73 @@ import {
 } from "./material-query-runtime";
 import type { AgentRunInput } from "./runtime-types";
 
-const STYLE_EXEMPLAR_TITLE_PATTERN =
-  /样章|文风|范文|仿写|参考章|笔风|style|exemplar|sample/iu;
 const STYLE_EXEMPLAR_MAX_CHARS = 1_800;
-const CUSTOM_ANCHOR_OVERRIDE_MIN_NON_WS = 200;
 
 type MaterialEntry = NonNullable<
   WorkspaceRuntimeContext["attachedMaterials"]
 >[number];
 
-function nonWhitespaceCount(text: string): number {
-  return Array.from(text.replace(/\s/gu, "")).length;
-}
-
-/** True when AGENTS.md holds a substantial author-supplied style excerpt rather than a generated preset summary. */
+/** Author-authored anchors always outrank derived or preset anchors, even when short. */
 export function hasCustomStyleAnchorExcerpt(
   agentsMd: string | undefined
 ): boolean {
-  const block = extractStyleAnchorBlockFromAgentsMd(agentsMd ?? "");
-  if (!block) return false;
-  if (/匹配标签：|的初始文风锚点/u.test(block)) return false;
-  return nonWhitespaceCount(block) >= CUSTOM_ANCHOR_OVERRIDE_MIN_NON_WS;
+  return ["author_prose", "fingerprint"].includes(
+    styleAnchorSourceFromAgentsMd(agentsMd ?? "")
+  );
+}
+
+export function isAfterFirstChapter(input: AgentRunInput): boolean {
+  const context = input.workspaceContext;
+  const long = context?.longWorkspace;
+  if (long) {
+    const volumes = new Map(
+      long.navigation.volumes.map((volume) => [volume.id, volume.order])
+    );
+    const chapters = [...long.navigation.chapterCards].sort(
+      (a, b) =>
+        (volumes.get(a.volumeId) ?? Infinity) -
+          (volumes.get(b.volumeId) ?? Infinity) ||
+        a.narrativeOrder - b.narrativeOrder
+    );
+    const target =
+      input.prompt.match(/\bchapter_[A-Za-z0-9_-]+\b/u)?.[0] ??
+      long.activeChapterCardId ??
+      chapters.find((chapter) => chapter.bodyStatus !== "written")?.id;
+    return chapters.findIndex((chapter) => chapter.id === target) > 0;
+  }
+  const short = context?.shortWorkspace;
+  if (!short) return false;
+  const target =
+    short.expertDraft.sections.find((section) =>
+      input.prompt.includes(section.id)
+    )?.id ??
+    short.activeSectionId ??
+    short.expertDraft.sections.find((section) => !section.body.content.trim())
+      ?.id;
+  return (
+    short.expertDraft.sections.findIndex((section) => section.id === target) > 0
+  );
+}
+
+export function loadBookChapterStyleAnchor(input: AgentRunInput): string {
+  const agentsMd =
+    input.workspaceContext?.longWorkspace?.agentsMd ??
+    input.workspaceContext?.shortWorkspace?.agentsMd ??
+    "";
+  if (
+    hasUserStyleExemplarOverride(input) ||
+    !isAfterFirstChapter(input) ||
+    styleAnchorSourceFromAgentsMd(agentsMd) !== "book_chapter_1"
+  )
+    return "";
+  const excerpt = (extractStyleAnchorBlockFromAgentsMd(agentsMd) ?? "")
+    .split("\n")
+    .filter((line) => line.startsWith("> "))
+    .map((line) => line.slice(2))
+    .join("\n");
+  return excerpt
+    ? `【本书第 1 章自举文风锚点：仅学习表达，禁止当作本章剧情事实】\n${excerpt}`
+    : "";
 }
 
 function isStyleExemplarCandidate(item: {
@@ -37,8 +85,7 @@ function isStyleExemplarCandidate(item: {
   title: string;
   metadata?: MaterialEntry["metadata"];
 }): boolean {
-  const name = item.metadata?.name ?? "";
-  return STYLE_EXEMPLAR_TITLE_PATTERN.test(`${item.title} ${name}`);
+  return isUserStyleSample(item);
 }
 
 /** Returns true when the book carries user-owned style exemplars that should outrank generic cloud exemplars. */
@@ -117,11 +164,11 @@ export async function loadUserStyleExemplarContext(
       );
     }
   }
-  if (!ctx.materialCatalog) return "";
+  if (!ctx.materialCatalog) return loadBookChapterStyleAnchor(input);
   const catalogItems = materialCatalogEntries(ctx.materialCatalog).filter(
     (item) => isStyleExemplarCandidate(item)
   );
-  if (catalogItems.length === 0) return "";
+  if (catalogItems.length === 0) return loadBookChapterStyleAnchor(input);
   const picked =
     catalogItems.find((item) => item.kind === "draft") ?? catalogItems[0]!;
   const runner = createMaterialQueryRunner(input);

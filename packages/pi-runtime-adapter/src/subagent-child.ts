@@ -1,3 +1,9 @@
+import { scopedWritingTools } from "./writing-context-tools";
+import {
+  WRITING_CONTEXT_POLICIES,
+  type WritingContextRole
+} from "./writing-context-policy";
+import { createRuntimeLocalPolishRunner } from "./prose-local-polish-runner";
 import { traceSubagentStream } from "./subagent-call-trace";
 import { randomBytes } from "node:crypto";
 import { createModels, fauxProvider } from "@earendil-works/pi-ai";
@@ -303,17 +309,36 @@ export async function runSubagentTask(
 ): Promise<SubagentTaskOutcome> {
   const { request, signal } = context;
   const definition = request.definition;
-  const mode = subagentAgentMode(definition);
   const childRole = classifyChildSkillRole(definition, request);
+  const mode =
+    childRole === "local_polish" ? "pure-bare" : subagentAgentMode(definition);
+  const workspaceType =
+    input.writingWorkspaceType ??
+    input.resultStore?.proseReceiptOptions?.workspaceType;
+  const novel = workspaceType === "short" || workspaceType === "long";
+  const contextRole: WritingContextRole =
+    childRole === "planner"
+      ? "planning"
+      : childRole === "reviewer"
+        ? "review"
+        : childRole === "local_polish"
+          ? "local_polish"
+          : "drafting";
   const isWriter = childRole === "writer";
   const isReviewer = childRole === "reviewer";
   const isLanding = childRole === "landing";
   const english = input.promptLocale === "en-US";
   const childMessages =
+    (!novel || WRITING_CONTEXT_POLICIES[contextRole].userSamples) &&
+    childRole !== "local_polish" &&
     definition.contextMode === "parent-snapshot"
       ? snapshotSubagentHistory(input.getParentMessages?.() ?? [])
       : [];
-  if (mode !== "pure-bare" && input.materialContext?.trim()) {
+  if (
+    mode !== "pure-bare" &&
+    (!novel || WRITING_CONTEXT_POLICIES[contextRole].userSamples) &&
+    input.materialContext?.trim()
+  ) {
     const trimmedMaterials = input.materialContext.trim();
     const materialBody =
       (isReviewer || isLanding) &&
@@ -330,7 +355,9 @@ export async function runSubagentTask(
   }
   const resolvedSkillContext = input.skillContextForChild
     ? input.skillContextForChild(definition, request)
-    : input.skillContext;
+    : novel && !WRITING_CONTEXT_POLICIES[contextRole].userSamples
+      ? undefined
+      : input.skillContext;
   if (mode !== "pure-bare" && resolvedSkillContext?.trim()) {
     childMessages.push({
       role: "user",
@@ -343,7 +370,10 @@ export async function runSubagentTask(
     (isWriter || isReviewer) &&
     input.draftingContext
   ) {
-    const prefetched = await input.draftingContext(request.task);
+    const prefetched = await input.draftingContext(
+      request.task,
+      novel ? contextRole : undefined
+    );
     if (prefetched.trim()) {
       childMessages.push({
         role: "user",
@@ -379,7 +409,9 @@ export async function runSubagentTask(
   >();
   let childContextPolicy = subagentContextPolicyForMode(
     input.contextPolicy,
-    mode
+    novel && !WRITING_CONTEXT_POLICIES[contextRole].userSamples
+      ? "pure-bare"
+      : mode
   );
   let child: Agent;
   let resultCapture: TeamResultCapture | undefined;
@@ -445,7 +477,13 @@ export async function runSubagentTask(
     signal?.throwIfAborted();
     if (input.workspaceAccess === "none" && !prepared)
       throw new Error("扩展子任务运行上下文不可用。");
-    if (prepared?.contextPolicy) childContextPolicy = prepared.contextPolicy;
+    if (prepared?.contextPolicy)
+      childContextPolicy = subagentContextPolicyForMode(
+        prepared.contextPolicy,
+        novel && !WRITING_CONTEXT_POLICIES[contextRole].userSamples
+          ? "pure-bare"
+          : mode
+      );
     if (prepared?.task) childTask = prepared.task;
     // Only the child sees its draw's requirement; progress keeps the shared task.
     if (context.draw?.role === "candidate" && context.draw.variant) {
@@ -471,8 +509,9 @@ export async function runSubagentTask(
         ? []
         : (
             prepared?.tools ??
-            input.buildChildTools((listener) =>
-              compactionListeners.add(listener)
+            input.buildChildTools(
+              (listener) => compactionListeners.add(listener),
+              novel ? contextRole : undefined
             )
           )
             .filter(
@@ -508,11 +547,17 @@ export async function runSubagentTask(
       input.workspaceAccess !== "none";
     let childTools = sharesWorkspace
       ? applySubagentWriteLock(
-          applySubagentAgentMode(builtTools, mode),
+          applySubagentAgentMode(
+            novel ? scopedWritingTools(builtTools, contextRole) : builtTools,
+            mode
+          ),
           context.writeLock,
           `「${definition.name}」（${request.key}）`
         )
-      : applySubagentAgentMode(builtTools, mode);
+      : applySubagentAgentMode(
+          novel ? scopedWritingTools(builtTools, contextRole) : builtTools,
+          mode
+        );
     if (input.resultStore && input.workspaceAccess !== "none") {
       resultCapture = createTeamResultCapture(
         mode === "pure-bare"
@@ -564,7 +609,8 @@ export async function runSubagentTask(
                 subagentModeSystemRequirements(
                   input,
                   mode,
-                  childTools.map((tool) => tool.name)
+                  childTools.map((tool) => tool.name),
+                  novel ? contextRole : undefined
                 ),
                 signal
               ),
@@ -620,6 +666,12 @@ export async function runSubagentTask(
     child,
     {
       ...input,
+      ...(input.resultStore?.proseReceiptOptions?.mode === "fix" && isWriter
+        ? {
+            localPolishRunner:
+              input.localPolishRunner ?? createRuntimeLocalPolishRunner(input)
+          }
+        : {}),
       ...(childContextPolicy ? { contextPolicy: childContextPolicy } : {})
     },
     base,

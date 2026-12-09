@@ -74,7 +74,6 @@ type SendMessageContext = Pick<
   | "markRunError"
   | "queuedDispatch"
   | "nextApprovalMode"
-  | "nextAgentTeamMode"
 >;
 export async function sendMessage(
   ctx: SendMessageContext,

@@ -247,7 +247,8 @@ export function buildShortUnifiedEditTool(
           readState,
           target,
           source?.text ?? String(params.content),
-          summary
+          summary,
+          signal
         );
       }
 
@@ -258,7 +259,8 @@ export function buildShortUnifiedEditTool(
           readState,
           target,
           target.content + params.append,
-          summary
+          summary,
+          signal
         );
 
       const insert = params.insert;
@@ -287,7 +289,8 @@ export function buildShortUnifiedEditTool(
         readState,
         target,
         replaced.next,
-        summary
+        summary,
+        signal
       );
     }
   });

@@ -1,3 +1,7 @@
+import {
+  applyWritingContextPolicy,
+  type WritingContextRole
+} from "./writing-context-policy";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import {
   createAssistantMessageEventStream,
@@ -114,9 +118,12 @@ export function buildWorkspaceSubagentTestTools(
   const resultReader = resultStore?.tool(input.promptLocale);
   const buildWorkspaceTools = (
     onContextCompacted: BuildRunToolsOptions["onContextCompacted"],
-    includeAskUserQuestion: boolean
+    includeAskUserQuestion: boolean,
+    role?: WritingContextRole
   ): AgentTool[] => {
-    const queryMaterials = createMaterialQueryRunner(input);
+    const scoped = applyWritingContextPolicy(input, role);
+    const workspace = scoped.workspaceContext;
+    const queryMaterials = createMaterialQueryRunner(scoped);
     const writingTools =
       script && input.scriptAgentProfile
         ? buildScriptWorkspaceTools({
@@ -184,12 +191,18 @@ export function buildWorkspaceSubagentTestTools(
     ...(contextPolicy.rehydrate ? { rehydrate: contextPolicy.rehydrate } : {})
   };
   const draftCache = new Map<string, Promise<string>>();
-  const draftingContext = (taskHint?: string): Promise<string> => {
-    const chapterHint = taskHint?.match(/\bchapter_[A-Za-z0-9_-]{3,}\b/u)?.[0];
-    const key = chapterHint ?? "__default__";
+  const draftingContext = (
+    taskHint?: string,
+    role?: WritingContextRole
+  ): Promise<string> => {
+    const key = `${role ?? "auto"}:${taskHint ?? "__default__"}`;
     let pending = draftCache.get(key);
     if (!pending) {
-      const prepare = draftingContextPreparation(input, chapterHint);
+      const prepare = draftingContextPreparation(
+        input,
+        taskHint,
+        role ? { role } : {}
+      );
       pending = prepare
         ? prepare({
             signal:
@@ -210,6 +223,7 @@ export function buildWorkspaceSubagentTestTools(
         ? longSubagentContext(input, longState)
         : {};
   const spawn = buildSpawnSubagentTool({
+    writingWorkspaceType: script ? "script" : long ? "long" : "short",
     ...(resultStore ? { resultStore } : {}),
     teamDispatchOnly: input.teamDispatchOnly === true,
     promptLocale: input.promptLocale,
@@ -257,7 +271,8 @@ export function buildWorkspaceSubagentTestTools(
         thinkingLevel: toPiThinkingLevel(level)
       };
     },
-    buildChildTools: (listener) => buildWorkspaceTools(listener, false),
+    buildChildTools: (listener, role) =>
+      buildWorkspaceTools(listener, false, role),
     ...childContext,
     toolExecutionHooks: options.toolExecutionHooks,
     ...(options.retryPolicy ? { retryPolicy: options.retryPolicy } : {}),

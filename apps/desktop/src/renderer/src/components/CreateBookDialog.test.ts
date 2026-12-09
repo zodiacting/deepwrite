@@ -243,7 +243,7 @@ describe("CreateBookDialog shared libraries", () => {
   });
 
   it.each([true, false])(
-    "preselects the available long-book defaults (complete catalog: %s)",
+    "preselects available long-book skills without requiring a team (complete catalog: %s)",
     async (completeCatalog) => {
       const teamId = "maomao-webnovel-long-room-v1";
       const skillNames = [
@@ -330,9 +330,7 @@ describe("CreateBookDialog shared libraries", () => {
         expect(textOf(picker("文风写作技能库"))).toContain(
           completeCatalog ? "已选 2" : "不绑定"
         );
-        if (completeCatalog)
-          expect(textOf(teamChip())).toContain("长篇商业网文编辑室");
-        else expect(teamChip()).toBeUndefined();
+        expect(teamChip()).toBeUndefined();
 
         activate(form(), "onSubmit");
         expect(submit).toHaveBeenLastCalledWith(
@@ -344,15 +342,16 @@ describe("CreateBookDialog shared libraries", () => {
                 ? ["cloud:maomao-webnovel-long-pacing"]
                 : [],
               style: completeCatalog
-                ? ["cloud:maomao-webnovel-long-prose", "cloud:maomao-webnovel-exemplars"]
+                ? [
+                    "cloud:maomao-webnovel-long-prose",
+                    "cloud:maomao-webnovel-exemplars"
+                  ]
                 : [],
               other: []
             }
           })
         );
-        expect(submit.mock.lastCall?.[0].linkedAgentTeamIds).toEqual(
-          completeCatalog ? [teamId] : undefined
-        );
+        expect(submit.mock.lastCall?.[0].linkedAgentTeamIds).toBeUndefined();
 
         async function clearSkills(label: string, names: readonly string[]) {
           const trigger = picker(label);
@@ -379,9 +378,6 @@ describe("CreateBookDialog shared libraries", () => {
             skillNames[3][1],
             skillNames[4][1]
           ]);
-          activate(
-            teamChip().children.find(({ tagName }) => tagName === "BUTTON")!
-          );
         }
         const previousSyncs = syncCatalog.mock.calls.length;
         activate(find(({ props }) => props.class === "cloud-binding-refresh"));

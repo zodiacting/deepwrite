@@ -94,7 +94,7 @@ describe("applyCreateBookWebnovelSetup", () => {
     );
   });
 
-  it("syncs models for the team bound during creation and skips hub if book is not active", async () => {
+  it("preserves legacy team bindings without configuring members or changing an inactive book", async () => {
     const setMemberModels = vi.fn(async () => ({}));
     const setBookBinding = vi.fn(async () => ({}));
     const api = {
@@ -174,15 +174,7 @@ describe("applyCreateBookWebnovelSetup", () => {
     );
 
     expect(setBookBinding).not.toHaveBeenCalled();
-    expect(setMemberModels).toHaveBeenCalledWith({
-      bindings: [
-        expect.objectContaining({
-          teamId: "webnovel-long",
-          memberId: "writer-1",
-          modelId: "pro-model"
-        })
-      ]
-    });
+    expect(setMemberModels).not.toHaveBeenCalled();
     expect(applyStage).not.toHaveBeenCalled();
     expect(openWorkflowHub).not.toHaveBeenCalled();
   });

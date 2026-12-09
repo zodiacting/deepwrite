@@ -1,9 +1,9 @@
 import {
-  DEFAULT_WEBNOVEL_NARRATIVE_MODE,
   parseNarrativeModeFromAgentsMd,
   upsertNarrativeModeInAgentsMd,
   upsertStyleAnchorInAgentsMd,
   type WebnovelNarrativeMode,
+  styleAnchorSourceFromAgentsMd,
   type MaomaoxiezuoApi
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
@@ -12,6 +12,9 @@ import {
   type WebnovelOnboardingLocale
 } from "./webnovelOnboardingPrompts";
 
+export type BookAgentsMdApi = Pick<MaomaoxiezuoApi, "long"> &
+  Partial<Pick<MaomaoxiezuoApi, "catalog">>;
+
 export interface WritableBook {
   id: string;
   title: string;
@@ -19,7 +22,7 @@ export interface WritableBook {
 }
 
 export type BookStyleAnchorKind =
-  "none" | "initial_preset" | "fingerprint" | "author_prose";
+  "none" | "initial_preset" | "fingerprint" | "author_prose" | "book_chapter";
 
 export interface BookAgentsMdInspection {
   narrativeMode: WebnovelNarrativeMode | null;
@@ -77,6 +80,8 @@ export function inspectBookAgentsMd(content: string): BookAgentsMdInspection {
     .split("\n")
     .filter(
       (line) =>
+        !line.trim().startsWith("<!-- maomao:style-source:") &&
+        !line.trim().startsWith("<!-- maomao:initial-style-revision:") &&
         line.trim() !== STYLE_ANCHOR_HEADING &&
         line.trim() !== STYLE_ANCHOR_INSTRUCTION &&
         line.trim() !== LEGACY_STYLE_ANCHOR_INSTRUCTION
@@ -85,7 +90,9 @@ export function inspectBookAgentsMd(content: string): BookAgentsMdInspection {
     .join("\n")
     .trim();
   let styleAnchorKind: BookStyleAnchorKind = "none";
-  if (styleAnchorText) {
+  if (styleAnchorSourceFromAgentsMd(content) === "book_chapter_1") {
+    styleAnchorKind = "book_chapter";
+  } else if (styleAnchorText) {
     if (
       styleAnchorText.includes("【实测定量节奏指纹】") ||
       styleAnchorText.startsWith("来源：本地真实样章")
@@ -180,9 +187,10 @@ const t = createScopedTranslator("extras.webnovelPolish");
 
 /** Serialize both UI entry points per book; Core owns the atomic file write. */
 export async function mergeBookAgentsMd<T extends MergeResult>(
-  api: MaomaoxiezuoApi,
+  api: BookAgentsMdApi,
   book: WritableBook,
-  merge: (content: string) => T
+  merge: (content: string) => T | Promise<T>,
+  compareContent = false
 ): Promise<T> {
   const key = writableBookKey(book);
   const previous = pending.get(key);
@@ -190,15 +198,19 @@ export async function mergeBookAgentsMd<T extends MergeResult>(
     await previous?.catch(() => {});
     const result = await (book.workspaceType === "long"
       ? api.long.readAgentsMd({ bookId: book.id })
-      : api.catalog.readWritingContext({ bookId: book.id }));
+      : api.catalog!.readWritingContext({ bookId: book.id }));
     if (result.truncated)
       throw new TruncatedBookAgentsMdError(t("incompleteContext"));
     if (result.bookId !== book.id) throw new Error(t("incompleteContext"));
-    const merged = merge(result.content);
+    const merged = await merge(result.content);
     if (merged.ok) {
-      const input = { bookId: book.id, content: merged.content };
+      const input = {
+        bookId: book.id,
+        content: merged.content,
+        ...(compareContent ? { expectedContent: result.content } : {})
+      };
       if (book.workspaceType === "long") await api.long.writeAgentsMd(input);
-      else await api.catalog.writeWritingContext(input);
+      else await api.catalog!.writeWritingContext(input);
     }
     return merged;
   })();
@@ -216,6 +228,14 @@ export function saveBookStyleAnchor(
   excerpt: string
 ) {
   return mergeBookAgentsMd(api, book, (content) =>
-    upsertStyleAnchorInAgentsMd(content, excerpt)
+    upsertStyleAnchorInAgentsMd(
+      content,
+      excerpt,
+      /【实测定量节奏指纹】|来源：本地真实样章/u.test(excerpt)
+        ? "fingerprint"
+        : "author_prose"
+    )
   );
 }
+
+export { saveDerivedBookStyleAnchor } from "./derivedBookStyleAnchor";

@@ -17,3 +17,7 @@ description: 短篇爆款网文的正文质感与点击转化工艺，包含短�
 
 1. 选题策划阶段优先对照 `title-and-opening-templates.md` 打磨标题与前 300 字抓手。
 2. 正文写作与审稿阶段严格执行 `anti-ai-slop-short.md` 的短句节奏、黑名单套词清理与禁说教结局规范。
+
+- [无剧情表达微对照](references/anti-ai-contrastive-examples-short.md)：仅正文主笔使用。
+
+审稿只标明段号、原句问题和局部修订要求，不代写书面腔或文艺示范句。

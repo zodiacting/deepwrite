@@ -6,6 +6,7 @@ import {
   type ExpertDraftSectionSnapshot
 } from "@maomaoxiezuo/contracts";
 import { appendWritingContentCounts } from "../writing-content-counts";
+import { parseProseGenreTier } from "../prose-genre-tier";
 import { draftBodyFeedback } from "./draft-feedback";
 import { shortProposalSummary } from "./unified-proposal";
 import { trackWritingMutation } from "./settlement";
@@ -52,12 +53,13 @@ interface SectionInput {
   state?: string;
 }
 
-export function draftSectionCreation(
+export async function draftSectionCreation(
   input: BuildWritingWorkspaceToolsInput,
   state: ShortWorkspaceToolSharedState,
   items: readonly SectionInput[],
   afterId: string | undefined,
-  summary: string
+  summary: string,
+  signal?: AbortSignal
 ) {
   const english = input.promptLocale === "en-US";
   if (!items.length || state.expertSectionOrder.length + items.length > 100)
@@ -81,6 +83,26 @@ export function draftSectionCreation(
         ? `Insertion target ${afterId} was not found. Read kind=workspace, id=workspace for current ids.`
         : `找不到插入位置 ${afterId}。请用 read（kind=workspace，id=workspace）查询最新 id。`
     );
+  if (input.workspaceType === "short" && input.antiAiMode === "fix") {
+    const polishedItems: SectionInput[] = [];
+    for (const item of items) {
+      if (!item.content?.trim()) {
+        polishedItems.push(item);
+        continue;
+      }
+      if (!input.localPolishRunner)
+        return textResult("局部修改运行时不可用，未形成提案。");
+      const polished = await input.localPolishRunner(
+        item.content,
+        String(state.expertDraftDirectoryBaseRevision),
+        parseProseGenreTier(input.proseAgentsMd),
+        signal
+      );
+      if (!polished.ok) return textResult(`未形成提案：${polished.reason}`);
+      polishedItems.push({ ...item, content: polished.text });
+    }
+    items = polishedItems;
+  }
   const prepared = items.map((item, offset) => {
     const title = item.title.trim();
     if (!title)

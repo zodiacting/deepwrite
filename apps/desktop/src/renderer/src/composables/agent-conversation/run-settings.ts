@@ -1,9 +1,5 @@
 import type { AgentConversationContext } from "./context";
-import type {
-  AgentTeamRunMode,
-  ModelSettings,
-  ThinkingLevel
-} from "@maomaoxiezuo/contracts";
+import type { ModelSettings, ThinkingLevel } from "@maomaoxiezuo/contracts";
 import type { AgentApprovalMode } from "../../types/conversation";
 import {
   WORKSPACE_WEB_SEARCH_AUTO_DISABLED_MESSAGE,
@@ -179,13 +175,5 @@ export function selectApprovalMode(
 ): void {
   if (mode === "request-approval" || mode === "auto-approve") {
     ctx.approvalMode.value = mode;
-  }
-}
-export function selectAgentTeamMode(
-  ctx: RunSettingsContext,
-  mode: AgentTeamRunMode
-): void {
-  if (mode === "normal") {
-    ctx.agentTeamMode.value = mode;
   }
 }

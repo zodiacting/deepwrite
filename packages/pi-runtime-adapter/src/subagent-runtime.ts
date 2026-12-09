@@ -116,7 +116,13 @@ function spawnParameters(
                 })
               ),
               output_kind: Type.Optional(
-                StringEnum(["writing", "review", "landing"])
+                StringEnum([
+                  "writing",
+                  "review",
+                  "landing",
+                  "planning",
+                  "local_polish"
+                ])
               ),
               sections: Type.Optional(
                 Type.Array(

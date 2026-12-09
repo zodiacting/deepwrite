@@ -46,20 +46,38 @@ export function unchanged(input: BuildWritingWorkspaceToolsInput) {
   );
 }
 
-export function formShortContentProposal(
+export async function formShortContentProposal(
   input: BuildWritingWorkspaceToolsInput,
   sharedState: ShortWorkspaceToolSharedState,
   readState: ShortUnifiedReadState,
   target: ShortUnifiedTarget,
   content: string,
-  rawSummary: string
-): AgentToolResult<ShortWorkspaceToolDetails> {
+  rawSummary: string,
+  signal?: AbortSignal
+): Promise<AgentToolResult<ShortWorkspaceToolDetails>> {
   if (
     input.workspaceType === "script" &&
     target.documentId === "adaptation_progress"
   )
     content = preserveAdaptationCheckpoint(target.content, content);
   if (content === target.content) return unchanged(input);
+  if (
+    input.workspaceType === "short" &&
+    target.fileKind === "body" &&
+    content.trim() &&
+    input.antiAiMode === "fix"
+  ) {
+    if (!input.localPolishRunner)
+      return textResult("局部修改运行时不可用，未形成提案。");
+    const polished = await input.localPolishRunner(
+      content,
+      String(target.revision),
+      parseProseGenreTier(input.proseAgentsMd),
+      signal
+    );
+    if (!polished.ok) return textResult(`未形成提案：${polished.reason}`);
+    content = polished.text;
+  }
   if (content.length > SHORT_WORKSPACE_FILE_MAX_CHARACTERS)
     throw new Error(
       input.promptLocale === "en-US"

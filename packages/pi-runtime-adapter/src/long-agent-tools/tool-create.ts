@@ -1,3 +1,5 @@
+import { textResult } from "./shared";
+import { validateChapterCard } from "../chapter-card-policy";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { StringEnum, Type } from "@earendil-works/pi-ai";
 import { WRITING_CONTENT_COUNT_DESCRIPTION } from "../writing-content-counts";
@@ -122,6 +124,10 @@ export function buildCreateTool(ctx: LongToolContext): AgentTool {
           ? undefined
           : await resolveTeamSource(ctx.input, resultId, sectionId, signal);
       const content = source?.text ?? params.content ?? "";
+      if (kind === "chapter_card") {
+        const validation = validateChapterCard(content);
+        if (!validation.ok) return textResult(validation.reason);
+      }
       const meta = normalizeCreateMeta(kind, params.meta, content);
       assertCreateMeta(kind, meta, ctx.workspace.activeChapterCardId);
       const stageKind = CREATE_KIND_STAGES[kind];

@@ -2791,6 +2791,28 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
               { createdCount: createdCount }
             )
       });
+      const savedBook = catalogBook(proposal.workspaceId);
+      if (savedBook?.bookType === "short") {
+        const { saveDerivedBookStyleAnchor } =
+          await import("../utils/derivedBookStyleAnchor");
+        for (const section of target.sections) {
+          const realId = createdMapping.get(section.provisionalSectionId);
+          if (realId && section.bodyContent)
+            await saveDerivedBookStyleAnchor(
+              currentApi,
+              {
+                id: proposal.workspaceId,
+                title: savedBook.title,
+                workspaceType: "short"
+              },
+              {
+                accepted: true,
+                documentId: catalogDraftBodyDocumentId(realId),
+                content: section.bodyContent
+              }
+            );
+        }
+      }
       if (!automatic) {
         uiMessage.success(
           t("proposalCoordinator.createdBlankChapterFiles", {
@@ -3990,6 +4012,21 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       applied = true;
       longBooks.value = replaceLongBookSummary(longBooks.value, result.summary);
       const refreshed = await refreshLongProposalWorkspace(target.bookId);
+      const { saveDerivedBookStyleAnchor } =
+        await import("../utils/derivedBookStyleAnchor");
+      await saveDerivedBookStyleAnchor(
+        context.api() ?? { long: api },
+        {
+          id: target.bookId,
+          title: result.summary.title,
+          workspaceType: "long"
+        },
+        {
+          accepted: true,
+          documentId: target.file.fileId,
+          content: target.file.afterText
+        }
+      );
       conversation.updateEditProposal(request.runId, request.proposalId, {
         status: "accepted",
         proposedText: undefined,
@@ -4756,6 +4793,26 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         );
         newerDraftPreserved = Boolean(editorDrafts.value[payload.id]);
         persisted = true;
+        if (
+          persistedDocument.workspaceType === "short" &&
+          persistedDocument.draftFileKind === "body"
+        ) {
+          const { saveDerivedBookStyleAnchor } =
+            await import("../utils/derivedBookStyleAnchor");
+          await saveDerivedBookStyleAnchor(
+            currentApi,
+            {
+              id: persistedDocument.workspaceId,
+              title: persistedDocument.workspaceTitle ?? "",
+              workspaceType: "short"
+            },
+            {
+              accepted: true,
+              documentId: persistedDocument.catalogDocumentId,
+              content: saved.content
+            }
+          );
+        }
       } else if (
         proposal.libraryTarget?.operation === "edit-overview" &&
         persistedDocument.catalogLibraryField === "overview" &&

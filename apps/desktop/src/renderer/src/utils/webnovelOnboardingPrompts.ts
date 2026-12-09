@@ -15,28 +15,13 @@ export interface WebnovelDailyWorkflowPrompt {
   prompt: string;
 }
 
-const trackCadence: Record<Exclude<WebnovelTrackPresetId, "none">, string> = {
-  fanqie_fast:
-    "强冲突快爽流（日常2050–2500字，段间空行，主力段落10–40字，危机反差与当场破局）",
-  craft_farming:
-    "经营手艺发育流（日常1950–2500字，段间空行，靠生存细账、造物工序正反馈与市井交易推进，禁前期强塞死斗）",
-  brainhole_light:
-    "脑洞反差轻喜流（日常2050–2500字，段间空行，靠身份机制错位、松弛整活与吃瓜/弹幕反差回声抓人）",
-  qidian_serial:
-    "悬念苟道长线流（日常2100–3200字，段间空行，章内有线索/积累进展、3–5章阶段兑现，稳步铺开世界观）",
-  female_emotion:
-    "高张力情绪拉扯流（日常2000–2450字，段间空行，聚焦微观体感、关系边界与女主主权，高潮后留复盘糖章）",
-  short_twist:
-    "短篇反转爆点流（竖屏碎段空行，前500字立局、1500字半秒卡点，结尾干脆定格零鸡汤）"
-};
-
 export function webnovelGenreSuiteAnchorBody(
   workspaceType: "short" | "long",
   genre: string,
   genreSuiteId?: string
 ): string {
   const suite = resolveGenreSuiteProfile(workspaceType, genre, genreSuiteId);
-  return `题材套件（${genre.trim() || "商业网文"} · ${suite.label["zh-CN"]}｜匹配标签：${suite.routingKeywords}｜${suite.rhythmTier}档）`;
+  return `题材套件（${genre.trim() || "商业网文"} · ${suite.label["zh-CN"]}｜匹配标签：${suite.routingKeywords}｜${suite.rhythmTier}档）\n${suite.cadenceRule}`;
 }
 
 /** Seed a compact, genre-and-engine-specific prose anchor for newly created books. */
@@ -51,11 +36,11 @@ export function genreStyleAnchorForBook(
   if (trackPresetId === "none") return null;
   const suite = resolveGenreSuiteProfile(workspaceType, genre, genreSuiteId);
   const bookTitle = title.trim().slice(0, 32) || "本书";
-  const narrativeRule =
+  const viewpoint =
     narrativeMode === "shortdrama_adapted"
-      ? "叙事采用短剧改编向：紧贴主角在场限知视角，禁场外密会剧透，写透主角同场的可见反应、实操质感与对手当场的失态动作或台词。"
-      : "叙事采用正常网文向：按题材规划清晰的多视角切镜边界，放大信息差并及时回到主角利害。";
-  return `《${bookTitle}》的初始文风锚点（${genre.trim() || "商业网文"} · ${suite.label["zh-CN"]}｜匹配标签：${suite.routingKeywords}｜${suite.rhythmTier}档）：${suite.cadenceRule}采用${trackCadence[trackPresetId]}。${narrativeRule}文风强制走零阅读门槛的番茄平实口语大白话（禁尬塞过时网络烂梗），叙述紧贴主角接地气的俗人脑回路（自然带出直白算账、嘀咕与吐槽，禁冷冰冰播音旁白）；顺嘴说话，忌满篇十几字电报体和“黑的。/酸的。”式翻译腔；砍掉雕琢修饰（单句至多 1 个必要形容词），按写作版卡写，交稿时机检会查；单人实操戏重在利落动作与收支爽感，禁连写枯燥工业说明书，尽量多用鲜活口语对白。正文每段之间空一行，第 1–2 章严禁 ≥100 字大段，严禁连续 3 段 ≥50 字文字墙；每章执行 25/75 容量法则（1 个核心推进目标或冲突、1–2 个步点占 ≤35%，≥65% 投入贴合本赛道的实操算账、轻喜反差、同场反应或心理拉扯，赶路过场 1 句跳过，严禁违背题材强塞无逻辑车轮战），以 1 个主场景为主（至多 1 次自然转场）和 1–2 个本章落地的线索或收获，不提前堆砌未出场人名；开篇前 60 字以处境反差、账单、荒诞切口或悬念直接入局，千字内核心具名人物控制在 2–3 人（至多 4 人），开头 3 段内交代谁、在哪、出了什么事（禁人物空降），金手指一句话说清“1 触发 + 1 效果 + 1 限制”。五拍作弹性节奏参考（题材与标杆节奏优先）；禁止先剧透底牌再蓄压、禁止章末两百字突然跳场凑钩子，末段 ≤45 字；S1 旁白不用强调引号或破折号；S9 按档位控制句段，A/B 句≤30、段≤50，C 句≤40、段≤80；S14：无系统、读心或直播玩法不用【】；有系统玩法时，激活、规则、任务与结算以系统视角的客观提示口吻直出，不转写成主角想法、不夹主角吐槽，且不违背主角限知视角；按执行卡次数（未写则每章≤4），单框≤60字；系统规则默认用大白话说清、让普通人一眼看懂，禁止缩成含糊黑话（除非用户明确要求不写清晰）；规则拆分连续≤4行，纯属性面板≤2行且只在获得或升级时出现，空一行另起段接主角反应、算盘与主动选择；同一场景不跳入他人内心。`;
+      ? "主角在场限知视角"
+      : "清晰分场的多视角";
+  return `《${bookTitle}》的初始文风锚点（${genre.trim() || "商业网文"} · ${suite.label["zh-CN"]}｜匹配标签：${suite.routingKeywords}｜${suite.rhythmTier}档）：${viewpoint}；自然口语，长短句随动作与对白变化。篇幅和情节预算见赛道预设与章卡。`;
 }
 
 export function webnovelNarrativeModeBody(
@@ -162,7 +147,7 @@ const dailyWorkflowPrompts: Record<
       description:
         "锁死主线 ≤35% + 赛道专属放大区 ≥65% + 硬省略清单，禁强塞死斗。",
       prompt:
-        "读 AGENTS.md 并标出题材套件、受众频道、赛道预设、文风锚点、档位、引擎与 POV；章卡引用 AGENTS.md 的 `maomao:story-slots` 标记块，声明冲突载体及钩子公式 ID，连续两章不重复冲突循环或公式。写明本章读者承诺、可见进展、主角目标与主动动作。仅设 1 个核心冲突：≤35% 主线（1 主场景、至多 1 转场、1–2 个落地线索/产出、不堆后续人名），≥65% 题材适配放大，并列 1 句硬省略。卡前填写 S4 反差动作、S13 情绪起落/信息差、S22 前文伏笔或无、S17 末段动作/台词。首章前 60 字入局、千字内 2–3 名具名人物（至多4）、碎段锚定关系，金手指为 1 触发+1效果+1限制。五拍弹性使用，严禁先泄底、末段跳场、回报废掉时限；超载事件拆到后章。"
+        "只读本书规划、题材套件、受众频道和赛道预设；不读外部剧情样章、用户样章或文风锚点（Style Anchor）。用六个具体小节：当前场景、主角当下目标、主角主动动作、具体阻滞、本章可见变化、结尾动作或台词。补充实物/账目/规则、已知与未知信息、对白意图及硬省略。章卡引用 AGENTS.md 的 `maomao:story-slots` 标记块，声明冲突载体及钩子公式 ID，连续两章不重复冲突循环或公式。写明本章读者承诺、可见进展、主角目标与主动动作。仅设 1 个核心冲突：≤35% 主线（1 主场景、至多 1 转场、1–2 个落地线索/产出、不堆后续人名），≥65% 题材适配放大，并列 1 句硬省略。卡前填写 S4 反差动作、S13 情绪起落/信息差、S22 前文伏笔或无、S17 末段动作/台词。首章前 60 字入局、千字内 2–3 名具名人物（至多4）、碎段锚定关系，金手指为 1 触发+1效果+1限制。五拍弹性使用，严禁先泄底、末段跳场、回报废掉时限；超载事件拆到后章。"
     },
     {
       id: "slow_draft",
@@ -195,7 +180,7 @@ const dailyWorkflowPrompts: Record<
       description:
         "Lock <=35% plot skeleton + >=65% genre amplification + explicit cuts, zero filler fights.",
       prompt:
-        "Read the genre suite, readership/channel, pacing preset and style anchor in AGENTS.md. Cite the persisted AGENTS.md `maomao:story-slots` marker block, name this chapter’s on-scene carrier and hook formula ID, and avoid repeating a conflict loop or hook formula in consecutive chapters. State the payoff, visible progress, protagonist goal and active action. Allow one core conflict: <=35% plot (one scene, at most one transition, 1–2 resolved clues/gains, no future names), >=65% genre-fit amplification, and a one-sentence cut list. Put S4 contrast, S13 emotional change/information gap, S22 prior clue or none, and S17 ending action/line near the top. For chapter 1, use a sharp hook, ground 2–3 named cast (max 4), and keep the advantage to 1 trigger/effect/limit. Use flexible beats; ban pre-spoilers, end-scene teleportation, and payoff that cancels the deadline."
+        "Read this book’s planning, genre suite, readership/channel and pacing preset, never external plot samples, user style excerpts or the style anchor. Include six concrete sections: Current scene, Protagonist goal, Protagonist action, Concrete obstacle, Visible change, Ending action or dialogue. Add objects/accounts/rules, known and unknown information, dialogue intent and explicit cuts. Cite the persisted AGENTS.md `maomao:story-slots` marker block, name this chapter’s on-scene carrier and hook formula ID, and avoid repeating a conflict loop or hook formula in consecutive chapters. State the payoff, visible progress, protagonist goal and active action. Allow one core conflict: <=35% plot (one scene, at most one transition, 1–2 resolved clues/gains, no future names), >=65% genre-fit amplification, and a one-sentence cut list. Put S4 contrast, S13 emotional change/information gap, S22 prior clue or none, and S17 ending action/line near the top. For chapter 1, use a sharp hook, ground 2–3 named cast (max 4), and keep the advantage to 1 trigger/effect/limit. Use flexible beats; ban pre-spoilers, end-scene teleportation, and payoff that cancels the deadline."
     },
     {
       id: "slow_draft",

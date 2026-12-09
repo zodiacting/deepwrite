@@ -18,3 +18,7 @@ description: 长篇商业网文正文质感与审稿排雷工艺，包含去AI�
 
 1. 正文主笔写稿前对照 `anti-ai-slop.md` 与 `dialogue-and-subtext.md` 控制句式、动作和人物声线。
 2. 审稿编辑成稿把关时逐条对照 `reader-poison-checklist.md`，优先拦截致命劝退毒点，再修文风与节奏。
+
+- [无剧情表达微对照](references/anti-ai-contrastive-examples.md)：仅正文主笔使用。
+
+审稿只标明段号、原句问题和局部修订要求，不代写书面腔或文艺示范句。

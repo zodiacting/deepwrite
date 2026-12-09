@@ -65,19 +65,30 @@ function mount(books = [book]) {
     onClose: close
   });
   cleanup.push(() => view.app.unmount());
-  const state = (view.vm.$ as unknown as { setupState: Record<string, any> })
-    .setupState;
+  const state = (
+    view.vm.$ as unknown as {
+      setupState: {
+        selectedBookId: string;
+        planning: { modelId: string | null; thinkingLevel?: "high" };
+        trackPresetId: string;
+        narrativeMode: string;
+        saveAndApply(): void;
+      };
+    }
+  ).setupState;
   return { ...view, state, save, close };
 }
 
 describe("WebnovelOnboardingDialog", () => {
-  it("shows one dual-model and room configuration view", () => {
+  it("shows stage models without a team configuration view", () => {
     const view = mount();
     const text = view
       .nodes()
       .map((node) => node.text)
       .join(" ");
-    expect(text).toContain("双模型与编辑室配置");
+    expect(text).toContain("写作智能体与阶段模型");
+    expect(text).not.toContain("云端智能体团队");
+    expect(text).not.toContain("同步应用到当前云端团队");
     expect(view.nodes().some((node) => node.tagName === "NAV")).toBe(false);
     expect(
       view.nodes().some((node) => node.tagName === "WEBNOVELWORKFLOWHUB")
@@ -103,7 +114,7 @@ describe("WebnovelOnboardingDialog", () => {
     );
   });
 
-  it("saves selected-book team and skill configuration from the same view", async () => {
+  it("saves selected-book stage models and skills without team changes", async () => {
     const view = mount();
     view.state.trackPresetId = "qidian_serial";
     view.state.planning = { modelId: "draft-planner", thinkingLevel: "high" };
@@ -115,10 +126,14 @@ describe("WebnovelOnboardingDialog", () => {
           mode: "existing",
           bookId: "book-1",
           workspaceType: "long",
-        trackPresetId: "qidian_serial",
-        narrativeMode: "shortdrama_adapted"
+          trackPresetId: "qidian_serial",
+          narrativeMode: "shortdrama_adapted"
         },
         afterSave: "close",
+        selectedTeamId: null,
+        selectedTeam: null,
+        syncTeam: false,
+        teamBindings: [],
         preferences: expect.objectContaining({
           planning: expect.objectContaining({ modelId: "draft-planner" })
         })

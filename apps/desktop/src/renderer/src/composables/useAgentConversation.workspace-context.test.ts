@@ -30,7 +30,13 @@ describe("agent conversation controller: workspace-context", () => {
     });
     const documents = createShortWorkspaceDocuments();
     const active = documents.find(({ stageId }) => stageId === "plot_design")!;
-    controller.overrideNextAgentTeamMode("team");
+    controller.applyRunSettings({
+      selectedModelId: "",
+      thinkingLevel: "off",
+      temperature: 0.7,
+      approvalMode: "request-approval",
+      agentTeamMode: "team"
+    });
     controller.selectApprovalMode("request-approval");
     controller.draft.value = "Check the draft";
     await controller.sendMessage(active, documents);
@@ -80,7 +86,13 @@ describe("agent conversation controller: workspace-context", () => {
     const activeDocument = workspaceDocuments.find(
       (candidate) => candidate.stageId === "plot_design"
     )!;
-    controller.selectAgentTeamMode("team");
+    controller.applyRunSettings({
+      selectedModelId: controller.selectedModelId.value,
+      thinkingLevel: controller.thinkingLevel.value,
+      temperature: controller.temperature.value,
+      approvalMode: controller.approvalMode.value,
+      agentTeamMode: "team"
+    });
     controller.draft.value = "检查需逐字保留的片段";
     const sending = controller.sendMessage(activeDocument, workspaceDocuments);
     deferred.resolveAccepted(0, {
@@ -157,7 +169,13 @@ describe("agent conversation controller: workspace-context", () => {
     );
     if (!activeDocument) throw new Error("Missing script episode body.");
 
-    controller.selectAgentTeamMode("team");
+    controller.applyRunSettings({
+      selectedModelId: controller.selectedModelId.value,
+      thinkingLevel: controller.thinkingLevel.value,
+      temperature: controller.temperature.value,
+      approvalMode: controller.approvalMode.value,
+      agentTeamMode: "team"
+    });
     controller.draft.value = "继续编写第一集";
     const sending = controller.sendMessage(activeDocument, workspaceDocuments);
     const sessionId = controller.sessionId.value;

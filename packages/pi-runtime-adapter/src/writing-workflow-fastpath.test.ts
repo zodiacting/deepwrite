@@ -432,9 +432,9 @@ describe("consistent writer & reviewer context across team and single-player", (
       writerDef
     );
     expect(writerWithoutUserStyle).not.toContain("TEAM_LEAD_HANDBOOK_NOISE");
-    expect(writerWithoutUserStyle).toContain("GENRE_CRAFT_BODY");
+    expect(writerWithoutUserStyle).not.toContain("GENRE_CRAFT_BODY");
     expect(writerWithoutUserStyle).toContain("ANTI_AI_SLOP_BODY");
-    expect(writerWithoutUserStyle).toContain("CLOUD_EXEMPLAR_BODY");
+    expect(writerWithoutUserStyle).not.toContain("CLOUD_EXEMPLAR_BODY");
 
     // Reviewer gets genre + anti-ai-slop, WITHOUT team handbook or cloud exemplar
     const reviewerSkills = selectedSkillMethodsForChild(baseRun, reviewerDef);
@@ -463,7 +463,7 @@ describe("consistent writer & reviewer context across team and single-player", (
       withUserStyle,
       writerDef
     );
-    expect(writerWithUserStyle).toContain("GENRE_CRAFT_BODY");
+    expect(writerWithUserStyle).not.toContain("GENRE_CRAFT_BODY");
     expect(writerWithUserStyle).toContain("ANTI_AI_SLOP_BODY");
     expect(writerWithUserStyle).not.toContain("CLOUD_EXEMPLAR_BODY");
 

@@ -130,3 +130,10 @@ export {
 export { SCREENPLAY_DELIVERY_EXAMPLE } from "./screenplay-example";
 
 export * from "./writing-context-anchors";
+export * from "./prose-local-polish";
+
+export * from "./prose-quality/anti-ai-mode";
+export * from "./prose-quality/prose-ai-signals";
+export * from "./prose-quality/prose-paragraphs";
+export * from "./prose-quality/prose-geometry";
+export * from "./prose-quality/prose-genre-tier";

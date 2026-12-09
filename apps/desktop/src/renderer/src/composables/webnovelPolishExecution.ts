@@ -22,6 +22,7 @@ export async function executeWebnovelPolishAction(
   controller: AgentConversationController | null
 ): Promise<void> {
   try {
+    // Explicit author selection always keeps priority over automatic first-chapter derivation.
     if (request.action === "set_style_anchor") {
       const api = window.maomaoxiezuo;
       if (!api) throw new Error(t("unavailable"));

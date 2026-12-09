@@ -1,4 +1,6 @@
 export default {
+  singleAgentSettingsHint: "写作现使用单智能体，请在写作引导中配置阶段模型。",
+  stageModels: "阶段模型",
   marketplace: "技能和团队广场",
   skills: "技能",
   teams: "团队",

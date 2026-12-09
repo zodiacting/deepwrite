@@ -1,8 +1,6 @@
 import { nextTick } from "vue";
 import { getActivePinia } from "pinia";
 import type {
-  AgentTeamMemberModelInput,
-  AgentTeamProfileView,
   MaomaoxiezuoApi,
   ModelConfig
 } from "@maomaoxiezuo/contracts/renderer";
@@ -11,15 +9,8 @@ import { getActiveLocale } from "../i18n";
 import { uiMessage } from "../ui-feedback";
 import {
   defaultSlotForDualModel,
-  detectDualModelPreset,
-  isLightweightDraftingModel,
-  isReviewerTeamMember,
-  resolveFastReviewPreset
+  isLightweightDraftingModel
 } from "../utils/dualModelPresets";
-import {
-  agentTeamMemberParentId,
-  classifyAgentTeamMemberRole
-} from "@maomaoxiezuo/contracts/renderer";
 import {
   type DualModelStageCategory,
   type DualModelWorkflowPreferences
@@ -48,7 +39,6 @@ export interface CreateBookWebnovelStagePatch {
     DualModelWorkflowPreferences["planning"]["thinkingLevel"]
   >;
   temperature?: number;
-  teamMode?: "team" | "normal";
 }
 
 export interface CreateBookWebnovelSetupContext {
@@ -96,98 +86,6 @@ function recommendedPreferences(
       ...defaultSlotForDualModel("drafting", drafting)
     }
   };
-}
-
-async function bindRecommendedTeam(
-  api: MaomaoxiezuoApi,
-  input: CreateCreativeBookPayload,
-  bookId: string,
-  settingsStore: ReturnType<typeof useSettingsStore> | undefined
-): Promise<AgentTeamProfileView | null> {
-  const type = input.workspaceType;
-  const selectedId = input.linkedAgentTeamIds?.[0];
-  if (type === "long" && !selectedId) return null;
-  const catalog = await api.agentTeams.list();
-  if (type === "long") {
-    const boundTeamId = catalog.bookBindings?.[bookId]?.[0];
-    return catalog.teams.find((team) => team.id === boundTeamId) ?? null;
-  }
-  const team =
-    catalog.teams.find((candidate) => candidate.id === selectedId) ??
-    catalog.teams.find(
-      (candidate) =>
-        candidate.workspaceType === type &&
-        candidate.id.includes("webnovel-short")
-    ) ??
-    catalog.teams.find((candidate) => candidate.workspaceType === type);
-  if (!team) return null;
-  const snapshot = selectedId
-    ? catalog
-    : await api.agentTeams.setBookBinding({
-        bookId,
-        workspaceType: type,
-        teamIds: [team.id]
-      });
-  settingsStore?.markLoaded("agentTeams", snapshot);
-  return team;
-}
-
-async function syncTeamModels(
-  api: MaomaoxiezuoApi,
-  team: AgentTeamProfileView,
-  input: CreateCreativeBookPayload,
-  preferences: DualModelWorkflowPreferences,
-  models: readonly ModelConfig[],
-  settingsStore: ReturnType<typeof useSettingsStore> | undefined
-): Promise<boolean> {
-  const parent = input.workspaceType === "long" ? "long" : input.workspaceType;
-  const parentAgentId = agentTeamMemberParentId(team, parent);
-  const members =
-    team.settings.teams.find((group) => group.parentAgentId === parentAgentId)
-      ?.subagents ?? [];
-  const enabledMembers = members.filter((member) => member.enabled);
-  const bindings: AgentTeamMemberModelInput[] = enabledMembers.flatMap(
-    (member) => {
-      const kind = classifyAgentTeamMemberRole(member);
-      const slot = preferences[kind];
-      if (!slot.modelId) return [];
-      const model = models.find((candidate) => candidate.id === slot.modelId);
-      const thinkingLevel =
-        kind === "planning" &&
-        model &&
-        slot.thinkingLevel &&
-        detectDualModelPreset(
-          "planning",
-          {
-            thinkingLevel: slot.thinkingLevel,
-            ...(slot.temperature !== undefined
-              ? { temperature: slot.temperature }
-              : {})
-          },
-          model
-        ) !== "custom" &&
-        isReviewerTeamMember({ id: member.id, name: member.name })
-          ? resolveFastReviewPreset(model).thinkingLevel
-          : slot.thinkingLevel;
-      return [
-        {
-          teamId: team.id,
-          parentAgentId,
-          memberId: member.id,
-          modelId: slot.modelId,
-          ...(thinkingLevel ? { thinkingLevel } : {}),
-          ...(thinkingLevel === "off" && slot.temperature !== undefined
-            ? { temperature: slot.temperature }
-            : {})
-        }
-      ];
-    }
-  );
-  if (bindings.length) {
-    const snapshot = await api.agentTeams.setMemberModels({ bindings });
-    settingsStore?.markLoaded("agentTeams", snapshot);
-  }
-  return enabledMembers.length > 0 && bindings.length === enabledMembers.length;
 }
 
 async function bindRecommendedSkills(
@@ -324,7 +222,7 @@ export async function applyCreateBookWebnovelSetup(
       if (!mode.ok) return mode;
       const suite = upsertGenreSuiteInAgentsMd(mode.content, suiteBody);
       if (!suite.ok || !anchor) return suite;
-      return upsertStyleAnchorInAgentsMd(suite.content, anchor);
+      return upsertStyleAnchorInAgentsMd(suite.content, anchor, "initial_preset");
     });
     if (!merged.ok)
       uiMessage.warning(
@@ -370,44 +268,6 @@ export async function applyCreateBookWebnovelSetup(
     }
   }
 
-  try {
-    const team = await bindRecommendedTeam(api, input, bookId, settingsStore);
-    if (team) {
-      const allMembersBound = await syncTeamModels(
-        api,
-        team,
-        input,
-        preferences,
-        models,
-        settingsStore
-      );
-      if (isStillActive()) {
-        const planningSlot = preferences.planning;
-        const planningModel =
-          preferences.enabled && allMembersBound
-            ? models.find((item) => item.id === planningSlot.modelId)
-            : undefined;
-        if (planningModel) {
-          const defaults = defaultSlotForDualModel("planning", planningModel);
-          const thinkingLevel =
-            planningSlot.thinkingLevel ?? defaults.thinkingLevel;
-          const temperature = planningSlot.temperature ?? defaults.temperature;
-          context.applyStage({
-            teamMode: "team",
-            modelId: planningModel.id,
-            thinkingLevel,
-            ...(thinkingLevel === "off" && temperature !== undefined
-              ? { temperature }
-              : {})
-          });
-        } else {
-          context.applyStage({ teamMode: "team" });
-        }
-      }
-    }
-  } catch {
-    uiMessage.warning("作品已创建，但推荐云端团队未能绑定。");
-  }
   try {
     await bindRecommendedSkills(api, input, bookId, setup.trackPresetId);
   } catch {

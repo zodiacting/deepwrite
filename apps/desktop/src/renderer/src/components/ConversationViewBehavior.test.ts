@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ModelConfig } from "@maomaoxiezuo/contracts/renderer";
 import { useConversationModelOptions } from "../composables/useConversationModelOptions";
+import shellSource from "../WorkspaceShell.vue?raw";
 import conversationSource from "./AgentConversation.vue?raw";
 import composerSource from "./ConversationComposer.vue?raw";
 import composerLogicSource from "../composables/useConversationComposer.ts?raw";
@@ -14,6 +15,25 @@ import scrollSource from "../composables/useConversationScrollFollow.ts?raw";
 import modelOptionsSource from "../composables/useConversationModelOptions.ts?raw";
 
 describe("conversation view behavior", () => {
+  it("cancels deferred stage routing for manual model and parameter selections", () => {
+    for (const selection of [
+      "selectModel",
+      "selectLongModel",
+      "selectThinking",
+      "selectLongThinking",
+      "selectTemperature",
+      "selectLongTemperature"
+    ]) {
+      expect(shellSource.replace(/\s+/g, " ")).toContain(
+        `dualModelRouter.cancelPending(); ${selection}($event)`
+      );
+    }
+    expect(composerSource).not.toContain("selectAgentTeamMode");
+    expect(composerSource).not.toContain("dualModelTeamLead");
+    expect(composerSource).toContain("openWebnovelOnboarding");
+    expect(composerSource).toContain("reviewPending");
+  });
+
   it("does not rewrite the conversation scroll position for status-only proposal updates", () => {
     const tailFollowStart = scrollSource.indexOf(
       "function scheduleConversationTailFollow"

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
-import { saveBookAgentTeamBinding } from "../composables/useBookAgentTeamBinding";
 import { useBookBindingsDraft } from "../composables/useBookBindingsDraft";
 import { createScopedTranslator } from "../i18n";
 import { formatError } from "../i18n/errors";
@@ -42,8 +41,7 @@ const {
   changed,
   copySkills,
   copyMaterials,
-  markLibrariesSaved,
-  markTeamsSaved
+  markLibrariesSaved
 } = useBookBindingsDraft();
 const saving = ref(false);
 const confirming = ref(false);
@@ -82,14 +80,7 @@ async function save(): Promise<void> {
       markLibrariesSaved();
       if (target.value !== current) return;
     }
-    if (isDirty("team")) {
-      await saveBookAgentTeamBinding({
-        bookId: current.bookId,
-        workspaceType: current.workspaceType,
-        teamIds: [...selectedTeams.value]
-      });
-      markTeamsSaved();
-    }
+
     if (target.value === current) {
       uiMessage.success(bindingsT("saved"));
       current.close();
@@ -209,15 +200,7 @@ onBeforeUnmount(() => {
                   </li>
                 </ul>
                 <p v-else class="book-bindings-current">
-                  {{
-                    section === "team"
-                      ? enabledTeamName
-                        ? bindingsT("usesEnabledTeam", {
-                            name: enabledTeamName
-                          })
-                        : bindingsT("noEnabledTeam")
-                      : bindingsT("notBound")
-                  }}
+                  {{ bindingsT("notBound") }}
                 </p>
               </section>
             </aside>

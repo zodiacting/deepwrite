@@ -1,3 +1,4 @@
+import type { WritingContextRole } from "./writing-context-policy";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import {
   SUBAGENT_DRAW_MAX_COUNT,
@@ -59,7 +60,8 @@ export function subagentModeSystemRequirements(
     "systemPromptRequirements" | "pureReadSystemPromptRequirements"
   >,
   mode: SubagentAgentMode,
-  toolNames?: readonly string[]
+  toolNames?: readonly string[],
+  role?: WritingContextRole
 ): string | Promise<string> | undefined {
   if (mode === "pure-bare") return undefined;
   const requirements =
@@ -67,7 +69,7 @@ export function subagentModeSystemRequirements(
       ? input.pureReadSystemPromptRequirements
       : input.systemPromptRequirements;
   return typeof requirements === "function"
-    ? requirements(toolNames)
+    ? requirements(toolNames, role)
     : requirements;
 }
 

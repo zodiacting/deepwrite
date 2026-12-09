@@ -1,0 +1,219 @@
+import { expect, it } from "vitest";
+import {
+  applyWritingContextPolicy,
+  WRITING_CONTEXT_POLICIES,
+  writingContextRole,
+  stripStyleAnchorContext
+} from "./writing-context-policy";
+import { selectRelevantSkillReferences } from "./workspace-skill-references";
+import type { AgentRunInput } from "./runtime-types";
+
+const entry = {
+  id: "cloud:prose",
+  title: "正文",
+  source: "attached-skill" as const,
+  content: "方法"
+};
+const input: AgentRunInput = {
+  sessionId: "s",
+  runId: "r",
+  prompt: "只做规划",
+  workspaceContext: {
+    attachedSkills: [
+      entry,
+      { ...entry, id: "cloud:prose:ref:exemplar-x.md", content: "外部剧情" },
+      {
+        ...entry,
+        id: "cloud:prose:ref:micro",
+        title: "references/anti-ai-contrastive-examples.md",
+        content: "表达对照"
+      }
+    ],
+    attachedMaterials: [
+      {
+        id: "m",
+        title: "用户样章",
+        content: "私有样章",
+        source: "attached-material",
+        kind: "draft"
+      }
+    ]
+  }
+};
+it("separates planning from user and external prose even when explicitly requested by skill name", () => {
+  const scoped = applyWritingContextPolicy(input, "planning");
+  expect(JSON.stringify(scoped)).not.toContain("外部剧情");
+  expect(JSON.stringify(scoped)).not.toContain("私有样章");
+  expect(JSON.stringify(scoped)).not.toContain("表达对照");
+});
+it("gives drafting only user style samples and no-plot contrasts", () => {
+  const scoped = applyWritingContextPolicy(input, "drafting");
+  expect(JSON.stringify(scoped)).toContain("私有样章");
+  expect(JSON.stringify(scoped)).not.toContain("外部剧情");
+  expect(
+    selectRelevantSkillReferences(scoped, [entry], "drafting").map(
+      (x) => x.content
+    )
+  ).toContain("表达对照");
+});
+it("keeps all five roles explicit and local polishing minimal", () => {
+  expect(Object.keys(WRITING_CONTEXT_POLICIES)).toEqual([
+    "planning",
+    "drafting",
+    "review",
+    "local_polish",
+    "style_anchor"
+  ]);
+  expect(WRITING_CONTEXT_POLICIES.local_polish).toMatchObject({
+    userSamples: false,
+    externalSamples: false,
+    genreCards: false,
+    styleAnchor: false,
+    previousTail: false
+  });
+});
+
+it.each(["重写第1章章卡", "不要重写正文，只做规划", "draft chapter 1 outline"])(
+  "keeps %s in planning",
+  (prompt) => {
+    expect(writingContextRole({ ...input, prompt })).toBe("planning");
+  }
+);
+it("does not restore mixed writer history into planning", () => {
+  const scoped = applyWritingContextPolicy(
+    {
+      ...input,
+      conversationHistory: [
+        {
+          role: "assistant",
+          content: "PRIVATE_SAMPLE",
+          createdAt: "2026-12-09T00:00:00Z"
+        }
+      ]
+    },
+    "planning"
+  );
+  expect(scoped.conversationHistory).toEqual([]);
+});
+it("strips legacy unmarked anchors only from the runtime copy", () => {
+  const text =
+    "# Book\n## 本书文风锚点（Style Anchor）\nPRIVATE_SAMPLE\n## 剧情\n事实";
+  expect(stripStyleAnchorContext(text)).not.toContain("PRIVATE_SAMPLE");
+  expect(stripStyleAnchorContext(text)).toContain("事实");
+});
+
+it.each([
+  "根据章卡写正文",
+  "按当前章卡续写第2章",
+  "依据已确认的第 1 章章卡写出正文"
+])("keeps %s in drafting", (prompt) => {
+  expect(writingContextRole({ ...input, prompt })).toBe("drafting");
+});
+
+it("classifies the actual onboarding and daily prose prompts", async () => {
+  const { webnovelOnboardingPrompt, webnovelDailyWorkflowPrompts } =
+    await import("../../../apps/desktop/src/renderer/src/utils/webnovelOnboardingPrompts");
+  for (const locale of ["zh-CN", "en-US"] as const) {
+    expect(
+      writingContextRole({
+        ...input,
+        prompt: webnovelOnboardingPrompt(locale, "starterTwo")
+      })
+    ).toBe("drafting");
+    for (const p of webnovelDailyWorkflowPrompts(locale).filter((x) =>
+      ["slow_draft", "two_part_draft"].includes(x.id)
+    ))
+      expect(writingContextRole({ ...input, prompt: p.prompt })).toBe(
+        "drafting"
+      );
+  }
+});
+
+it("keeps nested legacy anchor sections out of planning", () => {
+  expect(
+    stripStyleAnchorContext(
+      "## Style Anchor\n### 作者样章\nPRIVATE_SAMPLE\n## 剧情\n事实"
+    )
+  ).toBe("## 剧情\n事实");
+});
+it("scopes legacy tool outputs by metadata, not words inside normal material", async () => {
+  const { scopedWritingTools } = await import("./writing-context-tools");
+  const tool = {
+    name: "query_linked_material_entries",
+    label: "read",
+    description: "read",
+    parameters: { type: "object" },
+    execute: async () => ({
+      content: [
+        { type: "text", text: "【物理规则】\n\n测试 sample 及文风用语。" }
+      ],
+      details: {}
+    })
+  } as import("@earendil-works/pi-agent-core").AgentTool;
+  const result = await scopedWritingTools([tool], "planning")[0]!.execute(
+    "a",
+    {}
+  );
+  expect(JSON.stringify(result)).toContain("测试 sample");
+  const sample = {
+    ...tool,
+    execute: async () => ({
+      content: [{ type: "text", text: "【作者样章】\n\nPRIVATE_SAMPLE" }],
+      details: {}
+    })
+  } as typeof tool;
+  expect(
+    JSON.stringify(
+      await scopedWritingTools([sample], "planning")[0]!.execute("a", {})
+    )
+  ).not.toContain("PRIVATE_SAMPLE");
+});
+
+it.each(["list", "search", "read"])(
+  "filters legacy material %s by entry titles",
+  async (mode) => {
+    const { queryAttachedMaterials } = await import("./material-catalog");
+    const { scopedWritingTools } = await import("./writing-context-tools");
+    const items = [
+      {
+        id: "sample",
+        title: "用户样章",
+        kind: "draft" as const,
+        content: "PRIVATE_SAMPLE",
+        source: "attached-material" as const
+      },
+      {
+        id: "facts",
+        title: "物理规则",
+        kind: "other" as const,
+        content: "正文中提到 sample 是取样。",
+        source: "attached-material" as const
+      }
+    ];
+    const tool = {
+      name: "query_linked_material_entries",
+      label: "read",
+      description: "read",
+      parameters: { type: "object" },
+      execute: async () => ({
+        content: [
+          {
+            type: "text",
+            text: queryAttachedMaterials(items, {
+              mode,
+              entry_id: "sample",
+              query: ""
+            })
+          }
+        ],
+        details: {}
+      })
+    } as import("@earendil-works/pi-agent-core").AgentTool;
+    const result = await scopedWritingTools([tool], "planning")[0]!.execute(
+      "a",
+      {}
+    );
+    expect(JSON.stringify(result)).not.toContain("PRIVATE_SAMPLE");
+    if (mode !== "read") expect(JSON.stringify(result)).toContain("取样");
+  }
+);

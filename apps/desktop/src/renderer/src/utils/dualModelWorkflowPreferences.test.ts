@@ -74,26 +74,10 @@ describe("dual model workflow preferences", () => {
     expect(stageCategoryForLongRoot("plot_design")).toBe("planning");
   });
 
-  it("uses the planning slot for team leads when configured", () => {
-    const preferences = {
-      ...DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
-      enabled: true,
-      planning: { modelId: "reasoner" }
-    };
-    expect(resolveEffectiveStageCategory("drafting", true, preferences)).toBe(
-      "planning"
-    );
-    expect(resolveEffectiveStageCategory("drafting", false, preferences)).toBe(
-      "drafting"
-    );
-    expect(resolveEffectiveStageCategory(null, true, preferences)).toBeNull();
-    expect(
-      resolveEffectiveStageCategory(
-        "drafting",
-        true,
-        DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES
-      )
-    ).toBe("drafting");
+  it("resolves the actual stage without team-specific routing", () => {
+    expect(resolveEffectiveStageCategory("drafting")).toBe("drafting");
+    expect(resolveEffectiveStageCategory("planning")).toBe("planning");
+    expect(resolveEffectiveStageCategory(null)).toBeNull();
   });
 
   it.each([{ modelId: "flash", thinkingLevel: "off" }, "obsolete-value"])(

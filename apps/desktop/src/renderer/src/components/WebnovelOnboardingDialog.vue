@@ -13,11 +13,6 @@ import {
   DEFAULT_WEBNOVEL_NARRATIVE_MODE,
   type WebnovelNarrativeMode
 } from "@maomaoxiezuo/contracts/renderer";
-import {
-  agentTeamMemberParentId,
-  agentTeamSupportsBook,
-  classifyAgentTeamMemberRole
-} from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 import { locale } from "../i18n";
 import { buildModelSelectOptions } from "../utils/modelSelectOptions";
@@ -28,7 +23,6 @@ import {
   dualModelPresetApplicationHint,
   dualModelPresetText,
   isLightweightDraftingModel,
-  isReviewerTeamMember,
   resolveDualModelPreset,
   type DualModelKind,
   type DualModelPresetId
@@ -93,7 +87,6 @@ const emit = defineEmits<{
 }>();
 
 const autoSwitch = ref(true);
-const syncTeam = ref(true);
 const selectedBookId = ref("");
 const trackPresetId = ref<WebnovelTrackPresetId>("none");
 const narrativeMode = ref<WebnovelNarrativeMode>(
@@ -102,7 +95,6 @@ const narrativeMode = ref<WebnovelNarrativeMode>(
 const narrativeModeLoading = ref(false);
 const narrativeModeDirty = ref(false);
 let narrativeModeRequestId = 0;
-const selectedTeamId = ref<string | null>(null);
 const linkedSkillIdsByKind = ref<LinkedSkillIdsByKind>({
   general: [],
   plot: [],
@@ -221,71 +213,6 @@ const activeBook = computed(() =>
 const selectedBook = computed(() =>
   props.books.find((book) => book.id === selectedBookId.value)
 );
-const targetWorkspaceType = computed(
-  () =>
-    selectedBook.value?.workspaceType ??
-    activeBook.value?.workspaceType ??
-    "short"
-);
-const availableTeams = computed(() =>
-  (props.agentTeamCatalog?.teams ?? []).filter((team) =>
-    agentTeamSupportsBook(team, targetWorkspaceType.value)
-  )
-);
-const selectedTeam = computed(
-  () =>
-    availableTeams.value.find((team) => team.id === selectedTeamId.value) ??
-    null
-);
-const teamMemberTargets = computed(() => {
-  const team = selectedTeam.value;
-  if (!team) return [];
-  const baseParentId =
-    targetWorkspaceType.value === "long"
-      ? "long"
-      : targetWorkspaceType.value === "script"
-        ? "script"
-        : "short";
-  const parentAgentId = agentTeamMemberParentId(team, baseParentId);
-  const members =
-    team.settings.teams.find((group) => group.parentAgentId === parentAgentId)
-      ?.subagents ?? [];
-  return members
-    .filter((member) => member.enabled)
-    .map((member) => ({
-      teamId: team.id,
-      parentAgentId,
-      memberId: member.id,
-      role: classifyAgentTeamMemberRole(member),
-      name: member.name
-    }));
-});
-const teamBindings = computed<AgentTeamMemberModelInput[]>(() =>
-  teamMemberTargets.value.flatMap((target) => {
-    const slot = settingsFor(target.role);
-    if (!slot.modelId) return [];
-    const model = modelFor(slot.modelId);
-    const thinkingLevel =
-      target.role === "planning" &&
-      presetIds.value.planning === "deep" &&
-      model &&
-      isReviewerTeamMember({ id: target.memberId, name: target.name })
-        ? resolveDualModelPreset("planning", "balanced", model).thinkingLevel
-        : slot.thinkingLevel;
-    return [
-      {
-        teamId: target.teamId,
-        parentAgentId: target.parentAgentId,
-        memberId: target.memberId,
-        modelId: slot.modelId,
-        ...(thinkingLevel ? { thinkingLevel } : {}),
-        ...(thinkingLevel === "off" && slot.temperature !== undefined
-          ? { temperature: slot.temperature }
-          : {})
-      }
-    ];
-  })
-);
 function resetDraft(): void {
   selectedBookId.value = activeBook.value?.id ?? "";
   trackPresetId.value = "none";
@@ -300,11 +227,6 @@ function resetDraft(): void {
     planning: detectPreset("planning", planning.value),
     drafting: detectPreset("drafting", drafting.value)
   };
-  syncTeam.value = true;
-  selectedTeamId.value = selectedBook.value
-    ? (props.agentTeamCatalog?.bookBindings?.[selectedBook.value.id]?.[0] ??
-      null)
-    : null;
   linkedSkillIdsByKind.value = copySkills(
     selectedBook.value?.linkedSkillIdsByKind
   );
@@ -365,18 +287,7 @@ watch(selectedBookId, () => {
   linkedSkillIdsByKind.value = copySkills(
     selectedBook.value?.linkedSkillIdsByKind
   );
-  const bound = selectedBook.value
-    ? props.agentTeamCatalog?.bookBindings?.[selectedBook.value.id]?.[0]
-    : undefined;
-  selectedTeamId.value = bound ?? null;
   void refreshNarrativeMode();
-});
-watch([targetWorkspaceType, availableTeams], () => {
-  if (
-    selectedTeamId.value &&
-    !availableTeams.value.some((team) => team.id === selectedTeamId.value)
-  )
-    selectedTeamId.value = null;
 });
 function settingsFor(kind: DualModelKind): DualModelSlotPreference {
   return kind === "planning" ? planning.value : drafting.value;
@@ -509,13 +420,13 @@ function saveAndApply(): void {
   };
   emit("save", {
     preferences,
-    teamBindings: syncTeam.value ? teamBindings.value : [],
+    teamBindings: [],
     bookPlan,
     linkedSkillIdsByKind: copySkills(linkedSkillIdsByKind.value),
     skillsLoaded: skillsLoaded.value,
-    selectedTeamId: selectedTeamId.value,
-    selectedTeam: selectedTeam.value,
-    syncTeam: syncTeam.value,
+    selectedTeamId: null,
+    selectedTeam: null,
+    syncTeam: false,
     initialPrompt: "",
     sendImmediately: false,
     locale: locale.value === "en-US" ? "en-US" : "zh-CN",
@@ -719,49 +630,6 @@ function skillSelected(skillId: string): boolean {
                 ><small>{{ t("autoSwitchHint") }}</small></span
               ></label
             >
-          </section>
-          <section class="binding-card">
-            <h3>{{ t("teamTitle") }}</h3>
-            <template v-if="selectedBook">
-              <PopupSelect
-                :model-value="selectedTeamId ?? ''"
-                :options="[
-                  { value: '', label: t('singleAgentMode') },
-                  ...availableTeams.map((team) => ({
-                    value: team.id,
-                    label: team.name
-                  }))
-                ]"
-                :accessible-label="t('teamTitle')"
-                :menu-z-index="2100"
-                @update:model-value="selectedTeamId = String($event) || null"
-              />
-              <p v-if="selectedTeam" class="binding-note">
-                {{
-                  t("teamPreview", {
-                    planning:
-                      teamMemberTargets
-                        .filter((member) => member.role === "planning")
-                        .map((member) => member.name)
-                        .join("、") || t("none"),
-                    drafting:
-                      teamMemberTargets
-                        .filter((member) => member.role === "drafting")
-                        .map((member) => member.name)
-                        .join("、") || t("none")
-                  })
-                }}
-              </p>
-              <label v-if="selectedTeam" class="toggle-row"
-                ><input v-model="syncTeam" type="checkbox" /><span
-                  ><strong>{{ t("syncTeam") }}</strong
-                  ><small>{{ t("syncTeamHint") }}</small></span
-                ></label
-              >
-            </template>
-            <p v-else class="binding-note">
-              {{ t("selectBookForBindings") }}
-            </p>
           </section>
           <section class="binding-card">
             <h3>{{ t("cloudSkillsTitle") }}</h3>

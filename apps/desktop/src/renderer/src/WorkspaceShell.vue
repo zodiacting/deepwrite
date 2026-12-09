@@ -31,12 +31,6 @@ import type {
   LinkedSkillIdsByKind
 } from "@maomaoxiezuo/contracts/renderer";
 import { createShortWorkspaceContentRevision } from "@maomaoxiezuo/contracts";
-import {
-  activeAgentTeams,
-  agentTeamMemberParentId,
-  classifyAgentTeamMemberRole,
-  resolveLongAgentIdForRoot
-} from "@maomaoxiezuo/contracts/renderer";
 import type {
   BookTransferAction,
   BookTransferDialogMode
@@ -58,10 +52,7 @@ import {
   WorkspaceFeatureModules
 } from "./components/lazyAppComponents";
 import { useAgentConversation } from "./composables/useAgentConversation";
-import {
-  allTeamMembersHaveModelBindings,
-  isTeamDispatchOnly
-} from "./utils/teamDispatchOnly";
+import { isTeamDispatchOnly } from "./utils/teamDispatchOnly";
 import { useAppearance } from "./composables/useAppearance";
 import { useCatalogDocumentLoader } from "./composables/useCatalogDocumentLoader";
 import { useCatalogDocumentPersistence } from "./composables/useCatalogDocumentPersistence";
@@ -364,7 +355,6 @@ const {
   updateShowContextUsage,
   updateTextAttachmentMaxCharacters,
   updateContextCompaction,
-  updateTeamOutput,
   generalSwitchEvents,
   updateUseNetworkProxy,
   updateWorkspacePaneLayout
@@ -1450,8 +1440,6 @@ const {
         (l ? selectLongThinking : selectThinking)(p.thinkingLevel);
       if (p.temperature !== undefined)
         (l ? selectLongTemperature : selectTemperature)(p.temperature);
-      if (p.teamMode)
-        (l ? selectLongAgentTeamMode : selectAgentTeamMode)(p.teamMode);
     },
     drainConversationRegistry: conversationRuntimeRegistry.drain,
     dispatchPrompt: dispatchWebnovelWorkflowPrompt
@@ -1593,7 +1581,6 @@ const {
   availableSkillReferences: activeLongSkillReferences,
   dispose: disposeLongConversation,
   newConversation: newLongConversation,
-  selectAgentTeamMode: selectLongAgentTeamMode,
   selectApprovalMode: selectLongApprovalMode,
   selectConversation: selectLongConversation,
   selectModel: selectLongModel,
@@ -1669,7 +1656,6 @@ const {
   conversationContext: writingConversationContext,
   dispose: disposeShortConversation,
   newConversation: newShortConversation,
-  selectAgentTeamMode,
   selectApprovalMode,
   selectConversation,
   selectModel,
@@ -1738,53 +1724,8 @@ const activeDualModelConversation = computed(() =>
     ? activeLongConversation.value
     : activeConversation.value
 );
-const dualModelTeamTargets = computed(() => {
-  const catalog = settingsStore.agentTeamCatalog;
-  const document = activeAgentDocument.value;
-  const longBookSelected = activeLongBookId.value !== null;
-  const workspaceType = longBookSelected ? "long" : document.workspaceType;
-  const parentAgentId = longBookSelected
-    ? resolveLongAgentIdForRoot(activeLongAgentRoot.value)
-    : document.shortAgentId;
-  if (
-    !catalog ||
-    !parentAgentId ||
-    (workspaceType !== "long" &&
-      workspaceType !== "short" &&
-      workspaceType !== "script")
-  )
-    return [];
-  const bookId = longBookSelected
-    ? activeLongBookId.value
-    : document.workspaceId;
-  const active = activeAgentTeams(catalog, workspaceType, bookId ?? undefined);
-  return active.teams.flatMap((team) => {
-    const teamParentId = agentTeamMemberParentId(team, parentAgentId);
-    const group = team.settings.teams.find(
-      (candidate) => candidate.parentAgentId === teamParentId
-    );
-    return (group?.subagents ?? [])
-      .filter((member) => member.enabled)
-      .map((member) => ({
-        teamId: team.id,
-        parentAgentId: teamParentId,
-        memberId: member.id,
-        role: classifyAgentTeamMemberRole(member)
-      }));
-  });
-});
-const dualModelTeamLeadActive = computed(
-  () =>
-    dualModelPreferences.value.enabled &&
-    activeDualModelConversation.value?.agentTeamMode.value === "team" &&
-    allTeamMembersHaveModelBindings(
-      dualModelTeamTargets.value,
-      settingsStore.agentTeamCatalog
-    )
-);
 const dualModelRouter = useDualModelStageRouting({
   stageCategory: () => activeDualModelStage.value,
-  teamLeadActive: () => dualModelTeamLeadActive.value,
   conversation: () => activeDualModelConversation.value,
   selectModel: (modelId) =>
     isLongWorkspaceActive.value
@@ -1832,15 +1773,6 @@ const onboardingActiveBook = computed(() => {
 const webnovelOnboardingExecuting = ref(false);
 
 function openWebnovelOnboarding(): void {
-  if (!settingsStore.agentTeamCatalog) {
-    const api = window.maomaoxiezuo;
-    if (api)
-      void settingsStore
-        .ensureAgentTeamsLoaded(() => api.agentTeams.list())
-        .catch((error: unknown) =>
-          uiMessage.warning(formatError(error, t("failedToLoadAgentTeams")))
-        );
-  }
   webnovelOnboardingOpen.value = true;
 }
 
@@ -1917,21 +1849,17 @@ async function saveWebnovelOnboarding(payload: {
           await selectResource(target);
         },
         refreshCatalog: loadCatalogSnapshot,
-        refreshLongBooks: loadLongBookList,
-        setAgentTeamMemberModels
+        refreshLongBooks: loadLongBookList
       },
       models: {
         currentCategory: () => activeDualModelStage.value,
-        teamLeadActive: () => dualModelTeamLeadActive.value,
         longWorkspaceActive: () => activeLongBookId.value !== null,
         selectLongModel,
         selectLongThinking,
         selectLongTemperature,
-        selectLongAgentTeamMode,
         selectShortModel: selectModel,
         selectShortThinking: selectThinking,
-        selectShortTemperature: selectTemperature,
-        selectShortAgentTeamMode: selectAgentTeamMode
+        selectShortTemperature: selectTemperature
       },
       conversation: {
         drainConversationRegistry: conversationRuntimeRegistry.drain,
@@ -2511,7 +2439,7 @@ const scriptAdaptation = createScriptAdaptationHandoff({
       : Promise.resolve(true),
   teamCatalogChanged: (catalog) =>
     settingsStore.markLoaded("agentTeams", catalog),
-  open: async (book, teamMode) => {
+  open: async (book) => {
     await loadCatalogSnapshot();
     const node = findResourceNodeWhere(
       (candidate) =>
@@ -2527,12 +2455,6 @@ const scriptAdaptation = createScriptAdaptationHandoff({
       });
     await nextTick();
     await conversationRuntimeRegistry.drain();
-    if (
-      teamMode &&
-      !isLongWorkspaceActive.value &&
-      activeDocument.value.workspaceId === book.id
-    )
-      activeConversation.value?.selectAgentTeamMode(teamMode);
   },
   resume: (bookId, task) => {
     const conversation = activeConversation.value;
@@ -2637,18 +2559,12 @@ const writingContinuation = createDecompositionWritingContinuation({
     await transformationWorkspace.openTarget(target);
     await nextTick();
     await conversationRuntimeRegistry.drain();
-    if (
-      target.kind === "script" &&
-      !isLongWorkspaceActive.value &&
-      activeDocument.value.workspaceId === target.bookId
-    )
-      activeConversation.value?.selectAgentTeamMode("team");
   },
   async adapt(bookId, options) {
     await loadLongBookList({ force: true });
     conversationForKey(longConversationKey(bookId, "draft"), `long:${bookId}`);
     await conversationRuntimeRegistry.drain();
-    await scriptAdaptation.start(bookId, { ...options, teamMode: "team" });
+    await scriptAdaptation.start(bookId, { ...options, teamMode: "normal" });
   },
   async decompose(source, kind) {
     if (source) {
@@ -3132,7 +3048,6 @@ onBeforeUnmount(() => {
     @update-show-context-usage="updateShowContextUsage"
     @update-text-attachment-max-characters="updateTextAttachmentMaxCharacters"
     @update-context-compaction="updateContextCompaction"
-    @update-team-output="updateTeamOutput"
     v-on="generalSwitchEvents"
     @update-use-network-proxy="updateUseNetworkProxy"
     @update-workspace-pane-layout="updateWorkspacePaneLayout"
@@ -3183,7 +3098,6 @@ onBeforeUnmount(() => {
       @create-book="openCreateBookDialog"
       @open-dialog="featureHost.openWorkspaceDialog"
       @open-chat-assistant="chatAssistant.open"
-      @open-agent-teams="featureHost.openAgentTeams"
       @open-marketplace="featureHost.openMarketplace"
       @open-cloud-backup="featureHost.openCloudBackup"
       @open-device-sync="featureHost.openDeviceSync"
@@ -3259,7 +3173,6 @@ onBeforeUnmount(() => {
     <LongWorkspaceModule
       v-if="activeFeature === 'long-workspace'"
       :dual-model-stage-category="dualModelRouter.effectiveCategory.value"
-      :dual-model-team-lead="dualModelTeamLeadActive"
       :conversation-controller="activeLongConversation"
       :book="activeLongBookSummary"
       :selection="activeLongSelection"
@@ -3293,11 +3206,19 @@ onBeforeUnmount(() => {
       @open-webnovel-onboarding="openWebnovelOnboarding"
       @stop="stopLongGeneration"
       @suggestion="useLongSuggestion"
-      @select-model="selectLongModel"
-      @select-thinking="selectLongThinking"
-      @select-temperature="selectLongTemperature"
+      @select-model="
+        dualModelRouter.cancelPending();
+        selectLongModel($event);
+      "
+      @select-thinking="
+        dualModelRouter.cancelPending();
+        selectLongThinking($event);
+      "
+      @select-temperature="
+        dualModelRouter.cancelPending();
+        selectLongTemperature($event);
+      "
       @select-approval="selectLongApprovalMode"
-      @select-agent-team-mode="selectLongAgentTeamMode"
       @review-edit="reviewLongAgentEdit"
       @locate-edit-proposal="locateAcceptedEditProposal"
       @approve-long-proposal="approveLongProposal"
@@ -3330,7 +3251,6 @@ onBeforeUnmount(() => {
     <WritingWorkspaceModule
       v-if="activeFeature === 'conversation'"
       :dual-model-stage-category="dualModelRouter.effectiveCategory.value"
-      :dual-model-team-lead="dualModelTeamLeadActive"
       :conversation-controller="activeConversation"
       :conversation-context="writingConversationContext"
       :editor="writingEditorViewModel"
@@ -3358,7 +3278,7 @@ onBeforeUnmount(() => {
         )
       "
       @restore-adaptation-source="openExistingLongBook"
-      @configure-adaptation="featureHost.openAgentTeams"
+      @configure-adaptation="openWebnovelOnboarding"
       @configure-adaptation-models="featureHost.openSettings('custom-models')"
       @update:draft="updateComposerDraft"
       @new-conversation="featureHost.newConversation"
@@ -3369,11 +3289,19 @@ onBeforeUnmount(() => {
       @open-webnovel-onboarding="openWebnovelOnboarding"
       @toggle-left="leftCollapsed = !leftCollapsed"
       @toggle-right="rightCollapsed = !rightCollapsed"
-      @select-model="selectModel"
-      @select-thinking="selectThinking"
-      @select-temperature="selectTemperature"
+      @select-model="
+        dualModelRouter.cancelPending();
+        selectModel($event);
+      "
+      @select-thinking="
+        dualModelRouter.cancelPending();
+        selectThinking($event);
+      "
+      @select-temperature="
+        dualModelRouter.cancelPending();
+        selectTemperature($event);
+      "
       @select-approval="selectApprovalMode"
-      @select-agent-team-mode="selectAgentTeamMode"
       @review-edit="reviewAgentEdit"
       @locate-edit-proposal="locateAcceptedEditProposal"
       @discard-edit-proposal="discardAgentEdit"
@@ -3523,7 +3451,6 @@ onBeforeUnmount(() => {
     :active-book-id="onboardingActiveBook?.bookId ?? null"
     :active-workspace-type="onboardingActiveBook?.workspaceType ?? null"
     :agent-team-catalog="settingsStore.agentTeamCatalog"
-    :team-targets="dualModelTeamTargets"
     :executing="webnovelOnboardingExecuting"
     @close="webnovelOnboardingOpen = false"
     @save="saveWebnovelOnboarding"

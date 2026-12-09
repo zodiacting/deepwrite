@@ -1,4 +1,9 @@
 import {
+  allowedWritingSkill,
+  writingContextRole,
+  type WritingContextRole
+} from "./writing-context-policy";
+import {
   extractGenreSuiteBlockFromAgentsMd,
   extractLegacyGenreSuiteFromAgentsMd,
   extractNarrativeModeBlockFromAgentsMd,
@@ -90,6 +95,14 @@ export function isSampleReference(skill: AttachedSkillSnapshot): boolean {
     skill.id.includes(":ref:samples/") ||
     skill.title.includes("references/samples/") ||
     (skill.description ?? "").includes("references/samples/")
+  );
+}
+
+export function isContrastiveProseReference(
+  skill: AttachedSkillSnapshot
+): boolean {
+  return /anti-ai-contrastive-examples(?:-short)?\.md/iu.test(
+    `${skill.id} ${skill.title}`
   );
 }
 
@@ -384,7 +397,8 @@ function keywords(text: string): string[] {
 /** Only selected parents' Main-authorized reference cards can be preloaded. */
 export function selectRelevantSkillReferences(
   input: AgentRunInput,
-  entries: readonly AttachedSkillSnapshot[]
+  entries: readonly AttachedSkillSnapshot[],
+  role: WritingContextRole = writingContextRole(input)
 ): AttachedSkillSnapshot[] {
   const context = input.workspaceContext;
   const writing = context?.scriptWorkspace ?? context?.shortWorkspace;
@@ -429,7 +443,7 @@ export function selectRelevantSkillReferences(
       .join(" ")
   );
   const promptQuery = normalize(input.prompt);
-  const drafting = isDraftingPrompt(promptQuery);
+  const drafting = role === "drafting";
   const promptWords = new Set(keywords(promptQuery));
   const backgroundWords = new Set(keywords(backgroundQuery));
   const matches = (words: string[], query: string) => {
@@ -445,6 +459,7 @@ export function selectRelevantSkillReferences(
     (skill) =>
       /^cloud:[^:]+:ref:[^:]+$/u.test(skill.id) &&
       parents.has(skill.id.split(":ref:")[0]!) &&
+      allowedWritingSkill(skill, role) &&
       !isSampleReference(skill) &&
       !isReviewerProseCard(skill)
   );
@@ -525,7 +540,10 @@ export function selectRelevantSkillReferences(
       };
     })
     .filter(
-      ({ skill, score }) => score > 0 || (drafting && isProseCraft(skill))
+      ({ skill, score }) =>
+        score > 0 ||
+        (drafting &&
+          (isProseCraft(skill) || isContrastiveProseReference(skill)))
     )
     .sort(
       (a, b) => b.score - a.score || b.exact - a.exact || a.order - b.order
@@ -582,6 +600,11 @@ export function selectRelevantSkillReferences(
   const exemplar = exemplars.find(
     ({ skill }) => skill.content.length <= 5_500
   )?.skill;
-  if (exemplar) selected.push(exemplar);
+  if (exemplar && allowedWritingSkill(exemplar, role)) selected.push(exemplar);
+  if (drafting) {
+    const contrast = candidates.find(isContrastiveProseReference);
+    if (contrast && !selected.some((item) => item.id === contrast.id))
+      selected.push(contrast);
+  }
   return selected;
 }

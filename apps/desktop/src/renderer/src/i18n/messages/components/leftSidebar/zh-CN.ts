@@ -1,4 +1,5 @@
 export default {
+  stageModels: "阶段模型",
   cloudSkills: "云端技能库",
   brandName: "毛毛写作",
   enableMoreFeatures: "启用其他功能",

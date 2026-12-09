@@ -1,3 +1,4 @@
+import { CHAPTER_CARD_GUIDANCE } from "../chapter-card-policy";
 import { StringEnum, Type, type TSchema } from "@earendil-works/pi-ai";
 import { LONG_STAGES, LONG_TOOL_DOCUMENTS } from "./entity-registry";
 
@@ -63,6 +64,7 @@ export const summaryParameter = Type.String({
 export const contentParameter = Type.String({
   maxLength: 10_000_000,
   description:
+    CHAPTER_CARD_GUIDANCE +
     '该对象自身的正文文本；传入空字符串（content=""）表示清空目标正文，保留对象；创建时表示初始正文为空。写小说正文时不得混入章节标题、相邻章节、分析过程或写作说明。'
 });
 

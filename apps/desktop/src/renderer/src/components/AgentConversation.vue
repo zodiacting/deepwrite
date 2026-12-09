@@ -2,7 +2,6 @@
 import { createScopedTranslator } from "../i18n";
 import { computed, inject, nextTick, ref, watch } from "vue";
 import {
-  type AgentTeamRunMode,
   type AgentUserInputAnswer,
   type AgentUserInputRequestedPayload,
   type LibraryAgentDomain,
@@ -74,7 +73,6 @@ const props = withDefaults(
     webSearchEnabled: boolean;
     temperature: number;
     approvalMode: AgentApprovalMode;
-    agentTeamMode: AgentTeamRunMode;
     contextTitle: string;
     bookTitle: string;
     stageLabel: string;
@@ -84,7 +82,6 @@ const props = withDefaults(
     agentBookId?: string | undefined;
     agentBookGenre?: string | undefined;
     dualModelStageCategory?: DualModelStageCategory | null;
-    dualModelTeamLead?: boolean;
     allowLiveEditReview?: boolean;
     libraryDomain: LibraryAgentDomain | undefined;
     librarySkills: readonly Pick<LibraryAgentSkill, "name">[] | undefined;
@@ -159,7 +156,6 @@ const emit = defineEmits<{
   toggleWebSearch: [enabled: boolean];
   selectTemperature: [temperature: number];
   selectApproval: [mode: AgentApprovalMode];
-  selectAgentTeamMode: [mode: AgentTeamRunMode];
   openWebnovelOnboarding: [];
   reviewEdit: [
     payload: {
@@ -651,12 +647,10 @@ const {
         :web-search-disabled-reason="WORKSPACE_WEB_SEARCH_DISABLED_REASON"
         :temperature="temperature"
         :approval-mode="approvalMode"
-        :agent-team-mode="agentTeamMode"
         :agent-id="agentId"
         :agent-workspace-type="agentWorkspaceType"
         :agent-book-id="agentBookId"
         :dual-model-stage-category="dualModelStageCategory ?? null"
-        :dual-model-team-lead="dualModelTeamLead"
         :library-domain="libraryDomain"
         :available-skills="availableSkills"
         :available-materials="availableMaterials"
@@ -679,7 +673,6 @@ const {
         @toggle-web-search="emit('toggleWebSearch', $event)"
         @select-temperature="emit('selectTemperature', $event)"
         @select-approval="emit('selectApproval', $event)"
-        @select-agent-team-mode="emit('selectAgentTeamMode', $event)"
         @open-webnovel-onboarding="emit('openWebnovelOnboarding')"
       />
     </div>

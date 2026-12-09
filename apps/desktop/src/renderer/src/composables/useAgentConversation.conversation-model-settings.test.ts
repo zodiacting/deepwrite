@@ -214,7 +214,13 @@ describe("agent conversation controller: conversation-model-settings", () => {
     controller.selectThinkingLevel("off");
     controller.selectTemperature(1.2);
     controller.selectApprovalMode("auto-approve");
-    controller.selectAgentTeamMode("team");
+    controller.applyRunSettings({
+      selectedModelId: controller.selectedModelId.value,
+      thinkingLevel: controller.thinkingLevel.value,
+      temperature: controller.temperature.value,
+      approvalMode: controller.approvalMode.value,
+      agentTeamMode: "team"
+    });
 
     controller.newConversation();
     expect(controller.selectedModelId.value).toBe("writer");
@@ -258,7 +264,13 @@ describe("agent conversation controller: conversation-model-settings", () => {
     controller.selectThinkingLevel("off");
     controller.selectTemperature(1.2);
     controller.selectApprovalMode("auto-approve");
-    controller.selectAgentTeamMode("team");
+    controller.applyRunSettings({
+      selectedModelId: controller.selectedModelId.value,
+      thinkingLevel: controller.thinkingLevel.value,
+      temperature: controller.temperature.value,
+      approvalMode: controller.approvalMode.value,
+      agentTeamMode: "team"
+    });
 
     controller.applyModelSettings(settings);
 

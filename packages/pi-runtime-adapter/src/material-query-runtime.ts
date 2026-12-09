@@ -1,3 +1,9 @@
+import {
+  isNovelWritingContext,
+  isStyleSample,
+  writingContextRole,
+  WRITING_CONTEXT_POLICIES
+} from "./writing-context-policy";
 import { randomUUID } from "node:crypto";
 import {
   CatalogQueryMaterialsCommandEnvelopeSchema,
@@ -68,6 +74,15 @@ export function createMaterialQueryRunner(
     const response = await executor(command, signal);
     if (response.status !== "accepted") throw new Error(response.error.message);
     const result = MaterialQueryResultSchema.parse(response.payload);
+    if (
+      isNovelWritingContext(input) &&
+      !WRITING_CONTEXT_POLICIES[writingContextRole(input)].userSamples &&
+      result.entries.some(isStyleSample)
+    ) {
+      if (params.mode === "read")
+        throw new Error("当前角色不可读取用户样章正文。");
+      result.entries = result.entries.filter((entry) => !isStyleSample(entry));
+    }
     for (const entry of result.entries) revisions.set(entry.id, entry.revision);
     if (result.status === "not_found")
       return english

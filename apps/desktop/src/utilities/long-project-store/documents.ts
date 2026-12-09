@@ -211,7 +211,8 @@ export async function readAgentsMd(
 export async function writeAgentsMd(
   ctx: LongProjectStoreContext,
   projectDirectory: string,
-  content: string
+  content: string,
+  expectedContent?: string
 ): Promise<void> {
   const canonical = await secureDirectory(projectDirectory, "长篇项目目录");
   return await ctx.runExclusive(canonical, async () => {
@@ -222,17 +223,23 @@ export async function writeAgentsMd(
       );
     }
     const existing = await tryReadAgentsMdFile(canonical);
-    await commitLongProjectTransaction({
-      projectRoot: canonical,
-      operations: [
-        {
-          path: LONG_AGENTS_MD_PATH,
-          content,
-          ...(existing ? {} : { expectedSha256: null })
-        }
-      ],
-      maxFileBytes: MAX_LEDGER_RECORD_BYTES
-    });
+    if (expectedContent !== undefined && existing?.content !== expectedContent)
+      throw new Error("长篇上下文已变化，自动文风锚点未写入。");
+    await commitLongProjectTransaction(
+      {
+        projectRoot: canonical,
+        operations: [
+          {
+            path: LONG_AGENTS_MD_PATH,
+            content,
+            expectedSha256: existing?.sha256 ?? null
+          }
+        ],
+        maxFileBytes: MAX_LEDGER_RECORD_BYTES
+      },
+      undefined,
+      expectedContent !== undefined
+    );
   });
 }
 

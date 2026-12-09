@@ -2,7 +2,6 @@
 import { createScopedTranslator } from "../i18n";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import type {
-  AgentTeamRunMode,
   LibraryAgentDomain,
   LongAgentId,
   ModelConfig,
@@ -73,12 +72,10 @@ const props = defineProps<{
   thinkingLevel: ThinkingLevel;
   temperature: number;
   approvalMode: AgentApprovalMode;
-  agentTeamMode: AgentTeamRunMode;
   agentId: WorkspaceAgentId | LongAgentId | undefined;
   agentWorkspaceType: "short" | "script" | "long" | undefined;
   agentBookId?: string | undefined;
   dualModelStageCategory?: DualModelStageCategory | null;
-  dualModelTeamLead?: boolean;
   libraryDomain: LibraryAgentDomain | undefined;
   availableSkills: ComposerReferenceOption[];
   availableMaterials: ComposerReferenceOption[];
@@ -113,7 +110,6 @@ const emit = defineEmits<{
   toggleWebSearch: [enabled: boolean];
   selectTemperature: [temperature: number];
   selectApproval: [mode: AgentApprovalMode];
-  selectAgentTeamMode: [mode: AgentTeamRunMode];
   openWebnovelOnboarding: [];
 }>();
 
@@ -539,11 +535,9 @@ defineExpose({ focusInput });
                 type="button"
                 :aria-label="
                   t(
-                    props.dualModelTeamLead
-                      ? 'dualModelTeamLead'
-                      : props.dualModelStageCategory === 'planning'
-                        ? 'dualModelPlanning'
-                        : 'dualModelDrafting'
+                    props.dualModelStageCategory === 'planning'
+                      ? 'dualModelPlanning'
+                      : 'dualModelDrafting'
                   )
                 "
                 :title="t('openWebnovelOnboarding')"
@@ -551,11 +545,9 @@ defineExpose({ focusInput });
               >
                 {{
                   t(
-                    props.dualModelTeamLead
-                      ? "dualModelTeamLead"
-                      : props.dualModelStageCategory === "planning"
-                        ? "dualModelPlanning"
-                        : "dualModelDrafting"
+                    props.dualModelStageCategory === "planning"
+                      ? "dualModelPlanning"
+                      : "dualModelDrafting"
                   )
                 }}
               </button>

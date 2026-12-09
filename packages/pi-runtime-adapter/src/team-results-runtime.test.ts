@@ -8,7 +8,11 @@ import {
   type Api,
   type Model
 } from "@earendil-works/pi-ai";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import {
+  createLocalPolishRunner,
+  type LocalPolishRunner
+} from "./prose-local-polish-runner";
 import {
   buildSpawnSubagentTool,
   isSubagentToolProgressDetails,
@@ -24,7 +28,11 @@ import {
 import { formatProseGeometryReceipt } from "./prose-geometry";
 
 type Responses = Parameters<ReturnType<typeof fauxProvider>["setResponses"]>[0];
-function harness(responses: Responses, maxTokens = 100_000) {
+function harness(
+  responses: Responses,
+  maxTokens = 100_000,
+  polish?: LocalPolishRunner
+) {
   const faux = fauxProvider({
     api: `team-results-${Math.random()}`,
     provider: `team-results-${Math.random()}`,
@@ -34,12 +42,17 @@ function harness(responses: Responses, maxTokens = 100_000) {
   faux.setResponses(responses);
   const models = createModels();
   models.setProvider(faux.provider);
-  const store = createTeamResultStore("session");
+  const store = createTeamResultStore(
+    "session",
+    undefined,
+    polish ? { mode: "fix", workspaceType: "short" } : undefined
+  );
   const contexts: string[] = [],
     progress: SubagentToolProgress[] = [];
   let id = 0;
   const spawn = buildSpawnSubagentTool({
     parentSessionId: "session",
+    ...(polish ? { localPolishRunner: polish } : {}),
     model: { ...faux.getModel("writer"), maxTokens } as Model<Api>,
     thinkingLevel: "medium",
     streamFn: ((model, context, options) => {
@@ -313,12 +326,18 @@ describe("team delivery through the real child lifecycle", () => {
   it("adds sample reuse receipts only for same-section multi-feature overlap", async () => {
     const padding = Array.from(
       { length: 12 },
-      (_, index) => `雨声落在屋檐上，他把刚才的话又想了一遍，仍没有找到合适的回答。${index + 1}`
+      (_, index) =>
+        `雨声落在屋檐上，他把刚才的话又想了一遍，仍没有找到合适的回答。${index + 1}`
     ).join("\n\n");
     const text = `第1章 雨夜\n\n她先等了一会儿。\n\n沈清梨坐在树荫下看着凉快。\n\n许肆没有回答。\n\n${padding}`;
     const result = {
       text,
-      metadata: { characterCount: text.length, complete: true, completedSections: [], missingSections: [] },
+      metadata: {
+        characterCount: text.length,
+        complete: true,
+        completedSections: [],
+        missingSections: []
+      },
       includeProseGeometry: true
     };
     const receipt = teamResultProseGeometryReceipt(result, false, undefined, {
@@ -329,10 +348,15 @@ describe("team delivery through the real child lifecycle", () => {
     expect(receipt).toContain("沈清梨(P2)、许肆(P3)、树荫下看着凉快(P2)");
     const cleanText = Array.from(
       { length: 12 },
-      (_, index) => `她推开门，雨水落在肩头，抬眼看见街灯映在积水里，便沿着墙根慢慢走回家。${index + 1}`
+      (_, index) =>
+        `她推开门，雨水落在肩头，抬眼看见街灯映在积水里，便沿着墙根慢慢走回家。${index + 1}`
     ).join("\n\n");
     const clean = teamResultProseGeometryReceipt(
-      { ...result, text: cleanText, metadata: { ...result.metadata, characterCount: cleanText.length } },
+      {
+        ...result,
+        text: cleanText,
+        metadata: { ...result.metadata, characterCount: cleanText.length }
+      },
       false,
       undefined,
       { workspaceType: "long" }
@@ -340,7 +364,12 @@ describe("team delivery through the real child lifecycle", () => {
     expect(clean).toContain("【程序实测排版几何】");
     expect(clean).not.toContain("【样本挪用机检】");
     for (const workspaceType of [undefined, "short", "script"] as const) {
-      const scopedReceipt = teamResultProseGeometryReceipt(result, false, undefined, workspaceType ? { workspaceType } : undefined);
+      const scopedReceipt = teamResultProseGeometryReceipt(
+        result,
+        false,
+        undefined,
+        workspaceType ? { workspaceType } : undefined
+      );
       expect(scopedReceipt).toContain("【程序实测排版几何】");
       expect(scopedReceipt).not.toContain("【样本挪用机检】");
     }
@@ -551,4 +580,165 @@ describe("team delivery through the real child lifecycle", () => {
     expect(handoff).not.toContain(partialReceipt!);
     expect(store.get("continued-draft")?.text).toBe(continuedText);
   });
+});
+
+it("polishes completed team prose once before the reviewer receives it", async () => {
+  const request = vi.fn(
+    async ({
+      targets
+    }: import("@maomaoxiezuo/contracts").ProseLocalPolishRequest) => ({
+      edits: targets.map(({ paragraph, before }) => ({
+        paragraph,
+        before,
+        after: before.replace("眼神微眯", "眯起眼睛")
+      }))
+    })
+  );
+  const h = harness(
+    [
+      submit("one", "林岚眼神微眯，拿出钥匙。"),
+      fauxAssistantMessage(fauxText("已经读完。"))
+    ],
+    100000,
+    createLocalPolishRunner(request)
+  );
+  await h.spawn.execute("call", {
+    tasks: [
+      {
+        key: "draft",
+        subagent_id: "writer",
+        task: "写正文",
+        output_kind: "writing",
+        sections: [{ id: "one", task: "第一章" }]
+      },
+      {
+        key: "review",
+        subagent_id: "critic",
+        task: "审稿",
+        output_kind: "review",
+        depends_on: ["draft"]
+      }
+    ]
+  });
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(h.store.get("result-1")?.text).toBe("林岚眯起眼睛，拿出钥匙。");
+  expect(h.contexts.at(-1)).toContain("林岚眯起眼睛，拿出钥匙。");
+});
+
+it("waits for the full continuation chain and preserves incomplete checkpoints", async () => {
+  const request = vi.fn(
+    async ({
+      targets
+    }: import("@maomaoxiezuo/contracts").ProseLocalPolishRequest) => ({
+      edits: targets.map(({ paragraph, before }) => ({
+        paragraph,
+        before,
+        after: before.replace("眼神微眯", "眯起眼睛")
+      }))
+    })
+  );
+  const run = createLocalPolishRunner(request);
+  const store = createTeamResultStore("session", undefined, {
+    mode: "fix",
+    workspaceType: "short"
+  });
+  store.put({
+    id: "first",
+    name: "writer",
+    text: "林岚眼神微眯，",
+    includeProseGeometry: true,
+    sections: { one: "林岚眼神微眯，" },
+    metadata: {
+      complete: false,
+      completedSections: ["one/part1"],
+      missingSections: ["one"],
+      characterCount: 7
+    }
+  });
+  await store.polishCompleted("first", run);
+  expect(request).not.toHaveBeenCalled();
+  store.put({
+    id: "end",
+    name: "writer",
+    text: "拿出钥匙。",
+    includeProseGeometry: true,
+    sections: { one: "拿出钥匙。" },
+    metadata: {
+      complete: true,
+      continuedFrom: "first",
+      completedSections: ["one"],
+      missingSections: [],
+      characterCount: 5
+    }
+  });
+  await store.polishCompleted("end", run);
+  await store.polishCompleted("end", run);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect((await store.resolveFullText("end")).text).toBe(
+    "林岚眯起眼睛，\n\n拿出钥匙。"
+  );
+  expect(store.get("first")?.text).toBe("林岚眼神微眯，");
+});
+
+it("retains planned section order despite reverse delivery and numeric IDs", async () => {
+  for (const ids of [
+    ["one", "two"],
+    ["20", "1"]
+  ]) {
+    const store = createTeamResultStore("session", undefined, {
+      mode: "fix",
+      workspaceType: "short"
+    });
+    const one = "林岚眼神微眯，拿出钥匙。";
+    const two = "许宁眼神微眯，关上房门。";
+    store.put({
+      id: "r",
+      name: "writer",
+      text: one + "\n\n" + two,
+      includeProseGeometry: true,
+      sections: { [ids[1]!]: two, [ids[0]!]: one },
+      metadata: {
+        complete: true,
+        expectedSections: ids,
+        completedSections: [...ids].reverse(),
+        missingSections: [],
+        characterCount: one.length + two.length + 2
+      }
+    });
+    const run = createLocalPolishRunner(async ({ targets }) => ({
+      edits: targets.map(({ paragraph, before }) => ({
+        paragraph,
+        before,
+        after: before.replace("眼神微眯", "眯起眼睛")
+      }))
+    }));
+    await store.polishCompleted("r", run);
+    expect((await store.resolveFullText("r")).text).toBe(
+      (one + "\n\n" + two).replaceAll("眼神微眯", "眯起眼睛")
+    );
+  }
+});
+it("preserves legacy flat results when their sections cannot be recovered safely", async () => {
+  const store = createTeamResultStore("session", undefined, {
+    mode: "fix",
+    workspaceType: "short"
+  });
+  const original = {
+    id: "r",
+    name: "writer",
+    text: "林岚眼神微眯，拿出钥匙。",
+    includeProseGeometry: true,
+    metadata: {
+      complete: true,
+      expectedSections: ["one"],
+      completedSections: ["one"],
+      missingSections: [],
+      characterCount: 15
+    }
+  };
+  store.put(original);
+  const run = vi.fn();
+  await expect(store.polishCompleted("r", run)).rejects.toThrow("分段");
+  expect(store.get("r")).toEqual(original);
+  expect(run).not.toHaveBeenCalled();
 });

@@ -1,3 +1,4 @@
+import { createRuntimeLocalPolishRunner } from "./prose-local-polish-runner";
 import {
   AI_DRAMA_DELIVERY_SCOPE,
   AI_DRAMA_BODY_REQUIREMENTS,
@@ -1050,4 +1051,50 @@ describe("shared screenplay contract deduplication", () => {
     );
     expect(partial).toContain(SCRIPT_ADAPTATION_WORKFLOW);
   });
+});
+
+it("runs local polish without dispatch tools, history or inherited context", async () => {
+  const faux = fauxProvider({
+    api: "local-polish-test",
+    provider: "local-polish-test",
+    models: [{ id: "polish", name: "Polish", reasoning: true }],
+    tokensPerSecond: 0
+  });
+  const models = createModels();
+  models.setProvider(faux.provider);
+  const before = "他眼神微眯，数出300元。";
+  const after = "他眯起眼睛，数出300元。";
+  faux.setResponses([
+    fauxAssistantMessage([
+      fauxText(
+        JSON.stringify({
+          edits: [{ paragraph: 1, before, after }]
+        })
+      )
+    ])
+  ]);
+  const streamFn: StreamFn = vi.fn((...args: Parameters<StreamFn>) =>
+    models.streamSimple(...args)
+  );
+  const model = faux.getModel("polish") as Model<Api>;
+  const polish = createRuntimeLocalPolishRunner({
+    model,
+    streamFn,
+    parentSessionId: "parent-session",
+    parentRuntime: {
+      mode: "local-faux",
+      provider: model.provider,
+      model: model.id
+    }
+  });
+  const untouched = "钱还搁在桌上。";
+  await expect(polish(`${before}\n\n${untouched}`, "r1")).resolves.toEqual({
+    ok: true,
+    text: `${after}\n\n${untouched}`
+  });
+  expect(streamFn).toHaveBeenCalledTimes(1);
+  const context = inspectTranscript(vi.mocked(streamFn).mock.calls[0]![1]);
+  expect(context.tools ?? []).toEqual([]);
+  expect(context.messages).toHaveLength(1);
+  expect(JSON.stringify(context)).not.toContain(untouched);
 });

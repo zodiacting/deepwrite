@@ -1,3 +1,8 @@
+import {
+  extractBookChapterStyleAnchorExcerpt,
+  styleAnchorSourceFromAgentsMd,
+  upsertStyleAnchorInAgentsMd
+} from "./writing-context-anchors";
 import { describe, expect, it } from "vitest";
 import {
   AGENTS_MD_MAX_CHARACTERS,
@@ -44,10 +49,16 @@ describe("book writing context anchor helpers", () => {
     expect(first.ok).toBe(true);
     if (!first.ok) throw new Error(first.reason);
     expect(first.content).toContain("<!-- maomao:story-slots:start -->");
-    expect(extractStorySlotsBlockFromAgentsMd(first.content)).toBe("稀缺物：作者确认");
+    expect(extractStorySlotsBlockFromAgentsMd(first.content)).toBe(
+      "稀缺物：作者确认"
+    );
     const updated = storySlots(first.content, "稀缺物：新契约");
-    expect(updated.ok && extractStorySlotsBlockFromAgentsMd(updated.content)).toBe("稀缺物：新契约");
-    expect(extractStorySlotsBlockFromAgentsMd(first.content.replaceAll("\n", "\r\n"))).toBe("稀缺物：作者确认");
+    expect(
+      updated.ok && extractStorySlotsBlockFromAgentsMd(updated.content)
+    ).toBe("稀缺物：新契约");
+    expect(
+      extractStorySlotsBlockFromAgentsMd(first.content.replaceAll("\n", "\r\n"))
+    ).toBe("稀缺物：作者确认");
   });
   it("replaces the genre suite independently of the prose anchor", () => {
     const body = "题材套件（古言 · 古言脑洞｜匹配标签：读心 吃瓜｜B档）";
@@ -389,4 +400,42 @@ describe("book writing context anchor helpers", () => {
       });
     }
   );
+});
+
+describe("first-chapter style anchors", () => {
+  const clean = Array.from(
+    { length: 32 },
+    (_, i) => `编号${i}的杯子放在架子左边，他搬开木箱走进屋。`
+  ).join("\n\n");
+  it("extracts 500–800 non-whitespace characters at paragraph boundaries", () => {
+    const excerpt = extractBookChapterStyleAnchorExcerpt(clean)!;
+    expect(excerpt.replace(/\s/gu, "").length).toBeGreaterThanOrEqual(500);
+    expect(excerpt.replace(/\s/gu, "").length).toBeLessThanOrEqual(800);
+    expect(clean.startsWith(excerpt)).toBe(true);
+    expect(excerpt.endsWith("。")).toBe(true);
+  });
+  it("skips system boxes and flagged paragraphs", () => {
+    const excerpt = extractBookChapterStyleAnchorExcerpt(
+      "【任务完成】\n\n他眼神微眯。\n\n" + clean
+    )!;
+    expect(excerpt).not.toContain("任务完成");
+    expect(excerpt).not.toContain("微眯");
+  });
+  it("preserves explicit and unmarked author anchors", () => {
+    expect(styleAnchorSourceFromAgentsMd("## Style Anchor\n作者原句")).toBe(
+      "author_prose"
+    );
+    const author = upsertStyleAnchorInAgentsMd(
+      "",
+      "《书》的初始文风锚点：作者手改",
+      "author_prose"
+    );
+    expect(author.ok && styleAnchorSourceFromAgentsMd(author.content)).toBe(
+      "author_prose"
+    );
+    const derived = upsertStyleAnchorInAgentsMd("", clean, "book_chapter_1");
+    expect(derived.ok && styleAnchorSourceFromAgentsMd(derived.content)).toBe(
+      "book_chapter_1"
+    );
+  });
 });

@@ -1,4 +1,5 @@
 export default {
+  stageModels: "Stage models",
   cloudSkills: "Cloud skills",
   brandName: "毛毛写作",
   enableMoreFeatures: "Enable other features",

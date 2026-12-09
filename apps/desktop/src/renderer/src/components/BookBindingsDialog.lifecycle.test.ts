@@ -107,12 +107,10 @@ describe("book binding failure and lifecycle handling", () => {
     ).toBe(false);
     expect(view.saveLibraries).not.toHaveBeenCalled();
   });
-  it("initializes a delayed cloud team catalog once without saving it", async () => {
+  it("keeps delayed legacy teams out of the editable UI without saving them", async () => {
     loaded.value = false;
     catalog.value = { ...catalog.value, teams: [], bookBindings: {} };
     const view = await mount();
-    section(view, 2);
-    await nextTick();
     catalog.value = {
       ...catalog.value,
       teams: [{ id: "late", name: "Late cloud team", workspaceType: "short" }],
@@ -126,15 +124,12 @@ describe("book binding failure and lifecycle handling", () => {
         .find(
           ({ tag, props }) => tag === "li" && props.title === "Late cloud team"
         )
-    ).toBeDefined();
+    ).toBeUndefined();
     expect(sources.saveTeams).not.toHaveBeenCalled();
   });
   it("does not save teams or close another target after the target is replaced during a save", async () => {
     const view = await mount();
     check(view, cloud.name);
-    section(view, 2);
-    await nextTick();
-    check(view, "Cloud team a");
     let resolve!: () => void;
     view.saveLibraries.mockImplementationOnce(
       () =>

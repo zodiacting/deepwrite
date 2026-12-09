@@ -1,3 +1,8 @@
+import {
+  applyWritingContextPolicy,
+  writingContextRole,
+  type WritingContextRole
+} from "./writing-context-policy";
 import { randomUUID } from "node:crypto";
 import {
   createEnvelope,
@@ -12,7 +17,10 @@ import type { AgentRunInput } from "./runtime-types";
 import { draftingLongState } from "./drafting-long-state";
 import { optional, render } from "./drafting-context-preview";
 import { createWritingReader } from "./short-agent-tools/core-reader";
-import { loadUserStyleExemplarContext } from "./writer-style-exemplar";
+import {
+  loadBookChapterStyleAnchor,
+  loadUserStyleExemplarContext
+} from "./writer-style-exemplar";
 
 const CHAPTER_CARD_ID_PATTERN = /\bchapter_[A-Za-z0-9_-]{3,}\b/u;
 
@@ -203,6 +211,7 @@ async function longPreview(
 export interface DraftingContextPreparationOptions {
   /** Do not guess a chapter when the user has not identified one. */
   requireTarget?: boolean;
+  role?: WritingContextRole;
 }
 
 async function writingPreview(
@@ -266,6 +275,17 @@ export function draftingContextPreparation(
   hintText?: string,
   options: DraftingContextPreparationOptions = {}
 ): AgentRunAssembly["prepareInstructions"] {
+  const role =
+    options.role ??
+    writingContextRole({
+      ...input,
+      prompt: hintText ?? input.prompt
+    });
+  if (role === "planning" || role === "local_polish") return undefined;
+  input = applyWritingContextPolicy(
+    { ...input, prompt: hintText ?? input.prompt },
+    role
+  );
   const longWorkspace = input.workspaceContext?.longWorkspace;
   const shortWorkspace = input.workspaceContext?.shortWorkspace;
   const scriptWorkspace = input.workspaceContext?.scriptWorkspace;
@@ -278,10 +298,13 @@ export function draftingContextPreparation(
     scriptWorkspace?.activeSectionId ||
     scriptWorkspace?.expertDraft.sections.length
   );
-  const hasPotentialStyleMaterial = Boolean(
-    input.workspaceContext?.attachedMaterials?.length ||
-    input.workspaceContext?.materialCatalog?.entries?.length
-  );
+  const hasPotentialStyleMaterial =
+    role === "drafting" &&
+    Boolean(
+      input.workspaceContext?.attachedMaterials?.length ||
+      input.workspaceContext?.materialCatalog?.entries?.length ||
+      loadBookChapterStyleAnchor(input)
+    );
   if (!hasWorkspaceTarget && !hasPotentialStyleMaterial) return undefined;
   return async ({ signal }) => {
     const previewSignal = AbortSignal.any([signal, AbortSignal.timeout(5_000)]);

@@ -62,6 +62,12 @@ export function useLazyLongWorkspaceProposals(
         if (disposed) return undefined;
         controller = useLongWorkspaceProposals({
           ...options,
+          catalogApi:
+            options.catalogApi ??
+            (() =>
+              typeof window === "undefined"
+                ? undefined
+                : window.maomaoxiezuo?.catalog),
           queues,
           acceptsEvent: (event) =>
             !disposed &&

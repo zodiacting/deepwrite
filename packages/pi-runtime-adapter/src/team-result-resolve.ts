@@ -33,6 +33,7 @@ interface ResultEntry {
 
 export interface ResolveFullTeamResultOptions {
   sectionId?: string;
+  includeSections?: boolean;
   signal?: AbortSignal;
   locale?: PromptLocale;
 }
@@ -168,6 +169,8 @@ export async function resolveFullTeamResult(
   resultId: string;
   text: string;
   name?: string;
+  sections?: Record<string, string>;
+  sectionOrder?: string[];
   sectionId?: string;
 }> {
   const { locale, signal, sectionId } = options;
@@ -222,6 +225,7 @@ export async function resolveFullTeamResult(
   chain.reverse();
   const sections = mergeSections(chain);
   let segments: readonly string[];
+  let sectionOrder: string[] | undefined;
   if (sectionId !== undefined) {
     const parts = sections.get(sectionId);
     const available = [
@@ -248,6 +252,7 @@ export async function resolveFullTeamResult(
       ...root.missingSections
     ];
     const order = new Set([...declaredOrder, ...sections.keys()]);
+    sectionOrder = [...order].filter((id) => sections.has(id));
     segments = [...order].flatMap((id) => sections.get(id) ?? []);
   } else {
     // Legacy flat results have no reliable section boundaries.
@@ -274,6 +279,17 @@ export async function resolveFullTeamResult(
   return {
     resultId,
     text,
+    ...(options.includeSections &&
+    sectionOrder &&
+    sections.size &&
+    !chain.some((entry) => !entry.sections && entry.text)
+      ? {
+          sectionOrder,
+          sections: Object.fromEntries(
+            [...sections].map(([id, parts]) => [id, parts.join("\n\n")])
+          )
+        }
+      : {}),
     ...(name ? { name } : {}),
     ...(sectionId !== undefined ? { sectionId } : {})
   };

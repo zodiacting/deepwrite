@@ -1,6 +1,8 @@
+import { applyWritingContextPolicy } from "./writing-context-policy";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import {
   isExemplarSkill,
+  isContrastiveProseReference,
   isGenreCraft,
   isPlannerCoreReference,
   isProseCraft,
@@ -77,6 +79,7 @@ function instructions(
 
 /** Share selected methods and a discovery list, never unread reference bodies. */
 export function selectedSkillMethods(input: AgentRunInput): string {
+  input = applyWritingContextPolicy(input);
   const entries = selectedEntries(input);
   const references = selectRelevantSkillReferences(input, entries);
   const exemplars = references.filter(isExemplarSkill);
@@ -88,7 +91,9 @@ export function selectedSkillMethods(input: AgentRunInput): string {
         ...exemplars.map((skill) => `#### ${skill.title}\n\n${skill.content}`)
       ].join("\n\n")
     : "";
-  const proseCraft = references.filter(isProseCraft);
+  const proseCraft = references.filter(
+    (skill) => isProseCraft(skill) || isContrastiveProseReference(skill)
+  );
   const proseCraftBlock = proseCraft.length
     ? [
         input.promptLocale === "en-US"
@@ -125,7 +130,7 @@ export function selectedSkillMethods(input: AgentRunInput): string {
 }
 
 export type ChildSkillRole =
-  "writer" | "reviewer" | "planner" | "landing" | "other";
+  "writer" | "reviewer" | "planner" | "local_polish" | "landing" | "other";
 
 export function isProseWriterMember(
   definition: Pick<RuntimeSubagentDefinition, "id" | "name">
@@ -138,6 +143,8 @@ export function classifyChildSkillRole(
   request?: Pick<SubagentTaskRequest, "outputKind">
 ): ChildSkillRole {
   const identity = `${definition.id} ${definition.name}`;
+  if (request?.outputKind === "planning") return "planner";
+  if (request?.outputKind === "local_polish") return "local_polish";
   // Hard writer lock: prose writers never downgrade to landing mode.
   if (isProseWriterMember(definition)) return "writer";
   if (request?.outputKind === "landing") return "landing";
@@ -192,7 +199,15 @@ export function selectedSkillMethodsForChild(
   request?: Pick<SubagentTaskRequest, "outputKind">
 ): string {
   const role = classifyChildSkillRole(definition, request);
-  if (role === "landing") return "";
+  if (role === "landing" || role === "local_polish") return "";
+  input = applyWritingContextPolicy(
+    input,
+    role === "planner"
+      ? "planning"
+      : role === "reviewer"
+        ? "review"
+        : "drafting"
+  );
   if (role === "other") return selectedSkillMethods(input);
   const allEntries = selectedEntries(input);
   if (!allEntries.length) return "";
@@ -200,7 +215,15 @@ export function selectedSkillMethodsForChild(
   const entries = filterEntriesForRole(allEntries, role);
   const effectiveEntries = entries.length ? entries : allEntries;
   const parentIds = new Set(allEntries.map((entry) => entry.id));
-  const references = selectRelevantSkillReferences(input, allEntries);
+  const references = selectRelevantSkillReferences(
+    input,
+    allEntries,
+    role === "planner"
+      ? "planning"
+      : role === "reviewer"
+        ? "review"
+        : "drafting"
+  );
   const genreCards = references.filter(isGenreCraft);
   const genreBlock = genreCards.length
     ? [
@@ -226,7 +249,11 @@ export function selectedSkillMethodsForChild(
       ].join("\n\n")
     : "";
 
-  let proseCraft = references.filter(isProseCraft);
+  let proseCraft = references.filter(
+    (skill) =>
+      isProseCraft(skill) ||
+      (role === "writer" && isContrastiveProseReference(skill))
+  );
   if (proseCraft.length === 0 && (role === "writer" || role === "reviewer")) {
     const authorizedProseCraft = (
       input.workspaceContext?.attachedSkills ?? []
@@ -317,6 +344,7 @@ export function selectedSkillPreparation(
   tools: AgentTool[],
   runtime: AgentRuntimeRef
 ): AgentRunAssembly["prepareInstructions"] {
+  input = applyWritingContextPolicy(input);
   const entries = selectedEntries(input);
   if (!entries.length) return undefined;
   const suppressGenericExemplar =

@@ -1,3 +1,4 @@
+import type { LocalPolishRunner } from "./prose-local-polish-runner";
 import { Type } from "typebox";
 import { localizedText, type PromptLocale } from "@maomaoxiezuo/contracts";
 import type { TeamResultStore } from "./team-result-store";
@@ -6,6 +7,7 @@ import { createTeamResultStore } from "./team-result-store";
 import type { AntiAiMode } from "./anti-ai-mode";
 
 export interface TeamDispatchToolsInput {
+  localPolishRunner?: LocalPolishRunner;
   antiAiMode?: AntiAiMode | undefined;
   proseAgentsMd?: string | null | undefined;
   promptLocale?: PromptLocale | undefined;

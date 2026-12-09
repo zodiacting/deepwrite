@@ -612,3 +612,30 @@ describe("LongProjectStore: creation-and-migration", () => {
     ).resolves.toMatchObject({ content });
   });
 });
+
+it("conditionally writes long AGENTS without replacing a concurrent author change", async () => {
+  const { projectStore, created } = await createFixture("agents-cas");
+  const before = await projectStore.readAgentsMd(created.projectDirectory);
+  await projectStore.writeAgentsMd(
+    created.projectDirectory,
+    "## Style Anchor\n作者新锚点"
+  );
+  await expect(
+    projectStore.writeAgentsMd(
+      created.projectDirectory,
+      "自动锚点",
+      before.content
+    )
+  ).rejects.toThrow("已变化");
+  expect(
+    (await projectStore.readAgentsMd(created.projectDirectory)).content
+  ).toContain("作者新锚点");
+  await projectStore.writeAgentsMd(
+    created.projectDirectory,
+    "新的内容",
+    "## Style Anchor\n作者新锚点"
+  );
+  expect(
+    (await projectStore.readAgentsMd(created.projectDirectory)).content
+  ).toBe("新的内容");
+});

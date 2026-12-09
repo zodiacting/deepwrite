@@ -8,7 +8,6 @@ import {
 } from "../utils/library-attachments/sending";
 import {
   ATTACHED_CONTEXT_MAX_ITEMS,
-  type AgentTeamRunMode,
   type CatalogIndexSnapshot,
   type CatalogSnapshot,
   type LongAgentProfile,
@@ -777,15 +776,6 @@ export function useLongConversationCoordinator(
     synchronizeActiveRunPreferences(conversation);
   }
 
-  function selectAgentTeamMode(mode: AgentTeamRunMode): void {
-    if (disposed || modelPreferenceBlocked()) return;
-    const conversation = activeConversation.value;
-    if (!conversation) return;
-    invalidateSendTarget();
-    conversation.selectAgentTeamMode(mode);
-    synchronizeActiveRunPreferences(conversation);
-  }
-
   async function stopGeneration(): Promise<void> {
     if (disposed) return;
     await options.commands.stopGeneration();
@@ -826,7 +816,6 @@ export function useLongConversationCoordinator(
     dispose,
     drain,
     newConversation,
-    selectAgentTeamMode,
     selectApprovalMode,
     selectConversation,
     selectModel,

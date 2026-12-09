@@ -1,5 +1,4 @@
 import type {
-  AgentTeamRunMode,
   MaomaoxiezuoApi,
   ExternalAgentRun,
   ExternalWindowRequest,
@@ -38,8 +37,8 @@ export interface ExternalControlBridgePorts {
   conversation(): AgentConversationController | null | undefined;
   /** Settles once opened conversations have their saved settings back. */
   conversationsRestored(): Promise<void>;
-  /** Undefined until the team catalog can answer. */
-  teamAvailable(target: ExternalWindowTarget): boolean | undefined;
+  /** @deprecated Legacy integrations may provide this; single-agent sends ignore it. */
+  teamAvailable?(target: ExternalWindowTarget): boolean | undefined;
   sendReady(): boolean;
   /** What the composer's send button does for that conversation. */
   send(): Promise<void>;
@@ -49,18 +48,15 @@ export interface ExternalControlBridgePorts {
 async function sendThroughComposer(
   conversation: AgentConversationController,
   message: string,
-  teamMode: AgentTeamRunMode | undefined,
   send: () => Promise<void>
 ): Promise<void> {
   const draft = conversation.draft.value;
   conversation.draft.value = message;
-  conversation.overrideNextAgentTeamMode(teamMode ?? null);
   try {
     // Await acceptance/preflight; clearing the draft precedes persistence.
     await send();
   } finally {
     conversation.draft.value = draft;
-    conversation.overrideNextAgentTeamMode(null);
   }
 }
 
@@ -194,37 +190,6 @@ export function attachExternalControlBridge(ports: ExternalControlBridgePorts) {
     }
   }
 
-  async function resolveTeamMode(
-    request: Extract<ExternalWindowRequest, { action: "start_run" }>
-  ): Promise<AgentTeamRunMode | undefined> {
-    if (request.target.kind === "library") {
-      if (request.mode !== "team") return undefined;
-      throw new BridgeFailure(
-        "external.invalid_input",
-        "资料库没有智能体团队。"
-      );
-    }
-    const deadline = Date.now() + READY_TIMEOUT_MS;
-    let available = ports.teamAvailable(request.target);
-    while (available === undefined) {
-      if (Date.now() > deadline) {
-        throw new BridgeFailure(
-          "external.not_ready",
-          "智能体团队配置还没有加载完成。"
-        );
-      }
-      await pause(READY_POLL_MS);
-      available = ports.teamAvailable(request.target);
-    }
-    if (request.mode === "team" && !available) {
-      throw new BridgeFailure(
-        "external.invalid_input",
-        "这部作品没有可用的智能体团队。请让用户启用或绑定团队，或改用 normal 模式。"
-      );
-    }
-    return request.mode ?? (available ? "team" : "normal");
-  }
-
   async function startRun(
     request: Extract<ExternalWindowRequest, { action: "start_run" }>,
     runId: string
@@ -232,7 +197,7 @@ export function attachExternalControlBridge(ports: ExternalControlBridgePorts) {
     await open(request.target);
     await waitForRestoredConversation();
     await waitUntilSettled(request.target);
-    const teamMode = await resolveTeamMode(request);
+    const teamMode = "normal" as const;
     const conversation = ports.conversation();
     if (!conversation) {
       throw new BridgeFailure(
@@ -265,12 +230,7 @@ export function attachExternalControlBridge(ports: ExternalControlBridgePorts) {
     const newMessages = () =>
       conversation.messages.value.slice(firstNewMessage);
     for (let attempt = 1; attempt <= SEND_ATTEMPTS; attempt += 1) {
-      await sendThroughComposer(
-        conversation,
-        request.message,
-        teamMode,
-        ports.send
-      );
+      await sendThroughComposer(conversation, request.message, ports.send);
       if (newMessages().length > 0) break;
       if (attempt < SEND_ATTEMPTS) await pause(SEND_RETRY_DELAY_MS);
     }

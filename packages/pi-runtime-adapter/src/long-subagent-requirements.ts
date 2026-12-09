@@ -1,3 +1,7 @@
+import {
+  stripStyleAnchorContext,
+  type WritingContextRole
+} from "./writing-context-policy";
 import { scriptScreenplayFormatRequirements } from "@maomaoxiezuo/contracts";
 import { adaptationSourceRequirements } from "./script-adaptation-tools";
 import { createLongWorkspaceNavigationSnapshot } from "@maomaoxiezuo/contracts";
@@ -42,14 +46,21 @@ export function longSubagentContext(
           ...(state ? { sharedState: state } : {})
         })
       : undefined;
-  const directory = async (): Promise<string> => {
+  const directory = async (role?: WritingContextRole): Promise<string> => {
     if (!workspace) return "";
     const navigation = context
       ? createLongWorkspaceNavigationSnapshot(
           await context.reloadIndex(input.signal)
         )
       : workspace.navigation;
-    return buildLongFollowUpContextLines({ ...workspace, navigation })
+    return buildLongFollowUpContextLines({
+      ...workspace,
+      navigation,
+      agentsMd:
+        role === "planning" || role === "review"
+          ? stripStyleAnchorContext(workspace.agentsMd ?? "")
+          : workspace.agentsMd
+    })
       .filter(Boolean)
       .join("\n");
   };
@@ -62,19 +73,19 @@ export function longSubagentContext(
       ? "This is a single-level read-only task delegated by the long-form main agent. Use only the inherited query tools for this book. There are no write tools: never claim to have changed the work or committed to the continuity ledger."
       : "这是长篇主智能体委派的单层只读子任务。只能使用本书继承的查询工具；没有写入工具，不得声称已修改作品或已提交连续性账本。";
   return {
-    systemPromptRequirements: async (toolNames) =>
+    systemPromptRequirements: async (toolNames, role) =>
       [
         buildLongWorkspaceRules(locale, toolNames),
         writeApprovalBoundary(input.writeApprovalMode, locale),
-        await directory(),
+        await directory(role),
         adaptationSourceRequirements(input),
         longScreenplayRequirements(input),
         delegated
       ].join("\n\n"),
-    pureReadSystemPromptRequirements: async (toolNames) =>
+    pureReadSystemPromptRequirements: async (toolNames, role) =>
       [
         buildLongReadOnlyWorkspaceRules(locale, toolNames),
-        await directory(),
+        await directory(role),
         adaptationSourceRequirements(input),
         longScreenplayRequirements(input),
         readOnly

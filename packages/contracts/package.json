@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./renderer": "./src/renderer.ts",
-    "./system": "./src/system.ts"
+    "./system": "./src/system.ts",
+    "./prose-quality/*": "./src/prose-quality/*.ts"
   },
   "dependencies": {
     "zod": "catalog:"

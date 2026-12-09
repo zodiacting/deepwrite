@@ -9,7 +9,6 @@ import {
   resolveScriptWorkspaceAgentIdForStage,
   resolveShortWorkspaceAgentIdForStage,
   type Book,
-  type AgentTeamRunMode,
   type CatalogIndexSnapshot,
   type CatalogSnapshot,
   type GeneralPermissionMode,
@@ -898,12 +897,6 @@ export function useShortConversationCoordinator(
     synchronizeActiveRunPreferences();
   }
 
-  function selectAgentTeamMode(mode: AgentTeamRunMode): void {
-    const conversation = activeConversation.value;
-    conversation.selectAgentTeamMode(mode);
-    synchronizeActiveRunPreferences(conversation);
-  }
-
   async function drain(): Promise<void> {
     const pending = activeSend;
     if (pending) await pending;
@@ -937,7 +930,6 @@ export function useShortConversationCoordinator(
     dispose,
     drain,
     newConversation,
-    selectAgentTeamMode,
     selectApprovalMode,
     selectConversation,
     selectModel,

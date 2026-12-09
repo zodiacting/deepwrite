@@ -1,3 +1,8 @@
+import {
+  applyWritingContextPolicy,
+  isNovelWritingContext,
+  writingContextRole
+} from "./writing-context-policy";
 import { draftingContextPreparation } from "./drafting-context-prefetch";
 import { adaptationSourceRequirements } from "./script-adaptation-tools";
 import { longScreenplayRequirements } from "./long-subagent-requirements";
@@ -54,8 +59,9 @@ export function planWorkspaceRun(
     teamDispatchOnly: _teamDispatchOnly,
     teamManagement: _teamManagement,
     teamOutputSettings: _teamOutputSettings,
-    ...input
+    ...unscopedInput
   } = requestedInput;
+  const input = applyWritingContextPolicy(unscopedInput);
   const promptInput = input.workspaceContext?.attachedSkills?.some(
     isTeamOrchestrationSkill
   )
@@ -80,7 +86,11 @@ export function planWorkspaceRun(
     eventSource: input,
     absoluteTimeoutMs: 10 * 60_000,
     abortGraceMs: 5_000,
-    agentKey: conversationAgentKey(input),
+    agentKey:
+      conversationAgentKey(input) +
+      (isNovelWritingContext(input)
+        ? `:context:${writingContextRole(input)}`
+        : ""),
     portableToolSchemaProfile,
     pausesForWriteApproval: input.writeApprovalMode !== "auto-approve",
     assertModelBudget: () =>

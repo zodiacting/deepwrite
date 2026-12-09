@@ -619,6 +619,29 @@ export async function runSubagentLifecycle(
         ...(includeProseGeometry ? { includeProseGeometry: true } : {})
       };
       input.resultStore.put(savedResult);
+      if (
+        status === "completed" &&
+        metadata.complete &&
+        input.localPolishRunner
+      ) {
+        try {
+          await input.resultStore.polishCompleted(
+            subagentRunId,
+            input.localPolishRunner,
+            signal
+          );
+          savedResult = input.resultStore.get(subagentRunId)!;
+        } catch (error) {
+          status = signal?.aborted ? "aborted" : "error";
+          errorMessage =
+            error instanceof Error ? error.message : "局部修订失败";
+          savedResult = {
+            ...savedResult,
+            metadata: { ...savedResult.metadata, complete: false }
+          };
+          input.resultStore.put(savedResult);
+        }
+      }
       summary = [
         status !== "completed" ? `${errorMessage ?? "任务未完成"}\n` : "",
         await teamResultHandoff(

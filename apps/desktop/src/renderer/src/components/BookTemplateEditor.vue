@@ -17,7 +17,6 @@ import type {
   SaveBookTemplateInput
 } from "@maomaoxiezuo/contracts";
 import PopupSelect from "./PopupSelect.vue";
-import BookAgentTeamBindings from "./BookAgentTeamBindings.vue";
 import BookLibraryBindings from "./BookLibraryBindings.vue";
 import { bookTemplateReferenceError } from "../utils/bookTemplateReferences";
 import { useSettingsStore } from "../stores/settingsStore";
@@ -91,10 +90,6 @@ function toggleStage(id: string, checked: boolean) {
   ].filter((value) => ids.has(value));
 }
 /** Unbound templates omit the field, so saving leaves them unchanged. */
-function setAgentTeams(ids: string[]) {
-  if (ids.length > 0) draft.linkedAgentTeamIds = ids;
-  else delete draft.linkedAgentTeamIds;
-}
 const validating = ref(false);
 const busy = computed(() => validating.value || props.saving);
 async function submit() {
@@ -243,12 +238,6 @@ async function submit() {
             preserve-missing
             :submitting="busy"
             @change="Object.assign(draft, $event)"
-          />
-          <BookAgentTeamBindings
-            :model-value="draft.linkedAgentTeamIds ?? []"
-            :workspace-type="workspaceType"
-            :disabled="busy"
-            @update:model-value="setAgentTeams"
           />
           <div class="dialog-actions">
             <button

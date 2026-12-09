@@ -1,5 +1,4 @@
 import type {
-  AgentTeamBookBindingInput,
   AgentTeamMemberModelInput,
   AgentTeamProfileView,
   LinkedSkillIdsByKind,
@@ -25,7 +24,6 @@ import {
   resolveEffectiveStageCategory,
   updateDualModelWorkflowPreferences
 } from "../utils/dualModelWorkflowPreferences";
-import { saveBookAgentTeamBinding } from "./useBookAgentTeamBinding";
 import { uiMessage } from "../ui-feedback";
 
 export type OnboardingWorkspaceType = "short" | "script" | "long";
@@ -43,6 +41,7 @@ export interface WebnovelOnboardingExecutionInput {
   bookPlan: OnboardingBookPlan;
   linkedSkillIdsByKind: LinkedSkillIdsByKind;
   skillsLoaded: boolean;
+  /** Accepted for legacy callers; team bindings are never modified here. */
   selectedTeamId: string | null;
   selectedTeam: AgentTeamProfileView | null;
   syncTeam: boolean;
@@ -67,15 +66,11 @@ export interface WebnovelOnboardingExecutionPorts {
   ): Promise<void>;
   refreshCatalog(): Promise<unknown>;
   refreshLongBooks(options?: { force?: boolean }): Promise<void>;
-  saveBookTeamBinding(input: AgentTeamBookBindingInput): Promise<void>;
-  setAgentTeamMemberModels(inputs: AgentTeamMemberModelInput[]): Promise<void>;
   savePreferences(preferences: DualModelWorkflowPreferences): boolean;
   currentCategory(): DualModelStageCategory | null;
-  teamLeadActive(): boolean;
   selectModel(modelId: string): void;
   selectThinking(level: ThinkingLevel): void;
   selectTemperature(value: number): void;
-  selectAgentTeamMode(mode: "team" | "normal"): void;
   nextTick(): Promise<void>;
   drainConversationRegistry(): Promise<void>;
   updateDraft(draft: string): void;
@@ -96,29 +91,18 @@ export interface WebnovelOnboardingWorkspaceBridge {
   >;
   books: Pick<
     WebnovelOnboardingExecutionPorts,
-    | "activeBookId"
-    | "openBook"
-    | "refreshCatalog"
-    | "refreshLongBooks"
-    | "setAgentTeamMemberModels"
+    "activeBookId" | "openBook" | "refreshCatalog" | "refreshLongBooks"
   > &
-    Partial<
-      Pick<WebnovelOnboardingExecutionPorts, "api" | "saveBookTeamBinding">
-    >;
-  models: Pick<
-    WebnovelOnboardingExecutionPorts,
-    "currentCategory" | "teamLeadActive"
-  > &
+    Partial<Pick<WebnovelOnboardingExecutionPorts, "api">>;
+  models: Pick<WebnovelOnboardingExecutionPorts, "currentCategory"> &
     Partial<Pick<WebnovelOnboardingExecutionPorts, "savePreferences">> & {
       longWorkspaceActive(): boolean;
       selectLongModel: WebnovelletSelection;
       selectLongThinking: WebnovelletThinking;
       selectLongTemperature: WebnovelletTemperature;
-      selectLongAgentTeamMode: WebnovelletTeamMode;
       selectShortModel: WebnovelletSelection;
       selectShortThinking: WebnovelletThinking;
       selectShortTemperature: WebnovelletTemperature;
-      selectShortAgentTeamMode: WebnovelletTeamMode;
     };
   conversation: Pick<
     WebnovelOnboardingExecutionPorts,
@@ -140,8 +124,6 @@ type WebnovelletSelection = WebnovelOnboardingExecutionPorts["selectModel"];
 type WebnovelletThinking = WebnovelOnboardingExecutionPorts["selectThinking"];
 type WebnovelletTemperature =
   WebnovelOnboardingExecutionPorts["selectTemperature"];
-type WebnovelletTeamMode =
-  WebnovelOnboardingExecutionPorts["selectAgentTeamMode"];
 
 function errorText(error: unknown): string {
   return error instanceof Error && error.message.trim()
@@ -218,11 +200,6 @@ export function useWebnovelOnboardingExecution(
                   (book) => book.id === bookId
                 )?.title ?? "");
         }
-        await ports.saveBookTeamBinding({
-          bookId,
-          workspaceType: bookPlan.workspaceType,
-          teamIds: input.selectedTeamId ? [input.selectedTeamId] : []
-        });
       }
 
       if (bookPlan.mode === "existing") {
@@ -271,34 +248,15 @@ export function useWebnovelOnboardingExecution(
           }
       }
 
-      if (
-        bookPlan.mode === "existing" &&
-        input.selectedTeamId &&
-        input.selectedTeam &&
-        input.syncTeam
-      ) {
-        const bindings = input.teamBindings.filter(
-          (binding) => binding.teamId === input.selectedTeamId
-        );
-        if (bindings.length) await ports.setAgentTeamMemberModels(bindings);
-      }
-
       const preferences = {
         ...input.preferences,
         onboardingDismissed: true
       };
       if (!ports.savePreferences(preferences))
         throw new Error("双模型偏好没有成功保存。");
-      if (bookPlan.mode === "existing")
-        ports.selectAgentTeamMode(input.selectedTeamId ? "team" : "normal");
       const category =
-        resolveEffectiveStageCategory(
-          ports.currentCategory() ?? "planning",
-          preferences.enabled &&
-            bookPlan.mode === "existing" &&
-            ports.teamLeadActive(),
-          preferences
-        ) ?? "planning";
+        resolveEffectiveStageCategory(ports.currentCategory() ?? "planning") ??
+        "planning";
       const slot = preferences[category];
       if (slot?.modelId) {
         ports.selectModel(slot.modelId);
@@ -352,8 +310,6 @@ export function runWebnovelOnboardingExecution(
     ...bridge.navigation,
     ...bridge.books,
     api: bridge.books.api ?? (() => window.maomaoxiezuo),
-    saveBookTeamBinding:
-      bridge.books.saveBookTeamBinding ?? saveBookAgentTeamBinding,
     ...models,
     savePreferences:
       models.savePreferences ?? updateDualModelWorkflowPreferences,
@@ -369,10 +325,6 @@ export function runWebnovelOnboardingExecution(
       models.longWorkspaceActive()
         ? models.selectLongTemperature(value)
         : models.selectShortTemperature(value),
-    selectAgentTeamMode: (mode) =>
-      models.longWorkspaceActive()
-        ? models.selectLongAgentTeamMode(mode)
-        : models.selectShortAgentTeamMode(mode),
     ...conversation,
     nextTick: conversation.nextTick ?? (() => nextTick()),
     updateDraft: (draft) =>

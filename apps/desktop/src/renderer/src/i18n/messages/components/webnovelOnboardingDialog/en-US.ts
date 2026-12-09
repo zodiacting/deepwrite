@@ -1,22 +1,21 @@
 export default {
-  title: "Dual-Model & Room Setup",
+  title: "Writing Agent & Stage Models",
   subtitle:
-    "Configure planning and drafting models, then sync cloud teams and skills.",
-  close: "Close Dual-Model & Room Setup",
+    "Configure planning and drafting models for the writing agent and bind cloud skills.",
+  close: "Close Writing Agent & Stage Models",
   targetBookTitle: "Target book and commercial track",
   noBooksForConfig:
     "No books yet. Save global dual-model defaults or create a book.",
-  selectBookForBindings:
-    "Select a book to configure its cloud team and skills.",
+  selectBookForBindings: "Select a book to configure its cloud skills.",
   modelsAndBindingsTitle: "Planning and drafting presets",
-  planningModel: "Planning / team lead model",
+  planningModel: "Planning model",
   draftingModel: "Drafting / polish model",
   chooseModel: "Choose model",
   thinkingDepth: "Reasoning depth",
   temperature: "Temperature",
-  autoSwitch: "Switch models by stage and team mode",
+  autoSwitch: "Switch models by writing stage",
   autoSwitchHint:
-    "When every enabled team member has a model, the planning model leads the team and saves member drafts verbatim. Solo mode switches models by writing stage.",
+    "The writing agent uses the planning model for planning and the drafting model for prose. Manual model and parameter choices stay in effect within the stage.",
   noModels:
     "No models yet. Sign in and refresh the list in Settings, then return.",
   presetFanqie: "High-conflict fast payoff",

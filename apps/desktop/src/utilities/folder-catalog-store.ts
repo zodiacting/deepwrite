@@ -1079,7 +1079,11 @@ export class FolderCatalogStore {
         projectDirectory,
         input.bookId
       );
-      await writeWritingContextFile(projectDirectory, input.content);
+      await writeWritingContextFile(
+        projectDirectory,
+        input.content,
+        input.expectedContent
+      );
       return WriteWritingContextResultSchema.parse({
         bookId: input.bookId,
         workspaceType: manifest.bookType

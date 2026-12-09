@@ -58,7 +58,7 @@ const input = {
 
 describe("useWebnovelOnboardingExecution", () => {
   it.each([true, false])(
-    "selects the planning lead on a draft stage when all enabled members are bound (%s)",
+    "keeps drafting on the writing model despite legacy team bindings (%s)",
     async (allBound) => {
       const ports = makePorts({
         api: () => ({ catalog: { index: async () => ({ books: [] }) } }),
@@ -116,13 +116,11 @@ describe("useWebnovelOnboardingExecution", () => {
       });
 
       expect(result.ok).toBe(true);
-      expect(ports.selectAgentTeamMode).toHaveBeenCalledWith("team");
-      expect(ports.selectModel).toHaveBeenCalledWith(
-        allBound ? "planner" : "writer"
-      );
-      expect(ports.selectThinking).toHaveBeenCalledWith(
-        allBound ? "high" : "off"
-      );
+      expect(ports.selectAgentTeamMode).not.toHaveBeenCalled();
+      expect(ports.setAgentTeamMemberModels).not.toHaveBeenCalled();
+      expect(ports.saveBookTeamBinding).not.toHaveBeenCalled();
+      expect(ports.selectModel).toHaveBeenCalledWith("writer");
+      expect(ports.selectThinking).toHaveBeenCalledWith("off");
     }
   );
 

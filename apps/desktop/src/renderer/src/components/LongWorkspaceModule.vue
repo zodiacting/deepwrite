@@ -5,7 +5,6 @@ import { builtinAgentLabel } from "../i18n/builtinLabels";
 import { createScopedTranslator } from "../i18n";
 import { computed, watch } from "vue";
 import type {
-  AgentTeamRunMode,
   LongArcId,
   LongAgentProfile,
   LongBookSummary,
@@ -71,7 +70,6 @@ const props = defineProps<{
   autoSaveEnabled: boolean;
   rightCollapsed: boolean;
   dualModelStageCategory?: DualModelStageCategory | null;
-  dualModelTeamLead?: boolean;
 }>();
 
 provideBookImageContext(() =>
@@ -100,7 +98,6 @@ const emit = defineEmits<{
   selectThinking: [level: ThinkingLevel];
   selectTemperature: [temperature: number];
   selectApproval: [mode: AgentApprovalMode];
-  selectAgentTeamMode: [mode: AgentTeamRunMode];
   openWebnovelOnboarding: [];
   reviewEdit: [
     payload: {
@@ -365,7 +362,6 @@ function forwardPreviewMutation(
         :web-search-enabled="conversationController.webSearchEnabled.value"
         :temperature="conversationController.temperature.value"
         :approval-mode="conversationController.approvalMode.value"
-        :agent-team-mode="conversationController.agentTeamMode.value"
         allow-live-edit-review
         :context-title="selection?.title ?? book.title"
         :book-title="book.title"
@@ -376,7 +372,6 @@ function forwardPreviewMutation(
         agent-workspace-type="long"
         :agent-book-id="book.id"
         :dual-model-stage-category="dualModelStageCategory ?? null"
-        :dual-model-team-lead="dualModelTeamLead"
         :library-domain="undefined"
         :library-skills="undefined"
         :available-skills="availableSkillReferences"
@@ -409,7 +404,6 @@ function forwardPreviewMutation(
         "
         @select-temperature="emit('selectTemperature', $event)"
         @select-approval="emit('selectApproval', $event)"
-        @select-agent-team-mode="emit('selectAgentTeamMode', $event)"
         @open-webnovel-onboarding="emit('openWebnovelOnboarding')"
         @review-edit="emit('reviewEdit', $event)"
         @locate-edit-proposal="emit('locateEditProposal', $event)"
