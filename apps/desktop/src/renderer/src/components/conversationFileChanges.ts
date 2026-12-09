@@ -1,6 +1,7 @@
 import type { AgentEditProposal } from "../types/conversation";
 import type { LongWorkspaceProposalItem } from "../composables/useLongWorkspaceProposals";
 import { agentEditProposalLaneId } from "../utils/agentEditReview";
+import { proposalAwaitsReview } from "../utils/editProposalReview";
 import type { ApprovalCardItem } from "./conversationToolPresentation";
 import {
   isStaleProposal,
@@ -77,7 +78,7 @@ function editRowState(
   if (isStaleProposal(proposal)) return DANGER;
   switch (proposal.status) {
     case "pending":
-      return proposal.approvalMode === "auto-approve" ? PROGRESS : ACTION;
+      return proposalAwaitsReview(proposal) ? ACTION : PROGRESS;
     case "accepting":
       return PROGRESS;
     case "accepted":

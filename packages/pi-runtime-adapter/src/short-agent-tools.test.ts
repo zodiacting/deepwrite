@@ -49,9 +49,9 @@ describe("unified short workspace tools", () => {
     expect(JSON.stringify(toolByName(tools, "read").parameters)).toContain(
       "读取、写入或修改 draft_section 的正文/状态时必须指定"
     );
-    expect(JSON.stringify(toolByName(tools, "read").parameters)).toContain(
-      "不传 document 时默认 body"
-    );
+    expect(toolByName(tools, "read").parameters).toMatchObject({
+      properties: { section_scope: { type: "string", enum: ["directory"] } }
+    });
     expect(
       JSON.stringify(toolByName(tools, "delete").parameters)
     ).not.toContain('"document"');
@@ -126,7 +126,7 @@ describe("unified short workspace tools", () => {
     expect(requestUserInput).not.toHaveBeenCalled();
   });
 
-  it("reads whole objects and can return the complete manuscript", async () => {
+  it("reads complete single objects and locates sections through the manuscript directory", async () => {
     const content = "甲".repeat(40_000);
     const snapshot = shortWorkspace("plot_design", { plotContent: content });
     snapshot.expertDraft.sections = [
@@ -162,14 +162,26 @@ describe("unified short workspace tools", () => {
       "修改 draft_section 正文时必须指定 document=body 或 state。"
     );
 
-    const manuscript = await read.execute("read-manuscript", {
-      kind: "draft",
-      id: "draft",
-      section_scope: "all_sections"
-    });
-    expect(resultText(manuscript)).not.toContain("甲尾");
-    expect(resultText(manuscript)).not.toContain("乙尾");
-    expect(resultText(manuscript)).toContain("超过 50000 字");
+    const directory = resultText(
+      await read.execute("read-manuscript-directory", {
+        kind: "draft",
+        id: "draft"
+      })
+    );
+    expect(directory).toContain("正文总字数：60004 字");
+    expect(directory).toContain("id=section-1");
+    expect(directory).toContain("id=section-2");
+    expect(directory).not.toContain("甲尾");
+    expect(directory).not.toContain("乙尾");
+    const section = resultText(
+      await read.execute("read-target-section", {
+        kind: "draft_section",
+        id: "section-2",
+        document: "body"
+      })
+    );
+    expect(section).toContain(`${"乙".repeat(30_000)}乙尾`);
+    expect(section).not.toContain("甲尾");
 
     const proposal = await toolByName(tools, "edit").execute("write-allowed", {
       kind: "plot_stage",

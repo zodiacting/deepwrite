@@ -12,7 +12,6 @@ import { conversationAgentKey } from "./conversation-agent-rebuild";
 import { buildLocalThinking, buildLocalWritingResponse } from "./faux-local";
 import type { AgentRunPlan } from "./kernel/run-plan";
 import { libraryManagementParentPrompt } from "./library-management-runtime";
-import { teamManagementParentPrompt } from "./team-management-runtime";
 import { resolvePortableToolSchemaProfile } from "./portable-tool-schema";
 import { buildLongRuntimeToolBoundary } from "./prompts-long";
 import {
@@ -27,8 +26,10 @@ import { buildRunTools } from "./run-tools";
 import type { AgentRunInput } from "./runtime-types";
 import type { AgentToolExecutionHooks } from "./subagent-runtime";
 import { workspaceContextPolicy } from "./workspace-context-policy";
-import { selectedSkillPreparation } from "./workspace-selected-skills";
-import { teamDispatchRule } from "./team-dispatch-guard";
+import {
+  isTeamOrchestrationSkill,
+  selectedSkillPreparation
+} from "./workspace-selected-skills";
 
 export interface WorkspaceRunPlanOptions {
   /** Overrides the localized ground rules; normally omitted. */
@@ -43,18 +44,42 @@ export interface WorkspaceRunPlanOptions {
  * `session.prompt`. "更多功能" agents, chat included, use `planExtrasRun`.
  */
 export function planWorkspaceRun(
-  input: AgentRunInput,
+  requestedInput: AgentRunInput,
   options: WorkspaceRunPlanOptions
 ): AgentRunPlan {
+  const {
+    subagentDefinitions: _definitions,
+    subagentRuntimeConfigs: _memberModels,
+    parallelSubagents: _parallelSubagents,
+    teamDispatchOnly: _teamDispatchOnly,
+    teamManagement: _teamManagement,
+    teamOutputSettings: _teamOutputSettings,
+    ...input
+  } = requestedInput;
+  const promptInput = input.workspaceContext?.attachedSkills?.some(
+    isTeamOrchestrationSkill
+  )
+    ? {
+        ...input,
+        workspaceContext: {
+          ...input.workspaceContext,
+          attachedSkills: input.workspaceContext.attachedSkills.filter(
+            (skill) => !isTeamOrchestrationSkill(skill)
+          )
+        }
+      }
+    : input;
   const shortWorkspace = input.workspaceContext?.shortWorkspace;
   const scriptWorkspace = input.workspaceContext?.scriptWorkspace;
-  const contextPolicy = workspaceContextPolicy(input);
+  const contextPolicy = workspaceContextPolicy(promptInput);
   const portableToolSchemaProfile = resolvePortableToolSchemaProfile(
     input.workspaceContext
   );
   return {
     target: input,
     eventSource: input,
+    absoluteTimeoutMs: 10 * 60_000,
+    abortGraceMs: 5_000,
     agentKey: conversationAgentKey(input),
     portableToolSchemaProfile,
     pausesForWriteApproval: input.writeApprovalMode !== "auto-approve",
@@ -96,12 +121,11 @@ export function planWorkspaceRun(
         tools,
         context.runtime
       );
-      // In teamDispatchOnly mode the parent lead is forbidden from drafting;
-      // route drafting prefetch directly to writer/reviewer subagents instead.
-      const draftingPreparation =
-        input.teamDispatchOnly && input.subagentDefinitions?.length
-          ? undefined
-          : draftingContextPreparation(input);
+      const draftingPreparation = draftingContextPreparation(
+        input,
+        input.prompt,
+        { requireTarget: true }
+      );
       return {
         ...(skillPreparation ? { prepareInstructions: skillPreparation } : {}),
         ...(draftingPreparation
@@ -110,22 +134,24 @@ export function planWorkspaceRun(
         systemPrompt: [
           buildEffectiveSystemPrompt(
             options.basePrompt,
-            input,
+            promptInput,
             tools.map((tool) => tool.name)
           ),
           libraryManagementParentPrompt(input),
-          teamManagementParentPrompt(input),
-          adaptationSourceRequirements(input),
+          adaptationSourceRequirements(promptInput, { singleAgentFirst: true }),
           input.workspaceContext?.longWorkspace
-            ? "【长篇改编流程】原长篇保留原文和拆书成果。用户明确要求改编、开写剧本或进入关联剧本时，主智能体调用 open_adaptation_workspace，客户端在本回合结束后创建或打开原书下面的关联剧本，承接当前规划和团队成果；随后在剧本里继续对话。不要仅在原书会话输出剧本后就声称已经保存，也不要要求作者自己找菜单或复制成稿。仅讨论方案或续写小说时保留当前原书。素材库不是前置条件，禁止覆盖原著存剧本。若作者要求进入后等待，不自动写正文。"
+            ? "【长篇改编流程】原长篇保留原文和拆书成果。用户明确要求改编、开写剧本或进入关联剧本时，主智能体调用 open_adaptation_workspace，客户端在本回合结束后创建或打开原书下面的关联剧本，承接当前规划和已有成果；随后在剧本里继续对话。不要仅在原书会话输出剧本后就声称已经保存，也不要要求作者自己找菜单或复制成稿。仅讨论方案或续写小说时保留当前原书。素材库不是前置条件，禁止覆盖原著存剧本。若作者要求进入后等待，不自动写正文。"
             : "",
           input.longAgentProfile ? longScreenplayRequirements(input) : "",
           input.longAgentProfile && input.workspaceContext?.longWorkspace
             ? buildLongRuntimeToolBoundary(tools, input.promptLocale)
             : "",
-          input.teamDispatchOnly &&
-          tools.some((tool) => tool.name === "spawn_subagent")
-            ? teamDispatchRule(input.promptLocale)
+          shortWorkspace ||
+          scriptWorkspace ||
+          input.workspaceContext?.longWorkspace
+            ? input.promptLocale === "en-US"
+              ? "[Workspace writing boundary] Complete the writing, revision and alignment yourself. Locate the target in the current directory, chapter card or continuity summary. Read the affected text and only the neighboring evidence needed for this task. Use a proposal for manuscript changes. For whole-book review, agree on a batch scope with the author and work from summaries between batches."
+              : "【创作工作区运行边界】由你直接完成写稿、修改和对齐。先从当前目录、章卡或连续性摘要定位，再精读受影响正文和本轮所需的相邻证据。修改文稿使用提案。涉及全书的工作先向作者确认分批范围，批次之间沿用摘要。"
             : ""
         ]
           .filter(Boolean)
@@ -133,10 +159,7 @@ export function planWorkspaceRun(
         tools
       };
     },
-    fastToolContinuation:
-      input.teamDispatchOnly && input.subagentDefinitions?.length
-        ? "dispatch"
-        : "creative",
+    fastToolContinuation: "creative",
     ...(contextPolicy ? { contextPolicy } : {}),
     rawUserMessageContent: () => buildRawUserMessage(input).content,
     // Writing runs refresh navigation and AGENTS.md in the system prompt.
@@ -144,11 +167,11 @@ export function planWorkspaceRun(
       firstTurn ||
       (input.agentProfile && shortWorkspace) ||
       (input.scriptAgentProfile && scriptWorkspace)
-        ? buildRuntimeUserMessageContent(input)
+        ? buildRuntimeUserMessageContent(promptInput)
         : longAgentRefreshesDesignContextOnLaterTurns(
               input.longAgentProfile?.id
             ) && input.workspaceContext?.longWorkspace
-          ? buildLongFollowUpTurnUserMessageContent(input)
+          ? buildLongFollowUpTurnUserMessageContent(promptInput)
           : buildFollowUpRawUserMessageContent(input)
   };
 }

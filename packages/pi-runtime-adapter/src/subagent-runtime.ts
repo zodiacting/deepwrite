@@ -52,6 +52,9 @@ const BATCH_RESULT_MAX_LENGTH = 40_000;
 const BATCH_RESULT_MIN_PER_TASK = 600;
 const reviewMember = /review|critic|审稿|审校|毒点|督导|监督/iu;
 const reviewFinding = /\bP0\b|拒收|退回\s*0[23]|返修|不通过|\brejected\b/iu;
+const revisionTask =
+  /返修|微修|(?<!需)精修|润色|微调|修改单|审稿单|按审稿|依审稿|\brev(?:ise|ision)\b|\bpolish\b/iu;
+const chapterCardId = /\bchapter_[A-Za-z0-9_-]{3,}\b/gu;
 const STATUS_LABELS: Record<SubagentTaskOutcome["status"], string> = {
   completed: "已完成",
   error: "失败",
@@ -141,6 +144,46 @@ function spawnParameters(
       { minItems: 1 }
     )
   });
+}
+
+function assertSubagentRevisionBudget(
+  tasks: readonly SubagentTaskRequest[]
+): void {
+  const revised = new Set<string>();
+  const revisionCount = new Map<string, number>();
+  for (const task of tasks) {
+    const chapterIds = `${task.key} ${task.task}`.match(chapterCardId) ?? [];
+    const scopeIds = [
+      ...new Set(
+        chapterIds.length
+          ? chapterIds
+          : (task.sections?.map(({ id }) => id) ?? [task.key])
+      )
+    ];
+    const isReview =
+      task.outputKind === "review" ||
+      (task.outputKind === undefined &&
+        reviewMember.test(`${task.definition.id} ${task.definition.name}`));
+    const isWriter =
+      task.outputKind === "writing" ||
+      (task.outputKind === undefined && !isReview);
+    const isRevision =
+      isWriter && revisionTask.test(`${task.key} ${task.task}`);
+    for (const scopeId of scopeIds) {
+      if (isReview && revised.has(scopeId))
+        throw new Error(
+          `章节 ${scopeId} 已进入本轮返修，不能再次派审稿任务；请保存现有稿件并把剩余问题写入提案摘要。`
+        );
+      if (!isRevision) continue;
+      const count = (revisionCount.get(scopeId) ?? 0) + 1;
+      if (count > 1)
+        throw new Error(
+          `章节 ${scopeId} 本轮返修次数已达上限；请保存现有稿件并把剩余问题写入提案摘要。`
+        );
+      revisionCount.set(scopeId, count);
+      revised.add(scopeId);
+    }
+  }
 }
 
 function spawnDescription(
@@ -324,6 +367,7 @@ export function buildSpawnSubagentTool(
       const tasks = input.resultStore
         ? batchTeamTasks(plannedTasks, input)
         : plannedTasks;
+      assertSubagentRevisionBudget(tasks);
       if (tasks.length > 1) {
         // Queued cards show member names and final ordering at once.
         onUpdate?.(

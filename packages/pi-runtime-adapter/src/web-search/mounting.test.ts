@@ -25,6 +25,7 @@ import {
 } from "../long-agent-tools.test-support";
 import { buildEffectiveSystemPrompt } from "../prompts-system";
 import { buildRunTools } from "../run-tools";
+import { buildWorkspaceSubagentTestTools } from "../subagent-workspace-handoff.test-support";
 import type { AgentRunInput } from "../runtime-types";
 import {
   shortProfile,
@@ -248,9 +249,13 @@ describe("cloud search mounting boundaries", () => {
         webSearchEnabled: enabled,
         subagentDefinitions: [member(mode)]
       };
-      const tools = buildRunTools(input, options(runtime));
-      const spawn = tools.find(({ name }) => name === "spawn_subagent")!;
-      const result = await spawn.execute("spawn", {
+      const { parentTools, spawnTool } = buildWorkspaceSubagentTestTools(
+        input,
+        options(runtime)
+      );
+      expect(names(parentTools)).not.toContain("spawn_subagent");
+      expect(webOf(parentTools)).toEqual(enabled ? WEB_PAIR : []);
+      const result = await spawnTool!.execute("spawn", {
         tasks: [{ subagent_id: member(mode).id, task: "检查这一段" }]
       } as never);
       expect(JSON.stringify(result)).not.toContain("执行失败");
@@ -284,19 +289,17 @@ describe("cloud search mounting boundaries", () => {
       ),
       fauxAssistantMessage("核对完成")
     ]);
-    const tools = buildRunTools(
+    const { parentTools, spawnTool } = buildWorkspaceSubagentTestTools(
       { ...mainInputs(true).短篇!, subagentDefinitions: [member("standard")] },
       options(runtime)
     );
-    const search = tools.find(({ name }) => name === SEARCH)!;
+    const search = parentTools.find(({ name }) => name === SEARCH)!;
     await search.execute("parent-search", {
       query: "shared-public-query"
     } as never);
-    await tools
-      .find(({ name }) => name === "spawn_subagent")!
-      .execute("spawn", {
-        tasks: [{ subagent_id: member("standard").id, task: "查证公开事实" }]
-      } as never);
+    await spawnTool!.execute("spawn", {
+      tasks: [{ subagent_id: member("standard").id, task: "查证公开事实" }]
+    } as never);
     expect(fetcher).toHaveBeenCalledTimes(1);
     for (let i = 1; i < CLOUD_WEB_SEARCH_PER_RUN_LIMIT; i++)
       await search.execute(`search-${i}`, {

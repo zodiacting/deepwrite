@@ -4,21 +4,14 @@ import {
   buildScriptAdaptationTools
 } from "./script-adaptation-tools";
 import { buildRunTools } from "./run-tools";
-import { buildSpawnSubagentTool } from "./subagent-runtime";
-import { applySubagentAgentMode } from "./subagent-mode";
 import { screenplayWorkspace, scriptAgentProfile } from "./index.test-support";
 import { fixtureIndex, indexResult } from "./long-agent-tools.test-support";
 import type { AgentRunInput } from "./runtime-types";
 import { assertProviderToolParameterSchema } from "./provider-tool-schema-compat";
 import { planWorkspaceRun } from "./workspace-run-plan";
 
-vi.mock("./subagent-runtime", async (original) => ({
-  ...(await original<typeof import("./subagent-runtime")>()),
-  buildSpawnSubagentTool: vi.fn()
-}));
-
 describe("screenplay adaptation runtime", () => {
-  it("gives the main writer and pure-read members the same hard source-fidelity gates", async () => {
+  it("preserves source fidelity and proposal rules in single-agent adaptation", async () => {
     const input: AgentRunInput = {
       sessionId: "script-session",
       runId: "script-run",
@@ -28,7 +21,9 @@ describe("screenplay adaptation runtime", () => {
       adaptationSource: { bookId: "longbook_source", title: "原著" },
       longCommandExecutor: vi.fn(async () => indexResult(fixtureIndex()))
     };
-    const requirements = adaptationSourceRequirements(input);
+    const requirements = adaptationSourceRequirements(input, {
+      singleAgentFirst: true
+    });
     for (const rule of [
       "原著事实以实际正文为准",
       "用户明确批准的改编或事实纠正按其授权执行",
@@ -68,10 +63,11 @@ describe("screenplay adaptation runtime", () => {
       ReturnType<typeof planWorkspaceRun>["build"]
     >[0]);
     expect(assembled.systemPrompt).toContain(requirements);
-    const spawn = vi.mocked(buildSpawnSubagentTool).mock.calls.at(-1)![0];
-    const pureRead = spawn.pureReadSystemPromptRequirements;
-    expect(typeof pureRead === "function" ? pureRead() : pureRead).toContain(
-      requirements
+    expect(assembled.systemPrompt).not.toMatch(
+      /团队模式按当前缺口派工|pure-read|17是唯一独立审稿|团队交接/u
+    );
+    expect(adaptationSourceRequirements(input)).toContain(
+      "团队模式按当前缺口派工"
     );
   });
 
@@ -173,7 +169,7 @@ describe("screenplay adaptation runtime", () => {
     expect(received).not.toContain("�");
   });
 
-  it("provides the source to the main writer and pure-read studio without changing their proposal tools", async () => {
+  it("provides the source reader to the main writer alongside proposal tools", async () => {
     const index = fixtureIndex();
     const input: AgentRunInput = {
       sessionId: "script-session",
@@ -198,24 +194,15 @@ describe("screenplay adaptation runtime", () => {
     expect(tools.map(({ name }) => name)).toEqual(
       expect.arrayContaining(["read", "create", "edit", "delete"])
     );
-    const spawn = vi.mocked(buildSpawnSubagentTool).mock.calls.at(-1)![0];
-    const childTools = applySubagentAgentMode(
-      spawn.buildChildTools!(),
-      "pure-read"
-    );
-    const sourceReader = childTools.find(
+    expect(tools.map(({ name }) => name)).not.toContain("spawn_subagent");
+    const sourceReader = tools.find(
       ({ name }) => name === "read_adaptation_source"
     )!;
-    expect(childTools.map(({ name }) => name)).not.toContain("edit");
     const listed = await sourceReader.execute("list", {
       mode: "list",
       query: ""
     });
     expect(JSON.stringify(listed.content)).toContain("全书主线");
-    const requirements = spawn.pureReadSystemPromptRequirements;
-    expect(
-      typeof requirements === "function" ? requirements() : requirements
-    ).toContain("素材库不是改编的前置条件");
   });
 
   it("reads full original planning-team results under the saved source session", async () => {

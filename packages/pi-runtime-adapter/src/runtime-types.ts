@@ -4,6 +4,7 @@ import type {
   TeamResultReadQuery,
   TeamResultReadResult
 } from "@maomaoxiezuo/contracts";
+import type { AntiAiMode } from "./anti-ai-mode";
 import type { LibraryAgentCommandExecutor } from "./library-agent-tools/domain-tools";
 import type {
   TeamManagementRuntimeContext,
@@ -54,6 +55,7 @@ import type { ShortWorkspaceToolDetails } from "./short-agent-tools";
 import type { AgentToolExecutionHooks } from "./subagent-runtime";
 
 export interface AgentRunInput {
+  antiAiMode?: AntiAiMode;
   runId: string;
   sessionId: string;
   prompt: string;
@@ -636,5 +638,6 @@ export interface PiRuntimeAdapterOptions extends AgentToolExecutionHooks {
   tokensPerSecond?: number;
   systemPrompt?: string;
   evaluationMode?: boolean;
+  antiAiMode?: AntiAiMode;
   retryPolicy?: AgentTurnRetryPolicyOptions;
 }

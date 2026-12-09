@@ -140,7 +140,7 @@ describe("subagent writes in user-review mode", () => {
   });
 });
 
-it("settles a child proposal once and exposes the rejected baseline to both agents", async () => {
+it("settles a single writer proposal once and reads the rejected baseline", async () => {
   const input = {
     ...writingInput("short"),
     writeApprovalMode: "request-approval" as const,
@@ -164,24 +164,14 @@ it("settles a child proposal once and exposes the rejected baseline to both agen
   const target = { kind: "plot_stage", id: "plot_design" };
   const rereads: string[] = [];
   const responses: FauxResponseStep[] = [
-    fauxAssistantMessage(
-      fauxToolCall("spawn_subagent", {
-        tasks: [{ subagent_id: "creator", task: "修改剧情" }]
-      })
-    ),
     fauxAssistantMessage(fauxToolCall("read", target)),
     fauxAssistantMessage(
       fauxToolCall("edit", {
         ...target,
-        content: "REJECTED_CHILD_TEXT",
+        content: "REJECTED_WRITER_TEXT",
         overwrite_mode: "replace_all"
       })
     ),
-    fauxAssistantMessage(fauxToolCall("read", target)),
-    (context) => {
-      rereads.push(lastToolText(context));
-      return fauxAssistantMessage("已按审批结果交回。");
-    },
     fauxAssistantMessage(fauxToolCall("read", target)),
     (context) => {
       rereads.push(lastToolText(context));
@@ -217,9 +207,9 @@ it("settles a child proposal once and exposes the rejected baseline to both agen
     events.filter(({ type }) => type === "agent.user_input_requested")
   ).toHaveLength(1);
   expect(events.filter(({ type }) => type === "agent.error")).toEqual([]);
-  expect(rereads).toHaveLength(2);
+  expect(rereads).toHaveLength(1);
   for (const text of rereads) {
     expect(text).toContain("旧剧情的唯一片段");
-    expect(text).not.toContain("REJECTED_CHILD_TEXT");
+    expect(text).not.toContain("REJECTED_WRITER_TEXT");
   }
 });

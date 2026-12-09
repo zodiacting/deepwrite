@@ -24,6 +24,8 @@ export const NARRATIVE_MODE_START = "<!-- maomao:narrative-mode:start -->";
 export const NARRATIVE_MODE_END = "<!-- maomao:narrative-mode:end -->";
 const GENRE_SUITE_START = "<!-- maomao:genre-suite:start -->";
 const GENRE_SUITE_END = "<!-- maomao:genre-suite:end -->";
+export const STORY_SLOTS_START = "<!-- maomao:story-slots:start -->";
+export const STORY_SLOTS_END = "<!-- maomao:story-slots:end -->";
 const REVISION_HEADING = "## 作者改稿偏好（由修改分析沉淀）";
 
 type Failure<R extends string> = {
@@ -152,6 +154,20 @@ export function extractGenreSuiteBlockFromAgentsMd(
   content: string
 ): string | null {
   return extractMarkedBlock(content, GENRE_SUITE_START, GENRE_SUITE_END);
+}
+
+export function upsertStorySlotsInAgentsMd(content: string, body: string) {
+  return upsertLeadingBlock(
+    content,
+    body,
+    STORY_SLOTS_START,
+    STORY_SLOTS_END,
+    "empty_suite"
+  );
+}
+
+export function extractStorySlotsBlockFromAgentsMd(content: string): string | null {
+  return extractMarkedBlock(content, STORY_SLOTS_START, STORY_SLOTS_END);
 }
 
 export function parseNarrativeModeFromAgentsMd(

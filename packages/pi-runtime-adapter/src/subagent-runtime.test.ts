@@ -137,6 +137,52 @@ function progressFrom(
 }
 
 describe("blocking subagent runtime", () => {
+  it("caps same chapter revisions and prevents review loops in one spawn call", async () => {
+    const { tool } = makeHarness({
+      definitions: [
+        { ...enabledDefinition, id: "writer", name: "主笔" },
+        { ...enabledDefinition, id: "reviewer", name: "审稿员" }
+      ]
+    });
+    await expect(
+      tool!.execute("call", {
+        tasks: [
+          {
+            key: "fix_one",
+            subagent_id: "writer",
+            output_kind: "writing",
+            task: "按段落微修单修改 chapter_abc 正文"
+          },
+          {
+            key: "fix_two",
+            subagent_id: "writer",
+            output_kind: "writing",
+            task: "再次精修 chapter_abc"
+          }
+        ]
+      })
+    ).rejects.toThrow("章节 chapter_abc 本轮返修次数已达上限");
+
+    await expect(
+      tool!.execute("call", {
+        tasks: [
+          {
+            key: "fix",
+            subagent_id: "writer",
+            output_kind: "writing",
+            task: "按段落微修单修改 chapter_xyz 正文"
+          },
+          {
+            key: "review_again",
+            subagent_id: "reviewer",
+            output_kind: "review",
+            task: "复审 chapter_xyz"
+          }
+        ]
+      })
+    ).rejects.toThrow("章节 chapter_xyz 已进入本轮返修");
+  });
+
   it("disables provider SDK retries for child model requests", async () => {
     const streamOptions: Array<Parameters<StreamFn>[2]> = [];
     const { tool } = makeHarness({

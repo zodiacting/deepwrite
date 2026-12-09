@@ -40,7 +40,18 @@ const CLEAN_PARAGRAPHS = [
 const padded = (...paragraphs: string[]) =>
   [...paragraphs, ...CLEAN_PARAGRAPHS].join("\n\n");
 const warning = (text: string, label: string) =>
-  auditProseAiSignals(text).warnings.find((hit) => hit.label === label);
+  (() => {
+    const hits = auditProseAiSignals(text, "A").hits.filter(
+      (hit) => hit.label === label
+    );
+    return hits.length
+      ? {
+          label,
+          count: hits.length,
+          paragraphs: [...new Set(hits.map(({ paragraph }) => paragraph))]
+        }
+      : undefined;
+  })();
 const sized = (text: string, length: number) =>
   text + "甲".repeat(length - Array.from(text).length);
 
@@ -62,14 +73,14 @@ describe("narration-only AI prose signals", () => {
     const text = quotedSignals
       .map((paragraph) => `${open}${paragraph}${close}`)
       .join("\n\n");
-    expect(auditProseAiSignals(text)).toEqual({ hardHits: [], warnings: [] });
+    expect(auditProseAiSignals(text).hardHits).toEqual([]);
     expect(auditProseFastGate(padded(text))?.status).toBe("PASS");
   });
 
   it("keeps paragraph boundaries across multiline and nested dialogue", () => {
     const text =
       "“他说「眼神微眯」，我回『殊不知』。\n甲在桌边停下继续核对记录\n乙把木料放回原处再清点数量\n丙抬手挡住门缝等候消息\n丁低头核对单子上的日期\n戊转身去拿门边的麻绳\n己站在门旁等候回话”";
-    expect(auditProseAiSignals(text)).toEqual({ hardHits: [], warnings: [] });
+    expect(auditProseAiSignals(text).hardHits).toEqual([]);
     expect(auditProseAiSignals(`${text}\n\n眼神微眯。`).hardHits).toEqual([
       { label: "眼神微眯", count: 1, paragraphs: [8] }
     ]);
@@ -125,15 +136,18 @@ describe("narration-only AI prose signals", () => {
     expect(
       scanProseDialogue(text.split("\n\n")[0]!).dialogueCharacterCount
     ).toBe(7);
-    expect(auditProseAiSignals(text)).toEqual({ hardHits: [], warnings: [] });
+    expect(auditProseAiSignals(text).hardHits).toEqual([]);
   });
 
   it("scans surrounding narration without joining clauses across dialogue", () => {
     const text = "不是“甲”，是乙。不是「丙」，是丁。\n\n我压下心头烦躁。";
-    expect(auditProseAiSignals(text)).toEqual({
-      hardHits: [{ label: "压下烦躁", count: 1, paragraphs: [2] }],
-      warnings: []
-    });
+    const { hits, hardHits } = auditProseAiSignals(text);
+    expect(hardHits).toEqual([
+      { label: "压下烦躁", count: 1, paragraphs: [2] }
+    ]);
+    expect(hits.filter(({ label }) => label === "否定对举")).toEqual([
+      expect.objectContaining({ snippet: expect.stringContaining("不是“甲”") })
+    ]);
   });
 
   const hardVariants = [
@@ -150,7 +164,6 @@ describe("narration-only AI prose signals", () => {
     ["心头微凛", "心头微凛"],
     ["呼吸微顿", "呼吸微顿"],
     ["纤毫毕现", "纤毫毕现"],
-    ["暗金冷泽", "暗金冷泽"],
     ["阻滞感骤然", "阻滞感骤然"],
     ["赫然撞入眼底", "赫然撞入眼底"],
     ["这不仅是一次", "这不仅是一次"],
@@ -172,13 +185,13 @@ describe("narration-only AI prose signals", () => {
   it.each([
     ["容错率，容错率", "语境黑话", 2],
     ["铁锈味，腥甜，霉味", "感官套路", 3],
-    ["喉头一甜，腐烂后又发霉", "感官套路", 2]
+    ["喉头一甜，腐烂后又发霉", "感官套路", 3]
   ])("keeps contextual family %s as a soft warning", (text, label, count) => {
     expect(auditProseAiSignals(text).hardHits).toEqual([]);
     expect(warning(text, label)).toMatchObject({ label, count });
   });
 
-  it("counts every occurrence and caps evidence at three unique body paragraphs", () => {
+  it("counts every occurrence and retains all body paragraphs", () => {
     const text = [
       "第一章 眼神微眯",
       "眼神微眯，眼神微眯。",
@@ -188,7 +201,7 @@ describe("narration-only AI prose signals", () => {
       "眼神微眯。"
     ].join("\r\n\r\n");
     expect(auditProseAiSignals(`\n ${text}\n`).hardHits).toEqual([
-      { label: "眼神微眯", count: 5, paragraphs: [1, 3, 4] }
+      { label: "眼神微眯", count: 5, paragraphs: [1, 3, 4, 5] }
     ]);
     expect(measureProseGeometry(padded(text))?.paragraphCount).toBe(25);
   });
@@ -239,201 +252,88 @@ describe("narration-only AI prose signals", () => {
   );
 });
 
-describe("eleven soft warning categories stay separate from the hard gate", () => {
-  const cases: [string, string[], number][] = [
-    ["否定对举", ["不是门，是窗。不是灯，却是火。"], 2],
-    ["连X都", ["连1.5米的窗台都落着灰。连3.5米的窗台都落着灰。"], 2],
-    ["没有A没有B", ["没有门，没有窗。"], 1],
-    ["全知引导", ["没有人注意到，灯灭了。"], 1],
-    ["泛称主语", ["人躺在木凳上。"], 1],
-    ["比喻偏密", ["旗像一条鱼，灯像一块石头，门像一张纸。"], 3],
-    ["带状态喻体", ["灯像一块正在燃烧的玻璃。"], 1],
-    ["氛围三扎堆", ["三天前取货，三年前订料，三百枚木片，三千块砖。"], 4],
-    ["破折号补述", ["甲——乙——丙——丁——戊。"], 4],
-    [
-      "电报连击",
-      ["门开了。", "我停住。", "风进来。", "灯灭了。", "我退后。"],
-      1
-    ],
-    ["短分句连击", ["开门，取物，收好，转身，出门。"], 1]
-  ];
-
-  it.each(cases)(
-    "reports %s counts and body evidence without ALERT",
-    (label, paragraphs, count) => {
-      expect(warning(paragraphs.join("\n\n"), label)).toEqual({
+describe("structured prose signals", () => {
+  it("preserves the shared quota across the three construction families", () => {
+    const text = "不是门，是窗。\n\n连门都没关。\n\n没有风没有雨。";
+    const hits = auditProseAiSignals(text).hits.filter(
+      ({ standard }) => standard === "S3"
+    );
+    expect(
+      hits.map(({ label, needsEdit, mandatory }) => [
         label,
-        count,
-        paragraphs: [1]
-      });
-      const text = padded(...paragraphs);
-      const gate = auditProseFastGate(text);
-      expect(gate?.status).toBe("PASS");
-      expect(gate?.alerts).toEqual([]);
-      const receipt = formatProseGeometryReceipt(text)!;
-      expect(receipt.split("\n")).toHaveLength(2);
-      expect(receipt.split("\n")[1]).toContain(`【AI句式告警】`);
-      expect(receipt.split("\n")[1]).toContain(label);
-      expect(formatProseGeometryReceipt(text, true)?.split("\n")[1]).toContain(
-        "[AI Prose Signal Warnings]"
-      );
-    }
-  );
-
-  it.each([
-    ["不是门，是窗。", "否定对举"],
-    ["连门都没关。", "连X都"],
-    ["连门都“别出声！”我转身。连窗都“快走！”他停下。", "连X都"],
-    ["三天前三年前三百枚。", "氛围三扎堆"],
-    ["甲——乙——丙——丁。", "破折号补述"]
-  ])("keeps below-threshold narration quiet: %s", (text, label) => {
-    expect(warning(text, label)).toBeUndefined();
+        needsEdit,
+        mandatory
+      ])
+    ).toEqual([
+      ["否定对举", false, false],
+      ["连X都/也", false, false],
+      ["没有A没有B", true, false]
+    ]);
   });
 
-  it("does not match sentence-scoped alerts across English periods", () => {
-    const text = "连轴转.都累。连夜干.都困。没有风.没有雨。连门都 .连窗都 .";
+  it("does not match constructions across English periods or dialogue", () => {
+    const text =
+      "连轴转.都累。连夜干.都困。没有风.没有雨。连门都 .连窗都 .不是灯：‘别出声！’是火。";
     expect(
-      auditProseAiSignals(text).warnings.filter((hit) =>
-        ["否定对举", "连X都", "没有A没有B", "高频句式超额"].includes(hit.label)
-      )
+      auditProseAiSignals(text).hits.filter(({ standard }) => standard === "S3")
     ).toEqual([]);
   });
 
-  it("reports the aggregate sentence quota when three families total more than two", () => {
-    const report = auditProseAiSignals(
-      "不是门而是窗。连苦水都吐出来了。没有门，没有窗。"
-    );
-    expect(report.warnings).toEqual([
-      { label: "没有A没有B", count: 1, paragraphs: [1] },
-      { label: "高频句式超额", count: 3, paragraphs: [1] }
-    ]);
-  });
-
-  it("captures the expanded sentence variants", () => {
-    expect(warning("不是门而是窗。", "否定对举")).toBeUndefined();
+  it("keeps decimal units and expands cross-sentence and alternative constructions", () => {
+    expect(warning("连1.5米的窗台都落着灰。", "连X都/也")?.count).toBe(1);
     expect(
-      warning("连桌子都晃。连苦水都吐出来了。连一丝风吹草动都没有。", "连X都")
-    ).toEqual({ label: "连X都", count: 3, paragraphs: [1] });
-    expect(warning("没有风没有雨。", "没有A没有B")).toEqual({
-      label: "没有A没有B",
-      count: 1,
-      paragraphs: [1]
-    });
+      warning(
+        "不是门。是窗。并非雨，而是雪。与其说是坑，不如说是洞。",
+        "否定对举"
+      )?.count
+    ).toBe(3);
   });
 
-  it("does not split a longer numeral into overlapping atmosphere-three hits", () => {
+  it("does not split longer numerals into overlapping atmosphere-three hits", () => {
     expect(warning("三十三次才到门口。", "氛围三扎堆")).toBeUndefined();
+    expect(warning("三天前三年前三百枚三千块。", "氛围三扎堆")?.count).toBe(4);
+  });
+
+  it("checks metaphor density above two per thousand narration characters", () => {
+    expect(warning(sized("旗像一条鱼。", 1000), "比喻偏密")).toBeUndefined();
     expect(
-      warning("三天前、三年前、三百枚、三千块。", "氛围三扎堆")?.count
-    ).toBe(4);
-  });
-
-  it.each([
-    "谁也没察觉",
-    "无人发现",
-    "殊不知",
-    "他不知道的是",
-    "她并不知道的是",
-    "我不知道的是"
-  ])("flags omniscient lead-in %s", (text) => {
-    expect(warning(text, "全知引导")?.count).toBe(1);
-  });
-
-  it("limits all repeated warning evidence to three unique paragraph numbers", () => {
-    const text = [
-      "## 第一章 交货",
-      "殊不知，木料已经送到另一个院子。殊不知，签收单也改过了。",
-      "我提起门口那捆木料，慢慢走向院门边。",
-      "没有人注意到，原来的签收单已经不在桌上。",
-      "无人发现，院门外的木料换了新的标签。",
-      "她不知道的是，那张底联一直放在外衣口袋里。"
-    ].join("\n\n");
-    const report = auditProseAiSignals(text);
-    expect(report.warnings).toEqual([
-      { label: "全知引导", count: 5, paragraphs: [1, 3, 4] }
-    ]);
-    expect(formatProseAiSignalsLine(report)).toBe(
-      "【AI句式告警】全知引导×5（P1/P3/P4）"
-    );
-    expect(auditProseAiSignals(text)).toEqual(report);
-  });
-
-  it("checks metaphor density strictly above two per thousand narration characters", () => {
-    expect(warning(sized("旗像一条鱼。", 500), "比喻偏密")).toBeUndefined();
-    expect(warning(sized("旗像一条鱼。", 499), "比喻偏密")?.count).toBe(1);
-    const sparseTriple = sized("像一条鱼，像一块石头，像一张纸。", 2000);
-    expect(warning(sparseTriple, "比喻偏密")?.count).toBe(3);
+      warning(sized("旗像一条鱼，云像一团棉花。", 999), "比喻偏密")?.count
+    ).toBe(2);
     expect(
-      warning(`“${"乙".repeat(1000)}”${sized("旗像一条鱼。", 100)}`, "比喻偏密")
-        ?.count
-    ).toBe(1);
+      warning(sized("旗像一条鱼，云像一团棉花。", 1000), "比喻偏密")
+    ).toBeUndefined();
   });
 
-  it("requires a metaphor hit even in empty or very short narration", () => {
-    for (const text of ["", " ", "甲", "“像一块石头。”"]) {
-      expect(warning(text, "比喻偏密")).toBeUndefined();
-    }
-    expect(warning("像一块。", "比喻偏密")).toEqual({
-      label: "比喻偏密",
-      count: 1,
-      paragraphs: [1]
-    });
-  });
-
-  it("applies both dash density and the unconditional five-hit threshold", () => {
-    const four = "甲——乙——丙——丁——戊。";
-    expect(warning(sized(four, 1333), "破折号补述")?.count).toBe(4);
-    expect(warning(sized(four, 1334), "破折号补述")).toBeUndefined();
-    expect(warning(sized(`${four}——己。`, 5000), "破折号补述")?.count).toBe(5);
-    expect(warning(`“${"乙".repeat(2000)}”${four}`, "破折号补述")?.count).toBe(
-      4
+  it("checks each short action clause and does not split on enumeration marks", () => {
+    expect(warning("开门，取物，收好，转身，出门。", "动作连击")?.count).toBe(
+      1
     );
+    expect(
+      warning("开门、取物、收好、转身、出门。", "动作连击")
+    ).toBeUndefined();
+    expect(
+      warning("他小心地把那扇旧门挪开，取物，收好，转身，出门。", "动作连击")
+    ).toBeUndefined();
+    expect(warning("甲，乙，丙。丁，戊，己。", "动作连击")).toBeUndefined();
   });
 
-  it("excludes dialogue and isolated boxes and stops a short-paragraph streak", () => {
-    const short = ["门开。", "我停。", "风起。", "灯灭。"];
+  it("breaks telegraph streaks at dialogue, boxes, or a longer paragraph", () => {
+    const short = ["门开了。", "我停住。", "风进来。"];
     for (const separator of [
-      "“门开。”",
+      "“我停。”",
       "「我停。」",
       "『风起。』",
       '"灯灭。"',
       "【门已开】",
-      "我把门边的那捆木料重新搬回了工作台。",
-      "甲".repeat(11)
+      "我把门边的那捆木料重新搬回了工作台。"
     ]) {
       expect(
         warning([...short, separator, ...short].join("\n\n"), "电报连击")
       ).toBeUndefined();
     }
-    const run = [...short, "我退。", "我把那捆木料重新放回门边的工作台。"];
-    const text = Array.from({ length: 4 }, () => run)
-      .flat()
-      .join("\n\n");
-    expect(warning(text, "电报连击")).toEqual({
-      label: "电报连击",
-      count: 4,
-      paragraphs: [1, 7, 13]
-    });
-  });
-
-  it("measures nonempty clause lengths without delimiter or whitespace inflation", () => {
-    const clauses = Array.from({ length: 5 }, () => "甲".repeat(6));
-    expect(warning(clauses.join("，"), "短分句连击")?.count).toBe(1);
     expect(
-      warning(clauses.map((part) => ` ${part} `).join(",、"), "短分句连击")
-        ?.count
-    ).toBe(1);
-    expect(
-      warning(clauses.map((part) => `${part}乙`).join("；"), "短分句连击")
-    ).toBeUndefined();
-    expect(warning("甲，乙，丙，丁", "短分句连击")).toBeUndefined();
-    expect(warning("甲，乙，丙\n\n丁，戊，己", "短分句连击")).toBeUndefined();
-  });
-
-  it("checks short clauses inside each sentence rather than across sentences", () => {
-    expect(warning("甲，乙，丙。丁，戊，己。", "短分句连击")).toBeUndefined();
-    expect(warning("甲，乙，丙.丁，戊，己.", "短分句连击")).toBeUndefined();
-    expect(warning("甲，乙，丙，丁，戊。", "短分句连击")?.count).toBe(1);
+      warning([...short, "我退。"].join("\n\n"), "电报连击")?.paragraphs
+    ).toEqual([4]);
   });
 });
 
@@ -462,24 +362,29 @@ describe("compatible prose geometry receipts", () => {
     );
   });
 
-  it("leaves the synthetic human-voice sample clean with no second receipt line", () => {
+  it("leaves the synthetic human-voice sample clean and reports a pass", () => {
     const text = CLEAN_PARAGRAPHS.join("\n\n");
-    expect(auditProseAiSignals(text)).toEqual({ hardHits: [], warnings: [] });
+    expect(auditProseAiSignals(text).hardHits).toEqual([]);
     expect(auditProseFastGate(text)?.status).toBe("PASS");
     expect(formatProseGeometryReceipt(text)).toContain(
       "硬指标机检：PASS（零文字墙/空行合规/零硬套词）"
     );
-    expect(formatProseGeometryReceipt(text)?.split("\n")).toHaveLength(1);
-    expect(formatProseGeometryReceipt(text, true)).not.toContain(
-      "[AI Prose Signal Warnings]"
+    const report = auditProseAiSignals(text, "A");
+    expect(report.hits.filter(({ needsEdit }) => needsEdit)).toEqual([]);
+    console.info(`CLEAN_PARAGRAPHS: ${report.hits.length} hits; 0 need edits`);
+    expect(formatProseGeometryReceipt(text)?.split("\n")).toHaveLength(2);
+    expect(formatProseGeometryReceipt(text, true)).toContain(
+      "AI prose check (display only): Pass"
     );
-    expect(formatProseAiSignalsLine(auditProseAiSignals(text))).toBeNull();
+    expect(formatProseAiSignalsLine(report)).toContain(
+      "AI味机检（只显示）：通过"
+    );
   });
 
   it("keeps empty and short-text geometry behavior", () => {
     for (const text of ["", "\n\n", "第一章 样品", "我把样品放在桌上。"])
       expect(formatProseGeometryReceipt(text)).toBeNull();
-    expect(auditProseAiSignals("")).toEqual({ hardHits: [], warnings: [] });
+    expect(auditProseAiSignals("").hits).toEqual([]);
   });
 
   it("excludes a real chapter title from body geometry but keeps ordinary prose", () => {

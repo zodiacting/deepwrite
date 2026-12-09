@@ -1,6 +1,5 @@
 import { assertWritingDocumentAvailable } from "./settlement";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { StringEnum } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
 import { defineTool } from "./schema";
 import {
@@ -25,7 +24,7 @@ import {
   type ShortUnifiedTarget
 } from "./unified-target";
 
-const LARGE_DRAFT_CHARACTER_THRESHOLD = 50_000;
+const SINGLE_FILE_READ_LIMIT = 50_000;
 
 export interface ShortUnifiedReadEvidence {
   content: string;
@@ -153,57 +152,6 @@ function readDraftDirectory(
   ].join("\n");
 }
 
-function readAllDraftSections(
-  input: BuildWritingWorkspaceToolsInput,
-  state: ShortWorkspaceToolSharedState,
-  readState: ShortUnifiedReadState,
-  document: "body" | "state" | "character_state"
-): string {
-  const fileKind = document === "body" ? "body" : "characterState";
-  const sections = orderedExpertSections(input, state.expertSections);
-  const totalLength = sections.reduce(
-    (total, section) => total + fileMetrics(state, section[fileKind]).length,
-    0
-  );
-  if (totalLength > LARGE_DRAFT_CHARACTER_THRESHOLD) {
-    return input.promptLocale === "en-US"
-      ? `Full text not returned: ${totalLength} characters including whitespace exceeds 50000. Read individual draft_section ids.\n${readDraftDirectory(input, state)}`
-      : `未返回全文：合计 ${totalLength} 字符（含空白），超过 50000 字符。请按 draft_section 的 id 分步读取。\n${readDraftDirectory(input, state)}`;
-  }
-  for (const section of sections)
-    assertWritingDocumentAvailable(input, state, section[fileKind].documentId);
-  const parts = sections.map((section, index) => {
-    const file = section[fileKind];
-    readState.fullyRead.set(file.documentId, {
-      content: file.content,
-      revision: file.revision
-    });
-    return [
-      `【${index + 1}. ${section.title}｜id=${section.id}｜document=${document}】`,
-      writingReadContentCountLine(file.content, false, input.promptLocale),
-      file.content ||
-        (input.promptLocale === "en-US" ? "(empty)" : "（正文为空）")
-    ].join("\n");
-  });
-  const totalCharacters = sections.reduce(
-    (total, section) =>
-      total + countWritingContentCharacters(section[fileKind].content),
-    0
-  );
-  return [
-    input.promptLocale === "en-US"
-      ? `[${input.workspace.expertDraft.title} | all ${document === "body" ? "body" : "State"}]`
-      : `【${input.workspace.expertDraft.title}｜全部${document === "body" ? "正文" : "状态"}】`,
-    `sections: ${sections.length}`,
-    `total_characters: ${totalCharacters}`,
-    input.promptLocale === "en-US"
-      ? `Total characters: ${totalCharacters}`
-      : `合计字数：${totalCharacters} 字`,
-    "",
-    ...parts
-  ].join("\n\n");
-}
-
 export function buildShortUnifiedReadTool(
   input: BuildWritingWorkspaceToolsInput,
   sharedState: ShortWorkspaceToolSharedState,
@@ -222,8 +170,8 @@ export function buildShortUnifiedReadTool(
         : `读取${workspaceKindLabel(input)}对象`,
     description:
       (input.promptLocale === "en-US"
-        ? "Read by stable kind/id from the directory. workspace/workspace lists current objects; draft/draft lists manuscript files and counts. draft_section requires document=body or state (State). section_scope=all_sections on draft returns all files (default body), but above 50000 characters including whitespace returns only the directory. Single objects above that limit require offset/limit reads, which do not authorize full-text overwrites. Read existing text in full before edits."
-        : "按稳定业务 id 一次读全人物概览、人物条目、剧情结构或正文小节，超过 50000 字符（含空白）的对象须用 offset、limit 分段读取，分段读取不授予全文覆盖权限。kind 与 id 必须按目录配对：人物概览用 kind=character_overview、id=character_design；剧情结构用 kind=plot_stage 与目录中原样复制的阶段 id（如 plot_design、plot-stage-8f6f2d36），不能与 character_overview 混用。kind=workspace、id=workspace 获取实时人物、剧情结构和正文小节目录，包含本轮新建对象；不知道目标 id 时先读此目录，不要用人名或标题代替 id。kind=draft_section 必须同时给出 document=body 或 state。kind=draft、id=draft 读取正文目录及各小节的正文、状态字数；再设置 section_scope=all_sections 可一次返回全部小节及合计字数，不传 document 时默认 body。全部正文超过 50000 字符（含空白）时仅返回目录，请分小节读取。修改任何已有正文前必须先 read 完整读取。") +
+        ? "Locate targets from the directory first. workspace/workspace lists current objects; draft/draft lists manuscript sections and counts. Read affected draft_section objects individually and read existing non-empty text in full before editing. Single objects above 50000 characters including whitespace require offset/limit reads, which do not authorize full-text overwrites."
+        : "按稳定业务 id 一次读全人物概览、人物条目、剧情结构或正文小节，超过 50000 字符（含空白）的对象须用 offset、limit 分段读取，分段读取不授予全文覆盖权限。kind 与 id 必须按目录配对：人物概览用 kind=character_overview、id=character_design；剧情结构用 kind=plot_stage 与目录中原样复制的阶段 id（如 plot_design、plot-stage-8f6f2d36），不能与 character_overview 混用。kind=workspace、id=workspace 获取实时人物、剧情结构和正文小节目录，包含本轮新建对象；不知道目标 id 时先读此目录，不要用人名或标题代替 id。kind=draft_section 必须同时给出 document=body 或 state。kind=draft、id=draft 先读取正文目录及各小节的字数摘要；受影响正文使用 draft_section 单独读取。日常创作不读取或重读全书；修改已有正文前必须先 read 完整读取目标小节。") +
       (input.workspace.readSource === "core"
         ? input.promptLocale === "en-US"
           ? " Reads use the latest saved files and include pending changes from this run."
@@ -257,17 +205,26 @@ export function buildShortUnifiedReadTool(
           })
         ),
         section_scope: Type.Optional(
-          StringEnum(["directory", "all_sections"] as const, {
+          Type.Literal("directory", {
             description:
               input.promptLocale === "en-US"
-                ? "draft/draft only: directory lists sections (default); all_sections reads their text. document defaults to body; use state for State."
-                : "仅 kind=draft、id=draft：directory 返回目录（默认）；all_sections 读取全部小节。不传 document 时默认 body；读取状态须指定 document=state。"
+                ? "Lists the section directory only. Read affected sections individually."
+                : "仅返回正文小节目录；受影响正文须按小节单独读取。"
           })
         )
       },
       { additionalProperties: false }
     ),
     execute: async (_toolCallId, params) => {
+      if (
+        (params as { section_scope?: string }).section_scope === "all_sections"
+      ) {
+        throw new Error(
+          input.promptLocale === "en-US"
+            ? "Whole-manuscript reads are not available in routine writing runs. Read affected sections individually."
+            : "日常创作会话不提供整本正文读取，请按小节读取受影响正文。"
+        );
+      }
       assertWritingDocumentAvailable(input, sharedState, "");
       const partial = params.offset !== undefined || params.limit !== undefined;
       if (partial && (params.kind === "workspace" || params.kind === "draft")) {
@@ -285,11 +242,11 @@ export function buildShortUnifiedReadTool(
               : "作品对象目录的稳定 id 固定为 workspace。"
           );
         }
-        if (params.document || params.section_scope === "all_sections") {
+        if (params.document) {
           throw new Error(
             input.promptLocale === "en-US"
-              ? "The work directory does not accept document or section_scope=all_sections."
-              : "作品对象目录不接受 document 或 section_scope=all_sections。"
+              ? "The work directory does not accept a document."
+              : "作品对象目录不接受 document。"
           );
         }
         return textResult(
@@ -308,31 +265,14 @@ export function buildShortUnifiedReadTool(
               : "正文目录的稳定 id 固定为 draft。"
           );
         }
-        if (params.section_scope === "all_sections") {
-          return textResult(
-            readAllDraftSections(
-              input,
-              sharedState,
-              readState,
-              params.document ?? "body"
-            )
-          );
-        }
         if (params.document) {
           throw new Error(
             input.promptLocale === "en-US"
-              ? "On the manuscript directory, document requires section_scope=all_sections."
-              : "读取正文目录时，document 只与 section_scope=all_sections 一起使用。"
+              ? "Read an individual draft section to access its text."
+              : "请读取单个正文小节以访问其正文。"
           );
         }
         return textResult(readDraftDirectory(input, sharedState));
-      }
-      if (params.section_scope === "all_sections") {
-        throw new Error(
-          input.promptLocale === "en-US"
-            ? "section_scope only applies to kind=draft, id=draft."
-            : "section_scope 仅用于 kind=draft、id=draft。"
-        );
       }
       if (params.kind === "draft_section" && !params.document) {
         throw new Error(
@@ -348,7 +288,7 @@ export function buildShortUnifiedReadTool(
       });
       assertWritingDocumentAvailable(input, sharedState, target.documentId);
       const metrics = fileMetrics(sharedState, target);
-      if (!partial && metrics.length > LARGE_DRAFT_CHARACTER_THRESHOLD) {
+      if (!partial && metrics.length > SINGLE_FILE_READ_LIMIT) {
         return textResult(
           input.promptLocale === "en-US"
             ? `Full text not returned: “${target.title}” has ${metrics.length} characters, exceeding 50000. Use offset=0, limit=50000 to read slices; slices do not authorize full-text overwrites.`

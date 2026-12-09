@@ -75,7 +75,7 @@ function readOnlyRuntimeSystemRequirements(
               ? `; when web_search is in the tool list, you may also verify public facts with ${webTools}`
               : ""
           }. There is no create, edit or delete: you cannot change the work and must never claim to have changed it.`,
-          "A single read returns the target in full; objects over 50000 characters including whitespace require offset/limit reads. kind=draft_section always needs document=body or state. kind=draft, id=draft, section_scope=all_sections reads the whole manuscript (document defaults to body); above 50000 characters including whitespace, only the directory is returned; read section by section."
+          "A single read returns the target in full; objects over 50000 characters including whitespace require offset/limit reads. kind=draft_section always needs document=body or state. Read the manuscript directory first, then read affected draft_section objects individually. Routine turns do not read or reread the whole manuscript."
         ]
       : [
           "【毛毛写作 当前工具边界（只读）】",
@@ -84,7 +84,7 @@ function readOnlyRuntimeSystemRequirements(
               ? `；工具清单列有 web_search 时，也可用 ${webTools} 查证公开资料`
               : ""
           }；没有 create、edit、delete，不能修改作品，也不得声称已经修改。`,
-          "read 默认读全目标；超过 50000 字符（含空白）时用 offset、limit 分段读取。kind=draft_section 必须同时给出 document=body 或 state。kind=draft、id=draft、section_scope=all_sections 可读取全部正文，不传 document 时默认 body；合计超过 50000 字符（含空白）时只返回目录，改为分小节精读。"
+          "read 默认读全目标；超过 50000 字符（含空白）时用 offset、limit 分段读取。kind=draft_section 必须同时给出 document=body 或 state。先读正文目录，再按小节读取受影响正文。日常会话不读取或重读整本正文。"
         ]),
     ...(script
       ? [

@@ -18,6 +18,7 @@ import {
 import {
   createTeamResultStore,
   resolveTeamResultProseGeometryReceipt,
+  teamResultProseGeometryReceipt,
   teamResultHandoff
 } from "./team-result-store";
 import { formatProseGeometryReceipt } from "./prose-geometry";
@@ -309,6 +310,42 @@ describe("team delivery through the real child lifecycle", () => {
     expect(handoff).toContain("≥100字 0 段");
   });
 
+  it("adds sample reuse receipts only for same-section multi-feature overlap", async () => {
+    const padding = Array.from(
+      { length: 12 },
+      (_, index) => `雨声落在屋檐上，他把刚才的话又想了一遍，仍没有找到合适的回答。${index + 1}`
+    ).join("\n\n");
+    const text = `第1章 雨夜\n\n她先等了一会儿。\n\n沈清梨坐在树荫下看着凉快。\n\n许肆没有回答。\n\n${padding}`;
+    const result = {
+      text,
+      metadata: { characterCount: text.length, complete: true, completedSections: [], missingSections: [] },
+      includeProseGeometry: true
+    };
+    const receipt = teamResultProseGeometryReceipt(result, false, undefined, {
+      workspaceType: "long"
+    });
+    expect(receipt).toContain("【程序实测排版几何】");
+    expect(receipt).toContain("【样本挪用机检】");
+    expect(receipt).toContain("沈清梨(P2)、许肆(P3)、树荫下看着凉快(P2)");
+    const cleanText = Array.from(
+      { length: 12 },
+      (_, index) => `她推开门，雨水落在肩头，抬眼看见街灯映在积水里，便沿着墙根慢慢走回家。${index + 1}`
+    ).join("\n\n");
+    const clean = teamResultProseGeometryReceipt(
+      { ...result, text: cleanText, metadata: { ...result.metadata, characterCount: cleanText.length } },
+      false,
+      undefined,
+      { workspaceType: "long" }
+    );
+    expect(clean).toContain("【程序实测排版几何】");
+    expect(clean).not.toContain("【样本挪用机检】");
+    for (const workspaceType of [undefined, "short", "script"] as const) {
+      const scopedReceipt = teamResultProseGeometryReceipt(result, false, undefined, workspaceType ? { workspaceType } : undefined);
+      expect(scopedReceipt).toContain("【程序实测排版几何】");
+      expect(scopedReceipt).not.toContain("【样本挪用机检】");
+    }
+  });
+
   it("keeps a complete geometry and AI-signal receipt on paginated prose handoffs", async () => {
     const chapter = Array.from({ length: 450 }, (_, index) =>
       index === 0
@@ -336,7 +373,8 @@ describe("team delivery through the real child lifecycle", () => {
       store
     );
     expect(handoff).toContain("【程序实测排版几何】");
-    expect(handoff).toContain("【AI句式告警】全知引导");
+    expect(handoff).toContain("【AI句式告警】AI味机检（只显示）：需精修");
+    expect(handoff).toContain("S21 全知引导");
     expect(handoff).toContain("以上仅为预览，全文已保留");
     expect(handoff).toContain("read_team_result");
   });

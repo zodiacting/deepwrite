@@ -3,51 +3,132 @@ import {
   CommandEnvelopeSchema,
   DEFAULT_SHORT_WORKSPACE_AGENT_PROFILES,
   createDefaultGeneralSettings,
-  createEnvelope
+  createEnvelope,
+  type CommandEnvelope
 } from "@maomaoxiezuo/contracts";
 import { shortWorkspaceRuntimeFixture } from "../../../../../packages/contracts/src/index.test-support";
 import type { IpcCommandContext } from "./command-types";
 import { handleSessionCommands } from "./session-commands";
 
-it("rejects dispatch-only prompts when the workspace team has no available members", async () => {
+const emptyTeamCatalog = {
+  teams: [],
+  enabledTeamIds: {},
+  builtinSubagents: {
+    skill: { enabled: false, description: "" },
+    material: { enabled: false, description: "" },
+    team: { enabled: false, description: "" }
+  }
+};
+
+it("accepts a legacy dispatch-only prompt as a run with Main-resolved settings", async () => {
   const sessionId = "session_missing_team";
+  const shortWorkspace = shortWorkspaceRuntimeFixture();
+  const agentProfile = {
+    ...DEFAULT_SHORT_WORKSPACE_AGENT_PROFILES[0]!,
+    systemPrompt: "Main-configured writing instructions for this test."
+  };
+  const runtimeConfig = {
+    id: "writer",
+    label: "Writer",
+    provider: "openai",
+    modelId: "writer-model",
+    api: "openai-responses" as const,
+    baseUrl: "https://api.example.test/v1",
+    apiKey: "dw_sk_test_only_invalid",
+    reasoning: true,
+    defaultThinkingLevel: "medium" as const,
+    thinkingLevelOptions: ["low", "medium", "high"],
+    temperatureOptions: [0.1, 0.7, 1]
+  };
   const command = CommandEnvelopeSchema.parse(
     createEnvelope(
       "session.prompt",
       {
         sessionId,
         message: "Delegate the draft",
+        modelId: runtimeConfig.id,
+        writeApprovalMode: "request-approval",
         agentTeamMode: "team",
         teamDispatchOnly: true,
-        workspaceContext: {
-          shortWorkspace: shortWorkspaceRuntimeFixture()
-        }
+        workspaceContext: { shortWorkspace }
       },
       { id: "command_missing_team", context: { sessionId } }
     )
   );
-  const requestCommand = vi.fn();
   const activeRuns = new Map();
+  const resolveModel = vi.fn(async () => runtimeConfig);
+  const resolveForWorkspace = vi.fn(async () => agentProfile);
   const resolveTeam = vi.fn(async () => []);
+  const runId = "run_single_writer";
+  const requestCommand = vi.fn(
+    async (target: string, cmd: CommandEnvelope) => ({
+      status: "accepted" as const,
+      requestId: cmd.id,
+      payload:
+        target === "core"
+          ? { status: "ok", entries: [], total: 0, notices: [] }
+          : {
+              runId,
+              sessionId,
+              acceptedAt: "2026-10-17T00:00:00.000Z",
+              runtime: {
+                mode: "provider",
+                provider: runtimeConfig.provider,
+                model: runtimeConfig.modelId
+              }
+            }
+    })
+  );
   const ctx = {
     activeRuns,
+    terminalRuns: new Set(),
     pendingUsageContexts: new Map(),
     supervisor: { requestCommand },
-    requireModelConfigStore: () => ({ resolve: async () => undefined }),
+    requireModelConfigStore: () => ({ resolve: resolveModel }),
     requireWorkspaceAgentConfigStore: () => ({
-      resolveForWorkspace: async () => ({ id: "short" })
+      resolveForWorkspace
     }),
-    requireAgentTeamConfigStore: () => ({ resolve: resolveTeam })
+    requireAgentTeamConfigStore: () => ({
+      cloudOnly: true,
+      resolve: resolveTeam,
+      list: async () => emptyTeamCatalog
+    }),
+    requireGeneralSettingsStore: () => ({
+      list: async () => ({ settings: createDefaultGeneralSettings() })
+    })
   } as unknown as IpcCommandContext;
 
   await expect(handleSessionCommands(ctx, command)).resolves.toMatchObject({
-    status: "rejected",
+    status: "accepted",
     requestId: command.id,
-    error: { code: "ipc.team_dispatch_unavailable" }
+    payload: { runId, sessionId }
   });
-  expect(resolveTeam).toHaveBeenCalledOnce();
-  expect(requestCommand).not.toHaveBeenCalled();
-  expect(activeRuns.size).toBe(0);
+  expect(resolveModel).toHaveBeenCalledExactlyOnceWith(runtimeConfig.id);
+  expect(resolveForWorkspace).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ id: shortWorkspace.id }),
+    "short"
+  );
+  expect(resolveTeam).not.toHaveBeenCalled();
+  const agentCalls = requestCommand.mock.calls.filter(
+    ([target]) => target === "agent"
+  );
+  expect(agentCalls).toHaveLength(1);
+  const agentCommand = agentCalls[0]![1];
+  expect(agentCommand).toMatchObject({
+    type: "agent.prompt",
+    payload: {
+      message: "Delegate the draft",
+      agentProfile,
+      runtimeConfig,
+      writeApprovalMode: "request-approval"
+    }
+  });
+  expect(agentCommand.payload).not.toHaveProperty("agentTeamMode");
+  expect(agentCommand.payload).not.toHaveProperty("teamDispatchOnly");
+  expect(agentCommand.payload).not.toHaveProperty("subagentDefinitions");
+  expect(agentCommand.payload).not.toHaveProperty("subagentRuntimeConfigs");
+  expect(agentCommand.payload).not.toHaveProperty("parallelSubagents");
+  expect(activeRuns.get(runId)).toMatchObject({ sessionId, accepted: true });
 });
 
 describe("session user-input commands", () => {
@@ -146,7 +227,7 @@ describe("session prompt web search", () => {
     });
   });
 
-  it("loads team catalog and general settings at most once per session.prompt", async () => {
+  it("loads shared catalog and general settings once without resolving a configured team", async () => {
     const sessionId = "session_single_team_load";
     const command = CommandEnvelopeSchema.parse(
       createEnvelope(
@@ -165,15 +246,7 @@ describe("session prompt web search", () => {
         }
       )
     );
-    const listTeams = vi.fn(async () => ({
-      teams: [],
-      enabledTeamIds: {},
-      builtinSubagents: {
-        skill: { enabled: false, description: "" },
-        material: { enabled: false, description: "" },
-        team: { enabled: false, description: "" }
-      }
-    }));
+    const listTeams = vi.fn(async () => emptyTeamCatalog);
     const resolveTeam = vi.fn(async () => [
       {
         id: "writer",
@@ -238,14 +311,7 @@ describe("session prompt web search", () => {
     expect(result).toMatchObject({ status: "accepted" });
     expect(listTeams).toHaveBeenCalledTimes(1);
     expect(listGeneralSettings).toHaveBeenCalledTimes(1);
-    expect(resolveTeam).toHaveBeenCalledExactlyOnceWith(
-      "short",
-      "short",
-      expect.any(String)
-    );
-    expect(parallelSubagentsEnabled).toHaveBeenCalledExactlyOnceWith(
-      "short",
-      expect.any(String)
-    );
+    expect(resolveTeam).not.toHaveBeenCalled();
+    expect(parallelSubagentsEnabled).not.toHaveBeenCalled();
   });
 });

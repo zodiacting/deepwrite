@@ -166,9 +166,6 @@ export async function sendMessage(
     ctx.sessionsRequiringHistoryReplacement.has(sendSessionId)
   );
   const attemptId = ++ctx.attemptSequence;
-  const consumedNextTeamMode = ctx.nextAgentTeamMode;
-  const requestedAgentTeamMode =
-    consumedNextTeamMode ?? ctx.agentTeamMode.value;
   const preparedContext = preparePromptContext(
     ctx,
     api,
@@ -296,16 +293,7 @@ export async function sendMessage(
               ...(contextSnapshot?.shortWorkspace ||
               contextSnapshot?.scriptWorkspace ||
               contextSnapshot?.longWorkspace
-                ? {
-                    agentTeamMode: requestedAgentTeamMode,
-                    ...(requestedAgentTeamMode === "team" &&
-                    ctx.options.isTeamDispatchOnly?.({
-                      agentTeamMode: requestedAgentTeamMode,
-                      workspaceContext: contextSnapshot
-                    }) === true
-                      ? { teamDispatchOnly: true as const }
-                      : {})
-                  }
+                ? {}
                 : {}),
               ...workspaceWebSearchPromptFields(ctx.webSearchEnabled.value),
               ...(contextSnapshot ? { workspaceContext: contextSnapshot } : {})
@@ -365,12 +353,6 @@ export async function sendMessage(
       ctx.approvalModeByAttempt.delete(attemptId);
       rememberBounded(ctx.finishedRunIds, accepted.runId);
       return;
-    }
-    if (
-      consumedNextTeamMode !== null &&
-      ctx.nextAgentTeamMode === consumedNextTeamMode
-    ) {
-      ctx.nextAgentTeamMode = null;
     }
     ctx.runtime.value = accepted.runtime;
     const acceptedApprovalMode = ctx.approvalModeByAttempt.get(attemptId);

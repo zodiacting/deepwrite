@@ -53,6 +53,43 @@ const planned = () =>
   );
 
 describe("complete team delivery", () => {
+  it("routes paragraph micro-fixes as revisions without mistaking a polish warning for one", () => {
+    const makeInstruction = (task: string) =>
+      teamOutputInstruction(
+        input,
+        {
+          index: 0,
+          key: "draft",
+          definition,
+          task,
+          dependsOn: []
+        },
+        true
+      );
+
+    expect(makeInstruction("按段落微修单修改第 5 章")).toContain(
+      "【极速返修纪律】"
+    );
+    expect(makeInstruction("新稿交稿时需精修机检")).toContain(
+      "【直写提速纪律】"
+    );
+  });
+
+  it("keeps capture tool schemas static across different expected units", () => {
+    const first = createTeamResultCapture(
+      ["unit-alpha", "unit-beta"],
+      2000,
+      () => {}
+    );
+    const second = createTeamResultCapture(["unit-gamma"], 2000, () => {});
+
+    expect(first.tool.description).toBe(second.tool.description);
+    expect(first.tool.parameters).toEqual(second.tool.parameters);
+    expect(first.tool.description).not.toContain("unit-alpha");
+    expect(first.tool.description).not.toContain("unit-beta");
+    expect(first.tool.description).not.toContain("unit-gamma");
+  });
+
   it("reconstructs multiple results beyond both old clipping limits, including Unicode boundaries", async () => {
     const store = createTeamResultStore("session");
     for (const id of ["one", "two", "three"]) {

@@ -89,7 +89,7 @@ describe("毛毛写作 Pi runtime adapter: provider-model-routing", () => {
     expect(emptyPrompt).not.toContain("【长篇上下文（AGENTS.md）】");
   });
 
-  it("lets configured long-form teams delegate with the same bounded tools", async () => {
+  it("retains bounded long-form tools when legacy team definitions are supplied", async () => {
     const profile = DEFAULT_LONG_AGENT_PROFILES.find(
       ({ id }) => id === "long"
     )!;
@@ -157,7 +157,8 @@ describe("毛毛写作 Pi runtime adapter: provider-model-routing", () => {
       cache
         .get("session_long_subagents:long:long:longbook_subagents")
         ?.state.tools.map(({ name }) => name) ?? [];
-    expect(names).toContain("spawn_subagent");
+    expect(names).not.toContain("spawn_subagent");
+    expect(names).not.toContain("read_team_result");
     expect(names).toContain("list");
     expect(names).toContain("read");
     expect(names).not.toContain("get_long_workspace_index");

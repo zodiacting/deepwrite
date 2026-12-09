@@ -68,7 +68,7 @@ async function sendThroughComposer(
  * Carries out what Main asks of the window. Runs go through the same send
  * entry as the composer, so cloud authorization and the user's approval settings remain authoritative.
  */
-export function useExternalControlBridge(ports: ExternalControlBridgePorts) {
+export function attachExternalControlBridge(ports: ExternalControlBridgePorts) {
   const runs = new Map<string, TrackedRun>();
   const recovery = createExternalRunRecovery(ports.api);
   const restoredRuns = new Set<string>();
@@ -414,3 +414,6 @@ export function useExternalControlBridge(ports: ExternalControlBridgePorts) {
     runs.clear();
   };
 }
+
+/** @deprecated Use attachExternalControlBridge for explicit lifecycle control. */
+export const useExternalControlBridge = attachExternalControlBridge;

@@ -134,6 +134,7 @@ const emit = defineEmits<{
   refreshCatalog: [];
   marketplaceSessionChange: [session: MarketplaceSession];
   agentTeamCatalogChange: [catalog: AgentTeamCatalogView];
+  exportDiagnostics: [];
 }>();
 </script>
 
@@ -182,6 +183,7 @@ const emit = defineEmits<{
     :model-test-message="module.modelTestMessage"
     :testing-model-id="module.testingModelId"
     :runtime-available="module.runtimeAvailable"
+    @export-diagnostics="emit('exportDiagnostics')"
     @back="emit('back')"
     @update-permission-mode="emit('updatePermissionMode', $event)"
     @update-auto-save="emit('updateAutoSave', $event)"

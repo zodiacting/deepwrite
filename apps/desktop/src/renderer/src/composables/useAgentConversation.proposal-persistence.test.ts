@@ -185,10 +185,9 @@ describe("agent conversation controller: proposal-persistence", () => {
     expect(restored.getEditProposal("run_edit_1", "proposal_1")).toMatchObject({
       status: "pending",
       truncated: true,
-      statusMessage: "正在写入",
       laneId: "run_edit_1:short_story_1:draft:body",
       generation: 2,
-      approvalMode: "auto-approve",
+      approvalMode: "request-approval",
       predecessorProposalId: "proposal_0",
       sourceBaseRevision: "v1:5:22222222",
       baseRevision: "v1:4:11111111",
@@ -207,6 +206,37 @@ describe("agent conversation controller: proposal-persistence", () => {
     expect(
       restored.getEditProposal("run_edit_1", "proposal_1")
     ).not.toHaveProperty("proposedText");
+    expect(
+      restored.getEditProposal("run_edit_1", "proposal_1")
+    ).not.toHaveProperty("statusMessage");
+    expect(restored.hasPendingEditReview.value).toBe(true);
+    restored.dispose();
+  });
+
+  it("restores a stranded automatic proposal as an actionable manual review", () => {
+    const storage = createMemoryStorage();
+    const persistenceKey = "conversation-stranded-auto-proposal-test";
+    const controller = useAgentConversation({
+      api: () => undefined,
+      ...storage.options(persistenceKey)
+    });
+    controller.upsertEditProposal(
+      "run_edit_1",
+      createEditProposal({
+        status: "pending",
+        approvalMode: "auto-approve"
+      })
+    );
+    controller.dispose();
+
+    const restored = useAgentConversation({
+      api: () => undefined,
+      ...storage.options(persistenceKey)
+    });
+    expect(restored.getEditProposal("run_edit_1", "proposal_1")).toMatchObject({
+      status: "pending",
+      approvalMode: "request-approval"
+    });
     expect(restored.hasPendingEditReview.value).toBe(true);
     restored.dispose();
   });

@@ -1,4 +1,5 @@
 import { marketplace } from "./marketplace-api";
+import { exportDiagnostics } from "./diagnostics-api";
 import { prepareScriptAdaptation } from "./catalog-api";
 import {
   reorderLibrary,
@@ -1027,7 +1028,8 @@ const api: MaomaoxiezuoApi = {
   voice,
   textContextMenu,
   system: {
-    health: getHealth
+    health: getHealth,
+    exportDiagnostics
   },
   conversationPersistence,
   conversationExport,

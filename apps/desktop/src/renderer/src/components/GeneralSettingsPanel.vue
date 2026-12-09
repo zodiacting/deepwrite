@@ -19,6 +19,7 @@ const props = defineProps<{
   taskNotification: boolean;
   useNetworkProxy: boolean;
   workspacePaneLayout: WorkspacePaneLayout;
+  diagnosticsAvailable: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -30,6 +31,7 @@ const emit = defineEmits<{
   updateTaskNotification: [enabled: boolean];
   updateUseNetworkProxy: [enabled: boolean];
   updateWorkspacePaneLayout: [layout: WorkspacePaneLayout];
+  exportDiagnostics: [];
 }>();
 
 function updateVersionHistory(event: Event): void {
@@ -225,6 +227,24 @@ const workspacePaneLayoutOptions = computed<
         /></span>
       </label>
     </div>
+
+    <h2 class="settings-group-title">{{ t("diagnostics") }}</h2>
+    <div class="settings-card">
+      <div class="settings-item">
+        <span class="settings-item-text">
+          <strong>{{ t("exportDiagnostics") }}</strong>
+          <small>{{ t("exportDiagnosticsDescription") }}</small>
+        </span>
+        <button
+          class="settings-button"
+          type="button"
+          :disabled="!diagnosticsAvailable"
+          @click="emit('exportDiagnostics')"
+        >
+          {{ t("exportDiagnosticsAction") }}
+        </button>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -243,5 +263,26 @@ const workspacePaneLayoutOptions = computed<
   min-width: 160px;
   max-width: 210px;
   flex: 0 1 210px;
+}
+
+.settings-button {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 7px;
+  padding: 7px 12px;
+  background: var(--text-primary);
+  color: var(--surface-main);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.settings-button:hover:not(:disabled) {
+  opacity: 0.86;
+}
+
+.settings-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 </style>

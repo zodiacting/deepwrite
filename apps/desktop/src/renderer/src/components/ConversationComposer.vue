@@ -20,7 +20,6 @@ import type {
 import type { IconName } from "../types/workspace";
 import type { ModelSelectOption } from "../utils/modelSelectOptions";
 import type { ComposerReferenceTrigger } from "../utils/composerReferences";
-import { agentTeamMemberReferences } from "../utils/agentTeamMemberReferences";
 import { PROMPT_ATTACHMENT_ACCEPT } from "../utils/promptAttachments";
 import { useConversationAttachments } from "../composables/useConversationAttachments";
 import type { DualModelStageCategory } from "../utils/dualModelWorkflowPreferences";
@@ -35,7 +34,6 @@ import type { FollowUpQueueController } from "../composables/agent-conversation/
 import { useSettingsStore } from "../stores/settingsStore";
 import AppIcon from "./AppIcon.vue";
 import PromptAttachmentList from "./PromptAttachmentList.vue";
-import AgentTeamModeSelect from "./AgentTeamModeSelect.vue";
 import ContextCompactionButton from "./ContextCompactionButton.vue";
 import ContextWindowIndicator from "./ContextWindowIndicator.vue";
 import ConversationModelConfigSelect from "./ConversationModelConfigSelect.vue";
@@ -105,6 +103,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   "update:draft": [value: string];
   send: [attachments: UserPromptAttachment[]];
+  reviewPending: [];
   stop: [];
   clearEditorReferences: [];
   removeEditorReference: [referenceId: string];
@@ -118,17 +117,6 @@ const emit = defineEmits<{
   openWebnovelOnboarding: [];
 }>();
 
-// `#` lists the bound team's members, and only while team mode is on.
-const teamMemberOptions = computed(() =>
-  props.agentTeamMode === "team" && props.agentWorkspaceType && props.agentId
-    ? agentTeamMemberReferences(
-        settingsStore.agentTeamCatalog,
-        props.agentWorkspaceType,
-        props.agentId,
-        props.agentBookId
-      )
-    : null
-);
 const REFERENCE_TRIGGER_ICONS: Record<ComposerReferenceTrigger, IconName> = {
   "/": "sparkles",
   "@": "archive",
@@ -183,7 +171,7 @@ const {
   libraryDomain: () => props.libraryDomain,
   availableSkills: () => props.availableSkills,
   availableMaterials: () => props.availableMaterials,
-  availableTeamMembers: () => teamMemberOptions.value,
+  availableTeamMembers: () => null,
   editorReferences: () => props.editorReferences,
   textAttachmentMaxCharacters: () =>
     settingsStore.generalSettings.textAttachmentMaxCharacters,
@@ -212,7 +200,12 @@ const reviewBlockedText = computed(() =>
   t("reviewBlocksSend", { count: pendingReviewCount.value })
 );
 function notifyReviewBlocked(): void {
-  uiMessage.warning(reviewBlockedText.value);
+  uiMessage.warning(reviewBlockedText.value, {
+    action: {
+      label: t("reviewFirst"),
+      run: () => emit("reviewPending")
+    }
+  });
 }
 const {
   draggingFiles,
@@ -581,15 +574,6 @@ defineExpose({ focusInput });
                   "
                   :session-id="currentSessionId"
                   :disabled="responding"
-                />
-                <AgentTeamModeSelect
-                  v-if="agentWorkspaceType && agentId"
-                  :model-value="agentTeamMode"
-                  :workspace-type="agentWorkspaceType"
-                  :parent-agent-id="agentId"
-                  :book-id="agentBookId"
-                  @update:model-value="emit('selectAgentTeamMode', $event)"
-                  @open-guide="emit('openWebnovelOnboarding')"
                 />
                 <PopupSelect
                   :model-value="approvalMode"

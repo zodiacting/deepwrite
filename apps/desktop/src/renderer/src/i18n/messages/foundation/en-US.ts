@@ -19,6 +19,11 @@ export default {
   autoApprovalDescription:
     "Automatically approve agent edits and save them sequentially in the background. Automatic approval can make mistakes.",
   general: "General",
+  diagnostics: "Diagnostics",
+  exportDiagnostics: "AI run logs",
+  exportDiagnosticsDescription:
+    "Export redacted model, tool, usage, and startup diagnostics. Prompts, manuscript text, and keys are excluded.",
+  exportDiagnosticsAction: "Export logs",
   autoSave: "Auto-save",
   autoSaveDescription:
     "Save your manuscript locally after you stop typing for a moment",

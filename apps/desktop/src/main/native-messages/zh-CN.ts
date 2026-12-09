@@ -121,5 +121,9 @@ export default {
   startupAppearance: "读取外观设置",
   startupSettings: "读取常规设置",
   startupUtilities: "启动后台服务",
-  startupWindow: "加载主界面"
+  startupWindow: "加载主界面",
+  exportDiagnostics: "导出 AI 诊断日志",
+  diagnosticArchive: "诊断日志压缩包",
+  diagnosticExportBusy: "诊断日志正在导出，请稍候。",
+  diagnosticExportFailed: "诊断日志导出失败，请重试。"
 };

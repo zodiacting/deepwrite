@@ -10,6 +10,33 @@ import { buildRunTools } from "./run-tools";
 import type { AgentRunInput } from "./runtime-types";
 import { shortProfile, shortWorkspace } from "./short-agent-tools.test-support";
 import { inspectTranscript } from "./transcript.test-support";
+import type { BuildRunToolsOptions } from "./run-tools";
+import type { AgentTool } from "@earendil-works/pi-agent-core";
+import { buildSpawnSubagentTool } from "./subagent-runtime";
+import {
+  buildLongWorkspaceTools,
+  createLongWorkspaceToolSharedState
+} from "./long-agent-tools";
+import {
+  buildScriptWorkspaceTools,
+  buildShortWorkspaceTools,
+  createScriptWorkspaceToolSharedState,
+  createShortWorkspaceToolSharedState
+} from "./short-agent-tools";
+import { createWritingReader } from "./short-agent-tools/core-reader";
+import { createMaterialQueryRunner } from "./material-query-runtime";
+import { buildSubagentMaterialContext } from "./prompts-material";
+import {
+  selectedSkillMethods,
+  selectedSkillMethodsForChild
+} from "./workspace-selected-skills";
+import { draftingContextPreparation } from "./drafting-context-prefetch";
+import { createTeamDispatchResultStore } from "./team-dispatch-guard";
+import { workspaceContextPolicy } from "./workspace-context-policy";
+import { writingSubagentContext } from "./writing-subagent-context";
+import { longSubagentContext } from "./long-subagent-requirements";
+import { buildScriptAdaptationTools } from "./script-adaptation-tools";
+import { buildProviderRuntime, toPiThinkingLevel } from "./provider-runtime";
 
 const model: Model<"openai-completions"> = {
   id: "handoff-test-model",
@@ -57,6 +84,200 @@ export function writingInput(
   };
 }
 
+/**
+ * Workspace runs deliberately have no dispatch tool. Subagent behavior tests
+ * assemble the lower-level tool explicitly and share the run's workspace state.
+ */
+export function buildWorkspaceSubagentTestTools(
+  input: AgentRunInput,
+  options: BuildRunToolsOptions
+): { parentTools: AgentTool[]; tools: AgentTool[]; spawnTool?: AgentTool } {
+  const parentTools = buildRunTools(input, options);
+  const workspace = input.workspaceContext;
+  const short = workspace?.shortWorkspace;
+  const script = workspace?.scriptWorkspace;
+  const long = workspace?.longWorkspace;
+  const writingState =
+    script && input.scriptAgentProfile
+      ? createScriptWorkspaceToolSharedState(script)
+      : short && input.agentProfile
+        ? createShortWorkspaceToolSharedState(short)
+        : undefined;
+  const longState =
+    long && input.longAgentProfile
+      ? createLongWorkspaceToolSharedState()
+      : undefined;
+  const webTools = parentTools.filter(
+    ({ name }) => name === "web_search" || name === "web_fetch"
+  );
+  const resultStore = createTeamDispatchResultStore(input);
+  const resultReader = resultStore?.tool(input.promptLocale);
+  const buildWorkspaceTools = (
+    onContextCompacted: BuildRunToolsOptions["onContextCompacted"],
+    includeAskUserQuestion: boolean
+  ): AgentTool[] => {
+    const queryMaterials = createMaterialQueryRunner(input);
+    const writingTools =
+      script && input.scriptAgentProfile
+        ? buildScriptWorkspaceTools({
+            promptLocale: input.promptLocale,
+            workspace: script,
+            writingReader: createWritingReader(input, script.id, "script"),
+            profile: input.scriptAgentProfile,
+            writeApprovalMode: input.writeApprovalMode ?? "request-approval",
+            attachedSkills: workspace?.attachedSkills,
+            attachedMaterials: workspace?.attachedMaterials,
+            queryMaterials,
+            requestUserInput: options.requestUserInput,
+            ...(onContextCompacted ? { onContextCompacted } : {}),
+            ...(writingState ? { sharedState: writingState } : {})
+          })
+        : short && input.agentProfile
+          ? buildShortWorkspaceTools({
+              promptLocale: input.promptLocale,
+              workspace: short,
+              writingReader: createWritingReader(input, short.id, "short"),
+              profile: input.agentProfile,
+              writeApprovalMode: input.writeApprovalMode ?? "request-approval",
+              attachedSkills: workspace?.attachedSkills,
+              attachedMaterials: workspace?.attachedMaterials,
+              queryMaterials,
+              requestUserInput: options.requestUserInput,
+              ...(onContextCompacted ? { onContextCompacted } : {}),
+              ...(writingState ? { sharedState: writingState } : {})
+            })
+          : [];
+    const longTools =
+      long && input.longAgentProfile
+        ? buildLongWorkspaceTools({
+            promptLocale: input.promptLocale,
+            workspace: long,
+            profile: input.longAgentProfile,
+            sessionId: input.sessionId,
+            runId: input.runId,
+            writeApprovalMode: input.writeApprovalMode ?? "request-approval",
+            attachedSkills: workspace?.attachedSkills,
+            attachedMaterials: workspace?.attachedMaterials,
+            queryMaterials,
+            ...(input.longCommandExecutor
+              ? { executor: input.longCommandExecutor }
+              : {}),
+            requestUserInput: options.requestUserInput,
+            includeAskUserQuestion,
+            ...(onContextCompacted ? { onContextCompacted } : {}),
+            ...(longState ? { sharedState: longState } : {})
+          })
+        : [];
+    return [
+      ...writingTools,
+      ...longTools,
+      ...webTools,
+      ...(resultReader ? [resultReader] : []),
+      ...buildScriptAdaptationTools(input)
+    ];
+  };
+  const contextPolicy = workspaceContextPolicy(input);
+  const childContextPolicy = contextPolicy && {
+    settings: contextPolicy.settings,
+    task: contextPolicy.task,
+    toolCompactors: contextPolicy.toolCompactors,
+    ...(contextPolicy.rehydrate ? { rehydrate: contextPolicy.rehydrate } : {})
+  };
+  const draftCache = new Map<string, Promise<string>>();
+  const draftingContext = (taskHint?: string): Promise<string> => {
+    const chapterHint = taskHint?.match(/\bchapter_[A-Za-z0-9_-]{3,}\b/u)?.[0];
+    const key = chapterHint ?? "__default__";
+    let pending = draftCache.get(key);
+    if (!pending) {
+      const prepare = draftingContextPreparation(input, chapterHint);
+      pending = prepare
+        ? prepare({
+            signal:
+              options.parentSignal ??
+              input.signal ??
+              new AbortController().signal,
+            emit: () => {}
+          }).catch(() => "")
+        : Promise.resolve("");
+      draftCache.set(key, pending);
+    }
+    return pending;
+  };
+  const childContext =
+    script || short
+      ? writingSubagentContext(input, writingState)
+      : long
+        ? longSubagentContext(input, longState)
+        : {};
+  const spawn = buildSpawnSubagentTool({
+    ...(resultStore ? { resultStore } : {}),
+    teamDispatchOnly: input.teamDispatchOnly === true,
+    promptLocale: input.promptLocale,
+    ...(input.teamOutputSettings
+      ? { teamOutputSettings: input.teamOutputSettings }
+      : {}),
+    parentSessionId: input.sessionId,
+    ...(options.parentSignal ? { parentSignal: options.parentSignal } : {}),
+    parentRuntime: options.parentRuntime,
+    ...(input.runtimeConfig
+      ? { parentRuntimeConfig: input.runtimeConfig }
+      : {}),
+    ...(input.compactionRuntimeConfig
+      ? { compactionRuntimeConfig: input.compactionRuntimeConfig }
+      : {}),
+    model: options.model,
+    thinkingLevel: options.thinkingLevel,
+    streamFn: options.streamFn,
+    requestUserInput: options.requestUserInput,
+    pausesForWriteApproval: input.writeApprovalMode !== "auto-approve",
+    definitions: input.subagentDefinitions ?? [],
+    getParentMessages: options.getParentMessages,
+    ...(childContextPolicy ? { contextPolicy: childContextPolicy } : {}),
+    materialContext: buildSubagentMaterialContext(input),
+    skillContext: selectedSkillMethods(input),
+    skillContextForChild: (definition, request) =>
+      selectedSkillMethodsForChild(input, definition, request),
+    draftingContext,
+    ...(input.subagentRuntimeConfigs
+      ? { subagentRuntimeConfigs: input.subagentRuntimeConfigs }
+      : {}),
+    buildCustomModelRuntime: (config, settings) => {
+      const level =
+        settings?.thinkingLevel ?? config.defaultThinkingLevel ?? "medium";
+      const temperature =
+        level === "off"
+          ? (settings?.temperature ?? config.temperatureOptions[1])
+          : undefined;
+      const runtime = buildProviderRuntime(config, temperature, level, {
+        portableToolSchemaProfile: options.portableToolSchemaProfile
+      });
+      return {
+        model: runtime.model,
+        streamFn: runtime.streamFn,
+        thinkingLevel: toPiThinkingLevel(level)
+      };
+    },
+    buildChildTools: (listener) => buildWorkspaceTools(listener, false),
+    ...childContext,
+    toolExecutionHooks: options.toolExecutionHooks,
+    ...(options.retryPolicy ? { retryPolicy: options.retryPolicy } : {}),
+    ...(options.subagentTimeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.subagentTimeoutMs }),
+    ...(input.parallelSubagents === true && input.subagentDefinitions?.length
+      ? { parallel: true }
+      : {})
+  });
+  return {
+    parentTools,
+    tools: [
+      ...buildWorkspaceTools(options.onContextCompacted, true),
+      ...(spawn ? [spawn] : [])
+    ],
+    ...(spawn ? { spawnTool: spawn } : {})
+  };
+}
+
 export function handoffRuntime(
   input: AgentRunInput,
   reply: (context: Context, index: number) => AssistantMessage
@@ -74,7 +295,7 @@ export function handoffRuntime(
     });
     return stream;
   };
-  const tools = buildRunTools(input, {
+  const options: BuildRunToolsOptions = {
     model,
     streamFn,
     thinkingLevel: "off",
@@ -101,7 +322,8 @@ export function handoffRuntime(
     portableToolSchemaProfile: "writing-workspace",
     toolExecutionHooks: {},
     retryPolicy: { delaysMs: [] }
-  });
+  };
+  const tools = buildWorkspaceSubagentTestTools(input, options).tools;
   return { tools, contexts };
 }
 

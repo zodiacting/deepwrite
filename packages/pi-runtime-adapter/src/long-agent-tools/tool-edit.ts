@@ -41,6 +41,7 @@ import { longStructureUpdateOperation } from "./structure-operations";
 import { volumeChapterOrderOperation } from "./volume-chapter-order";
 import type { LongToolContext } from "./context";
 import { formatProseGeometryReceipt } from "../prose-geometry";
+import { parseProseGenreTier } from "../prose-genre-tier";
 import {
   assertDispatchWrite,
   resolveTeamSource,
@@ -390,7 +391,9 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
         (target.file.id.endsWith(":body") || target.file.id.endsWith("/body"))
           ? formatProseGeometryReceipt(
               next.content,
-              ctx.input.promptLocale === "en-US"
+              ctx.input.promptLocale === "en-US",
+              parseProseGenreTier(ctx.input.workspace.agentsMd),
+              ctx.input.antiAiMode
             )
           : null;
       return formLongProposal(ctx, {

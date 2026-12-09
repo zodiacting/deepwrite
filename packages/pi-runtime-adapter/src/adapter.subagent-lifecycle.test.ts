@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentProviderRuntimeConfig } from "@maomaoxiezuo/contracts";
-import type { StreamFn } from "@earendil-works/pi-agent-core";
 import {
   createAssistantMessageEventStream,
-  normalizeContext,
   type AssistantMessage,
   type Model
 } from "@earendil-works/pi-ai";
@@ -85,85 +83,30 @@ function pushHeartbeat(
     partial
   });
 }
-async function harness(
-  hangParent = false,
-  retryPolicy: { delaysMs: number[]; sleep?: () => Promise<void> } = {
-    delaysMs: []
-  }
-) {
+async function harness() {
   vi.useFakeTimers();
-  const childStreams: Array<
-    ReturnType<typeof createAssistantMessageEventStream>
-  > = [];
-  let parentCalls = 0;
-  const parentStream: StreamFn = (_model, _context, options) => {
-    parentCalls += 1;
-    const stream = createAssistantMessageEventStream();
-    if (parentCalls === 1) {
-      stream.push({
-        type: "done",
-        reason: "toolUse",
-        message: message([
-          {
-            type: "toolCall",
-            id: "spawn-1",
-            name: "spawn_subagent",
-            arguments: { subagent_id: "writer", task: "写测试小节" }
-          }
-        ])
-      });
-    } else if (!hangParent) finish(stream, "主任务完成");
-    else
-      options?.signal?.addEventListener(
-        "abort",
-        () => {
-          stream.push({
-            type: "error",
-            reason: "aborted",
-            error: {
-              ...message([]),
-              stopReason: "aborted",
-              errorMessage: "Fixture transport aborted"
-            }
-          });
-        },
-        { once: true }
-      );
-    return stream;
-  };
+  const stream = createAssistantMessageEventStream();
+  let signal: AbortSignal | undefined;
+  const spawnStreamFn = vi.fn(() => {
+    throw new Error("Workspace runs cannot start child requests.");
+  });
   vi.spyOn(provider, "buildWorkspaceProviderRuntimes").mockReturnValue({
     model,
-    streamFn: (requestModel, context, options) =>
-      parentStream(requestModel, normalizeContext(context), options),
-    spawnStreamFn: (_model, _context, options) => {
-      const stream = createAssistantMessageEventStream();
-      childStreams.push(stream);
-      options?.signal?.addEventListener(
-        "abort",
-        () => {
-          stream.push({
-            type: "error",
-            reason: "aborted",
-            error: {
-              ...message([]),
-              stopReason: "aborted",
-              errorMessage: "Fixture child transport aborted"
-            }
-          });
-        },
-        { once: true }
-      );
+    streamFn: (_model, _context, options) => {
+      signal = options?.signal;
       return stream;
-    }
+    },
+    spawnStreamFn
   });
   const controller = new AbortController();
-  const runtime = new PiAgentRuntimeAdapter({ retryPolicy });
+  const runtime = new PiAgentRuntimeAdapter({ retryPolicy: { delaysMs: [] } });
   const events: AgentRuntimeEvent[] = [];
+  let completed = false;
   const done = (async () => {
     for await (const event of runtime.start({
       runId: "run-test",
       sessionId: "session-test",
-      prompt: "委派测试",
+      prompt: "继续写当前小节",
       runtimeConfig: config,
       signal: controller.signal,
       agentProfile: shortProfile(),
@@ -178,17 +121,25 @@ async function harness(
           agentMode: "standard",
           modelMode: "inherit"
         }
-      ]
+      ],
+      teamDispatchOnly: true
     }))
       events.push(event);
+    completed = true;
   })();
   await vi.advanceTimersByTimeAsync(0);
-  expect(events.some((event) => event.type === "subagent.started")).toBe(true);
+  expect(events.some((event) => event.type === "agent.turn_started")).toBe(
+    true
+  );
   return {
-    get childStream() {
-      return childStreams.at(-1)!;
+    stream,
+    spawnStreamFn,
+    get signal() {
+      return signal;
     },
-    childStreams,
+    get completed() {
+      return completed;
+    },
     controller,
     events,
     done
@@ -200,111 +151,55 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("parent waiting for a subagent", () => {
-  it("waits beyond the parent's five-minute idle window while the child stays active", async () => {
+describe("workspace model lifecycle", () => {
+  it("allows an active request beyond the idle window within the absolute deadline", async () => {
     const run = await harness();
-    for (let step = 0; step < 3; step += 1) {
+    for (let step = 0; step < 3; step++) {
       await vi.advanceTimersByTimeAsync(2 * 60_000);
-      pushHeartbeat(run.childStream, "生成中", step === 0);
+      pushHeartbeat(run.stream, "生成中", step === 0);
     }
-    expect(run.events.some((event) => event.type === "agent.error")).toBe(
-      false
-    );
-    finish(run.childStream, "子任务完成");
+    finish(run.stream, "主任务完成");
     await run.done;
-    const terminals = run.events.filter((event) =>
-      ["subagent.completed", "agent.completed", "agent.error"].includes(
-        event.type
-      )
-    );
-    expect(terminals.map((event) => event.type)).toEqual([
-      "subagent.completed",
-      "agent.completed"
-    ]);
-    expect(terminals[0]).toMatchObject({
-      payload: {
-        status: "completed",
-        summary: expect.stringContaining("子任务完成"),
-        result: expect.objectContaining({ complete: true })
-      }
-    });
+    expect(run.events.at(-1)?.type).toBe("agent.completed");
+    expect(run.spawnStreamFn).not.toHaveBeenCalled();
   });
 
-  it("retries a silent child once after three minutes idle and fails on the second idle timeout", async () => {
-    const run = await harness(false, {
-      delaysMs: [0, 0, 0, 0, 0],
-      sleep: async () => {}
-    });
-    await vi.advanceTimersByTimeAsync(3 * 60_000);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(run.childStreams).toHaveLength(2);
-    await vi.advanceTimersByTimeAsync(3 * 60_000);
-    await vi.advanceTimersByTimeAsync(0);
-    await run.done;
-    expect(run.childStreams).toHaveLength(2);
-    expect(
-      run.events.filter((event) => event.type === "subagent.completed")
-    ).toEqual([
-      expect.objectContaining({
-        payload: expect.objectContaining({
-          status: "error",
-          errorMessage: "子智能体单次模型请求超过 180 秒无响应，运行已终止。"
-        })
-      })
-    ]);
-  });
-
-  it("still enforces the child's ten-minute hard deadline even while streaming", async () => {
+  it("enforces the ten-minute absolute deadline during ongoing model output", async () => {
     const run = await harness();
-    for (let step = 0; step < 5; step += 1) {
+    for (let step = 0; step < 5; step++) {
       await vi.advanceTimersByTimeAsync(2 * 60_000);
-      if (step < 4) pushHeartbeat(run.childStream, "持续输出", step === 0);
+      if (step < 4) pushHeartbeat(run.stream, "生成中", step === 0);
     }
-    await run.done;
-    expect(
-      run.events.filter((event) => event.type === "subagent.completed")
-    ).toEqual([
-      expect.objectContaining({
-        payload: expect.objectContaining({
-          status: "error",
-          errorMessage: "子智能体超过 600 秒硬截止时间，运行已终止。"
-        })
-      })
-    ]);
-  });
-
-  it("allows manual cancellation while the child is silent", async () => {
-    const run = await harness();
-    await vi.advanceTimersByTimeAsync(2 * 60_000);
-    run.controller.abort();
-    await run.done;
-    expect(
-      run.events.filter((event) => event.type === "subagent.completed")
-    ).toHaveLength(1);
-    expect(
-      run.events.find((event) => event.type === "subagent.completed")
-    ).toMatchObject({
-      payload: { status: "aborted", errorMessage: "智能体运行已中止。" }
-    });
+    expect(run.signal?.aborted).toBe(true);
+    expect(run.completed).toBe(false);
     expect(run.events.at(-1)).toMatchObject({
       type: "agent.error",
-      payload: { code: "pi_agent.aborted" }
+      payload: { code: "pi_agent.run_timeout" }
     });
+    await vi.advanceTimersByTimeAsync(5_000);
+    await run.done;
+    finish(run.stream, "迟到输出");
+    expect(run.events.filter(({ type }) => type === "agent.completed")).toEqual(
+      []
+    );
+    expect(run.spawnStreamFn).not.toHaveBeenCalled();
   });
 
-  it("restores the parent's idle timeout after the child finishes", async () => {
-    const run = await harness(true);
-    await vi.advanceTimersByTimeAsync(2 * 60_000);
-    finish(run.childStream, "子任务完成");
-    await vi.advanceTimersByTimeAsync(0);
-    await vi.advanceTimersByTimeAsync(5 * 60_000);
+  it.each([
+    ["manual stop", "pi_agent.aborted"],
+    ["idle expiry", "pi_agent.idle_timeout"]
+  ])("releases a silent workspace request after %s", async (trigger, code) => {
+    const run = await harness();
+    if (trigger === "manual stop") run.controller.abort();
+    else await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(run.signal?.aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(5_000);
     await run.done;
     expect(run.events.at(-1)).toMatchObject({
       type: "agent.error",
-      payload: { code: "pi_agent.idle_timeout" }
+      payload: { code }
     });
-    expect(
-      run.events.filter((event) => event.type === "subagent.completed")
-    ).toHaveLength(1);
+    expect(run.spawnStreamFn).not.toHaveBeenCalled();
+    finish(run.stream, "迟到输出");
   });
 });

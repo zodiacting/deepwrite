@@ -3,6 +3,8 @@ import {
   formatProseAiSignalsLine,
   type ProseAiSignalsReport
 } from "./prose-ai-signals";
+import type { AntiAiMode } from "./anti-ai-mode";
+import type { ProseGenreTier } from "./prose-genre-tier";
 import {
   nonWhitespaceLength,
   scanProseBodyDialogue,
@@ -103,7 +105,8 @@ export interface ProseFastGateVerdict {
 /** Millisecond deterministic red-line audit for drafted prose (shared by team & single-player). */
 export function auditProseFastGate(
   text: string,
-  precomputed?: ProseGeometryStats | null
+  precomputed?: ProseGeometryStats | null,
+  tier?: ProseGenreTier
 ): ProseFastGateVerdict | null {
   const stats =
     precomputed === undefined ? measureProseGeometry(text) : precomputed;
@@ -114,7 +117,7 @@ export function auditProseFastGate(
     alerts.push(`连续${stats.maxConsecutiveGe50Paragraphs}段≥50字文字墙`);
   if (stats.ge100ParagraphCount > 0)
     alerts.push(`含${stats.ge100ParagraphCount}段≥100字大段`);
-  const aiSignals = auditProseAiSignals(text);
+  const aiSignals = auditProseAiSignals(text, tier);
   const aiClicheHits = aiSignals.hardHits.map(({ label, count }) =>
     count > 1 ? `${label}×${count}` : label
   );
@@ -132,15 +135,23 @@ export function auditProseFastGate(
 
 export function formatProseGeometryReceipt(
   text: string,
-  english = false
+  english = false,
+  tier?: ProseGenreTier,
+  mode?: AntiAiMode
 ): string | null {
   const stats = measureProseGeometry(text);
   if (!stats) return null;
-  const gate = auditProseFastGate(text, stats);
+  const gate = auditProseFastGate(text, stats, tier);
   const warningLine = gate?.aiSignals
-    ? formatProseAiSignalsLine(gate.aiSignals, english)
+    ? formatProseAiSignalsLine(gate.aiSignals, english, mode)
     : null;
   const warningSuffix = warningLine ? `\n${warningLine}` : "";
+  const readings = gate?.aiSignals?.readings;
+  const readingSuffix = !readings
+    ? ""
+    : english
+      ? ` | median sentence ${readings.sentenceMedian} | pure dialogue paras ${readings.pureDialogueRatio}% | 【】 boxes ${readings.bracketCount}`
+      : `｜单句中位 ${readings.sentenceMedian} 字｜纯台词段 ${readings.pureDialogueRatio}%｜【】框 ${readings.bracketCount} 个`;
   if (english) {
     const gateLabel =
       gate?.status === "ALERT"
@@ -148,7 +159,7 @@ export function formatProseGeometryReceipt(
         : gate?.aiClicheHits.length
           ? ` | fast-gate: PASS (cliché hints: ${gate.aiClicheHits.join("/")})`
           : " | fast-gate: PASS";
-    return `[Measured Prose Geometry] chars ${stats.charCount} | ${stats.paragraphCount} paras (blank-line spaced: ${stats.blankLineSeparated ? "yes" : "NO"}) | avg para ${stats.avgParagraphLength} | 1-sent paras ${stats.singleSentenceParagraphRatio}% | <=40 chars ${stats.le40ParagraphRatio}% | >=80 chars ${stats.ge80ParagraphRatio}% (>=100 chars: ${stats.ge100ParagraphCount}) | max para ${stats.maxParagraphLength} | max >=50-char streak ${stats.maxConsecutiveGe50Paragraphs} | dialogue ${stats.dialogueRatio}% | tail para ${stats.tailParagraphLength}${gateLabel}${warningSuffix}`;
+    return `[Measured Prose Geometry] chars ${stats.charCount} | ${stats.paragraphCount} paras (blank-line spaced: ${stats.blankLineSeparated ? "yes" : "NO"}) | avg para ${stats.avgParagraphLength} | 1-sent paras ${stats.singleSentenceParagraphRatio}% | <=40 chars ${stats.le40ParagraphRatio}% | >=80 chars ${stats.ge80ParagraphRatio}% (>=100 chars: ${stats.ge100ParagraphCount}) | max para ${stats.maxParagraphLength} | max >=50-char streak ${stats.maxConsecutiveGe50Paragraphs} | dialogue ${stats.dialogueRatio}% | tail para ${stats.tailParagraphLength}${readingSuffix}${gateLabel}${warningSuffix}`;
   }
   const gateLabel =
     gate?.status === "ALERT"
@@ -156,5 +167,5 @@ export function formatProseGeometryReceipt(
       : gate?.aiClicheHits.length
         ? `｜硬指标机检：PASS（零文字墙/空行合规；套词提示：${gate.aiClicheHits.join("/")}）`
         : "｜硬指标机检：PASS（零文字墙/空行合规/零硬套词）";
-  return `【程序实测排版几何】非空字数 ${stats.charCount}｜${stats.paragraphCount} 段（段间空行：${stats.blankLineSeparated ? "是" : "否"}）｜段均 ${stats.avgParagraphLength} 字｜单句段 ${stats.singleSentenceParagraphRatio}%｜≤20字 ${stats.le20ParagraphRatio}%｜≤40字 ${stats.le40ParagraphRatio}%｜≥80字 ${stats.ge80ParagraphRatio}%（≥100字 ${stats.ge100ParagraphCount} 段）｜最长段 ${stats.maxParagraphLength} 字｜连续≥50字连击 ${stats.maxConsecutiveGe50Paragraphs} 段｜对白 ${stats.dialogueRatio}%｜尾段 ${stats.tailParagraphLength} 字${gateLabel}${warningSuffix}`;
+  return `【程序实测排版几何】非空字数 ${stats.charCount}｜${stats.paragraphCount} 段（段间空行：${stats.blankLineSeparated ? "是" : "否"}）｜段均 ${stats.avgParagraphLength} 字｜单句段 ${stats.singleSentenceParagraphRatio}%｜≤20字 ${stats.le20ParagraphRatio}%｜≤40字 ${stats.le40ParagraphRatio}%｜≥80字 ${stats.ge80ParagraphRatio}%（≥100字 ${stats.ge100ParagraphCount} 段）｜最长段 ${stats.maxParagraphLength} 字｜连续≥50字连击 ${stats.maxConsecutiveGe50Paragraphs} 段｜对白 ${stats.dialogueRatio}%｜尾段 ${stats.tailParagraphLength} 字${readingSuffix}${gateLabel}${warningSuffix}`;
 }

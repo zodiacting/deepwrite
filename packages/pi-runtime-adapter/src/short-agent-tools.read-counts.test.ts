@@ -73,36 +73,34 @@ describe.each(["short", "script"] as const)("%s read counts", (type) => {
   it("returns per-section and total counts without reading bodies into the directory", async () => {
     const read = toolByName(writingTools(type), "read");
     const text = resultText(
-      await read.execute("directory", { kind: "draft", id: "draft" })
+      await read.execute("directory", {
+        kind: "draft",
+        id: "draft",
+        section_scope: "directory"
+      })
     );
     expect(text).toContain("正文总字数：9 字");
     expect(text).toContain("状态总字数：7 字");
-    expect(text).toContain("字数要求=1000 字；正文字数=7；状态字数=7");
-    expect(text).toContain("正文字数=2；状态字数=0");
+    expect(text).toContain(
+      "id=section-1；字数要求=1000 字；正文字数=7；状态字数=7"
+    );
+    expect(text).toMatch(/id=section-2；[^\n]*正文字数=2；状态字数=0/u);
     expect(text).not.toContain(body);
+    expect(text).not.toContain("乙 。");
   });
 
-  it.each([
-    { document: undefined, total: 9, second: 2 },
-    { document: "body", total: 9, second: 2 },
-    { document: "character_state", total: 7, second: 0 }
-  ])(
-    "counts all sections for $document",
-    async ({ document, total, second }) => {
+  it.each([undefined, "body", "state"])(
+    "rejects an old whole-manuscript request for document %s",
+    async (document) => {
       const read = toolByName(writingTools(type), "read");
-      const text = resultText(
-        await read.execute("all", {
+      await expect(
+        read.execute("all", {
           kind: "draft",
           id: "draft",
           section_scope: "all_sections",
           ...(document ? { document } : {})
         })
-      );
-      expect(text).toContain(`total_characters: ${total}`);
-      expect(text).toContain(`合计字数：${total} 字`);
-      expect(text).toContain("当前字数：7 字");
-      expect(text).toContain(`当前字数：${second} 字`);
-      expect(text).toContain(body);
+      ).rejects.toThrow("请按小节读取受影响正文");
     }
   );
 
@@ -149,17 +147,18 @@ describe.each(["short", "script"] as const)("%s read counts", (type) => {
     expect(text).not.toContain(body);
   });
 
-  it("counts an empty manuscript as zero", async () => {
+  it("reports zero body and state characters in an empty manuscript directory", async () => {
     const workspace: ShortWorkspaceSnapshot = snapshot();
     workspace.expertDraft.sections = [];
     const read = toolByName(writingTools(type, workspace), "read");
     const text = resultText(
       await read.execute("empty", {
         kind: "draft",
-        id: "draft",
-        section_scope: "all_sections"
+        id: "draft"
       })
     );
-    expect(text).toContain("合计字数：0 字");
+    expect(text).toContain("正文总字数：0 字");
+    expect(text).toContain("状态总字数：0 字");
+    expect(text).not.toContain("id=section-");
   });
 });

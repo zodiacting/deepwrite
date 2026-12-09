@@ -6,6 +6,7 @@ import {
 } from "./prompts-long";
 import { renderLongCurrentPosition } from "./prompts-long-position";
 import { renderLongWorldbuildingDirectory } from "./prompts-long-directory";
+import { buildLongWorkspaceRules } from "./prompts-long-rules";
 import { workspace } from "./long-agent-tools.test-support";
 
 function context(
@@ -36,6 +37,21 @@ function context(
     };
   return current;
 }
+
+describe("long-form single-agent prompt boundary", () => {
+  it("keeps the missing-card author gate without delegation instructions", () => {
+    const prompt = buildLongWorkspaceRules("zh-CN", [
+      "list",
+      "read",
+      "create",
+      "edit",
+      "ask_user_question"
+    ]);
+    expect(prompt).toContain("先问一次是否由你拟卡供作者确认");
+    expect(prompt).toContain("作者提供或确认");
+    expect(prompt).not.toMatch(/spawn_subagent|委派写章|委派写作|task 只给/u);
+  });
+});
 
 describe("long workspace context on every turn", () => {
   it.each([

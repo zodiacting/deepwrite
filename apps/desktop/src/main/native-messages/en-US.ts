@@ -126,5 +126,9 @@ export default {
   startupAppearance: "Read appearance settings",
   startupSettings: "Read general settings",
   startupUtilities: "Start background services",
-  startupWindow: "Load main window"
+  startupWindow: "Load main window",
+  exportDiagnostics: "Export AI diagnostics",
+  diagnosticArchive: "Diagnostic archive",
+  diagnosticExportBusy: "Diagnostics are already being exported.",
+  diagnosticExportFailed: "Could not export diagnostics. Try again."
 };

@@ -216,17 +216,26 @@ describe("authorized Agent-to-Core writing reads", () => {
           .kind
       ).toBe("none");
       requests.length = 0;
-      expect(
-        resultText(
-          await read.execute("all", {
-            kind: "draft",
-            id: "draft",
-            document: "state",
-            section_scope: "all_sections"
-          })
-        )
-      ).toContain("Full text not returned");
+      const manuscriptDirectory = resultText(
+        await read.execute("manuscript-directory", {
+          kind: "draft",
+          id: "draft"
+        })
+      );
+      expect(manuscriptDirectory).toContain("Total State characters: 3");
+      expect(manuscriptDirectory).toContain(`id=${section.id}`);
+      expect(manuscriptDirectory).not.toMatch(/\nend$/u);
       expect(requests).toEqual(["index"]);
+      requests.length = 0;
+      await expect(
+        read.execute("legacy-manuscript-read", {
+          kind: "draft",
+          id: "draft",
+          document: "state",
+          section_scope: "all_sections"
+        })
+      ).rejects.toThrow("Read affected sections individually.");
+      expect(requests.every((request) => request === "index")).toBe(true);
       // Saved creations switch from the proposal id to the real on-disk id.
       const create = toolByName(tools, "create");
       const result = await create.execute("batch", {

@@ -1,6 +1,7 @@
 import { effectScope, watch } from "vue";
 import { createScopedTranslator } from "../../i18n";
-import type { ChatMessage } from "../../types/conversation";
+import type { AgentEditProposal, ChatMessage } from "../../types/conversation";
+import { proposalAwaitsReview } from "../../utils/editProposalReview";
 import type { AgentConversationContext } from "./context";
 
 const t = createScopedTranslator("workspace.sendMessage");
@@ -8,15 +9,29 @@ const t = createScopedTranslator("workspace.sendMessage");
 /** Accepting is a short local write; beyond this it is treated as lost. */
 export const ACCEPTING_STALL_MS = 60_000;
 
-/** Proposals that still hold the composer back: awaiting a decision or write. */
+/**
+ * Proposals that still hold the composer back: awaiting a decision or write.
+ *
+ * Only what the conversation actually renders can block it. Anything counted
+ * here must have a review affordance on screen, or the user is left with a
+ * warning and no way out.
+ */
 export function countPendingEditReviews(
   messages: readonly ChatMessage[]
 ): number {
   let count = 0;
   for (const message of messages) {
+    if (message.role !== "assistant") continue;
+    const latestByLane = new Map<string, AgentEditProposal>();
     for (const proposal of message.editProposals ?? []) {
-      if (proposal.status === "pending" || proposal.status === "accepting")
-        count += 1;
+      const laneId = proposal.laneId ?? proposal.id;
+      const latest = latestByLane.get(laneId);
+      if (!latest || (proposal.generation ?? 1) >= (latest.generation ?? 1)) {
+        latestByLane.set(laneId, proposal);
+      }
+    }
+    for (const proposal of latestByLane.values()) {
+      if (proposalAwaitsReview(proposal)) count += 1;
     }
   }
   return count;

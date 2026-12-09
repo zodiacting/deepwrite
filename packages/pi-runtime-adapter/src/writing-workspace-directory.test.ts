@@ -119,17 +119,27 @@ describe("writing workspace directory reads", () => {
     expect(edit.details).toMatchObject({ kind: "none" });
   });
 
-  it.each([
-    { id: "wrong-directory" },
-    { id: "workspace", document: "body" },
-    { id: "workspace", section_scope: "all_sections" }
-  ])("rejects invalid directory addressing: %j", async (params) => {
+  it.each([{ id: "wrong-directory" }, { id: "workspace", document: "body" }])(
+    "rejects invalid directory addressing: %j",
+    async (params) => {
+      const { tools } = harness();
+      await expect(
+        toolByName(tools, "read").execute("invalid-directory", {
+          kind: "workspace",
+          ...params
+        })
+      ).rejects.toThrow("作品对象目录");
+    }
+  );
+
+  it("rejects legacy whole-manuscript scope on the work directory", async () => {
     const { tools } = harness();
     await expect(
-      toolByName(tools, "read").execute("invalid-directory", {
+      toolByName(tools, "read").execute("invalid-directory-scope", {
         kind: "workspace",
-        ...params
+        id: "workspace",
+        section_scope: "all_sections"
       })
-    ).rejects.toThrow("作品对象目录");
+    ).rejects.toThrow("请按小节读取受影响正文");
   });
 });

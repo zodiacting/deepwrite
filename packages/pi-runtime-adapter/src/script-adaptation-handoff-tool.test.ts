@@ -1,18 +1,12 @@
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
 import { buildScriptAdaptationHandoffTools } from "./script-adaptation-handoff-tool";
 import { buildRunTools } from "./run-tools";
-import { buildSpawnSubagentTool } from "./subagent-runtime";
 import { profile, workspace } from "./long-agent-tools.test-support";
 import type { AgentRunInput, AgentRuntimeEvent } from "./runtime-types";
 import { AgentUserInputBroker } from "./user-input-broker";
 import { ConversationAgentCache } from "./kernel/run-agent";
 import { AgentRunKernel } from "./kernel/run-kernel";
-
-vi.mock("./subagent-runtime", async (original) => ({
-  ...(await original<typeof import("./subagent-runtime")>()),
-  buildSpawnSubagentTool: vi.fn()
-}));
 
 function input(): AgentRunInput {
   return {
@@ -24,7 +18,7 @@ function input(): AgentRunInput {
   };
 }
 
-it("provides workspace handoff only to the original-book parent, never studio children", () => {
+it("provides workspace handoff to the original-book writer", () => {
   const withoutProfile = input();
   delete withoutProfile.longAgentProfile;
   expect(buildScriptAdaptationHandoffTools(withoutProfile)).toEqual([]);
@@ -40,10 +34,7 @@ it("provides workspace handoff only to the original-book parent, never studio ch
     portableToolSchemaProfile: "writing-workspace"
   } as unknown as Parameters<typeof buildRunTools>[1]);
   expect(tools.map(({ name }) => name)).toContain("open_adaptation_workspace");
-  const spawn = vi.mocked(buildSpawnSubagentTool).mock.calls.at(-1)![0];
-  expect(spawn.buildChildTools!().map(({ name }) => name)).not.toContain(
-    "open_adaptation_workspace"
-  );
+  expect(tools.map(({ name }) => name)).not.toContain("spawn_subagent");
 });
 
 it("rejects a cancelled handoff before emitting success", async () => {

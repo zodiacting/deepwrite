@@ -226,7 +226,8 @@ describe("毛毛写作 Pi runtime adapter: short and script prompts", () => {
       "document=body（小说正文）和 document=state（状态"
     );
     expect(draftPrompt).toContain("读写其中任何一份都必须指定 document");
-    expect(draftPrompt).toContain("不传 document 时默认 body");
+    expect(draftPrompt).toContain("总目录为 kind=draft、id=draft");
+    expect(draftPrompt).toContain("作品较长时先看目录，再挑相关小节精读");
     expect(draftPrompt).toContain("kind=draft_section 加小节 id");
     expect(draftPrompt).toContain("本轮工具清单");
     expect(draftPrompt).toContain("kind=draft_section 删除整个小节");

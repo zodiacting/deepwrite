@@ -1,5 +1,6 @@
 import { SHORT_WORKSPACE_FILE_MAX_CHARACTERS } from "@maomaoxiezuo/contracts";
 import { formatProseGeometryReceipt } from "../prose-geometry";
+import { parseProseGenreTier } from "../prose-genre-tier";
 import { draftBodyFeedback } from "./draft-feedback";
 import { trackWritingMutation } from "./settlement";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
@@ -113,7 +114,12 @@ export function formShortContentProposal(
         : "";
     const geometryReceipt =
       target.fileKind === "body" && input.workspaceType !== "script"
-        ? formatProseGeometryReceipt(content, input.promptLocale === "en-US")
+        ? formatProseGeometryReceipt(
+            content,
+            input.promptLocale === "en-US",
+            parseProseGenreTier(input.proseAgentsMd),
+            input.antiAiMode
+          )
         : null;
     return textResult(
       [message, feedback, geometryReceipt].filter(Boolean).join("\n"),

@@ -77,6 +77,20 @@ function compaction(id: string, status: ChatContextCompaction["status"]) {
 }
 
 describe("foldWorkGroups", () => {
+  it("drops response rows containing only whitespace", () => {
+    const items = foldWorkGroups(
+      [
+        response("spaces", "  "),
+        response("newline", "\n\t "),
+        thinking("work")
+      ],
+      false
+    );
+
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ type: "work-group" });
+  });
+
   it("merges consecutive thinking and tools into one work group", () => {
     const items = foldWorkGroups(
       [thinking("t1"), toolGroup("g1"), thinking("t2")],

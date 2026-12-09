@@ -224,6 +224,9 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
   externalControl?: import("./external-control").ExternalControlPreloadApi;
   system: {
     health(): Promise<SystemHealthPayload>;
+    exportDiagnostics?(): Promise<
+      import("./diagnostics").ExportDiagnosticsResult
+    >;
   };
   conversationPersistence?: ConversationPersistenceApi;
   conversationExport?: ConversationExportApi;

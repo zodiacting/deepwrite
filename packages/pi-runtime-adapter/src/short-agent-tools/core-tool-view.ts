@@ -177,32 +177,6 @@ async function refresh(
     replayWritingMutations(state, createState(input.workspace), index);
   }
   project();
-  if (
-    counts === "draft" &&
-    params.section_scope === "all_sections" &&
-    params.id === "draft"
-  ) {
-    const needed: string[] = [];
-    let length = 0;
-    for (const section of state.expertSections.values()) {
-      const file = section[fileKind];
-      const metric = metrics.get(file.documentId);
-      if (metric?.revision === file.revision) {
-        needed.push(file.documentId);
-        length += metric.length;
-      } else length += file.content.length;
-    }
-    if (length <= 50000) {
-      for (const id of needed) {
-        await load(id, { limit: 50000 });
-        length +=
-          files.get(id)!.length -
-          index.counts.find((item) => item.id === id)!.length;
-        if (length > 50000) break;
-      }
-      project();
-    }
-  }
 }
 
 // Parent and child tools share the proposal overlay. Keep refresh and execution

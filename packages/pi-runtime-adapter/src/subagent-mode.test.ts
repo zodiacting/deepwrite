@@ -10,7 +10,7 @@ import {
   type Model
 } from "@earendil-works/pi-ai";
 import type { SubagentAgentMode } from "@maomaoxiezuo/contracts";
-import { buildRunTools } from "./run-tools";
+import { buildWorkspaceSubagentTestTools } from "./subagent-workspace-handoff.test-support";
 import type { AgentRunInput } from "./runtime-types";
 import {
   workspace as longWorkspace,
@@ -116,10 +116,11 @@ async function runMember(
   mode: SubagentAgentMode
 ): Promise<Context> {
   const runtime = harness();
-  const spawn = buildRunTools(input, runToolOptions(runtime)).find(
-    (tool) => tool.name === "spawn_subagent"
-  )!;
-  await spawn.execute("call", {
+  const { spawnTool } = buildWorkspaceSubagentTestTools(
+    input,
+    runToolOptions(runtime)
+  );
+  await spawnTool!.execute("call", {
     tasks: [{ subagent_id: member(mode).id, task: "处理这一段" }]
   } as never);
   return runtime.contexts[0]!;
@@ -174,12 +175,20 @@ describe("subagent agent modes in a short workspace", () => {
   });
 
   it("lists the mode of each member for the parent agent", () => {
-    const spawn = buildRunTools(shortInput(), runToolOptions(harness())).find(
-      (tool) => tool.name === "spawn_subagent"
-    )!;
-    expect(spawn.description).toContain("［纯净·只读");
-    expect(spawn.description).toContain("［纯净·无工具");
-    expect(spawn.description).toMatch(/成员-standard \(member_standard\)：/);
+    const { parentTools, spawnTool: spawn } = buildWorkspaceSubagentTestTools(
+      shortInput(),
+      runToolOptions(harness())
+    );
+    expect(parentTools.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(["read", "create", "edit", "ask_user_question"])
+    );
+    expect(parentTools.map(({ name }) => name)).not.toContain("spawn_subagent");
+    expect(parentTools.map(({ name }) => name)).not.toContain(
+      "read_team_result"
+    );
+    expect(spawn!.description).toContain("［纯净·只读");
+    expect(spawn!.description).toContain("［纯净·无工具");
+    expect(spawn!.description).toMatch(/成员-standard \(member_standard\)：/);
   });
 });
 

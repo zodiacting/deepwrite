@@ -101,7 +101,7 @@ export const xuanhuanXianxiaSuites: readonly WebnovelGenreSuiteProfile[] = [
     rhythmTier: "B",
     routingKeywords: "玄幻脑洞 迪化 收徒返利 奇葩词条 反套路 玄幻 轻喜",
     cadenceRule:
-      "前60字以离谱脑洞规则或身份错位切入（如给废柴徒弟送一碗面触发百倍暴击、杂役随手画符被长老奉为剑意残篇）；一句话钉清脑洞规则的1触发+1效果+1限制，把65%以上篇幅留给正经大佬迪化脑补、主角表面淡定内心算账吐槽与降维反差结果。"
+      "前60字以离谱脑洞规则或身份错位切入（小额投入触发收益放大、基础技艺引发高阶误读）；一句话钉清脑洞规则的1触发+1效果+1限制，把65%以上篇幅留给正经大佬迪化脑补、主角表面淡定内心算账吐槽与降维反差结果。"
   },
   {
     id: "xianxia_classic_trials",
@@ -122,7 +122,7 @@ export const xuanhuanXianxiaSuites: readonly WebnovelGenreSuiteProfile[] = [
     rhythmTier: "B",
     routingKeywords: "传统修仙 凡人流 宗门大比 闯秘境 秘境夺宝 筑基 仙侠",
     cadenceRule:
-      "以凡人灵根受限、外门资源紧缺或筑基丹名额倒计时入局（禁背诵大陆修真史）；紧扣「外门筹备→宗门大比借规则/底牌爆冷（写足赌盘赔率与看台长老神色）→结伴闯秘境识破假盟友、借禁制妖兽黄雀反杀→战后当场摸尸开储物袋转化为破境战力」，越阶必有破防机制与代价，保留大境界威压。"
+      "以凡人灵根受限、外门资源紧缺或筑基丹名额倒计时入局（禁背诵大陆修真史）；紧扣「资源筹备→公开规则中争取稀缺机会→协作中识别利益冲突并利用环境脱困→将所得转为成长筹码」，越阶必有破防机制与代价，保留大境界威压。"
   },
   {
     id: "xuanhuan_longevity",
@@ -173,7 +173,7 @@ export const xuanhuanXianxiaSuites: readonly WebnovelGenreSuiteProfile[] = [
       "en-US": "Women's eastern fantasy · alchemy and beast-taming comeback"
     },
     hint: {
-      "zh-CN": "从被收走的丹炉或被低估的灵兽切入，女主用本事夺回资源与选择权",
+      "zh-CN": "从受限资源或被低估的能力切入，女主用本事夺回资源与选择权",
       "en-US":
         "Reclaim independence through alchemy and an overlooked beast companion"
     },
@@ -182,7 +182,7 @@ export const xuanhuanXianxiaSuites: readonly WebnovelGenreSuiteProfile[] = [
     rhythmTier: "C",
     routingKeywords: "女频玄幻 玄幻言情 炼丹 御兽 逆袭 女主主权",
     cadenceRule:
-      "从一笔被克扣的药材配额写起，让女主主动选方、试丹或结契，每章兑现一项能力或资源，关系转折须尊重她的目标与边界。"
+      "从资源分配受限切入，让女主主动选方、试丹或结契，每章兑现一项能力或资源，关系转折须尊重她的目标与边界。"
   },
   {
     id: "xuanhuan_female_transmigration",

@@ -119,7 +119,7 @@ function parseAgentRunPreference(
   return {
     temperature: value.temperature,
     approvalMode: value.approvalMode,
-    agentTeamMode: value.agentTeamMode === "normal" ? "normal" : "team"
+    agentTeamMode: "normal"
   };
 }
 

@@ -34,7 +34,7 @@ export function applyRunSettings(
 ): void {
   ctx.hasRunSettingsPreference = true;
   ctx.approvalMode.value = settings.approvalMode;
-  ctx.agentTeamMode.value = settings.agentTeamMode ?? "team";
+  ctx.agentTeamMode.value = "normal";
   if (ctx.configuredModels.value.length === 0) {
     if (ctx.modelSettingsApplied) {
       ctx.selectedModelId.value = "";
@@ -185,7 +185,7 @@ export function selectAgentTeamMode(
   ctx: RunSettingsContext,
   mode: AgentTeamRunMode
 ): void {
-  if (mode === "normal" || mode === "team") {
+  if (mode === "normal") {
     ctx.agentTeamMode.value = mode;
   }
 }

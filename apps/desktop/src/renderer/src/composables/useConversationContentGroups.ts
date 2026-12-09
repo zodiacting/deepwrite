@@ -1,5 +1,6 @@
 import { computed } from "vue";
 import { isActiveSubagentRun, type ChatMessage } from "../types/conversation";
+import { proposalAwaitsReview } from "../utils/editProposalReview";
 
 export const CONVERSATION_RENDER_GROUP_SIZE = 16;
 export const CONVERSATION_RENDER_GROUP_THRESHOLD = 512;
@@ -41,7 +42,10 @@ export function useConversationContentGroups(options: {
         (message) =>
           protectedIds.value.has(message.id) ||
           message.status === "streaming" ||
-          message.subagentRuns?.some(isActiveSubagentRun)
+          message.subagentRuns?.some(isActiveSubagentRun) ||
+          // A deferred group renders as a placeholder, so a proposal inside it
+          // would hold the composer with nothing on screen to review.
+          message.editProposals?.some(proposalAwaitsReview)
       )
     );
   }

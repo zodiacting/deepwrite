@@ -181,17 +181,17 @@ describe("agent run preferences", () => {
     ).toBe(activeBookDocument);
   });
 
-  it("defaults a project to team mode but keeps a saved normal choice", () => {
+  it("defaults a project to normal mode and normalizes a saved team choice", () => {
     const preference = { temperature: 0.7, approvalMode: "auto-approve" };
     expect(
       parseAgentRunPreferences(
         JSON.stringify({
           "book:new": preference,
-          "book:saved": { ...preference, agentTeamMode: "normal" }
+          "book:saved": { ...preference, agentTeamMode: "team" }
         })
       )
     ).toEqual({
-      "book:new": { ...preference, agentTeamMode: "team" },
+      "book:new": { ...preference, agentTeamMode: "normal" },
       "book:saved": { ...preference, agentTeamMode: "normal" }
     });
   });
@@ -206,14 +206,14 @@ describe("agent run preferences", () => {
     expect(
       parseAgentRunPreferences(JSON.stringify({ [scope]: preference }))
     ).toEqual({
-      [scope]: { ...preference, agentTeamMode: "team" }
+      [scope]: { ...preference, agentTeamMode: "normal" }
     });
     expect(
       parseAgentRunPreferences(JSON.stringify({ [`${scope}x`]: preference }))
     ).toEqual({});
   });
 
-  it("keeps project-scoped temperature, approval and team choices", () => {
+  it("keeps each project’s temperature and approval while normalizing its mode", () => {
     expect(
       parseAgentRunPreferences(
         JSON.stringify({
@@ -236,12 +236,12 @@ describe("agent run preferences", () => {
       "book:book-one": {
         temperature: 1.2,
         approvalMode: "auto-approve",
-        agentTeamMode: "team"
+        agentTeamMode: "normal"
       },
       "book:book-two": {
         temperature: 0.6,
         approvalMode: "request-approval",
-        agentTeamMode: "team"
+        agentTeamMode: "normal"
       }
     });
   });
@@ -277,7 +277,7 @@ describe("agent run preferences", () => {
       "book:valid": {
         temperature: 0.7,
         approvalMode: "request-approval",
-        agentTeamMode: "team"
+        agentTeamMode: "normal"
       }
     });
     expect(parseAgentRunPreferences("not-json")).toEqual({});

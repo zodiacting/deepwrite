@@ -81,6 +81,91 @@ function responseStream(message: AssistantMessage) {
 
 describe("agent turn retry coordinator", () => {
   it.each([
+    {
+      name: "slow then fast failure locks the turn after one retry",
+      times: [0, 90_001, 90_001, 90_100, 90_101],
+      responses: ["error", "error"],
+      expectedCalls: 2,
+      classifyAllFailures: false
+    },
+    {
+      name: "fast then slow failure allows one slow retry",
+      times: [0, 1, 1, 2, 90_003, 90_003, 90_004],
+      responses: ["error", "error", "stop"],
+      expectedCalls: 3,
+      classifyAllFailures: true
+    },
+    {
+      name: "exactly ninety seconds remains on the ordinary retry budget",
+      times: [0, 90_000, 90_000, 90_001, 90_002, 90_002, 90_003],
+      responses: ["error", "error", "stop"],
+      expectedCalls: 3,
+      classifyAllFailures: true
+    }
+  ])(
+    "$name",
+    async ({ times, responses, expectedCalls, classifyAllFailures }) => {
+      let calls = 0;
+      const clock = [...times];
+      const agent = new Agent({
+        initialState: { model, systemPrompt: "test", thinkingLevel: "off" },
+        streamFn: () => {
+          const response = responses[calls++];
+          return responseStream(
+            response === "stop"
+              ? assistantMessage("stop", [{ type: "text", text: "完成" }])
+              : assistantMessage("error", [], "service failure")
+          );
+        }
+      });
+      const retries: AgentTurnRetrySchedule[] = [];
+      await runAgentWithTurnRetries({
+        agent,
+        initialPrompt: { role: "user", content: "fixture task", timestamp: 1 },
+        runId: "run_slow_failure",
+        retryPolicy: {
+          delaysMs: [0, 0, 0],
+          sleep: async () => {},
+          now: () => clock.shift() ?? times.at(-1)!
+        },
+        classifyFailure: classifyAllFailures
+          ? (message) =>
+              message.stopReason === "error" ? "temporary" : undefined
+          : () => undefined,
+        onRetryScheduled: (schedule) => {
+          retries.push(schedule);
+        }
+      });
+      expect(calls).toBe(expectedCalls);
+      expect(retries).toHaveLength(expectedCalls - 1);
+    }
+  );
+
+  it.each([{ delaysMs: [] }, { delaysMs: [0] }])(
+    "keeps slow failures within the configured retry budget (%j)",
+    async ({ delaysMs }) => {
+      let calls = 0;
+      let now = 0;
+      const agent = new Agent({
+        initialState: { model, systemPrompt: "test", thinkingLevel: "off" },
+        streamFn: () => {
+          now += ++calls > delaysMs.length ? 90_001 : 1;
+          return responseStream(
+            assistantMessage("error", [], "503 service unavailable")
+          );
+        }
+      });
+      await runAgentWithTurnRetries({
+        agent,
+        initialPrompt: { role: "user", content: "fixture task", timestamp: 1 },
+        runId: "run_budgeted_slow_failure",
+        retryPolicy: { delaysMs, now: () => now, sleep: async () => {} }
+      });
+      expect(calls).toBe(delaysMs.length + 1);
+    }
+  );
+
+  it.each([
     "504 等待上游响应超时",
     "504 等待首段内容已超过总启动预算",
     '{"error":{"message":"timeout","type":"gateway_error","code":"upstream_timeout"}}',

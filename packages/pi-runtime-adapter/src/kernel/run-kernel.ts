@@ -84,6 +84,10 @@ export class AgentRunKernel {
     const { target, eventSource } = plan;
     const { idleTimeoutMs, userInputBroker } = this.options;
     const queue = new AsyncEventQueue<AgentRuntimeEvent>();
+    const deadlineController = new AbortController();
+    const runSignal = target.signal
+      ? AbortSignal.any([target.signal, deadlineController.signal])
+      : deadlineController.signal;
     const runtime = this.options.describe(target.runtimeConfig);
     const messageId = `${target.runId}_assistant`;
     const reusableConversationAgent = this.options.agents.select(plan);
@@ -176,30 +180,81 @@ export class AgentRunKernel {
     const compactedListeners = new Set<
       (removedToolCallIds?: readonly string[]) => void
     >();
-    const assembly = plan.build({
-      model,
-      thinkingLevel,
-      runtime,
-      spawnStreamFn,
-      parentSignal: lifecycle.signal,
-      requestUserInput,
-      getParentMessages: () => prepared?.state.messages ?? [],
-      onContextCompacted: (listener) => compactedListeners.add(listener),
-      onWriteApprovalSettled: (listener) => writeApprovalListeners.add(listener)
+    let assembly: ReturnType<AgentRunPlan["build"]>;
+    try {
+      assembly = plan.build({
+        model,
+        thinkingLevel,
+        runtime,
+        spawnStreamFn,
+        parentSignal: lifecycle.signal,
+        requestUserInput,
+        getParentMessages: () => prepared?.state.messages ?? [],
+        onContextCompacted: (listener) => compactedListeners.add(listener),
+        onWriteApprovalSettled: (listener) =>
+          writeApprovalListeners.add(listener)
+      });
+    } catch (error) {
+      lifecycle.dispose();
+      throw error;
+    }
+    const deadlineTimer =
+      plan.absoluteTimeoutMs && plan.absoluteTimeoutMs > 0
+        ? setTimeout(() => deadlineController.abort(), plan.absoluteTimeoutMs)
+        : undefined;
+    deadlineTimer?.unref?.();
+    let resolveAbortSignal!: () => void;
+    const abortSignalPromise = new Promise<void>((resolve) => {
+      resolveAbortSignal = resolve;
     });
+    if (runSignal.aborted) resolveAbortSignal();
+    else
+      runSignal.addEventListener("abort", resolveAbortSignal, { once: true });
+    const clearDeadline = () => {
+      clearTimeout(deadlineTimer);
+      runSignal.removeEventListener("abort", resolveAbortSignal);
+    };
     const { tools } = assembly;
     let systemPrompt = assembly.systemPrompt;
     let turnContext = "";
     if (assembly.prepareInstructions || assembly.prepareTurnContext) {
       try {
         const preparationContext = {
-          signal: target.signal ?? lifecycle.signal,
+          signal: runSignal,
           emit: (event: AgentRuntimeEvent) => queue.push(event)
         };
-        const [instructions, dynamicContext] = await Promise.all([
+        const preparation = Promise.all([
           assembly.prepareInstructions?.(preparationContext),
           assembly.prepareTurnContext?.(preparationContext)
         ]);
+        const result = await Promise.race([
+          preparation.then((values) => ({ kind: "ready" as const, values })),
+          abortSignalPromise.then(() => ({ kind: "aborted" as const }))
+        ]);
+        if (result.kind === "aborted" || runSignal.aborted) {
+          queue.push({
+            type: "agent.error",
+            runId: target.runId,
+            sessionId: target.sessionId,
+            payload: deadlineController.signal.aborted
+              ? {
+                  code: "pi_agent.run_timeout",
+                  message: "智能体运行达到本轮绝对时限，已中止。",
+                  runtime
+                }
+              : {
+                  code: "pi_agent.aborted",
+                  message: "智能体运行已中止。",
+                  runtime
+                }
+          });
+          queue.close();
+          clearDeadline();
+          lifecycle.dispose();
+          for await (const event of queue) yield event;
+          return;
+        }
+        const [instructions, dynamicContext] = result.values;
         if (instructions) systemPrompt += `\n\n${instructions}`;
         if (dynamicContext) turnContext = dynamicContext;
       } catch (error) {
@@ -215,6 +270,7 @@ export class AgentRunKernel {
           }
         });
         queue.close();
+        clearDeadline();
         lifecycle.dispose();
         for await (const event of queue) yield event;
         return;
@@ -237,13 +293,21 @@ export class AgentRunKernel {
         emitToolCallEvent(event, assistantTurnIndex)
     );
     const createdAgent = prepared === undefined;
-    const agent = this.options.agents.prepare(plan, prepared, {
-      systemPrompt,
-      model,
-      thinkingLevel,
-      tools,
-      streamFn: interceptedStreamFn
-    });
+    let agent: Agent;
+    try {
+      agent = this.options.agents.prepare(plan, prepared, {
+        systemPrompt,
+        model,
+        thinkingLevel,
+        tools,
+        streamFn: interceptedStreamFn
+      });
+    } catch (error) {
+      clearDeadline();
+      lifecycle.dispose();
+      userInputBroker.cancelRun(target.runId);
+      throw error;
+    }
     prepared = agent;
     const fastThinkingLevel = plan.fastToolContinuation
       ? resolveFastToolThinkingLevel(target.runtimeConfig, thinkingLevel)
@@ -336,6 +400,7 @@ export class AgentRunKernel {
       });
 
     emitToolCallEvent = (event, assistantTurnIndex) => {
+      if (settled) return;
       toolDeltas.push(
         toToolStreamRuntimeEvent(
           event,
@@ -363,15 +428,47 @@ export class AgentRunKernel {
       lifecycle.dispose();
       userInputBroker.cancelRun(target.runId);
       retryWaitController.abort();
+      clearDeadline();
       queue.close();
     };
 
-    lifecycle.bindAbort(target.signal, () => {
+    const activeToolCalls = new Set<string>();
+    let graceExpired = false;
+    let abortTimer: ReturnType<typeof setTimeout> | undefined;
+    let detachAgent!: () => void;
+    const detached = new Promise<void>((resolve) => {
+      detachAgent = resolve;
+    });
+    const quarantineIfDrained = (): void => {
+      if (!graceExpired || activeToolCalls.size > 0) return;
+      if (
+        plan.agentKey &&
+        this.options.agents.agents.get(plan.agentKey) === agent
+      ) {
+        this.options.agents.agents.delete(plan.agentKey);
+      }
+      detachAgent();
+    };
+    const stop = (code?: string, message?: string): void => {
+      if (settled) return;
       idleModelRequestTimedOut = false;
       retryWaitController.abort();
       agent.abort();
-      emitError("pi_agent.aborted", "智能体运行已中止。");
+      if (code && message) emitError(code, message);
       cleanup();
+      abortTimer = setTimeout(() => {
+        graceExpired = true;
+        quarantineIfDrained();
+      }, plan.abortGraceMs ?? 5_000);
+      abortTimer.unref?.();
+    };
+    const stopForIdle = () =>
+      stop("pi_agent.idle_timeout", "智能体长时间没有返回新事件，运行已中止。");
+
+    lifecycle.bindAbort(runSignal, () => {
+      if (deadlineController.signal.aborted)
+        stop("pi_agent.run_timeout", "智能体运行达到本轮绝对时限，已中止。");
+      else stop("pi_agent.aborted", "智能体运行已中止。");
     });
 
     scheduleIdleTimeout = (): void => {
@@ -380,6 +477,7 @@ export class AgentRunKernel {
         terminalEmitted ||
         retryWaiting ||
         compactionBusy ||
+        idleModelRequestTimedOut ||
         userInputWaiting > 0 ||
         idleTimeoutMs <= 0
       ) {
@@ -396,14 +494,13 @@ export class AgentRunKernel {
           // timeouts remain terminal so completed side effects are never replayed.
           idleModelRequestTimedOut = true;
           agent.abort();
+          lifecycle.scheduleIdleTimeout(
+            plan.abortGraceMs ?? 5_000,
+            stopForIdle
+          );
           return;
         }
-        agent.abort();
-        emitError(
-          "pi_agent.idle_timeout",
-          "智能体超过 5 分钟没有返回新事件，运行已中止。"
-        );
-        cleanup();
+        stopForIdle();
       });
     };
 
@@ -576,6 +673,7 @@ export class AgentRunKernel {
           });
         },
         onAssistantMessageEnded: (message, attempt) => {
+          if (settled) return;
           const usageEvent = toUsageObservedRuntimeEvent(
             message,
             eventSource,
@@ -586,6 +684,13 @@ export class AgentRunKernel {
           if (usageEvent) emit(usageEvent);
         },
         onEvent: (event) => {
+          if (event.type === "tool_execution_start")
+            activeToolCalls.add(event.toolCallId);
+          else if (event.type === "tool_execution_end") {
+            activeToolCalls.delete(event.toolCallId);
+            quarantineIfDrained();
+          }
+          if (settled) return;
           steering.observe(event);
           if (!settled) toolThinkingGear?.observeEvent(event);
           const terminatedMessage = terminatedToolCompletion.observe(event);
@@ -652,7 +757,7 @@ export class AgentRunKernel {
           );
         })
         .finally(() => {
-          toolThinkingGear?.restore();
+          if (settled) return;
           if (!terminalEmitted) {
             emitError(
               "pi_agent.missing_terminal_event",
@@ -669,13 +774,11 @@ export class AgentRunKernel {
         yield event;
       }
     } finally {
-      if (!settled) {
-        agent.abort();
-        cleanup();
-      }
-      // UI completion/abort can close the queue while a model or tool still
-      // owns this Agent. Do not let Utility release its session until it ends.
-      await running;
+      if (!settled) stop();
+      // A cancelled request may ignore Pi's AbortSignal. Its private Agent can be
+      // discarded once all tool calls, including their hooks, have drained.
+      await Promise.race([running, detached]);
+      clearTimeout(abortTimer);
     }
   }
 }

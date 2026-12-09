@@ -72,3 +72,7 @@
 ## 六、只读样本
 
 - [市场样本（只读，禁止复用）](samples/long-market-samples.md)，见合集中「genre-suspense-apocalypse.md」一节
+
+## 语域示范
+
+✅ 门闩在手底下抖了一下。他松开手。隔着门板传来两下刮擦声。第二下已经够到他的鞋尖。

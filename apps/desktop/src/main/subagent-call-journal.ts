@@ -45,8 +45,18 @@ export function appendSubagentCallJournal(
       subagentId,
       call
     }) + "\n";
+  appendDiagnosticLine(directory, "subagent-model-calls.jsonl", line, limit);
+}
+
+/** Main-owned filenames only; callers project private payloads before writing. */
+export function appendDiagnosticLine(
+  directory: string,
+  fileName: "subagent-model-calls.jsonl" | "ai-runtime.jsonl",
+  line: string,
+  limit: number
+): void {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
-  const path = join(directory, "subagent-model-calls.jsonl");
+  const path = join(directory, fileName);
   if (
     existsSync(path) &&
     statSync(path).size + Buffer.byteLength(line) > limit

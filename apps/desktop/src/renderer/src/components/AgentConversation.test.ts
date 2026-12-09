@@ -39,15 +39,13 @@ const approvalHostSource = `${messageItemSource}\n${processingItemSource}\n${fil
 
 describe("AgentConversation edit proposal placement", () => {
   it("places the creative agent mode selector immediately before approval", () => {
-    const modeSelectIndex = composerSource.indexOf("<AgentTeamModeSelect");
     const approvalSelectIndex = composerSource.indexOf(
-      ':model-value="approvalMode"',
-      modeSelectIndex
+      ':model-value="approvalMode"'
     );
 
-    expect(modeSelectIndex).toBeGreaterThan(-1);
-    expect(approvalSelectIndex).toBeGreaterThan(modeSelectIndex);
-    expect(composerSource).toContain('v-if="agentWorkspaceType && agentId"');
+    expect(composerSource).not.toContain("<AgentTeamModeSelect");
+    expect(composerSource).not.toContain("agentTeamMemberReferences");
+    expect(approvalSelectIndex).toBeGreaterThan(-1);
     expect(teamModeSource).toContain("standardMode");
     expect(teamModeSource).toContain("teamMode");
     expect(teamModeSource).toContain("disabled: !availability.value.available");

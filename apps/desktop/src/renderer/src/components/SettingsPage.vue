@@ -121,6 +121,7 @@ const emit = defineEmits<{
   loadModels: [];
   saveModels: [settings: ModelSettingsInput];
   testModel: [model: ModelConfigInput];
+  exportDiagnostics: [];
 }>();
 const activeCategory = ref(
   ["free-models", "official-models", "site-official-models"].includes(
@@ -301,6 +302,7 @@ async function selectCategory(id: string): Promise<void> {
             :task-notification="taskNotification"
             :use-network-proxy="useNetworkProxy"
             :workspace-pane-layout="workspacePaneLayout"
+            :diagnostics-available="runtimeAvailable"
             @update-permission-mode="emit('updatePermissionMode', $event)"
             @update-auto-save="emit('updateAutoSave', $event)"
             @update-version-history-enabled="
@@ -313,6 +315,7 @@ async function selectCategory(id: string): Promise<void> {
             @update-workspace-pane-layout="
               emit('updateWorkspacePaneLayout', $event)
             "
+            @export-diagnostics="emit('exportDiagnostics')"
           />
         </template>
 

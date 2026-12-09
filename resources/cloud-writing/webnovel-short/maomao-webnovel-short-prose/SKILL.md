@@ -9,7 +9,8 @@ description: 短篇爆款网文的正文质感与点击转化工艺，包含短�
 
 ## 正文与标题参考卡
 
-- [短篇去 AI 味、短句呼吸感、口语爽感对白与禁说教收尾](references/anti-ai-slop-short.md)
+- [去 AI 味写作版：正文写法与例句](references/anti-ai-slop-short.md)
+- [去 AI 味审稿版：S1–S22 与验收线，供 04 使用](references/anti-ai-review-short.md)
 - [番茄与知乎爆款标题 4 大公式、开篇前 3 句模板与反例](references/title-and-opening-templates.md)
 
 ## 使用原则

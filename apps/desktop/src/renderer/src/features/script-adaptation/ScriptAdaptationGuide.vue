@@ -54,7 +54,6 @@ const phase = computed(() => {
   )
     return "model";
   if (props.controller.conversationError.value) return "recover";
-  if (props.controller.agentTeamMode.value !== "team") return "team";
   if (state.value.planChanged) return "planChanged";
   if (!state.value.planConfirmed && !state.value.saved.length) return "plan";
   if (state.value.missingStates) return "states";
@@ -76,7 +75,6 @@ const action = computed(
         dirty: "progress",
         model: "selectModel",
         recover: "continueAction",
-        team: "selectTeam",
         plan: "planAction",
         planChanged: "planAction",
         states: "statesAction",
@@ -124,9 +122,6 @@ function primary() {
     case "prepare":
     case "progressError":
       void guide.refresh();
-      break;
-    case "team":
-      props.controller.selectAgentTeamMode("team");
       break;
     case "plan":
     case "planChanged":

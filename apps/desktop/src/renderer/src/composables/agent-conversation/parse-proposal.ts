@@ -182,11 +182,17 @@ export function parseStoredEditProposal(
   const discardSnapshot = parseStoredDiscardSnapshot(value.discardSnapshot);
   const discardState = parseStoredDiscardState(value.discardState);
   const staleBase = parseStoredStaleBase(value.staleBase);
-  const statusMessage = isLongFormProposal
-    ? value.status === "conflict"
-      ? undefined
-      : normalizeStoredLongProposalStatusMessage(value.statusMessage)
-    : (value.statusMessage as string | undefined);
+  const interruptedAcceptance = value.status === "accepting";
+  const strandedAutomaticApproval =
+    value.approvalMode === "auto-approve" &&
+    (value.status === "pending" || interruptedAcceptance);
+  const statusMessage = interruptedAcceptance
+    ? undefined
+    : isLongFormProposal
+      ? value.status === "conflict"
+        ? undefined
+        : normalizeStoredLongProposalStatusMessage(value.statusMessage)
+      : (value.statusMessage as string | undefined);
   if (
     !isLongFormProposal &&
     ((value.discardSnapshot !== undefined && !discardSnapshot) ||
@@ -200,9 +206,11 @@ export function parseStoredEditProposal(
     ...(value.generation === undefined
       ? {}
       : { generation: value.generation as number }),
-    ...(value.approvalMode === undefined
-      ? {}
-      : { approvalMode: value.approvalMode as AgentApprovalMode }),
+    ...(strandedAutomaticApproval
+      ? { approvalMode: "request-approval" as const }
+      : value.approvalMode === undefined
+        ? {}
+        : { approvalMode: value.approvalMode as AgentApprovalMode }),
     ...(value.predecessorProposalId === undefined
       ? {}
       : { predecessorProposalId: value.predecessorProposalId }),

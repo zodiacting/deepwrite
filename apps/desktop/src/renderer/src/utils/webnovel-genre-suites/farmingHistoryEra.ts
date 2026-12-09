@@ -71,7 +71,7 @@ export const farmingHistoryOpeners: readonly WebnovelGenreSuiteProfile[] = [
       "en-US": "Historical homestead · household split and food trade"
     },
     hint: {
-      "zh-CN": "一锅饭、一张分家单起势，写出空间产出、食材成本与第一批回头客",
+      "zh-CN": "从家庭分配与生计选择起势，写出空间产出、食材成本与第一批回头客",
       "en-US":
         "Start with a household split, then grow a food stall through margins and repeat customers"
     },
@@ -113,7 +113,7 @@ export const farmingHistoryEraSuites: readonly WebnovelGenreSuiteProfile[] = [
       "en-US": "Period slice-of-life · compound warmth & career rise"
     },
     hint: {
-      "zh-CN": "七零八零筒子楼烟火气、空间签到/学霸进修、闷声攒钱与对照组破防",
+      "zh-CN": "年代社区生活质感、空间签到/学霸进修、闷声攒钱与对照组破防",
       "en-US":
         "1970s–80s neighborhood warmth, steady income ledger, and foil contrast"
     },

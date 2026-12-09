@@ -7,7 +7,10 @@ import {
   type CommandResult,
   type ExtrasAgentRunSpec
 } from "@maomaoxiezuo/contracts";
-import { PiAgentRuntimeAdapter } from "@maomaoxiezuo/pi-runtime-adapter";
+import {
+  parseAntiAiMode,
+  PiAgentRuntimeAdapter
+} from "@maomaoxiezuo/pi-runtime-adapter";
 import { nowIso } from "@maomaoxiezuo/shared";
 import {
   createAgentRunInput,
@@ -35,7 +38,8 @@ function readsLongProject({ task }: ExtrasAgentRunSpec): boolean {
 }
 
 const runtime = new PiAgentRuntimeAdapter({
-  evaluationMode: process.env.MAOMAOXIEZUO_APP_MODE === "evaluation"
+  evaluationMode: process.env.MAOMAOXIEZUO_APP_MODE === "evaluation",
+  antiAiMode: parseAntiAiMode(process.env.MAOMAOXIEZUO_ANTI_AI_MODE)
 });
 const runs = new AgentRunRegistry();
 

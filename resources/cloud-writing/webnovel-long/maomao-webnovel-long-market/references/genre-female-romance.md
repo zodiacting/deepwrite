@@ -77,3 +77,7 @@
 ## 六、只读样本
 
 - [市场样本（只读，禁止复用）](samples/long-market-samples.md)，见合集中「genre-female-romance.md」一节
+
+## 语域示范
+
+✅ 她没松开伞柄。街对面的人还盯着，她怕他问欠条，先递了车钥匙。

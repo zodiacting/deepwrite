@@ -48,6 +48,15 @@ describe("webnovel genre suites", () => {
     ).toHaveLength(9);
   });
 
+  it("keeps short-drama long suites free of fixed sample plot anchors", () => {
+    const leaked = /如给|如能|送一碗面|赌盘赔率|摸尸开储物袋|一字标签|筒子楼|一锅饭|无兵营给巨款|赛点危机替补登场|破庙奇遇/u;
+    for (const suite of WEBNOVEL_GENRE_SUITES.filter((item) =>
+      item.workspaceTypes.includes("long") && item.narrativeMode === "shortdrama_adapted"
+    )) {
+      expect(`${suite.hint["zh-CN"]} ${suite.hint["en-US"]} ${suite.cadenceRule}`, suite.id).not.toMatch(leaked);
+    }
+  });
+
   describe.each([
     { workspaceType: "long", genres: LONG_BOOK_GENRES },
     { workspaceType: "short", genres: SHORT_BOOK_GENRES }

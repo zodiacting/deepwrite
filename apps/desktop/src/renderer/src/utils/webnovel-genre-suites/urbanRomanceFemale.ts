@@ -11,7 +11,7 @@ export const urbanRomanceSuites: readonly WebnovelGenreSuiteProfile[] = [
     },
     hint: {
       "zh-CN":
-        "绝境错位系统 / 恋综摆烂 / 县城人情返利，靠松弛反套路与弹幕破防出彩",
+        "错位规则 / 松弛选择 / 人情往来，靠松弛反套路与弹幕破防出彩",
       "en-US":
         "Ironic system loopholes, variety-show chill choices, and lively reactions"
     },
@@ -41,7 +41,7 @@ export const urbanRomanceSuites: readonly WebnovelGenreSuiteProfile[] = [
     rhythmTier: "A",
     routingKeywords: "都市脑洞 概念规则 奇葩系统 万物修改 系统漏洞 都市 脑洞",
     cadenceRule:
-      "前60字抛出现实痛点与违背常识的脑洞规则（如能修改身边物品的一字标签、把负债/坏运气转嫁具象化）；每章只玩透1个规则漏洞或升级组合，65%篇幅写活普通场景瞬间颠覆的错愕回声与实打实的收益落地，禁堆砌晦涩设定说明。"
+      "前60字抛出现实痛点与违背常识的脑洞规则（以可见规则变化承接现实压力）；每章只玩透1个规则漏洞或升级组合，65%篇幅写活普通场景瞬间颠覆的错愕回声与实打实的收益落地，禁堆砌晦涩设定说明。"
   },
   {
     id: "urban_daily_career",
@@ -92,7 +92,8 @@ export const urbanRomanceSuites: readonly WebnovelGenreSuiteProfile[] = [
       "en-US": "Modern romance · high-tension push-pull"
     },
     hint: {
-      "zh-CN": "双主角零帧同框破冰，高频问句试探、微表情拉扯与高甜护短",
+      "zh-CN":
+        "双主角零帧同框破冰，高频问句试探、改变局面的具体动作或台词（最多 2 人）与高甜护短",
       "en-US":
         "Immediate leads chemistry, pointed questions, and micro-sensory tension"
     },

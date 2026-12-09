@@ -221,11 +221,10 @@ describe("agent conversation controller: conversation-model-settings", () => {
     expect(controller.thinkingLevel.value).toBe("off");
     expect(controller.temperature.value).toBe(1.2);
     expect(controller.approvalMode.value).toBe("auto-approve");
-    expect(controller.agentTeamMode.value).toBe("team");
+    expect(controller.agentTeamMode.value).toBe("normal");
 
     controller.selectThinkingLevel("low");
     controller.selectApprovalMode("request-approval");
-    controller.selectAgentTeamMode("normal");
     expect(controller.selectConversation(firstSessionId)).toBe(true);
     expect(controller.selectedModelId.value).toBe("writer");
     expect(controller.thinkingLevel.value).toBe("low");
@@ -267,7 +266,7 @@ describe("agent conversation controller: conversation-model-settings", () => {
     expect(controller.thinkingLevel.value).toBe("off");
     expect(controller.temperature.value).toBe(1.2);
     expect(controller.approvalMode.value).toBe("auto-approve");
-    expect(controller.agentTeamMode.value).toBe("team");
+    expect(controller.agentTeamMode.value).toBe("normal");
     controller.dispose();
   });
 

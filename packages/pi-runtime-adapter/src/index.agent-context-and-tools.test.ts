@@ -88,7 +88,7 @@ describe("DeepWrite Pi runtime adapter: agent-context-and-tools", () => {
     expect(userMessages?.[1]?.content).toBe("继续补充验收标准");
   });
 
-  it("injects spawn_subagent only when the active short agent has enabled definitions", async () => {
+  it("keeps short-form proposal tools available with legacy team definitions", async () => {
     const agentProfile = DEFAULT_SHORT_WORKSPACE_AGENT_PROFILES[0]!;
     const shortWorkspace = {
       id: "short-subagent-test",
@@ -194,28 +194,16 @@ describe("DeepWrite Pi runtime adapter: agent-context-and-tools", () => {
         >;
       }
     ).conversationAgents;
-    // Parallel mode is visible in the tool's description.
-    const spawnDescription = (sessionKey: string) =>
-      cache
-        .get(sessionKey)
-        ?.state.tools.find(({ name }) => name === "spawn_subagent")
-        ?.description;
-    expect(spawnDescription("session_parallel_subagent:short")).toContain(
-      "当前团队已开启并行"
-    );
-    expect(spawnDescription("session_with_subagent:short")).not.toContain(
-      "当前团队已开启并行"
-    );
-    expect(
-      cache
-        .get("session_with_subagent:short")
-        ?.state.tools.map(({ name }) => name)
-    ).toContain("spawn_subagent");
-    expect(
-      cache
-        .get("session_without_subagent:short")
-        ?.state.tools.map(({ name }) => name)
-    ).not.toContain("spawn_subagent");
+    for (const key of [
+      "session_parallel_subagent:short",
+      "session_with_subagent:short",
+      "session_without_subagent:short"
+    ]) {
+      const tools = cache.get(key)?.state.tools.map(({ name }) => name);
+      expect(tools).toEqual(expect.arrayContaining(["read", "edit", "create"]));
+      expect(tools).not.toContain("spawn_subagent");
+      expect(tools).not.toContain("read_team_result");
+    }
   });
 
   it("projects child mutation details onto the parent run with a namespaced tool id", () => {

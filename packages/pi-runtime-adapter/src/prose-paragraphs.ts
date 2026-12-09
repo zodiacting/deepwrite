@@ -15,15 +15,18 @@ export interface ProseDialogueScan {
   /** Dialogue content, excluding opening and closing delimiters. */
   dialogue: string;
   dialogueCharacterCount: number;
+  emphasisOffsets: number[];
 }
 
 function scanProseDialogueBlock(
-  paragraphs: readonly string[]
+  paragraphs: readonly string[],
+  distinguishEmphasis: boolean
 ): ProseDialogueScan[] {
   const text = paragraphs.join("\n");
-  const dialogueMask = new Array<boolean>(text.length).fill(false);
-  const delimiterMask = new Array<boolean>(text.length).fill(false);
-  const quoteStack: { start: number; opener: string; closer: string }[] = [];
+  const dialogueMask = new Uint8Array(text.length);
+  const delimiterMask = new Uint8Array(text.length);
+  const emphasisMask = new Uint8Array(text.length);
+  const quoteStack: { start: number; closer: string }[] = [];
   const pairs: { start: number; end: number }[] = [];
   let index = 0;
   while (index < text.length) {
@@ -32,11 +35,10 @@ function scanProseDialogueBlock(
       if (
         char === "\\" &&
         index + 1 < text.length &&
-        (DIALOGUE_OPENERS[text[index + 1]!] ||
-          quoteStack.some(({ closer }) => closer === text[index + 1]))
+        /[“”「」『』"]/u.test(text[index + 1]!)
       ) {
-        delimiterMask[index] = true;
-        dialogueMask[index + 1] = true;
+        delimiterMask[index] = 1;
+        dialogueMask[index + 1] = 1;
         index += 2;
         continue;
       }
@@ -49,7 +51,7 @@ function scanProseDialogueBlock(
       }
       const nestedCloser = DIALOGUE_OPENERS[char];
       if (nestedCloser) {
-        quoteStack.push({ start: index, opener: char, closer: nestedCloser });
+        quoteStack.push({ start: index, closer: nestedCloser });
         index += 1;
         continue;
       }
@@ -58,32 +60,51 @@ function scanProseDialogueBlock(
     }
     const closer = DIALOGUE_OPENERS[char];
     if (closer) {
-      quoteStack.push({ start: index, opener: char, closer });
+      if (distinguishEmphasis && /[“"]/u.test(char)) {
+        const previous = text.slice(Math.max(0, index - 1), index);
+        const end = text
+          .slice(index + 1, index + 14)
+          .search(/[”"\n。！？!?…]/u);
+        if (
+          end >= 1 &&
+          end <= 10 &&
+          text[index + 1 + end] === closer &&
+          /[^\s：:。！？!?…]/u.test(previous)
+        ) {
+          emphasisMask[index] = 1;
+          index += end + 2;
+          continue;
+        }
+      }
+      quoteStack.push({ start: index, closer });
       index += 1;
       continue;
     }
     index += 1;
   }
+  const spans = new Int32Array(text.length + 1);
+  const markSpan = (start: number, end: number) => {
+    spans[start] = spans[start]! + 1;
+    spans[end] = spans[end]! - 1;
+  };
   for (const pair of pairs) {
-    delimiterMask[pair.start] = true;
-    delimiterMask[pair.end] = true;
-    for (
-      let contentIndex = pair.start + 1;
-      contentIndex < pair.end;
-      contentIndex += 1
-    )
-      dialogueMask[contentIndex] = true;
+    delimiterMask[pair.start] = 1;
+    delimiterMask[pair.end] = 1;
+    markSpan(pair.start + 1, pair.end);
   }
+  let lineEnd = -1;
   for (const unmatched of quoteStack) {
-    delimiterMask[unmatched.start] = true;
-    let lineEnd = text.indexOf("\n", unmatched.start);
-    if (lineEnd < 0) lineEnd = text.length;
-    for (
-      let contentIndex = unmatched.start + 1;
-      contentIndex < lineEnd;
-      contentIndex += 1
-    )
-      dialogueMask[contentIndex] = true;
+    delimiterMask[unmatched.start] = 1;
+    if (lineEnd < unmatched.start) {
+      lineEnd = text.indexOf("\n", unmatched.start);
+      if (lineEnd < 0) lineEnd = text.length;
+    }
+    markSpan(unmatched.start + 1, lineEnd);
+  }
+  let depth = 0;
+  for (let offset = 0; offset < text.length; offset += 1) {
+    depth += spans[offset]!;
+    if (depth) dialogueMask[offset] = 1;
   }
 
   const scans: ProseDialogueScan[] = [];
@@ -91,9 +112,11 @@ function scanProseDialogueBlock(
   for (const paragraph of paragraphs) {
     const narration: string[] = [];
     const dialogue: string[] = [];
+    const emphasisOffsets: number[] = [];
     for (let localIndex = 0; localIndex < paragraph.length; localIndex += 1) {
       const absoluteIndex = offset + localIndex;
       const char = paragraph[localIndex]!;
+      if (emphasisMask[absoluteIndex]) emphasisOffsets.push(localIndex);
       if (dialogueMask[absoluteIndex] && !delimiterMask[absoluteIndex])
         dialogue.push(char);
       narration.push(
@@ -106,7 +129,8 @@ function scanProseDialogueBlock(
     scans.push({
       narration: narration.join(""),
       dialogue: dialogueText,
-      dialogueCharacterCount: nonWhitespaceLength(dialogueText)
+      dialogueCharacterCount: nonWhitespaceLength(dialogueText),
+      emphasisOffsets
     });
     offset += paragraph.length + 1;
   }
@@ -115,7 +139,7 @@ function scanProseDialogueBlock(
 
 /** Scans one line, keeping an unfinished quote local to that line. */
 export function scanProseDialogue(paragraph: string): ProseDialogueScan {
-  return scanProseDialogueBlock([paragraph])[0]!;
+  return scanProseDialogueBlock([paragraph], false)[0]!;
 }
 
 function isChapterTitle(line: string): boolean {
@@ -127,7 +151,8 @@ function isChapterTitle(line: string): boolean {
 
 export function scanProseBodyDialogue(
   paragraphs: readonly string[],
-  lineIndices: readonly number[] = paragraphs.map((_, index) => index)
+  lineIndices: readonly number[] = paragraphs.map((_, index) => index),
+  distinguishEmphasis = false
 ): ProseDialogueScan[] {
   const scans = new Array<ProseDialogueScan>(paragraphs.length);
   let blockStart = 0;
@@ -140,7 +165,8 @@ export function scanProseBodyDialogue(
     )
       blockEnd += 1;
     const blockScans = scanProseDialogueBlock(
-      paragraphs.slice(blockStart, blockEnd)
+      paragraphs.slice(blockStart, blockEnd),
+      distinguishEmphasis
     );
     blockScans.forEach((scan, index) => (scans[blockStart + index] = scan));
     blockStart = blockEnd;

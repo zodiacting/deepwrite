@@ -20,18 +20,15 @@ describe("writing read limits", () => {
     });
     const read = toolByName(tools, "read");
     const target = { kind: "draft_section", id: "large", document: "body" };
-    const all = resultText(
-      await read.execute("all", {
-        kind: "draft",
-        id: "draft",
-        section_scope: "all_sections"
-      })
+    const directory = resultText(
+      await read.execute("directory", { kind: "draft", id: "draft" })
     );
-    expect(all).toContain("未返回全文");
-    expect(all.length).toBeLessThan(1000);
-    expect(resultText(await read.execute("single", target))).toContain(
-      "未返回全文"
-    );
+    expect(directory).toContain("正文总字数：2 字");
+    expect(directory).toContain("id=large");
+    const full = resultText(await read.execute("single", target));
+    expect(full).toContain("未返回全文");
+    expect(full).toContain("50002 字符");
+    expect(full.length).toBeLessThan(1000);
     const page = resultText(
       await read.execute("page", { ...target, offset: 50_001, limit: 1 })
     );

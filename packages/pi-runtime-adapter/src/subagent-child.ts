@@ -65,7 +65,7 @@ const REVIEWER_MATERIAL_CATALOG_MAX_LENGTH = 2_000;
 const TASK_REFERENCED_RESULTS_MAX_CHARS = 16_000;
 const SUBRUN_ID_PATTERN = /\bsubrun_[a-f0-9]{8}\b/gu;
 const REVISION_TASK_PATTERN =
-  /返修|精修|润色|微调|修改单|审稿单|按审稿|依审稿|\brev(?:ise|ision)\b|\bpolish\b/iu;
+  /返修|微修|(?<!需)精修|润色|微调|修改单|审稿单|按审稿|依审稿|\brev(?:ise|ision)\b|\bpolish\b/iu;
 const WRITER_RESULT_NAME_PATTERN = /主笔|writer|prose/iu;
 const REVIEWER_RESULT_NAME_PATTERN = /审稿|审校|毒点|完读率|review|critic/iu;
 

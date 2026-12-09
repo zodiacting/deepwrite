@@ -10,6 +10,7 @@ import type {
   SessionUserInputResponsePayload
 } from "@maomaoxiezuo/contracts";
 import { normalizeUsage } from "./event-mapping";
+import { ANTI_AI_MODE, type AntiAiMode } from "./anti-ai-mode";
 import { planExtrasRun, type ExtrasAgentRunInput } from "./extras/run-plan";
 import { DEEPWRITE_FAUX_RUNTIME } from "./faux-local";
 import { ConversationAgentCache } from "./kernel/run-agent";
@@ -39,8 +40,10 @@ export class PiAgentRuntimeAdapter implements AgentRuntime {
   private readonly steering = new RunSteeringRegistry();
   private readonly kernel: AgentRunKernel;
   private readonly workspacePlanOptions: WorkspaceRunPlanOptions;
+  private readonly antiAiMode: AntiAiMode;
 
   constructor(options: PiRuntimeAdapterOptions = {}) {
+    this.antiAiMode = options.antiAiMode ?? ANTI_AI_MODE;
     const toolExecutionHooks: AgentToolExecutionHooks = {
       ...(options.beforeToolCall
         ? { beforeToolCall: options.beforeToolCall }
@@ -156,7 +159,12 @@ export class PiAgentRuntimeAdapter implements AgentRuntime {
 
   /** Runs a creation-space or library agent from a `session.prompt` request. */
   async *start(input: AgentRunInput): AsyncIterable<AgentRuntimeEvent> {
-    yield* this.kernel.run(planWorkspaceRun(input, this.workspacePlanOptions));
+    yield* this.kernel.run(
+      planWorkspaceRun(
+        { ...input, antiAiMode: this.antiAiMode },
+        this.workspacePlanOptions
+      )
+    );
   }
 
   /** Runs a "更多功能" agent from an `agent.extras_run` request. */

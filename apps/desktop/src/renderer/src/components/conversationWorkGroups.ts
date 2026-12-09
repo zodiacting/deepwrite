@@ -60,7 +60,7 @@ const WORK_MEMBER_TYPES = new Set([
 ]);
 
 function isEmptyResponse(item: { type: string; content?: string }): boolean {
-  return item.type === "response" && !item.content;
+  return item.type === "response" && !item.content?.trim();
 }
 
 function isWorkMember(item: { type: string }): item is WorkGroupMemberItem {

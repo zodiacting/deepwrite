@@ -10,7 +10,7 @@ import {
   type Model,
   type Context
 } from "@earendil-works/pi-ai";
-import { buildRunTools } from "./run-tools";
+import { buildWorkspaceSubagentTestTools } from "./subagent-workspace-handoff.test-support";
 import { shortProfile, shortWorkspace } from "./short-agent-tools.test-support";
 
 function harness() {
@@ -54,10 +54,10 @@ const definition = {
 
 describe("subagent material context", () => {
   it.each(["standard", "pure-read"] as const)(
-    "passes materials and selected skill methods to a %s member through actual team wiring",
+    "passes materials and selected skill methods to a %s member in the isolated subagent runtime",
     async (agentMode) => {
       const runtime = harness();
-      const tools = buildRunTools(
+      const { spawnTool } = buildWorkspaceSubagentTestTools(
         {
           sessionId: "session",
           runId: "run",
@@ -118,14 +118,12 @@ describe("subagent material context", () => {
         }
       );
       const progress: unknown[] = [];
-      await tools
-        .find((tool) => tool.name === "spawn_subagent")!
-        .execute(
-          "call",
-          { subagent_id: "writer", task: "检查人物" } as never,
-          undefined,
-          (update) => progress.push(update)
-        );
+      await spawnTool!.execute(
+        "call",
+        { subagent_id: "writer", task: "检查人物" } as never,
+        undefined,
+        (update) => progress.push(update)
+      );
       expect(JSON.stringify(progress)).not.toContain("SELECTED_CHILD_METHOD");
       expect(JSON.stringify(progress)).not.toContain("UNREAD_CHILD_REFERENCE");
       expect(JSON.stringify(runtime.contexts[1]!.messages)).toContain(

@@ -43,7 +43,6 @@ import { planSubagentTasks } from "./subagent-task-plan";
 import { createTeamResultStore } from "./team-result-store";
 import { isDraftingPrompt } from "./workspace-skill-references";
 import { writingSubagentContext } from "./writing-subagent-context";
-import { buildRunTools } from "./run-tools";
 import { buildLongWorkspaceTools } from "./long-agent-tools";
 import { buildShortWorkspaceTools } from "./short-agent-tools";
 import {
@@ -60,7 +59,10 @@ import {
   resultText as shortResultText
 } from "./short-agent-tools.test-support";
 import { inspectTranscript } from "./transcript.test-support";
-import { writingInput } from "./subagent-workspace-handoff.test-support";
+import {
+  buildWorkspaceSubagentTestTools,
+  writingInput
+} from "./subagent-workspace-handoff.test-support";
 import type { AgentRunInput, AgentRuntimeEvent } from "./runtime-types";
 
 const model: Model<"openai-completions"> = {
@@ -702,7 +704,7 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
       ),
       fauxAssistantMessage("【审稿通过】几何与节奏均达标，零 P0 硬伤。")
     ];
-    const tools = buildRunTools(
+    const { tools } = buildWorkspaceSubagentTestTools(
       {
         ...base,
         runtimeConfig,
@@ -1002,7 +1004,7 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
         { stopReason: "toolUse" }
       )
     ];
-    const tools = buildRunTools(
+    const { tools } = buildWorkspaceSubagentTestTools(
       {
         ...base,
         runtimeConfig: {
@@ -1104,7 +1106,7 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
         { stopReason: "toolUse" }
       )
     ];
-    const tools = buildRunTools(
+    const { tools } = buildWorkspaceSubagentTestTools(
       {
         ...base,
         runtimeConfig: {
@@ -1484,7 +1486,7 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
       thinkingLevelOptions: ["off", "low", "high"]
     };
 
-    const tools = buildRunTools(
+    const { tools } = buildWorkspaceSubagentTestTools(
       {
         ...base,
         runtimeConfig: customReviewerConfig,
@@ -1545,8 +1547,8 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
       }
     );
 
-    // Override buildCustomModelRuntime is internal to buildRunTools; test via spawn_subagent directly too:
-    const directSpawn = buildRunTools(
+    // The inherited model uses the fixture stream for deterministic draft and review results.
+    const { spawnTool: directSpawn } = buildWorkspaceSubagentTestTools(
       {
         ...base,
         runtimeConfig: customReviewerConfig,
@@ -1596,12 +1598,12 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
         portableToolSchemaProfile: "writing-workspace",
         toolExecutionHooks: {}
       }
-    ).find((t) => t.name === "spawn_subagent")!;
+    );
 
     expect(tools.some((t) => t.name === "spawn_subagent")).toBe(true);
 
     // Batch 1: 03 draft + 04 review (with activeSectionId unset -> fallback prefetches sec_1 tail!)
-    await directSpawn.execute("call-batch-1", {
+    await directSpawn!.execute("call-batch-1", {
       tasks: [
         {
           key: "ch2_draft",
@@ -1622,7 +1624,7 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
     });
 
     // Batch 2: 03 revision WITHOUT subrun_ IDs in task text
-    await directSpawn.execute("call-batch-2", {
+    await directSpawn!.execute("call-batch-2", {
       tasks: [
         {
           key: "ch2_revise",

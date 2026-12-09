@@ -62,13 +62,26 @@ function pickFallbackWritingSectionId(
 async function longPreview(
   input: AgentRunInput,
   signal: AbortSignal,
-  hintText?: string
+  hintText?: string,
+  options: DraftingContextPreparationOptions = {}
 ): Promise<string> {
   const workspace = input.workspaceContext?.longWorkspace;
   const execute = input.longCommandExecutor;
   if (!workspace || !execute) return "";
   const hintedId = hintText?.match(CHAPTER_CARD_ID_PATTERN)?.[0];
   const explicitTargetId = hintedId ?? workspace.activeChapterCardId;
+  if (options.requireTarget && !explicitTargetId) {
+    const directory = orderedLongChapters(workspace.navigation)
+      .slice(0, 80)
+      .map(
+        (chapter) =>
+          `- ${chapter.id}: ${chapter.title} [${chapter.bodyStatus ?? "unknown"}]`
+      )
+      .join("\n");
+    return directory
+      ? `[Long-workspace directory; choose a chapter before reading its body]\n${directory}`
+      : "";
+  }
   const context = {
     runId: input.runId,
     sessionId: input.sessionId,
@@ -187,6 +200,11 @@ async function longPreview(
   return render(input, [cardText, prevTail, activeTail, state], 6_500);
 }
 
+export interface DraftingContextPreparationOptions {
+  /** Do not guess a chapter when the user has not identified one. */
+  requireTarget?: boolean;
+}
+
 async function writingPreview(
   input: AgentRunInput,
   signal: AbortSignal
@@ -245,7 +263,8 @@ async function writingPreview(
 /** Private per-run previews use Core directly, never writing-tool read evidence. */
 export function draftingContextPreparation(
   input: AgentRunInput,
-  hintText?: string
+  hintText?: string,
+  options: DraftingContextPreparationOptions = {}
 ): AgentRunAssembly["prepareInstructions"] {
   const longWorkspace = input.workspaceContext?.longWorkspace;
   const shortWorkspace = input.workspaceContext?.shortWorkspace;
@@ -274,7 +293,7 @@ export function draftingContextPreparation(
           hasWorkspaceTarget
             ? optional(() =>
                 longWorkspace
-                  ? longPreview(input, previewSignal, hintText)
+                  ? longPreview(input, previewSignal, hintText, options)
                   : writingPreview(input, previewSignal)
               ).then((text) => text ?? "")
             : Promise.resolve(""),

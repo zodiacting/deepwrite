@@ -159,7 +159,7 @@ export function createAgentConversationState(
       storedActive?.approvalMode ?? "auto-approve"
     ),
     thinkingLevel: ref<ThinkingLevel>("medium"),
-    agentTeamMode: ref<AgentTeamRunMode>("team"),
+    agentTeamMode: ref<AgentTeamRunMode>("normal"),
     webSearchEnabled: ref(false),
     temperature: ref(storedActive?.temperature ?? 0.7),
     configuredModels: ref<ModelConfig[]>([]),

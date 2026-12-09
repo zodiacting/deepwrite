@@ -1,7 +1,30 @@
 import { reactive, ref } from "vue";
 import { describe, expect, it } from "vitest";
+import type { AgentEditProposal } from "../types/conversation";
 import type { ChatMessage } from "../types/conversation";
 import { useConversationContentGroups } from "./useConversationContentGroups";
+
+function createEditProposal(
+  overrides: Partial<AgentEditProposal> = {}
+): AgentEditProposal {
+  return {
+    id: "proposal-1",
+    runId: "run-1",
+    workspaceId: "workspace-1",
+    stageId: "long-draft",
+    documentId: "chapter-1",
+    title: "正文修改",
+    summary: "调整正文",
+    status: "pending",
+    toolCallIds: [],
+    additions: 0,
+    deletions: 0,
+    hunks: [],
+    createdAt: "2026-09-11T00:00:00.000Z",
+    updatedAt: "2026-09-11T00:00:00.000Z",
+    ...overrides
+  };
+}
 
 describe("conversation rendering groups", () => {
   it("keeps short conversations unchanged and skips only settled unprotected groups", () => {
@@ -41,5 +64,58 @@ describe("conversation rendering groups", () => {
     expect(canDefer(groups.value[0]!)).toBe(false);
     messages.splice(16);
     expect(canDefer(groups.value[0]!)).toBe(false);
+  });
+});
+
+describe("conversation rendering groups with edit reviews", () => {
+  it("never defers a group holding a proposal the user still has to decide", () => {
+    const messages = reactive(
+      Array.from(
+        { length: 600 },
+        (_, index) =>
+          ({
+            id: `message-${index}`,
+            role: "assistant",
+            content: "测试",
+            status: "completed",
+            createdAt: "2026-09-11T00:00:00.000Z"
+          }) as ChatMessage
+      )
+    );
+    messages[0]!.editProposals = [createEditProposal()];
+    const { groups, canDefer } = useConversationContentGroups({
+      messages: () => messages,
+      enabled: () => true,
+      pinnedIds: () => []
+    });
+    expect(canDefer(groups.value[0]!)).toBe(false);
+    expect(canDefer(groups.value[1]!)).toBe(true);
+    messages[0]!.editProposals![0]!.status = "accepted";
+    expect(canDefer(groups.value[0]!)).toBe(true);
+  });
+
+  it("lets a group whose only pending proposal is automatic settle away", () => {
+    const messages = reactive(
+      Array.from(
+        { length: 600 },
+        (_, index) =>
+          ({
+            id: `message-${index}`,
+            role: "assistant",
+            content: "测试",
+            status: "completed",
+            createdAt: "2026-09-11T00:00:00.000Z"
+          }) as ChatMessage
+      )
+    );
+    messages[0]!.editProposals = [
+      createEditProposal({ approvalMode: "auto-approve" })
+    ];
+    const { groups, canDefer } = useConversationContentGroups({
+      messages: () => messages,
+      enabled: () => true,
+      pinnedIds: () => []
+    });
+    expect(canDefer(groups.value[0]!)).toBe(true);
   });
 });

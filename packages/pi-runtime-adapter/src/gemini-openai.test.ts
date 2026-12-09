@@ -63,9 +63,12 @@ async function payloadFor(
   await (
     await streamFn(model, requestContext, {
       maxTokens: 1_024,
-      onPayload: (value) => {
-        payload = value as Record<string, unknown>;
-        throw new Error("Captured before transport");
+      fetch: async (input, init) => {
+        const body =
+          init?.body ??
+          (input instanceof Request ? await input.clone().text() : "");
+        payload = JSON.parse(String(body)) as Record<string, unknown>;
+        return response([{ content: "Captured request." }]);
       }
     })
   ).result();
@@ -113,8 +116,45 @@ describe("Gemini OpenAI-compatible gateway", () => {
     expect(payload).not.toHaveProperty("store");
     expect(payload.messages).toEqual([
       expect.objectContaining({ role: "system" }),
-      expect.objectContaining({ role: "user" })
+      expect.objectContaining({ role: "user" }),
+      expect.objectContaining({
+        role: "assistant",
+        tool_calls: [
+          expect.objectContaining({ id: "call_maomao_context_anchor" })
+        ]
+      }),
+      expect.objectContaining({
+        role: "tool",
+        tool_call_id: "call_maomao_context_anchor"
+      })
     ]);
+  });
+
+  it("anchors relay requests but skips official Google and non-Gemini routes", async () => {
+    const relayPayload = await payloadFor({
+      ...config,
+      baseUrl: "https://relay.example.test/v1"
+    });
+    expect(JSON.stringify(relayPayload.messages)).toContain(
+      "call_maomao_context_anchor"
+    );
+
+    const officialPayload = await payloadFor({
+      ...config,
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai"
+    });
+    expect(JSON.stringify(officialPayload.messages)).not.toContain(
+      "call_maomao_context_anchor"
+    );
+
+    const nonGeminiPayload = await payloadFor({
+      ...config,
+      modelId: "deepseek-v4-pro",
+      baseUrl: "https://relay.example.test/v1"
+    });
+    expect(JSON.stringify(nonGeminiPayload.messages)).not.toContain(
+      "call_maomao_context_anchor"
+    );
   });
 
   it.each(["indexed", "id-only"] as const)(
@@ -183,15 +223,15 @@ describe("Gemini OpenAI-compatible gateway", () => {
               const body =
                 init?.body ??
                 (input instanceof Request ? await input.clone().text() : "");
-              expect(JSON.parse(String(body))).toHaveProperty(
-                "custom_field",
-                "preserved"
-              );
+              nextPayload = JSON.parse(String(body)) as Record<string, unknown>;
+              expect(nextPayload).toHaveProperty("custom_field", "preserved");
               return response([{ content: "Read both chapters." }]);
             },
             onPayload: (value) => {
-              nextPayload = value as Record<string, unknown>;
-              return { ...nextPayload, custom_field: "preserved" };
+              return {
+                ...(value as Record<string, unknown>),
+                custom_field: "preserved"
+              };
             }
           }
         )
@@ -200,6 +240,16 @@ describe("Gemini OpenAI-compatible gateway", () => {
       expect(nextPayload!.messages).toEqual([
         expect.objectContaining({ role: "system" }),
         expect.objectContaining({ role: "user" }),
+        expect.objectContaining({
+          role: "assistant",
+          tool_calls: [
+            expect.objectContaining({ id: "call_maomao_context_anchor" })
+          ]
+        }),
+        expect.objectContaining({
+          role: "tool",
+          tool_call_id: "call_maomao_context_anchor"
+        }),
         expect.objectContaining({
           role: "assistant",
           tool_calls: [
@@ -329,7 +379,8 @@ describe("Gemini OpenAI-compatible gateway", () => {
       .filter((message) => message.role === "assistant")
       .flatMap(
         (message) => message.tool_calls as Array<Record<string, unknown>>
-      );
+      )
+      .filter((call) => call.id === "reused-call");
     expect(calls).toMatchObject([
       {
         id: "reused-call",
@@ -393,7 +444,13 @@ describe("Gemini OpenAI-compatible gateway", () => {
       ]
     });
     const assistant = (payload.messages as Array<Record<string, unknown>>).find(
-      (value) => value.role === "assistant"
+      (value) =>
+        value.role === "assistant" &&
+        Array.isArray(value.tool_calls) &&
+        value.tool_calls.some(
+          (toolCall) =>
+            (toolCall as Record<string, unknown>).id === "unsigned-call"
+        )
     )!;
     expect(assistant).toHaveProperty("reasoning_details");
     expect(assistant.tool_calls).toEqual([

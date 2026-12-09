@@ -15,6 +15,11 @@ export default {
   autoApprovalDescription:
     "智能体产生写入后立即自动批准，并在后台串行保存。自动审批可能会出错。",
   general: "常规",
+  diagnostics: "诊断",
+  exportDiagnostics: "AI 运行日志",
+  exportDiagnosticsDescription:
+    "导出脱敏的模型运行、工具调用、用量和启动诊断信息，日志不包含正文、提示词或密钥。",
+  exportDiagnosticsAction: "一键导出",
   autoSave: "自动保存",
   autoSaveDescription: "文稿发生变化并停止输入片刻后，自动保存到本机",
   layout: "页面布局",

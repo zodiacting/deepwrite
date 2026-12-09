@@ -3,7 +3,6 @@ import { type StreamFn } from "@earendil-works/pi-agent-core";
 import {
   createModels,
   fauxProvider,
-  fauxAssistantMessage,
   type Api,
   type Model
 } from "@earendil-works/pi-ai";
@@ -14,7 +13,6 @@ import {
 } from "@maomaoxiezuo/contracts";
 import { libraryExecutor } from "./library-management-tools/test-support";
 import { libraryManagementParentPrompt } from "./library-management-runtime";
-import { inspectTranscript } from "./transcript.test-support";
 import { buildRunTools } from "./run-tools";
 import { shortProfile, shortWorkspace } from "./short-agent-tools.test-support";
 import { scriptAgentProfile, screenplayWorkspace } from "./index.test-support";
@@ -110,23 +108,16 @@ function provider() {
   };
 }
 
-describe("creative workspace management delegation", () => {
+describe("creative workspace library tools", () => {
   it.each(["short", "script", "long"] as const)(
-    "registers global managers and main questions in %s normal and team modes",
-    async (kind) => {
-      const { model, streamFn, faux } = provider();
-      const childToolNames: string[][] = [];
-      const childStream: StreamFn = (model, context, options) => {
-        childToolNames.push(
-          (inspectTranscript(context).tools ?? []).map((tool) => tool.name)
-        );
-        return streamFn(model, context, options);
-      };
+    "provides library management and one question tool in %s with legacy team settings",
+    (kind) => {
+      const { model, streamFn } = provider();
       for (const team of [false, true]) {
         const run = input(kind, team);
         const options = {
           model,
-          streamFn: childStream,
+          streamFn,
           thinkingLevel: "off" as const,
           parentRuntime: runtime,
           toolExecutionHooks: {},
@@ -140,27 +131,10 @@ describe("creative workspace management delegation", () => {
         ).toHaveLength(1);
         expect(new Set(tools.map((tool) => tool.name)).size).toBe(tools.length);
         expect(tools.some((tool) => tool.name === "library_write")).toBe(true);
-        const spawn = tools.find((tool) => tool.name === "spawn_subagent");
-        expect(Boolean(spawn)).toBe(team);
-        expect(spawn?.description ?? "").not.toContain("builtin:");
+        expect(tools.some((tool) => tool.name === "spawn_subagent")).toBe(
+          false
+        );
         expect(libraryManagementParentPrompt(run)).toContain("library_write");
-        if (spawn) {
-          faux.setResponses([fauxAssistantMessage("任务已完成")]);
-          await spawn.execute("spawn", {
-            tasks: [{ subagent_id: "writer", task: "分析正文" }]
-          });
-          expect(childToolNames.flat()).toContain("read");
-          expect(
-            childToolNames
-              .flat()
-              .some(
-                (name) =>
-                  name.startsWith("library_") ||
-                  name.includes("agent_team_members") ||
-                  name.includes("agent_team_change")
-              )
-          ).toBe(false);
-        }
         run.libraryManagement!.managers = [];
         expect(libraryManagementParentPrompt(run)).toBe("");
         expect(

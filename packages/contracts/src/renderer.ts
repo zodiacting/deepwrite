@@ -38,6 +38,7 @@ export { cloudSkillIdFromReference } from "./cloud-skills";
 export type * from "./envelope";
 export type * from "./expert-draft";
 export type * from "./general-settings";
+export type * from "./diagnostics";
 export type {
   ExternalControlOverview,
   ExternalAgentRun,

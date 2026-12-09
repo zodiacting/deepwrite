@@ -172,4 +172,20 @@ describe("conversation view behavior", () => {
       "input.setSelectionRange(caret, caret)"
     );
   });
+
+  it("offers a direct route from a blocked send to pending proposal review", () => {
+    expect(composerSource).toContain("reviewPending: []");
+    expect(composerSource).toContain('label: t("reviewFirst")');
+    expect(composerSource).toContain('run: () => emit("reviewPending")');
+    expect(conversationSource).toContain(
+      "@review-pending=\"focusWorkflowTarget('review')\""
+    );
+    expect(conversationSource).toContain("function focusWorkflowTarget");
+    expect(conversationSource).toContain(
+      '.file-change-row[data-review-status="action"] .file-change-row-toggle'
+    );
+    expect(conversationSource).toContain(
+      '.file-change-summary[data-review-pending="true"]'
+    );
+  });
 });

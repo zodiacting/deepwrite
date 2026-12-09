@@ -1,3 +1,4 @@
+import { ExportDiagnosticsCommandSchema } from "./diagnostics";
 import { TransformationCommandSchemas } from "./long-book-transformation/commands";
 import { MaomaoResolveCredentialCommandEnvelopeSchema } from "./maomao-cloud-auth";
 import { BookImagesCommandSchemas } from "./book-images";
@@ -306,6 +307,7 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   CatalogCreateUnboundEntryCommandEnvelopeSchema,
   CatalogReorderLibraryCommandEnvelopeSchema,
   SystemHealthCommandEnvelopeSchema,
+  ExportDiagnosticsCommandSchema,
   ...RendererStateCommandEnvelopeSchemas,
   ...ConversationExportCommandEnvelopeSchemas,
   CatalogIndexCommandEnvelopeSchema,

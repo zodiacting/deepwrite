@@ -27,6 +27,7 @@ const DEFAULT_RETRY_JITTER_RATIO = 0.2;
 const TIMEOUT_RETRY_CAP_PATTERN =
   /upstream_(?:startup_)?timeout|等待上游响应超时|等待首段内容已超过总启动预算|the operation was aborted due to timeout|timeout|timed out|超时|长时间没有返回新事件/iu;
 const TIMEOUT_FAILURE_MAX_RETRIES = 1;
+export const DEFAULT_SLOW_FAILURE_THRESHOLD_MS = 90_000;
 
 function isTimeoutFailure(
   message: AssistantMessage,
@@ -53,6 +54,8 @@ export interface AgentTurnRetryPolicyOptions {
   sleep?: AgentTurnRetrySleep;
   /** Clock used to calculate the externally reported retryAt value. */
   now?: () => number;
+  /** A failed provider request beyond this duration gets one retry for the logical turn. */
+  slowFailureThresholdMs?: number;
 }
 
 export interface AgentTurnAttempt {
@@ -124,6 +127,7 @@ interface ResolvedAgentTurnRetryPolicy {
   random: () => number;
   sleep: AgentTurnRetrySleep;
   now: () => number;
+  slowFailureThresholdMs: number;
 }
 
 function isAssistantMessage(
@@ -202,7 +206,9 @@ function resolveRetryPolicy(
     delaysMs: policy?.delaysMs ?? DEFAULT_AGENT_TURN_RETRY_DELAYS_MS,
     random: policy?.random ?? Math.random,
     sleep: policy?.sleep ?? sleepForAgentTurnRetry,
-    now: policy?.now ?? Date.now
+    now: policy?.now ?? Date.now,
+    slowFailureThresholdMs:
+      policy?.slowFailureThresholdMs ?? DEFAULT_SLOW_FAILURE_THRESHOLD_MS
   };
 }
 
@@ -247,15 +253,19 @@ export async function runAgentWithTurnRetries(
   let overflowRecoveryAttempted = false;
   let overflowContinuationPending = false;
   let timeoutFailures = 0;
+  let slowFailureCapTriggered = false;
+  let requestStartedAt: number | undefined;
 
   const unsubscribe = options.agent.subscribe(async (event, signal) => {
     if (event.type === "turn_start") {
+      requestStartedAt ??= policy.now();
       if (retryContinuationPending && activeTurn) {
         retryContinuationPending = false;
         activeTurn = { ...activeTurn, attempt: activeTurn.attempt + 1 };
       } else {
         turnSequence += 1;
         timeoutFailures = 0;
+        slowFailureCapTriggered = false;
         activeTurn = {
           turnId: `${options.runId}:turn:${turnSequence}`,
           attempt: 1,
@@ -268,11 +278,20 @@ export async function runAgentWithTurnRetries(
     }
 
     let emptyResponse = false;
+    if (event.type === "message_start" && isAssistantMessage(event.message)) {
+      requestStartedAt ??= policy.now();
+    }
+    let requestDurationMs: number | undefined;
     if (
       event.type === "message_end" &&
       isAssistantMessage(event.message) &&
       activeTurn
     ) {
+      requestDurationMs =
+        requestStartedAt === undefined
+          ? undefined
+          : Math.max(0, policy.now() - requestStartedAt);
+      requestStartedAt = undefined;
       if (
         event.message.stopReason === "stop" &&
         !event.message.errorMessage &&
@@ -300,14 +319,26 @@ export async function runAgentWithTurnRetries(
       isAssistantMessage(event.message) &&
       activeTurn &&
       !overflowRecoveryAttempted &&
+      !isModelQuotaExhausted(event.message.errorMessage) &&
       !getModelContentBlockReason(event.message) &&
       options.contextOverflow?.matches(event.message) &&
       removeFailedAssistantFromTranscript(options.agent, event.message)
     ) {
+      const slowOverflow =
+        requestDurationMs !== undefined &&
+        requestDurationMs > policy.slowFailureThresholdMs &&
+        (event.message.stopReason === "error" ||
+          event.message.stopReason === "aborted");
+      const canRecover =
+        !slowFailureCapTriggered &&
+        (!slowOverflow || activeTurn.attempt < maxAttempts);
+      if (slowOverflow) slowFailureCapTriggered = true;
+      const recovered =
+        canRecover &&
+        (await options.contextOverflow
+          .recover(event.message)
+          .catch(() => false));
       overflowRecoveryAttempted = true;
-      const recovered = await options.contextOverflow
-        .recover(event.message)
-        .catch(() => false);
       if (recovered) {
         overflowContinuationPending = true;
         retryContinuationPending = true;
@@ -343,21 +374,40 @@ export async function runAgentWithTurnRetries(
     if (
       event.type === "message_end" &&
       isAssistantMessage(event.message) &&
-      activeTurn &&
-      activeTurn.attempt < maxAttempts
+      activeTurn
     ) {
-      const reason = emptyResponse
-        ? event.message.errorMessage
-        : isModelQuotaExhausted(event.message.errorMessage) ||
-            getModelContentBlockReason(event.message)
-          ? undefined
-          : classifyFailure(event.message);
+      const blocked =
+        isModelQuotaExhausted(event.message.errorMessage) ||
+        Boolean(getModelContentBlockReason(event.message));
+      const slowFailure =
+        !blocked &&
+        requestDurationMs !== undefined &&
+        requestDurationMs > policy.slowFailureThresholdMs &&
+        (event.message.stopReason === "error" ||
+          event.message.stopReason === "aborted");
+      const reason = blocked
+        ? undefined
+        : emptyResponse
+          ? event.message.errorMessage
+          : slowFailure
+            ? (classifyFailure(event.message) ??
+              `模型请求耗时超过 ${Math.round(policy.slowFailureThresholdMs / 1000)} 秒后失败。`)
+            : classifyFailure(event.message);
+      const firstSlowFailure = slowFailure && !slowFailureCapTriggered;
+      if (slowFailure) slowFailureCapTriggered = true;
       const timeoutFailure =
         reason !== undefined && isTimeoutFailure(event.message, reason);
       if (timeoutFailure) timeoutFailures += 1;
+      const retryWithinPolicy = activeTurn.attempt < maxAttempts;
+      const oneSlowRetryAvailable = firstSlowFailure && retryWithinPolicy;
+      const ordinaryRetryAvailable =
+        !slowFailureCapTriggered && retryWithinPolicy;
       if (
         reason &&
-        (!timeoutFailure || timeoutFailures <= TIMEOUT_FAILURE_MAX_RETRIES)
+        (oneSlowRetryAvailable ||
+          (ordinaryRetryAvailable &&
+            (!timeoutFailure ||
+              timeoutFailures <= TIMEOUT_FAILURE_MAX_RETRIES)))
       ) {
         const baseDelayMs = policy.delaysMs[activeTurn.attempt - 1] ?? 0;
         const delayMs = jitterAgentTurnRetryDelay(baseDelayMs, policy.random);
@@ -366,7 +416,10 @@ export async function runAgentWithTurnRetries(
           failedAttempt: activeTurn.attempt,
           nextAttempt: activeTurn.attempt + 1,
           // The retry notice must not promise attempts the cap will refuse.
-          maxAttempts: timeoutFailure ? activeTurn.attempt + 1 : maxAttempts,
+          maxAttempts:
+            slowFailure || timeoutFailure
+              ? activeTurn.attempt + 1
+              : maxAttempts,
           delayMs,
           retryAt: new Date(policy.now() + delayMs).toISOString(),
           reason: reason.slice(0, 4_000)

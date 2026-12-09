@@ -3,6 +3,11 @@ import type { CloudWritingSuite } from "./package-cloud-writing-skills.mjs";
 export function validateCloudWritingMarkdownLinks(
   entries: readonly ZipEntry[]
 ): number;
+export function validateLongGenreAbstraction(
+  suite: CloudWritingSuite,
+  item: { skillId: string },
+  entries: readonly ZipEntry[]
+): void;
 export function validateCloudWritingBundle(
   suite: CloudWritingSuite,
   item: { skillId: string; purpose: string },

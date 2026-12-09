@@ -36,6 +36,7 @@ import {
   isGeminiOpenAIConfig,
   withGeminiOpenAIToolSignatures
 } from "./gemini-openai";
+import { withGeminiCacheAnchor } from "./gemini-cache-anchor";
 import {
   resolveOpenAICompletionsCompat,
   resolveOpenAIResponsesCompat
@@ -101,6 +102,17 @@ function disableParallelToolCalls(payload: unknown): unknown {
   if (!Array.isArray(request.tools) || request.tools.length === 0)
     return payload;
   return { ...request, parallel_tool_calls: false };
+}
+
+function isOfficialGoogleEndpoint(baseUrl: string): boolean {
+  try {
+    const hostname = new URL(baseUrl).hostname.toLowerCase();
+    return (
+      hostname === "googleapis.com" || hostname.endsWith(".googleapis.com")
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function toPiThinkingLevel(
@@ -233,6 +245,8 @@ export function buildProviderRuntime(
   const isOllamaProvider = isOllamaProviderName(config.provider);
   const isMaomao = isMaomaoProvider(config.provider);
   const serializeHajimiToolCalls = isHajimiOpenAICompatibility(config);
+  const geminiCacheAnchor =
+    isGeminiOpenAIConfig(config) && !isOfficialGoogleEndpoint(baseUrl);
   const nativeWebSearch =
     compatibility.webSearchEnabled && isNativeDeepSeekSearch(config);
   const streamFn = async (
@@ -294,7 +308,7 @@ export function buildProviderRuntime(
         ...(openCodeHeaders
           ? { headers: { ...options?.headers, ...openCodeHeaders } }
           : {}),
-        ...(nativeWebSearch || serializeHajimiToolCalls
+        ...(nativeWebSearch || serializeHajimiToolCalls || geminiCacheAnchor
           ? {
               onPayload: async (payload: unknown) => {
                 const transformed = upstreamOnPayload
@@ -310,6 +324,9 @@ export function buildProviderRuntime(
                 }
                 if (serializeHajimiToolCalls) {
                   nextPayload = disableParallelToolCalls(nextPayload);
+                }
+                if (geminiCacheAnchor) {
+                  nextPayload = withGeminiCacheAnchor(nextPayload);
                 }
                 return nextPayload;
               }

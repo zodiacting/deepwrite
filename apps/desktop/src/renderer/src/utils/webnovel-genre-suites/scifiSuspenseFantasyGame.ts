@@ -74,7 +74,7 @@ export const suspenseOpeners: readonly WebnovelGenreSuiteProfile[] = [
       "en-US": "Folklore & forensics · eerie cases & deduction"
     },
     hint: {
-      "zh-CN": "破庙奇遇/尸检反常物证切入，单元诡案剥笋推进 + 轻喜算账调剂",
+      "zh-CN": "偶遇线索与未知代价/尸检反常物证切入，单元诡案剥笋推进 + 轻喜算账调剂",
       "en-US":
         "Folklore taboos or forensic anomalies driving brisk unit mysteries"
     },
@@ -138,7 +138,7 @@ export const fantasyGameOpeners: readonly WebnovelGenreSuiteProfile[] = [
     },
     hint: {
       "zh-CN":
-        "开局机制反差（无兵营给巨款 / 极品词条打捞），靠资源置换与基建碾压",
+        "开局机制反差（资源缺口与意外筹码 / 极品词条打捞），靠资源置换与基建碾压",
       "en-US":
         "Asymmetric starting perks, territory building, and economic snowballing"
     },
@@ -158,7 +158,7 @@ export const fantasyGameOpeners: readonly WebnovelGenreSuiteProfile[] = [
       "en-US": "Esports & sports · clutch debut & system antics"
     },
     hint: {
-      "zh-CN": "赛点危机替补登场 + 离谱神技反差翻盘 + 教练解说破防",
+      "zh-CN": "临场变局与临危接手 + 离谱神技反差翻盘 + 教练解说破防",
       "en-US":
         "Clutch match debuts, absurd skill mechanics, and caster reactions"
     },
@@ -181,7 +181,7 @@ export const additionalScifiSuspenseFantasyGameSuites: readonly WebnovelGenreSui
         "en-US": "Women's interstellar farming · Earth cuisine and healing"
       },
       hint: {
-        "zh-CN": "以一株古地球作物和一顿饭起步，慢慢搭起育种与供餐生意",
+        "zh-CN": "以稀缺作物与即时生存需求起步，慢慢搭起育种与供餐生意",
         "en-US":
           "Earth crops and cooking grow into an interstellar farming business with healing stakes"
       },

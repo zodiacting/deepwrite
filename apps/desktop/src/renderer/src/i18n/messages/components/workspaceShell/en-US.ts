@@ -29,6 +29,8 @@ export default {
     "The target novel entry cannot be opened right now.",
   theTargetFileOrItsParentEntryNoLonger:
     "The target file or its parent entry no longer exists.",
+  diagnosticExported: "Diagnostics exported: {name}",
+  diagnosticExportFailed: "Could not export diagnostics. Try again.",
   resizeLeftSidebar: "Resize left sidebar",
   webnovelOnboardingSaved: "Settings saved and applied.",
   dualModelPreferencesCouldNotBeSaved: "Could not save dual-model settings.",

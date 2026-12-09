@@ -27,6 +27,30 @@ describe("countPendingEditReviews", () => {
     expect(countPendingEditReviews(messages)).toBe(2);
     expect(countPendingEditReviews([])).toBe(0);
   });
+
+  it("counts only the current generation for each visible proposal lane", () => {
+    const [superseded, current, anotherLane] = messageWith(
+      "pending",
+      "accepted",
+      "accepting"
+    ).editProposals!;
+    const message = {
+      ...messageWith(),
+      editProposals: [
+        { ...superseded!, laneId: "chapter-a", generation: 1 },
+        { ...current!, laneId: "chapter-a", generation: 2 },
+        { ...anotherLane!, laneId: "chapter-b", generation: 1 }
+      ]
+    };
+
+    expect(countPendingEditReviews([message])).toBe(1);
+
+    message.editProposals[1] = {
+      ...message.editProposals[1]!,
+      status: "pending"
+    };
+    expect(countPendingEditReviews([message])).toBe(2);
+  });
 });
 
 describe("createAcceptingWatchdog", () => {
@@ -76,5 +100,37 @@ describe("createAcceptingWatchdog", () => {
     stop();
     vi.advanceTimersByTime(ACCEPTING_STALL_MS * 2);
     expect(updateEditProposal).not.toHaveBeenCalled();
+  });
+});
+
+describe("countPendingEditReviews blocking rules", () => {
+  it("does not block on an automatic edit the user cannot review", () => {
+    const message = messageWith();
+    message.editProposals = [
+      { id: "p1", runId: "r1", status: "pending", approvalMode: "auto-approve" }
+    ] as never;
+    expect(countPendingEditReviews([message])).toBe(0);
+  });
+
+  it("still blocks on an automatic edit that reaches the commit queue", () => {
+    const message = messageWith();
+    message.editProposals = [
+      {
+        id: "p1",
+        runId: "r1",
+        status: "accepting",
+        approvalMode: "auto-approve"
+      }
+    ] as never;
+    expect(countPendingEditReviews([message])).toBe(1);
+  });
+
+  it("ignores proposals the conversation never renders", () => {
+    const message = messageWith();
+    message.editProposals = [
+      { id: "p1", runId: "r1", status: "pending" }
+    ] as never;
+    (message as { role: string }).role = "user";
+    expect(countPendingEditReviews([message])).toBe(0);
   });
 });

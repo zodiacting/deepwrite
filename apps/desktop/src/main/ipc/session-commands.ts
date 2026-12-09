@@ -1,12 +1,7 @@
 import { prepareScriptAdaptationSource } from "../script-adaptation-run-context";
 import { acquireConversationOperation } from "./conversation-operation-guard";
 import { createId } from "@maomaoxiezuo/shared";
-import {
-  AgentTeamUnavailableError,
-  resolveAgentTeamRuntime
-} from "../agent-team-run-mode";
 import { prepareLibraryManagementRunContext } from "../library-management-run-context";
-import { prepareTeamManagementRunContext } from "../team-management-run-context";
 import { prepareMaterialRunContext } from "../material-run-context";
 import { prepareMaomaoCloudSkillContext } from "../maomao-cloud-skill-context";
 import {
@@ -68,7 +63,6 @@ export async function handleSessionCommands(
         }
       };
     let keepOwnership = false;
-    const requestedTeamDispatchOnly = command.payload.teamDispatchOnly;
     try {
       const shortWorkspace = command.payload.workspaceContext?.shortWorkspace;
       const scriptWorkspace = command.payload.workspaceContext?.scriptWorkspace;
@@ -122,42 +116,6 @@ export async function handleSessionCommands(
         return memoizedTeamSnapshot;
       };
       return await withSharedTeamList(async () => {
-        const {
-          subagentDefinitions,
-          subagentRuntimeConfigs,
-          parallelSubagents
-        } = await resolveAgentTeamRuntime(
-          command.payload.agentTeamMode,
-          agentProfile
-            ? {
-                workspaceType: creativeWorkspaceType,
-                parentAgentId: agentProfile.id,
-                ...(creativeWorkspace ? { bookId: creativeWorkspace.id } : {})
-              }
-            : longAgentProfile
-              ? {
-                  workspaceType: "long",
-                  parentAgentId: longAgentProfile.id,
-                  ...(longWorkspace ? { bookId: longWorkspace.bookId } : {})
-                }
-              : undefined,
-          {
-            resolveDefinitions: (workspaceType, parentAgentId, bookId) =>
-              ctx
-                .requireAgentTeamConfigStore()
-                .resolve(workspaceType, parentAgentId, bookId),
-            resolveModel: (modelId) =>
-              ctx.requireModelConfigStore().resolve(modelId),
-            resolveParallelSubagents: (workspaceType, bookId) =>
-              ctx
-                .requireAgentTeamConfigStore()
-                .parallelSubagentsEnabled(workspaceType, bookId)
-          }
-        );
-        if (requestedTeamDispatchOnly && !subagentDefinitions?.length)
-          throw new AgentTeamUnavailableError(
-            "团队委派模式需要至少一名可用成员。"
-          );
         let libraryAgentProfile = rawLibraryAgentProfile;
         if (libraryAgentProfile && ctx.requireAgentTeamConfigStore().cloudOnly)
           libraryAgentProfile = {
@@ -171,6 +129,7 @@ export async function handleSessionCommands(
             temperature: command.payload.temperature
           }
         );
+        // Older clients may still send team flags. Workspace runs use one agent.
         const {
           agentTeamMode: _requestedAgentTeamMode,
           teamDispatchOnly: _requestedTeamDispatchOnly,
@@ -198,7 +157,7 @@ export async function handleSessionCommands(
         const usageContext = createUsageRunContext(
           usageModuleForPrompt(command.payload),
           runtimeConfig,
-          withCompactionUsageConfig(subagentRuntimeConfigs, compaction)
+          withCompactionUsageConfig({}, compaction)
         );
         ctx.pendingUsageContexts.set(
           command.context.correlationId,
@@ -234,19 +193,12 @@ export async function handleSessionCommands(
             coreRequest
           )
         ]);
-        const [libraryManagement, teamManagement] = await Promise.all([
-          prepareLibraryManagementRunContext(
-            command.payload.workspaceContext,
-            ctx.requireAgentTeamConfigStore(),
-            coreRequest,
-            teamSnapshot
-          ),
-          prepareTeamManagementRunContext(
-            command.payload.workspaceContext,
-            ctx.requireAgentTeamConfigStore(),
-            teamSnapshot
-          )
-        ]);
+        const libraryManagement = await prepareLibraryManagementRunContext(
+          command.payload.workspaceContext,
+          ctx.requireAgentTeamConfigStore(),
+          coreRequest,
+          teamSnapshot
+        );
         const baseWorkspaceContext =
           materialWorkspaceContext || command.payload.workspaceContext;
         const workspaceContext =
@@ -267,31 +219,18 @@ export async function handleSessionCommands(
               ...promptPayload,
               promptLocale: nativeLocale(),
               ...(libraryManagement ? { libraryManagement } : {}),
-              ...(teamManagement ? { teamManagement } : {}),
               ...(adaptationSource ? { adaptationSource } : {}),
               ...(workspaceContext ? { workspaceContext } : {}),
               ...(thinkingLevel ? { thinkingLevel } : {}),
               ...(temperature !== undefined ? { temperature } : {}),
               ...(runtimeConfig ? { runtimeConfig } : {}),
               ...compaction,
-              teamOutputSettings: generalSettings.teamOutput,
               ...(agentProfile
                 ? scriptWorkspace
                   ? { scriptAgentProfile: agentProfile }
                   : { agentProfile }
                 : {}),
               ...(longAgentProfile ? { longAgentProfile } : {}),
-              ...(subagentDefinitions ? { subagentDefinitions } : {}),
-              ...(requestedTeamDispatchOnly
-                ? {
-                    agentTeamMode: "team" as const,
-                    teamDispatchOnly: true as const
-                  }
-                : {}),
-              ...(parallelSubagents ? { parallelSubagents } : {}),
-              ...(Object.keys(subagentRuntimeConfigs).length > 0
-                ? { subagentRuntimeConfigs }
-                : {}),
               ...(libraryAgentProfile ? { libraryAgentProfile } : {})
             },
             { id: ownerId, context: command.context }
@@ -368,9 +307,6 @@ export async function handleSessionCommands(
                   }
                 : {}),
               promptRequestId: internalCommand.id,
-              ...(teamManagement
-                ? { teamManagementScope: teamManagement.scope }
-                : {}),
               ...(libraryManagement
                 ? {
                     libraryManagementScope: {
@@ -425,11 +361,7 @@ export async function handleSessionCommands(
         status: "rejected",
         requestId: command.id,
         error: {
-          code:
-            requestedTeamDispatchOnly &&
-            error instanceof AgentTeamUnavailableError
-              ? "ipc.team_dispatch_unavailable"
-              : "ipc.agent_command_failed",
+          code: "ipc.agent_command_failed",
           message:
             error instanceof Error ? error.message : "Agent command failed.",
           details: safeErrorDetails(error)

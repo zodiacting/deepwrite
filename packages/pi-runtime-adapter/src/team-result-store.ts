@@ -10,6 +10,9 @@ import {
   type TeamResultReadResult
 } from "@maomaoxiezuo/contracts";
 import { formatProseGeometryReceipt } from "./prose-geometry";
+import { auditProseSampleReuse, formatProseSampleReuseLine } from "./prose-sample-reuse";
+import type { AntiAiMode } from "./anti-ai-mode";
+import { parseProseGenreTier } from "./prose-genre-tier";
 import { textResult } from "./subagent-helpers";
 import {
   resolveFullTeamResult,
@@ -24,15 +27,22 @@ export interface StoredTeamResult {
   includeProseGeometry?: boolean;
   sections?: Readonly<Record<string, string>>;
 }
+interface ProseReceiptOptions {
+  mode?: AntiAiMode | undefined;
+  agentsMd?: string | null | undefined;
+  workspaceType?: "long" | "short" | "script" | undefined;
+}
 export function createTeamResultStore(
   sessionId: string,
   readPersisted?: (
     query: TeamResultReadQuery,
     signal?: AbortSignal
-  ) => Promise<TeamResultReadResult>
+  ) => Promise<TeamResultReadResult>,
+  proseReceiptOptions?: ProseReceiptOptions
 ) {
   const results = new Map<string, StoredTeamResult>();
   const store = {
+    proseReceiptOptions,
     put(result: StoredTeamResult) {
       if (result.text.length > TEAM_RESULT_MAX_CHARACTERS)
         throw new Error("团队成果超过本地保存上限，请拆小任务；已有成果保留。");
@@ -172,11 +182,26 @@ export type TeamResultStore = ReturnType<typeof createTeamResultStore>;
 export function teamResultProseGeometryReceipt(
   result: Pick<StoredTeamResult, "text" | "metadata" | "includeProseGeometry">,
   english = false,
-  completeText?: string
+  completeText?: string,
+  options?: ProseReceiptOptions
 ): string | null {
   if (!result.includeProseGeometry) return null;
   if (result.metadata.continuedFrom && completeText === undefined) return null;
-  return formatProseGeometryReceipt(completeText ?? result.text, english);
+  const geometry = formatProseGeometryReceipt(
+    completeText ?? result.text,
+    english,
+    parseProseGenreTier(options?.agentsMd),
+    options?.mode
+  );
+  const sampleReceipt =
+    options?.workspaceType === "long"
+      ? formatProseSampleReuseLine(
+          auditProseSampleReuse(completeText ?? result.text),
+          english
+        )
+      : null;
+  const receipt = [geometry, sampleReceipt].filter(Boolean).join("\n");
+  return receipt || null;
 }
 
 export async function resolveTeamResultProseGeometryReceipt(
@@ -189,11 +214,21 @@ export async function resolveTeamResultProseGeometryReceipt(
 ): Promise<string | null> {
   if (!result.includeProseGeometry) return null;
   if (!result.metadata.continuedFrom)
-    return teamResultProseGeometryReceipt(result, english);
+    return teamResultProseGeometryReceipt(
+      result,
+      english,
+      undefined,
+      resultStore?.proseReceiptOptions
+    );
   if (!resultStore) return null;
   try {
     const { text } = await resultStore.resolveFullText(result.id);
-    return teamResultProseGeometryReceipt(result, english, text);
+    return teamResultProseGeometryReceipt(
+      result,
+      english,
+      text,
+      resultStore.proseReceiptOptions
+    );
   } catch {
     // Incomplete, missing, cyclic, or over-depth chains cannot attest a full-draft receipt.
     return null;
@@ -230,7 +265,8 @@ export async function teamResultHandoff(
   const geometryReceipt = teamResultProseGeometryReceipt(
     result,
     english,
-    completeText
+    completeText,
+    resultStore?.proseReceiptOptions
   );
   return [
     `【${complete ? "提交齐全" : "部分成果，尚未完成"}】成果 ID：${result.id}；全文 ${result.text.length} 字符。`,

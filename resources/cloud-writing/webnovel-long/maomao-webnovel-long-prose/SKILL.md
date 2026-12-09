@@ -9,7 +9,8 @@ description: 长篇商业网文正文质感与审稿排雷工艺，包含去AI�
 
 ## 正文与排雷参考卡
 
-- [网文去 AI 味硬性黑名单：套词替换、禁鸡汤与改写范例](references/anti-ai-slop.md)
+- [去 AI 味写作版：正文写法与例句](references/anti-ai-slop.md)
+- [去 AI 味审稿版：S1–S22 与验收线，供 04 使用](references/anti-ai-review.md)
 - [网文口语化对白、立场交锋与潜台词工艺](references/dialogue-and-subtext.md)
 - [网文常见 18 大毒点自检清单](references/reader-poison-checklist.md)
 

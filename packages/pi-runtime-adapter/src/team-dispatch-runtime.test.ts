@@ -12,8 +12,7 @@ import * as provider from "./provider-runtime";
 import type { AgentRuntimeEvent } from "./runtime-types";
 import { planWorkspaceRun } from "./workspace-run-plan";
 import { writingInput } from "./subagent-workspace-handoff.test-support";
-import { resultText, toolByName } from "./short-agent-tools.test-support";
-import { inspectTranscript } from "./transcript.test-support";
+import { toolByName } from "./short-agent-tools.test-support";
 
 const model: Model<"openai-completions"> = {
   id: "dispatch-test-model",
@@ -28,53 +27,15 @@ const model: Model<"openai-completions"> = {
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
 };
 const target = { kind: "plot_stage", id: "plot_design" };
-const verbatim = "  First part 🪶\n\nLast line.  \n";
-
-function setup(
-  teams: boolean,
-  dispatch: boolean,
-  locale: "zh-CN" | "en-US" = "zh-CN"
-) {
-  const base = writingInput("short", "plot_design");
+function setup(locale: "zh-CN" | "en-US") {
   const stage = planWorkspaceRun(
     {
-      ...base,
-      teamDispatchOnly: dispatch,
-      promptLocale: locale,
-      ...(teams
-        ? {
-            subagentDefinitions: base.subagentDefinitions!.map((member) => ({
-              ...member,
-              agentMode: member.id === "reader" ? "pure-read" : "standard"
-            }))
-          }
-        : { subagentDefinitions: [] })
+      ...writingInput("short", "plot_design"),
+      teamDispatchOnly: true,
+      promptLocale: locale
     },
     { toolExecutionHooks: {} }
   );
-  const calls: ReturnType<typeof inspectTranscript>[] = [];
-  const responses = [
-    fauxAssistantMessage(fauxToolCall("read", target), {
-      stopReason: "toolUse"
-    }),
-    fauxAssistantMessage(
-      fauxToolCall("edit", {
-        ...target,
-        overwrite_mode: "replace_all",
-        content: "Written by standard member."
-      }),
-      { stopReason: "toolUse" }
-    ),
-    fauxAssistantMessage("The draft was updated."),
-    fauxAssistantMessage(
-      fauxToolCall("submit_team_result", {
-        section_id: "plot",
-        content: verbatim
-      }),
-      { stopReason: "toolUse" }
-    ),
-    fauxAssistantMessage("Delivered.")
-  ];
   const built = stage.build({
     model,
     thinkingLevel: "off",
@@ -86,101 +47,40 @@ function setup(
     getParentMessages: () => [],
     onContextCompacted: () => {},
     onWriteApprovalSettled: () => {},
-    spawnStreamFn: (_model, transcript) => {
-      const message = responses[calls.length];
-      if (!message) throw new Error("Unexpected model call");
-      calls.push(inspectTranscript(transcript));
-      const stream = createAssistantMessageEventStream();
-      stream.push({
-        type: "done",
-        reason: message.stopReason === "toolUse" ? "toolUse" : "stop",
-        message
-      });
-      return stream;
+    spawnStreamFn: () => {
+      throw new Error("Unexpected team model call.");
     }
   });
-  return { ...built, calls };
+  return built;
 }
 
-describe("strict team-lead run assembly", () => {
-  it("restricts the parent, preserves standard child writes and persists a pure-read result verbatim", async () => {
-    const { tools, systemPrompt, calls } = setup(true, true);
-    expect(systemPrompt).toContain("【团队总编纯调度硬约束】");
-    expect(systemPrompt).toContain("聊天回复");
-    const edit = toolByName(tools, "edit");
-    const spawn = toolByName(tools, "spawn_subagent");
-    expect(spawn.description).toContain("禁止根据交接摘要起草或改写");
-    await expect(
-      edit.execute("parent-freehand", {
+describe("single-agent workspace run assembly", () => {
+  it.each(["zh-CN", "en-US"] as const)(
+    "keeps direct proposal tools with legacy team flags (%s)",
+    async (locale) => {
+      const { tools, systemPrompt } = setup(locale);
+      const names = tools.map(({ name }) => name);
+      expect(names).toEqual(expect.arrayContaining(["read", "edit", "create"]));
+      expect(names).not.toContain("spawn_subagent");
+      expect(names).not.toContain("read_team_result");
+      expect(systemPrompt).not.toMatch(
+        /spawn_subagent|Strict team-lead|团队总编纯调度/u
+      );
+      expect(systemPrompt).toContain(
+        locale === "en-US" ? "Complete the writing" : "由你直接完成"
+      );
+      await toolByName(tools, "read").execute("read-plan", target);
+      const proposal = await toolByName(tools, "edit").execute("edit-plan", {
         ...target,
-        content: "Team lead prose"
-      })
-    ).rejects.toThrow("团队总编");
-
-    const run = (subagentId: string) =>
-      spawn.execute(`spawn-${subagentId}`, {
-        tasks: [
-          {
-            subagent_id: subagentId,
-            task: "完成剧情。",
-            ...(subagentId === "reader"
-              ? { sections: [{ id: "plot", task: "交付完整剧情。" }] }
-              : {})
-          }
-        ]
+        content: "Updated plan",
+        summary: "Align the plan.",
+        overwrite_mode: "replace_all"
       });
-    expect(resultText(await run("creator"))).toContain(
-      "The draft was updated."
-    );
-    expect(calls[0]!.systemPrompt).not.toContain("【团队总编纯调度硬约束】");
-    expect(
-      JSON.stringify(
-        calls[0]!.tools?.find(({ name }) => name === "edit")?.parameters
-      )
-    ).not.toContain("source_result_id");
-    expect(
-      resultText(
-        await toolByName(tools, "read").execute("verify-child-write", target)
-      )
-    ).toContain("Written by standard member.");
-
-    const delegated = await run("reader");
-    const resultId = /成果 ID：([^；]+)/u.exec(resultText(delegated))?.[1];
-    expect(resultId).toBeTruthy();
-    expect(calls[3]!.tools?.some(({ name }) => name === "edit")).toBe(false);
-    expect(
-      (
-        await edit.execute("save-child-text", {
-          ...target,
-          source_result_id: resultId,
-          source_section_id: "plot",
-          overwrite_mode: "replace_all"
-        })
-      ).details
-    ).toMatchObject({ text: verbatim });
-  });
-
-  it("adds localized team-lead rules only with delegation and retains single-agent schemas", () => {
-    const strict = setup(true, true, "en-US");
-    expect(strict.systemPrompt).toContain("[Strict team-lead dispatch rule]");
-    expect(toolByName(strict.tools, "spawn_subagent").description).toContain(
-      "Persist finished"
-    );
-    const normal = setup(true, false);
-    expect(normal.systemPrompt).not.toContain("【团队总编纯调度硬约束】");
-    expect(toolByName(normal.tools, "spawn_subagent").description).toContain(
-      "优先将 source_result_id"
-    );
-    const single = setup(false, true);
-    expect(single.systemPrompt).not.toContain("【团队总编纯调度硬约束】");
-    for (const tool of ["edit", "create"]) {
-      expect(
-        JSON.stringify(toolByName(single.tools, tool).parameters)
-      ).not.toContain("source_result_id");
+      expect(JSON.stringify(proposal.details)).toContain("Updated plan");
     }
-  });
+  );
 
-  it("keeps a child's inherited reasoning while the parent delegates in its fast gear", async () => {
+  it("rejects stale model calls to the former team tool without spawning another model", async () => {
     const config: AgentProviderRuntimeConfig = {
       id: "fixture",
       label: model.name,
@@ -248,15 +148,19 @@ describe("strict team-lead run assembly", () => {
         events.push(event);
       }
       expect(events.at(-1)?.type).toBe("agent.completed");
+      expect(events.some(({ type }) => type.startsWith("subagent."))).toBe(
+        false
+      );
       expect(
-        events.find((event) => event.type === "subagent.completed")?.payload
-      ).toMatchObject({ status: "completed" });
-      expect(reasoning).toEqual([
-        "parent:high",
-        "parent:low",
-        "child:high",
-        "parent:low"
-      ]);
+        events.find(
+          (event) =>
+            event.type === "agent.tool_completed" &&
+            event.payload.toolName === "spawn_subagent"
+        )
+      ).toMatchObject({
+        payload: { isError: true }
+      });
+      expect(reasoning).toEqual(["parent:high", "parent:high", "parent:high"]);
     } finally {
       runtimes.mockRestore();
     }

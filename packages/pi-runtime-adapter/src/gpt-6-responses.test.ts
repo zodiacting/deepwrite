@@ -293,7 +293,12 @@ describe("GPT-6 Responses compatibility", () => {
         {
           name: "read",
           strict: false,
-          parameters: { required: ["kind", "id"] }
+          parameters: {
+            required: ["kind", "id"],
+            properties: {
+              section_scope: { type: "string", enum: ["directory"] }
+            }
+          }
         }
       ],
       reasoning: { effort: "high" }
@@ -308,12 +313,12 @@ describe("GPT-6 Responses compatibility", () => {
       )
     ).toContain("kind: character_overview");
     await expect(
-      read.execute("invalid-overview", {
-        kind: "character_overview",
-        id: "character_design",
+      read.execute("legacy-whole-manuscript", {
+        kind: "draft",
+        id: "draft",
         section_scope: "all_sections"
       })
-    ).rejects.toThrow("section_scope 仅用于 kind=draft、id=draft。");
+    ).rejects.toThrow("请按小节读取受影响正文");
   });
 
   it.each(["gpt-6-astra", "gpt-6-sol", "gpt-6-luna"])(

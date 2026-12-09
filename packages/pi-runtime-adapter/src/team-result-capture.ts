@@ -100,7 +100,7 @@ export function createTeamResultCapture(
       name: "submit_team_result",
       label: "分段交付团队成果",
       executionMode: "sequential" as const,
-      description: `分段提交本任务的完整成品并保存会话检查点，不修改作品。每次只交一个明确单元，content 最多 ${pageCharacters} 字符；过长的单元使用“单元ID/part1”等分段 ID，最后用单元原 ID 提交该单元的最后一段。已提交的内容不能重写或概括，后续仅补未交部分。${expected.length ? `必须逐项提交：${expected.join("、")}` : "section_id 使用唯一且有意义的集号/章节/段落标识。"}`,
+      description: `分段提交本任务的完整成品并保存会话检查点，不修改作品。每次只交一个明确单元，content 最多 ${pageCharacters} 字符；过长的单元使用“单元ID/part1”等分段 ID，最后用单元原 ID 提交该单元的最后一段。已提交的内容不能重写或概括，后续仅补未交部分。任务列出了本批单元时，section_id 必须逐项使用这些单元 ID；未列出时使用唯一且有意义的集号/章节/段落标识。`,
       parameters: Type.Object({
         section_id: Type.String({ minLength: 1, maxLength: 120 }),
         content: Type.String({ minLength: 1, maxLength: pageCharacters })

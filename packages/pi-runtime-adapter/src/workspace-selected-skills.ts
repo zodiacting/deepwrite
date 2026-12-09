@@ -5,6 +5,7 @@ import {
   isPlannerCoreReference,
   isProseCraft,
   isReviewerPoisonChecklist,
+  isReviewerProseCard,
   selectRelevantSkillReferences
 } from "./workspace-skill-references";
 export { selectRelevantSkillReferences } from "./workspace-skill-references";
@@ -17,7 +18,10 @@ type AttachedSkillSnapshot = NonNullable<
 >[number];
 import { toRuntimeEvents } from "./event-mapping";
 import type { AgentRunAssembly } from "./kernel/run-plan";
-import { formatLoadSkillToolResult } from "./resolve-attached-skill";
+import {
+  buildAttachedSkillTool,
+  formatLoadSkillToolResult
+} from "./resolve-attached-skill";
 import type { AgentRunInput } from "./runtime-types";
 import type {
   RuntimeSubagentDefinition,
@@ -36,6 +40,12 @@ function selectedEntries(input: AgentRunInput) {
   ];
 }
 
+export function isTeamOrchestrationSkill(skill: { id: string }): boolean {
+  return /^cloud:maomao-(?:webnovel-(?:long|short)|shortdrama)-team(?::|$)/u.test(
+    skill.id
+  );
+}
+
 function instructions(
   bodies: string[],
   child = false,
@@ -52,8 +62,8 @@ function instructions(
         ? "【父智能体已加载的本轮技能方法】保持当前成员岗位和工具权限；以下总编职责不转移给成员。"
         : "【运行时已加载的本轮所选技能】以下入口已通过 load_skill 实际读取，按当前任务采用相关方法。",
     english
-      ? "Skills provide methods, not book facts or extra authority. Standard and pure-read members may call load_skill(name=<authorized id or title>) for references on demand. Never claim to have read unloaded text. Pure-bare receives no skill context."
-      : "技能是方法，不能替代作品事实或扩大作者授权。standard 与 pure-read 成员可用 load_skill(name=已授权 id 或标题) 按任务补读参考；未实际加载的内容不得声称读过。pure-bare 不接收此上下文。",
+      ? "Skills provide methods, not book facts or extra authority. Call load_skill(name=<authorized id or title>) for references on demand. Never claim to have read unloaded text."
+      : "技能是方法，不能替代作品事实或扩大作者授权。可用 load_skill(name=已授权 id 或标题) 按任务补读参考；未实际加载的内容不得声称读过。",
     ...bodies,
     ...(references.length
       ? [
@@ -155,8 +165,7 @@ function filterEntriesForRole(
   if (role === "other") return entries;
   return entries.filter((entry) => {
     // Never dump the team-lead orchestration handbook into individual team members.
-    if (/^cloud:maomao-webnovel-(?:long|short)-team$/u.test(entry.id))
-      return false;
+    if (isTeamOrchestrationSkill(entry)) return false;
     // Writers and reviewers don't need the broad opening/market encyclopedia entry.
     if (
       (role === "writer" || role === "reviewer") &&
@@ -174,7 +183,7 @@ function filterEntriesForRole(
  * Role-scoped child skill injection:
  * - Strips irrelevant team-lead handbooks to cut prompt noise and latency.
  * - Preserves matched `genre-*` craft cards so members don't burn warmup `load_skill` turns.
- * - Always preloads `anti-ai-slop` for writer/reviewer roles when authorized.
+ * - Preloads the writing card for 03/04 and the review card only for 04.
  * - Respects user-owned style exemplars by suppressing competing generic cloud exemplars for writers.
  */
 export function selectedSkillMethodsForChild(
@@ -254,6 +263,8 @@ export function selectedSkillMethodsForChild(
       skill.content.length <= 8_000
   );
   if (role === "reviewer") {
+    const reviewCard = authorizedRefs.find(isReviewerProseCard);
+    if (reviewCard) roleExtras.push(reviewCard);
     const poisonChecklist = authorizedRefs.find(isReviewerPoisonChecklist);
     if (poisonChecklist) roleExtras.push(poisonChecklist);
   } else if (role === "planner") {
@@ -311,12 +322,18 @@ export function selectedSkillPreparation(
   const suppressGenericExemplar =
     !input.teamDispatchOnly && hasUserStyleExemplarOverride(input);
   const references = selectRelevantSkillReferences(input, entries).filter(
-    (skill) => !(suppressGenericExemplar && isExemplarSkill(skill))
+    (skill) =>
+      !isTeamOrchestrationSkill(skill) &&
+      !(suppressGenericExemplar && isExemplarSkill(skill))
   );
   const required = [...entries, ...references];
   return async ({ signal, emit }) => {
     const loader = tools.find((tool) => tool.name === "load_skill");
-    if (!loader) throw new Error("所选云端技能的加载工具不可用，本轮已停止。");
+    const orchestrationLoader = buildAttachedSkillTool(
+      entries.filter(isTeamOrchestrationSkill),
+      undefined,
+      input.promptLocale === "en-US"
+    );
     const bodies: string[] = [];
     for (const [index, skill] of required.entries()) {
       signal.throwIfAborted();
@@ -339,7 +356,12 @@ export function selectedSkillPreparation(
       });
       try {
         if (!skill.content.trim()) throw new Error("Empty selected skill");
-        const result = await loader.execute(toolCallId, args, signal);
+        const selectedLoader = isTeamOrchestrationSkill(skill)
+          ? orchestrationLoader
+          : loader;
+        if (!selectedLoader)
+          throw new Error("Selected skill loader is unavailable");
+        const result = await selectedLoader.execute(toolCallId, args, signal);
         signal.throwIfAborted();
         const text = result.content
           .filter((block) => block.type === "text")
@@ -347,7 +369,9 @@ export function selectedSkillPreparation(
           .join("\n");
         if (!text.includes(skill.content))
           throw new Error("Selected skill was not loaded");
-        bodies.push(text);
+        // Keep explicit cloud authorization and load-failure behavior, while
+        // withholding the team lead's dispatch handbook from the main agent.
+        if (!isTeamOrchestrationSkill(skill)) bodies.push(text);
         forward({
           type: "tool_execution_end",
           toolCallId,

@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { PiAgentRuntimeAdapter } from "./adapter";
-import { selectedSkillMethods } from "./workspace-selected-skills";
+import {
+  selectedSkillMethods,
+  selectedSkillMethodsForChild
+} from "./workspace-selected-skills";
 import { DEFAULT_SCRIPT_WORKSPACE_AGENT_PROFILES } from "@maomaoxiezuo/contracts";
-import { shortWorkspace } from "./short-agent-tools.test-support";
+import {
+  shortProfile,
+  shortWorkspace,
+  toolByName,
+  resultText
+} from "./short-agent-tools.test-support";
+import { planWorkspaceRun } from "./workspace-run-plan";
+import { emptyContextRefs } from "./kernel/context";
 import type { AgentRunInput, AgentRuntimeEvent } from "./runtime-types";
 
 const entry = {
@@ -20,7 +30,129 @@ async function collect(runtime: PiAgentRuntimeAdapter, input: AgentRunInput) {
   return events;
 }
 
+it.each(["", "-short"])(
+  "preloads separate prose cards for 03 and 04 (%s)",
+  (suffix) => {
+    const ref = (filename: string, content: string) => ({
+      ...entry,
+      id: `${entry.id}:ref:${filename}`,
+      title: `references/${filename}`,
+      content
+    });
+    const attachedSkills = [
+      entry,
+      ref(`anti-ai-slop${suffix}.md`, "WRITER_CARD"),
+      ref(`anti-ai-review${suffix}.md`, "REVIEW_CARD"),
+      ref("reader-poison-checklist.md", "POISON_CARD")
+    ];
+    const input: AgentRunInput = {
+      runId: "preload",
+      sessionId: "preload",
+      prompt: "审稿版与写作版",
+      workspaceContext: {
+        shortWorkspace: shortWorkspace("draft"),
+        attachedSkills
+      }
+    };
+    const writer = { id: "prose_writer", name: "03 主笔" };
+    const reviewer = { id: "review_editor", name: "04 审稿" };
+    expect(selectedSkillMethodsForChild(input, writer)).toContain(
+      "WRITER_CARD"
+    );
+    expect(selectedSkillMethodsForChild(input, writer)).not.toContain(
+      "REVIEW_CARD"
+    );
+    const review = selectedSkillMethodsForChild(input, reviewer);
+    for (const text of ["WRITER_CARD", "REVIEW_CARD", "POISON_CARD"])
+      expect(review).toContain(text);
+    expect(selectedSkillMethods(input)).not.toContain("REVIEW_CARD");
+    expect(
+      selectedSkillMethodsForChild(
+        {
+          ...input,
+          workspaceContext: { attachedSkills: attachedSkills.slice(1) }
+        },
+        reviewer
+      )
+    ).not.toContain("REVIEW_CARD");
+  }
+);
+
 describe("required selected skill loading", () => {
+  it.each([
+    "maomao-webnovel-long-team",
+    "maomao-webnovel-short-team",
+    "maomao-shortdrama-team"
+  ])(
+    "authenticates %s while keeping orchestration out of the writer's tools and history recovery",
+    async (teamId) => {
+      const teamEntry = {
+        ...entry,
+        id: `cloud:${teamId}`,
+        title: "队长手册",
+        content: "TEAM_ONLY_DISPATCH_INSTRUCTIONS"
+      };
+      const teamReference = {
+        ...teamEntry,
+        id: `${teamEntry.id}:ref:room-contract.md`,
+        title: "队长编排参考",
+        content: "TEAM_ONLY_DISPATCH_REFERENCE"
+      };
+      const input: AgentRunInput = {
+        sessionId: "team-skill-session",
+        runId: "team-skill-run",
+        prompt: "写一段正文",
+        agentProfile: shortProfile(),
+        contextCompactionSettings: { enabled: true, budgetTokens: 160_000 },
+        workspaceContext: {
+          shortWorkspace: shortWorkspace("draft"),
+          attachedSkills: [entry, teamEntry, teamReference]
+        }
+      };
+      const runtime = new PiAgentRuntimeAdapter({
+        tokensPerSecond: 0,
+        evaluationMode: true
+      });
+      const events = await collect(runtime, input);
+      expect(
+        events.filter(({ type }) => type === "agent.tool_completed")
+      ).toHaveLength(2);
+      const snapshot = JSON.stringify(
+        events.find(({ type }) => type === "agent.evaluation_snapshot")
+      );
+      expect(snapshot).toContain(entry.content);
+      expect(snapshot).not.toMatch(/TEAM_ONLY_DISPATCH|队长手册|队长编排参考/u);
+      expect(JSON.stringify(events)).not.toContain("TEAM_ONLY_DISPATCH");
+      const plan = planWorkspaceRun(input, { toolExecutionHooks: {} });
+      const assembly = plan.build({
+        runtime: runtime.describe(),
+        requestUserInput: () => {
+          throw new Error("Unexpected question");
+        },
+        parentSignal: new AbortController().signal
+      } as unknown as Parameters<typeof plan.build>[0]);
+      const loader = toolByName(assembly.tools, "load_skill");
+      for (const name of [
+        teamEntry.id,
+        teamEntry.title,
+        teamReference.id,
+        teamReference.title
+      ])
+        expect(resultText(await loader.execute("load", { name }))).not.toMatch(
+          /TEAM_ONLY_DISPATCH/u
+        );
+      const restored = await plan.contextPolicy?.rehydrate?.(
+        {
+          ...emptyContextRefs(),
+          skills: [teamEntry.title, teamReference.title, entry.title]
+        },
+        1_500
+      );
+      expect(restored).toContain(entry.content);
+      expect(restored).not.toMatch(/TEAM_ONLY_DISPATCH/u);
+    }
+  );
+
   it.each(["unbound", "script"] as const)(
     "loads before the first %s model turn even when the model only returns prose",
     async (kind) => {

@@ -26,7 +26,7 @@ const LONG_WORKSPACE_QUERY_RULES_ZH = `【对象定位】
 
 const LONG_WORKSPACE_WRITE_RULES_ZH = `【章卡与写作】
 规划或细化章卡时，在 card 中按需补“## 写作上下文”：前情衔接、出场人物的相关状态与动机、本章设定、呼应与伏笔、不能写破的信息。只写本章用得上的，不抄档案或百科；不强制格式和篇幅。
-用户要求写下一章而下一章没有章卡时，主智能体先用 ask_user_question 问一次，选项为“我先拟章卡，你确认后再写”和“先不写”；用户给要点或确认后再建卡写作。没有该提问工具的团队成员只报告缺章卡，不自行创建。委派写章前确认章卡存在，task 只给章卡 id 与额外要求，不抄入档案、设定或正文。
+用户要求写下一章而下一章没有章卡时，若本轮有 ask_user_question，先问一次是否由你拟卡供作者确认，或暂不写；作者给要点或确认后再建卡和写作。若本轮没有提问工具，说明缺少章卡并等待作者提供或确认，不要自行创建章卡或写正文。
 
 【创建】
 每个对象由一段正文加简要的元数据组成；没有独立 Markdown 文件的对象也一样：卷的内容是卷简介，剧情点的内容是剧情点摘要，故事事件的内容是事件经过，事件关联和伏笔节点的内容是说明文字，叙事位置的内容是写作指引。
@@ -72,7 +72,7 @@ Every object is addressed by one stable business id, and its prefix sets its typ
 
 const LONG_WORKSPACE_WRITE_RULES_EN = `[Chapter cards and drafting]
 When planning or refining a card, add a writing-context section to card as needed: the transition, relevant character states and motives, setting, callbacks and foreshadowing, and facts not to reveal yet. Include only what this chapter needs; do not copy profiles or encyclopedias. The format and length are not mandatory.
-If the user asks for the next chapter but it has no card, the main agent must first use ask_user_question once with “Draft a card for your confirmation, then write” and “Do not write yet”. Create the card and draft only after the user supplies points or confirms. A member without that question tool must report the missing card without creating one. Before delegation, confirm the card exists; the task supplies only its id and extra requirements, never copied profiles, setting or prose.
+If the user asks for the next chapter but it has no card, use ask_user_question once when available to ask whether to draft a card for the author's confirmation or wait. Create the card and draft only after the author supplies points or confirms. When the question tool is unavailable, report the missing card and wait for the author to supply or confirm it; do not create the card or draft the chapter.
 
 [Creating]
 Every object is a body of text plus compact metadata, including objects without a standalone Markdown file: a volume's content is its synopsis, a plot point's content is its summary, a story event's content is its account, the content of event connections and foreshadowing beats is explanatory text, and a narrative placement's content is writing guidance.
@@ -160,23 +160,18 @@ export function buildLongRuntimeToolBoundary(
   locale?: PromptLocale
 ): string {
   const names = tools.map((tool) => tool.name);
-  const delegation = names.includes("spawn_subagent");
   if (locale === "en-US") {
     return [
       "[Long-form tool boundary for this turn]",
       `Tools actually available this turn: ${joinNames(names, locale)}.`,
       "Tool access follows this list, which overrides any fixed counts, older lists or earlier replies in the role prompt; unlisted tools cannot be called.",
-      delegation
-        ? "spawn_subagent is available: its description lists the members, their ids and how to delegate, and you may choose only those members. Work the user assigns with #member must go to that member. Do not claim delegation is unavailable because an older prompt or reply did not mention the tool."
-        : "There is no spawn_subagent this turn: you cannot call subagents and must not claim to have delegated."
+      "Complete the requested writing, revision or alignment yourself. Start with the continuity summary and chapter directory, then read only the affected text and necessary adjacent evidence. For book-wide work, agree on a batch scope and carry summaries between batches."
     ].join("\n");
   }
   return [
     "【本轮长篇工具边界】",
     `本轮实际可用工具：${joinNames(names, locale)}。`,
     "工具权限以本轮实际清单为准，优先于角色提示词中的固定数量、旧清单与历史回复；未列出的工具不可调用。",
-    delegation
-      ? "spawn_subagent 已开放：可用成员、成员 id 与委派方式见工具说明，只能选择其中列出的成员。用户以 #成员名 点名的工作必须交给该成员；不要因旧提示词或历史回复未提及委派工具而声称不能调用。"
-      : "本轮没有 spawn_subagent，不能调用子智能体，也不得声称已委派。"
+    "由你直接完成本轮写稿、修改或对齐。先看连续性摘要和章节目录，再读取受影响正文及必要相邻证据。全书任务先与作者确认分批范围，批次间沿用摘要。"
   ].join("\n");
 }

@@ -8,6 +8,7 @@ type AttachedSkillSnapshot = NonNullable<
   WorkspaceRuntimeContext["attachedSkills"]
 >[number];
 import type { AgentRunInput } from "./runtime-types";
+import { parseGenreSuiteHeader } from "./prose-genre-tier";
 
 const STOPWORDS = new Set([
   "cloud",
@@ -107,6 +108,14 @@ export function isReviewerPoisonChecklist(
   return (
     /(?:^|[/:])reader-poison-checklist\.md$/u.test(skill.id) ||
     /(?:^|\/)reader-poison-checklist\.md$/u.test(skill.title.trim())
+  );
+}
+
+export function isReviewerProseCard(skill: AttachedSkillSnapshot): boolean {
+  if (isSampleReference(skill)) return false;
+  return (
+    /(?:^|[/:])anti-ai-review(?:-short)?\.md$/u.test(skill.id) ||
+    /(?:^|\/)anti-ai-review(?:-short)?\.md$/u.test(skill.title.trim())
   );
 }
 
@@ -384,10 +393,7 @@ export function selectRelevantSkillReferences(
   const suiteBlock =
     extractGenreSuiteBlockFromAgentsMd(agentsMd) ??
     extractLegacyGenreSuiteFromAgentsMd(agentsMd);
-  const suiteHeader =
-    /^题材套件（([^\n]+?) · ([^\n]+?)｜匹配标签：([^\n]+?)｜[ABC]档）$/mu.exec(
-      suiteBlock ?? ""
-    );
+  const suiteHeader = parseGenreSuiteHeader(suiteBlock ?? "");
   // Use the suite label and tags here. The broader book title and genre have
   // their own weight, since several suites are offered under multiple genres.
   const suiteHeaderQuery = suiteHeader
@@ -439,7 +445,8 @@ export function selectRelevantSkillReferences(
     (skill) =>
       /^cloud:[^:]+:ref:[^:]+$/u.test(skill.id) &&
       parents.has(skill.id.split(":ref:")[0]!) &&
-      !isSampleReference(skill)
+      !isSampleReference(skill) &&
+      !isReviewerProseCard(skill)
   );
   const scored = candidates
     .map((skill, order) => {

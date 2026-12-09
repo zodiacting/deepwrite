@@ -30,7 +30,8 @@ import {
 } from "../../../../../tools/package-cloud-writing-skills.mjs";
 import {
   validateCloudWritingBundle,
-  validateCloudWritingMarkdownLinks
+  validateCloudWritingMarkdownLinks,
+  validateLongGenreAbstraction
 } from "../../../../../tools/cloud-writing-suite-validation.mjs";
 import { resolveAttachedSkill } from "../../../../../packages/pi-runtime-adapter/src/resolve-attached-skill";
 import { selectRelevantSkillReferences } from "../../../../../packages/pi-runtime-adapter/src/workspace-selected-skills";
@@ -78,6 +79,38 @@ afterAll(async () => {
 });
 
 describe("commercial web-novel suite delivery", () => {
+  it("rejects migrated sample leakage and incomplete long genre cards", () => {
+    expect(() => validateLongGenreAbstraction("webnovel-exemplars", { skillId: "maomao-webnovel-exemplars" }, [
+      { name: "references/exemplar-test.md", data: Buffer.from("树荫下看着凉快") }
+    ])).toThrow("sample anchor leaked");
+    expect(() => validateLongGenreAbstraction("webnovel-long", { skillId: "maomao-webnovel-long-market" }, [
+      { name: "references/genre-test.md", data: Buffer.from("题材契约") }
+    ])).toThrow("headings");
+  });
+  it("loads both card variants with matching standards and within preload budgets", () => {
+    const titles = ["webnovel-long", "webnovel-short"].map((suite) => {
+      const delivery = delivered.find((item) => item.suite === suite)!;
+      const suffix = suite === "webnovel-short" ? "-short" : "";
+      const card = (name: string) =>
+        delivery.runtime.find(({ title }) =>
+          title.endsWith(`/${name}${suffix}.md`)
+        )!.content;
+      const writing = card("anti-ai-slop");
+      const review = card("anti-ai-review");
+      expect(writing.match(/^- \*\*S\d+(?:、S\d+)?\*\*/gmu)).toHaveLength(10);
+      expect(writing.length).toBeLessThanOrEqual(2_500);
+      expect(review.length).toBeLessThanOrEqual(4_400);
+      const standards = [...review.matchAll(/^## S(\d+) (.+)$/gmu)];
+      expect(standards.map(([, number]) => Number(number))).toEqual(
+        Array.from({ length: 22 }, (_, index) => index + 1)
+      );
+      console.info(
+        `${suite}: writing ${writing.length} JS chars, review ${review.length} JS chars`
+      );
+      return standards.map(([, , name]) => name);
+    });
+    expect(titles[0]).toEqual(titles[1]);
+  });
   it.each(novelSuites)(
     "roundtrips every %s ZIP through authorized runtime parsing, without screenplay rules",
     async (suite) => {
@@ -86,7 +119,7 @@ describe("commercial web-novel suite delivery", () => {
         suite === "webnovel-long" ? 4 : suite === "webnovel-short" ? 3 : 1
       );
       expect(delivery.runtime).toHaveLength(
-        suite === "webnovel-long" ? 28 : suite === "webnovel-short" ? 15 : 23
+        suite === "webnovel-long" ? 29 : suite === "webnovel-short" ? 16 : 23
       );
       const version =
         suite === "webnovel-long"
@@ -841,7 +874,7 @@ describe("commercial web-novel suite delivery", () => {
         links += validateCloudWritingMarkdownLinks(
           await cloudWritingBundleEntries(join(delivery.source, entry.skillId))
         );
-    expect(links).toBe(76);
+    expect(links).toBe(78);
     const exemplars = delivered.find(
       (delivery) => delivery.suite === "webnovel-exemplars"
     )!;
@@ -865,10 +898,10 @@ describe("commercial web-novel suite delivery", () => {
           delivery.suite === "webnovel-exemplars"
       )
       .flatMap((delivery) => delivery.runtime);
-    expect(longAndExemplars).toHaveLength(51);
-    expect(shortAndExemplars).toHaveLength(38);
+    expect(longAndExemplars).toHaveLength(52);
+    expect(shortAndExemplars).toHaveLength(39);
     // Long and short suites are preselected separately by workspace type;
-    // selecting all three suites in one session (66 items) exceeds the cap.
+    // selecting all three suites in one session (68 items) exceeds the cap.
     expect(ATTACHED_CONTEXT_MAX_ITEMS).toBe(64);
     expect(longAndExemplars.length).toBeLessThanOrEqual(
       ATTACHED_CONTEXT_MAX_ITEMS

@@ -106,7 +106,6 @@ import { useChatAssistant } from "./features/chat-assistant/useChatAssistant";
 import { useDualModelStageRouting } from "./composables/useDualModelStageRouting";
 import { uiMessage } from "./ui-feedback";
 import { externalTeamAvailable } from "./extras/external-control/team-availability";
-import { useExternalControlBridge } from "./extras/external-control/useExternalControlBridge";
 import { prepareLibraryProjects } from "./composables/libraryProjectPreparation";
 import { resourceSections } from "./data/demoWorkspace";
 import { EMPTY_WORKSPACE_DOCUMENT } from "./data/emptyWorkspaceDocument";
@@ -1653,6 +1652,15 @@ const {
   notifications: uiMessage
 });
 const hasDesktopRuntime = computed(() => Boolean(window.maomaoxiezuo));
+async function exportDiagnostics(): Promise<void> {
+  try {
+    const result = await window.maomaoxiezuo?.system.exportDiagnostics?.();
+    if (!result || result.canceled) return;
+    uiMessage.success(t("diagnosticExported", { name: result.fileName }));
+  } catch {
+    uiMessage.error(t("diagnosticExportFailed"));
+  }
+}
 const proposalEditQueueBridge = {
   hasQueued: (): boolean => false
 };
@@ -2780,24 +2788,43 @@ async function locateAcceptedEditProposal(input: {
   }
 }
 
-useExternalControlBridge({
-  api: () => window.maomaoxiezuo,
-  open: openExternalTarget,
-  conversation: () =>
-    isLongWorkspaceActive.value
-      ? activeLongConversation.value
-      : activeConversation.value,
-  conversationsRestored: conversationRuntimeRegistry.drain,
-  teamAvailable: (target) =>
-    externalTeamAvailable(
-      settingsStore,
-      target,
-      activeLongAgentProfile.value?.id
-    ),
-  sendReady: () =>
-    !isLongWorkspaceActive.value || activeLongWorkspaceContextReady.value,
-  send: () => (isLongWorkspaceActive.value ? sendLongMessage() : sendMessage())
-});
+let externalControlBridgeDisposed = false;
+let disposeExternalControlBridge: (() => void) | undefined;
+
+function attachWorkspaceExternalControlBridge(): void {
+  if (!window.maomaoxiezuo?.externalControl) return;
+  void import("./extras/external-control/useExternalControlBridge")
+    .then(({ attachExternalControlBridge }) => {
+      if (externalControlBridgeDisposed) return;
+      disposeExternalControlBridge = attachExternalControlBridge({
+        api: () => window.maomaoxiezuo,
+        open: openExternalTarget,
+        conversation: () =>
+          isLongWorkspaceActive.value
+            ? activeLongConversation.value
+            : activeConversation.value,
+        conversationsRestored: conversationRuntimeRegistry.drain,
+        teamAvailable: (target) =>
+          externalTeamAvailable(
+            settingsStore,
+            target,
+            activeLongAgentProfile.value?.id
+          ),
+        sendReady: () =>
+          !isLongWorkspaceActive.value || activeLongWorkspaceContextReady.value,
+        send: () =>
+          isLongWorkspaceActive.value ? sendLongMessage() : sendMessage()
+      });
+    })
+    .catch((error: unknown) => {
+      if (!externalControlBridgeDisposed) {
+        console.error(
+          "毛毛写作 external control bridge failed to load:",
+          error
+        );
+      }
+    });
+}
 
 function setAgentEditDocumentAccepting(
   documentId: string,
@@ -3073,12 +3100,17 @@ const workspaceLifecycle = useWorkspaceLifecycleCoordinator({
 });
 
 onMounted(() => {
+  externalControlBridgeDisposed = false;
+  attachWorkspaceExternalControlBridge();
   void workspaceLifecycle.start().catch((error: unknown) => {
     console.error("毛毛写作 workspace startup failed:", error);
   });
 });
 
 onBeforeUnmount(() => {
+  externalControlBridgeDisposed = true;
+  disposeExternalControlBridge?.();
+  disposeExternalControlBridge = undefined;
   scriptAdaptationRequests.dispose();
   void workspaceLifecycle.dispose();
 });
@@ -3093,6 +3125,7 @@ onBeforeUnmount(() => {
     @back="featureHost.closeSettings"
     @choose-workspace-directory="featureHost.chooseWorkspaceDirectory"
     @reset-workspace-directory="featureHost.resetWorkspaceDirectory"
+    @export-diagnostics="exportDiagnostics"
     @update-permission-mode="updatePermissionMode"
     @update-auto-save="updateEditorAutoSave"
     @update-language="updateAppLanguage"

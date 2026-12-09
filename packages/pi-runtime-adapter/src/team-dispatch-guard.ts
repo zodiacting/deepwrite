@@ -3,8 +3,11 @@ import { localizedText, type PromptLocale } from "@maomaoxiezuo/contracts";
 import type { TeamResultStore } from "./team-result-store";
 import type { AgentRunInput } from "./runtime-types";
 import { createTeamResultStore } from "./team-result-store";
+import type { AntiAiMode } from "./anti-ai-mode";
 
 export interface TeamDispatchToolsInput {
+  antiAiMode?: AntiAiMode | undefined;
+  proseAgentsMd?: string | null | undefined;
   promptLocale?: PromptLocale | undefined;
   teamResultStore?: TeamResultStore;
   teamDispatchOnly?: boolean;
@@ -28,19 +31,38 @@ export function createTeamDispatchResultStore(
     )
   )
     return undefined;
-  return createTeamResultStore(input.sessionId, input.readTeamResult);
+  return createTeamResultStore(input.sessionId, input.readTeamResult, {
+    mode: input.antiAiMode,
+    workspaceType: context.longWorkspace
+      ? "long"
+      : context.shortWorkspace
+        ? "short"
+        : "script",
+    agentsMd: (
+      context.scriptWorkspace ??
+      context.shortWorkspace ??
+      context.longWorkspace
+    )?.agentsMd
+  });
 }
 
 export function parentTeamDispatchTools(
   input: AgentRunInput,
   resultStore: TeamResultStore | undefined
 ): TeamDispatchToolsInput {
+  const context = input.workspaceContext;
+  const proseOptions = {
+    antiAiMode: input.antiAiMode,
+    proseAgentsMd: (context?.scriptWorkspace ?? context?.shortWorkspace)
+      ?.agentsMd
+  };
   return resultStore && input.subagentDefinitions?.length
     ? {
+        ...proseOptions,
         teamResultStore: resultStore,
         teamDispatchOnly: input.teamDispatchOnly === true
       }
-    : {};
+    : proseOptions;
 }
 function resultReferenceParameters(input: TeamSourceOptions) {
   const resultId = Type.Optional(

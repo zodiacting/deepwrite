@@ -669,6 +669,7 @@ const {
         :approval-mode-icon="approvalModeIcon"
         @update:draft="emit('update:draft', $event)"
         @send="emit('send', $event)"
+        @review-pending="focusWorkflowTarget('review')"
         @stop="emit('stop')"
         @clear-editor-references="clearComposerReferences"
         @remove-editor-reference="removeComposerReference"

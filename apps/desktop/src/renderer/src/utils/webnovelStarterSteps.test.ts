@@ -26,6 +26,7 @@ describe("webnovelStarterGuide", () => {
           ...daily.map(({ prompt }) => prompt)
         ]) {
           expect(prompt).toContain("AGENTS.md");
+          expect(prompt).not.toMatch(/spawn_subagent|output_kind:/u);
           expect(prompt).toMatch(/题材套件|genre suite/u);
           expect(prompt).toMatch(/受众频道|readership/u);
           expect(prompt).toMatch(/赛道预设|pacing preset/u);
@@ -52,20 +53,16 @@ describe("webnovelStarterGuide", () => {
     ]);
     expect(guide.steps[0].prompt).toContain("雨夜来信");
     expect(guide.steps[0].prompt).toContain("悬疑");
-    expect(guide.steps[0].prompt).toContain("只定故事框架");
+    expect(guide.steps[0].prompt).toContain("开启第1步");
     expect(guide.steps[0].prompt).toContain("ask_user_question");
-    expect(guide.steps[0].prompt).toContain("3 个精炼的差异化故事框架方向");
+    expect(guide.steps[0].prompt).toContain("提出3个精炼方向");
+    expect(guide.steps[0].prompt).toContain("至少三槽位两两不同");
     expect(guide.steps[0].description).toBe(
       "选项对齐频道与开篇引擎，先定卖点与金手指"
     );
-    expect(guide.steps[0].prompt).toContain(
-      "第一轮先不要生成完整卖点方案、人设卡、黄金三章大纲或正文"
-    );
-    expect(guide.steps[0].prompt).toContain("“全权交给团队”/“直接抽卡”");
-    expect(guide.steps[0].prompt).toContain("本步严禁展开完整人设");
-    expect(guide.steps[0].prompt).toContain(
-      "1 个明确触发条件 + 1 个直观效果 + 1 个简单限制/边界"
-    );
+    expect(guide.steps[0].prompt).toContain("至少2–3个核心槽位");
+    expect(guide.steps[0].prompt).not.toMatch(/全权交给团队|直接抽卡/u);
+    expect(guide.steps[0].prompt).toContain("不得生成角色、细纲、正文或文件");
     expect(guide.steps[1].prompt).toContain("只定核心人设");
     expect(guide.steps[1].prompt).toContain("3–5 名核心人物");
     expect(guide.steps[1].prompt).toContain("暂不落盘文件");
@@ -73,7 +70,9 @@ describe("webnovelStarterGuide", () => {
     expect(guide.steps[2].prompt).toContain("定黄金三章骨架并统一落盘");
     expect(guide.steps[2].prompt).toContain("先不要调用写入工具落盘");
     expect(guide.steps[2].prompt).toContain("ask_user_question");
-    expect(guide.steps[2].prompt).toContain('output_kind: "landing"');
+    expect(guide.steps[2].prompt).toContain("只有在我确认后");
+    expect(guide.steps[2].prompt).toContain("七槽位契约");
+    expect(guide.steps[2].prompt).toContain("maomao:story-slots");
     expect(guide.steps[3].prompt).toContain("约 40%–50%");
     expect(guide.steps[3].prompt).toContain("1 个核心冲突");
     expect(guide.steps[3].prompt).toContain("单章信息预算");
@@ -82,10 +81,12 @@ describe("webnovelStarterGuide", () => {
     expect(guide.steps[3].prompt).toContain("先剧透底牌");
     expect(guide.steps[3].prompt).toContain("最后约 200 字突然跨场景跳场");
     expect(guide.steps[3].prompt).toContain("ask_user_question");
-    expect(guide.steps[4].prompt).toContain("自动调用 04");
-    expect(guide.steps[4].prompt).toContain("03 定向润色一轮");
+    expect(guide.steps[3].prompt).toContain("钩子公式");
+    expect(guide.steps[3].prompt).toContain("连续两章");
+    expect(guide.steps[4].prompt).toContain("交付最终提案前");
+    expect(guide.steps[4].prompt).toContain("修复 P0 后完成一轮定向润色");
     expect(guide.steps[4].prompt).toContain("番茄大白话与去AI味");
-    expect(guide.steps[4].prompt).toContain("单主创模式");
+    expect(guide.steps[4].prompt).toContain("实测排版几何、追读留存");
     expect(guide.steps[4].prompt).toContain("不跳入他人内心");
   });
 
@@ -103,20 +104,16 @@ describe("webnovelStarterGuide", () => {
     expect(guide.steps[0].prompt).toContain("Rain Letter");
     expect(guide.steps[0].prompt).toContain("Suspense");
     expect(guide.steps[0].description).toBe(
-      "Pick hook, premise & engine via choices"
+      "Confirm channel, story slots & engine"
     );
-    expect(guide.steps[0].prompt).toContain("Story frame only");
     expect(guide.steps[0].prompt).toContain("ask_user_question");
-    expect(guide.steps[0].prompt).toContain(
-      "do NOT generate full pitch options, character sheets, an outline, or prose"
+    expect(guide.steps[0].prompt).toContain("at least 2–3 core slots");
+    expect(guide.steps[0].prompt).not.toMatch(
+      /leave it all to the team|blind roll/u
     );
-    expect(guide.steps[0].prompt).toContain("leave it all to the team");
-    expect(guide.steps[0].prompt).toContain(
-      "3 concise, distinct story-frame directions"
-    );
-    expect(guide.steps[0].prompt).toContain(
-      "1 clear trigger + 1 intuitive effect + 1 simple limit/boundary"
-    );
+    expect(guide.steps[0].prompt).toContain("3 concise directions");
+    expect(guide.steps[0].prompt).toContain("seven slots");
+    expect(guide.steps[0].prompt).toContain("avoided clichés");
     expect(guide.steps[1].prompt).toContain("Core cast only");
     expect(guide.steps[1].prompt).toContain("3–5 core characters");
     expect(guide.steps[1].prompt).toContain("do NOT save files yet");
@@ -128,7 +125,9 @@ describe("webnovelStarterGuide", () => {
       "do NOT save files before I approve"
     );
     expect(guide.steps[2].prompt).toContain("ask_user_question");
-    expect(guide.steps[2].prompt).toContain('output_kind: "landing"');
+    expect(guide.steps[2].prompt).toContain("Only AFTER approval");
+    expect(guide.steps[2].prompt).toContain("seven-slot contract");
+    expect(guide.steps[2].prompt).toContain("maomao:story-slots");
     expect(guide.steps[3].prompt).toContain("~40%–50%");
     expect(guide.steps[3].prompt).toContain("tight information budget");
     expect(guide.steps[3].prompt).toContain("2–3 named cast (max 4)");
@@ -138,9 +137,17 @@ describe("webnovelStarterGuide", () => {
       "last-200-char scene teleportation"
     );
     expect(guide.steps[3].prompt).toContain("ask_user_question");
-    expect(guide.steps[4].prompt).toContain("automatically invoke 04");
-    expect(guide.steps[4].prompt).toContain("one targeted polish round");
-    expect(guide.steps[4].prompt).toContain("single-agent mode");
+    expect(guide.steps[3].prompt).toContain("hook formula ID");
+    expect(guide.steps[3].prompt).toContain("consecutive chapters");
+    expect(guide.steps[4].prompt).toContain(
+      "Before presenting the final proposal"
+    );
+    expect(guide.steps[4].prompt).toContain(
+      "Fix any P0 issue, make one targeted polish pass"
+    );
+    expect(guide.steps[4].prompt).toContain(
+      "measured prose geometry, reader retention"
+    );
     expect(guide.steps[4].prompt).toContain("no mid-scene head-hopping");
   });
 });

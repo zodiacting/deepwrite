@@ -7,6 +7,8 @@ import {
   upsertTrackPresetInAgentsMd as track,
   upsertNarrativeModeInAgentsMd as narrativeMode,
   upsertGenreSuiteInAgentsMd as genreSuite,
+  upsertStorySlotsInAgentsMd as storySlots,
+  extractStorySlotsBlockFromAgentsMd,
   extractGenreSuiteBlockFromAgentsMd,
   extractNarrativeModeBlockFromAgentsMd,
   extractStyleAnchorBlockFromAgentsMd,
@@ -37,6 +39,16 @@ function content(
 }
 
 describe("book writing context anchor helpers", () => {
+  it("upserts and extracts the book-level story slots block", () => {
+    const first = storySlots("# Book", "稀缺物：作者确认");
+    expect(first.ok).toBe(true);
+    if (!first.ok) throw new Error(first.reason);
+    expect(first.content).toContain("<!-- maomao:story-slots:start -->");
+    expect(extractStorySlotsBlockFromAgentsMd(first.content)).toBe("稀缺物：作者确认");
+    const updated = storySlots(first.content, "稀缺物：新契约");
+    expect(updated.ok && extractStorySlotsBlockFromAgentsMd(updated.content)).toBe("稀缺物：新契约");
+    expect(extractStorySlotsBlockFromAgentsMd(first.content.replaceAll("\n", "\r\n"))).toBe("稀缺物：作者确认");
+  });
   it("replaces the genre suite independently of the prose anchor", () => {
     const body = "题材套件（古言 · 古言脑洞｜匹配标签：读心 吃瓜｜B档）";
     const first = content(genreSuite("# Book\r\nKeep this.", body));

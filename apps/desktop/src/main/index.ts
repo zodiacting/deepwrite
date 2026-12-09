@@ -259,6 +259,8 @@ import {
   registerAppearanceFontScheme
 } from "./appearance-font-protocol";
 import { registerMarketplaceIpc } from "./ipc/marketplace-ipc";
+import { createAiDiagnostics } from "./ai-diagnostics";
+import { handleDiagnosticCommand } from "./ipc/diagnostic-commands";
 
 const privilegedSchemes: Electron.CustomScheme[] = [];
 const schemeCollector = {
@@ -334,6 +336,9 @@ let updateService: UpdateService | undefined;
 let appAlertStore: AppAlertStore | undefined;
 let cloudBackupService: CloudBackupService | undefined;
 let deviceSyncService: ReturnType<typeof createDesktopDeviceSync> | undefined;
+const aiDiagnostics = createAiDiagnostics(() =>
+  join(app.getPath("userData"), "diagnostics")
+);
 const rendererStateFlush = createRendererStateFlushCoordinator();
 const continuationImportPreviews = new ContinuationImportPreviewRegistry();
 const libraryPackagePreviews =
@@ -565,6 +570,7 @@ function handleUtilityEvent(
   const validated = publicSubagentCallEvent(
     SystemEventEnvelopeSchema.parse(event) as SystemEventEnvelope
   );
+  aiDiagnostics.event(validated);
   if (
     validated.type === "subagent.activity" &&
     validated.payload.activity.type === "model_call"
@@ -700,6 +706,7 @@ function handleUnexpectedExit(worker: UtilityWorkerName, reason: string): void {
           }
         )
       ) as SystemEventEnvelope;
+      aiDiagnostics.event(event);
       taskNotifier.notifyRunEnd(event, {
         module: run.usageContext?.module,
         decompositionJobId: run.decompositionJobId,
@@ -715,30 +722,30 @@ function handleUnexpectedExit(worker: UtilityWorkerName, reason: string): void {
     pendingUsageContexts.clear();
   }
 
-  broadcastEvent(
-    SystemEventEnvelopeSchema.parse(
-      createEnvelope(
-        "system.worker_restarting",
-        { worker, reason, detectedAt: nowIso() },
-        { id: createId("evt_restarting") }
-      )
-    ) as SystemEventEnvelope
-  );
+  const restartingEvent = SystemEventEnvelopeSchema.parse(
+    createEnvelope(
+      "system.worker_restarting",
+      { worker, reason, detectedAt: nowIso() },
+      { id: createId("evt_restarting") }
+    )
+  ) as SystemEventEnvelope;
+  aiDiagnostics.event(restartingEvent);
+  broadcastEvent(restartingEvent);
 }
 
 function handleWorkerRestarted(
   worker: UtilityWorkerName,
   reason: string
 ): void {
-  broadcastEvent(
-    SystemEventEnvelopeSchema.parse(
-      createEnvelope(
-        "system.worker_restarted",
-        { worker, reason, restartedAt: nowIso() },
-        { id: createId("evt_restarted") }
-      )
-    ) as SystemEventEnvelope
-  );
+  const restartedEvent = SystemEventEnvelopeSchema.parse(
+    createEnvelope(
+      "system.worker_restarted",
+      { worker, reason, restartedAt: nowIso() },
+      { id: createId("evt_restarted") }
+    )
+  ) as SystemEventEnvelope;
+  aiDiagnostics.event(restartedEvent);
+  broadcastEvent(restartedEvent);
 }
 
 const supervisor: UtilitySupervisor = new UtilitySupervisor({
@@ -880,7 +887,20 @@ function syncMenuBarTray(): void {
 }
 
 function handleCommandChannel(channel: string, route: CommandRoute): void {
-  ipcMain.handle(channel, route);
+  ipcMain.handle(channel, async (event, rawCommand) => {
+    const parsed = CommandEnvelopeSchema.safeParse(rawCommand);
+    const finish = parsed.success
+      ? aiDiagnostics.command(parsed.data)
+      : undefined;
+    try {
+      const result = await route(event, rawCommand);
+      finish?.(result);
+      return result;
+    } catch (error) {
+      finish?.(undefined, error);
+      throw error;
+    }
+  });
 }
 
 function syncGeneralSettings(settings: GeneralSettings): void {
@@ -1364,6 +1384,24 @@ function registerIpc(): void {
             await supervisor.collectHealth()
           )
         };
+      }
+      if (command.type === "system.exportDiagnostics") {
+        return handleDiagnosticCommand(
+          {
+            dialog,
+            getMainWindow: requireMainWindow,
+            directory: () => join(app.getPath("userData"), "diagnostics"),
+            environment: () => ({
+              appVersion: app.getVersion(),
+              platform: process.platform,
+              arch: process.arch,
+              electronVersion: process.versions.electron,
+              nodeVersion: process.versions.node,
+              writeFailures: aiDiagnostics.writeFailures
+            })
+          },
+          command
+        );
       }
 
       if (

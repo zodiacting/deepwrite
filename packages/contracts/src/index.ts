@@ -27,6 +27,7 @@ export * from "./prompt-locale";
 export * from "./agent-prompts";
 export * from "./more-features-settings";
 export * from "./storage-settings";
+export * from "./diagnostics";
 export * from "./body-text-format";
 export * from "./library-agent";
 export * from "./long-agent-settings";

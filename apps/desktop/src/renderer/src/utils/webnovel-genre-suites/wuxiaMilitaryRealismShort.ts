@@ -11,7 +11,7 @@ export const wuxiaMilitaryRealismSuites: readonly WebnovelGenreSuiteProfile[] =
         "en-US": "Martial-arts comedy · innkeeping and storytelling"
       },
       hint: {
-        "zh-CN": "从一桌酒菜和一段说书引出江湖传闻，用客栈规则化解笑料",
+        "zh-CN": "从临场交易与口述消息引出江湖传闻，用客栈规则化解笑料",
         "en-US":
           "An innkeeper turns martial-world rumors and house rules into comedy"
       },

@@ -164,7 +164,7 @@ describe.each(["short", "script", "long"] as const)(
           )!.function.parameters.properties;
           expect(readProperties.section_scope).toMatchObject({
             type: "string",
-            enum: ["directory", "all_sections"]
+            enum: ["directory"]
           });
           expect(readProperties).not.toHaveProperty("include_all_sections");
         }
@@ -283,18 +283,28 @@ describe.each(["short", "script"] as const)(
       }
     );
 
-    it("reads the directory by default and requires an explicit scope for all sections", async () => {
+    it("accepts optional directory scope and requires a specific section for its text", async () => {
       const read = toolByName(writingTools(workspaceType), "read");
       const draft = { kind: "draft", id: "draft" };
       const run = (args: JsonObject) =>
         read.execute("read-draft", validateEdit(read, { ...draft, ...args }));
-      expect(resultText(await run({}))).toContain("section-1");
-      expect(
-        resultText(await run({ section_scope: "directory" }))
-      ).not.toContain("汽笛迟到了七分钟。");
-      expect(
-        resultText(await run({ section_scope: "all_sections" }))
-      ).toContain("汽笛迟到了七分钟。");
+      const directory = resultText(await run({}));
+      expect(directory).toContain("section-1");
+      expect(directory).not.toContain("汽笛迟到了七分钟。");
+      expect(resultText(await run({ section_scope: "directory" }))).toBe(
+        directory
+      );
+      const section = validateEdit(read, {
+        kind: "draft_section",
+        id: "section-1",
+        document: "body"
+      });
+      expect(resultText(await read.execute("read-section", section))).toContain(
+        "汽笛迟到了七分钟。"
+      );
+      expect(() => run({ section_scope: "all_sections" })).toThrow(
+        "section_scope"
+      );
       expect(() => run({ section_scope: true })).toThrow("section_scope");
       expect(() => run({ include_all_sections: true })).toThrow(
         "include_all_sections"

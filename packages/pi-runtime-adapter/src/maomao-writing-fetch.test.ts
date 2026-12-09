@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentProviderRuntimeConfig } from "@maomaoxiezuo/contracts";
+import { Type } from "@earendil-works/pi-ai";
 import { buildProviderRuntime } from "./provider-runtime";
 import {
   createMaomaoWritingFetch,
@@ -66,6 +67,46 @@ describe("Maomao writing transport through Pi", () => {
     ]);
     expect(payloads[0]?.requestBody).not.toHaveProperty("temperature");
     expect(payloads[1]?.requestBody).not.toHaveProperty("temperature");
+  });
+
+  it("adds the Gemini cache anchor to Maomao cloud requests", async () => {
+    const payloads: Record<string, unknown>[] = [];
+    const runtime = buildProviderRuntime({
+      ...config,
+      modelId: "openai-compatible:test-line::gemini-3.1-pro",
+      requestModelId: "gemini-3.1-pro"
+    });
+    const stream = await runtime.streamFn(
+      runtime.model,
+      {
+        messages: [
+          { role: "user", content: "Reply OK", timestamp: Date.now() }
+        ],
+        tools: [
+          {
+            name: "read",
+            description: "Read a test document.",
+            parameters: Type.Object({ id: Type.String() })
+          }
+        ]
+      },
+      {
+        fetch: async (_input, init) => {
+          payloads.push(JSON.parse(String(init?.body)));
+          return new Response("data: [DONE]\n\n", {
+            headers: { "content-type": "text/event-stream" }
+          });
+        }
+      }
+    );
+    await stream.result();
+
+    const requestBody = payloads[0]?.requestBody as {
+      messages?: Array<Record<string, unknown>>;
+    };
+    expect(JSON.stringify(requestBody.messages)).toContain(
+      "call_maomao_context_anchor"
+    );
   });
 
   it.each(["gemini-3.1-pro", "deepseek-v4-pro"])(
