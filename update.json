@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.0.8",
-  "title": "毛毛写作 2.0.8",
-  "publishedAt": "2026-12-09T06:48:08.114Z",
+  "version": "2.0.9",
+  "title": "毛毛写作 2.0.9",
+  "publishedAt": "2026-12-09T15:08:14.746Z",
   "releaseNotes": [
-    "长篇网文题材卡与标杆执行卡全面抽象化，开书先确认核心槽位并持久化书级槽位契约，新增样本挪用机检与连载防复读",
-    "升级网文去 AI 味写审分卡与 S1–S22 段落机检回执，审稿直出段号证据",
-    "修复未结算修改提案的计数与发送拦截恢复路径，并提供一键跳转审阅入口"
+    "日常创作统一由主智能体直接完成，优化上下文读取、技能加载及慢请求重试和取消处理",
+    "新增 AI 运行诊断日志与一键导出，便于排查运行问题",
+    "改进修改提案审阅恢复、网文去 AI 味检查及模型兼容性"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.8",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.0.9",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
