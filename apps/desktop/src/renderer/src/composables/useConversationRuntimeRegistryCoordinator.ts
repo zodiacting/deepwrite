@@ -272,6 +272,14 @@ export function useConversationRuntimeRegistryCoordinator(
     return created;
   }
 
+  function restoreRunPreferences(
+    scope: string,
+    conversation: AgentConversationController
+  ): void {
+    const preferences = options.store.agentRunPreferences.value[scope];
+    if (preferences) applyAgentRunPreferences(conversation, preferences);
+  }
+
   function allConversations(): AgentConversationController[] {
     return options.store.listControllers();
   }
@@ -311,7 +319,8 @@ export function useConversationRuntimeRegistryCoordinator(
     persistenceEnabled,
     removeAgentRunPreferences,
     synchronizeAgentRunPreferences,
-    synchronizeSessionAgentModelSelection
+    synchronizeSessionAgentModelSelection,
+    restoreRunPreferences
   };
 }
 

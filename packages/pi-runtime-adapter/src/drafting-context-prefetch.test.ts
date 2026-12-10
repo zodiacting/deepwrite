@@ -378,16 +378,19 @@ describe("read-only drafting context prefetch", () => {
   });
 });
 
-it("preloads writing reminders at the end of a long card", async () => {
-  const { input, bodies, index } = longHarness();
-  input.conversationRole = "drafting";
-  bodies.set(
-    index.chapters[1]!.card.id,
-    "具体章卡内容".repeat(1800) +
-      "\n## 写作叮嘱\n- 掌柜说短句。\n- 写清借据在谁手里。\n- 不要替林岚解释心事。"
-  );
-  const text = await preview(input);
-  expect(text).toContain("掌柜说短句。");
-  expect(text).toContain("写清借据在谁手里。");
-  expect(text.length).toBeLessThanOrEqual(6500);
-});
+it.each(["## 写作叮嘱", "写作叮嘱：", "**写作叮嘱**：", "Writing reminders:"])(
+  "preloads %s at the end of a long card",
+  async (heading) => {
+    const { input, bodies, index } = longHarness();
+    input.conversationRole = "drafting";
+    bodies.set(
+      index.chapters[1]!.card.id,
+      "具体章卡内容".repeat(1800) +
+        `\n${heading}\n- 掌柜说短句。\n- 写清借据在谁手里。\n- 不要替林岚解释心事。`
+    );
+    const text = await preview(input);
+    expect(text).toContain("掌柜说短句。");
+    expect(text).toContain("写清借据在谁手里。");
+    expect(text.length).toBeLessThanOrEqual(6500);
+  }
+);

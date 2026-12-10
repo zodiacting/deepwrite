@@ -94,6 +94,8 @@
 
 | `2026-12-09` | `v2.0.9`（Windows COS 发布） | 创作域单智能体、AI 诊断导出、修改提案审阅、网文写作规则与模型兼容 | 汇总当前工作区改动并构建 Windows x64 NSIS；新增诊断导出沿用既有系统命令命名空间，叶节点方法为 `281`、命令信封为 `240`；创作域默认单智能体，保留提案审批及云端鉴权 | 生产构建、417 项包内容和公网 SHA-256 校验通过，已发布 `2.0.9`；第 `1.2` 节同步实测量化指标。Web 端复用单智能体运行边界，将诊断导出适配为后端事件与受控下载，不迁移本机路径和原生对话框。未改变存储格式或部署云端技能服务 |
 
+| `2026-12-09` | `v2.1.2`（长篇预设职能隔离，工作树未发布） | `contracts/session`、会话摘要与 Preload/Main、Pi 长篇上下文/工具/章卡门禁、Renderer 长篇会话 | `session.prompt` 增加可选 `conversationRole`（`auto / planning / drafting / review`）；摘要持久化角色，旧记录按 `auto` 兼容；模型/思考/温度按本书及职能分域。规划、正文、审稿使用独立上下文与确定性写入限制；规划文本及交接校验黑话与 AI 总结腔 | 仍用现有命令信封与存储，无新增 IPC/Preload 方法；第 `2.3` 节与 `4.2` 节同步可选字段及 Worker 执行边界。云端鉴权保持既有链路。本轮验证结果见 `MIGRATION_PLAN.md`，不视为已发布或人工连续体验通过 |
+
 ---
 
 ## 1. 仓库现状量化基线与可行性总评
@@ -116,9 +118,9 @@
 | Preload 暴露顶层命名空间 | `42` 个（另有 `5` 个二级子命名空间） | `apps/desktop/src/preload/index.ts`、`packages/contracts/src/preload-api.ts` |
 | Preload 暴露叶节点方法总数 | `281` 个（`275` 请求方法 + `6` 事件订阅方法） | `240` 个走 `deepwrite:command` 信封，`16` 个独立 `invoke`，`1` 个 `send`，`4` 个事件通道 |
 | 锁定裁剪决策后需保留/适配方法数 | **`199` 个**（直接砍掉 **`82` 个**桌面专属/已裁减方法，瘦身 **29.2%**） | 详见第 `2.3` 节全量映射总表 |
-| Renderer 生产文件总数 | `1,459` 个 `.ts`/`.vue`（另含 `549` 个测试文件；2026-12-09 工作树，人工章节锚点后实测） | `apps/desktop/src/renderer/` |
+| Renderer 生产文件总数 | `1,461` 个 `.ts`/`.vue`（另含 `551` 个测试文件；2026-12-09 长篇职能隔离工作树实测） | `apps/desktop/src/renderer/` |
 | 直接访问 `window.maomaoxiezuo` 的生产文件 | `57` 个文件 / `153` 处调用（2026-12-09 发布工作树实测） | 其余核心协调器已支持 `api: () => MaomaoxiezuoApi` 注入 |
-| 首屏应用 JS 包体积 / 预算上限 | `1,183,935 B` / `1,200,000 B`（占用率 **`98.66%`**，余量 **`16,065 B`**） | `tools/check-renderer-build.mjs`（另含双语 i18n 数据 `851,662 B`） |
+| 首屏应用 JS 包体积 / 预算上限 | `1,183,935 B` / `1,200,000 B`（上次发布实测；本轮未重建，不能视为本轮体积；占用率 **`98.66%`**，余量 **`16,065 B`**） | `tools/check-renderer-build.mjs`（另含双语 i18n 数据 `851,662 B`） |
 | 桌面端本地进程拓扑 | `1` Main + `3` UtilityProcess（`core`、`agent`、`tool`）+ `1` SQLite Worker 线程 | `apps/desktop/src/main/supervisor.ts`、`apps/desktop/electron.vite.config.ts` |
 
 ---
@@ -188,7 +190,7 @@
 | 8 | `libraryPackage` | 4 | 4 | `ADAPT` | 资料包 `.zip` 改为浏览器上传预览导入与流式下载导出 |
 | 9 | `longMaterialPack` | 7 | 7 | `KEEP_RPC` | 长篇资料包解析、预览、转换与指南应用迁入后端领域服务 |
 | 10 | `manuscript` | 2 | 2 | `ADAPT` | 服务端按 `bookId` 读库流式生成 `.docx`/`.epub`/`.md`/`.txt`/`.zip` 下载 |
-| 11 | `session` | 4 | 4 | `KEEP_RPC` + `KEEP_SSE` | `prompt`（含 `teamDispatchOnly` 纯委派模式与 `ipc.team_dispatch_unavailable` 校验） / `abort` / `submitUserInput` / `steer` 经 Web 网关路由至 `Realtime Agent Worker` |
+| 11 | `session` | 4 | 4 | `KEEP_RPC` + `KEEP_SSE` | `prompt`（含可选 `conversationRole` 职能，缺省 `auto`；保留旧 `teamDispatchOnly` 载荷兼容） / `abort` / `submitUserInput` / `steer` 经 Web 网关路由至 `Realtime Agent Worker` |
 | 12 | `events` | 1 | 1 | `KEEP_SSE` | 替代 `deepwrite:event`，基于 SSE + `Last-Event-ID (seq)` 推送智能体流式增量与后台拆书进度 |
 | 13 | `conversationPersistence` | 18 | 17 | `ADAPT` / `KEEP_RPC` | 增量日志 `commit`/`stage`/分页查询与 `teamResult`（含 `expectedSections` / `sectionLengths` 分段边界元数据）迁入 PG+COS；移除 `onBeforeClose` 桌面关窗钩子 |
 | 14 | `conversationExport` | 4 | 1 | `ADAPT` | 简化为单次服务端流式导出会话 `.json` 下载（无需前端分块写本地盘） |
@@ -279,6 +281,11 @@
 ---
 
 ### 4.2 目标服务端双池架构（面向 30～100 人同时在线规模）
+
+- **长篇显式职能契约**：`session.prompt.conversationRole` 为可选枚举 `auto / planning / drafting / review`，Preload、Main 与 Agent 端同源校验透传；会话摘要也保留此字段，旧记录缺省为 `auto`。Web 网关保持该可选字段及会话归属，不能通过用户文本覆盖显式职能。
+- **Worker 隔离与写入门禁**：按有效职能装配上下文与技能；规划屏蔽用户样章、文风锚点和对照例，正文屏蔽题材规划卡，审稿屏蔽用户样章及锚点。显式规划禁止正文及连续性提交，正文禁止规划结构/人物核心档案/章卡修改，审稿只读。写入仍走既有提案与 Core 审批，不能仅靠提示词落实限制。章卡与交接单同源校验大白话、禁用策划黑话和 AI 总结腔；合法写作叮嘱随章卡预览交接。
+- **前端与偏好**：新建长篇会话提供规划、正文、审稿预设并显示徽标，模型、思考档位和温度按 `long:${bookId}:${role}` 分域；规划章卡接受后可打开本书正文会话，不复制规划聊天历史。账号、云端技能授权和技能原文只在 Main/Agent 内存使用的边界不变。
+
 
 创作域会话采用 Single-Agent-First。Realtime Worker 忽略历史请求的自由团队委派字段，复用目录定位、按目标读取、提案审核和共享内核截止策略。整书拆解由用户显式启动，继续走独立工作流。云端团队目录、绑定和技能鉴权沿用既有边界。
 

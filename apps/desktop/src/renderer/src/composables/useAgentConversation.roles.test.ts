@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { watch } from "vue";
 import { useAgentConversation } from "./useAgentConversation";
 import { submitConversationTurn } from "./agent-conversation/send-transport";
 import { conversationHistoryItem } from "../utils/conversationHistoryIndex";
@@ -39,6 +40,35 @@ describe("long conversation role persistence and transport", () => {
     ).toBe("planning");
     first.dispose();
     restored.dispose();
+  });
+  it("applies role preferences after asynchronous history fields are restored", async () => {
+    const record = {
+      sessionId: "remote-draft",
+      conversationRole: "drafting" as const,
+      messages: [message],
+      draft: "",
+      temperature: 0.7,
+      approvalMode: "request-approval" as const,
+      createdAt: message.createdAt,
+      updatedAt: message.createdAt
+    };
+    const controller = useAgentConversation({
+      api: () => undefined,
+      initialMessages: [message],
+      loadHistoryRecord: async () => record
+    });
+    controller.conversationRole.value = "planning";
+    const stop = watch(
+      controller.conversationRole,
+      (role) => {
+        if (role === "drafting") controller.temperature.value = 0.2;
+      },
+      { flush: "sync" }
+    );
+    expect(await controller.openConversation(record.sessionId)).toBe(true);
+    expect(controller.temperature.value).toBe(0.2);
+    stop();
+    controller.dispose();
   });
   it("restores summary-only badges and defaults legacy records to auto", () => {
     const base = {

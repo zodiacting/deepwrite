@@ -274,3 +274,27 @@ it("separates planner, writer and reviewer craft cards", () => {
     "references/reader-poison-checklist.md"
   ]);
 });
+
+it.each(["planning", "review"] as const)(
+  "restores only the explicit %s channel history after restart",
+  (conversationRole) => {
+    const conversationHistory = [
+      {
+        role: "user" as const,
+        content: "本通道上轮确认的决定",
+        createdAt: "2026-12-09T00:00:00Z"
+      }
+    ];
+    const scoped = applyWritingContextPolicy({
+      ...input,
+      conversationRole,
+      conversationHistory,
+      workspaceContext: {
+        ...input.workspaceContext,
+        longWorkspace: {} as never
+      }
+    });
+    expect(scoped.conversationHistory).toEqual(conversationHistory);
+    expect(JSON.stringify(scoped)).not.toContain("私有样章");
+  }
+);

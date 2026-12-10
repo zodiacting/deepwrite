@@ -213,6 +213,22 @@ describe("agent run preferences", () => {
     ).toEqual({});
   });
 
+  it("retains model and thinking only for long role preferences", () => {
+    const preference = {
+      selectedModelId: "writer",
+      thinkingLevel: "high",
+      temperature: 0.2,
+      approvalMode: "request-approval"
+    };
+    expect(
+      parseAgentRunPreferences(
+        JSON.stringify({ "long:book:drafting": preference })
+      )
+    ).toEqual({
+      "long:book:drafting": { ...preference, agentTeamMode: "normal" }
+    });
+  });
+
   it("keeps each project’s temperature and approval while normalizing its mode", () => {
     expect(
       parseAgentRunPreferences(

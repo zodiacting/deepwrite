@@ -107,6 +107,10 @@ export interface LongConversationCoordinatorOptions {
     synchronizeSessionModelSelection(
       conversation: AgentConversationController
     ): void;
+    restoreRunPreferences?(
+      scope: string,
+      conversation: AgentConversationController
+    ): void;
     synchronizeRunPreferences(
       scope: string,
       conversation: AgentConversationController
@@ -508,7 +512,11 @@ export function useLongConversationCoordinator(
     current: () => activeConversation.value,
     warning: (message) => options.notifications.warning(message),
     busyMessage: t("stopTheCurrentResponseBeforeSwitchingConversations"),
-    unavailableMessage: t("thisNovelConversationIsNoLongerAvailable")
+    unavailableMessage: t("thisNovelConversationIsNoLongerAvailable"),
+    selected(conversation) {
+      const scope = activeRoleScope.value;
+      if (scope) options.runtime.restoreRunPreferences?.(scope, conversation);
+    }
   });
 
   function useSuggestion(value: string): void {

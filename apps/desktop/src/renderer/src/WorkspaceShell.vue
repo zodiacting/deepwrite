@@ -508,6 +508,7 @@ const {
   persistenceEnabled: conversationPersistenceEnabled,
   removeAgentRunPreferences,
   synchronizeAgentRunPreferences,
+  restoreRunPreferences,
   synchronizeSessionAgentModelSelection
 } = conversationRuntimeRegistry;
 const handledWorkspaceMutationEventIds = new Set<string>();
@@ -1578,7 +1579,8 @@ const {
     conversationKey: longConversationKey,
     conversationForKey,
     synchronizeSessionModelSelection: synchronizeSessionAgentModelSelection,
-    synchronizeRunPreferences: synchronizeAgentRunPreferences
+    synchronizeRunPreferences: synchronizeAgentRunPreferences,
+    restoreRunPreferences
   },
   workspace: {
     ensureAgentSettingsLoaded: ensureLongAgentSettingsLoaded,

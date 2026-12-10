@@ -121,6 +121,18 @@ describe("explicit long conversation write boundaries", () => {
     expect(resultText(result)).toContain("策划黑话");
     expect(executor).not.toHaveBeenCalled();
   });
+  it.each(["chapter_one", "volume_one"])(
+    "blocks planning deletion of %s and its body files",
+    async (id) => {
+      const tools = longTools({
+        executor: documentExecutor(fixtureIndex()),
+        conversationRole: "planning"
+      });
+      await expect(
+        toolByName(tools, "delete").execute("delete", { id })
+      ).rejects.toThrow(/正文写作/);
+    }
+  );
   it("preserves auto legacy access", async () => {
     const tools = longTools({
       executor: documentExecutor(fixtureIndex()),

@@ -19,7 +19,11 @@ it("separates cached agents for auto and each explicit role on the same session"
         {
           ...input,
           ...(role
-            ? { conversationRole: role as AgentRunInput["conversationRole"] }
+            ? {
+                conversationRole: role as NonNullable<
+                  AgentRunInput["conversationRole"]
+                >
+              }
             : {})
         },
         { toolExecutionHooks: {} }

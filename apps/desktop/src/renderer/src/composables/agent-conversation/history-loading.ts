@@ -57,13 +57,13 @@ export function applyHistoryRecord(
   ctx.resetTransientConversationState();
   restoreCloudSkillSelection(record.sessionId, record.selectedCloudSkillIds);
   ctx.sessionId.value = record.sessionId;
-  ctx.conversationRole.value = record.conversationRole ?? "auto";
   ctx.messageMutations.replaceLoaded(record.messages.map(cloneMessage));
   ctx.draft.value = record.draft;
   ctx.approvalMode.value = record.approvalMode;
   ctx.temperature.value = record.temperature;
   ctx.currentCreatedAt.value = record.createdAt;
   ctx.currentUpdatedAt.value = record.updatedAt;
+  ctx.conversationRole.value = record.conversationRole ?? "auto";
   ctx.conversationClock = Math.max(
     ctx.conversationClock,
     Date.parse(record.updatedAt)

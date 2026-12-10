@@ -102,7 +102,8 @@ export function parseAgentModelSelection(
 }
 
 function parseAgentRunPreference(
-  value: unknown
+  value: unknown,
+  includeModel: boolean
 ): AgentRunPreferences | undefined {
   if (
     !isRecord(value) ||
@@ -120,14 +121,15 @@ function parseAgentRunPreference(
   }
 
   return {
-    ...(typeof value.selectedModelId === "string" &&
+    ...(includeModel &&
+    typeof value.selectedModelId === "string" &&
     value.selectedModelId.length <= 120
       ? { selectedModelId: value.selectedModelId }
       : {}),
-    ...(validThinkingLevel(value.thinkingLevel)
+    ...(includeModel && validThinkingLevel(value.thinkingLevel)
       ? { thinkingLevel: value.thinkingLevel }
       : {}),
-    ...(typeof value.webSearchEnabled === "boolean"
+    ...(includeModel && typeof value.webSearchEnabled === "boolean"
       ? { webSearchEnabled: value.webSearchEnabled }
       : {}),
     temperature: value.temperature,
@@ -145,7 +147,10 @@ export function normalizeAgentRunPreferences(
     Object.entries(value).flatMap(([scope, preference]) => {
       const maximumScopeLength = scope.startsWith("library:") ? 540 : 517;
       if (!scope.trim() || scope.length > maximumScopeLength) return [];
-      const parsed = parseAgentRunPreference(preference);
+      const parsed = parseAgentRunPreference(
+        preference,
+        /^long:.+:(auto|planning|drafting|review)$/u.test(scope)
+      );
       return parsed ? [[scope, parsed]] : [];
     })
   );

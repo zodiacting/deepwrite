@@ -199,7 +199,6 @@ export async function restorePersistenceSnapshot(
       )
     );
     ctx.sessionId.value = active?.sessionId ?? parsed.activeSessionId;
-    ctx.conversationRole.value = active?.conversationRole ?? "auto";
     ctx.messageMutations.replaceLoaded(
       (active?.messages ?? []).map(cloneMessage)
     );
@@ -208,6 +207,7 @@ export async function restorePersistenceSnapshot(
     ctx.temperature.value = active?.temperature ?? 0.7;
     ctx.currentCreatedAt.value = active?.createdAt ?? restoredTimestamp;
     ctx.currentUpdatedAt.value = restoredTimestamp;
+    ctx.conversationRole.value = active?.conversationRole ?? "auto";
     ctx.persistenceMutationRevision = 0;
     ctx.persistenceJournal.reset();
     for (const record of ctx.storedConversations.value)

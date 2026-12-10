@@ -166,9 +166,18 @@ export function applyWritingContextPolicy(
     conversationCheckpoint: _checkpoint,
     ...withoutHistory
   } = input;
+  // Explicit channels restore only their own persisted conversation. Legacy auto
+  // histories may mix planning and prose, so keep the conservative legacy filter.
+  const preserveHistory =
+    policy.userSamples ||
+    Boolean(
+      context.longWorkspace &&
+      input.conversationRole &&
+      input.conversationRole !== "auto"
+    );
   return {
-    ...(policy.userSamples ? input : withoutHistory),
-    ...(!policy.userSamples ? { conversationHistory: [] } : {}),
+    ...(preserveHistory ? input : withoutHistory),
+    ...(!preserveHistory ? { conversationHistory: [] } : {}),
     workspaceContext: {
       ...context,
       ...(context.attachedSkills

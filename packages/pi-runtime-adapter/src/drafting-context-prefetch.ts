@@ -177,7 +177,7 @@ async function longPreview(
         tailPage.nextOffset === null
       ) {
         const match =
-          /(?:^|\n)#{1,6}\s*(?:写作叮嘱|Writing reminders)\s*\n([\s\S]*)/iu.exec(
+          /(?:^|\n)[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*|__)?(?:写作叮嘱|Writing reminders)(?:\*\*|__)?[ \t]*[:：]?[ \t]*(?:\n|(?=[^\s]))([\s\S]*)/iu.exec(
             tailPage.content
           );
         if (match) reminders = match[0].trim().slice(0, 1_000);

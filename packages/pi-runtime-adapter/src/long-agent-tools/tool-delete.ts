@@ -87,6 +87,16 @@ export function buildDeleteTool(ctx: LongToolContext): AgentTool {
           throw new Error(`当前智能体无权写入 ${target.stage} 阶段。`);
         }
       }
+      // Removing a chapter or its volume also removes body files in Core.
+      if (
+        ctx.input.conversationRole === "planning" &&
+        (target.kind === "chapter_card" ||
+          (target.kind === "volume" &&
+            index.plot.chapterCards.some(
+              (card) => card.volumeId === target.id
+            )))
+      )
+        assertLongRoleWrite("planning", "body");
       const summary = params.summary?.trim() || `删除《${target.title}》`;
       return formLongProposal(ctx, {
         toolCallId,

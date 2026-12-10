@@ -396,6 +396,25 @@ describe("useLongConversationCoordinator", () => {
     await test.coordinator.dispose();
   });
 
+  it("restores role preferences after asynchronous selection even within the same role", async () => {
+    const test = createHarness();
+    test.conversation.controller.conversationRole.value = "drafting";
+    test.options.runtime.restoreRunPreferences = (scope, controller) => {
+      expect(scope).toBe(`long:${BOOK_ID}:drafting`);
+      controller.temperature.value = 0.2;
+    };
+    test.conversation.controller.openConversation = async () => {
+      await Promise.resolve();
+      test.conversation.controller.temperature.value = 0.7;
+      return true;
+    };
+    test.coordinator.selectConversation("remote-draft");
+    await vi.waitFor(() =>
+      expect(test.conversation.controller.temperature.value).toBe(0.2)
+    );
+    await test.coordinator.dispose();
+  });
+
   it("opens a fresh drafting conversation from a planning handoff", async () => {
     const test = createHarness();
     test.conversation.controller.conversationRole.value = "planning";
