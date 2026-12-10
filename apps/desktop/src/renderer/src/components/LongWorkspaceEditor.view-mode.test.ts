@@ -20,6 +20,11 @@ import type {
 import type { LongWorkspaceSelection } from "../types/longWorkspace";
 import LongWorkspaceEditor from "./LongWorkspaceEditor.vue";
 
+vi.mock("./BookChapterStyleAnchors.vue", () => ({
+  __esModule: true,
+  default: { render: () => null }
+}));
+
 const renderer = createRenderer({
   patchProp: () => {},
   insert: () => {},
