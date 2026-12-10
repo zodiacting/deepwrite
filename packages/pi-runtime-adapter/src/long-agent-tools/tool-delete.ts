@@ -1,3 +1,4 @@
+import { assertLongRoleWrite } from "./role-policy";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { Type } from "@earendil-works/pi-ai";
 import { defineTool } from "./shared";
@@ -33,6 +34,7 @@ export function buildDeleteTool(ctx: LongToolContext): AgentTool {
     }),
     executionMode: "sequential",
     execute: async (toolCallId, params, signal) => {
+      assertLongRoleWrite(ctx.input.conversationRole, "structure");
       let index = await loadIndex(signal);
       const timestamp = new Date().toISOString();
 

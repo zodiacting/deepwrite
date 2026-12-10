@@ -1,3 +1,4 @@
+import { assertLongRoleWrite, longCreateRoleTarget } from "./role-policy";
 import { textResult } from "./shared";
 import { validateChapterCard } from "../chapter-card-policy";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
@@ -110,6 +111,10 @@ export function buildCreateTool(ctx: LongToolContext): AgentTool {
     executionMode: "sequential",
     execute: async (toolCallId, params, signal) => {
       const kind = params.kind as LongCreateKind;
+      assertLongRoleWrite(
+        ctx.input.conversationRole,
+        longCreateRoleTarget(kind)
+      );
       const { source_result_id: resultId, source_section_id: sectionId } =
         params;
       assertDispatchWrite(ctx.input, Boolean(params.content?.trim()), "create");

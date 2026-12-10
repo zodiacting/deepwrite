@@ -63,9 +63,10 @@ it.each(["", "-short"])(
       "REVIEW_CARD"
     );
     const review = selectedSkillMethodsForChild(input, reviewer);
-    for (const text of ["WRITER_CARD", "REVIEW_CARD", "POISON_CARD"])
+    for (const text of ["REVIEW_CARD", "POISON_CARD"])
       expect(review).toContain(text);
-    expect(selectedSkillMethods(input)).not.toContain("REVIEW_CARD");
+    expect(review).not.toContain("WRITER_CARD");
+    expect(selectedSkillMethods(input)).not.toContain("WRITER_CARD");
     expect(
       selectedSkillMethodsForChild(
         {

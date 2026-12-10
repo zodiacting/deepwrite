@@ -10,7 +10,10 @@ import { renderLongPlotNavigation } from "./prompts-long-navigation";
 
 import { renderLongCurrentPosition } from "./prompts-long-position";
 
-export { buildLongRuntimeToolBoundary } from "./prompts-long-rules";
+export {
+  buildLongRuntimeToolBoundary,
+  buildLongConversationRoleRules
+} from "./prompts-long-rules";
 
 /** Fixed-context block injected on the first turn of a long-form run. */
 export function buildLongFixedContextLines(

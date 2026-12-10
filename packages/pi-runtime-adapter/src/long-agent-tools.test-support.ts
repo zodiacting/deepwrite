@@ -29,6 +29,7 @@ import {
   longWorldbuildingOverviewFileId,
   type LongAgentId,
   type LongAgentProfile,
+  type LongConversationRole,
   type LongWorkspaceIndexSnapshot,
   type LongWorkspaceRoot,
   type LongWorkspaceRuntimeContext
@@ -463,6 +464,7 @@ function documentExecutor(
 }
 
 function longTools(input: {
+  conversationRole?: LongConversationRole;
   executor: LongCommandExecutor;
   activeRoot?: LongWorkspaceRoot;
   activeChapterCardId?: string;
@@ -480,6 +482,7 @@ function longTools(input: {
   }
   return buildLongWorkspaceTools({
     workspace: context,
+    conversationRole: input.conversationRole,
     profile: profile("long"),
     sessionId: "session_tools",
     runId: "run_tools",
@@ -571,6 +574,7 @@ export type {
   AgentUserInputRequester,
   LongAgentId,
   LongAgentProfile,
+  LongConversationRole,
   LongAgentToolDetails,
   LongCommandExecutor,
   LongWorkspaceIndexSnapshot,

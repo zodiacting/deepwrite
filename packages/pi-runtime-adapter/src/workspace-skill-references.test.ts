@@ -251,7 +251,7 @@ describe("bounded skill reference selection", () => {
       proseCraft
     );
     const methods = selectedSkillMethods(run);
-    expect(methods).toContain(proseCraft.id);
+    expect(methods).not.toContain(proseCraft.id);
     expect(methods).not.toContain(proseCraft.content);
   });
 
@@ -644,7 +644,7 @@ describe("bounded skill reference selection", () => {
     };
     expect(selectRelevantSkillReferences(run, [entry])).toEqual([card]);
   });
-  it("lets prompt specific craft cards outrank a background narrative-mode anchor", () => {
+  it("lets writer craft cards outrank a background narrative-mode anchor in an explicit drafting channel", () => {
     const narrative = ref(
       "narrative-track-and-pov.md",
       "创作轨道与主角视角锚点"
@@ -658,6 +658,7 @@ describe("bounded skill reference selection", () => {
       [narrative, antiAi, golden],
       "检查这一章的去AI味和黄金三章开头，不要翻译腔"
     );
+    run.conversationRole = "drafting";
     run.workspaceContext!.longWorkspace = {
       ...workspace("long", "draft", "chapter_one"),
       agentsMd:

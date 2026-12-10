@@ -127,7 +127,8 @@ describe("unified long-form tools: mutations", () => {
             volume_id: "volume_one",
             primary_arc_id: "arc_one"
           },
-          content: "雨夜追踪旧信来源，结尾发现港务印章。"
+          content:
+            "## 当前场景\n废弃港务所\n## 主角当下目标\n查清旧信来源\n## 主角主动动作\n沿邮戳查找账册\n## 具体阻滞\n管理员拒绝开门\n## 本章可见变化\n拿到港务印章\n## 结尾动作或台词\n林岚把印章放进信封。"
         }
       },
       {

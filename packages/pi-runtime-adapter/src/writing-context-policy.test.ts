@@ -226,3 +226,51 @@ it.each(["planning", "review", "local_polish"] as const)(
     ).not.toContain("表达对照");
   }
 );
+
+it.each(["planning", "drafting", "review"] as const)(
+  "uses explicit %s regardless of contradictory wording",
+  (conversationRole) => {
+    expect(
+      writingContextRole({
+        ...input,
+        conversationRole,
+        prompt: "只做规划，然后审稿，写正文"
+      })
+    ).toBe(conversationRole);
+  }
+);
+it("retains regex fallback only for auto or omitted roles", () => {
+  expect(
+    writingContextRole({ ...input, conversationRole: "auto", prompt: "写正文" })
+  ).toBe("drafting");
+  expect(writingContextRole({ ...input, prompt: "审稿" })).toBe("review");
+});
+it("separates planner, writer and reviewer craft cards", () => {
+  const cards = [
+    "genre-fantasy.md",
+    "anti-ai-slop.md",
+    "anti-ai-review.md",
+    "reader-poison-checklist.md",
+    "anti-ai-contrastive-examples.md"
+  ].map((name) => ({
+    ...entry,
+    id: `cloud:p:ref:${name}`,
+    title: `references/${name}`
+  }));
+  const selected = (role: "planning" | "drafting" | "review") =>
+    applyWritingContextPolicy({
+      ...input,
+      conversationRole: role,
+      workspaceContext: { attachedSkills: cards }
+    }).workspaceContext!.attachedSkills!.map((s) => s.title);
+  expect(selected("planning")).toEqual(["references/genre-fantasy.md"]);
+  expect(selected("drafting")).toEqual([
+    "references/anti-ai-slop.md",
+    "references/anti-ai-contrastive-examples.md"
+  ]);
+  expect(selected("review")).toEqual([
+    "references/genre-fantasy.md",
+    "references/anti-ai-review.md",
+    "references/reader-poison-checklist.md"
+  ]);
+});

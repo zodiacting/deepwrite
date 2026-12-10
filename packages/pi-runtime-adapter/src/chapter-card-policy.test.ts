@@ -52,3 +52,39 @@ it("leaves ordinary chapter planning terms valid", () => {
     validateChapterCard(good.replace("借据退回", "局势逆转，冲突升级")).ok
   ).toBe(true);
 });
+
+it.each([
+  "爽点",
+  "钩子",
+  "拉扯",
+  "情绪价值",
+  "期待感",
+  "压迫感",
+  "降维打击",
+  "人物弧光",
+  "铺垫",
+  "升华",
+  "奠定基调"
+])("rejects jargon %s even alongside concrete action", (term) => {
+  expect(
+    validateChapterCard(`${good}\n## 写作叮嘱\n- ${term}：把账簿递给掌柜。`).ok
+  ).toBe(false);
+});
+it.each([
+  "这不是欠债，而是拿回借据。",
+  "没有借据，没有账簿。",
+  "答案不言而喻。"
+])(
+  "rejects summary pattern %s deterministically on repeated checks",
+  (text) => {
+    for (let i = 0; i < 3; i++)
+      expect(validateChapterCard(`${good}\n${text}`).ok).toBe(false);
+  }
+);
+it("accepts concrete writing reminders", () => {
+  expect(
+    validateChapterCard(
+      `${good}\n## 写作叮嘱\n- 掌柜说短句。\n- 不要替林岚解释心事。\n- 写清借据在谁手里。`
+    ).ok
+  ).toBe(true);
+});

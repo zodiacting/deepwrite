@@ -76,7 +76,7 @@ function longHarness() {
   const input: AgentRunInput = {
     runId: "preview-run",
     sessionId: "preview-session",
-    prompt: "Continue",
+    prompt: "Write prose",
     longAgentProfile: profile("long"),
     longCommandExecutor: executor,
     workspaceContext: {
@@ -102,7 +102,7 @@ function writingInput(script = false): AgentRunInput {
   return {
     runId: "writing-run",
     sessionId: "writing-session",
-    prompt: "Continue",
+    prompt: "Write prose",
     workspaceContext: script
       ? { scriptWorkspace: { ...workspace, activeAgentId: "script" } }
       : { shortWorkspace: workspace }
@@ -120,7 +120,7 @@ describe("read-only drafting context prefetch", () => {
     expect(text.match(/END/gu)).toHaveLength(2);
     expect(text).not.toContain("start");
     expect(text.length).toBeLessThanOrEqual(6500);
-    expect(executor).toHaveBeenCalledTimes(6);
+    expect(executor).toHaveBeenCalledTimes(7);
     expect(
       executor.mock.calls.filter(
         ([command]) => command.type === "long.getWorkspaceIndex"
@@ -376,4 +376,18 @@ describe("read-only drafting context prefetch", () => {
       vi.useRealTimers();
     }
   });
+});
+
+it("preloads writing reminders at the end of a long card", async () => {
+  const { input, bodies, index } = longHarness();
+  input.conversationRole = "drafting";
+  bodies.set(
+    index.chapters[1]!.card.id,
+    "具体章卡内容".repeat(1800) +
+      "\n## 写作叮嘱\n- 掌柜说短句。\n- 写清借据在谁手里。\n- 不要替林岚解释心事。"
+  );
+  const text = await preview(input);
+  expect(text).toContain("掌柜说短句。");
+  expect(text).toContain("写清借据在谁手里。");
+  expect(text.length).toBeLessThanOrEqual(6500);
 });

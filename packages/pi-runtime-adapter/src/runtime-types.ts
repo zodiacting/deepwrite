@@ -39,6 +39,7 @@ import type {
   SteeringAttachmentSummary,
   LibraryAgentProfile,
   LongAgentProfile,
+  LongConversationRole,
   ScriptWorkspaceAgentProfile,
   SessionConversationHistoryMessage,
   ShortAgentSubagentDefinition,
@@ -59,6 +60,7 @@ export interface AgentRunInput {
   runId: string;
   sessionId: string;
   prompt: string;
+  conversationRole?: LongConversationRole;
   conversationHistory?: SessionConversationHistoryMessage[];
   conversationHistoryMode?: "replace";
   conversationCheckpoint?: ConversationCheckpoint;

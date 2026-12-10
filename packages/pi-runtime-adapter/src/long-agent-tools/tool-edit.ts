@@ -1,3 +1,4 @@
+import { assertLongRoleWrite, longEditRoleTarget } from "./role-policy";
 import { validateChapterCard } from "../chapter-card-policy";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { Type } from "@earendil-works/pi-ai";
@@ -203,6 +204,10 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
           throw new Error(`当前智能体无权写入 ${target.stage} 阶段。`);
         }
       }
+      assertLongRoleWrite(
+        ctx.input.conversationRole,
+        longEditRoleTarget(target, Boolean(params.meta))
+      );
       requireSingleIntent({ ...params, target });
       const replacesAll =
         params.content !== undefined || resultId !== undefined;
@@ -380,10 +385,7 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
       }
       const next = await resolveBody(evidence?.content ?? live.content);
       if ("failure" in next) return textResult(next.failure);
-      if (
-        target.kind === "chapter_card" &&
-        (target.file.id.endsWith(":card") || target.file.id.endsWith("/card"))
-      ) {
+      if (target.kind === "chapter_card" && target.document === "card") {
         const validation = validateChapterCard(next.content);
         if (!validation.ok) return textResult(validation.reason);
       }

@@ -1,4 +1,9 @@
-import { applyWritingContextPolicy } from "./writing-context-policy";
+import { scopedWritingTools } from "./writing-context-tools";
+import {
+  applyWritingContextPolicy,
+  writingContextRole,
+  isNovelWritingContext
+} from "./writing-context-policy";
 import { shouldRunLocalPolish } from "./anti-ai-mode";
 import { createRuntimeLocalPolishRunner } from "./prose-local-polish-runner";
 import { createWritingReader } from "./short-agent-tools/core-reader";
@@ -152,6 +157,7 @@ export function buildRunTools(
           ...localPolish,
           promptLocale: input.promptLocale,
           workspace: longWorkspace,
+          conversationRole: input.conversationRole,
           ...(input.antiAiMode ? { antiAiMode: input.antiAiMode } : {}),
           profile: input.longAgentProfile,
           sessionId: input.sessionId,
@@ -205,10 +211,27 @@ export function buildRunTools(
   ) {
     tools = [...tools, ...management.tools];
   }
-  return [
+  const result = [
     ...tools,
     ...buildScriptAdaptationTools(input),
     ...buildScriptAdaptationHandoffTools(input),
     ...webSearchTools
   ];
+  const permitted =
+    longWorkspace && input.conversationRole === "review"
+      ? result.filter((tool) =>
+          [
+            "list",
+            "read",
+            "search",
+            "load_skill",
+            "query_linked_material_entries",
+            "ask_user_question",
+            "web_search"
+          ].includes(tool.name)
+        )
+      : result;
+  return isNovelWritingContext(input)
+    ? scopedWritingTools(permitted, writingContextRole(input))
+    : permitted;
 }

@@ -55,6 +55,8 @@ export const WRITING_CONTEXT_POLICIES = {
 } as const;
 
 export function writingContextRole(input: AgentRunInput): WritingContextRole {
+  if (input.conversationRole && input.conversationRole !== "auto")
+    return input.conversationRole;
   if (
     /(?:不要|别|禁止|不)\s*(?:重写|续写|写|起草).*正文|(?:只做规划|只(?:给|写|出)(?:大纲|章卡|人设|设定))|(?:do not|don['’]t).*?(?:write|draft|rewrite).*?prose|(?:outline|chapter card) only|chapter\s+\d+\s+(?:outline|card)/iu.test(
       input.prompt
@@ -130,6 +132,17 @@ export function allowedWritingSkill(
   )
     return false;
   if (role !== "drafting" && /anti-ai-contrastive-examples/iu.test(descriptor))
+    return false;
+  if (
+    role !== "review" &&
+    /anti-ai-review|reader-poison-checklist/iu.test(descriptor)
+  )
+    return false;
+  if (
+    role !== "drafting" &&
+    role !== "local_polish" &&
+    /anti-ai-slop/iu.test(descriptor)
+  )
     return false;
   if (role === "drafting" && /(?:^|[/:])genre-[\w-]+\.md/iu.test(descriptor))
     return false;

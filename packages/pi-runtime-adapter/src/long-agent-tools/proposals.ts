@@ -1,3 +1,4 @@
+import { validatePlanningText } from "../chapter-card-policy";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import {
   appendWritingContentCounts,
@@ -164,6 +165,20 @@ export function formLongProposal(
   ctx: LongToolContext,
   input: LongProposalInput
 ): AgentToolResult<LongAgentToolDetails> {
+  for (const change of input.changes) {
+    if (change.target.document !== "handoff") continue;
+    const validation = validatePlanningText(change.afterText);
+    if (!validation.ok) return textResult(validation.reason);
+  }
+  if (ctx.input.conversationRole === "planning") {
+    for (const content of [
+      ...input.changes.map((change) => change.afterText),
+      JSON.stringify(input.operations)
+    ]) {
+      const validation = validatePlanningText(content);
+      if (!validation.ok) return textResult(validation.reason);
+    }
+  }
   const routed = input.changes.map(routeChange);
   const routes = new Set(routed.map(({ route }) => route));
   if (routes.size > 1) {

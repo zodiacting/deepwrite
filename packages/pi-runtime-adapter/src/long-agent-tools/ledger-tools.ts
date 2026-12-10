@@ -1,3 +1,5 @@
+import { assertLongRoleWrite } from "./role-policy";
+import { validatePlanningText } from "../chapter-card-policy";
 import { proposeContinuityReview } from "./review-continuity";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { StringEnum, Type } from "@earendil-works/pi-ai";
@@ -111,6 +113,11 @@ export function buildLedgerCommitTool(ctx: LongToolContext): AgentTool {
     }),
     executionMode: "sequential",
     execute: async (toolCallId, params, signal) => {
+      assertLongRoleWrite(input.conversationRole, "commit");
+      if (params.documents) {
+        const validation = validatePlanningText(params.documents.handoff);
+        if (!validation.ok) return textResult(validation.reason);
+      }
       assertDispatchWrite(input, params.documents !== undefined);
       if (
         input.teamDispatchOnly &&
@@ -333,6 +340,10 @@ export function buildLedgerCommitTool(ctx: LongToolContext): AgentTool {
           file: live.file
         });
       }
+
+      const handoff = continuityFiles.find((file) => file.role === "handoff");
+      const handoffValidation = validatePlanningText(handoff?.content ?? "");
+      if (!handoffValidation.ok) return textResult(handoffValidation.reason);
 
       const missing = [
         ...bodies.flatMap((body, index) =>

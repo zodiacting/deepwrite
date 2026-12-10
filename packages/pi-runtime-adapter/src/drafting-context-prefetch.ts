@@ -160,11 +160,31 @@ async function longPreview(
       throw new Error("Unexpected preview");
     return page;
   };
+  let cardReminders: string | undefined;
   const card = async () => {
     const page = await read(longChapterCardFileId(targetChapterId), 0, 2_500);
-    return page.content.trim()
-      ? `[Active chapter card: ${targetChapterId}]\n${page.content.slice(0, 2_500)}`
-      : "";
+    if (!page.content.trim()) return "";
+    let reminders = "";
+    if (page.nextOffset !== null) {
+      const tailPage = await read(
+        longChapterCardFileId(targetChapterId),
+        Math.max(0, page.totalCharacters - 2_500),
+        2_500
+      );
+      if (
+        tailPage.file.updatedAt === page.file.updatedAt &&
+        tailPage.totalCharacters === page.totalCharacters &&
+        tailPage.nextOffset === null
+      ) {
+        const match =
+          /(?:^|\n)#{1,6}\s*(?:写作叮嘱|Writing reminders)\s*\n([\s\S]*)/iu.exec(
+            tailPage.content
+          );
+        if (match) reminders = match[0].trim().slice(0, 1_000);
+      }
+    }
+    if (reminders) cardReminders = `[Writing reminders]\n${reminders}`;
+    return `[Active chapter card: ${targetChapterId}]\n${page.content.slice(0, 2_500)}`;
   };
   const tail = async (chapterId: string, label: string) => {
     const fileId = longChapterBodyFileId(chapterId);
@@ -205,7 +225,11 @@ async function longPreview(
       input.promptLocale
     )
   );
-  return render(input, [cardText, prevTail, activeTail, state], 6_500);
+  return render(
+    input,
+    [cardText, cardReminders, prevTail, activeTail, state],
+    6_500
+  );
 }
 
 export interface DraftingContextPreparationOptions {

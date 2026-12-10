@@ -18,7 +18,10 @@ import { buildLocalThinking, buildLocalWritingResponse } from "./faux-local";
 import type { AgentRunPlan } from "./kernel/run-plan";
 import { libraryManagementParentPrompt } from "./library-management-runtime";
 import { resolvePortableToolSchemaProfile } from "./portable-tool-schema";
-import { buildLongRuntimeToolBoundary } from "./prompts-long";
+import {
+  buildLongRuntimeToolBoundary,
+  buildLongConversationRoleRules
+} from "./prompts-long";
 import {
   buildEffectiveSystemPrompt,
   buildFollowUpRawUserMessageContent,
@@ -89,7 +92,7 @@ export function planWorkspaceRun(
     agentKey:
       conversationAgentKey(input) +
       (isNovelWritingContext(input)
-        ? `:context:${writingContextRole(input)}`
+        ? `:context:${writingContextRole(input)}:channel:${input.conversationRole ?? "auto"}`
         : ""),
     portableToolSchemaProfile,
     pausesForWriteApproval: input.writeApprovalMode !== "auto-approve",
@@ -153,6 +156,9 @@ export function planWorkspaceRun(
             ? "【长篇改编流程】原长篇保留原文和拆书成果。用户明确要求改编、开写剧本或进入关联剧本时，主智能体调用 open_adaptation_workspace，客户端在本回合结束后创建或打开原书下面的关联剧本，承接当前规划和已有成果；随后在剧本里继续对话。不要仅在原书会话输出剧本后就声称已经保存，也不要要求作者自己找菜单或复制成稿。仅讨论方案或续写小说时保留当前原书。素材库不是前置条件，禁止覆盖原著存剧本。若作者要求进入后等待，不自动写正文。"
             : "",
           input.longAgentProfile ? longScreenplayRequirements(input) : "",
+          input.workspaceContext?.longWorkspace
+            ? buildLongConversationRoleRules(input.conversationRole)
+            : "",
           input.longAgentProfile && input.workspaceContext?.longWorkspace
             ? buildLongRuntimeToolBoundary(tools, input.promptLocale)
             : "",

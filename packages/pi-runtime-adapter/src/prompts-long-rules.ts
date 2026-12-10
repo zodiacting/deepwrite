@@ -1,3 +1,5 @@
+import type { LongConversationRole } from "@maomaoxiezuo/contracts";
+import { PLANNING_PLAIN_LANGUAGE_GUIDANCE } from "./chapter-card-policy";
 import type { PromptLocale } from "@maomaoxiezuo/contracts";
 
 import { joinNames } from "./prompt-locale";
@@ -188,4 +190,18 @@ export function buildLongRuntimeToolBoundary(
     "工具权限以本轮实际清单为准，优先于角色提示词中的固定数量、旧清单与历史回复；未列出的工具不可调用。",
     "由你直接完成本轮写稿、修改或对齐。先看连续性摘要和章节目录，再读取受影响正文及必要相邻证据。全书任务先与作者确认分批范围，批次间沿用摘要。"
   ].join("\n");
+}
+
+/** Appended after saved role prompts so legacy instructions cannot widen access. */
+export function buildLongConversationRoleRules(
+  role: LongConversationRole | undefined
+): string {
+  if (!role || role === "auto") return "";
+  if (role === "planning")
+    return `【规划 / 大纲通道】
+只处理规划、人物设定与章卡。禁止创建或修改章节正文，禁止调用 propose_continuity_commit；要写正文时请作者切至「正文写作」。
+${PLANNING_PLAIN_LANGUAGE_GUIDANCE}`;
+  if (role === "drafting")
+    return "【正文写作通道】\n按已确认章卡写正文并提交连续性记录。禁止修改卷、剧情点、大纲、人物核心档案、章卡及其标题或关系；缺项或方向需调整时请作者切至「规划 / 大纲」。自动预载章卡末尾的「写作叮嘱」只指导语气、避坑与重点，不复制进正文。";
+  return "【审稿 / 质检通道】\n本通道只读。读取已有正文、章卡和事实，输出具体问题与修改建议；禁止创建、修改、删除正文、章卡、结构或提交连续性记录。需要采纳时请作者切至对应的规划或正文通道。";
 }

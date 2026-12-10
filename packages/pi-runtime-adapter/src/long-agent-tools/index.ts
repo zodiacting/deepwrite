@@ -1,9 +1,11 @@
+import { scopedWritingTools } from "../writing-context-tools";
 import type { MaterialQueryRunner } from "../material-query-runtime";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import type {
   AgentWriteApprovalMode,
   CommandResult,
   LongAgentProfile,
+  LongConversationRole,
   LongChapterBodyChange,
   LongCharacterFileChange,
   LongCommitChapterInput,
@@ -103,6 +105,7 @@ export type LongAgentToolDetails =
 export interface BuildLongWorkspaceToolsInput extends TeamDispatchToolsInput {
   workspace: LongWorkspaceRuntimeContext;
   profile: LongAgentProfile;
+  conversationRole?: LongConversationRole;
   sessionId: string;
   runId: string;
   writeApprovalMode?: AgentWriteApprovalMode;
@@ -143,7 +146,9 @@ export function buildLongWorkspaceTools(
   if (ctx.capabilities.has("commit_ledger")) {
     tools.push(buildLedgerCommitTool(ctx));
   }
-  return tools;
+  return input.conversationRole && input.conversationRole !== "auto"
+    ? scopedWritingTools(tools, input.conversationRole)
+    : tools;
 }
 
 export { isLongAgentToolDetails } from "./tool-details";
