@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.1.1",
-  "title": "毛毛写作 2.1.1",
-  "publishedAt": "2026-12-09T16:32:55.102Z",
+  "version": "2.1.2",
+  "title": "毛毛写作 2.1.2",
+  "publishedAt": "2026-12-10T01:35:25.803Z",
   "releaseNotes": [
-    "开书无需配置双模型，简化作品创建流程",
-    "创建作品不再自动改写阶段模型偏好，沿用当前会话模型",
-    "保留独立阶段模型设置及素材、云端技能选择"
+    "统一当前会话模型，移除双模型配置与隐式切换，支持思考的模型默认标准档位",
+    "新增章节文风锚点选择与管理，优化正文局部润色及写作约束",
+    "同步短剧与长短篇云端工艺技能，统一规划、正文、审稿与自检修订阶段"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.1.1",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.1.2",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
