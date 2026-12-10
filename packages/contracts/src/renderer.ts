@@ -1,3 +1,4 @@
+export * from "./long-conversation-role";
 export { ExternalRunRecoverySchema } from "./external-control/run-tools";
 export { AppAlertManifestSchema, AppAlertSnapshotSchema } from "./app-alert";
 export { ModelCallTraceSchema } from "./session/subagent";

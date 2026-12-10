@@ -1,3 +1,4 @@
+import { LongConversationRoleSchema } from "../long-conversation-role";
 import { ScriptAdaptationSourceSchema } from "../script-adaptation";
 import { LibraryManagementRuntimeContextSchema } from "../library-management";
 import { TeamManagementRuntimeContextSchema } from "../agent-team-management";
@@ -88,6 +89,8 @@ export const SessionPromptCommandPayloadSchema = z
   .object({
     sessionId: z.string().min(1),
     message: z.string().trim().min(1).max(SESSION_PROMPT_MAX_MESSAGE_LENGTH),
+    /** Explicit function of this long-form conversation; auto keeps legacy routing. */
+    conversationRole: LongConversationRoleSchema.optional(),
     conversationHistory: SessionConversationHistorySchema.optional(),
     conversationHistoryMode: z.literal("replace").optional(),
     /** Summary of turns older than `conversationHistory`, if any. */

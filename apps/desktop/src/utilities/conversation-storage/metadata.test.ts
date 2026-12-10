@@ -120,6 +120,7 @@ describe("bounded metadata persistence and queries", () => {
             type: "setMetadata",
             value: {
               sessionId: `session-${index}`,
+              conversationRole: "planning",
               draft: "巨大草稿".repeat(2000),
               future: { big: "未来字段".repeat(2000) },
               createdAt: "2026-01-01T00:00:00.000Z"
@@ -142,6 +143,11 @@ describe("bounded metadata persistence and queries", () => {
           (session) =>
             session.metadata.draft === undefined &&
             session.metadata.future === undefined
+        )
+      ).toBe(true);
+      expect(
+        page.sessions.every(
+          (session) => session.metadata.conversationRole === "planning"
         )
       ).toBe(true);
       seen.push(...page.sessions.map((session) => session.sessionId));

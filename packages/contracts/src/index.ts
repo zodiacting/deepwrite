@@ -1,3 +1,4 @@
+export * from "./long-conversation-role";
 export {
   BUILTIN_AGENT_METADATA,
   DEFAULT_LONG_AGENT_WELCOME_SHORTCUTS

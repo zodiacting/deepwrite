@@ -83,6 +83,9 @@ export function createAgentRunInput(
     runId,
     sessionId: payload.sessionId,
     prompt: payload.message,
+    ...(payload.conversationRole
+      ? { conversationRole: payload.conversationRole }
+      : {}),
     ...(payload.conversationHistory?.length
       ? { conversationHistory: payload.conversationHistory }
       : {}),

@@ -7,6 +7,7 @@ import { prepareMaomaoCloudSkillContext } from "../maomao-cloud-skill-context";
 import {
   CommandEnvelopeSchema,
   SessionPromptAcceptedPayloadSchema,
+  SessionPromptCommandPayloadSchema,
   createEnvelope,
   conversationPromptBudgetError,
   isCloudWebSearchAvailable,
@@ -136,7 +137,7 @@ export async function handleSessionCommands(
           thinkingLevel: _requestedThinkingLevel,
           temperature: _requestedTemperature,
           ...promptPayload
-        } = command.payload;
+        } = SessionPromptCommandPayloadSchema.parse(command.payload);
         const generalSettings = (await ctx.requireGeneralSettingsStore().list())
           .settings;
         const compaction = await resolveContextCompactionRun(

@@ -6,6 +6,7 @@ import type { JsonNodes, ValueRef } from "./json-nodes";
 
 const SUMMARY_FIELDS = new Set([
   "sessionId",
+  "conversationRole",
   "createdAt",
   "updatedAt",
   "title",
