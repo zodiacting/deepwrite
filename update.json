@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.1.4",
-  "title": "毛毛写作 2.1.4",
-  "publishedAt": "2026-12-10T10:16:07.859Z",
+  "version": "2.1.5",
+  "title": "毛毛写作 2.1.5",
+  "publishedAt": "2026-12-10T13:39:31.264Z",
   "releaseNotes": [
-    "恢复网文自然叙述、人物心理与原书文风，取消强制碎句和动作化约束",
-    "开书、续写和手动润色统一为按需修订，修复旧默认提示词及相关入口",
-    "云端五个网文工艺技能已同步恢复，保留现有作品与模型选择"
+    "恢复自然叙述、心理描写与原书文风，改进正文质量反馈和局部润色边界。",
+    "完善开书与长篇规划入口、写作引导及异常恢复。",
+    "同步云端长篇与短篇工艺技能，按规划、正文和审稿阶段加载所需上下文。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.1.4",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.1.5",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
