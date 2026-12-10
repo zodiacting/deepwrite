@@ -601,6 +601,16 @@ export function selectRelevantSkillReferences(
     ({ skill }) => skill.content.length <= 5_500
   )?.skill;
   if (exemplar && allowedWritingSkill(exemplar, role)) selected.push(exemplar);
+  if (role === "review") {
+    const reviewCards = (context?.attachedSkills ?? []).filter(
+      (skill) =>
+        parents.has(skill.id.split(":ref:")[0]!) &&
+        allowedWritingSkill(skill, role) &&
+        (isReviewerProseCard(skill) || isReviewerPoisonChecklist(skill)) &&
+        skill.content.length <= 8_000
+    );
+    return reviewCards.length ? reviewCards.slice(0, 2) : selected;
+  }
   if (drafting) {
     const contrast = candidates.find(isContrastiveProseReference);
     if (contrast && !selected.some((item) => item.id === contrast.id))

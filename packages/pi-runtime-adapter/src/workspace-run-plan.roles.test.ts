@@ -52,3 +52,32 @@ it("adds plain language requirements and immutable channel boundaries", () => {
   expect(buildLongConversationRoleRules("review")).toContain("只读");
   expect(buildLongConversationRoleRules("auto")).toBe("");
 });
+
+it("preloads reviewer cards even for a neutral explicit-review prompt", async () => {
+  const { selectRelevantSkillReferences } =
+    await import("./workspace-skill-references");
+  const entry = {
+    id: "cloud:review",
+    title: "review",
+    content: "entry",
+    source: "attached-skill" as const
+  };
+  const cards = ["anti-ai-review.md", "reader-poison-checklist.md"].map(
+    (name) => ({
+      ...entry,
+      id: `${entry.id}:ref:${name}`,
+      title: `references/${name}`,
+      content: name
+    })
+  );
+  const run = {
+    ...input,
+    prompt: "继续",
+    conversationRole: "review" as const,
+    workspaceContext: {
+      ...input.workspaceContext,
+      attachedSkills: [entry, ...cards]
+    }
+  };
+  expect(selectRelevantSkillReferences(run, [entry])).toEqual(cards);
+});
