@@ -38,7 +38,7 @@ import {
   type LongWorkspaceSelection
 } from "../types/longWorkspace";
 import AppIcon from "./AppIcon.vue";
-import BookChapterStyleAnchors from "./BookChapterStyleAnchors.vue";
+
 import EditorPaneToggle from "./EditorPaneToggle.vue";
 import EditorTextTools from "./EditorTextTools.vue";
 import { useEditorDocumentVersions } from "../composables/useEditorDocumentVersions";
@@ -97,6 +97,10 @@ import {
 import { useTextViewMode } from "../composables/useTextViewMode";
 import { useLongEntryReorder } from "../composables/useLongEntryReorder";
 import { vLongPressReorder } from "../directives/longPressReorder";
+
+const BookChapterStyleAnchors = defineAsyncComponent(
+  () => import("./BookChapterStyleAnchors.vue")
+);
 
 const DocumentVersionDialog = defineAsyncComponent(
   () => import("./DocumentVersionDialog.vue")

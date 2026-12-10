@@ -58,7 +58,7 @@ import { useEditorFindReplace } from "../composables/useEditorFindReplace";
 import { revealTextareaOffset } from "../utils/textareaMirror";
 import { richMarkdownEditorAt } from "../utils/richMarkdownBridge";
 import AppIcon from "./AppIcon.vue";
-import BookChapterStyleAnchors from "./BookChapterStyleAnchors.vue";
+
 import { bookStyleAnchorSelections } from "../composables/bookStyleAnchorState";
 import EditorTextTools from "./EditorTextTools.vue";
 import { useEditorDocumentVersions } from "../composables/useEditorDocumentVersions";
@@ -90,6 +90,10 @@ import {
 import PreviewOutlinePopover from "./PreviewOutlinePopover.vue";
 
 const t = createScopedTranslator("components.rightEditorPane");
+
+const BookChapterStyleAnchors = defineAsyncComponent(
+  () => import("./BookChapterStyleAnchors.vue")
+);
 
 const DocumentVersionDialog = defineAsyncComponent(
   () => import("./DocumentVersionDialog.vue")
