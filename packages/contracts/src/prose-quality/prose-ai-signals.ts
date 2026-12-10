@@ -8,6 +8,7 @@ import {
   HARD_SIGNALS,
   METAPHOR,
   NARRATION_PATTERNS,
+  NARRATION_SUMMARY,
   ONOMATOPOEIA,
   OPENING_CLICHE,
   SENSORY,
@@ -104,7 +105,10 @@ export function auditProseAiSignals(
 ): ProseAiSignalsReport {
   const { paragraphs, paragraphLineIndices } = splitProseBody(text);
   const scans = scanProseBodyDialogue(paragraphs, paragraphLineIndices, true);
+  // Quoted emphasis remains a symbol readout, never prose-pattern evidence.
+  const narrations = scanProseBodyDialogue(paragraphs, paragraphLineIndices);
   const hits: ProseAiSignalEvidence[] = [];
+  const weakByRow = new Map<number, { offset: number; label: string }[]>();
   const hardHits = new Map<string, ProseAiSignalHit>();
   const quotas = new Map<string, number>();
   const record: RecordProseSignal = (
@@ -123,13 +127,28 @@ export function auditProseAiSignals(
     } = options;
     const count = (quotas.get(group) ?? 0) + 1;
     quotas.set(group, count);
+    const advisory =
+      ([1, 3, 5, 8, 9].includes(standard) &&
+        !HARD_SIGNALS.some(([name]) => name === label)) ||
+      label === "尾段过长";
+    if (
+      advisory &&
+      !displayOnly &&
+      scope === "local" &&
+      [1, 3, 5].includes(standard) &&
+      narrations[row]!.narration[offset] !== "\n"
+    ) {
+      const weak = weakByRow.get(row) ?? [];
+      weak.push({ offset, label });
+      weakByRow.set(row, weak);
+    }
     hits.push({
       standard: `S${standard}`,
       label,
       paragraph: row + 1,
       snippet: snippetAt(paragraphs[row]!, offset),
-      mandatory: !displayOnly && quota === 0,
-      needsEdit: !displayOnly && count > quota,
+      mandatory: !displayOnly && !advisory && quota === 0,
+      needsEdit: !displayOnly && !advisory && count > quota,
       position,
       scope
     });
@@ -150,7 +169,8 @@ export function auditProseAiSignals(
   let priorLength = 0;
 
   paragraphs.forEach((paragraph, row) => {
-    const { narration, emphasisOffsets } = scans[row]!;
+    const { narration } = narrations[row]!;
+    const { emphasisOffsets } = scans[row]!;
     const ignored: [number, number][] = [];
     const match = (
       pattern: RegExp,
@@ -191,10 +211,15 @@ export function auditProseAiSignals(
         record(standard, label, row, found.index, { quota })
       );
     const sentenceMatches = SENTENCE_PATTERNS.flatMap(([label, pattern]) =>
-      Array.from(narration.matchAll(pattern), (found) => ({
-        label,
-        offset: found.index!
-      }))
+      // Keep the existing contrast around quoted terms (不是“甲”，是乙),
+      // but never start a prose match inside quoted material itself.
+      Array.from(
+        (label === "否定对举" ? scans[row]!.narration : narration).matchAll(
+          pattern
+        )
+      )
+        .filter((found) => narration[found.index!] !== "\n")
+        .map((found) => ({ label, offset: found.index! }))
     );
     sentenceMatches.sort((left, right) => left.offset - right.offset);
     for (const { label, offset } of sentenceMatches)
@@ -266,6 +291,11 @@ export function auditProseAiSignals(
       match(TRAILING_SUMMARY, (found) =>
         record(17, "总结式收尾", row, found.index, ending)
       );
+    match(NARRATION_SUMMARY, (found) =>
+      record(17, "旁白复述点题", row, found.index, {
+        position: row >= paragraphs.length - 2 ? "ending" : "any"
+      })
+    );
     if (row === paragraphs.length - 1 && nonWhitespaceLength(paragraph) > 45)
       record(17, "尾段过长", row, 0, ending);
     if (TIMESTAMP.test(narration)) timestamps.push({ row, offset: 0 });
@@ -289,7 +319,30 @@ export function auditProseAiSignals(
   for (const [char, { row, offset }] of narrationHan)
     if (hanCounts.get(char)! <= 2)
       record(10, `生僻字·${char}`, row, offset, { displayOnly: true });
-  const readings = collectProseShapeSignals(paragraphs, scans, tier, record);
+  const readings = collectProseShapeSignals(
+    paragraphs,
+    narrations,
+    tier,
+    record
+  );
+  for (const [row, weak] of weakByRow) {
+    // A phrase detected by two rules is still only one location.
+    if (
+      new Set(weak.map(({ offset }) => offset)).size < 3 ||
+      new Set(weak.map(({ label }) => label)).size < 2
+    )
+      continue;
+    hits.push({
+      standard: "S3",
+      label: "同段AI味扎堆",
+      paragraph: row + 1,
+      snippet: snippetAt(paragraphs[row]!, weak[0]!.offset),
+      mandatory: false,
+      needsEdit: true,
+      position: row >= paragraphs.length - 2 ? "ending" : "any",
+      scope: "local"
+    });
+  }
   hits.sort(
     (left, right) =>
       Number(left.standard.slice(1)) - Number(right.standard.slice(1)) ||

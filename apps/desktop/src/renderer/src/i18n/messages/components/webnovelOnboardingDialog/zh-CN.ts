@@ -1,20 +1,13 @@
 export default {
-  title: "写作智能体与阶段模型",
-  subtitle: "配置写作智能体的规划与正文模型，以及作品使用的云端技能。",
-  close: "关闭写作智能体与阶段模型",
+  createBook: "新建作品",
+  dismissBanner: "关闭写作引导提示",
+  title: "写作引导",
+  subtitle:
+    "选择作品，调整云端技能、创作轨道与赛道设置。写作使用对话框中的当前模型。",
+  close: "关闭写作引导",
   targetBookTitle: "目标作品与赛道定位",
-  noBooksForConfig: "还没有作品。可先保存全局双模型配置，或去开书。",
+  noBooksForConfig: "还没有作品，先创建一部作品即可开始写作。",
   selectBookForBindings: "选择作品后可配置云端技能。",
-  modelsAndBindingsTitle: "规划 / 正文模型预设",
-  planningModel: "规划模型",
-  draftingModel: "正文 / 润色模型",
-  chooseModel: "选择模型",
-  thinkingDepth: "思考深度",
-  temperature: "温度",
-  autoSwitch: "按创作阶段自动切换模型",
-  autoSwitchHint:
-    "同一写作智能体在规划阶段使用规划模型，进入正文阶段使用正文模型；阶段内手动选择的模型与参数会保留。",
-  noModels: "暂无模型。请登录并到设置刷新模型列表，再回来配置。",
   presetFanqie: "强冲突快爽流（危机反差·破局打脸）",
   presetCraft: "经营手艺发育流（生存细账·造物基建）",
   presetBrainhole: "脑洞反差轻喜流（摆烂整活·吃瓜迪化）",
@@ -25,13 +18,6 @@ export default {
   trackPreset: "商业赛道与开篇引擎",
   existingBook: "目标作品",
   chooseExistingBook: "选择一个已有作品",
-  teamTitle: "云端智能体团队",
-  singleAgentMode: "单主创模式（不启用团队）",
-  teamPreview: "规划岗：{planning}；写作岗：{drafting}",
-  none: "无",
-  syncTeam: "同步应用到当前云端团队",
-  syncTeamHint:
-    "规划模型分给策划、节拍和审稿岗，正文模型分给写作岗。审稿岗默认轻思考。",
   cloudSkillsTitle: "云端技能（仅选择项写入作品绑定）",
   skillsLoading: "正在同步当前账号已授权的云端技能…",
   noCloudSkills: "没有可用的云端技能；你可以继续配置。",
@@ -43,7 +29,6 @@ export default {
   cancel: "取消",
   saveConfig: "保存配置",
   applying: "正在保存…",
-  bannerText: "为网文配置规划与正文双模型",
-  openGuide: "写作智能体与阶段模型",
-  dismissBanner: "关闭双模型配置提示"
+  bannerText: "设置作品技能与创作轨道",
+  openGuide: "写作引导"
 };

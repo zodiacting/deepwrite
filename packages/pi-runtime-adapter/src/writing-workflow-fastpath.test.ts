@@ -597,7 +597,7 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
     const alertVerdict = auditProseFastGate(dirtyText);
     expect(alertVerdict?.status).toBe("ALERT");
     expect(alertVerdict?.alerts.join(" ")).toContain("段间未空行");
-    expect(alertVerdict?.alerts.join(" ")).toContain("文字墙");
+    expect(alertVerdict?.alerts.join(" ")).not.toContain("连续");
     expect(alertVerdict?.alerts.join(" ")).toContain("高频AI套词");
     expect(formatProseGeometryReceipt(dirtyText)).toContain(
       "硬指标机检：ALERT"

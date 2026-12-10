@@ -21,7 +21,7 @@ describe("WorkspaceFeatureModules boundary", () => {
     }
     expect(source).toContain("<SettingsPage");
     expect(source).not.toContain("<AgentTeamSettingsPanel");
-    expect(source).toContain('t("stageModels")');
+    expect(source).toContain('t("writingGuide")');
     expect(source).toContain("<WorkspaceDirectoryFeature");
     expect(source).not.toContain("<ModelSettingsFeature");
     expect(source).not.toContain("LearningImitation");
@@ -63,7 +63,7 @@ describe("WorkspaceFeatureModules boundary", () => {
     expect(source).not.toContain("DialogHost");
   });
 
-  it("keeps settings whole and replaces legacy team navigation with stage setup", () => {
+  it("keeps settings whole and replaces legacy team navigation with writing guide", () => {
     expect(source).toContain("v-if=\"module.kind === 'settings'\"");
     expect(source).toContain(':initial-category="module.initialCategory"');
     expect(source).not.toContain(":authoring-generating=");

@@ -150,3 +150,82 @@ it("never polishes screenplay creation", async () => {
   });
   expect(run).not.toHaveBeenCalled();
 });
+
+it("allows substantial sentence restructuring outside the old substitution list", () => {
+  const before = "林岚眼神微眯，拿出钥匙，然而门还是打不开，她只好等在门边。";
+  const after = "林岚眯起眼睛，拿出钥匙。可门还是打不开，她只好等在门边。";
+  expect(
+    validateProseLocalPolishPatch(before, {
+      edits: [{ paragraph: 1, before, after }]
+    })
+  ).toEqual({ ok: true, text: after });
+});
+it.each([
+  ["林岚眼神微眯，拿出钥匙，没有开门。", "林岚眯起眼睛，拿出钥匙，开门。"],
+  ["林岚眼神微眯，问道：“明天三点见。”", "林岚眯起眼睛，问道：“明天四点见。”"],
+  [
+    "林岚眼神微眯，拿出钥匙。",
+    "林岚眯起眼睛，拿出钥匙。她突然撞见新的敌人，立刻转身逃走，并且在路上又遇见了别人。"
+  ],
+  [
+    "林岚眼神微眯，拿出钥匙，明天三点还给赵敏。",
+    "林岚眯起眼睛，拿出钥匙，明天四点还给赵敏。"
+  ]
+])(
+  "rejects changed facts, negation, dialogue or excessive expansion",
+  (before, after) => {
+    expect(
+      validateProseLocalPolishPatch(before, {
+        edits: [{ paragraph: 1, before, after }]
+      }).ok
+    ).toBe(false);
+  }
+);
+
+it("preserves named weapons, relative times and explicit dialogue ownership", () => {
+  const before =
+    "陆景行眼神微眯，攥着青霜剑，明日去洛水城。林岚说道：“走。”赵敏答道：“等。”";
+  for (const after of [
+    before.replace("眼神微眯", "眯起眼睛").replace("青霜剑", "旧木刀"),
+    before.replace("眼神微眯", "眯起眼睛").replace("明日", "今日"),
+    before
+      .replace("眼神微眯", "眯起眼睛")
+      .replace(
+        "林岚说道：“走。”赵敏答道：“等。”",
+        "赵敏说道：“走。”林岚答道：“等。”"
+      )
+  ])
+    expect(
+      validateProseLocalPolishPatch(before, {
+        edits: [{ paragraph: 1, before, after }]
+      }).ok
+    ).toBe(false);
+});
+
+it("targets only clustered paragraphs and includes their local expression reasons", () => {
+  const weak = "他仿佛没听见。";
+  const clustered = "他仿佛没听见，仿佛没看见，如同没来过。";
+  const targets = buildProseLocalPolishRequest(
+    `${weak}\n\n${clustered}`,
+    "A"
+  )?.targets;
+  expect(targets).toHaveLength(1);
+  expect(targets?.[0]).toMatchObject({ paragraph: 2, before: clustered });
+  expect(targets?.[0]?.reasons).toEqual(
+    expect.arrayContaining(["同段AI味扎堆", "仿佛", "如同"])
+  );
+  expect(targets?.[0]?.reasons).not.toEqual(
+    expect.arrayContaining(["超长段", "句长过匀", "比喻偏密"])
+  );
+});
+
+it("cannot add plausible life details while removing a stock expression", () => {
+  const before = "林岚眼神微眯，拿出钥匙。";
+  expect(
+    validateProseLocalPolishPatch(before, {
+      edits: [
+        { paragraph: 1, before, after: "林岚眯起眼睛，拿出钥匙，拿出茶杯。" }
+      ]
+    }).ok
+  ).toBe(false);
+});

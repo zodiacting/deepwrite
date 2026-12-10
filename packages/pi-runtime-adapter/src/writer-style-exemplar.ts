@@ -66,8 +66,11 @@ export function loadBookChapterStyleAnchor(input: AgentRunInput): string {
     "";
   if (
     hasUserStyleExemplarOverride(input) ||
-    !isAfterFirstChapter(input) ||
-    styleAnchorSourceFromAgentsMd(agentsMd) !== "book_chapter_1"
+    (styleAnchorSourceFromAgentsMd(agentsMd) === "book_chapter_1" &&
+      !isAfterFirstChapter(input)) ||
+    !["book_chapter_1", "book_chapters"].includes(
+      styleAnchorSourceFromAgentsMd(agentsMd)
+    )
   )
     return "";
   const excerpt = (extractStyleAnchorBlockFromAgentsMd(agentsMd) ?? "")
@@ -76,7 +79,7 @@ export function loadBookChapterStyleAnchor(input: AgentRunInput): string {
     .map((line) => line.slice(2))
     .join("\n");
   return excerpt
-    ? `【本书第 1 章自举文风锚点：仅学习表达，禁止当作本章剧情事实】\n${excerpt}`
+    ? `【本书章节文风锚点：仅学习表达，禁止当作本章剧情事实】\n${excerpt}`
     : "";
 }
 

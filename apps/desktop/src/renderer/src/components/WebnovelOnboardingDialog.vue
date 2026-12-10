@@ -1,38 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type {
-  AgentTeamCatalogView,
-  AgentTeamProfileView,
-  AgentTeamMemberModelInput,
   LinkedSkillIdsByKind,
-  ModelConfig,
   SkillKind,
-  ThinkingLevel
+  CloudSkillCatalogItem
 } from "@maomaoxiezuo/contracts/renderer";
+import type { WebnovelOnboardingExecutionInput } from "../composables/useWebnovelOnboardingExecution";
 import {
   DEFAULT_WEBNOVEL_NARRATIVE_MODE,
   type WebnovelNarrativeMode
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 import { locale } from "../i18n";
-import { buildModelSelectOptions } from "../utils/modelSelectOptions";
 import type { WebnovelTrackPresetId } from "../utils/webnovelOnboardingPrompts";
-import {
-  defaultSlotForDualModel,
-  detectDualModelPreset,
-  dualModelPresetApplicationHint,
-  dualModelPresetText,
-  isLightweightDraftingModel,
-  resolveDualModelPreset,
-  type DualModelKind,
-  type DualModelPresetId
-} from "../utils/dualModelPresets";
-import type {
-  DualModelSlotPreference,
-  DualModelStageCategory,
-  DualModelWorkflowPreferences
-} from "../utils/dualModelWorkflowPreferences";
-import type { CloudSkillCatalogItem } from "@maomaoxiezuo/contracts/renderer";
 import { useBookCloudSkills } from "../composables/useBookCloudSkills";
 import { formatWebnovelHubText } from "../utils/webnovelWorkflowHubText";
 import { readBookAgentsMd } from "../utils/bookAgentsMd";
@@ -45,12 +25,6 @@ export interface OnboardingWritableBook {
   workspaceType: "short" | "script" | "long";
   linkedSkillIdsByKind: LinkedSkillIdsByKind;
 }
-export interface OnboardingTeamMemberTarget {
-  teamId: string;
-  parentAgentId: string;
-  memberId: string;
-  role: "planning" | "drafting";
-}
 export type OnboardingBookPlan =
   | {
       mode: "existing";
@@ -62,31 +36,12 @@ export type OnboardingBookPlan =
   | { mode: "none" };
 
 const t = createScopedTranslator("components.webnovelOnboardingDialog");
-const labels = createScopedTranslator(
-  "components.conversationModelConfigSelect"
-);
 const emit = defineEmits<{
   close: [];
-  save: [
-    payload: {
-      preferences: DualModelWorkflowPreferences;
-      teamBindings: AgentTeamMemberModelInput[];
-      bookPlan: OnboardingBookPlan;
-      linkedSkillIdsByKind: LinkedSkillIdsByKind;
-      skillsLoaded: boolean;
-      selectedTeamId: string | null;
-      selectedTeam: AgentTeamProfileView | null;
-      syncTeam: boolean;
-      initialPrompt: string;
-      sendImmediately: boolean;
-      locale: "zh-CN" | "en-US";
-      afterSave: "close";
-      onComplete?: (ok: boolean) => void;
-    }
-  ];
+  createBook: [];
+  save: [payload: WebnovelOnboardingExecutionInput];
 }>();
 
-const autoSwitch = ref(true);
 const selectedBookId = ref("");
 const trackPresetId = ref<WebnovelTrackPresetId>("none");
 const narrativeMode = ref<WebnovelNarrativeMode>(
@@ -108,15 +63,6 @@ const {
   loading: skillsLoading,
   refresh: refreshCloudSkills
 } = useBookCloudSkills();
-const planning = ref<DualModelSlotPreference>({ modelId: null });
-const drafting = ref<DualModelSlotPreference>({ modelId: null });
-const presetIds = ref<Record<DualModelKind, DualModelPresetId>>({
-  planning: "custom",
-  drafting: "custom"
-});
-const presetText = computed(() => dualModelPresetText(locale.value));
-const modelOptions = computed(() => buildModelSelectOptions(props.models));
-const hasModels = computed(() => modelOptions.value.length > 0);
 const trackPresetOptions = computed(() => [
   { value: "craft_farming", label: t("presetCraft") },
   { value: "brainhole_light", label: t("presetBrainhole") },
@@ -145,54 +91,11 @@ const narrativeModeOptions = computed(() => [
 
 const props = defineProps<{
   open: boolean;
-  models: readonly ModelConfig[];
-  preferences: DualModelWorkflowPreferences;
-  currentCategory: DualModelStageCategory | null;
   books: readonly OnboardingWritableBook[];
   activeBookId: string | null;
   activeWorkspaceType: "short" | "script" | "long" | null;
-  agentTeamCatalog: AgentTeamCatalogView | null;
-  teamTargets?: readonly OnboardingTeamMemberTarget[];
   executing?: boolean;
 }>();
-
-function modelFor(id: string | null): ModelConfig | undefined {
-  return props.models.find((model) => model.id === id);
-}
-
-function initialSlot(
-  kind: DualModelKind,
-  stored: DualModelSlotPreference | undefined
-): DualModelSlotPreference {
-  const suggested =
-    kind === "planning"
-      ? props.models[0]
-      : (props.models[1] ?? props.models[0]);
-  const model = modelFor(stored?.modelId ?? null) ?? suggested;
-  if (!model) return { modelId: null };
-  const hasStoredSettings =
-    stored?.modelId === model.id && stored.thinkingLevel !== undefined;
-  const storedLevelIsValid =
-    stored?.thinkingLevel === "off" ||
-    (stored?.thinkingLevel !== undefined &&
-      model.thinkingLevelOptions.includes(stored.thinkingLevel));
-  const defaults = defaultSlotForDualModel(kind, model);
-  const thinkingLevel =
-    hasStoredSettings && storedLevelIsValid
-      ? stored!.thinkingLevel!
-      : defaults.thinkingLevel;
-  const temperature =
-    hasStoredSettings && storedLevelIsValid && stored?.thinkingLevel === "off"
-      ? (stored.temperature ?? defaults.temperature)
-      : defaults.temperature;
-  return {
-    modelId: model.id,
-    thinkingLevel,
-    ...(thinkingLevel === "off" && temperature !== undefined
-      ? { temperature }
-      : {})
-  };
-}
 
 function copySkills(value?: LinkedSkillIdsByKind): LinkedSkillIdsByKind {
   return {
@@ -218,15 +121,6 @@ function resetDraft(): void {
   trackPresetId.value = "none";
   narrativeMode.value = DEFAULT_WEBNOVEL_NARRATIVE_MODE;
   narrativeModeDirty.value = false;
-  autoSwitch.value = props.preferences.onboardingDismissed
-    ? props.preferences.enabled
-    : true;
-  planning.value = initialSlot("planning", props.preferences.planning);
-  drafting.value = initialSlot("drafting", props.preferences.drafting);
-  presetIds.value = {
-    planning: detectPreset("planning", planning.value),
-    drafting: detectPreset("drafting", drafting.value)
-  };
   linkedSkillIdsByKind.value = copySkills(
     selectedBook.value?.linkedSkillIdsByKind
   );
@@ -273,134 +167,14 @@ watch(
   },
   { immediate: true }
 );
-watch(
-  () => props.models,
-  () => {
-    if (!props.open) return;
-    if (!planning.value.modelId)
-      planning.value = initialSlot("planning", props.preferences.planning);
-    if (!drafting.value.modelId)
-      drafting.value = initialSlot("drafting", props.preferences.drafting);
-  }
-);
 watch(selectedBookId, () => {
   linkedSkillIdsByKind.value = copySkills(
     selectedBook.value?.linkedSkillIdsByKind
   );
   void refreshNarrativeMode();
 });
-function settingsFor(kind: DualModelKind): DualModelSlotPreference {
-  return kind === "planning" ? planning.value : drafting.value;
-}
-
-function detectPreset(
-  kind: DualModelKind,
-  slot: DualModelSlotPreference
-): DualModelPresetId {
-  const model = modelFor(slot.modelId);
-  return model && slot.thinkingLevel
-    ? detectDualModelPreset(
-        kind,
-        slot as { thinkingLevel: ThinkingLevel },
-        model
-      )
-    : "custom";
-}
-
-function presetOptions(kind: DualModelKind) {
-  return presetText.value[kind].map((option) => ({
-    value: option.id,
-    label: option.label,
-    description: option.hint
-  }));
-}
-
-function presetHint(kind: DualModelKind): string {
-  return dualModelPresetApplicationHint(
-    locale.value,
-    kind,
-    settingsFor(kind) as { thinkingLevel: ThinkingLevel; temperature?: number }
-  );
-}
-
-function selectPreset(kind: DualModelKind, presetId: string): void {
-  const slot = settingsFor(kind);
-  const model = modelFor(slot.modelId);
-  presetIds.value[kind] = presetId as DualModelPresetId;
-  if (!model || presetId === "custom") return;
-  const resolved = resolveDualModelPreset(kind, presetId, model);
-  const next: DualModelSlotPreference = {
-    modelId: model.id,
-    thinkingLevel: resolved.thinkingLevel,
-    ...(resolved.temperature === undefined
-      ? {}
-      : { temperature: resolved.temperature })
-  };
-  if (kind === "planning") planning.value = next;
-  else drafting.value = next;
-}
-
-function thinkingOptions(slot: DualModelSlotPreference) {
-  const model = modelFor(slot.modelId);
-  return [
-    { value: "off", label: labels("off") },
-    ...(model?.thinkingLevelOptions ?? []).map((value) => ({
-      value,
-      label: value
-    }))
-  ];
-}
-
-function temperatures(slot: DualModelSlotPreference) {
-  return (modelFor(slot.modelId)?.temperatureOptions ?? []).map((value) => ({
-    value,
-    label: String(value)
-  }));
-}
-
-function selectModel(kind: DualModelKind, value: string | number): void {
-  const model = modelFor(String(value));
-  const next = model
-    ? {
-        modelId: model.id,
-        ...defaultSlotForDualModel(kind, model)
-      }
-    : { modelId: null };
-  if (kind === "planning") planning.value = next;
-  else drafting.value = next;
-  presetIds.value[kind] = model
-    ? kind === "planning"
-      ? "deep"
-      : "vivid"
-    : "custom";
-}
-
-function updateThinkingLevel(
-  kind: DualModelKind,
-  value: string | number
-): void {
-  settingsFor(kind).thinkingLevel = String(value) as ThinkingLevel;
-  presetIds.value[kind] = "custom";
-}
-
-function updateTemperature(kind: DualModelKind, value: string | number): void {
-  settingsFor(kind).temperature = Number(value);
-  presetIds.value[kind] = "custom";
-}
-
-function storedSlot(slot: DualModelSlotPreference): DualModelSlotPreference {
-  return {
-    modelId: slot.modelId,
-    ...(slot.thinkingLevel !== undefined
-      ? { thinkingLevel: slot.thinkingLevel }
-      : {}),
-    ...(slot.thinkingLevel === "off" && slot.temperature !== undefined
-      ? { temperature: slot.temperature }
-      : {})
-  };
-}
-
 function saveAndApply(): void {
+  if (!selectedBook.value || props.executing) return;
   const bookPlan: OnboardingBookPlan = selectedBook.value
     ? {
         mode: "existing",
@@ -412,21 +186,10 @@ function saveAndApply(): void {
           : { narrativeMode: narrativeMode.value })
       }
     : { mode: "none" };
-  const preferences: DualModelWorkflowPreferences = {
-    ...props.preferences,
-    enabled: autoSwitch.value,
-    planning: storedSlot(planning.value),
-    drafting: storedSlot(drafting.value)
-  };
   emit("save", {
-    preferences,
-    teamBindings: [],
     bookPlan,
     linkedSkillIdsByKind: copySkills(linkedSkillIdsByKind.value),
     skillsLoaded: skillsLoaded.value,
-    selectedTeamId: null,
-    selectedTeam: null,
-    syncTeam: false,
     initialPrompt: "",
     sendImmediately: false,
     locale: locale.value === "en-US" ? "en-US" : "zh-CN",
@@ -554,83 +317,6 @@ function skillSelected(skillId: string): boolean {
               <p>{{ t("noBooksForConfig") }}</p>
             </div>
           </section>
-          <section class="config-section">
-            <h3>{{ t("modelsAndBindingsTitle") }}</h3>
-            <p v-if="!hasModels" class="model-note">{{ t("noModels") }}</p>
-            <div v-else class="onboarding-model-cards">
-              <section
-                v-for="kind in ['planning', 'drafting'] as const"
-                :key="kind"
-                class="onboarding-model-card"
-              >
-                <h3>
-                  {{
-                    t(kind === "planning" ? "planningModel" : "draftingModel")
-                  }}
-                </h3>
-                <PopupSelect
-                  :model-value="settingsFor(kind).modelId ?? ''"
-                  :options="modelOptions"
-                  :accessible-label="
-                    t(kind === 'planning' ? 'planningModel' : 'draftingModel')
-                  "
-                  :placeholder="t('chooseModel')"
-                  :menu-z-index="2100"
-                  @update:model-value="selectModel(kind, $event)"
-                />
-                <template v-if="settingsFor(kind).modelId">
-                  <PopupSelect
-                    :model-value="presetIds[kind]"
-                    :options="presetOptions(kind)"
-                    :accessible-label="presetText.presetLabel"
-                    variant="compact"
-                    :menu-z-index="2100"
-                    @update:model-value="selectPreset(kind, String($event))"
-                  />
-                  <p class="preset-application-hint">
-                    {{ presetHint(kind) }}
-                  </p>
-                  <p
-                    v-if="
-                      kind === 'drafting' &&
-                      isLightweightDraftingModel(modelFor(drafting.modelId))
-                    "
-                    class="binding-note model-caution"
-                  >
-                    {{ presetText.lightweightDraftingWarning }}
-                  </p>
-                  <template v-if="presetIds[kind] === 'custom'">
-                    <PopupSelect
-                      :model-value="settingsFor(kind).thinkingLevel ?? 'off'"
-                      :options="thinkingOptions(settingsFor(kind))"
-                      :accessible-label="t('thinkingDepth')"
-                      variant="compact"
-                      :menu-z-index="2100"
-                      @update:model-value="updateThinkingLevel(kind, $event)"
-                    />
-                    <PopupSelect
-                      v-if="
-                        settingsFor(kind).thinkingLevel === 'off' &&
-                        temperatures(settingsFor(kind)).length
-                      "
-                      :model-value="settingsFor(kind).temperature ?? 0.7"
-                      :options="temperatures(settingsFor(kind))"
-                      :accessible-label="t('temperature')"
-                      variant="compact"
-                      :menu-z-index="2100"
-                      @update:model-value="updateTemperature(kind, $event)"
-                    />
-                  </template>
-                </template>
-              </section>
-            </div>
-            <label class="toggle-row"
-              ><input v-model="autoSwitch" type="checkbox" /><span
-                ><strong>{{ t("autoSwitch") }}</strong
-                ><small>{{ t("autoSwitchHint") }}</small></span
-              ></label
-            >
-          </section>
           <section class="binding-card">
             <h3>{{ t("cloudSkillsTitle") }}</h3>
             <template v-if="selectedBook">
@@ -701,6 +387,16 @@ function skillSelected(skillId: string): boolean {
             {{ t("cancel") }}
           </button>
           <button
+            v-if="!selectedBook"
+            class="primary-button"
+            type="button"
+            :disabled="executing"
+            @click="emit('createBook')"
+          >
+            {{ t("createBook") }}
+          </button>
+          <button
+            v-else
             class="primary-button"
             type="button"
             :disabled="executing"
@@ -745,7 +441,6 @@ function skillSelected(skillId: string): boolean {
 .dialog-header h2,
 .dialog-header p,
 .step-content h3,
-.onboarding-model-card h3,
 .workflow-cards h4 {
   margin: 0;
 }
@@ -823,18 +518,6 @@ function skillSelected(skillId: string): boolean {
   font-size: 0.84rem;
   line-height: 1.5;
 }
-.preset-application-hint {
-  margin: -4px 0 0;
-  color: var(--text-tertiary);
-  font-size: 0.78rem;
-  line-height: 1.4;
-}
-.model-caution {
-  padding: 8px 9px;
-  border-left: 2px solid var(--theme-line);
-  border-radius: 3px;
-  background: var(--surface-muted);
-}
 .skill-choice {
   display: flex;
   align-items: flex-start;
@@ -872,52 +555,6 @@ function skillSelected(skillId: string): boolean {
   margin: 0 0 12px;
   color: var(--text-secondary);
   line-height: 1.6;
-}
-.model-note {
-  padding: 10px 12px;
-  border-radius: 6px;
-  background: var(--surface-muted);
-}
-.onboarding-model-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.onboarding-model-card {
-  display: grid;
-  align-content: start;
-  gap: 9px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--theme-line);
-  border-radius: 7px;
-  background: var(--surface-raised);
-}
-.onboarding-model-card h3 {
-  grid-column: 1 / -1;
-  font-size: 0.95rem;
-}
-.toggle-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin-top: 13px;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-.toggle-row input {
-  flex: none;
-  margin: 3px 0 0;
-  accent-color: var(--accent);
-}
-.toggle-row span {
-  display: grid;
-  gap: 3px;
-}
-.toggle-row small {
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-  line-height: 1.45;
 }
 .workflow-cards {
   display: grid;
@@ -1006,9 +643,6 @@ function skillSelected(skillId: string): boolean {
   color: var(--text-secondary);
 }
 @media (max-width: 720px) {
-  .onboarding-model-cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .step-tabs {
     padding-right: 12px;
     padding-left: 12px;

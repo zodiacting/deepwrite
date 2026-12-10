@@ -79,6 +79,28 @@ afterAll(async () => {
 });
 
 describe("commercial web-novel suite delivery", () => {
+  it("removes retired artifacts when reusing a compatibility output for default delivery", async () => {
+    const output = join(root, "reused-compatibility-output");
+    await packageCloudWritingSuite("webnovel-long", output, {
+      includeLegacyTeams: true
+    });
+    const before = await jsonFile(join(output, "delivery-manifest.json"));
+    const retired = before.bundles.find(
+      (item: { purpose: string }) => item.purpose === "team"
+    );
+    expect(retired).toBeDefined();
+    await packageCloudWritingSuite("webnovel-long", output);
+    await expect(
+      readFile(join(output, retired.filename))
+    ).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(
+      readFile(join(output, "defaults-team-reference.json"))
+    ).rejects.toMatchObject({ code: "ENOENT" });
+    const after = await jsonFile(join(output, "delivery-manifest.json"));
+    expect(after.bundles).toHaveLength(3);
+    expect(after.teamReference).toBeUndefined();
+  });
+
   it("rejects migrated sample leakage and incomplete long genre cards", () => {
     expect(() =>
       validateLongGenreAbstraction(
@@ -136,9 +158,9 @@ describe("commercial web-novel suite delivery", () => {
       );
       const version =
         suite === "webnovel-long"
-          ? "1.8.0"
+          ? "1.8.1"
           : suite === "webnovel-short"
-            ? "1.7.1"
+            ? "1.7.2"
             : "1.6.0";
       const manifest = JSON.parse(
         await readFile(join(delivery.source, "manifest.json"), "utf8")
@@ -222,7 +244,7 @@ describe("commercial web-novel suite delivery", () => {
           expect(document).toContain("主角主动动作主语");
           expect(document).toContain("强制");
           expect(document).toContain("不可跳过");
-          expect(document).toContain("自动");
+          expect(document).toContain("阶段");
           expect(document).toContain("P0");
           expect(document).toContain("1 轮");
         }
@@ -369,7 +391,8 @@ describe("commercial web-novel suite delivery", () => {
       ).toBe(true);
       const rebuilt = await packageCloudWritingSuite(
         suite,
-        join(root, `rebuilt-${suite}`)
+        join(root, `rebuilt-${suite}`),
+        { includeLegacyTeams: true }
       );
       expect(rebuilt.sha256).toBe(delivery.result.sha256);
     }
@@ -961,12 +984,30 @@ describe("commercial web-novel suite delivery", () => {
       bundles: number;
       sha256: string;
     }>;
-    expect(results.map((result) => result.bundles)).toEqual([5, 4, 3, 1]);
+    expect(results.map((result) => result.bundles)).toEqual([4, 3, 2, 1]);
     expect(results[0]!.sha256).toBe(legacy.sha256);
-    for (const result of results)
+    for (const result of results) {
+      const receipt = await jsonFile(
+        join(result.output, "delivery-manifest.json")
+      );
+      expect(receipt.teamReference).toBeUndefined();
       expect(
-        await jsonFile(join(result.output, "delivery-manifest.json"))
-      ).toHaveProperty("bundles");
+        receipt.bundles.every(
+          (bundle: { purpose: string; files: { path: string }[] }) =>
+            bundle.purpose !== "team" &&
+            bundle.files.every(({ path }) => !path.endsWith("agent-team.json"))
+        )
+      ).toBe(true);
+      await expect(
+        readFile(join(result.output, "defaults-team-reference.json"))
+      ).rejects.toMatchObject({ code: "ENOENT" });
+      const guide = await readFile(
+        join(result.output, "上传与使用说明.md"),
+        "utf8"
+      );
+      expect(guide).toContain("单智能体默认交付");
+      expect(guide).not.toMatch(/spawn_subagent|depends_on|正文主笔|审稿编辑/);
+    }
     const utc = await run(
       process.execPath,
       [
@@ -977,7 +1018,7 @@ describe("commercial web-novel suite delivery", () => {
       ],
       { env: { ...process.env, TZ: "UTC" } }
     );
-    expect(JSON.parse(utc.stdout).sha256).toBe(delivered[0]!.result.sha256);
+    expect(JSON.parse(utc.stdout).sha256).toBe(results[1]!.sha256);
     expect(() => cloudWritingSourceForSuite("../invalid" as never)).toThrow(
       "Unknown"
     );

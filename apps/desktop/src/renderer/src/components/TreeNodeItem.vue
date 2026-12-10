@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { isStyleAnchorDocument } from "../composables/bookStyleAnchorState";
+import { t as translate } from "../i18n";
 import LibraryEntryOrganizationMenu from "./LibraryEntryOrganizationMenu.vue";
 import { createScopedTranslator } from "../i18n";
 import {
@@ -526,6 +528,20 @@ onBeforeUnmount(() => {
         :size="15"
       />
       <span class="tree-label">{{ node.label }}</span>
+      <span
+        v-if="
+          isStyleAnchorDocument(
+            node.targetDocumentId ??
+              node.longWorkspaceSelection?.files.find(
+                (file) => file.role === 'body'
+              )?.file.id ??
+              node.id,
+            node.longBookId
+          )
+        "
+        class="chapter-style-anchor-badge"
+        >{{ translate("extras.webnovelPolish.chapterAnchorBadge") }}</span
+      >
       <span v-if="node.categoryTag" class="tree-category-tag">{{
         node.categoryTag
       }}</span>

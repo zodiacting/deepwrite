@@ -1,7 +1,7 @@
 export default {
   singleAgentSettingsHint:
-    "Writing uses a single agent. Configure stage models in the writing guide.",
-  stageModels: "Stage models",
+    "Writing uses the current conversation model. Open the writing guide for book skills and narrative settings.",
+  writingGuide: "Writing guide",
   marketplace: "Skills and teams",
   skills: "Skills",
   teams: "Teams",

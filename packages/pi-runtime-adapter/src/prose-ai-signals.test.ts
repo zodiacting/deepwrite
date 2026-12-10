@@ -267,7 +267,7 @@ describe("structured prose signals", () => {
     ).toEqual([
       ["否定对举", false, false],
       ["连X都/也", false, false],
-      ["没有A没有B", true, false]
+      ["没有A没有B", false, false]
     ]);
   });
 
@@ -401,4 +401,26 @@ describe("compatible prose geometry receipts", () => {
       CLEAN_PARAGRAPHS.length + 1
     );
   });
+});
+
+it("does not gate varied natural sentence lengths but still rejects extreme unbroken blocks", () => {
+  const varied = Array.from(
+    { length: 6 },
+    (_, i) =>
+      `${i}号院子里，${"他把从柜里找出的旧衣裳铺在桌上，打算先补袖口，剩下的布料再留给隔壁。".repeat(3)}`
+  ).join("\n\n");
+  expect(auditProseFastGate(varied)?.status).toBe("PASS");
+  expect(
+    auditProseAiSignals(varied, "A")
+      .hits.filter((hit) => ["S1", "S5", "S8", "S9"].includes(hit.standard))
+      .every((hit) => !hit.needsEdit)
+  ).toBe(true);
+  expect(auditProseFastGate("他把衣服铺在桌上。".repeat(100))?.status).toBe(
+    "ALERT"
+  );
+  expect(
+    auditProseAiSignals(
+      "他不知道的是，隔壁早有打算。\n\n这一刻，他终于明白了人生的意义。"
+    ).hits.some((hit) => hit.standard === "S21" && hit.needsEdit)
+  ).toBe(true);
 });

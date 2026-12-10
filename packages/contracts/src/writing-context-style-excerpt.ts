@@ -8,7 +8,8 @@ import type { ProseGenreTier } from "./prose-quality/prose-genre-tier";
 /** Pick a contiguous, clean 500–800-character window; never cut a sentence. */
 export function extractBookChapterStyleAnchorExcerpt(
   text: string,
-  tier?: ProseGenreTier
+  tier?: ProseGenreTier,
+  range = { min: 500, max: 800 }
 ): string | null {
   const { paragraphs } = splitProseBody(text);
   const rejected = new Set(
@@ -28,10 +29,10 @@ export function extractBookChapterStyleAnchorExcerpt(
       )
         break;
       const next = nonWhitespaceLength(paragraph);
-      if (size + next > 800) break;
+      if (size + next > range.max) break;
       selected.push(paragraph);
       size += next;
-      if (size >= 500 && /[。！？!?…][”」』"]?$/u.test(paragraph))
+      if (size >= range.min && /[。！？!?…][”」』"]?$/u.test(paragraph))
         return selected.join("\n\n");
     }
   }

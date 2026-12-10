@@ -58,6 +58,8 @@ import { useEditorFindReplace } from "../composables/useEditorFindReplace";
 import { revealTextareaOffset } from "../utils/textareaMirror";
 import { richMarkdownEditorAt } from "../utils/richMarkdownBridge";
 import AppIcon from "./AppIcon.vue";
+import BookChapterStyleAnchors from "./BookChapterStyleAnchors.vue";
+import { bookStyleAnchorSelections } from "../composables/bookStyleAnchorState";
 import EditorTextTools from "./EditorTextTools.vue";
 import { useEditorDocumentVersions } from "../composables/useEditorDocumentVersions";
 import { CATALOG_DOCUMENT_VERSION_PORT } from "../composables/catalogDocumentVersionPort";
@@ -818,6 +820,16 @@ onBeforeUnmount(() => {
     :data-workspace-type="document.workspaceType"
     :aria-label="t('textContent')"
   >
+    <BookChapterStyleAnchors
+      v-if="document.workspaceType === 'short' && document.workspaceId"
+      :book="{
+        id: document.workspaceId,
+        title: document.workspaceTitle ?? '',
+        workspaceType: 'short'
+      }"
+      :current-document-id="document.catalogDocumentId"
+      :disabled="locked || saving || polishBusy"
+    />
     <nav
       v-if="showSectionTabs"
       class="section-tabs-bar"
@@ -840,6 +852,18 @@ onBeforeUnmount(() => {
           @click="emit('selectSection', section.id)"
         >
           {{ section.title }}
+          <span
+            v-if="
+              [...bookStyleAnchorSelections.values()].some((chapters) =>
+                chapters.some(
+                  (chapter) =>
+                    chapter.kind === 'section' && chapter.id === section.id
+                )
+              )
+            "
+            class="chapter-style-anchor-badge"
+            >{{ translate("extras.webnovelPolish.chapterAnchorBadge") }}</span
+          >
         </button>
       </div>
       <button

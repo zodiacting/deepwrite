@@ -9,14 +9,14 @@ export interface WritingRulesOptions {
   workspaceType: "short" | "script";
   characterFormat: "text" | "list";
   toolNames?: readonly string[];
-  hasSubagents?: boolean;
+  proseOnly?: boolean;
   webToolNames?: string;
 }
 
 /**
  * Object addressing and tool rules for short-form and screenplay runs. They
  * sit in the non-editable part of the system prompt so that a customized role
- * prompt cannot drop them, and delegated children receive them too.
+ * prompt cannot drop them, and all writing stages share them.
  */
 export function renderWritingRules(
   options: WritingRulesOptions,
@@ -40,7 +40,7 @@ function renderChineseRules(options: WritingRulesOptions): string {
     ...(options.toolNames
       ? []
       : [
-          `${kind}工作区只使用 read、create、edit、delete；素材使用 query_linked_material_entries，技能使用 load_skill，需要用户确认或补充信息时使用 ask_user_question${options.hasSubagents ? "，团队委派使用 spawn_subagent" : ""}${options.webToolNames ? `，联网查证公开资料使用 ${options.webToolNames}` : ""}。工具以本轮工具清单为准。`
+          `${kind}工作区只使用 read、create、edit、delete；素材使用 query_linked_material_entries，技能使用 load_skill，需要用户确认或补充信息时使用 ask_user_question${options.webToolNames ? `，联网查证公开资料使用 ${options.webToolNames}` : ""}。工具以本轮工具清单为准。`
         ]),
     "query_linked_material_entries 只查当前作品已关联的素材。",
     ...(!options.toolNames || options.toolNames.includes("load_skill")
@@ -71,7 +71,7 @@ function renderChineseRules(options: WritingRulesOptions): string {
     `- create 可单项创建；同一作品的多个 draft_section 用 items 按顺序创建，正文和状态可随项提交，id 由系统生成。可创建剧情阶段 plot_stage 或正文${unit} draft_section，人物按上面的人物结构处理。新增剧情阶段会改变短篇与剧本共享的全局结构定义，只为当前作品建立该阶段正文；除非用户明确要求，不要新增。`,
     "- edit 修改已有对象：空白目标直接用 content 写入；续写用 append，定位插入用 insert（唯一 anchor、position=before/after、text）。局部修改用 replacements，original_text 必须是完整读取后唯一匹配的原文，new_text 是该片段的新文本。",
     '- 用户明确要求对目标全文重制、整篇重写或重新生成时，先完整 read，再在同一次 edit 中提交 content=重制后的完整正文和 overwrite_mode=replace_all。content 会替换全文，不能只传改动段落；清空非空正文同样传 content="" 和 overwrite_mode=replace_all。用户已经明确要求整体重写且目标清楚时，不要为覆盖参数再次询问。',
-    "- 规划不读取样章；正文只取本书事实，表达参考不引入剧情。审稿仅定位问题，不代写示范句。",
+    "- 同一智能体按任务完成规划、写作、自检与修订。规划不读取样章；正文只取本书事实，表达参考不引入剧情。自检先定位问题，要求改稿时直接修订授权段落并复核，保留原声线。",
     "- 建议为每次 edit 提供 summary 说明改动；省略时系统自动生成。",
     `- ${WRITING_DRAFT_SECTION_RENAME_GUIDANCE}`,
     `- meta 只修改工具支持的结构字段（人物名称或上移、下移、剧情阶段标题或说明、${unit}标题、篇幅要求或目录位置），每次只改一项小节属性，不要用正文伪造结构变化。剧情阶段的标题和说明同样是短篇与剧本共享的全局结构定义，修改会影响所有作品并需要用户确认；除非用户明确要求，不要修改。`,
@@ -80,7 +80,14 @@ function renderChineseRules(options: WritingRulesOptions): string {
     `- 写回的内容只能是正式的人物设定、剧情成果、${prose}或状态，不混入标题、相邻${unit}、分析过程、操作说明或聊天回复。`,
     "- 阶段切换、剧情阶段排序和剧情结构删除由用户在界面完成；没有对应工具时，说明应在哪里操作，不得声称已经执行。",
     "- create、edit、delete 不受界面当前阶段限制，可以直接操作人物、剧情、正文任一阶段的对象。"
-  ].join("\n");
+  ]
+    .map((line) =>
+      options.proseOnly && /^- create /u.test(line)
+        ? draftSectionCreationRule(line)
+        : line
+    )
+    .filter((line) => !options.proseOnly || !isStructureInstruction(line))
+    .join("\n");
 }
 
 function renderEnglishRules(options: WritingRulesOptions): string {
@@ -96,7 +103,7 @@ function renderEnglishRules(options: WritingRulesOptions): string {
     ...(options.toolNames
       ? []
       : [
-          `The ${kind} workspace uses only read, create, edit and delete. Use query_linked_material_entries for materials, load_skill for skills and ask_user_question when you need the user to confirm or supply information${options.hasSubagents ? "; delegate team work with spawn_subagent" : ""}${options.webToolNames ? `; verify public facts online with ${options.webToolNames}` : ""}. The tool list for this turn is authoritative.`
+          `The ${kind} workspace uses only read, create, edit and delete. Use query_linked_material_entries for materials, load_skill for skills and ask_user_question when you need the user to confirm or supply information${options.webToolNames ? `; verify public facts online with ${options.webToolNames}` : ""}. The tool list for this turn is authoritative.`
         ]),
     "query_linked_material_entries only covers materials linked to this work.",
     ...(!options.toolNames || options.toolNames.includes("load_skill")
@@ -127,7 +134,7 @@ function renderEnglishRules(options: WritingRulesOptions): string {
     `- create can create one object or an ordered batch of draft_section items with body and State. The system assigns ids. You can create a plot stage (plot_stage) or a manuscript ${unit} (draft_section); characters follow the character layout above. A new plot stage changes the global structure shared by short fiction and screenplays and creates that stage's text only for this work; do not add one unless the user explicitly asks.`,
     "- edit changes an existing object. Write an empty target directly with content. Use append to continue, or insert with a unique anchor, position=before/after and text. For a local change use replacements: original_text must match a unique passage of the fully read text, and new_text is its replacement.",
     '- When the user explicitly asks to remake, rewrite or regenerate the whole target, read it in full first, then submit content=the complete new text together with overwrite_mode=replace_all in the same edit call. content replaces the entire text, so never pass only the changed paragraphs. Clearing non-empty text likewise takes content="" with overwrite_mode=replace_all. When the user has clearly asked for a full rewrite of a clear target, do not ask again about the overwrite flag.',
-    "- Planning excludes samples; drafting uses this book’s facts. Reviews locate problems without rewriting demonstration prose.",
+    "- Planning excludes samples; drafting uses this book’s facts. Review identifies problems first; when revision is requested, revise the authorized passages yourself and recheck them, preserving their voice.",
     "- A summary of the change is recommended for each edit; if omitted, the system generates one.",
     `- ${WRITING_DRAFT_SECTION_RENAME_GUIDANCE_EN}`,
     `- meta changes only the structural fields the tool supports (character name or position (up/down), plot stage title or description, ${unit} title, length target or directory position). Change one section property per call. Never fake a structural change through body text. A plot stage's title and description are also part of the global structure shared by short fiction and screenplays: changing them affects every work and needs the user's confirmation, so do not change them unless the user explicitly asks.`,
@@ -136,5 +143,24 @@ function renderEnglishRules(options: WritingRulesOptions): string {
     `- Write back only final character design, plot results, ${prose} or state. Never mix in titles, neighboring ${unit}s, analysis, operating notes or chat replies.`,
     "- Switching stages, reordering plot stages and deleting plot structure are done by the user in the interface. Without a matching tool, tell the user where to do it; never claim it is done.",
     "- create, edit and delete are not limited by the stage open in the interface: they can work on objects of the character, plot and manuscript stages directly."
-  ].join("\n");
+  ]
+    .map((line) =>
+      options.proseOnly && /^- create /u.test(line)
+        ? draftSectionCreationRule(line)
+        : line
+    )
+    .filter((line) => !options.proseOnly || !isStructureInstruction(line))
+    .join("\n");
+}
+
+function isStructureInstruction(line: string): boolean {
+  return /^(?:- 人物（|人物类型|世界观分类)|^- Characters \(|^- (?:delete|meta) |^- (?:阶段切换|create、edit、delete)|^- (?:Switching stages|create, edit and delete)/u.test(
+    line
+  );
+}
+
+function draftSectionCreationRule(line: string): string {
+  return /[\u3400-\u9fff]/u.test(line)
+    ? "- create 可新建 draft_section，以 items 顺序提交正文和状态；id 由系统生成。只创建当前写作任务需要的小节。"
+    : "- create can create draft_section items in order with body and State; the system assigns ids. Create only sections needed by this writing task.";
 }

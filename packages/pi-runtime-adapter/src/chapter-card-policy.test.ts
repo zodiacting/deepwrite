@@ -32,3 +32,23 @@ it("accepts numbered and bold Markdown field headings", () => {
     .replace("## 主角当下目标", "### 1. 主角当下目标");
   expect(validateChapterCard(formatted).ok).toBe(true);
 });
+
+it.each(["注脚", "缩影", "灵魂碰撞", "命运的齿轮", "心灵震撼"])(
+  "requires a concrete carrier alongside %s without banning planning vocabulary",
+  (abstract) => {
+    expect(
+      validateChapterCard(good.replace("把账簿递给掌柜", abstract)).ok
+    ).toBe(false);
+    expect(
+      validateChapterCard(
+        good.replace("把账簿递给掌柜", `${abstract}，把账簿递给掌柜`)
+      ).ok
+    ).toBe(true);
+  }
+);
+
+it("leaves ordinary chapter planning terms valid", () => {
+  expect(
+    validateChapterCard(good.replace("借据退回", "局势逆转，冲突升级")).ok
+  ).toBe(true);
+});

@@ -5,6 +5,27 @@ import longBookDecomposition from "./long-book-decomposition/en-US";
 import longMaterialPack from "./long-material-pack/en-US";
 export default {
   webnovelPolish: {
+    chapterAnchorOther:
+      "A manual, preset or legacy anchor is active. Select chapters to replace it, or clear it.",
+    chapterAnchorLegacyAuto: "Legacy automatic first-chapter anchor (select chapters manually)",
+    chapterAnchorTitle: "Chapter style anchors",
+    chapterAnchorBadge: "Style anchor",
+    chapterAnchorSet: "Set as style anchor",
+    chapterAnchorRemove: "Remove style anchor",
+    chapterAnchorAdjust: "Select / adjust chapters",
+    chapterAnchorClear: "Clear anchors",
+    chapterAnchorApply: "Apply selected chapters",
+    chapterAnchorEmpty:
+      "No chapter anchors selected. Saving prose will not set one automatically.",
+    chapterAnchorHelp:
+      "Select one or more chapters. Excerpts from saved prose will replace the current style anchor; unsaved changes are excluded.",
+    chapterAnchorLoadFailed:
+      "Could not fully read chapters or style anchors. Please retry.",
+    chapterAnchorSaveFailed:
+      "Anchor not saved: chapters may have changed, lack enough clean complete prose, or exceed the context limit. The previous anchor is unchanged.",
+    chapterAnchorSaved: "Chapter style anchors updated.",
+    chapterAnchorRetry: "Reload",
+
     menu: "Polish",
     de_ai_voice: "Naturalize the voice",
     de_ai_voiceHelp: "Remove filler; preserve plot facts.",

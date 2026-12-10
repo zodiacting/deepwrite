@@ -33,6 +33,5 @@ export default {
   diagnosticExportFailed: "Could not export diagnostics. Try again.",
   resizeLeftSidebar: "Resize left sidebar",
   webnovelOnboardingSaved: "Settings saved and applied.",
-  dualModelPreferencesCouldNotBeSaved: "Could not save dual-model settings.",
   failedToLoadAgentTeams: "Could not load agent teams."
 };

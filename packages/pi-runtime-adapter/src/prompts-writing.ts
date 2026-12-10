@@ -4,6 +4,7 @@ import type {
   WorkspaceRuntimeContext
 } from "@maomaoxiezuo/contracts";
 
+import { isProseOnlyTask } from "./writing-context-policy";
 import { promptLocaleOf } from "./prompt-locale";
 import { renderWritingRules } from "./prompts-writing-rules";
 import type { AgentRunInput } from "./runtime-types";
@@ -145,7 +146,7 @@ function writingRuntimeSystemRequirements(
         workspaceType,
         characterFormat: workspace.characterStructure?.format ?? "text",
         ...(toolNames ? { toolNames } : {}),
-        hasSubagents: Boolean(input.subagentDefinitions?.length),
+        proseOnly: isProseOnlyTask(input),
         ...(input.webSearchEnabled === true
           ? { webToolNames: "web_search" }
           : {})
@@ -164,7 +165,12 @@ function writingRuntimeSystemRequirements(
         ]
       : []),
     "",
-    renderWritingWorkspaceDirectory(workspace, locale, workspaceType),
+    renderWritingWorkspaceDirectory(
+      workspace,
+      locale,
+      workspaceType,
+      isProseOnlyTask(input)
+    ),
     "",
     renderWritingStageContext(
       workspace,

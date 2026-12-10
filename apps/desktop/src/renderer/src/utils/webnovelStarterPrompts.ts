@@ -28,7 +28,7 @@ export function webnovelStarterGuide(
     return {
       subtitle:
         "5-step setup · Save together after alignment · Auto review after drafting",
-      switchModels: "Switch dual models",
+      switchModels: "Writing guide",
       dismissSteps: "Hide steps",
       steps: [
         {
@@ -66,7 +66,7 @@ export function webnovelStarterGuide(
 
   return {
     subtitle: "五步渐进开书 · 聊完统一落盘 · 写完自动审修润色",
-    switchModels: "切换双模型",
+    switchModels: "写作引导",
     dismissSteps: "收起引导",
     steps: [
       {

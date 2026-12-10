@@ -54,13 +54,17 @@ export function formatProseSampleReuseLine(
   english = false
 ): string | null {
   if (!audit.length) return null;
-  const details = audit.map((hit) => {
-    const matches = hit.matches.map(({ label, paragraph }) => `${label}(P${paragraph})`).join("、");
-    return english
-      ? `"${hit.section}" (${hit.matches.length} hits: ${matches})`
-      : `「${hit.section}」（命中 ${hit.matches.length} 项：${matches}）`;
-  }).join(english ? "; " : "；");
+  const details = audit
+    .map((hit) => {
+      const matches = hit.matches
+        .map(({ label, paragraph }) => `${label}(P${paragraph})`)
+        .join("、");
+      return english
+        ? `"${hit.section}" (${hit.matches.length} hits: ${matches})`
+        : `「${hit.section}」（命中 ${hit.matches.length} 项：${matches}）`;
+    })
+    .join(english ? "; " : "；");
   return english
-    ? `[Sample Reuse Audit] Potential reuse of ${details} -> verify and route as P1 back to 01 to swap slots`
-    : `【样本挪用机检】疑似复用${details}→ 请核对并按样本挪用 P1 路由退 01 换槽位`;
+    ? `[Sample Reuse Audit] Potential reuse of ${details} -> verify and route as P1 back to the planning stage to swap slots`
+    : `【样本挪用机检】疑似复用${details}→ 请核对并按样本挪用 P1 路由回到规划阶段更换槽位`;
 }

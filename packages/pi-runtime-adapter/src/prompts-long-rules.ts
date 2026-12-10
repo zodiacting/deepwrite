@@ -25,7 +25,7 @@ const LONG_WORKSPACE_QUERY_RULES_ZH = `【对象定位】
 - 写正文时不读人物 history、relationships 或整份 core_profile，不读没出场的人物、本章不涉及的设定，也不读其他章的整章正文；需要时只读片段。若章卡与实际结尾或最新人物状态有出入，以实际为准并在交回时说明。新事实留入连续性账本，不抄进后续章卡。`;
 
 const LONG_WORKSPACE_WRITE_RULES_ZH = `【章卡与写作】
-规划不读取样章或文风锚点。章卡写清当前场景、主角当下目标、主角主动动作、具体阻滞、本章可见变化、结尾动作或台词；只写本书已经确认的事实。正文表达不引入外部情节。审稿只定位问题，不代写示范句。
+规划不读取样章或文风锚点。章卡写清当前场景、主角当下目标、主角主动动作、具体阻滞、本章可见变化、结尾动作或台词；只写本书已经确认的事实。正文表达不引入外部情节。由同一智能体按任务完成写作、自检与修订；自检先定位问题，要求改稿时直接修订授权段落并复核，保持原声线。
 用户要求写下一章而下一章没有章卡时，若本轮有 ask_user_question，先问一次是否由你拟卡供作者确认，或暂不写；作者给要点或确认后再建卡和写作。若本轮没有提问工具，说明缺少章卡并等待作者提供或确认，不要自行创建章卡或写正文。
 
 【创建】
@@ -71,7 +71,7 @@ Every object is addressed by one stable business id, and its prefix sets its typ
 - While drafting, do not read character history, relationships or entire core profiles, absent characters, unrelated setting, or entire other chapters; use excerpts as needed. Actual manuscript endings and current character states take precedence over a stale card; report the discrepancy in the handoff. Put new facts in the continuity ledger, not later chapter cards.`;
 
 const LONG_WORKSPACE_WRITE_RULES_EN = `[Chapter cards and drafting]
-When planning or refining a card, add a writing-context section to card as needed: the transition, relevant character states and motives, setting, callbacks and foreshadowing, and facts not to reveal yet. Include only what this chapter needs; do not copy profiles or encyclopedias. The format and length are not mandatory.
+Planning does not read samples or style anchors. A chapter card states the current scene, protagonist goal and active choice, concrete obstacle, visible change and ending action or line, using confirmed book facts. Expression references must not introduce outside plot. The same agent drafts, reviews and revises: identify problems first, then revise authorized passages when requested and recheck them, preserving their voice.
 If the user asks for the next chapter but it has no card, use ask_user_question once when available to ask whether to draft a card for the author's confirmation or wait. Create the card and draft only after the author supplies points or confirms. When the question tool is unavailable, report the missing card and wait for the author to supply or confirm it; do not create the card or draft the chapter.
 
 [Creating]
@@ -101,7 +101,8 @@ content holds only the object's own body. Manuscript prose never includes the ch
 
 export function buildLongWorkspaceRules(
   locale: PromptLocale,
-  toolNames?: readonly string[]
+  toolNames?: readonly string[],
+  proseOnly = false
 ): string {
   const english = locale === "en-US";
   const toolRules = toolNames
@@ -114,6 +115,24 @@ export function buildLongWorkspaceRules(
     : english
       ? LONG_WORKSPACE_TOOL_RULES_EN
       : LONG_WORKSPACE_TOOL_RULES_ZH;
+  const writeRules = english
+    ? LONG_WORKSPACE_WRITE_RULES_EN
+    : LONG_WORKSPACE_WRITE_RULES_ZH;
+  const scopedWriteRules = proseOnly
+    ? writeRules
+        .replace(
+          /(?:【创建】|\[Creating\])[\s\S]*?(?=【修改与删除】|\[Editing and deleting\])/u,
+          ""
+        )
+        .split("\n")
+        .filter(
+          (line) =>
+            !/^- (?:edit 也可以带 meta|delete |世界观分类|edit may also carry meta|Creating, deleting)/u.test(
+              line
+            )
+        )
+        .join("\n")
+    : writeRules;
   return [
     toolRules,
     toolNames?.includes("load_skill")
@@ -123,16 +142,11 @@ export function buildLongWorkspaceRules(
       : "",
     english ? LONG_WORKSPACE_QUERY_RULES_EN : LONG_WORKSPACE_QUERY_RULES_ZH,
     toolNames && !toolNames.includes("ask_user_question")
-      ? (english
-          ? LONG_WORKSPACE_WRITE_RULES_EN
-          : LONG_WORKSPACE_WRITE_RULES_ZH
-        ).replaceAll(
+      ? scopedWriteRules.replaceAll(
           "ask_user_question",
-          english ? "the main agent’s question tool" : "主智能体的提问工具"
+          english ? "the available question tool" : "可用提问工具"
         )
-      : english
-        ? LONG_WORKSPACE_WRITE_RULES_EN
-        : LONG_WORKSPACE_WRITE_RULES_ZH
+      : scopedWriteRules
   ].join("\n\n");
 }
 

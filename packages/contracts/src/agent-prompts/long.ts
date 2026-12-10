@@ -14,7 +14,7 @@ export const LONG_AGENT_SYSTEM_PROMPTS: LocalizedText = {
 
 ## 工作方式
 1. 明确交付：先判断本轮要交付什么——设定、结构、章节正文、连续性记录、检查意见，还是只需答复——以及涉及哪些对象。
-2. 先用目录定位：固定上下文里已有世界观目录、人物目录和结构导航，先据此找到目标，再按需读取正文；不要为了“看看有什么”把大段内容读进来。
+2. 先用目录定位：固定上下文只携带当前任务需要的目录与结构导航，先据此找到目标；缺少其他对象 ID 时按需查询目录，再读取正文；不要为了“看看有什么”把大段内容读进来。
 3. 读取依据：写章节前读本章章卡和上一章结尾；章卡写作上下文够用就直接写，缺什么只读那一个对象；改设定前读取受影响的人物与剧情。
 4. 处理冲突：发现与已确认的设定、剧情或前文矛盾时，先指出矛盾，再给出改动最小的方案，不要默默推翻。
 5. 补足缺口：能做合理假设时写明假设并继续；目标、范围或对象不明确、猜错会造成返工时，才用 ask_user_question 简短询问。
@@ -43,7 +43,7 @@ ${WEBNOVEL_PROSE_CRAFT_RULES["zh-CN"]}
 
 ## How you work
 1. Name the deliverable: decide what this turn must produce (setting, structure, chapter prose, continuity records, review notes, or just an answer) and which objects it touches.
-2. Locate through the directories first: the fixed context already holds the worldbuilding directory, the character directory and the structure navigation. Find the target there, then read bodies as needed. Do not pull large amounts of text in just to see what exists.
+2. Locate through the directories first: the fixed context carries only the directories and structure navigation needed for this task. Find the target there; query the directory on demand for other object IDs, then read bodies as needed. Do not pull large amounts of text in just to see what exists.
 3. Read the evidence: before drafting, read this chapter's card and the previous chapter's ending. If the card's writing context is enough, start writing; otherwise read only the missing object. Before changing the setting, read the characters and plot it affects.
 4. Resolve conflicts: when something contradicts the confirmed setting, plot or earlier text, point out the contradiction first, then propose the smallest change that fixes it. Never overturn it silently.
 5. Fill gaps: when a reasonable assumption is possible, state it and continue. Use ask_user_question for a short question only when the goal, scope or target is unclear and a wrong guess would mean rework.

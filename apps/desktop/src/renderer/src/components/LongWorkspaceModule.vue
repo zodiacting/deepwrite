@@ -37,7 +37,6 @@ import type {
   LongWorkspaceSelection
 } from "../types/longWorkspace";
 import { LONG_WORKSPACE_ROOT_LABELS } from "../utils/longWorkspaceResourceTree";
-import type { DualModelStageCategory } from "../utils/dualModelWorkflowPreferences";
 import { uiMessage } from "../ui-feedback";
 import AgentConversation from "./AgentConversation.vue";
 import AppIcon from "./AppIcon.vue";
@@ -69,7 +68,6 @@ const props = defineProps<{
   defaultTextViewMode: TextViewMode;
   autoSaveEnabled: boolean;
   rightCollapsed: boolean;
-  dualModelStageCategory?: DualModelStageCategory | null;
 }>();
 
 provideBookImageContext(() =>
@@ -191,10 +189,7 @@ const polishActions = useWebnovelPolishActions({
     !props.sendContextReady ||
     Boolean(props.conversationController?.isBusy.value),
   send: (attachments) =>
-    new Promise<void>((resolve) => emit("polishSend", attachments, resolve)),
-  selectModel: (modelId) => emit("selectModel", modelId),
-  selectThinking: (level) => emit("selectThinking", level),
-  selectTemperature: (temperature) => emit("selectTemperature", temperature)
+    new Promise<void>((resolve) => emit("polishSend", attachments, resolve))
 });
 const conversationDraft = computed({
   get: () => props.conversationController?.draft.value ?? "",
@@ -371,7 +366,6 @@ function forwardPreviewMutation(
         :agent-id="agentProfile.id"
         agent-workspace-type="long"
         :agent-book-id="book.id"
-        :dual-model-stage-category="dualModelStageCategory ?? null"
         :library-domain="undefined"
         :library-skills="undefined"
         :available-skills="availableSkillReferences"

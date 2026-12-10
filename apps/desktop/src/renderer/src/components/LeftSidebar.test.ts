@@ -74,9 +74,9 @@ describe("LeftSidebar account controls", () => {
     expect(source).not.toContain("newConversation");
   });
 
-  it("opens stage model setup from the primary navigation", () => {
+  it("opens writing guide from the primary navigation", () => {
     expect(source).not.toContain('id: "agent-teams"');
-    expect(source).toContain('id: "stage-models"');
+    expect(source).toContain('id: "writing-guide"');
     expect(source).toContain('emit("openWebnovelOnboarding")');
     expect(source).toContain("props.activePrimaryFeature");
     expect(source).toContain("'is-active'");

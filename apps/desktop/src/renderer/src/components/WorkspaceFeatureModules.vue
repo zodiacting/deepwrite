@@ -211,7 +211,7 @@ const emit = defineEmits<{
     class="agent-team-main-view"
     :left-collapsed="leftCollapsed"
     expand-button-class="agent-team-expand-sidebar"
-    :label="t('stageModels')"
+    :label="t('writingGuide')"
     @expand-left="emit('expandLeft')"
   >
     <p class="settings-field-hint">
@@ -221,7 +221,7 @@ const emit = defineEmits<{
         class="secondary-button"
         @click="emit('openWebnovelOnboarding')"
       >
-        {{ t("stageModels") }}
+        {{ t("writingGuide") }}
       </button>
     </p>
   </WorkspaceFeatureFrame>

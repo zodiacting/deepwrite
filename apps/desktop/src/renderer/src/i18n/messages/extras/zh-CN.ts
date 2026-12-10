@@ -5,6 +5,25 @@ import longBookDecomposition from "./long-book-decomposition/zh-CN";
 import longMaterialPack from "./long-material-pack/zh-CN";
 export default {
   webnovelPolish: {
+    chapterAnchorOther:
+      "当前使用手动、预设或旧版锚点；选择章节会替换它，也可直接清空。",
+    chapterAnchorLegacyAuto: "旧版自动首章锚点（建议重新手动选章）",
+    chapterAnchorTitle: "章节风格锚点",
+    chapterAnchorBadge: "风格锚点",
+    chapterAnchorSet: "设为风格锚点",
+    chapterAnchorRemove: "取消风格锚点",
+    chapterAnchorAdjust: "选择 / 调整章节",
+    chapterAnchorClear: "清空锚点",
+    chapterAnchorApply: "应用所选章节",
+    chapterAnchorEmpty: "未选择章节锚点，保存正文不会自动设置。",
+    chapterAnchorHelp:
+      "可多选；从已保存正文抽取片段，替换当前文风锚点。未保存修改不参与。",
+    chapterAnchorLoadFailed: "无法完整读取章节或风格锚点，请重试。",
+    chapterAnchorSaveFailed:
+      "锚点未保存：章节可能已变化、没有足够干净的完整片段，或规范内容超限。原锚点保持不变。",
+    chapterAnchorSaved: "章节风格锚点已更新。",
+    chapterAnchorRetry: "重新读取",
+
     menu: "网文精修",
     de_ai_voice: "去 AI 味口语化",
     de_ai_voiceHelp: "删套词和心理总结，保留剧情",

@@ -9,7 +9,8 @@ import {
 } from "./bookBindings.test-support";
 import {
   DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
-  updateDualModelWorkflowPreferences
+  updateDualModelWorkflowPreferences,
+  useDualModelWorkflowPreferences
 } from "../utils/dualModelWorkflowPreferences";
 
 vi.mock("./ConversationMessageList.vue", () => ({
@@ -185,8 +186,8 @@ describe("AgentConversation webnovel starter", () => {
     ).toBe(false);
   });
 
-  it("routes starter steps 01–04 to planning and step 05 to drafting before sending when dual-model is enabled", async () => {
-    updateDualModelWorkflowPreferences({
+  it("keeps the current model through all starter steps despite enabled legacy slots", async () => {
+    useDualModelWorkflowPreferences().preferences.value = {
       enabled: true,
       onboardingDismissed: true,
       planning: { modelId: "planning-model", thinkingLevel: "high" },
@@ -195,7 +196,7 @@ describe("AgentConversation webnovel starter", () => {
         thinkingLevel: "off",
         temperature: 0.85
       }
-    });
+    };
     const view = mount({ models: starterModels });
     await nextTick();
 
@@ -215,8 +216,6 @@ describe("AgentConversation webnovel starter", () => {
     await nextTick();
     expect(emitted.map(([event, payload]) => [event, payload])).toEqual([
       ["update:draft", expect.any(String)],
-      ["selectModel", "planning-model"],
-      ["selectThinking", "high"],
       ["send", []]
     ]);
 
@@ -225,8 +224,6 @@ describe("AgentConversation webnovel starter", () => {
     await nextTick();
     expect(emitted.map(([event, payload]) => [event, payload])).toEqual([
       ["update:draft", expect.any(String)],
-      ["selectModel", "planning-model"],
-      ["selectThinking", "high"],
       ["send", []]
     ]);
 
@@ -235,9 +232,6 @@ describe("AgentConversation webnovel starter", () => {
     await nextTick();
     expect(emitted.map(([event, payload]) => [event, payload])).toEqual([
       ["update:draft", expect.any(String)],
-      ["selectModel", "drafting-model"],
-      ["selectThinking", "off"],
-      ["selectTemperature", 0.85],
       ["send", []]
     ]);
 

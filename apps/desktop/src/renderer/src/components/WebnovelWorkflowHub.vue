@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import type {
-  AgentTeamCatalogView,
-  ModelConfig
-} from "@maomaoxiezuo/contracts/renderer";
-import { createScopedTranslator, locale } from "../i18n";
+import type { AgentTeamCatalogView } from "@maomaoxiezuo/contracts/renderer";
+import { locale } from "../i18n";
 import {
   readBookAgentsMd,
   saveBookStyleAnchor,
@@ -15,17 +12,11 @@ import {
   buildBookStyleFingerprintAnchor,
   measureTextRhythmStats
 } from "../extras/analysis-ui/styleFingerprintExtractor";
-import {
-  detectDualModelPreset,
-  dualModelPresetText,
-  isLightweightDraftingModel
-} from "../utils/dualModelPresets";
 import { webnovelDailyWorkflowPrompts } from "../utils/webnovelOnboardingPrompts";
 import {
   formatWebnovelHubText,
   type HubTextKey
 } from "../utils/webnovelWorkflowHubText";
-import type { DualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
 import {
   DEFAULT_WEBNOVEL_NARRATIVE_MODE,
   type WebnovelNarrativeMode
@@ -38,8 +29,6 @@ import { uiMessage } from "../ui-feedback";
 const props = withDefaults(
   defineProps<{
     activeBook: OnboardingWritableBook | null;
-    models: readonly ModelConfig[];
-    preferences: DualModelWorkflowPreferences;
     agentTeamCatalog: AgentTeamCatalogView | null;
     cloudSkillNames: readonly { id: string; name: string }[];
     disabled?: boolean | undefined;
@@ -54,7 +43,6 @@ const emit = defineEmits<{
   ];
   dispatchPrompt: [payload: { prompt: string; sendImmediately: boolean }];
 }>();
-const t = createScopedTranslator("components.webnovelOnboardingDialog");
 const inspection = ref<BookAgentsMdInspection | null>(null);
 const sampleText = ref("");
 const toneNote = ref("");
@@ -123,54 +111,6 @@ const bookType = computed(() =>
     ? ht("hubLongBook")
     : ht("hubShortBook")
 );
-const planningModel = computed(() =>
-  props.models.find((model) => model.id === props.preferences.planning.modelId)
-);
-const draftingModel = computed(() =>
-  props.models.find((model) => model.id === props.preferences.drafting.modelId)
-);
-const presets = computed(() => dualModelPresetText(currentLocale.value));
-const planningPreset = computed(() => {
-  const model = planningModel.value;
-  if (!model) return t("none");
-  const slot = props.preferences.planning;
-  const id = detectDualModelPreset(
-    "planning",
-    {
-      thinkingLevel: slot.thinkingLevel ?? model.defaultThinkingLevel,
-      ...(slot.temperature !== undefined
-        ? { temperature: slot.temperature }
-        : {})
-    },
-    model
-  );
-  return presets.value.planning.find((preset) => preset.id === id)?.label ?? id;
-});
-const draftingPreset = computed(() => {
-  const model = draftingModel.value;
-  if (!model) return t("none");
-  const slot = props.preferences.drafting;
-  const id = detectDualModelPreset(
-    "drafting",
-    {
-      thinkingLevel: slot.thinkingLevel ?? model.defaultThinkingLevel,
-      ...(slot.temperature !== undefined
-        ? { temperature: slot.temperature }
-        : {})
-    },
-    model
-  );
-  return presets.value.drafting.find((preset) => preset.id === id)?.label ?? id;
-});
-const boundTeam = computed(() => {
-  const ids = props.activeBook
-    ? (props.agentTeamCatalog?.bookBindings?.[props.activeBook.id] ?? [])
-    : [];
-  return (
-    props.agentTeamCatalog?.teams.find((team) => ids.includes(team.id))?.name ??
-    t("singleAgentMode")
-  );
-});
 const boundSkillIds = computed(() => {
   const linked = props.activeBook?.linkedSkillIdsByKind;
   return [
@@ -356,25 +296,9 @@ async function clearAnchor(): Promise<void> {
       </label>
       <div class="status-grid">
         <p>
-          {{ t("planningModel") }}:
-          <b>{{ planningModel?.label ?? t("none") }}</b
-          ><small>{{ presets.presetLabel }} · {{ planningPreset }}</small>
-        </p>
-        <p>
-          {{ t("draftingModel") }}:
-          <b>{{ draftingModel?.label ?? t("none") }}</b
-          ><small>{{ presets.presetLabel }} · {{ draftingPreset }}</small>
-        </p>
-        <p>
-          {{ t("teamTitle") }}: <b>{{ boundTeam }}</b>
-        </p>
-        <p>
           {{ ht("hubSummarySkills") }}: <b>{{ skillSummary }}</b>
         </p>
       </div>
-      <p v-if="isLightweightDraftingModel(draftingModel)" class="caution">
-        {{ presets.lightweightDraftingWarning }}
-      </p>
       <div class="actions">
         <template v-if="activeBook">
           <button type="button" :disabled="disabled" @click="emit('openSetup')">

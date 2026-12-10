@@ -127,7 +127,7 @@ function updateMode(value: string | number): void {
           : t("teamRoutingInherited")
       }}</span>
       <button type="button" @click="emit('openGuide')">
-        {{ t("openDualModelGuide") }}
+        {{ t("openWritingGuide") }}
       </button>
     </div>
   </div>

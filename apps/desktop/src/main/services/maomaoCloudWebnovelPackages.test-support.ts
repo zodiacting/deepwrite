@@ -69,7 +69,10 @@ export function resolvedArchive(
 }
 export async function deliveredSuite(root: string, suite: CloudWritingSuite) {
   const output = join(root, suite);
-  const result = await packageCloudWritingSuite(suite, output);
+  // These fixtures exercise retained legacy catalog compatibility explicitly.
+  const result = await packageCloudWritingSuite(suite, output, {
+    includeLegacyTeams: true
+  });
   const receipt: DeliveryReceipt = await jsonFile(
     join(output, "delivery-manifest.json")
   );

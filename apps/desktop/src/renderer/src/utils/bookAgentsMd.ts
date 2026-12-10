@@ -4,8 +4,15 @@ import {
   upsertStyleAnchorInAgentsMd,
   type WebnovelNarrativeMode,
   styleAnchorSourceFromAgentsMd,
+  styleAnchorChaptersFromAgentsMd,
+  type BookStyleAnchorChapter,
   type MaomaoxiezuoApi
 } from "@maomaoxiezuo/contracts/renderer";
+import {
+  bookStyleAnchorSelections,
+  booksWithStyleAnchor,
+  booksWithLegacyAutoAnchor
+} from "../composables/bookStyleAnchorState";
 import { createScopedTranslator } from "../i18n";
 import {
   webnovelNarrativeModeBody,
@@ -22,10 +29,16 @@ export interface WritableBook {
 }
 
 export type BookStyleAnchorKind =
-  "none" | "initial_preset" | "fingerprint" | "author_prose" | "book_chapter";
+  | "none"
+  | "initial_preset"
+  | "fingerprint"
+  | "author_prose"
+  | "book_chapter"
+  | "legacy_auto_chapter";
 
 export interface BookAgentsMdInspection {
   narrativeMode: WebnovelNarrativeMode | null;
+  chapters: BookStyleAnchorChapter[];
   hasTrackPreset: boolean;
   trackPresetPreview: string;
   styleAnchorKind: BookStyleAnchorKind;
@@ -81,6 +94,7 @@ export function inspectBookAgentsMd(content: string): BookAgentsMdInspection {
     .filter(
       (line) =>
         !line.trim().startsWith("<!-- maomao:style-source:") &&
+        !line.trim().startsWith("<!-- maomao:style-chapters:") &&
         !line.trim().startsWith("<!-- maomao:initial-style-revision:") &&
         line.trim() !== STYLE_ANCHOR_HEADING &&
         line.trim() !== STYLE_ANCHOR_INSTRUCTION &&
@@ -90,7 +104,10 @@ export function inspectBookAgentsMd(content: string): BookAgentsMdInspection {
     .join("\n")
     .trim();
   let styleAnchorKind: BookStyleAnchorKind = "none";
-  if (styleAnchorSourceFromAgentsMd(content) === "book_chapter_1") {
+  const source = styleAnchorSourceFromAgentsMd(content);
+  if (source === "book_chapter_1") {
+    styleAnchorKind = "legacy_auto_chapter";
+  } else if (source === "book_chapters") {
     styleAnchorKind = "book_chapter";
   } else if (styleAnchorText) {
     if (
@@ -106,6 +123,7 @@ export function inspectBookAgentsMd(content: string): BookAgentsMdInspection {
   }
   return {
     narrativeMode: parseNarrativeModeFromAgentsMd(content),
+    chapters: styleAnchorChaptersFromAgentsMd(content),
     hasTrackPreset: trackPresetBody !== null,
     trackPresetPreview,
     styleAnchorKind,
@@ -211,6 +229,16 @@ export async function mergeBookAgentsMd<T extends MergeResult>(
       };
       if (book.workspaceType === "long") await api.long.writeAgentsMd(input);
       else await api.catalog!.writeWritingContext(input);
+      if (styleAnchorSourceFromAgentsMd(merged.content) === "none")
+        booksWithStyleAnchor.delete(key);
+      else booksWithStyleAnchor.add(key);
+      if (styleAnchorSourceFromAgentsMd(merged.content) === "book_chapter_1")
+        booksWithLegacyAutoAnchor.add(key);
+      else booksWithLegacyAutoAnchor.delete(key);
+      bookStyleAnchorSelections.set(
+        key,
+        styleAnchorChaptersFromAgentsMd(merged.content)
+      );
     }
     return merged;
   })();

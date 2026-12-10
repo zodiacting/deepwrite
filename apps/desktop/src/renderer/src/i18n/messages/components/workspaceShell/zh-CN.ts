@@ -29,6 +29,5 @@ export default {
   diagnosticExportFailed: "诊断日志导出失败，请重试。",
   resizeLeftSidebar: "调整左侧栏宽度",
   webnovelOnboardingSaved: "配置已保存并应用。",
-  dualModelPreferencesCouldNotBeSaved: "双模型设置未能保存。",
   failedToLoadAgentTeams: "加载智能体团队失败。"
 };

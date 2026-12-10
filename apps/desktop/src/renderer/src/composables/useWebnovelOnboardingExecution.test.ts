@@ -58,7 +58,7 @@ const input = {
 
 describe("useWebnovelOnboardingExecution", () => {
   it.each([true, false])(
-    "keeps drafting on the writing model despite legacy team bindings (%s)",
+    "keeps the selected model despite legacy team and dual-model bindings (%s)",
     async (allBound) => {
       const ports = makePorts({
         api: () => ({ catalog: { index: async () => ({ books: [] }) } }),
@@ -119,26 +119,26 @@ describe("useWebnovelOnboardingExecution", () => {
       expect(ports.selectAgentTeamMode).not.toHaveBeenCalled();
       expect(ports.setAgentTeamMemberModels).not.toHaveBeenCalled();
       expect(ports.saveBookTeamBinding).not.toHaveBeenCalled();
-      expect(ports.selectModel).toHaveBeenCalledWith("writer");
-      expect(ports.selectThinking).toHaveBeenCalledWith("off");
+      expect(ports.selectModel).not.toHaveBeenCalled();
+      expect(ports.savePreferences).not.toHaveBeenCalled();
+      expect(ports.selectThinking).not.toHaveBeenCalled();
+      expect(ports.selectTemperature).not.toHaveBeenCalled();
     }
   );
 
-  it("saves global model defaults without requiring a book", async () => {
+  it("does not write model defaults when an old caller submits without a book", async () => {
     const ports = makePorts();
     const result = await useWebnovelOnboardingExecution(ports).execute(input);
 
     expect(result.ok).toBe(true);
-    expect(ports.savePreferences).toHaveBeenCalledWith(
-      expect.objectContaining({ onboardingDismissed: true })
-    );
-    expect(ports.selectModel).toHaveBeenCalledWith("planner");
+    expect(ports.savePreferences).not.toHaveBeenCalled();
+    expect(ports.selectModel).not.toHaveBeenCalled();
     expect(ports.closeDialog).toHaveBeenCalledOnce();
     expect(ports.openBook).not.toHaveBeenCalled();
     expect(ports.sendMessage).not.toHaveBeenCalled();
   });
 
-  it("keeps the dialog open when global preferences cannot be saved", async () => {
+  it("does not depend on the retired global preference writer", async () => {
     const ports = makePorts({ savePreferences: vi.fn(() => false) });
     const onComplete = vi.fn();
     const result = await useWebnovelOnboardingExecution(ports).execute({
@@ -146,10 +146,11 @@ describe("useWebnovelOnboardingExecution", () => {
       onComplete
     });
 
-    expect(result.ok).toBe(false);
-    expect(onComplete).toHaveBeenCalledWith(false);
-    expect(ports.error).toHaveBeenCalledOnce();
-    expect(ports.closeDialog).not.toHaveBeenCalled();
+    expect(result.ok).toBe(true);
+    expect(onComplete).toHaveBeenCalledWith(true);
+    expect(ports.savePreferences).not.toHaveBeenCalled();
+    expect(ports.error).not.toHaveBeenCalled();
+    expect(ports.closeDialog).toHaveBeenCalledOnce();
   });
 
   it("writes a selected narrative mode into an existing book AGENTS.md", async () => {

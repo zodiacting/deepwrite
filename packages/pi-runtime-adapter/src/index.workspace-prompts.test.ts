@@ -21,7 +21,8 @@ import { buildLongWorkspaceRules } from "./prompts-long-rules";
 /** Ground rules → long role prompt → non-editable long rules → approval. */
 function withWriteApprovalBoundary(
   prompt: string,
-  mode?: "auto-approve" | "request-approval"
+  mode?: "auto-approve" | "request-approval",
+  proseOnly = false
 ): string {
   return [
     "毛毛写作 base",
@@ -29,7 +30,7 @@ function withWriteApprovalBoundary(
     `【当前长篇智能体：${DEFAULT_LONG_AGENT_PROFILES[0]!.label}】`,
     prompt.trim(),
     "",
-    buildLongWorkspaceRules("zh-CN"),
+    buildLongWorkspaceRules("zh-CN", undefined, proseOnly),
     "",
     writeApprovalBoundary(mode),
     "",
@@ -272,13 +273,17 @@ describe("毛毛写作 Pi runtime adapter: workspace-prompts", () => {
       workspaceContext: { longWorkspace }
     });
 
-    expect(prompt).toBe(withWriteApprovalBoundary(profile.systemPrompt));
+    expect(prompt).toBe(
+      withWriteApprovalBoundary(profile.systemPrompt, undefined, true)
+    );
     expect(prompt).toContain("它们共用同一套工具与定位规则");
-    expect(prompt).toContain("固定上下文里已有世界观目录、人物目录和结构导航");
+    expect(prompt).toContain("固定上下文只携带当前任务需要的目录与结构导航");
     expect(prompt).toContain(
       "不要询问、推断或复述文件路径、file_id 等实现细节"
     );
     expect(prompt).not.toContain("必须同时形成正文");
+    expect(prompt).not.toContain("meta.category_id");
+    expect(prompt).toContain("original_text");
   });
 
   it("lets the continuity ledger write any unrecorded chapter and catch up in one pass", () => {
@@ -426,7 +431,7 @@ describe("毛毛写作 Pi runtime adapter: workspace-prompts", () => {
     expect(systemPrompt).not.toContain("bookId");
     expect(systemPrompt).not.toContain(" / worldbuilding");
     expect(systemPrompt).toContain(
-      "固定上下文里已有世界观目录、人物目录和结构导航"
+      "固定上下文只携带当前任务需要的目录与结构导航"
     );
     expect(systemPrompt).toContain(
       "世界观分类、人物类型等容器的新建、删除、改名"
@@ -949,7 +954,7 @@ describe("毛毛写作 Pi runtime adapter: workspace-prompts", () => {
     expect(systemPrompt).toContain("book_line");
     expect(systemPrompt).toBe(withWriteApprovalBoundary(profile.systemPrompt));
     expect(systemPrompt).toContain(
-      "固定上下文里已有世界观目录、人物目录和结构导航"
+      "固定上下文只携带当前任务需要的目录与结构导航"
     );
     expect(systemPrompt).toContain(
       "不要询问、推断或复述文件路径、file_id 等实现细节"

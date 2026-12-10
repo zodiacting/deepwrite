@@ -132,7 +132,7 @@ const newBookItem = {
   shortcut: "Ctrl N"
 } as const;
 
-type PrimaryFeatureId = DialogMode | "stage-models";
+type PrimaryFeatureId = DialogMode | "writing-guide";
 
 const navItems: Array<{
   id: PrimaryFeatureId;
@@ -140,9 +140,9 @@ const navItems: Array<{
   icon: "directory" | "model" | "wand" | "message" | "brain" | "sparkles";
 }> = [
   {
-    id: "stage-models",
+    id: "writing-guide",
     get label() {
-      return t("stageModels");
+      return t("writingGuide");
     },
     icon: "brain"
   }
@@ -234,7 +234,7 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
     emit("createBook");
     return;
   }
-  if (id === "stage-models") {
+  if (id === "writing-guide") {
     emit("openWebnovelOnboarding");
     return;
   }

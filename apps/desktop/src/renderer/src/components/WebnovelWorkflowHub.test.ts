@@ -60,22 +60,18 @@ describe("WebnovelWorkflowHub", () => {
       innerHeight: 800
     });
     vi.stubGlobal("window", windowStub);
-    vi.stubGlobal("document", Object.assign(new EventTarget(), {
-      addEventListener() {},
-      removeEventListener() {}
-    }));
+    vi.stubGlobal(
+      "document",
+      Object.assign(new EventTarget(), {
+        addEventListener() {},
+        removeEventListener() {}
+      })
+    );
     const dispatchPrompt = vi.fn();
     const openSetup = vi.fn();
     const createBook = vi.fn();
     const view = renderBindings(WebnovelWorkflowHub, {
       activeBook: book,
-      models: [],
-      preferences: {
-        enabled: true,
-        onboardingDismissed: true,
-        planning: { modelId: null },
-        drafting: { modelId: null }
-      },
       agentTeamCatalog: { teams: [], bookBindings: {} },
       cloudSkillNames: [
         { id: "maomao-webnovel-exemplars", name: "拆书结构库" }
@@ -87,6 +83,9 @@ describe("WebnovelWorkflowHub", () => {
     cleanup.push(() => view.app.unmount());
     await nextTick();
     const nodes = view.nodes().filter((node) => node instanceof BindingNode);
+    expect(nodes.map((node) => node.text).join(" ")).not.toMatch(
+      /双模型|阶段模型|规划模型|正文.*模型/
+    );
     expect(nodes.some((node) => node.text.includes("拆书结构库已绑定"))).toBe(
       true
     );
@@ -111,7 +110,7 @@ describe("WebnovelWorkflowHub", () => {
     expect(dispatchPrompt).toHaveBeenCalledWith(
       expect.objectContaining({
         sendImmediately: true,
-        prompt: expect.stringContaining("最多 1 个核心冲突")
+        prompt: expect.stringContaining("1 个核心冲突")
       })
     );
   });
@@ -143,13 +142,6 @@ describe("WebnovelWorkflowHub", () => {
     );
     const view = renderBindings(WebnovelWorkflowHub, {
       activeBook: book,
-      models: [],
-      preferences: {
-        enabled: true,
-        onboardingDismissed: true,
-        planning: { modelId: null },
-        drafting: { modelId: null }
-      },
       agentTeamCatalog: { teams: [], bookBindings: {} },
       cloudSkillNames: []
     });
@@ -158,29 +150,33 @@ describe("WebnovelWorkflowHub", () => {
     const nodeText = (node: BindingNode): string =>
       `${node.text}${node.children.map(nodeText).join("")}`;
     const chooseMode = async (label: string) => {
-      const option = view.nodes().find(
-        (node) =>
-          node.tagName === "BUTTON" &&
-          String(node.props.class).includes("popup-select-option") &&
-          nodeText(node).includes(label)
-      );
+      const option = view
+        .nodes()
+        .find(
+          (node) =>
+            node.tagName === "BUTTON" &&
+            String(node.props.class).includes("popup-select-option") &&
+            nodeText(node).includes(label)
+        );
       expect(option).toBeDefined();
       activate(option!);
       await nextTick();
     };
     await chooseMode("正常网文向");
-    expect(writeAgentsMd).toHaveBeenCalledWith(
-      expect.objectContaining({
-        bookId: "book-1",
-        content: expect.stringContaining("mode: standard_webnovel")
-      })
+    await vi.waitFor(() =>
+      expect(writeAgentsMd).toHaveBeenCalledWith(
+        expect.objectContaining({
+          bookId: "book-1",
+          content: expect.stringContaining("mode: standard_webnovel")
+        })
+      )
     );
 
     writeAgentsMd.mockRejectedValueOnce(new Error("write failed"));
     await chooseMode("短剧改编向");
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(
-      view.nodes().some((node) => node.text.includes("正常网文向"))
-    ).toBe(true);
+    expect(view.nodes().some((node) => node.text.includes("正常网文向"))).toBe(
+      true
+    );
   });
 });

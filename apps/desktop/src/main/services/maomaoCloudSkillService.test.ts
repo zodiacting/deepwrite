@@ -224,7 +224,7 @@ describe("毛毛 cloud skill preparation", () => {
 
   it("keeps four writing packages and all five packages within the runtime resource cap", async () => {
     const output = path.join(directory, "packages");
-    await packageCloudWritingSkills(output);
+    await packageCloudWritingSkills(output, { includeLegacyTeams: true });
     const receipt = JSON.parse(
       await readFile(path.join(output, "delivery-manifest.json"), "utf8")
     );

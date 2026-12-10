@@ -20,5 +20,5 @@ export default {
   noAnnouncements: "No announcements yet",
   couldNotLoadAnnouncements: "Could not load announcements. Try again later.",
   updates: "Updates",
-  webnovelGuide: "Dual-Model Setup"
+  webnovelGuide: "Writing guide"
 };

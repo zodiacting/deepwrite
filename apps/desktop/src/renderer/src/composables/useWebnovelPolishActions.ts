@@ -1,8 +1,5 @@
 import { ref } from "vue";
-import type {
-  ThinkingLevel,
-  UserPromptAttachment
-} from "@maomaoxiezuo/contracts/renderer";
+import type { UserPromptAttachment } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 import { uiMessage } from "../ui-feedback";
 import { formatError } from "../i18n/errors";
@@ -16,9 +13,6 @@ export interface WebnovelPolishActionOptions {
   controller(): AgentConversationController | null;
   busy(): boolean;
   send(attachments: UserPromptAttachment[]): Promise<unknown>;
-  selectModel?: (modelId: string) => void;
-  selectThinking?: (level: ThinkingLevel) => void;
-  selectTemperature?: (temperature: number) => void;
 }
 
 export function useWebnovelPolishActions(options: WebnovelPolishActionOptions) {

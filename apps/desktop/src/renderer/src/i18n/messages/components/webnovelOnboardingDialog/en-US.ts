@@ -1,23 +1,13 @@
 export default {
-  title: "Writing Agent & Stage Models",
+  createBook: "Create book",
+  dismissBanner: "Dismiss writing guide prompt",
+  title: "Writing guide",
   subtitle:
-    "Configure planning and drafting models for the writing agent and bind cloud skills.",
-  close: "Close Writing Agent & Stage Models",
+    "Choose a book and configure cloud skills, narrative track and pacing. Writing uses the current conversation model.",
+  close: "Close writing guide",
   targetBookTitle: "Target book and commercial track",
-  noBooksForConfig:
-    "No books yet. Save global dual-model defaults or create a book.",
+  noBooksForConfig: "Create a book to start writing.",
   selectBookForBindings: "Select a book to configure its cloud skills.",
-  modelsAndBindingsTitle: "Planning and drafting presets",
-  planningModel: "Planning model",
-  draftingModel: "Drafting / polish model",
-  chooseModel: "Choose model",
-  thinkingDepth: "Reasoning depth",
-  temperature: "Temperature",
-  autoSwitch: "Switch models by writing stage",
-  autoSwitchHint:
-    "The writing agent uses the planning model for planning and the drafting model for prose. Manual model and parameter choices stay in effect within the stage.",
-  noModels:
-    "No models yet. Sign in and refresh the list in Settings, then return.",
   presetFanqie: "High-conflict fast payoff",
   presetCraft: "Craft & survival-ledger progression",
   presetBrainhole: "Brainhole & light-comedy contrast",
@@ -28,13 +18,6 @@ export default {
   trackPreset: "Commercial track & opening engine",
   existingBook: "Target book",
   chooseExistingBook: "Choose an existing book",
-  teamTitle: "Cloud agent team",
-  singleAgentMode: "Single-writer mode (no team)",
-  teamPreview: "Planning: {planning}; drafting: {drafting}",
-  none: "None",
-  syncTeam: "Apply the split to this cloud team",
-  syncTeamHint:
-    "Assign the planning model to planners and reviewers and the drafting model to writers. Reviewers use lighter reasoning by default.",
   cloudSkillsTitle: "Cloud skills (only checked skills will be bound)",
   skillsLoading: "Syncing cloud skills authorized for this account…",
   noCloudSkills:
@@ -47,7 +30,6 @@ export default {
   cancel: "Cancel",
   saveConfig: "Save settings",
   applying: "Saving…",
-  bannerText: "Configure planning and drafting models for web fiction",
-  openGuide: "Dual-Model Setup",
-  dismissBanner: "Dismiss dual-model setup prompt"
+  bannerText: "Set up book skills and narrative track",
+  openGuide: "Writing guide"
 };

@@ -1,3 +1,4 @@
+import { isProseOnlyTask } from "./writing-context-policy";
 import {
   renderCloudWebSearchCapabilityPrompt,
   renderCloudWebSearchNetworkBoundary
@@ -110,7 +111,7 @@ function buildWorkspaceAgentSystemPrompt(
         : `【当前长篇智能体：${longProfile.label}】`,
       longProfile.systemPrompt.trim(),
       "",
-      buildLongWorkspaceRules(locale, toolNames),
+      buildLongWorkspaceRules(locale, toolNames, isProseOnlyTask(input)),
       "",
       writeApprovalBoundary(input.writeApprovalMode, locale)
     ].join("\n");

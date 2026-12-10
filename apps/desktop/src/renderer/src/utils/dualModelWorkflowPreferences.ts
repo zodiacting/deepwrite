@@ -46,39 +46,19 @@ export const DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES: DualModelWorkflowPreferenc
   };
 
 export function applyDualModelStageSlot(
-  category: DualModelStageCategory,
-  models: readonly Pick<
+  _category: DualModelStageCategory,
+  _models: readonly Pick<
     ModelConfig,
     | "id"
     | "defaultThinkingLevel"
     | "thinkingLevelOptions"
     | "temperatureOptions"
   >[],
-  target: DualModelStageTarget,
-  preferences: DualModelWorkflowPreferences = workflowPreferences.value
+  _target: DualModelStageTarget,
+  _preferences: DualModelWorkflowPreferences = workflowPreferences.value
 ): boolean {
-  if (!preferences.enabled) return false;
-  const slot = preferences[category];
-  if (!slot?.modelId) return false;
-  const model = models.find((candidate) => candidate.id === slot.modelId);
-  if (!model) return false;
-  const thinkingLevel =
-    slot.thinkingLevel === "off" ||
-    (slot.thinkingLevel &&
-      model.thinkingLevelOptions.includes(slot.thinkingLevel))
-      ? slot.thinkingLevel
-      : model.defaultThinkingLevel;
-  target.selectModel?.(model.id);
-  target.selectThinking?.(thinkingLevel);
-  if (thinkingLevel === "off") {
-    target.selectTemperature?.(
-      slot.temperature !== undefined &&
-        model.temperatureOptions.includes(slot.temperature)
-        ? slot.temperature
-        : (model.temperatureOptions[1] ?? 0.7)
-    );
-  }
-  return true;
+  // Retired workflow: old callers and saved slots cannot override the current model.
+  return false;
 }
 
 interface PreferenceStorage {
@@ -120,7 +100,7 @@ export function parseDualModelWorkflowPreferences(
       return structuredClone(DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES);
     }
     return {
-      enabled: candidate.enabled,
+      enabled: false,
       onboardingDismissed: candidate.onboardingDismissed,
       planning: { ...candidate.planning },
       drafting: { ...candidate.drafting }
@@ -147,7 +127,10 @@ export function saveDualModelWorkflowPreferences(
   value: DualModelWorkflowPreferences
 ): boolean {
   try {
-    storage.setItem(DUAL_MODEL_WORKFLOW_STORAGE_KEY, JSON.stringify(value));
+    storage.setItem(
+      DUAL_MODEL_WORKFLOW_STORAGE_KEY,
+      JSON.stringify({ ...value, enabled: false })
+    );
     return true;
   } catch {
     return false;
@@ -172,7 +155,7 @@ const workflowPreferences = shallowRef(
 export function updateDualModelWorkflowPreferences(
   value: DualModelWorkflowPreferences
 ): boolean {
-  workflowPreferences.value = structuredClone(value);
+  workflowPreferences.value = { ...structuredClone(value), enabled: false };
   return storage
     ? saveDualModelWorkflowPreferences(storage, workflowPreferences.value)
     : false;

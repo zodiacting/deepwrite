@@ -1,3 +1,4 @@
+import { isProseOnlyTask } from "./writing-context-policy";
 import { buildSkillContextLines } from "./prompts-skills";
 import { materialCatalogEntries } from "./material-query-runtime";
 import {
@@ -156,7 +157,9 @@ export function buildRuntimeUserPrompt(input: AgentRunInput): string {
     "【本次智能体会话固定上下文】",
     isLongRun || writingWorkspace ? "" : `sessionId: ${input.sessionId}`,
     isLongRun || writingWorkspace ? "" : `runId: ${input.runId}`,
-    ...(isLongRun ? buildLongFixedContextLines(longWorkspace!) : []),
+    ...(isLongRun
+      ? buildLongFixedContextLines(longWorkspace!, isProseOnlyTask(input))
+      : []),
     writingProfile
       ? `当前智能体: ${writingProfile.label} (${writingProfile.id})`
       : longProfile
@@ -223,7 +226,7 @@ function buildLongFollowUpTurnUserPrompt(input: AgentRunInput): string {
     return buildRawUserText(input);
   }
   return [
-    ...buildLongFollowUpContextLines(longWorkspace),
+    ...buildLongFollowUpContextLines(longWorkspace, isProseOnlyTask(input)),
     ...buildSkillContextLines(input),
     buildWorkspaceMaterialContext(input),
     ...materialCatalogNotes(input),

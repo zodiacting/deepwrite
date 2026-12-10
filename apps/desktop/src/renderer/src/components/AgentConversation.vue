@@ -41,10 +41,6 @@ import ConversationMessageList from "./ConversationMessageList.vue";
 import ConversationTurnNavigator from "./ConversationTurnNavigator.vue";
 import { AGENT_ACTIVITY_CONTEXT_KEY } from "../composables/agentActivityContext";
 import { WORKSPACE_WEB_SEARCH_DISABLED_REASON } from "../composables/agent-conversation/web-search";
-import {
-  applyDualModelStageSlot,
-  type DualModelStageCategory
-} from "../utils/dualModelWorkflowPreferences";
 import { webnovelStarterGuide } from "../utils/webnovelStarterSteps";
 import { getActiveLocale } from "../i18n";
 
@@ -81,7 +77,6 @@ const props = withDefaults(
     agentWorkspaceType?: "short" | "script" | "long";
     agentBookId?: string | undefined;
     agentBookGenre?: string | undefined;
-    dualModelStageCategory?: DualModelStageCategory | null;
     allowLiveEditReview?: boolean;
     libraryDomain: LibraryAgentDomain | undefined;
     librarySkills: readonly Pick<LibraryAgentSkill, "name">[] | undefined;
@@ -321,18 +316,6 @@ async function runStarterStep(step: { number: string }): Promise<void> {
     if (!prompt) return;
     lastStarterStep.value = step.number;
     emit("update:draft", prompt);
-    if (!props.responding) {
-      applyDualModelStageSlot(
-        step.number === "05" ? "drafting" : "planning",
-        props.models,
-        {
-          selectModel: (modelId) => emit("selectModel", modelId),
-          selectThinking: (level) => emit("selectThinking", level),
-          selectTemperature: (temperature) =>
-            emit("selectTemperature", temperature)
-        }
-      );
-    }
     await nextTick();
     if (props.canSend && props.runtimeAvailable && !props.responding)
       emit("send", []);
@@ -650,7 +633,6 @@ const {
         :agent-id="agentId"
         :agent-workspace-type="agentWorkspaceType"
         :agent-book-id="agentBookId"
-        :dual-model-stage-category="dualModelStageCategory ?? null"
         :library-domain="libraryDomain"
         :available-skills="availableSkills"
         :available-materials="availableMaterials"

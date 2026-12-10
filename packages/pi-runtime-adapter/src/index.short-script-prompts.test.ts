@@ -47,15 +47,13 @@ describe("毛毛写作 Pi runtime adapter: short and script prompts", () => {
     expect(scriptSystemPrompt).toContain(
       "不得混入 Markdown 表格、分析标题或格式讲解"
     );
-    expect(scriptSystemPrompt).toContain(
+    expect(scriptSystemPrompt).toContain("【正文目录】");
+    expect(scriptSystemPrompt).toContain("episode-1");
+    expect(scriptSystemPrompt).toContain("overwrite_mode=replace_all");
+    expect(scriptSystemPrompt).not.toContain(
       "【当前剧情结构配置（顺序即执行顺序）】"
     );
-    expect(scriptSystemPrompt).toContain(
-      "叙事视角（kind=plot_stage，id=narrative_perspective）"
-    );
-    expect(scriptSystemPrompt).toContain("阶段边界与交付标准：确定叙事人称");
-    expect(scriptSystemPrompt).toContain("kind=draft_section 删除整个剧集");
-    expect(scriptSystemPrompt).toContain("正文至少保留一个剧集");
+    expect(scriptSystemPrompt).not.toContain("kind=draft_section 删除整个剧集");
 
     const runtimePrompt = buildRuntimeUserPrompt(scriptInput);
     expect(scriptSystemPrompt).toContain("【剧本上下文（AGENTS.md）】");
@@ -66,7 +64,7 @@ describe("毛毛写作 Pi runtime adapter: short and script prompts", () => {
       scriptProfile.systemPrompt.trim(),
       "\n\n【剧本上下文（AGENTS.md）】\n",
       "本剧每集围绕一次不可撤销的选择。\n\n",
-      "【当前剧情结构配置（顺序即执行顺序）】"
+      "【正文目录】"
     ].map((marker) => scriptSystemPrompt.indexOf(marker));
     expect(sectionOrder.every((index) => index >= 0)).toBe(true);
     expect(sectionOrder).toEqual([...sectionOrder].sort((a, b) => a - b));

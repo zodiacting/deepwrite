@@ -1,5 +1,9 @@
 import type { AgentConversationContext } from "./context";
-import type { ModelSettings, ThinkingLevel } from "@maomaoxiezuo/contracts";
+import type {
+  ModelConfig,
+  ModelSettings,
+  ThinkingLevel
+} from "@maomaoxiezuo/contracts";
 import type { AgentApprovalMode } from "../../types/conversation";
 import {
   WORKSPACE_WEB_SEARCH_AUTO_DISABLED_MESSAGE,
@@ -8,6 +12,12 @@ import {
   workspaceWebSearchAfterModelChange
 } from "./web-search";
 import type { AgentRunSettings } from "./types";
+
+function defaultConversationThinkingLevel(model?: ModelConfig): ThinkingLevel {
+  if (model?.reasoning && model.thinkingLevelOptions.includes("medium"))
+    return "medium";
+  return model?.defaultThinkingLevel ?? "medium";
+}
 
 type RunSettingsContext = Pick<
   AgentConversationContext,
@@ -61,7 +71,7 @@ export function applyRunSettings(
     (settings.thinkingLevel === "off" ||
       selected.thinkingLevelOptions.includes(settings.thinkingLevel))
       ? settings.thinkingLevel
-      : selected.defaultThinkingLevel;
+      : defaultConversationThinkingLevel(selected);
   ctx.temperature.value =
     preferredModel && selected.temperatureOptions.includes(settings.temperature)
       ? settings.temperature
@@ -101,7 +111,7 @@ export function applyModelSettings(
     settings.models.find((model) => model.id === settings.defaultModelId) ??
     settings.models[0];
   ctx.selectedModelId.value = selected?.id ?? "";
-  ctx.thinkingLevel.value = selected?.defaultThinkingLevel ?? "medium";
+  ctx.thinkingLevel.value = defaultConversationThinkingLevel(selected);
   ctx.temperature.value = selected?.temperatureOptions[1] ?? 0.7;
   ctx.webSearchEnabled.value = false;
   ctx.hasRunSettingsPreference = true;
@@ -114,7 +124,7 @@ export function selectModel(ctx: RunSettingsContext, modelId: string): void {
     return;
   }
   ctx.selectedModelId.value = selected.id;
-  ctx.thinkingLevel.value = selected.defaultThinkingLevel;
+  ctx.thinkingLevel.value = defaultConversationThinkingLevel(selected);
   ctx.temperature.value = selected.temperatureOptions[1];
   const nextSearch = workspaceWebSearchAfterModelChange(
     selected,

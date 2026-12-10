@@ -217,3 +217,12 @@ it.each(["list", "search", "read"])(
     if (mode !== "read") expect(JSON.stringify(result)).toContain("取样");
   }
 );
+
+it.each(["planning", "review", "local_polish"] as const)(
+  "never leaks the human prose excerpts into %s",
+  (role) => {
+    expect(
+      JSON.stringify(applyWritingContextPolicy(input, role))
+    ).not.toContain("表达对照");
+  }
+);

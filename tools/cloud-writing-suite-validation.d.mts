@@ -19,3 +19,10 @@ export function validateCloudWritingManifest(
   manifest: unknown,
   reference: unknown
 ): void;
+
+export function validateProseGuidance(
+  item: { skillId: string },
+  entries: readonly ZipEntry[]
+): void;
+
+export function validateStageInstructions(entries: readonly ZipEntry[]): void;

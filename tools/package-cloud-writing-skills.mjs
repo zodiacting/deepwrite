@@ -1,6 +1,6 @@
 import { SCRIPT_ADAPTATION_WORKFLOW } from "../packages/contracts/src/script-adaptation.ts";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -88,11 +88,11 @@ export async function cloudWritingBundleEntries(directory, prefix = "") {
   return entries;
 }
 
-export function packageCloudWritingSkills(output) {
-  return packageCloudWritingSuite("shortdrama", output);
+export function packageCloudWritingSkills(output, options) {
+  return packageCloudWritingSuite("shortdrama", output, options);
 }
 
-export async function packageCloudWritingSuite(suite, output) {
+export async function packageCloudWritingSuite(suite, output, options = {}) {
   const source = cloudWritingSourceForSuite(suite);
   const novel = suite !== "shortdrama";
   const target = resolve(output);
@@ -108,19 +108,35 @@ export async function packageCloudWritingSuite(suite, output) {
   ) {
     throw new Error("Output must be outside the source packages.");
   }
-  const manifest = JSON.parse(
+  const sourceManifest = JSON.parse(
     await readFile(join(source, "manifest.json"), "utf8")
   );
-  const validation = novel
-    ? await import("./cloud-writing-suite-validation.mjs")
-    : undefined;
+  // Retain source identities for compatibility audits; ordinary deliveries never
+  // distribute retired orchestration prompts or their default-team reference.
+  const {
+    teamReference,
+    releaseReceipt: _releaseReceipt,
+    cloudReleases: _cloudReleases,
+    cloudDefaultsVersion: _cloudDefaultsVersion,
+    ...skillManifest
+  } = sourceManifest;
+  const manifest = options.includeLegacyTeams
+    ? sourceManifest
+    : {
+        ...skillManifest,
+        bundles: sourceManifest.bundles.filter(
+          (item) => item.purpose !== "team"
+        )
+      };
+  const validation = await import("./cloud-writing-suite-validation.mjs");
   const reference =
-    novel && suite !== "webnovel-exemplars"
+    options.includeLegacyTeams && teamReference
       ? JSON.parse(
           await readFile(join(source, "defaults-team-reference.json"), "utf8")
         )
       : undefined;
-  validation?.validateCloudWritingManifest(suite, manifest, reference);
+  if (novel)
+    validation.validateCloudWritingManifest(suite, manifest, reference);
   const built = [];
   const deliveryEntries = [];
   // ZIP stores a timezone-free DOS calendar. New suites use fixed midnight in
@@ -132,12 +148,17 @@ export async function packageCloudWritingSuite(suite, output) {
     if (!/^[a-z0-9-]+$/u.test(item.skillId))
       throw new Error("Invalid package ID");
     const entries = await cloudWritingBundleEntries(join(source, item.skillId));
-    await validation?.validateCloudWritingBundle(
-      suite,
-      item,
-      entries,
-      reference
-    );
+    if (novel)
+      await validation.validateCloudWritingBundle(
+        suite,
+        item,
+        entries,
+        reference
+      );
+    else {
+      validation.validateStageInstructions(entries);
+      validation.validateCloudWritingMarkdownLinks(entries);
+    }
     const zip = createZip(entries, modifiedAt);
     const filename = `${item.skillId}-${manifest.contentVersion}.zip`;
     const receipt = {
@@ -166,7 +187,7 @@ export async function packageCloudWritingSuite(suite, output) {
   };
   deliveryEntries.push({
     name: "manifest.json",
-    data: await readFile(join(source, "manifest.json"))
+    data: Buffer.from(JSON.stringify(manifest, null, 2) + "\n")
   });
   if (reference)
     deliveryEntries.push({
@@ -174,6 +195,7 @@ export async function packageCloudWritingSuite(suite, output) {
       data: await readFile(join(source, "defaults-team-reference.json"))
     });
   const releaseReceipt =
+    options.includeLegacyTeams &&
     manifest.releaseReceipt === "cloud-release-receipt.json"
       ? {
           name: manifest.releaseReceipt,
@@ -181,15 +203,19 @@ export async function packageCloudWritingSuite(suite, output) {
         }
       : undefined;
   if (releaseReceipt) deliveryEntries.push(releaseReceipt);
+  const sourceInstructions = await readFile(
+    join(repo, novel ? "docs/网文创作团队与技能包.md" : "docs/短剧编剧团队.md"),
+    "utf8"
+  );
+  const stageInstructions = sourceInstructions.match(
+    /<!-- single-agent-delivery:start -->([\s\S]*?)<!-- single-agent-delivery:end -->/u
+  )?.[1];
+  if (!options.includeLegacyTeams && !stageInstructions)
+    throw new Error("Missing single-agent delivery instructions");
   const instructions = Buffer.from(
-    (
-      await readFile(
-        join(
-          repo,
-          novel ? "docs/网文创作团队与技能包.md" : "docs/短剧编剧团队.md"
-        ),
-        "utf8"
-      )
+    (options.includeLegacyTeams
+      ? sourceInstructions
+      : stageInstructions.trim()
     ).replaceAll("../resources/cloud-writing/shortdrama/", "")
   );
   deliveryEntries.push({
@@ -197,6 +223,21 @@ export async function packageCloudWritingSuite(suite, output) {
     data: instructions
   });
   await mkdir(target, { recursive: true });
+  if (!options.includeLegacyTeams) {
+    const retiredIds = sourceManifest.bundles
+      .filter((item) => item.purpose === "team")
+      .map((item) => item.skillId);
+    for (const filename of await readdir(target)) {
+      if (
+        filename === "defaults-team-reference.json" ||
+        filename === sourceManifest.releaseReceipt ||
+        retiredIds.some(
+          (id) => filename.startsWith(`${id}-`) && filename.endsWith(".zip")
+        )
+      )
+        await rm(join(target, filename), { force: true });
+    }
+  }
   if (releaseReceipt)
     await writeFile(join(target, releaseReceipt.name), releaseReceipt.data);
   for (const { filename, zip } of built)
@@ -239,20 +280,27 @@ if (
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   const { values, positionals } = parseArgs({
-    options: { suite: { type: "string", default: "shortdrama" } },
+    options: {
+      suite: { type: "string", default: "shortdrama" },
+      "include-legacy-teams": { type: "boolean", default: false }
+    },
     allowPositionals: true
   });
   if (positionals.length !== 1)
     throw new Error(
-      `Usage: node tools/${basename(fileURLToPath(import.meta.url))} [--suite shortdrama|webnovel-long|webnovel-short|all] <output-directory>`
+      `Usage: node tools/${basename(fileURLToPath(import.meta.url))} [--suite shortdrama|webnovel-long|webnovel-short|all] [--include-legacy-teams] <output-directory>`
     );
   const result =
     values.suite === "all"
       ? await Promise.all(
           CLOUD_WRITING_SUITES.map((suite) =>
-            packageCloudWritingSuite(suite, join(positionals[0], suite))
+            packageCloudWritingSuite(suite, join(positionals[0], suite), {
+              includeLegacyTeams: values["include-legacy-teams"]
+            })
           )
         )
-      : await packageCloudWritingSuite(values.suite, positionals[0]);
+      : await packageCloudWritingSuite(values.suite, positionals[0], {
+          includeLegacyTeams: values["include-legacy-teams"]
+        });
   console.log(JSON.stringify(result));
 }

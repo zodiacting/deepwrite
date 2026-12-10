@@ -2,13 +2,9 @@ import type {
   AgentTeamMemberModelInput,
   AgentTeamProfileView,
   LinkedSkillIdsByKind,
-  MaomaoxiezuoApi,
-  ThinkingLevel
+  MaomaoxiezuoApi
 } from "@maomaoxiezuo/contracts/renderer";
-import type {
-  DualModelStageCategory,
-  DualModelWorkflowPreferences
-} from "../utils/dualModelWorkflowPreferences";
+import type { DualModelWorkflowPreferences } from "../utils/dualModelWorkflowPreferences";
 import {
   webnovelNarrativeModeBody,
   type WebnovelTrackPresetId
@@ -20,10 +16,6 @@ import {
 } from "@maomaoxiezuo/contracts/renderer";
 import { mergeBookAgentsMd } from "../utils/bookAgentsMd";
 import { webnovelTrackPresetBody } from "../utils/webnovelOnboardingPrompts";
-import {
-  resolveEffectiveStageCategory,
-  updateDualModelWorkflowPreferences
-} from "../utils/dualModelWorkflowPreferences";
 import { uiMessage } from "../ui-feedback";
 
 export type OnboardingWorkspaceType = "short" | "script" | "long";
@@ -42,11 +34,11 @@ export interface WebnovelOnboardingExecutionInput {
   linkedSkillIdsByKind: LinkedSkillIdsByKind;
   skillsLoaded: boolean;
   /** Accepted for legacy callers; team bindings are never modified here. */
-  selectedTeamId: string | null;
-  selectedTeam: AgentTeamProfileView | null;
-  syncTeam: boolean;
-  teamBindings: AgentTeamMemberModelInput[];
-  preferences: DualModelWorkflowPreferences;
+  selectedTeamId?: string | null;
+  selectedTeam?: AgentTeamProfileView | null;
+  syncTeam?: boolean;
+  teamBindings?: AgentTeamMemberModelInput[];
+  preferences?: DualModelWorkflowPreferences;
   locale: "zh-CN" | "en-US";
   initialPrompt: string;
   sendImmediately: boolean;
@@ -66,11 +58,6 @@ export interface WebnovelOnboardingExecutionPorts {
   ): Promise<void>;
   refreshCatalog(): Promise<unknown>;
   refreshLongBooks(options?: { force?: boolean }): Promise<void>;
-  savePreferences(preferences: DualModelWorkflowPreferences): boolean;
-  currentCategory(): DualModelStageCategory | null;
-  selectModel(modelId: string): void;
-  selectThinking(level: ThinkingLevel): void;
-  selectTemperature(value: number): void;
   nextTick(): Promise<void>;
   drainConversationRegistry(): Promise<void>;
   updateDraft(draft: string): void;
@@ -94,21 +81,12 @@ export interface WebnovelOnboardingWorkspaceBridge {
     "activeBookId" | "openBook" | "refreshCatalog" | "refreshLongBooks"
   > &
     Partial<Pick<WebnovelOnboardingExecutionPorts, "api">>;
-  models: Pick<WebnovelOnboardingExecutionPorts, "currentCategory"> &
-    Partial<Pick<WebnovelOnboardingExecutionPorts, "savePreferences">> & {
-      longWorkspaceActive(): boolean;
-      selectLongModel: WebnovelletSelection;
-      selectLongThinking: WebnovelletThinking;
-      selectLongTemperature: WebnovelletTemperature;
-      selectShortModel: WebnovelletSelection;
-      selectShortThinking: WebnovelletThinking;
-      selectShortTemperature: WebnovelletTemperature;
-    };
   conversation: Pick<
     WebnovelOnboardingExecutionPorts,
     "drainConversationRegistry" | "focusComposer"
   > &
     Partial<Pick<WebnovelOnboardingExecutionPorts, "nextTick">> & {
+      longWorkspaceActive(): boolean;
       updateLongDraft(draft: string): void;
       updateShortDraft(draft: string): void;
       sendLongMessage(): Promise<void>;
@@ -119,11 +97,6 @@ export interface WebnovelOnboardingWorkspaceBridge {
       Pick<WebnovelOnboardingExecutionPorts, "success" | "warning" | "error">
     >;
 }
-
-type WebnovelletSelection = WebnovelOnboardingExecutionPorts["selectModel"];
-type WebnovelletThinking = WebnovelOnboardingExecutionPorts["selectThinking"];
-type WebnovelletTemperature =
-  WebnovelOnboardingExecutionPorts["selectTemperature"];
 
 function errorText(error: unknown): string {
   return error instanceof Error && error.message.trim()
@@ -142,7 +115,6 @@ export function useWebnovelOnboardingExecution(
     let title = "";
     let presetWarning = false;
     let narrativeModeWarning = false;
-    const styleAnchorWarning = false;
     try {
       if (bookPlan.mode === "existing") {
         if (ports.isSettingsOpen()) ports.closeSettings();
@@ -248,24 +220,6 @@ export function useWebnovelOnboardingExecution(
           }
       }
 
-      const preferences = {
-        ...input.preferences,
-        onboardingDismissed: true
-      };
-      if (!ports.savePreferences(preferences))
-        throw new Error("双模型偏好没有成功保存。");
-      const category =
-        resolveEffectiveStageCategory(ports.currentCategory() ?? "planning") ??
-        "planning";
-      const slot = preferences[category];
-      if (slot?.modelId) {
-        ports.selectModel(slot.modelId);
-        const validThinking = slot.thinkingLevel ?? "off";
-        ports.selectThinking(validThinking);
-        if (validThinking === "off" && slot.temperature !== undefined)
-          ports.selectTemperature(slot.temperature);
-      }
-
       if (bookPlan.mode === "existing") {
         await ports.nextTick();
         await ports.drainConversationRegistry();
@@ -279,11 +233,10 @@ export function useWebnovelOnboardingExecution(
         }
       }
 
-      const modelName = (id: string | null) => id || "未选择";
       const summary =
         bookPlan.mode === "none"
-          ? `双模型默认配置已保存 · 规划用 ${modelName(preferences.planning.modelId)} / 写作用 ${modelName(preferences.drafting.modelId)}`
-          : `已就绪：《${title || bookId}》· 规划用 ${modelName(preferences.planning.modelId)} / 写作用 ${modelName(preferences.drafting.modelId)} · ${input.selectedTeam ? `团队 ${input.selectedTeam.name}` : "单主创模式"}${input.skillsLoaded ? " · 云端技能绑定已保存" : ""}${presetWarning ? " · 赛道预设未写入" : ""}${narrativeModeWarning ? " · 创作轨道未写入" : ""}${styleAnchorWarning ? " · 初始文风锚点未写入" : ""}`;
+          ? "写作引导已就绪，请选择作品或新建作品。"
+          : `已就绪：《${title || bookId}》${input.skillsLoaded ? " · 云端技能绑定已保存" : ""}${presetWarning ? " · 赛道预设未写入" : ""}${narrativeModeWarning ? " · 创作轨道未写入" : ""}`;
       ports.success(summary);
       const afterSave = input.afterSave ?? "close";
       if (ports.onSaved) ports.onSaved(afterSave);
@@ -305,34 +258,19 @@ export function runWebnovelOnboardingExecution(
   input: WebnovelOnboardingExecutionInput,
   bridge: WebnovelOnboardingWorkspaceBridge
 ): Promise<{ ok: boolean; summary: string }> {
-  const { models, conversation } = bridge;
+  const { conversation } = bridge;
   return useWebnovelOnboardingExecution({
     ...bridge.navigation,
     ...bridge.books,
     api: bridge.books.api ?? (() => window.maomaoxiezuo),
-    ...models,
-    savePreferences:
-      models.savePreferences ?? updateDualModelWorkflowPreferences,
-    selectModel: (id) =>
-      models.longWorkspaceActive()
-        ? models.selectLongModel(id)
-        : models.selectShortModel(id),
-    selectThinking: (level) =>
-      models.longWorkspaceActive()
-        ? models.selectLongThinking(level)
-        : models.selectShortThinking(level),
-    selectTemperature: (value) =>
-      models.longWorkspaceActive()
-        ? models.selectLongTemperature(value)
-        : models.selectShortTemperature(value),
     ...conversation,
     nextTick: conversation.nextTick ?? (() => nextTick()),
     updateDraft: (draft) =>
-      models.longWorkspaceActive()
+      conversation.longWorkspaceActive()
         ? conversation.updateLongDraft(draft)
         : conversation.updateShortDraft(draft),
     sendMessage: () =>
-      models.longWorkspaceActive()
+      conversation.longWorkspaceActive()
         ? conversation.sendLongMessage()
         : conversation.sendShortMessage(),
     ...bridge.ui,

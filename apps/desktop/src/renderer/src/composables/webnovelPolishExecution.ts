@@ -1,4 +1,3 @@
-import { nextTick } from "vue";
 import type { WritableBook } from "../utils/bookAgentsMd";
 import type { WebnovelPolishRequest } from "./useWebnovelPolishSelection";
 import type { AgentConversationController } from "./useAgentConversation";
@@ -7,7 +6,6 @@ import { createScopedTranslator, locale } from "../i18n";
 import { formatError } from "../i18n/errors";
 import { uiMessage } from "../ui-feedback";
 import { createEditorReferenceAttachment } from "../utils/editorTextReferences";
-import { applyDualModelStageSlot } from "../utils/dualModelWorkflowPreferences";
 const t = createScopedTranslator("extras.webnovelPolish");
 
 function sameWritableBook(a: WritableBook, b: WritableBook): boolean {
@@ -69,20 +67,6 @@ export async function executeWebnovelPolishAction(
         uiMessage.info(t("cannotSend"));
         return;
       }
-      if (
-        applyDualModelStageSlot(
-          "drafting",
-          controller.configuredModels?.value ?? [],
-          {
-            selectModel: options.selectModel ?? controller.selectModel,
-            selectThinking:
-              options.selectThinking ?? controller.selectThinkingLevel,
-            selectTemperature:
-              options.selectTemperature ?? controller.selectTemperature
-          }
-        )
-      )
-        await nextTick();
       await options.send([createEditorReferenceAttachment(request.reference)]);
     } finally {
       if (

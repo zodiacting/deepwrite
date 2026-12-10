@@ -16,6 +16,53 @@ import {
 } from "./useAgentConversation.test-support";
 
 describe("agent conversation controller: conversation-model-settings", () => {
+  it("defaults supported reasoning models to standard while preserving saved manual choices", () => {
+    const controller = useAgentConversation({ api: () => undefined });
+    const firstModel: ModelSettings["models"][number] = {
+      id: "reasoner-a",
+      label: "Reasoner A",
+      provider: "example",
+      modelId: "reasoner-a",
+      api: "openai-completions",
+      baseUrl: "https://models.example.test/v1",
+      reasoning: true,
+      defaultThinkingLevel: "high",
+      thinkingLevelOptions: ["low", "medium", "high"],
+      temperatureOptions: [0.2, 0.7, 1],
+      hasApiKey: true
+    };
+    const settings: ModelSettings = {
+      defaultModelId: firstModel.id,
+      models: [firstModel, { ...firstModel, id: "reasoner-b" }]
+    };
+    controller.applyModelSettings(settings);
+    expect(controller.thinkingLevel.value).toBe("medium");
+    controller.selectThinkingLevel("high");
+    controller.applyModelSettings(settings);
+    expect(controller.thinkingLevel.value).toBe("high");
+    controller.newConversation();
+    expect(controller.thinkingLevel.value).toBe("high");
+    controller.selectModel("reasoner-b");
+    expect(controller.thinkingLevel.value).toBe("medium");
+    controller.selectThinkingLevel("low");
+    controller.applyRunSettings({
+      selectedModelId: "reasoner-b",
+      thinkingLevel: "low",
+      temperature: 0.7,
+      approvalMode: "request-approval"
+    });
+    expect(controller.thinkingLevel.value).toBe("low");
+    controller.applyRunSettings({
+      selectedModelId: "removed-model",
+      thinkingLevel: "high",
+      temperature: 0.7,
+      approvalMode: "request-approval"
+    });
+    expect(controller.selectedModelId.value).toBe("reasoner-a");
+    expect(controller.thinkingLevel.value).toBe("medium");
+    controller.dispose();
+  });
+
   it("persists conversation history and restores a selected conversation", () => {
     const storage = createMemoryStorage();
     const persistenceKey = "conversation-history-test";

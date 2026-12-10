@@ -88,3 +88,18 @@ describe("built-in agent role prompts", () => {
     });
   });
 });
+
+it("shares Chinese webnovel residual checks while retaining character voice", () => {
+  for (const key of ["long", "short"] as const) {
+    const zh = builtinAgentSystemPrompt(key, "zh-CN");
+    for (const rule of [
+      "例证后不复述点题",
+      "立虚靶",
+      "舞台铺垫",
+      "真人毛边感",
+      "至少三处且至少两类",
+      "S8/S9、只读与全章读数不参与聚合"
+    ])
+      expect(zh).toContain(rule);
+  }
+});

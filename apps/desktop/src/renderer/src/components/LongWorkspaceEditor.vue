@@ -38,6 +38,7 @@ import {
   type LongWorkspaceSelection
 } from "../types/longWorkspace";
 import AppIcon from "./AppIcon.vue";
+import BookChapterStyleAnchors from "./BookChapterStyleAnchors.vue";
 import EditorPaneToggle from "./EditorPaneToggle.vue";
 import EditorTextTools from "./EditorTextTools.vue";
 import { useEditorDocumentVersions } from "../composables/useEditorDocumentVersions";
@@ -1631,6 +1632,19 @@ onBeforeUnmount(() => {
     }"
     :aria-label="t('novelFileEditor')"
   >
+    <BookChapterStyleAnchors
+      :book="{
+        id: bookId,
+        title: workspaceIndex?.bookId ?? bookId,
+        workspaceType: 'long'
+      }"
+      :current-document-id="
+        currentSelectionFile?.role === 'body'
+          ? currentSelectionFile.file.id
+          : undefined
+      "
+      :disabled="locked || polishBusy"
+    />
     <template v-if="selection">
       <LongCharacterNavigation
         v-if="currentUsesTopCharacterTabs"

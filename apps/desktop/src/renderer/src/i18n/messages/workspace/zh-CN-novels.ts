@@ -501,7 +501,7 @@ export default {
   },
   longManuscriptExportFlow: {
     exportedWithMissingImages: "已导出，{count} 张图片缺失已跳过。",
-    exportedAsFiles: "已导出“{title}”，共生成 {fileCount} 个 TXT 文件",
+    exportedAsFiles: "已导出“{title}”，共生成 {fileCount} 个 {format} 文件",
     exportedAsSingleFile: "已将“{title}”导出为一个 {format} 文件",
     couldNotExportTheLongFormProject: "导出长篇失败。"
   },

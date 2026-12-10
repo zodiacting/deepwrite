@@ -1,9 +1,9 @@
 {
   "format": "maomao-cloud-writing-source",
   "version": 1,
-  "contentVersion": "1.2.4",
+  "contentVersion": "1.2.5",
   "status": "published",
-  "checkedAt": "2026-11-17",
+  "checkedAt": "2026-12-09",
   "teamReference": {
     "skillId": "maomao-shortdrama-team",
     "teamId": "maomao-shortdrama-room-v1"
@@ -254,8 +254,8 @@
       "source": "drama-skills",
       "sourcePath": "skills/short-drama-develop/references/adaptation-craft.md",
       "sha256": "89fba935b04e70a5040b555c1e1f8e36f5ddba2433919d204570df1a4ee49201",
-      "adaptation": "Adapted source mapping, compression, causal compensation and addition tracking; removed production stages, upstream paths and OS/VO conventions; project format takes precedence; added project-specific beat/carrier handoff, information density and source-boundary guidance; default fidelity and original dialogue preservation, structural compression/reordering only within explicit user scope; named OS inner voice without an on-screen-only restriction; clarified emotion-first beat design, clear-source fidelity, context-based clarification and the scope of explicitly authorized changes",
-      "adaptedSha256": "63b00186aba7573fd8f833e17f27116c6240ee9e1f8330a6a0ffcbb2458b6152"
+      "adaptation": "Adapted source mapping, compression, causal compensation and addition tracking; removed production stages, upstream paths and OS/VO conventions; project format takes precedence; added project-specific beat/carrier handoff, information density and source-boundary guidance; default fidelity and original dialogue preservation, structural compression/reordering only within explicit user scope; named OS inner voice without an on-screen-only restriction; clarified emotion-first beat design, clear-source fidelity, context-based clarification and the scope of explicitly authorized changes; replaced role handoffs with single-agent stages and retained author decisions for changes to facts or relationships",
+      "adaptedSha256": "1399974c4e4781c378715fc439e01ebc91920e894f8c845bc791b605b0d0877e"
     },
     {
       "bundle": "maomao-drama-story-design",

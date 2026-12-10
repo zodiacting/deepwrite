@@ -129,11 +129,7 @@ export function allowedWritingSkill(
     )
   )
     return false;
-  if (
-    role !== "drafting" &&
-    role !== "local_polish" &&
-    /anti-ai-contrastive-examples/iu.test(descriptor)
-  )
+  if (role !== "drafting" && /anti-ai-contrastive-examples/iu.test(descriptor))
     return false;
   if (role === "drafting" && /(?:^|[/:])genre-[\w-]+\.md/iu.test(descriptor))
     return false;
@@ -216,5 +212,22 @@ export function isNovelWritingContext(input: AgentRunInput): boolean {
       input.workspaceContext?.longWorkspace) &&
     !input.workspaceContext?.scriptWorkspace &&
     !input.workspaceContext?.libraryWorkspace
+  );
+}
+
+/** Compact context only for explicit prose work without a structural request. */
+export function isProseOnlyTask(input: AgentRunInput): boolean {
+  const prompt = input.prompt
+    .replace(
+      /(?:不要|不得|无需|不用|不必|禁止|别)[^，,。.;；\n]{0,32}(?:结构|剧情|章卡|大纲|设定|人物|类型|分类|节拍)/gu,
+      ""
+    )
+    .replace(
+      /(?:do not|don't|don’t|without|never)\s+(?:chang(?:e|ing)|revis(?:e|ing)|updat(?:e|ing)|add(?:ing)?|remov(?:e|ing)|reorder(?:ing)?)[^,.;\n]{0,48}(?:outline|structure|plot|chapter card|worldbuilding|characters?|categories|settings?|beats?)/giu,
+      ""
+    );
+  if (writingContextRole({ ...input, prompt }) !== "drafting") return false;
+  return !/(?:新增|新建|创建|删除|移除|调整|修改|重排|重做|设计|扩充|拆分|合并|rename|reorder|create|delete|remove|change|revise|update|add|split|merge).{0,24}(?:人物|角色|类型|分类|世界观|设定|大纲|章卡|结构|剧情|节拍|character|categor|worldbuilding|setting|outline|chapter card|structure|plot|beat)/iu.test(
+    prompt
   );
 }

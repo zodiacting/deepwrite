@@ -27,7 +27,7 @@ describe("screenplay adaptation runtime", () => {
     for (const rule of [
       "原著事实以实际正文为准",
       "用户明确批准的改编或事实纠正按其授权执行",
-      "大纲、plan、team_result、章卡、摘要和成员交接只作导航",
+      "大纲、plan、team_result、章卡、摘要和阶段记录只作导航",
       "目标章节/段落与必要上下文",
       "同一版本的逐字原文若已完整出现在当前上下文，可直接复用",
       "直到目标范围及必要上下文完整覆盖",
@@ -66,8 +66,9 @@ describe("screenplay adaptation runtime", () => {
     expect(assembled.systemPrompt).not.toMatch(
       /团队模式按当前缺口派工|pure-read|17是唯一独立审稿|团队交接/u
     );
-    expect(adaptationSourceRequirements(input)).toContain(
-      "团队模式按当前缺口派工"
+    expect(adaptationSourceRequirements(input)).toContain("按当前任务阶段推进");
+    expect(adaptationSourceRequirements(input)).not.toMatch(
+      /团队模式|pure-read|0[1-4]处理/
     );
   });
 

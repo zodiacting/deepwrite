@@ -11,7 +11,8 @@ import { createEditorTextReference } from "../utils/editorTextReferences";
 import type { WritableBook } from "../utils/bookAgentsMd";
 import {
   DEFAULT_DUAL_MODEL_WORKFLOW_PREFERENCES,
-  updateDualModelWorkflowPreferences
+  updateDualModelWorkflowPreferences,
+  useDualModelWorkflowPreferences
 } from "../utils/dualModelWorkflowPreferences";
 import { uiMessage } from "../ui-feedback";
 vi.mock("../ui-feedback", () => ({
@@ -206,8 +207,8 @@ describe("polish action dispatch", () => {
     await f.dispatch({ action: "de_ai_voice", reference });
     expect(f.draft.value).toBe("");
   });
-  it("switches to the drafting model before sending polish rewrites when dual-model workflow is enabled", async () => {
-    updateDualModelWorkflowPreferences({
+  it("keeps the current model and parameters for polish despite enabled legacy slots", async () => {
+    useDualModelWorkflowPreferences().preferences.value = {
       enabled: true,
       onboardingDismissed: true,
       planning: { modelId: "planning-model", thinkingLevel: "high" },
@@ -216,7 +217,7 @@ describe("polish action dispatch", () => {
         thinkingLevel: "off",
         temperature: 0.85
       }
-    });
+    };
     const order: string[] = [];
     const selectModel = vi.fn((id: string) => order.push(`model:${id}`));
     const selectThinking = vi.fn((level: ThinkingLevel) =>
@@ -235,12 +236,10 @@ describe("polish action dispatch", () => {
       f.draft.value = "";
     });
     await f.dispatch({ action: "de_ai_voice", reference });
-    expect(order).toEqual([
-      "model:drafting-model",
-      "thinking:off",
-      "temp:0.85",
-      "send"
-    ]);
+    expect(order).toEqual(["send"]);
+    expect(selectModel).not.toHaveBeenCalled();
+    expect(selectThinking).not.toHaveBeenCalled();
+    expect(selectTemperature).not.toHaveBeenCalled();
     expect(f.controllerSelectModel).not.toHaveBeenCalled();
 
     const fallbackFixture = fixture("short");
@@ -248,27 +247,23 @@ describe("polish action dispatch", () => {
       action: "expand_scene_detail",
       reference
     });
-    expect(fallbackFixture.controllerSelectModel).toHaveBeenCalledWith(
-      "drafting-model"
-    );
-    expect(fallbackFixture.controllerSelectThinkingLevel).toHaveBeenCalledWith(
-      "off"
-    );
-    expect(fallbackFixture.controllerSelectTemperature).toHaveBeenCalledWith(
-      0.85
-    );
+    expect(fallbackFixture.controllerSelectModel).not.toHaveBeenCalled();
+    expect(
+      fallbackFixture.controllerSelectThinkingLevel
+    ).not.toHaveBeenCalled();
+    expect(fallbackFixture.controllerSelectTemperature).not.toHaveBeenCalled();
   });
   it("skips model switching when dual-model is disabled, cannot send, or saving a style anchor", async () => {
     const disabledFixture = fixture("short");
     await disabledFixture.dispatch({ action: "de_ai_voice", reference });
     expect(disabledFixture.controllerSelectModel).not.toHaveBeenCalled();
 
-    updateDualModelWorkflowPreferences({
+    useDualModelWorkflowPreferences().preferences.value = {
       enabled: true,
       onboardingDismissed: true,
       planning: { modelId: "planning-model", thinkingLevel: "high" },
       drafting: { modelId: "drafting-model", thinkingLevel: "low" }
-    });
+    };
     const anchorFixture = fixture("short");
     await anchorFixture.dispatch({ action: "set_style_anchor", reference });
     expect(anchorFixture.controllerSelectModel).not.toHaveBeenCalled();

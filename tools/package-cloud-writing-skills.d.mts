@@ -5,7 +5,15 @@ export function cloudWritingBundleEntries(
   prefix?: string
 ): Promise<Array<{ name: string; data: Buffer }>>;
 
-export function packageCloudWritingSkills(output: string): Promise<{
+export interface CloudWritingPackageOptions {
+  /** Compatibility audits only; omitted by default single-agent deliveries. */
+  includeLegacyTeams?: boolean;
+}
+
+export function packageCloudWritingSkills(
+  output: string,
+  options?: CloudWritingPackageOptions
+): Promise<{
   output: string;
   bundles: number;
   archive: string;
@@ -22,5 +30,6 @@ export type CloudWritingSuite = (typeof CLOUD_WRITING_SUITES)[number];
 export function cloudWritingSourceForSuite(suite: CloudWritingSuite): string;
 export function packageCloudWritingSuite(
   suite: CloudWritingSuite,
-  output: string
+  output: string,
+  options?: CloudWritingPackageOptions
 ): ReturnType<typeof packageCloudWritingSkills>;

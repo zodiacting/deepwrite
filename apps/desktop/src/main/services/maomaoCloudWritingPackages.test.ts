@@ -255,7 +255,9 @@ describe("short drama cloud writing delivery", () => {
   it("roundtrips every delivered ZIP through the real authorized runtime format", async () => {
     const output = await mkdtemp(join(tmpdir(), "maomao-drama-delivery-"));
     directories.push(output);
-    const delivered = await packageCloudWritingSkills(output);
+    const delivered = await packageCloudWritingSkills(output, {
+      includeLegacyTeams: true
+    });
     const receipt = JSON.parse(
       await readFile(join(output, "delivery-manifest.json"), "utf8")
     );
@@ -340,7 +342,7 @@ describe("short drama cloud writing delivery", () => {
           (group) => group.subagents
         );
         const designatedReviewers = members.filter((member) =>
-          member.systemPrompt.startsWith("【唯一独立监督】")
+          /^【(?:审稿与)?自检阶段】/u.test(member.systemPrompt)
         );
         expect(designatedReviewers.map((member) => member.id)).toEqual([
           "drama_review"
@@ -348,38 +350,40 @@ describe("short drama cloud writing delivery", () => {
         const continuityMember = members.find(
           (member) => member.id === "drama_continuity"
         )!;
-        expect(continuityMember.name).toBe("16 连续性事实记录员");
-        expect(continuityMember.systemPrompt).toContain("不出审稿问题卡");
-        expect(continuityMember.systemPrompt).toContain("复核由17号唯一负责");
+        expect(continuityMember.name).toContain("连续性");
+        expect(continuityMember.systemPrompt).toContain("先完成事实核对");
+        expect(continuityMember.systemPrompt).toContain(
+          "同一智能体在自检与修订阶段完成"
+        );
         expect(continuityMember.systemPrompt).not.toContain("复查读新版");
         const teamSkill = bundle.resources.find(
           (resource) => resource.name === "SKILL.md"
         )!.content;
         expect(teamSkill).toContain(
-          "每份写作交付只设17号整体质量审稿人为独立监督者"
+          "正文完成后进入审稿与自检阶段，核对同版稿件"
         );
-        expect(teamSkill).toContain(
-          "只有用户明确要求台词润色、改写或专项对白处理时才调用10号"
-        );
-        expect(teamSkill).toContain("不作通过/阻断判断");
+        expect(teamSkill).toContain("台词精修仅在用户明确要求时进行");
+        expect(teamSkill).toContain("审稿阶段再依据这些证据判断质量");
         expect(teamSkill).not.toContain("连续性与整体审查可以并行");
         const roomContract = bundle.resources.find(
           (resource) => resource.name === "references/room-contract.md"
         )!.content;
+        expect(roomContract).toContain("审稿阶段核对同版完整稿并复核修订稿");
         expect(roomContract).toContain(
-          "每份写作交付唯一的独立监督、问题卡和复核"
+          "只有用户明确要求台词润色、改写或专项对白处理时才进入台词修订阶段"
         );
-        expect(roomContract).toContain(
-          "只有用户明确要求台词润色、改写或专项对白处理时才派10"
-        );
-        expect(roomContract).toContain("不判断稿件是否通过");
+        expect(roomContract).toContain("不判断成稿质量");
         expect(
           members.find((member) => member.id === "drama_dialogue")?.description
-        ).toContain("仅在用户明确要求台词润色、改写或专项对白处理时派发");
+        ).toContain("仅在用户明确要求台词润色、改写或专项对白处理时");
         for (const member of team.profile.settings.teams.flatMap(
           (group) => group.subagents
         )) {
           expect(member.systemPrompt).toContain(AI_DRAMA_BODY_REQUIREMENTS);
+          expect(member.systemPrompt).not.toMatch(
+            /你运行在pure-read|spawn_subagent|审稿不自行改写|总编向成员/u
+          );
+          expect(member.systemPrompt).toContain("同一智能体");
           expect(member.systemPrompt).toContain(SCRIPT_ADAPTATION_WORKFLOW);
           expect(member.systemPrompt).toContain("情绪是戏要让观众经历的核心");
           expect(member.systemPrompt).toContain("原著是故事基础和默认事实来源");

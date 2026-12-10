@@ -96,3 +96,22 @@ it("uses an explicit second-section target in preference to the active first sec
     await prepare({ signal: new AbortController().signal, emit: () => {} })
   ).toContain("本书第一章已验收文风片段");
 });
+
+it("uses manually selected chapter anchors even while rewriting the first chapter", async () => {
+  const input = run("section-1");
+  const anchor = upsertStyleAnchorInAgentsMd(
+    "# Book",
+    "作者手选的第二章语流。",
+    "book_chapters",
+    [{ id: "section-2", kind: "section", documentId: "body2", title: "第二章" }]
+  );
+  if (!anchor.ok) throw new Error("anchor");
+  input.workspaceContext!.shortWorkspace!.agentsMd = anchor.content;
+  const scoped = applyWritingContextPolicy(input, "drafting");
+  expect(await loadUserStyleExemplarContext(scoped)).toContain(
+    "作者手选的第二章语流"
+  );
+  expect(
+    JSON.stringify(applyWritingContextPolicy(input, "planning"))
+  ).not.toContain("作者手选的第二章语流");
+});

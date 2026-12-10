@@ -6,5 +6,5 @@ export default {
   selectAgentMode: "选择智能体运行模式",
   teamRoutingOverrides: "{count} 位成员使用独立模型",
   teamRoutingInherited: "成员均继承当前模型",
-  openDualModelGuide: "双模型引导"
+  openWritingGuide: "写作引导"
 };

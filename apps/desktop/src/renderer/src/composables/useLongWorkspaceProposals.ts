@@ -1345,21 +1345,6 @@ export function useLongWorkspaceProposals(
                 "longWorkspaceProposals.chapterContinuityRecordsSavedToLocalMarkdown"
               )
     );
-    if (isBatchProposal(item.event)) {
-      const { saveDerivedBookStyleAnchor } =
-        await import("../utils/derivedBookStyleAnchor");
-      for (const write of (item.effectiveBatch ?? item.event.payload.batch)
-        .documentWrites ?? []) {
-        if (write.fileId.endsWith(":body") || write.fileId.endsWith("/body")) {
-          const catalog = options.catalogApi?.();
-          await saveDerivedBookStyleAnchor(
-            { long: api, ...(catalog ? { catalog } : {}) },
-            { id: bookId, title: bookId, workspaceType: "long" },
-            { accepted: true, documentId: write.fileId, content: write.content }
-          );
-        }
-      }
-    }
     try {
       await options.onApplied?.(item.event);
     } catch (error: unknown) {

@@ -190,7 +190,7 @@ function filterEntriesForRole(
  * Role-scoped child skill injection:
  * - Strips irrelevant team-lead handbooks to cut prompt noise and latency.
  * - Preserves matched `genre-*` craft cards so members don't burn warmup `load_skill` turns.
- * - Preloads the writing card for 03/04 and the review card only for 04.
+ * - Preloads the prose card for drafting/review stages and the review card only for review.
  * - Respects user-owned style exemplars by suppressing competing generic cloud exemplars for writers.
  */
 export function selectedSkillMethodsForChild(

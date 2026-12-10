@@ -15,23 +15,16 @@ import scrollSource from "../composables/useConversationScrollFollow.ts?raw";
 import modelOptionsSource from "../composables/useConversationModelOptions.ts?raw";
 
 describe("conversation view behavior", () => {
-  it("cancels deferred stage routing for manual model and parameter selections", () => {
-    for (const selection of [
-      "selectModel",
-      "selectLongModel",
-      "selectThinking",
-      "selectLongThinking",
-      "selectTemperature",
-      "selectLongTemperature"
-    ]) {
-      expect(shellSource.replace(/\s+/g, " ")).toContain(
-        `dualModelRouter.cancelPending(); ${selection}($event)`
-      );
+  it("keeps one ordinary model selector without a stage routing entry", () => {
+    expect(
+      composerSource.match(/<ConversationModelConfigSelect/g)
+    ).toHaveLength(1);
+    for (const source of [shellSource, composerSource, conversationSource]) {
+      expect(source).not.toMatch(/dualModel|DualModel|dual-model/);
     }
     expect(composerSource).not.toContain("selectAgentTeamMode");
-    expect(composerSource).not.toContain("dualModelTeamLead");
-    expect(composerSource).toContain("openWebnovelOnboarding");
     expect(composerSource).toContain("reviewPending");
+    expect(composerSource).toContain("openWebnovelOnboarding");
   });
 
   it("does not rewrite the conversation scroll position for status-only proposal updates", () => {

@@ -6,5 +6,5 @@ export default {
   selectAgentMode: "Select agent mode",
   teamRoutingOverrides: "{count} members use separate models",
   teamRoutingInherited: "Members inherit the current model",
-  openDualModelGuide: "Dual-model guide"
+  openWritingGuide: "Writing guide"
 };

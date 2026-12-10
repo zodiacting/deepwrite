@@ -8,7 +8,6 @@ import {
   type AgentTeamProfileSetEnabledInput,
   type AgentTeamWorkspaceType,
   type ModelConfig,
-  type ThinkingLevel,
   type SkillLibrary,
   type SubagentAuthoringDraft,
   type SubagentAuthoringRuntimeContext
@@ -17,7 +16,6 @@ import { computed, ref, watch } from "vue";
 import AgentTeamCatalogList from "./AgentTeamCatalogList.vue";
 import AgentTeamSwitch from "./AgentTeamSwitch.vue";
 import AgentTeamMemberModelSelect from "./AgentTeamMemberModelSelect.vue";
-import AgentTeamDualModelBar from "./AgentTeamDualModelBar.vue";
 import AppIcon from "./AppIcon.vue";
 
 const t = createScopedTranslator("components.agentTeamCatalogFeature");
@@ -101,12 +99,6 @@ const members = computed(
       }))
     ) ?? []
 );
-const boundMemberCount = computed(
-  () =>
-    props.catalog?.memberModelBindings?.filter(
-      (binding) => binding.teamId === selectedTeam.value?.id
-    ).length ?? 0
-);
 watch(
   () => props.navigationEpoch,
   () => {
@@ -153,37 +145,6 @@ watch(
     </header>
     <p>{{ t("cloudManaged") }}</p>
     <p>{{ t("memberModelHint") }}</p>
-    <AgentTeamDualModelBar
-      :team-id="selectedTeam.id"
-      :members="
-        members.map(
-          ({
-            id,
-            name,
-            parentAgentId,
-            role,
-            modelId,
-            thinkingLevel,
-            temperature
-          }) => ({
-            id,
-            name,
-            parentAgentId,
-            role,
-            modelId,
-            ...(thinkingLevel
-              ? { thinkingLevel: thinkingLevel as ThinkingLevel }
-              : {}),
-            ...(temperature !== undefined ? { temperature } : {})
-          })
-        )
-      "
-      :models="models"
-      :bound-count="boundMemberCount"
-      :runtime-available="runtimeAvailable"
-      @apply-batch="emit('setMemberModels', $event)"
-      @open-guide="emit('openGuide')"
-    />
     <article
       v-for="member in members"
       :key="`${member.parentAgentId}:${member.id}`"

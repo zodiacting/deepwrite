@@ -131,14 +131,28 @@ it.each([
   [
     14,
     "方括号",
-    sep(`【${"这是一条故意堆满无关说明、绕来绕去仍没说清规则的系统提示内容".repeat(3)}】`, "他把门关上了。"),
+    sep(
+      `【${"这是一条故意堆满无关说明、绕来绕去仍没说清规则的系统提示内容".repeat(3)}】`,
+      "他把门关上了。"
+    ),
     "【系统已激活。搬完十筐柴火后，你会得到十点积分；积分可换粮食或工具，每天最多兑换一次。】"
   ],
   [
     14,
     "方括号",
-    sep("【系统已激活。】", "【完成搬运任务可获得积分。】", "【积分可兑换粮食。】", "【每天最多兑换一次。】", "【第五条提示。】"),
-    sep("【系统已激活。】", "【完成搬运任务可获得积分。】", "【积分可兑换粮食。】", "【每天最多兑换一次。】")
+    sep(
+      "【系统已激活。】",
+      "【完成搬运任务可获得积分。】",
+      "【积分可兑换粮食。】",
+      "【每天最多兑换一次。】",
+      "【第五条提示。】"
+    ),
+    sep(
+      "【系统已激活。】",
+      "【完成搬运任务可获得积分。】",
+      "【积分可兑换粮食。】",
+      "【每天最多兑换一次。】"
+    )
   ],
   [16, "开章套话", "清晨的阳光透过窗户洒在床上。", "林二丫是被饿醒的。"],
   [
@@ -179,7 +193,7 @@ it.each([
     expect.objectContaining({
       standard: `S${standard}`,
       label,
-      needsEdit: true
+      needsEdit: ![1, 3, 5, 8, 9].includes(standard) && label !== "尾段过长"
     })
   );
   expect(formatProseAiSignalsLine(report)).toContain(`S${standard} ${label}`);
@@ -200,7 +214,8 @@ it.each([
 
 it("excludes pure system boxes from the sentence median", () => {
   const prose = "门开了。她走进屋里。";
-  const systemRule = "【系统已激活。搬完十筐柴火后，你会得到十点积分；积分可换粮食或工具，每天最多兑换一次。】";
+  const systemRule =
+    "【系统已激活。搬完十筐柴火后，你会得到十点积分；积分可换粮食或工具，每天最多兑换一次。】";
 
   expect(auditProseAiSignals(sep(prose), "A").readings.sentenceMedian).toBe(
     auditProseAiSignals(sep(prose, systemRule), "A").readings.sentenceMedian
@@ -275,7 +290,7 @@ it("enforces tier limits without guessing a tier and filters the same evidence f
       mandatoryOnly: true,
       position: "opening"
     }).map(({ label }) => label)
-  ).toEqual(["开篇冷感", "开章套话"]);
+  ).toEqual(["开章套话"]);
   expect(
     filterProseAiSignalHits(report, { position: "ending" }).map(
       ({ label }) => label
@@ -288,3 +303,189 @@ it("enforces tier limits without guessing a tier and filters the same evidence f
     }).map(({ label }) => label)
   ).not.toEqual(expect.arrayContaining(["动作连击", "纯台词比例"]));
 });
+
+it.each([
+  ["抽象意象", "他被无形的枷锁拴住。", false],
+  ["抽象意象", "那句话宛如一记重锤，压住了他的念头。", false],
+  ["抽象意象", "消息掀起了一阵惊涛骇浪。", false],
+  ["伪深刻套话", "那封信成了时代的注脚。", true],
+  ["伪深刻套话", "那间店成为命运的缩影。", true],
+  ["伪深刻套话", "他生出某种难以言喻的情绪。", true],
+  ["立虚靶反驳", "倒不是他不愿去，只是没人催他。", false],
+  ["立虚靶反驳", "或许有人会认为他输了，但他仍站着。", false],
+  ["立虚靶反驳", "或许有人以为他输了可他仍站着。", false]
+])("recognizes scoped narration pattern %s", (label, text, needsEdit) => {
+  expect(auditProseAiSignals(text, "A").hits).toContainEqual(
+    expect.objectContaining({ label, needsEdit })
+  );
+});
+
+it("limits staged openers to sentence boundaries with a pause and allows one", () => {
+  expect(auditProseAiSignals("说白了，他缺钱。", "A").hits).toContainEqual(
+    expect.objectContaining({ label: "舞台式开腔", needsEdit: false })
+  );
+  expect(
+    auditProseAiSignals("说白了，他缺钱。问题在于，他没活干。", "A").hits
+  ).toContainEqual(
+    expect.objectContaining({
+      standard: "S19",
+      label: "舞台式开腔",
+      needsEdit: true
+    })
+  );
+  for (const text of [
+    "他把问题在于何处写在纸上。",
+    "她老实说出了账目。",
+    "他坦白讲过这件事。"
+  ])
+    expect(auditProseAiSignals(text, "A").hits).not.toContainEqual(
+      expect.objectContaining({ label: "舞台式开腔" })
+    );
+});
+
+it("does not mistake words beginning with 可 for a rebuttal", () => {
+  for (const text of ["或许有人认为这种办法可行。", "或许有人觉得他很可怕。"])
+    expect(auditProseAiSignals(text, "A").hits).not.toContainEqual(
+      expect.objectContaining({ label: "立虚靶反驳" })
+    );
+});
+
+it.each([
+  "这就是贪心的代价。",
+  "真正的较量才刚刚开始。",
+  "答案不言而喻。",
+  "谁也没想到，那张纸成了祸根。",
+  "这一刻，命运就此改变。"
+])(
+  "finds explicit narrator verdicts in the middle as well as the ending: %s",
+  (text) => {
+    for (const [body, paragraph, position] of [
+      [sep("他进了门。", text, "他收好钱。", "他出了门。"), 2, "any"],
+      [sep("他进了门。", text, "他出了门。"), 2, "ending"]
+    ] as const)
+      expect(auditProseAiSignals(body, "A").hits).toContainEqual(
+        expect.objectContaining({
+          standard: "S17",
+          label: "旁白复述点题",
+          paragraph,
+          position,
+          needsEdit: true
+        })
+      );
+  }
+);
+
+it.each([
+  ["“", "”"],
+  ["「", "」"],
+  ["『", "』"],
+  ['"', '"']
+])(
+  "never applies new prose patterns or clusters inside %s%s",
+  (open, close) => {
+    const text = `${open}说白了，他被无形的枷锁拴住。问题在于，这成了命运的注脚。仿佛如同一抹。答案不言而喻。${close}他收起字条。`;
+    const report = auditProseAiSignals(text, "A");
+    expect(
+      report.hits.some(({ label }) =>
+        [
+          "舞台式开腔",
+          "抽象意象",
+          "伪深刻套话",
+          "旁白复述点题",
+          "同段AI味扎堆"
+        ].includes(label)
+      )
+    ).toBe(false);
+    // Short quoted terms are also material, even when used for emphasis.
+    expect(
+      auditProseAiSignals(`他划掉${open}答案不言而喻${close}几个字。`, "A").hits
+    ).not.toContainEqual(expect.objectContaining({ label: "旁白复述点题" }));
+  }
+);
+
+it("keeps weak signals advisory until three distinct local positions cover two labels", () => {
+  for (const text of [
+    "他仿佛没听见。",
+    "他仿佛没听见，如同没来过。",
+    "他仿佛没听见，仿佛没看见，仿佛没来过。",
+    sep("他仿佛没听见。", "他仿佛没看见。", "他如同没来过。")
+  ])
+    expect(
+      auditProseAiSignals(text, "A").hits.some(({ needsEdit }) => needsEdit)
+    ).toBe(false);
+  const report = auditProseAiSignals(
+    "他仿佛没听见，仿佛没看见，如同没来过。",
+    "A"
+  );
+  expect(report.hits.filter(({ label }) => label === "同段AI味扎堆")).toEqual([
+    expect.objectContaining({
+      standard: "S3",
+      paragraph: 1,
+      mandatory: false,
+      needsEdit: true,
+      scope: "local"
+    })
+  ]);
+  expect(
+    report.hits
+      .filter(({ label }) => label !== "同段AI味扎堆")
+      .every(({ needsEdit }) => !needsEdit)
+  ).toBe(true);
+});
+
+it("aggregates S1/S3/S5 expressions without counting overlapping detections twice", () => {
+  expect(
+    auditProseAiSignals("他仿佛没看见——有人哭，有人笑，有人骂娘。", "A").hits
+  ).toContainEqual(
+    expect.objectContaining({ label: "同段AI味扎堆", needsEdit: true })
+  );
+  // 宛如 and 抽象意象 share a start offset; one more tell is still only two places.
+  expect(
+    auditProseAiSignals("那句话宛如一记重锤，他仿佛没听见。", "A").hits
+  ).not.toContainEqual(expect.objectContaining({ label: "同段AI味扎堆" }));
+  // A hard hit must not serve as the third advisory tell.
+  expect(
+    auditProseAiSignals("他眼神微眯，仿佛没听见，如同没来过。", "A").hits
+  ).not.toContainEqual(expect.objectContaining({ label: "同段AI味扎堆" }));
+});
+
+it.each([undefined, "A", "B", "C"] as const)(
+  "excludes S8/S9, display-only and non-local evidence from clusters at tier %s",
+  (tier) => {
+    const text = `他仿佛${"甲".repeat(40)}，如同${"乙".repeat(40)}。${`${"丙".repeat(40)}。`.repeat(8)}`;
+    const report = auditProseAiSignals(text, tier);
+    expect(
+      report.hits.some(({ standard }) => standard === "S8" || standard === "S9")
+    ).toBe(true);
+    expect(
+      report.hits.some(
+        ({ standard, needsEdit }) =>
+          ["S8", "S9"].includes(standard) && needsEdit
+      )
+    ).toBe(false);
+    expect(report.hits).not.toContainEqual(
+      expect.objectContaining({ label: "同段AI味扎堆" })
+    );
+    const ratio = auditProseAiSignals("他像牛似的站着，如同没听见。", tier);
+    expect(ratio.hits).toContainEqual(
+      expect.objectContaining({ label: "比喻偏密", scope: "chapter-ratio" })
+    );
+    expect(ratio.hits).not.toContainEqual(
+      expect.objectContaining({ label: "同段AI味扎堆" })
+    );
+    const uniform = auditProseAiSignals(
+      Array.from(
+        { length: 8 },
+        (_, index) =>
+          `${index < 2 ? ["仿佛", "如同"][index] : "他把"}${"甲乙丙丁戊己庚辛"[index]}${"门".repeat(12)}。`
+      ).join(""),
+      tier
+    );
+    expect(uniform.hits).toContainEqual(
+      expect.objectContaining({ label: "句长过匀", needsEdit: false })
+    );
+    expect(uniform.hits).not.toContainEqual(
+      expect.objectContaining({ label: "同段AI味扎堆" })
+    );
+  }
+);

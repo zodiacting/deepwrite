@@ -165,8 +165,23 @@ function renderEnglishDirectory(
 export function renderWritingWorkspaceDirectory(
   workspace: WritingWorkspaceSnapshot,
   locale?: PromptLocale,
-  workspaceType: "short" | "script" = "short"
+  workspaceType: "short" | "script" = "short",
+  proseOnly = false
 ): string {
+  if (proseOnly) {
+    const english = locale === "en-US";
+    return [
+      english ? "[Manuscript directory]" : "【正文目录】",
+      "kind=draft, id=draft; kind=draft_section, document=body/state",
+      ...workspace.expertDraft.sections.map(
+        (section) =>
+          `${section.title} (${section.id})${temporaryLabel(section, english)} · ${contentStatus(workspace, section.body, english)}; ${english ? "length target" : "字数要求"}: ${section.wordCountRequirement || (english ? "not set" : "未设置")}`
+      ),
+      english
+        ? "Read the current manuscript and necessary adjacent context. If other object IDs are needed, read(kind=workspace, id=workspace) for the directory."
+        : "读取当前正文及必要相邻上下文；确需其他对象 ID 时，用 read(kind=workspace, id=workspace) 查询目录。"
+    ].join("\n");
+  }
   if (locale === "en-US")
     return renderEnglishDirectory(workspace, workspaceType === "script");
   const structure = workspace.characterStructure;

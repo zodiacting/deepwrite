@@ -1,6 +1,7 @@
 import {
   extractBookChapterStyleAnchorExcerpt,
   styleAnchorSourceFromAgentsMd,
+  styleAnchorChaptersFromAgentsMd,
   upsertStyleAnchorInAgentsMd
 } from "./writing-context-anchors";
 import { describe, expect, it } from "vitest";
@@ -438,4 +439,40 @@ describe("first-chapter style anchors", () => {
       "book_chapter_1"
     );
   });
+});
+
+it("round-trips manual multi-chapter identity safely and rejects malformed metadata", () => {
+  const chapters = [
+    {
+      id: "c1",
+      kind: "chapter" as const,
+      documentId: "d1",
+      title: "甲 --> </script>\n乙"
+    },
+    { id: "s2", kind: "section" as const, documentId: "d2", title: "Second" }
+  ];
+  const result = upsertStyleAnchorInAgentsMd(
+    "# Book",
+    "真实片段。",
+    "book_chapters",
+    chapters
+  );
+  if (!result.ok) throw new Error("failed");
+  expect(styleAnchorSourceFromAgentsMd(result.content)).toBe("book_chapters");
+  expect(styleAnchorChaptersFromAgentsMd(result.content)).toEqual(chapters);
+  expect(result.content).not.toContain("</script>");
+  expect(
+    upsertStyleAnchorInAgentsMd("# Book", "片段", "book_chapters", []).ok
+  ).toBe(false);
+  expect(
+    upsertStyleAnchorInAgentsMd("# Book", "片段", "book_chapters", [
+      chapters[0]!,
+      chapters[0]!
+    ]).ok
+  ).toBe(false);
+  expect(
+    styleAnchorChaptersFromAgentsMd(
+      result.content.replace(/style-chapters:[^ ]+/u, "style-chapters:%zz")
+    )
+  ).toEqual([]);
 });

@@ -113,10 +113,9 @@ export function auditProseFastGate(
   if (!stats) return null;
   const alerts: string[] = [];
   if (!stats.blankLineSeparated) alerts.push("段间未空行");
-  if (stats.maxConsecutiveGe50Paragraphs >= 3)
-    alerts.push(`连续${stats.maxConsecutiveGe50Paragraphs}段≥50字文字墙`);
-  if (stats.ge100ParagraphCount > 0)
-    alerts.push(`含${stats.ge100ParagraphCount}段≥100字大段`);
+  // Length and rhythm are readings, not reasons to rewrite natural prose.
+  // Only an extreme unbroken block is a structural readability failure.
+  if (stats.maxParagraphLength > 600) alerts.push("存在超过600字的未分段正文");
   const aiSignals = auditProseAiSignals(text, tier);
   const aiClicheHits = aiSignals.hardHits.map(({ label, count }) =>
     count > 1 ? `${label}×${count}` : label

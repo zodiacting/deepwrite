@@ -7,6 +7,8 @@ import {
 import { renderLongCurrentPosition } from "./prompts-long-position";
 import { renderLongWorldbuildingDirectory } from "./prompts-long-directory";
 import { buildLongWorkspaceRules } from "./prompts-long-rules";
+import { isProseOnlyTask } from "./writing-context-policy";
+import { renderWritingRules } from "./prompts-writing-rules";
 import { workspace } from "./long-agent-tools.test-support";
 
 function context(
@@ -149,5 +151,83 @@ describe("long workspace context on every turn", () => {
     expect(rendered).not.toContain("item_id=worlditem_201；");
     expect(rendered).toContain("另有 1 项未进入固定上下文");
     expect(rendered).toContain("scope_id=world_rules");
+  });
+});
+
+describe("phase-scoped writing context", () => {
+  it.each(["zh-CN", "en-US"] as const)(
+    "keeps revision and write safety in %s",
+    (locale) => {
+      const full = buildLongWorkspaceRules(locale);
+      const compact = buildLongWorkspaceRules(
+        locale,
+        ["read", "edit", "create"],
+        true
+      );
+      expect(compact).not.toContain("meta.category_id");
+      expect(compact).not.toContain("meta.chapter_order");
+      expect(compact).toContain("original_text");
+      expect(compact).toContain("propose_continuity_commit");
+      expect(full).toContain("meta.category_id");
+      const shortRules = renderWritingRules(
+        { workspaceType: "short", characterFormat: "list", proseOnly: true },
+        locale
+      );
+      expect(shortRules).toContain(
+        locale === "zh-CN"
+          ? "只创建当前写作任务需要的小节"
+          : "Create only sections needed by this writing task"
+      );
+      expect(shortRules).not.toContain(
+        locale === "zh-CN" ? "人物（" : "Characters ("
+      );
+      for (const rules of [
+        compact,
+        full,
+        renderWritingRules(
+          { workspaceType: "short", characterFormat: "list", proseOnly: true },
+          locale
+        )
+      ]) {
+        expect(rules).not.toMatch(
+          /spawn_subagent|审稿(?:只|仅)定位|without rewriting demonstration/u
+        );
+        expect(rules).toMatch(/修订|revise/u);
+      }
+    }
+  );
+  it("keeps chapter navigation but omits unrelated directories on first and follow-up drafting turns", () => {
+    const current = context("draft");
+    for (const render of [
+      buildLongFixedContextLines,
+      buildLongFollowUpContextLines
+    ]) {
+      const compact = render(current, true).join("\n");
+      expect(compact).toContain("长篇结构导航");
+      expect(compact).toContain(renderLongCurrentPosition(current));
+      expect(compact).not.toMatch(
+        /世界观(?:条目列表|分类入口)|人物(?:设计列表|类型入口)|type_id/u
+      );
+      expect(render(current).join("\n")).toMatch(/世界观/);
+    }
+  });
+  it.each([
+    "请润色当前正文",
+    "续写下一章正文",
+    "Polish the manuscript",
+    "润色正文，不要修改结构",
+    "Polish the manuscript without changing the outline"
+  ])("compacts explicit prose work: %s", (prompt) => {
+    expect(isProseOnlyTask({ sessionId: "s", runId: "r", prompt })).toBe(true);
+  });
+  it.each([
+    "请润色正文，并新增一个人物类型",
+    "修改世界观分类后续写正文",
+    "Write prose and revise the outline",
+    "写章卡",
+    "润色正文，不要修改结构；新增人物类型",
+    "检查正文"
+  ])("retains full context for structural or review requests: %s", (prompt) => {
+    expect(isProseOnlyTask({ sessionId: "s", runId: "r", prompt })).toBe(false);
   });
 });

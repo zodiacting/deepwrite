@@ -3745,15 +3745,6 @@ html[data-theme="dark"]
   background: var(--surface-raised, #ffffff);
 }
 
-.create-book-dual-model-summary {
-  margin: 0 0 10px;
-  overflow: hidden;
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .workflow-save-action {
   margin-left: auto;
 }
@@ -4552,4 +4543,17 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Persistent chapter anchor status, shared by tabs and the chapter directory. */
+.chapter-style-anchor-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
 }

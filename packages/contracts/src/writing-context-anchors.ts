@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createShortWorkspaceContentRevision } from "./workspace";
 import {
   WRITING_CONTEXT_MAX_CHARACTERS,
@@ -221,7 +222,8 @@ export function extractLegacyGenreSuiteFromAgentsMd(
 export function upsertStyleAnchorInAgentsMd(
   existingContent: string,
   rawExcerpt: string,
-  source?: Exclude<StyleAnchorSource, "none">
+  source?: Exclude<StyleAnchorSource, "none">,
+  chapters: readonly BookStyleAnchorChapter[] = []
 ):
   | {
       ok: true;
@@ -230,10 +232,15 @@ export function upsertStyleAnchorInAgentsMd(
       totalChars: number;
       truncatedExcerpt: boolean;
     }
-  | Failure<"empty_excerpt"> {
+  | Failure<"empty_excerpt" | "invalid_chapters"> {
   const excerpt = normalize(rawExcerpt).trim();
   let existing = normalize(existingContent);
   if (!excerpt) return failure("empty_excerpt", existing);
+  if (
+    source === "book_chapters" &&
+    !BookStyleAnchorChaptersSchema.safeParse(chapters).success
+  )
+    return failure("invalid_chapters", existing);
   if (extractGenreSuiteBlockFromAgentsMd(existing) === null) {
     const legacySuite = extractLegacyGenreSuiteFromAgentsMd(existing);
     if (legacySuite) {
@@ -251,6 +258,11 @@ export function upsertStyleAnchorInAgentsMd(
   const block = [
     STYLE_START,
     ...(source ? [`<!-- maomao:style-source:${source} -->`] : []),
+    ...(source === "book_chapters"
+      ? [
+          `<!-- maomao:style-chapters:${encodeURIComponent(JSON.stringify(chapters))} -->`
+        ]
+      : []),
     ...(source === "initial_preset"
       ? [
           `<!-- maomao:initial-style-revision:${createShortWorkspaceContentRevision(clipped)} -->`
@@ -401,7 +413,12 @@ export {
   isUserStyleSample
 } from "./writing-context-style-excerpt";
 export type StyleAnchorSource =
-  "none" | "initial_preset" | "book_chapter_1" | "author_prose" | "fingerprint";
+  | "none"
+  | "initial_preset"
+  | "book_chapter_1"
+  | "book_chapters"
+  | "author_prose"
+  | "fingerprint";
 
 export function styleAnchorSourceFromAgentsMd(
   content: string
@@ -433,7 +450,46 @@ export function styleAnchorSourceFromAgentsMd(
       ? "initial_preset"
       : "author_prose";
   }
-  if (block.includes("<!-- maomao:style-source:book_chapter_1 -->"))
+  if (block.includes("<!-- maomao:style-source:book_chapters -->"))
+    return "book_chapters";
+  if (/<!--\s*maomao:style-source:\s*book_chapter_1\s*-->/u.test(block))
     return "book_chapter_1";
   return "author_prose";
+}
+
+/** Stable chapter identity; the prose itself remains in the existing anchor block. */
+export const BookStyleAnchorChapterSchema = z.strictObject({
+  id: z.string().min(1).max(1000),
+  kind: z.enum(["chapter", "section"]),
+  documentId: z.string().min(1).max(1000),
+  title: z.string().min(1).max(1000)
+});
+export type BookStyleAnchorChapter = z.infer<
+  typeof BookStyleAnchorChapterSchema
+>;
+const BookStyleAnchorChaptersSchema = z
+  .array(BookStyleAnchorChapterSchema)
+  .min(1)
+  .max(50)
+  .refine(
+    (chapters) =>
+      new Set(chapters.map((chapter) => chapter.documentId)).size ===
+      chapters.length
+  );
+
+export function styleAnchorChaptersFromAgentsMd(
+  content: string
+): BookStyleAnchorChapter[] {
+  const block = extractStyleAnchorBlockFromAgentsMd(content) ?? "";
+  const match = /<!-- maomao:style-chapters:([^\s]+) -->/u.exec(block);
+  if (!match || styleAnchorSourceFromAgentsMd(content) !== "book_chapters")
+    return [];
+  try {
+    const parsed = BookStyleAnchorChaptersSchema.safeParse(
+      JSON.parse(decodeURIComponent(match[1]!))
+    );
+    return parsed.success ? parsed.data : [];
+  } catch {
+    return [];
+  }
 }

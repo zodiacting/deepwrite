@@ -162,3 +162,9 @@
   - **验证：**必须点击真实的素材任务完成页按钮并覆盖重复进入、更多功能及旧任务；源码断言或单独测试原书菜单不能替代入口验收。复用 `smoke-writing-continuation-renderer.ts` 和现有拆书/改编桌面冒烟，人工连续创作判断仍由作者完成。
   - **对话交接：**仅接通菜单不能算原书到剧本闭环。主智能体必须能用 `open_adaptation_workspace` 交接，`scriptAdaptationRequests.ts` 只在成功工具和原回合完成后复用 `scriptAdaptationHandoff.ts`；停止、错误、切换作品不误跳。追加规划校验版本并防重复，正文仍走普通提案。用 `smoke-script-adaptation-renderer.ts` 验证真实对话工具、原书下的剧本、规划回读、重复进入和等待命令，不能让模型的“已创建”文字冒充落盘。
   - **跨会话与正文：**关联剧本按原书复用，不能用当前规划会话 ID 决定再建一部；菜单与工具交接都要保存新增规划，保留前后会话成果的授权关联。作者明确要求开写时用 `writing_task` 接续既有消息队列，要求等待则省略。复用 `smoke-script-adaptation-writing-renderer.ts` 实际验证创建分集、接受/拒绝、Core 回读及重载续写，并显式设置夹具的审批模式；进入空间或聊天里有正文不等于已保存。
+
+- **单智能体界面收口后仍冒出双模型：**
+  - **现象：**开书移除了团队配置，对话徽标、写作引导、侧栏或润色仍显示双模型，旧启用偏好又在切阶段时替换当前模型。
+  - **根源：**按用户指出的单个页面修补，未沿控件事件、Shell/composable、偏好恢复与隐式动作追踪全链路。
+  - **守则：**创作空间只使用当前会话模型；同类入口下线须核对开书、短篇/剧本/长篇对话、侧栏/个人菜单、引导、五步操作、润色、旧会话/偏好和旧组件。旧双模型存储仅作反序列化兼容，`enabled` 归一为 false，禁止经阶段、readiness、引导或润色重选模型。普通模型选择器和内部局部校验 Pass 保留。
+  - **验证：**复用 `ConversationViewBehavior.test.ts`、`AgentTeamDualModelBar.test.ts` 的入口边界，以及 `WebnovelOnboardingDialog.test.ts`、`AgentConversation.webnovel-starter.test.ts`、`useWebnovelPolishActions.test.ts`、`useDualModelStageRouting.test.ts` 的实际操作/旧启用偏好回归。报告源码、运行中版本和发布产物各自的验证范围，禁止把源码修改等同已安装版本已更新。

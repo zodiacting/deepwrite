@@ -1,5 +1,139 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+## 2026-12-09 提交并发布 2.1.2 与云端工艺技能
+
+- 任务契约：按用户“提交打包并上传新版程序，并且云端技能要更新的更新到位”授权，提交当前客户端/技能源码，构建并发布 Windows x64 2.1.2；比较当前默认技能与云端稳定版，只发布差异包。保留技能 ID、授权、历史版本与无关目录，不推送 Git，不部署服务器镜像，不改真实作品或账号配置。
+- 复用与范围：采用既有 Windows COS 脚本和技能打包器、管理员发布/解析/制品接口。短剧/长篇/短篇内容版本更新为 1.2.5/1.8.1/1.7.2；兼容团队不在默认交付范围，标杆库无差异则保留。已检查生产为 agentless 1.7.1、green 健康、无漂移或待决事务；本次只经应用技能接口更新数据，不切流或重启服务。
+- 验收：不重跑全量测试；技能源码校验、定向包/运行时测试、生产构建与性能预算、ASAR 内容和溯源、COS 公网哈希，以及云端稳定版 resolve 和认证制品逐文件回读。已知全量历史失败见本文件阶段清理记录，不能将本次定向验收视为全仓通过；连续阅读/写作与 Windows 安装体验保留人工判断。
+- 回滚：发布前工作树及未跟踪文件备份于 `/tmp/maomaoxiezuo-release-2.1.2/`，技能操作前备份注册表和认证旧制品；回退时恢复同版旧更新清单或技能稳定版指针，不删历史/授权，不覆盖其他修改。生产服务保持原样。
+- 发布前核对：10 个默认技能与线上逐文件比较，9 个有差异，标杆库完全一致并保留 1.0.8；短剧四技能原客户端授权为空，本次仅更新内容，不擅自授权。四套源码 13 包校验通过；5 文件/54 项定向测试通过（发布版本递增同步更新测试预期）。
+
+## 2026-12-09 单智能体阶段指令清理
+
+- 任务契约：清理 cloud-writing、Pi adapter、contracts、桌面提示词和工具中失效的团队编号/岗位指令，统一为规划、正文写作、事实核对、审稿与自检修订阶段。保留语剧分离、阶段资料隔离、原著忠实性、P0 最小修订、提案审批及既有协议/作品数据；不恢复团队入口、不新增依赖、不部署云端或发布安装包。人工 Gate 仍是作者的连续阅读与写作体验，自动化只验证文本和运行边界。
+- 调研与取舍：检查本文件、README、AGENTS、现有云端包/引用/打包器、单智能体运行计划、技能加载及现有测试。官方 Vitest/Node 文档检索返回 HTTP 403，以锁定依赖与现有可执行实现为依据。复用现有 Markdown/YAML/ZIP/schema/Vitest 校验，无新增许可证、供应链或运行时依赖。保留旧包 ID 和结构供显式兼容审计，默认移除团队制品，避免更改云端旧 ID 或破坏历史解析。
+- 实现：普通工艺卡、两份原文微对照、三份旧入口及阶段契约、兼容 JSON 提示词改为阶段约束。共享 `SCRIPT_ADAPTATION_WORKFLOW` 从源头去掉编号，运行时不再靠另建文案过滤该段；开书审稿提示、样本挪用回执和审稿返修说明同源改写。默认打包输出短剧/长篇/短篇/标杆库分别 4/3/2/1 包，无团队 JSON、默认团队引用或历史发布回执；仅 `--include-legacy-teams` 显式导出兼容制品，复用输出目录时清理已知旧团队制品。默认说明从既有使用指南的单智能体章节提取，历史证据保留。
+- 验收：`node tools/cloud-writing-suite-validation.mjs` 四套源码（含兼容来源）13 包通过；相关 Vitest 12 文件/149 项通过，最后补验阶段扫描与短剧兼容包 2 文件/8 项通过；完整 `pnpm typecheck`、`pnpm lint` 和 `git diff --check` 通过。全量 `pnpm test` 完整结束（约 18 分钟）：1,208 文件中 1,177 通过、31 失败；8,124 项中 8,062 通过、61 失败、1 跳过，另有 2 个未处理错误。该初跑中的本轮相关失败已修正并在后续专项回归通过；不把专项通过等同全仓通过。其余失败涉及旧团队/设置界面断言、长篇运行时及改写超时；未扩大本轮范围改写这些功能。隔离的改动前源码副本复现旧团队 UI、provider streaming 和长篇默认上下文的 3 文件/7 项失败，未改写这些范围外逻辑。完整日志为 `/tmp/deepwrite-stage-cleanup/test.log`，专项结果为 `related-final.log` 与 `last-regression.log`，基线复现为 `baseline-selected.log`；类型检查和 Lint 分别见 `typecheck-final.log`、`lint-final.log`。
+- 检索边界：指定五处目录已用 `rg` 检索；生产技能文案、共享提示词与新生成的引用中无失效的团队编号派工。保留章节/步骤/时间/哈希等无关数字、负例校验字符串以及历史协议/配置 ID；三份 `agent-team.json` 和默认引用只供显式兼容，默认交付排除。
+- 风险与回滚：本地源码已更新不代表云端现有版本或已安装客户端更新；本轮未接触真实账号/作品。只撤回本轮增量，修改前快照和测试日志在 `/tmp/deepwrite-stage-cleanup/`；工作区已有大量未提交改动，不使用 git reset 或整目录覆盖。
+
+
+本轮修改文件（相对仓库）：
+
+- `MIGRATION_PLAN.md`
+- `README.md`
+- `tools/cloud-writing-suite-validation.mjs`
+- `tools/cloud-writing-prose-guidance.test.mjs`
+- `tools/package-cloud-writing-skills.mjs`
+- `tools/package-cloud-writing-skills.d.mts`
+- `tools/cloud-writing-suite-validation.d.mts`
+- `resources/cloud-writing/webnovel-short/maomao-webnovel-short-prose/SKILL.md`
+- `resources/cloud-writing/webnovel-short/maomao-webnovel-short-prose/references/anti-ai-review-short.md`
+- `resources/cloud-writing/webnovel-short/maomao-webnovel-short-prose/references/anti-ai-slop-short.md`
+- `resources/cloud-writing/webnovel-short/maomao-webnovel-short-prose/references/anti-ai-contrastive-examples-short.md`
+- `resources/cloud-writing/webnovel-short/maomao-webnovel-short-team/agent-team.json`
+- `resources/cloud-writing/webnovel-short/maomao-webnovel-short-team/SKILL.md`
+- `resources/cloud-writing/webnovel-short/maomao-webnovel-short-team/references/room-contract.md`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-prose/SKILL.md`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-prose/NOTICE.md`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-prose/references/anti-ai-slop.md`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-prose/references/anti-ai-review.md`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-prose/references/anti-ai-contrastive-examples.md`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-team/agent-team.json`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-team/SKILL.md`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-team/references/room-contract.md`
+- `resources/cloud-writing/webnovel-long/maomao-webnovel-long-pacing/references/payoff-rhythm.md`
+- `resources/cloud-writing/shortdrama/maomao-shortdrama-team/agent-team.json`
+- `resources/cloud-writing/shortdrama/maomao-shortdrama-team/SKILL.md`
+- `resources/cloud-writing/shortdrama/maomao-shortdrama-team/references/room-contract.md`
+- `docs/短剧编剧团队.md`
+- `docs/网文创作团队与技能包.md`
+- `docs/migration/web-migration-checklist.md`
+- `packages/pi-runtime-adapter/src/script-adaptation-tools.ts`
+- `packages/pi-runtime-adapter/src/prose-sample-reuse.ts`
+- `packages/pi-runtime-adapter/src/workspace-selected-skills.ts`
+- `packages/pi-runtime-adapter/src/team-output-policy.ts`
+- `packages/pi-runtime-adapter/src/script-adaptation-tools.test.ts`
+- `packages/pi-runtime-adapter/src/subagent-runtime.ts`
+- `packages/contracts/src/script-adaptation.ts`
+- `apps/desktop/src/renderer/src/utils/webnovelOnboardingPrompts.ts`
+- `apps/desktop/src/main/services/maomaoCloudSkillService.test.ts`
+- `apps/desktop/src/main/services/maomaoCloudWebnovelPackages.test.ts`
+- `apps/desktop/src/main/services/maomaoCloudWebnovelPackages.test-support.ts`
+- `apps/desktop/src/main/services/maomaoCloudWritingPackages.test.ts`
+
+## 2026-12-09 默认思考使用“标准”
+
+- 按用户要求，首次载入模型、手动切换模型和失效模型/档位回退均优先使用“标准”（`medium`），条件是模型支持思考且列出该档位。无思考能力或不支持 medium 的模型沿用有效的模型默认值，不发送不支持的参数。
+- 复用 `agent-conversation/run-settings.ts` 的现有配置链路，集中默认值解析，不加依赖、不引入新配置/IPC/存储；Main 云端目录本身已优先 medium，无需改动。已保存的手动档位、同模型列表刷新和新会话继承仍保持原选择；内部局部校验 Pass 不受影响。
+- 改动：`run-settings.ts`、`useAgentConversation.conversation-model-settings.test.ts`（均位于 Renderer）、README 与现有迁移文档。定向 Vitest 3 文件 / 26 项通过，覆盖首次默认、模型切换、失效回退、保存/新会话继承与云端目录解析；另有短长篇协调器/作品上下文回归 3 文件 / 55 项通过；Renderer vue-tsc、定向 ESLint、Renderer 边界、Prettier 与 git diff --check 通过。未打包、未发布。
+- 回滚：仅撤本条增量；修改前快照 `/tmp/deepwrite-standard-thinking-original/`，不覆盖既有双模型退役和版本工作树改动，不执行 git reset。
+
+## 2026-12-09 单智能体统一当前模型：双模型全链路退役
+
+- 本轮任务契约：按用户明确反馈，覆盖此前保留可选“阶段模型”的中间决定。创作空间只使用作者在当前会话选择的模型和参数；一次排查并处理对话框、侧栏/个人菜单、开书、作品引导、五步操作、润色与旧配置恢复。保留普通模型选择、云端技能授权、作品创建、叙事/赛道设置、新手步骤、reviewPending/提案拦截、历史数据和内部轻量 Pass；不改协议、作品格式、Main 凭据或生产发布。
+- 核查结论：旧入口不限于开书。Shell 阶段 watcher、Composer 徽标、五步引导、引导弹窗、润色 action、旧团队双模型快捷栏与旧工作流总览均存在独立残留；个人菜单还保留旧文案。仅删一个页面或只改文案不能保证旧配置不再接管当前模型。
+- 复用与取舍：复用普通会话模型选择器、已有偏好 storage key 与 schema、原有作品/技能设置、Vue 事件和现有测试 harness，不加依赖。已核对 AGENTS、README、最近迁移记录和相关回归；官方 Vue watcher 文档检索返回 HTTP 403，以仓库锁定 API 与可执行测试为实施依据，不把记忆当最新文档。没有引入新的许可证、供应链或维护成本。
+- 最终行为：对话区只留一个普通模型选择器；“写作引导”只设置作品技能、赛道与叙事，没有规划/正文槽位、自动切换开关、空作品保存模型操作。无作品时直接进入已有新建流程。开书、步骤点击和润色均不改选模型。Shell 不再安装阶段/就绪 watcher，也不注入团队/双模型派工回调。
+- 兼容边界：旧槽位和存储 key 保留读取，读/写/update 时 enabled 归一 false；旧 `applyDualModelStageSlot`、`useDualModelStageRouting` 为无副作用兼容入口，不设置 watcher、不调用任何模型/参数 setter，即使绕过存储直接注入 enabled:true 也不生效。引导 banner 仅复用旧 onboardingDismissed 标志。删除不再使用的 `AgentTeamDualModelBar.vue`；旧工作流总览保留文风锚点/日更能力，移除模型及团队摘要。
+- 验收证据：定向 Vitest 26 文件 / 277 项通过，包含真实渲染与按钮操作、三类作品、旧偏好强行启用、切阶段/恢复/繁忙到空闲、五步操作和润色均不重选，以及普通模型/会话持久化、审阅边界与既有局部润色运行时回归。`pnpm exec tsc --noEmit -p packages/contracts/tsconfig.json`、`pnpm exec tsc --noEmit -p packages/pi-runtime-adapter/tsconfig.json`、`pnpm exec vue-tsc --noEmit -p apps/desktop/tsconfig.web.json` 均退出 0；定向 ESLint（max-warnings=0）、Renderer 边界、本地化、Prettier 与 `git diff --check` 通过；未执行全量测试、生产构建或安装包发布。AI 自动验证不替代桌面连续操作体验。
+- 风险与回滚：这是按本轮授权退役双模型能力，旧用户曾配置的阶段模型不会再自动生效，需要时通过普通选择器切换当前模型。保留历史槽位数据但不恢复旧行为。逐文件修改前快照位于 `/tmp/deepwrite-single-model-original/`；仅用反向补丁撤销本轮增量，禁止 git reset 或整份覆盖后续修改。任务开始的两个 package.json 未提交版本改动保持原样。
+- 反馈沉淀：将“功能退役需检查全部入口、隐式动作及旧偏好”的重复失误记录在本仓库 AGENTS.md，附可执行回归入口。
+
+本轮文件清单（相对仓库；含随后更新的本记录与 Web 基线）：
+
+- `AGENTS.md`
+- `README.md`
+- `apps/desktop/src/renderer/src/WorkspaceShell.vue`
+- `apps/desktop/src/renderer/src/components/AgentConversation.vue`
+- `apps/desktop/src/renderer/src/components/AgentConversation.webnovel-starter.test.ts`
+- `apps/desktop/src/renderer/src/components/AgentTeamCatalogFeature.vue`
+- `apps/desktop/src/renderer/src/components/AgentTeamDualModelBar.test.ts`
+- `apps/desktop/src/renderer/src/components/AgentTeamDualModelBar.vue`
+- `apps/desktop/src/renderer/src/components/AgentTeamModeSelect.vue`
+- `apps/desktop/src/renderer/src/components/ConversationComposer.vue`
+- `apps/desktop/src/renderer/src/components/ConversationViewBehavior.test.ts`
+- `apps/desktop/src/renderer/src/components/LeftSidebar.test.ts`
+- `apps/desktop/src/renderer/src/components/LeftSidebar.vue`
+- `apps/desktop/src/renderer/src/components/LongWorkspaceModule.vue`
+- `apps/desktop/src/renderer/src/components/WebnovelOnboardingDialog.test.ts`
+- `apps/desktop/src/renderer/src/components/WebnovelOnboardingDialog.vue`
+- `apps/desktop/src/renderer/src/components/WebnovelWorkflowHub.test.ts`
+- `apps/desktop/src/renderer/src/components/WebnovelWorkflowHub.vue`
+- `apps/desktop/src/renderer/src/components/WorkspaceFeatureModules.test.ts`
+- `apps/desktop/src/renderer/src/components/WorkspaceFeatureModules.vue`
+- `apps/desktop/src/renderer/src/components/WritingWorkspaceModule.vue`
+- `apps/desktop/src/renderer/src/composables/useDualModelStageRouting.test.ts`
+- `apps/desktop/src/renderer/src/composables/useDualModelStageRouting.ts`
+- `apps/desktop/src/renderer/src/composables/useWebnovelOnboardingExecution.test.ts`
+- `apps/desktop/src/renderer/src/composables/useWebnovelOnboardingExecution.ts`
+- `apps/desktop/src/renderer/src/composables/useWebnovelPolishActions.test.ts`
+- `apps/desktop/src/renderer/src/composables/useWebnovelPolishActions.ts`
+- `apps/desktop/src/renderer/src/composables/webnovelPolishExecution.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/agentTeamModeSelect/en-US.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/agentTeamModeSelect/zh-CN.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/conversationComposer/en-US.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/conversationComposer/zh-CN.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/leftSidebar/en-US.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/leftSidebar/zh-CN.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/sidebarProfileMenu/en-US.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/sidebarProfileMenu/zh-CN.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/webnovelOnboardingDialog/en-US.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/webnovelOnboardingDialog/zh-CN.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/workspaceFeatureModules/en-US.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/workspaceFeatureModules/zh-CN.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/workspaceShell/en-US.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/components/workspaceShell/zh-CN.ts`
+- `apps/desktop/src/renderer/src/i18n/messages/workspace/zh-CN-settings.ts`
+- `apps/desktop/src/renderer/src/styles.css`
+- `apps/desktop/src/renderer/src/utils/dualModelWorkflowPreferences.test.ts`
+- `apps/desktop/src/renderer/src/utils/dualModelWorkflowPreferences.ts`
+- `apps/desktop/src/renderer/src/utils/webnovelStarterPrompts.ts`
+- `apps/desktop/src/renderer/src/utils/webnovelStarterSteps.ts`
+- `apps/desktop/src/renderer/src/utils/webnovelWorkflowHubText.ts`
+- `MIGRATION_PLAN.md`
+- `docs/migration/web-migration-checklist.md`
+
 ## 2026-12-09 提交并发布 2.1.1（已完成）
 
 - 任务契约：按用户“提交打包并上传新版”授权，提交开书移除双模型配置的当前改动，构建 Windows x64 NSIS 并发布至既有 COS 更新源；不推送 Git、不部署云端技能、不修改真实作品及账号配置。
@@ -1122,3 +1256,22 @@ M vitest.config.ts
 - Has monorepo structure with pnpm workspace
 - Uses zod for schema validation
 - AIONUI uses similar stack (Electron + React)
+
+
+## 2026-12-09 正文去 AI 味四项重构（本地工作树）
+
+目标是避免AI首章自我强化和机械句长约束；复用Core写入/CAS、Vue表单和Zod，无新依赖、IPC或上游目录移植。停止验收自动升格，提供人工单章/多章锚点；S1/S3/S5/S8/S9为提示，保留S21/S17；03独占原文短摘录；local-polish允许60%–150%局部重排并保护事实token。用户原有未提交改动保留，本轮不发布云端包、不生成小说正文。
+
+来源、取舍、原文章节证据、验收结果与文件清单统一记在 [现有去AI味改造计划](docs/anti-ai-webnovel-refactor-plan.md)。Web迁移指标见 [迁移基线](docs/migration/web-migration-checklist.md)。撤销时仅恢复本轮差异，勿重置其他工作树改动；书籍可在锚点栏清空或手动重设，旧格式兼容读取。
+
+
+## 2026-12-09 六类单智能体残留复查（本地未发布）
+
+- 先扫描资源、双语 Prompt、前端旧入口和锚点兼容；文件与命中行号登记到 [既有去 AI 味方案](docs/anti-ai-webnovel-refactor-plan.md#2026-12-09-六类残留复查本轮扫描基线)。保留开始前的全部工作树改动。
+- 复用 writingContextRole、运行时工具/提案审批和 Core AGENTS CAS 写入；不新增框架、依赖或存储格式。Vue 官方 computed 文档已核对，外部上下文工程文章访问受限，不据此宣称有实验结论。
+- 技能改为规划/写作/自检/修订阶段约束，旧目录/配置 ID 与 schema 保留兼容；修订遵守授权，剧情样例中的团队/工位不改。同步更新短剧改编参考的 adaptedSha256 与适配说明。
+- 运行时移除 hasSubagents 默认委派分支，双语自检允许授权修订；明确正文任务且无结构修改要求时精简目录和管理说明，保留完整读取、定位、连续性与提案审批。
+- 旧团队编辑器替换为不可编辑的单智能体提示，清理开书翻译死文案；双模型 no-op 兼容保留。旧首章自动锚点醒目标识，清除/手动替换入口不变，各入口同步提示状态。
+- 回滚只撤本轮增量，不 reset 工作区、不改真实作品；无发布、云端更新或用户数据迁移。最终测试及范围限制见上述既有方案。
+
+- 最终验证：4 套件/13 包、i18n、完整 typecheck/lint 通过；15 文件147项定向通过。全量8129项为8072通过/56失败/1跳过；50项修改前复现，2项本轮断言已修复，4项I/O串行复跑通过。全仓未全绿，详细失败清单和复测证据见既有方案文档。

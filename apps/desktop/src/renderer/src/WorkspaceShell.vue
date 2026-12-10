@@ -22,14 +22,7 @@ import {
   watch
 } from "vue";
 import { storeToRefs } from "pinia";
-import type {
-  AgentTeamMemberModelInput,
-  GeneralPermissionMode
-} from "@maomaoxiezuo/contracts";
-import type {
-  AgentTeamProfileView,
-  LinkedSkillIdsByKind
-} from "@maomaoxiezuo/contracts/renderer";
+import type { GeneralPermissionMode } from "@maomaoxiezuo/contracts";
 import { createShortWorkspaceContentRevision } from "@maomaoxiezuo/contracts";
 import type {
   BookTransferAction,
@@ -52,7 +45,6 @@ import {
   WorkspaceFeatureModules
 } from "./components/lazyAppComponents";
 import { useAgentConversation } from "./composables/useAgentConversation";
-import { isTeamDispatchOnly } from "./utils/teamDispatchOnly";
 import { useAppearance } from "./composables/useAppearance";
 import { useCatalogDocumentLoader } from "./composables/useCatalogDocumentLoader";
 import { useCatalogDocumentPersistence } from "./composables/useCatalogDocumentPersistence";
@@ -94,7 +86,6 @@ import { useWorkspaceStageNavigator } from "./composables/useWorkspaceStageNavig
 import { useWorkspaceDialogModuleCoordinator } from "./composables/useWorkspaceDialogModuleCoordinator";
 import { useWorkspaceFeatureHostCoordinator } from "./composables/useWorkspaceFeatureHostCoordinator";
 import { useChatAssistant } from "./features/chat-assistant/useChatAssistant";
-import { useDualModelStageRouting } from "./composables/useDualModelStageRouting";
 import { uiMessage } from "./ui-feedback";
 import { externalTeamAvailable } from "./extras/external-control/team-availability";
 import { prepareLibraryProjects } from "./composables/libraryProjectPreparation";
@@ -132,11 +123,6 @@ import {
   resolveAgentActivityNavigationNode
 } from "./utils/agentActivityDescriptors";
 import { loadGeneralPreferences } from "./utils/generalPreferences";
-import {
-  stageCategoryForLongRoot,
-  stageCategoryForShortStage,
-  useDualModelWorkflowPreferences
-} from "./utils/dualModelWorkflowPreferences";
 import { longNavigationNodeId } from "./utils/longWorkspaceResourceTree";
 import { useCreativeBookCreation } from "./composables/useCreativeBookCreation";
 import {
@@ -507,12 +493,6 @@ const conversationRuntimeRegistry = useConversationRuntimeRegistryCoordinator({
       contextCompactionBudgetTokens: () =>
         generalSettings.value.contextCompaction.budgetTokens,
       onContextWarning: (message) => uiMessage.warning(message),
-      isTeamDispatchOnly: (params) =>
-        isTeamDispatchOnly(
-          params,
-          dualModelPreferences.value,
-          settingsStore.agentTeamCatalog
-        ),
       ...hooks
     }),
   resumeRecovered: (controllers) =>
@@ -1699,38 +1679,6 @@ const {
   showConversation: featureHost.showConversation,
   notifications: uiMessage
 });
-const { preferences: dualModelPreferences } = useDualModelWorkflowPreferences();
-const activeDualModelStage = computed(() => {
-  if (activeLongBookId.value !== null)
-    return stageCategoryForLongRoot(activeLongAgentRoot.value);
-  const document = activeAgentDocument.value;
-  return document.domain === "creation" &&
-    (document.workspaceType === "short" || document.workspaceType === "script")
-    ? stageCategoryForShortStage(document.stageId)
-    : null;
-});
-const activeDualModelConversation = computed(() =>
-  activeLongBookId.value !== null
-    ? activeLongConversation.value
-    : activeConversation.value
-);
-const dualModelRouter = useDualModelStageRouting({
-  stageCategory: () => activeDualModelStage.value,
-  conversation: () => activeDualModelConversation.value,
-  selectModel: (modelId) =>
-    isLongWorkspaceActive.value
-      ? selectLongModel(modelId)
-      : selectModel(modelId),
-  selectThinking: (level) =>
-    isLongWorkspaceActive.value
-      ? selectLongThinking(level)
-      : selectThinking(level),
-  selectTemperature: (temperature) =>
-    isLongWorkspaceActive.value
-      ? selectLongTemperature(temperature)
-      : selectTemperature(temperature)
-});
-
 const onboardingBooks = computed(() => [
   ...(catalogSnapshot.value?.books ?? []).map((book) => ({
     id: book.id,
@@ -1796,20 +1744,9 @@ async function dispatchWebnovelWorkflowPrompt(payload: {
   if (!payload.sendImmediately) focusConversationComposer();
 }
 
-async function saveWebnovelOnboarding(payload: {
-  preferences: import("./utils/dualModelWorkflowPreferences").DualModelWorkflowPreferences;
-  teamBindings: AgentTeamMemberModelInput[];
-  bookPlan: import("./components/WebnovelOnboardingDialog.vue").OnboardingBookPlan;
-  linkedSkillIdsByKind: LinkedSkillIdsByKind;
-  skillsLoaded: boolean;
-  selectedTeamId: string | null;
-  selectedTeam: AgentTeamProfileView | null;
-  syncTeam: boolean;
-  initialPrompt: string;
-  sendImmediately: boolean;
-  locale: "zh-CN" | "en-US";
-  afterSave?: "close" | "hub" | "create-book";
-}): Promise<void> {
+async function saveWebnovelOnboarding(
+  payload: import("./composables/useWebnovelOnboardingExecution").WebnovelOnboardingExecutionInput
+): Promise<void> {
   if (webnovelOnboardingExecuting.value) return;
   webnovelOnboardingExecuting.value = true;
   try {
@@ -1841,17 +1778,8 @@ async function saveWebnovelOnboarding(payload: {
         refreshCatalog: loadCatalogSnapshot,
         refreshLongBooks: loadLongBookList
       },
-      models: {
-        currentCategory: () => activeDualModelStage.value,
-        longWorkspaceActive: () => activeLongBookId.value !== null,
-        selectLongModel,
-        selectLongThinking,
-        selectLongTemperature,
-        selectShortModel: selectModel,
-        selectShortThinking: selectThinking,
-        selectShortTemperature: selectTemperature
-      },
       conversation: {
+        longWorkspaceActive: () => activeLongBookId.value !== null,
         drainConversationRegistry: conversationRuntimeRegistry.drain,
         updateLongDraft: updateLongComposerDraft,
         updateShortDraft: updateComposerDraft,
@@ -2605,10 +2533,7 @@ const shortPolishActions = useWebnovelPolishActions({
       writingEditorViewModel.value.locked ||
       !writingConversationContext.value.canRewriteHistory
     ),
-  send: (attachments) => sendMessage(attachments),
-  selectModel,
-  selectThinking,
-  selectTemperature
+  send: (attachments) => sendMessage(attachments)
 });
 const writableBooks = computed<WritableBook[]>(() => [
   ...(catalogSnapshot.value?.books ?? []).map((book) => ({
@@ -3162,7 +3087,6 @@ onBeforeUnmount(() => {
 
     <LongWorkspaceModule
       v-if="activeFeature === 'long-workspace'"
-      :dual-model-stage-category="dualModelRouter.effectiveCategory.value"
       :conversation-controller="activeLongConversation"
       :book="activeLongBookSummary"
       :selection="activeLongSelection"
@@ -3196,18 +3120,9 @@ onBeforeUnmount(() => {
       @open-webnovel-onboarding="openWebnovelOnboarding"
       @stop="stopLongGeneration"
       @suggestion="useLongSuggestion"
-      @select-model="
-        dualModelRouter.cancelPending();
-        selectLongModel($event);
-      "
-      @select-thinking="
-        dualModelRouter.cancelPending();
-        selectLongThinking($event);
-      "
-      @select-temperature="
-        dualModelRouter.cancelPending();
-        selectLongTemperature($event);
-      "
+      @select-model="selectLongModel"
+      @select-thinking="selectLongThinking"
+      @select-temperature="selectLongTemperature"
       @select-approval="selectLongApprovalMode"
       @review-edit="reviewLongAgentEdit"
       @locate-edit-proposal="locateAcceptedEditProposal"
@@ -3240,7 +3155,6 @@ onBeforeUnmount(() => {
 
     <WritingWorkspaceModule
       v-if="activeFeature === 'conversation'"
-      :dual-model-stage-category="dualModelRouter.effectiveCategory.value"
       :conversation-controller="activeConversation"
       :conversation-context="writingConversationContext"
       :editor="writingEditorViewModel"
@@ -3279,18 +3193,9 @@ onBeforeUnmount(() => {
       @open-webnovel-onboarding="openWebnovelOnboarding"
       @toggle-left="leftCollapsed = !leftCollapsed"
       @toggle-right="rightCollapsed = !rightCollapsed"
-      @select-model="
-        dualModelRouter.cancelPending();
-        selectModel($event);
-      "
-      @select-thinking="
-        dualModelRouter.cancelPending();
-        selectThinking($event);
-      "
-      @select-temperature="
-        dualModelRouter.cancelPending();
-        selectTemperature($event);
-      "
+      @select-model="selectModel"
+      @select-thinking="selectThinking"
+      @select-temperature="selectTemperature"
       @select-approval="selectApprovalMode"
       @review-edit="reviewAgentEdit"
       @locate-edit-proposal="locateAcceptedEditProposal"
@@ -3430,19 +3335,12 @@ onBeforeUnmount(() => {
   <WebnovelOnboardingDialog
     v-if="webnovelOnboardingOpen"
     :open="webnovelOnboardingOpen"
-    :models="
-      activeDualModelConversation?.configuredModels.value ??
-      modelSettings?.models ??
-      []
-    "
-    :preferences="dualModelPreferences"
-    :current-category="activeDualModelStage"
     :books="onboardingBooks"
     :active-book-id="onboardingActiveBook?.bookId ?? null"
     :active-workspace-type="onboardingActiveBook?.workspaceType ?? null"
-    :agent-team-catalog="settingsStore.agentTeamCatalog"
     :executing="webnovelOnboardingExecuting"
     @close="webnovelOnboardingOpen = false"
     @save="saveWebnovelOnboarding"
+    @create-book="openCreateBookFromWorkflowHub"
   />
 </template>
