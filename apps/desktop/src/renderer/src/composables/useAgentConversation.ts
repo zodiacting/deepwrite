@@ -115,6 +115,7 @@ export function useAgentConversation(
     ctx.messageMutations,
     [
       ctx.sessionId,
+      ctx.conversationRole,
       ctx.draft,
       ctx.approvalMode,
       ctx.selectedModelId,
@@ -158,6 +159,7 @@ export function useAgentConversation(
     messages: ctx.messages,
     draft: ctx.draft,
     sessionId: ctx.sessionId,
+    conversationRole: ctx.conversationRole,
     approvalMode: ctx.approvalMode,
     agentTeamMode: ctx.agentTeamMode,
     thinkingLevel: ctx.thinkingLevel,

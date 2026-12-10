@@ -83,7 +83,10 @@ const emit = defineEmits<{
   toggleLeft: [];
   toggleRight: [];
   collapseRight: [];
-  newConversation: [];
+  newConversation: [
+    role?: import("@maomaoxiezuo/contracts").LongConversationRole
+  ];
+  openDrafting: [];
   selectConversation: [sessionId: string];
   send: [
     request: UserPromptAttachment[] | ConversationMessageRewriteRequest,
@@ -339,6 +342,10 @@ function forwardPreviewMutation(
         :messages="conversationController.messages.value"
         :conversation-history="conversationController.history.value"
         :current-session-id="conversationController.sessionId.value"
+        :conversation-role="
+          conversationController.conversationRole?.value ?? 'auto'
+        "
+        :drafting-available="Boolean(workspaceIndex?.plot.chapterCards.length)"
         :responding="conversationController.isBusy.value"
         :can-send="
           !sendPreflightPending &&
@@ -384,7 +391,8 @@ function forwardPreviewMutation(
         :left-collapsed="leftCollapsed"
         :right-collapsed="rightCollapsed"
         :right-pane="paneLayout === 'editor-agent'"
-        @new-conversation="emit('newConversation')"
+        @new-conversation="emit('newConversation', $event)"
+        @open-drafting="emit('openDrafting')"
         @select-conversation="emit('selectConversation', $event)"
         @send="emit('send', $event)"
         @stop="emit('stop')"

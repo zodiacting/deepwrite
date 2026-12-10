@@ -10,6 +10,7 @@ import type {
   ExtrasChatTask,
   MaomaoxiezuoApi,
   LongWorkspaceRuntimeContext,
+  LongConversationRole,
   ModelConfig,
   ModelSettings,
   SystemEventEnvelope,
@@ -39,6 +40,7 @@ export interface UseAgentConversationOptions {
   }) => boolean;
   contextCompactionBudgetTokens?: () => number;
   initialMessages?: ChatMessage[];
+  conversationRole?: LongConversationRole;
   idleTimeoutMs?: number;
   initialPersistenceSnapshot?: unknown;
   onPersistenceSnapshot?: (
@@ -77,6 +79,7 @@ export interface AgentRunSettings {
 }
 export interface AgentConversationPersistenceRecord {
   sessionId: string;
+  conversationRole?: LongConversationRole;
   /** Supplemental choices only; never skill instructions or authorization. */
   selectedCloudSkillIds?: string[];
   messages: ChatMessage[];
@@ -160,6 +163,7 @@ export interface AgentConversationController {
   messages: Ref<ChatMessage[]>;
   draft: Ref<string>;
   sessionId: Ref<string>;
+  conversationRole: Ref<LongConversationRole>;
   approvalMode: Ref<AgentApprovalMode>;
   agentTeamMode: Ref<AgentTeamRunMode>;
   thinkingLevel: Ref<ThinkingLevel>;

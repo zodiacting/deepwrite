@@ -12,6 +12,7 @@ import {
 import { useCurrentConversationExport } from "../composables/useCurrentConversationExport";
 import { useConversationHistoryManagement } from "../composables/useConversationHistoryManagement";
 import type { ConversationHistoryItem } from "../types/conversation";
+import LongConversationRoleBadge from "./LongConversationRoleBadge.vue";
 import AppIcon from "./AppIcon.vue";
 import { conversationHistoryPosition } from "./conversationHistoryPosition";
 
@@ -21,6 +22,7 @@ const props = defineProps<{
   currentSessionId: string;
   responding: boolean;
   bookScoped: boolean;
+  longScoped?: boolean;
   compact?: boolean;
 }>();
 const emit = defineEmits<{ selectConversation: [sessionId: string] }>();
@@ -173,6 +175,10 @@ function selectHistoryConversation(item: ConversationHistoryItem): void {
             <span class="conversation-history-copy">
               <span class="conversation-history-title-row">
                 <strong>{{ item.title }}</strong>
+                <LongConversationRoleBadge
+                  v-if="longScoped && item.conversationRole"
+                  :role="item.conversationRole"
+                />
                 <time :datetime="item.updatedAt">{{
                   formatHistoryTime(item.updatedAt)
                 }}</time>

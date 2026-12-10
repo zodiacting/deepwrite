@@ -6,6 +6,7 @@ import {
   type ShallowRef
 } from "vue";
 import type {
+  LongConversationRole,
   AgentRuntimeRef,
   AgentTeamRunMode,
   AgentUserInputRequestedPayload,
@@ -51,6 +52,7 @@ export interface AgentConversationState {
   messages: Ref<ChatMessage[]>;
   draft: Ref<string>;
   sessionId: Ref<string>;
+  conversationRole: Ref<LongConversationRole>;
   approvalMode: Ref<AgentApprovalMode>;
   agentTeamMode: Ref<AgentTeamRunMode>;
   webSearchEnabled: Ref<boolean>;
@@ -153,6 +155,9 @@ export function createAgentConversationState(
     messages,
     draft: ref(storedActive?.draft ?? ""),
     sessionId: ref(storedActive?.sessionId ?? id("session")),
+    conversationRole: ref(
+      storedActive?.conversationRole ?? options.conversationRole ?? "auto"
+    ),
     approvalMode: ref<AgentApprovalMode>(
       storedActive?.approvalMode ?? "auto-approve"
     ),

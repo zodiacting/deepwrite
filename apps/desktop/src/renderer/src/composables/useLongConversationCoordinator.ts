@@ -11,6 +11,7 @@ import {
   type CatalogIndexSnapshot,
   type CatalogSnapshot,
   type LongAgentProfile,
+  type LongConversationRole,
   type LongBookSummary,
   type LongFileId,
   type LongWorkspaceIndexSnapshot,
@@ -62,6 +63,7 @@ export interface LongConversationFileContext {
 
 interface LongMessageSendTarget {
   requestId: number;
+  conversationRole: LongConversationRole;
   semanticSignature: string;
   bookId: string;
   selectionKey: string | null;
@@ -216,6 +218,13 @@ export function useLongConversationCoordinator(
         : null;
     }
   );
+  const activeConversationRole = computed(
+    () => activeConversation.value?.conversationRole?.value ?? "auto"
+  );
+  const activeRoleScope = computed(() => {
+    const bookId = options.state.activeBookSummary.value?.id;
+    return bookId ? `long:${bookId}:${activeConversationRole.value}` : null;
+  });
   const resendLongMessage = createConversationHistoryRewriteDispatcher({
     conversation: () => activeConversation.value,
     dispatch: (request) => sendLongMessage([], undefined, request)
@@ -278,6 +287,35 @@ export function useLongConversationCoordinator(
     }
   );
 
+  const stopRoleScopeSync = watch(
+    [activeConversation, activeConversationRole],
+    ([conversation]) => {
+      const key = activeConversationKey.value;
+      const scope = activeRoleScope.value;
+      if (conversation && key && scope)
+        options.runtime.conversationForKey(key, scope);
+    },
+    { immediate: true, flush: "sync" }
+  );
+
+  function openDraftingConversation(): void {
+    const conversation = activeConversation.value;
+    if (!conversation || disposed || preflightBlocks(t("switchConversation")))
+      return;
+    if (conversation.isBusy.value) {
+      options.notifications.warning(
+        t("stopTheCurrentResponseBeforeSwitchingConversations")
+      );
+      return;
+    }
+    const existing = conversation.history.value.find(
+      (item) => item.conversationRole === "drafting"
+    );
+    if (existing) void selectConversation(existing.sessionId);
+    else newConversation("drafting");
+    options.showConversation();
+  }
+
   const stopWebSearchSync = watch(
     () => activeConversation.value?.webSearchEnabled.value ?? false,
     () => {
@@ -285,7 +323,6 @@ export function useLongConversationCoordinator(
       const conversation = activeConversation.value;
       if (!conversation) return;
       invalidateSendTarget();
-      options.runtime.synchronizeSessionModelSelection(conversation);
       synchronizeActiveRunPreferences(conversation);
     },
     { flush: "sync" }
@@ -351,6 +388,7 @@ export function useLongConversationCoordinator(
     }
     return {
       requestId: ++sendRequestId,
+      conversationRole: activeConversationRole.value,
       semanticSignature: currentSemanticSignature(),
       bookId,
       selectionKey: selection?.key ?? null,
@@ -389,6 +427,7 @@ export function useLongConversationCoordinator(
       options.state.activeBookSummary.value?.id === target.bookId &&
       activeConversationKey.value === target.conversationKey &&
       activeConversation.value === target.conversation &&
+      activeConversationRole.value === target.conversationRole &&
       (selection?.key ?? null) === target.selectionKey &&
       (selection?.preferredRole ?? null) === target.preferredRole &&
       options.state.activeRoot.value === target.activeRoot &&
@@ -438,7 +477,7 @@ export function useLongConversationCoordinator(
     if (conversation) conversation.draft.value = value;
   }
 
-  function newConversation(): void {
+  function newConversation(role: LongConversationRole = "planning"): void {
     if (disposed || preflightBlocks(t("newConversation"))) {
       return;
     }
@@ -452,6 +491,11 @@ export function useLongConversationCoordinator(
     }
     invalidateSendTarget();
     conversation.newConversation();
+    conversation.conversationRole.value = role;
+    options.runtime.conversationForKey(
+      activeConversationKey.value!,
+      `long:${options.state.activeBookSummary.value!.id}:${role}`
+    );
     options.showConversation();
   }
 
@@ -719,7 +763,7 @@ export function useLongConversationCoordinator(
   function synchronizeActiveRunPreferences(
     conversation: AgentConversationController
   ): void {
-    const scope = activeConversationScope.value;
+    const scope = activeRoleScope.value;
     if (scope) options.runtime.synchronizeRunPreferences(scope, conversation);
   }
 
@@ -733,7 +777,6 @@ export function useLongConversationCoordinator(
     if (!conversation) return;
     invalidateSendTarget();
     conversation.selectModel(modelId);
-    options.runtime.synchronizeSessionModelSelection(conversation);
     synchronizeActiveRunPreferences(conversation);
   }
 
@@ -743,7 +786,6 @@ export function useLongConversationCoordinator(
     if (!conversation) return;
     invalidateSendTarget();
     conversation.selectThinkingLevel(level);
-    options.runtime.synchronizeSessionModelSelection(conversation);
     synchronizeActiveRunPreferences(conversation);
   }
 
@@ -753,7 +795,6 @@ export function useLongConversationCoordinator(
     if (!conversation) return;
     invalidateSendTarget();
     conversation.selectWebSearchEnabled(enabled);
-    options.runtime.synchronizeSessionModelSelection(conversation);
     synchronizeActiveRunPreferences(conversation);
   }
 
@@ -795,6 +836,7 @@ export function useLongConversationCoordinator(
     stopSemanticInvalidation();
     stopConversationError();
     stopWebSearchSync();
+    stopRoleScopeSync();
     stopFollowUpDispatch();
     activeConversation.value?.followUps.setDispatcher(null);
     if (pending && conversation?.isBusy.value) {
@@ -811,6 +853,8 @@ export function useLongConversationCoordinator(
   return {
     activeConversation,
     activeConversationKey,
+    activeConversationRole,
+    openDraftingConversation,
     availableMaterialReferences,
     availableSkillReferences,
     dispose,

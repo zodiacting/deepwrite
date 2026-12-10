@@ -1,4 +1,10 @@
 export default {
+  auto: "Legacy auto",
+  planning: "Planning / Outline",
+  drafting: "Drafting",
+  review: "Review / Quality",
+  openDrafting: "Chapter cards saved · Open drafting",
+
   shortStory: "Short story",
   screenplay: "Screenplay",
   novel: "Novel",

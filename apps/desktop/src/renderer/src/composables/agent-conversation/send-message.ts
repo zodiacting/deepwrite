@@ -60,6 +60,7 @@ type SendMessageContext = Pick<
   | "configuredModels"
   | "selectedModelId"
   | "thinkingLevel"
+  | "conversationRole"
   | "temperature"
   | "webSearchEnabled"
   | "observedRunByAttempt"
@@ -260,6 +261,7 @@ export async function sendMessage(
     const compaction = pendingContextCompaction(sendSessionId);
     const turn = {
       sessionId: sendSessionId,
+      conversationRole: ctx.conversationRole.value,
       message: content,
       history: conversationRestore.history,
       ...(conversationRestore.checkpoint

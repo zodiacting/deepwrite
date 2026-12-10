@@ -108,6 +108,8 @@ export function useConversationRuntimeRegistryCoordinator(
     if (!controllerIsCurrent(key, conversation, generation)) return;
     const settings = options.modelSettings.value;
     if (settings) conversation.applyModelSettings(settings);
+    if (/^long:[^:]+$/u.test(scope) && conversation.conversationRole)
+      scope = `${scope}:${conversation.conversationRole.value}`;
     options.store.setControllerScope(key, scope);
     conversation.selectApprovalMode(options.permissionMode());
     queueMicrotask(() => {
@@ -184,8 +186,26 @@ export function useConversationRuntimeRegistryCoordinator(
     key = canonicalBookConversationKey(key, scope);
     const existing = options.store.controllerForKey(key);
     if (existing) {
+      if (/^long:[^:]+$/u.test(scope) && existing.conversationRole)
+        scope = `${scope}:${existing.conversationRole.value}`;
       if (options.store.scopeForKey(key) !== scope) {
         options.store.setControllerScope(key, scope);
+        const preferences = options.store.agentRunPreferences.value[scope];
+        if (preferences) applyAgentRunPreferences(existing, preferences);
+        else if (/^long:.+:(auto|planning|drafting|review)$/u.test(scope)) {
+          const settings = options.modelSettings.value;
+          const model =
+            settings?.models.find(
+              (item) => item.id === settings.defaultModelId
+            ) ?? settings?.models[0];
+          if (model)
+            existing.applyRunSettings({
+              ...captureAgentRunSettings(existing),
+              selectedModelId: model.id,
+              thinkingLevel: model.defaultThinkingLevel,
+              temperature: 0.7
+            });
+        }
       }
       existing.selectApprovalMode(options.permissionMode());
       if (failedHydrates.has(existing) && !hydratingControllers.has(existing)) {

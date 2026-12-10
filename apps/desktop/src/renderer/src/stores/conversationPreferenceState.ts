@@ -38,7 +38,9 @@ export function createConversationPreferenceState(
     controller: AgentConversationController,
     scope: string
   ): void {
-    const selection = sessionAgentModelSelection.value;
+    const selection = /^long:.+:(auto|planning|drafting|review)$/u.test(scope)
+      ? undefined
+      : sessionAgentModelSelection.value;
     const preferences = agentRunPreferences.value[scope];
     if (!selection && !preferences) return;
     controller.applyRunSettings({
@@ -56,7 +58,13 @@ export function createConversationPreferenceState(
       ? rawValue({ ...selection })
       : undefined;
     if (selection) {
-      for (const controller of controllers.value.values()) {
+      for (const [key, controller] of controllers.value) {
+        if (
+          /^long:.+:(auto|planning|drafting|review)$/u.test(
+            scopesByKey.value.get(key) ?? ""
+          )
+        )
+          continue;
         if (controller === options.source) continue;
         controller.applyRunSettings({
           ...captureRunSettings(controller),

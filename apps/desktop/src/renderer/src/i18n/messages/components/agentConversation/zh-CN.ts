@@ -1,4 +1,10 @@
 export default {
+  auto: "兼容旧会话",
+  planning: "规划 / 大纲",
+  drafting: "正文写作",
+  review: "审稿 / 质检",
+  openDrafting: "章卡已保存，进入正文写作",
+
   shortStory: "短篇",
   screenplay: "剧本",
   novel: "长篇",

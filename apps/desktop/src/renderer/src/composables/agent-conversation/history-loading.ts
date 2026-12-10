@@ -17,6 +17,7 @@ type HistoryLoadingContext = Pick<
   | "remoteHistoryItems"
   | "storedConversations"
   | "isBusy"
+  | "conversationRole"
   | "sessionId"
   | "messages"
   | "draft"
@@ -56,6 +57,7 @@ export function applyHistoryRecord(
   ctx.resetTransientConversationState();
   restoreCloudSkillSelection(record.sessionId, record.selectedCloudSkillIds);
   ctx.sessionId.value = record.sessionId;
+  ctx.conversationRole.value = record.conversationRole ?? "auto";
   ctx.messageMutations.replaceLoaded(record.messages.map(cloneMessage));
   ctx.draft.value = record.draft;
   ctx.approvalMode.value = record.approvalMode;

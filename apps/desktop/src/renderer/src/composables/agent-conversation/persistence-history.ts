@@ -8,6 +8,7 @@ import type {
 
 type PersistenceHistoryContext = Pick<
   AgentConversationContext,
+  | "conversationRole"
   | "sessionId"
   | "messages"
   | "draft"
@@ -23,6 +24,7 @@ export function currentStoredConversation(
 ): AgentConversationPersistenceRecord {
   return {
     sessionId: ctx.sessionId.value,
+    conversationRole: ctx.conversationRole.value,
     selectedCloudSkillIds: [...selectedCloudSkillIds(ctx.sessionId.value)],
     messages: ctx.messages.value
       .filter((message) => !message.activityOnly || Boolean(message.runId))

@@ -64,6 +64,36 @@ afterEach(() => {
 });
 
 describe("conversation store", () => {
+  it("isolates model, thinking and temperature by long book and role across hydration", async () => {
+    const store = useConversationStore();
+    const planner = controller("planner");
+    const writer = controller("writer");
+    store.registerController("plan", "long:one:planning", planner);
+    store.registerController("draft", "long:one:drafting", writer);
+    const prefs = {
+      selectedModelId: "plan-model",
+      thinkingLevel: "high",
+      temperature: 0.2,
+      approvalMode: "request-approval" as const
+    };
+    store.setAgentRunPreferences("long:one:planning", prefs);
+    store.setSessionAgentModelSelection({
+      selectedModelId: "global",
+      thinkingLevel: "medium"
+    });
+    expect(planner.selectedModelId.value).toBe("plan-model");
+    expect(planner.temperature.value).toBe(0.2);
+    expect(writer.selectedModelId.value).toBe("writer-model");
+    expect(writer.temperature.value).toBe(0.7);
+    store.setAgentRunPreferences("long:one:drafting", {
+      ...prefs,
+      selectedModelId: "writer-model",
+      temperature: 0.85
+    });
+    expect(planner.selectedModelId.value).toBe("plan-model");
+    expect(writer.temperature.value).toBe(0.85);
+  });
+
   it("registers controllers by key and scope without deep proxying them", () => {
     const store = useConversationStore();
     const first = controller("first");

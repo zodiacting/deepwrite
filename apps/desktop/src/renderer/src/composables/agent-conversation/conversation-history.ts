@@ -57,6 +57,7 @@ export function historyItemFor(
   return {
     ...summary,
     sessionId: conversation.sessionId,
+    conversationRole: conversation.conversationRole ?? "auto",
     preview: summary.preview ?? compactConversationText(conversation.draft, 76),
     createdAt: conversation.createdAt,
     updatedAt: conversation.updatedAt,
@@ -68,6 +69,9 @@ export function createConversationHistory(options: {
   messages: Readonly<Ref<ChatMessage[]>>;
   draft: Readonly<Ref<string>>;
   sessionId: Readonly<Ref<string>>;
+  conversationRole?: Readonly<
+    Ref<import("@maomaoxiezuo/contracts").LongConversationRole>
+  >;
   createdAt: Readonly<Ref<string>>;
   updatedAt: Readonly<Ref<string>>;
   storedConversations: Readonly<Ref<AgentConversationPersistenceRecord[]>>;
@@ -105,6 +109,7 @@ export function createConversationHistory(options: {
       history.push({
         ...summary,
         sessionId: options.sessionId.value,
+        conversationRole: options.conversationRole?.value ?? "auto",
         preview:
           summary.preview ?? compactConversationText(options.draft.value, 76),
         createdAt: options.createdAt.value,

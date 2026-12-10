@@ -19,6 +19,8 @@ const message = (id: string, content = "A"): ChatMessage => ({
 function setup(messages = [message("m")]) {
   const ctx: Parameters<typeof createPersistenceJournal>[0] = {
     messages: shallowRef(messages),
+    conversationRole:
+      ref<import("@maomaoxiezuo/contracts").LongConversationRole>("auto"),
     sessionId: ref("local"),
     draft: ref(""),
     approvalMode: ref("request-approval"),

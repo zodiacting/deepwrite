@@ -39,6 +39,7 @@ type SessionLifecycleContext = Pick<
   | "storeCurrentConversation"
   | "resetTransientConversationState"
   | "nextConversationTimestamp"
+  | "conversationRole"
   | "sessionId"
   | "draft"
   | "currentCreatedAt"
@@ -144,6 +145,8 @@ export function selectConversation(
     );
     ctx.resetTransientConversationState();
     ctx.sessionId.value = selectedConversation.sessionId;
+    ctx.conversationRole.value =
+      selectedConversation.conversationRole ?? "auto";
     ctx.messageMutations.replaceLoaded(
       selectedConversation.messages.map(cloneMessage)
     );

@@ -31,6 +31,8 @@ import { useConversationScrollFollow } from "../composables/useConversationScrol
 import { useConversationModelOptions } from "../composables/useConversationModelOptions";
 import { useConversationTurnNavigator } from "../composables/useConversationTurnNavigator";
 import AppIcon from "./AppIcon.vue";
+import LongConversationControls from "./LongConversationControls.vue";
+import LongConversationRoleBadge from "./LongConversationRoleBadge.vue";
 import ConversationHistoryMenu from "./ConversationHistoryMenu.vue";
 import AgentActivityFloatPanel from "./AgentActivityFloatPanel.vue";
 import AgentUserInputCard from "./AgentUserInputCard.vue";
@@ -75,6 +77,8 @@ const props = withDefaults(
     agentLabel: string;
     agentId: WorkspaceAgentId | LongAgentId | undefined;
     agentWorkspaceType?: "short" | "script" | "long";
+    conversationRole?: import("@maomaoxiezuo/contracts").LongConversationRole;
+    draftingAvailable?: boolean;
     agentBookId?: string | undefined;
     agentBookGenre?: string | undefined;
     allowLiveEditReview?: boolean;
@@ -139,7 +143,10 @@ const emit = defineEmits<{
   clearEditorReferences: [];
   removeEditorReference: [referenceId: string];
   locateEditorReference: [reference: EditorTextReference];
-  newConversation: [];
+  newConversation: [
+    role?: import("@maomaoxiezuo/contracts").LongConversationRole
+  ];
+  openDrafting: [];
   selectConversation: [sessionId: string];
   send: [attachments: UserPromptAttachment[]];
   stop: [];
@@ -349,6 +356,18 @@ const {
     :class="{ 'has-workflow': Boolean($slots.workflow) }"
     :aria-label="t('agentConversation')"
   >
+    <div
+      v-if="conversationRole === 'planning' && draftingAvailable"
+      class="drafting-handoff"
+    >
+      <button
+        type="button"
+        class="header-text-button"
+        @click="emit('openDrafting')"
+      >
+        {{ t("openDrafting") }}
+      </button>
+    </div>
     <header class="conversation-header">
       <div class="conversation-heading-start">
         <button
@@ -393,6 +412,10 @@ const {
           <strong class="conversation-title" :title="conversationTitle">{{
             conversationTitle
           }}</strong>
+          <LongConversationRoleBadge
+            v-if="agentWorkspaceType === 'long'"
+            :role="conversationRole ?? 'auto'"
+          />
           <span
             v-if="libraryDomain || !agentWorkspaceType"
             class="context-caption"
@@ -406,9 +429,15 @@ const {
           :current-session-id="currentSessionId"
           :responding="responding"
           :book-scoped="Boolean(agentWorkspaceType)"
+          :long-scoped="agentWorkspaceType === 'long'"
           @select-conversation="emit('selectConversation', $event)"
         />
+        <LongConversationControls
+          v-if="agentWorkspaceType === 'long'"
+          @create="emit('newConversation', $event)"
+        />
         <button
+          v-else
           class="header-text-button"
           type="button"
           @click="emit('newConversation')"

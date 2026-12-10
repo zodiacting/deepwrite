@@ -1,3 +1,4 @@
+import { LongConversationRoleSchema } from "@maomaoxiezuo/contracts/renderer";
 import type { ChatMessage } from "../../types/conversation";
 import type {
   AgentConversationPersistenceRecord,
@@ -46,6 +47,9 @@ export function parsePersistenceRecord(
   if (messages.length !== value.messages.length) return undefined;
   return {
     sessionId: value.sessionId,
+    conversationRole:
+      LongConversationRoleSchema.safeParse(value.conversationRole).data ??
+      "auto",
     ...(value.selectedCloudSkillIds !== undefined
       ? {
           selectedCloudSkillIds: parseSelectedCloudSkillIds(

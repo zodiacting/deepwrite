@@ -34,6 +34,7 @@ type PersistenceControllerContext = Pick<
   | "isBusy"
   | "resetTransientConversationState"
   | "nextConversationTimestamp"
+  | "conversationRole"
   | "sessionId"
   | "approvalMode"
   | "temperature"
@@ -198,6 +199,7 @@ export async function restorePersistenceSnapshot(
       )
     );
     ctx.sessionId.value = active?.sessionId ?? parsed.activeSessionId;
+    ctx.conversationRole.value = active?.conversationRole ?? "auto";
     ctx.messageMutations.replaceLoaded(
       (active?.messages ?? []).map(cloneMessage)
     );

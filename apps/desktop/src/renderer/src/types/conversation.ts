@@ -449,6 +449,7 @@ export interface ChatMessage {
 
 export interface ConversationHistoryItem {
   sessionId: string;
+  conversationRole?: import("@maomaoxiezuo/contracts").LongConversationRole;
   title: string;
   preview: string;
   createdAt: string;

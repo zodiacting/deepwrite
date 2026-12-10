@@ -1,4 +1,5 @@
 import type {
+  LongConversationRole,
   ContextCompactionRequest,
   ConversationCheckpoint,
   MaomaoxiezuoApi,
@@ -12,6 +13,7 @@ import type {
 /** One user turn, independent of which agent domain answers it. */
 export interface ConversationTurn {
   sessionId: string;
+  conversationRole?: LongConversationRole;
   message: string;
   history: SessionConversationHistoryMessage[];
   /** Summary of the turns older than `history`, if any. */
@@ -76,7 +78,10 @@ export function submitConversationTurn(
     ...(turn.compaction ? { contextCompaction: turn.compaction } : {}),
     ...(turn.attachments.length ? { attachments: turn.attachments } : {}),
     ...turn.model,
-    ...target.workspace
+    ...target.workspace,
+    ...(target.workspace.workspaceContext?.longWorkspace
+      ? { conversationRole: turn.conversationRole ?? "auto" }
+      : {})
   });
 }
 

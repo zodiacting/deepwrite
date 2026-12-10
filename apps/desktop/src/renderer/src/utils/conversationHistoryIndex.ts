@@ -1,3 +1,4 @@
+import { LongConversationRoleSchema } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 import type {
   ConversationHistoryApi,
@@ -21,6 +22,9 @@ export function conversationHistoryItem(
     );
   return {
     sessionId: session.sessionId,
+    conversationRole:
+      LongConversationRoleSchema.safeParse(metadata.conversationRole).data ??
+      "auto",
     title:
       session.summary?.title ??
       (typeof metadata.title === "string"

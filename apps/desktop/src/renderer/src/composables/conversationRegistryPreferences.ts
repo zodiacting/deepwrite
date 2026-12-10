@@ -95,7 +95,18 @@ export function createConversationRegistryPreferences(
     if (isDisposed()) return;
     options.store.setAgentRunPreferences(
       scope,
-      captureAgentRunPreferences(source),
+      /^long:.+:(auto|planning|drafting|review)$/u.test(scope)
+        ? {
+            ...captureAgentRunPreferences(source),
+            selectedModelId: source.selectedModelId.value,
+            thinkingLevel: source.thinkingLevel.value,
+            webSearchEnabled: source.webSearchEnabled.value
+          }
+        : {
+            temperature: source.temperature.value,
+            approvalMode: source.approvalMode.value,
+            agentTeamMode: source.agentTeamMode.value
+          },
       { source }
     );
   }
@@ -116,6 +127,7 @@ export function createConversationRegistryPreferences(
       conversation.selectApprovalMode(permissionMode);
       const scope = options.store.scopeForKey(key) ?? "general";
       nextPreferences[scope] = {
+        ...options.store.agentRunPreferences.value[scope],
         ...captureAgentRunPreferences(conversation),
         approvalMode: permissionMode
       };

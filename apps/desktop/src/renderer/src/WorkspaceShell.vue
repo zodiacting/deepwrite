@@ -1551,6 +1551,7 @@ const {
   availableSkillReferences: activeLongSkillReferences,
   dispose: disposeLongConversation,
   newConversation: newLongConversation,
+  openDraftingConversation,
   selectApprovalMode: selectLongApprovalMode,
   selectConversation: selectLongConversation,
   selectModel: selectLongModel,
@@ -3114,6 +3115,7 @@ onBeforeUnmount(() => {
       @toggle-right="rightCollapsed = !rightCollapsed"
       @collapse-right="rightCollapsed = true"
       @new-conversation="newLongConversation"
+      @open-drafting="openDraftingConversation"
       @select-conversation="selectLongConversation"
       @send="sendLongMessage"
       @polish-send="sendLongPolishMessage"

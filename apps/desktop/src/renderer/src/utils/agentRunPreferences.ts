@@ -18,6 +18,9 @@ export interface AgentModelSelection {
 }
 
 export interface AgentRunPreferences {
+  selectedModelId?: string;
+  thinkingLevel?: ThinkingLevel;
+  webSearchEnabled?: boolean;
   temperature: number;
   approvalMode: AgentApprovalMode;
   agentTeamMode?: AgentTeamRunMode;
@@ -117,6 +120,16 @@ function parseAgentRunPreference(
   }
 
   return {
+    ...(typeof value.selectedModelId === "string" &&
+    value.selectedModelId.length <= 120
+      ? { selectedModelId: value.selectedModelId }
+      : {}),
+    ...(validThinkingLevel(value.thinkingLevel)
+      ? { thinkingLevel: value.thinkingLevel }
+      : {}),
+    ...(typeof value.webSearchEnabled === "boolean"
+      ? { webSearchEnabled: value.webSearchEnabled }
+      : {}),
     temperature: value.temperature,
     approvalMode: value.approvalMode,
     agentTeamMode: "normal"

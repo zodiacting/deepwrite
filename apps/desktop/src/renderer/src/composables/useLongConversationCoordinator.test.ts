@@ -190,8 +190,15 @@ function controllerFixture() {
   });
   const controller = {
     sessionId,
+    conversationRole:
+      ref<import("@maomaoxiezuo/contracts").LongConversationRole>("auto"),
     draft,
     messages,
+    history: ref([]),
+    openConversation: vi.fn(async (id: string) => {
+      sessionId.value = id;
+      return true;
+    }),
     isBusy,
     canRewriteHistory,
     conversationError,
@@ -372,6 +379,43 @@ afterEach(() => {
 });
 
 describe("useLongConversationCoordinator", () => {
+  it("creates explicit roles and saves preferences in their book role scope", async () => {
+    const test = createHarness();
+    test.coordinator.newConversation("drafting");
+    expect(test.conversation.controller.conversationRole.value).toBe(
+      "drafting"
+    );
+    test.coordinator.selectModel("writer-model");
+    test.coordinator.selectThinking("off");
+    test.coordinator.selectTemperature(0.85);
+    expect(test.synchronizeSessionModelSelection).not.toHaveBeenCalled();
+    expect(test.synchronizeRunPreferences).toHaveBeenLastCalledWith(
+      `long:${BOOK_ID}:drafting`,
+      test.conversation.controller
+    );
+    await test.coordinator.dispose();
+  });
+
+  it("opens a fresh drafting conversation from a planning handoff", async () => {
+    const test = createHarness();
+    test.conversation.controller.conversationRole.value = "planning";
+    test.coordinator.openDraftingConversation();
+    expect(test.conversation.newConversation).toHaveBeenCalledOnce();
+    expect(test.conversation.controller.conversationRole.value).toBe(
+      "drafting"
+    );
+    await test.coordinator.dispose();
+  });
+
+  it("does not change the role while a send preflight is pending", async () => {
+    const test = createHarness();
+    test.sendPreflightPending.value = true;
+    test.coordinator.newConversation("review");
+    expect(test.conversation.controller.conversationRole.value).toBe("auto");
+    expect(test.conversation.newConversation).not.toHaveBeenCalled();
+    await test.coordinator.dispose();
+  });
+
   it("keeps cloud references in the same scope as sending, without selecting the catalog", () => {
     const test = createHarness();
     const items = ["bound", "extra", "hidden", "unselected"].map((skillId) => ({

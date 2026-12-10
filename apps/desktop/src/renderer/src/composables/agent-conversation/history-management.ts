@@ -37,6 +37,7 @@ export function createHistoryManagement(
     ctx.persistenceJournal.registerLocalSession(sessionId);
     return {
       sessionId,
+      conversationRole: ctx.conversationRole.value,
       messages: [],
       draft: "",
       approvalMode: ctx.approvalMode.value,
@@ -64,6 +65,7 @@ export function createHistoryManagement(
     const source = active
       ? {
           sessionId,
+          conversationRole: ctx.conversationRole.value,
           messages: ctx.messages.value,
           draft: ctx.draft.value,
           approvalMode: ctx.approvalMode.value,

@@ -15,6 +15,7 @@ import {
 type JournalContext = Pick<
   AgentConversationContext,
   | "messages"
+  | "conversationRole"
   | "sessionId"
   | "draft"
   | "approvalMode"
@@ -64,6 +65,9 @@ export function createPersistenceJournal(ctx: JournalContext) {
     if (sessionId === ctx.sessionId.value)
       return {
         sessionId,
+        ...(ctx.conversationRole
+          ? { conversationRole: ctx.conversationRole.value }
+          : {}),
         selectedCloudSkillIds: [...selectedCloudSkillIds(sessionId)],
         messages: ctx.messages.value,
         draft: ctx.draft.value,
