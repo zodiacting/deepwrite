@@ -226,16 +226,36 @@ describe("AgentConversation webnovel starter", () => {
     expect(text).toContain("Rain Letter");
 
     const emit = vi.spyOn(view.vm.$, "emit");
-    const step = view
+    const steps = view
       .nodes()
-      .filter((node) => node.props.class === "webnovel-starter-step")[3];
-    await activate(step!);
+      .filter((node) => node.props["data-starter-step"]);
+    expect(steps).toHaveLength(5);
+    expect(steps.every((step) => !step.props.disabled)).toBe(true);
+
+    await activate(steps[4]!);
     await nextTick();
     expect(emit).toHaveBeenCalledWith(
       "update:draft",
-      expect.stringContaining("悬疑")
+      expect.stringContaining("第5步")
     );
     expect(emit).toHaveBeenCalledWith("send", []);
+    expect(steps.every((step) => !step.props.disabled)).toBe(true);
+  });
+
+  it("keeps all opening steps available when a prompt cannot be sent", async () => {
+    const view = mount({
+      agentWorkspaceType: "short",
+      canSend: false,
+      canSendAttachments: false
+    });
+    await nextTick();
+    const steps = view
+      .nodes()
+      .filter((node) => node.props["data-starter-step"]);
+    expect(steps.every((step) => !step.props.disabled)).toBe(true);
+    await activate(steps[1]!);
+    await nextTick();
+    expect(steps.every((step) => !step.props.disabled)).toBe(true);
   });
 
   it("hides screenplay steps and uses the long-form workflow card instead of duplicate inline steps", async () => {

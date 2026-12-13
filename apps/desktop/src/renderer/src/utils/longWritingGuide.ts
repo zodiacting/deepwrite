@@ -182,7 +182,7 @@ export function writingGuide(en: boolean) {
         [
           "idea",
           "New idea",
-          "Start with one idea",
+          "Start with an idea—or find one together",
           "Your premise, readers and boundaries",
           "A brief separating decisions, possibilities and gaps. Ask only the next essential question.",
           "Premise and readership"
@@ -280,8 +280,8 @@ export function writingGuide(en: boolean) {
         [
           "idea",
           "新书灵感",
-          "从一句灵感开始",
-          "你的想法、目标读者与创作边界",
+          "没灵感也能开始",
+          "从喜欢的题材、人物或情绪找到故事入口",
           "整理题材、卖点、篇幅和禁区，分清已定、暂定和待提案。只追问影响下一步的缺口。",
           "故事前提与目标读者"
         ],
@@ -330,7 +330,7 @@ export function writingGuide(en: boolean) {
           "文风试写",
           "找到这本书的声音",
           "创作简报、作者样章或初始参考片段",
-          "先读取作者选定的真实样章。严格给出 A、B 两段同一书内情境的短试写：A 贴近人物，用人物自己的大白话写心里判断；B 稍微拉开叙述距离。两段都优先用大白话和自然短句；可以一行一句，也可以把“但。”“话落。”这样的停顿单独成行。不要机械拆碎正常句子，动作—想法—选择的因果要一遍能懂。只借表达方式，不挪用样章事实或桥段。不得把两段混写，不得声称作者已经选定，不得自动设锚点。最后明确询问作者哪段更接近。仅在对话试读，不保存。",
+          "先读取作者选定的真实样章。严格给出 A、B 两段同一书内情境的短试写：A 贴近人物，用人物自己的大白话写心里判断；B 稍微拉开叙述距离。两段都用大白话和自然短句，旁白、动作、心理和转场也要顺口，叙述拉远了也别改用书面腔。可以一行一句。不要机械拆碎正常句子，动作—想法—选择的因果要一遍能懂。只借表达方式，不挪用样章事实或桥段。不得把两段混写，不得声称作者已经选定，不得自动设锚点。最后明确询问作者哪段更接近。仅在对话试读，不保存。",
           "连读后选择文风与样稿"
         ],
         [
@@ -441,8 +441,8 @@ export async function guidePrompt(
         : "只处理指定 ID 的章节，不以当前编辑器选区替代。无法核实时停下询问。"),
     step.id === "idea" &&
       (en
-        ? "If the premise is missing, first ask for one sentence in the author’s own words. No menu yet."
-        : "还没有灵感时，先只问我想写怎样的故事，让我用一句话自由回答，暂不列选项。"),
+        ? "If the author has no idea or says they do not know, reassure them that is fine. Ask one easy question about a genre, character, situation, feeling or reading experience they enjoy; if they still are unsure, offer 2–3 distinct book-specific starting ideas with simple tradeoffs and let them choose, combine, edit or reject. Keep them provisional."
+        : "如果作者没灵感或说不知道，先告诉作者没关系。用一个容易回答的问题，从喜欢的题材、人物、处境、情绪或阅读体验找入口；仍拿不准时，给2–3个贴合本书、彼此不同的起点并说明简单取舍，允许选择、组合、修改或拒绝，保持为暂定项。"),
     en
       ? `Read: ${step.input}. ${step.output} Confirm: ${step.decision}.`
       : `依据：${step.input}。${step.output}请我确认：${step.decision}。`,

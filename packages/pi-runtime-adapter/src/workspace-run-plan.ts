@@ -103,6 +103,7 @@ export function planWorkspaceRun(
     target: input,
     eventSource: input,
     absoluteTimeoutMs: 10 * 60_000,
+    absoluteTimeoutScope: "preparation",
     abortGraceMs: 5_000,
     agentKey:
       conversationAgentKey(input) +

@@ -2,7 +2,7 @@
   "skillId": "maomao-webnovel-long-market",
   "displayName": "长篇网文平台与题材打法",
   "summary": "开放式长篇题材方向与平台参考，按需选用机制、槽位和双轨载体，不预设具体桥段",
-  "description": "长篇商业网文平台打法与全题材核心工艺，覆盖番茄免费流（含A/B/C三档实测排版与四大开篇引擎）、起点订阅流、黄金三章留存、女频玄幻仙侠、修仙种田、古代种田逃荒、年代、兽世、快穿、星际末世、西幻无限流、都市玄学神豪文娱、武侠军事及现实行业。题材卡提供契约、引擎、槽位和双轨载体，市场样本合并为1份合集并供按需核对。内容版本1.8.3；按用户选择授权调用。",
+  "description": "长篇平台、题材和开篇参考。故事方向由作者决定，人物经历与开局难题分别构思。内容版本1.8.5，按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
   "tags": [
@@ -13,5 +13,5 @@
   ],
   "remoteDependencies": [],
   "offlineCapable": false,
-  "contentVersion": "1.8.4"
+  "contentVersion": "1.8.5"
 }

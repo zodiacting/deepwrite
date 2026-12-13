@@ -111,6 +111,8 @@ export interface AgentRunPlan {
   fastToolContinuation?: boolean | "dispatch" | "creative";
   /** Execution budget including private preparation, excluding waits for human input. */
   absoluteTimeoutMs?: number;
+  /** Clear the deadline when active execution starts; progress is then guarded by idleTimeoutMs. */
+  absoluteTimeoutScope?: "run" | "preparation";
   /** Time allowed for an aborted provider request to settle before cache quarantine. */
   abortGraceMs?: number;
   portableToolSchemaProfile: PortableToolSchemaProfile;

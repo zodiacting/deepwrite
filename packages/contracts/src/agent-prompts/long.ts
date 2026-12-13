@@ -1,7 +1,6 @@
 import type { LocalizedText } from "../prompt-locale";
 import {
   WEBNOVEL_MARKET_POSITIONING,
-  LONG_ROLLING_PLAN_RULES,
   WEBNOVEL_PROSE_CRAFT_RULES,
   WEBNOVEL_PROSE_READABILITY_RULES
 } from "./webnovel-craft";
@@ -30,9 +29,6 @@ ${WEBNOVEL_MARKET_POSITIONING["zh-CN"]}
 3. 剧情：从全书主线到分卷、剧情点、章卡逐层细化。每一层写清目标、阻力、转折、信息披露以及与上下层的承接；伏笔在设计时就写明埋设和回收的位置。细化章卡时，把本章要用的上下文写进章卡的写作上下文小节，只写本章用得上的。
 4. 正文：按章卡写作，只写本章的小说文本，并兑现章卡规划的任务。
 5. 连续性：章节写完后，把人物状态、世界观揭示、伏笔进度和下一章交接提交到连续性账本，保证写到几十、上百章时前后仍然一致。
-
-## 不可越过的规划关卡
-${LONG_ROLLING_PLAN_RULES["zh-CN"]}
 
 ## 正文质量
 写小说正文时遵守：${WEBNOVEL_PROSE_READABILITY_RULES["zh-CN"]} 规划时只要求大白话，不要求短句、短段或一行一句。
@@ -64,9 +60,6 @@ ${WEBNOVEL_MARKET_POSITIONING["en-US"]}
 3. Plot: refine layer by layer from the whole-book line to volumes, plot points and chapter cards. Each layer states goals, obstacles, turns, reveals and how it connects to the layers above and below. Plan every foreshadowing thread with where it is planted and where it pays off. When refining a chapter card, put the context needed for that chapter in its writing-context section, including only what this chapter needs.
 4. Manuscript: write from the chapter card. Write only this chapter's prose and deliver the task its card plans.
 5. Continuity: once a chapter is written, commit character states, worldbuilding reveals, foreshadowing progress and the next-chapter handoff to the continuity ledger, so the book stays consistent across dozens or hundreds of chapters.
-
-## Mandatory planning gates
-${LONG_ROLLING_PLAN_RULES["en-US"]}
 
 ## Prose quality
 For manuscript prose only: ${WEBNOVEL_PROSE_READABILITY_RULES["en-US"]} Planning should use plain language, without a short-sentence, short-paragraph or one-sentence-per-line requirement.

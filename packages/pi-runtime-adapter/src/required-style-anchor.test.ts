@@ -58,7 +58,9 @@ it("injects the real source before writing and rejects damaged initial passages"
   expect(prompt).toContain("作者指定的真实样章是本轮最高优先级");
   expect(prompt).toContain("优先写自然短句");
   expect(prompt).toContain("完全可以一行一句");
-  expect(prompt).toContain("像“但。”“话落。”这样的短停顿也可以单独成行或成段");
+  expect(prompt).toContain("作者本轮的用词要求优先于样章");
+  expect(prompt).toContain("旁白、动作、神态、心理、转场都和对白一样要顺口");
+  expect(prompt).toContain("没有对白的段落");
   expect(prompt).not.toContain("每句必须单独一行");
   expect(prompt).toContain("先让人物用自己的话把眼前的利害想明白，再行动");
   await expect(

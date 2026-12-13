@@ -10,9 +10,9 @@ export const WEBNOVEL_MARKET_POSITIONING: LocalizedText = {
 
 export const WEBNOVEL_PROSE_READABILITY_RULES: LocalizedText = {
   "zh-CN":
-    "正文用大白话，优先用常见词、短句和短段，让人扫一眼就懂。一行一句完全可以；一段说清一个意思，按阅读节奏换行。不要为了排版把句子硬粘成长段，也不要机械切碎；需要说清因果时，可以用稍长的句子。",
+    "正文用大白话，旁白、动作、心理、转场和对白都要说得顺口。优先用常见词、短句和短段，让人扫一眼就懂。一行一句完全可以；一段说清一个意思，按阅读节奏换行。不要为了排版把句子硬粘成长段，也不要机械切碎；需要说清因果时，可以用稍长的句子。",
   "en-US":
-    "Use plain, familiar language in the prose. Prefer short sentences and paragraphs that readers can grasp at a glance. One sentence per line is fine; use a paragraph for one clear idea and break lines at a natural reading beat. Do not join sentences into long blocks for formatting or chop them mechanically. Use a longer sentence when needed to make cause and effect clear."
+    "Use conversational language throughout narration, action, thought, transitions and dialogue. Prefer short sentences and paragraphs that readers can grasp at a glance. One sentence per line is fine; use a paragraph for one clear idea and break lines at a natural reading beat. Do not join sentences into long blocks for formatting or chop them mechanically. Use a longer sentence when needed to make cause and effect clear."
 };
 
 export const WEBNOVEL_PROSE_CRAFT_RULES: LocalizedText = {
@@ -38,9 +38,9 @@ ${NOVEL_NARRATIVE_PRIORITY["en-US"]}
 /** Author-owned premise and story-only planning, shared by entry points and runtime. */
 export const NOVEL_PREMISE_RULES: LocalizedText = {
   "zh-CN":
-    "特殊能力与优势由作者决定：可以没有金手指，可以无代价或无限制，也可以有多种能力。先问清作者已定设定，不为套模板强加系统、触发条件、效果数量、弱点或代价。开篇只展示当前故事需要读者理解的部分；尚未揭示不等于不存在。能力、人物知识和规则前后一致，不临时削弱主角或编造新规则救场。",
+    "特殊能力与优势由作者决定：可以没有金手指，可以无代价或无限制，也可以有多种能力。先问清作者已定设定，不为套模板强加系统、触发条件、效果数量、弱点或代价。开篇只展示当前故事需要读者理解的部分；尚未揭示不等于不存在。能力、人物知识和规则前后一致，不临时削弱主角或编造新规则救场。人物经历从本书已定生活和选择出发。作者未定时，不从第一道难题反推一份恰好对口的专家履历，也不因题材默认安排亏空、逼签或替人担责。普通经验可以只帮人物发现疑点，下一步靠追问、尝试或求助。作者指定的职业和本领照实保留。",
   "en-US":
-    "The author owns the premise: there may be no special advantage, an unlimited or cost-free power, or multiple abilities. Confirm established facts without imposing a system, trigger, effect count, weakness or cost. Reveal only what the current story needs; unrevealed does not mean nonexistent. Keep powers, knowledge and rules consistent, without inventing a weakness or a rescue rule."
+    "The author owns the premise: there may be no special advantage, an unlimited or cost-free power, or multiple abilities. Confirm established facts without imposing a system, trigger, effect count, weakness or cost. Reveal only what the current story needs; unrevealed does not mean nonexistent. Keep powers, knowledge and rules consistent, without inventing a weakness or a rescue rule. Build backstory from established lives and choices. Unless specified, do not reverse-engineer an expert résumé from the opening problem or assume a genre requires a deficit, coerced signature or scapegoat. Ordinary experience may prompt a question, experiment or request for help. Keep established professions and skills intact."
 };
 
 export const NOVEL_CHAPTER_PLAN_RULES: LocalizedText = {

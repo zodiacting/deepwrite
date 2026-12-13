@@ -324,16 +324,14 @@ const webnovelGuideGenre = computed(
 );
 
 const lastStarterStep = ref<string | null>(null);
-const inlineStepsDismissed = ref(false);
 const nextSuggestedStep = computed(() => {
-  const n = Number(lastStarterStep.value);
-  return n >= 1 && n < 5 ? String(n + 1).padStart(2, "0") : null;
+  const n = Number(lastStarterStep.value ?? "00");
+  return n < 5 ? String(n + 1).padStart(2, "0") : null;
 });
 watch(
   () => `${props.agentBookId ?? ""}:${props.currentSessionId ?? ""}`,
   () => {
     lastStarterStep.value = null;
-    inlineStepsDismissed.value = false;
   }
 );
 
@@ -341,21 +339,21 @@ const starterStepLoading = ref(false);
 async function dispatchGuidePrompt(
   prompt: string,
   role: "planning" | "drafting" | "review" = "planning"
-): Promise<void> {
+): Promise<boolean> {
   if (props.agentWorkspaceType === "long") {
-    emit("workflowPrompt", {
-      prompt,
-      role,
-      sendImmediately:
-        (props.canSend || props.canSendAttachments) && props.runtimeAvailable
-    });
-    return;
+    const sendImmediately =
+      (props.canSend || props.canSendAttachments) && props.runtimeAvailable;
+    emit("workflowPrompt", { prompt, role, sendImmediately });
+    return sendImmediately;
   }
   emit("update:draft", prompt);
   await nextTick();
-  if (props.canSend && props.runtimeAvailable && !props.responding)
+  if (props.canSend && props.runtimeAvailable && !props.responding) {
     emit("send", []);
-  else composer.value?.focusInput();
+    return true;
+  }
+  composer.value?.focusInput();
+  return false;
 }
 async function runPlanningPrompt(payload: {
   value: string;
@@ -370,7 +368,15 @@ async function runPlanningPrompt(payload: {
   }
 }
 async function runStarterStep(step: { number: string }): Promise<void> {
-  if (starterStepLoading.value || props.responding) return;
+  const requested = Number(step.number);
+  if (
+    starterStepLoading.value ||
+    props.responding ||
+    !Number.isInteger(requested) ||
+    requested < 1 ||
+    requested > 5
+  )
+    return;
   starterStepLoading.value = true;
   try {
     const { webnovelStarterGuide: loadPrompts } =
@@ -381,11 +387,11 @@ async function runStarterStep(step: { number: string }): Promise<void> {
       props.agentWorkspaceType === "short" ? "short" : "long"
     ).steps[Number(step.number) - 1]?.prompt;
     if (!prompt) return;
-    lastStarterStep.value = step.number;
-    await dispatchGuidePrompt(
+    const sent = await dispatchGuidePrompt(
       prompt,
       step.number === "05" ? "drafting" : "planning"
     );
+    if (sent) lastStarterStep.value = String(requested).padStart(2, "0");
   } finally {
     starterStepLoading.value = false;
   }
@@ -609,7 +615,9 @@ const {
                 <button
                   v-for="step in webnovelGuide.steps"
                   :key="step.number"
+                  :data-starter-step="step.number"
                   class="webnovel-starter-step"
+                  :class="{ 'is-next': nextSuggestedStep === step.number }"
                   type="button"
                   :disabled="responding || starterStepLoading"
                   @click="runStarterStep(step)"
@@ -685,14 +693,14 @@ const {
           webnovelGuide &&
           messages.length > 0 &&
           agentWorkspaceType !== 'long' &&
-          !$slots.workflow &&
-          !inlineStepsDismissed
+          !$slots.workflow
         "
         class="webnovel-starter-inline"
       >
         <button
           v-for="step in webnovelGuide.steps"
           :key="step.number"
+          :data-starter-step="step.number"
           class="webnovel-starter-pill"
           :class="{ 'is-next': nextSuggestedStep === step.number }"
           type="button"
@@ -701,15 +709,6 @@ const {
         >
           <span class="webnovel-starter-number">{{ step.number }}</span>
           <span>{{ step.title }}</span>
-        </button>
-        <button
-          class="webnovel-starter-dismiss"
-          type="button"
-          :aria-label="webnovelGuide.dismissSteps"
-          :title="webnovelGuide.dismissSteps"
-          @click="inlineStepsDismissed = true"
-        >
-          ×
         </button>
       </div>
 
@@ -970,22 +969,6 @@ html[data-platform="darwin"] .conversation-pane.has-role-tabs.has-workflow {
 .webnovel-starter-pill:disabled {
   opacity: 0.55;
   cursor: wait;
-}
-
-.webnovel-starter-dismiss {
-  margin-left: auto;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-tertiary);
-  cursor: pointer;
-}
-
-.webnovel-starter-dismiss:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
 }
 
 @media (max-width: 700px) {

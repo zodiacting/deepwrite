@@ -14,6 +14,15 @@ describe("author-led opening", () => {
       expect(guide.steps.map((step) => step.title)).toEqual(
         labels().steps.map((step) => step.title)
       );
+      expect(guide.subtitle).toContain(
+        locale === "zh-CN"
+          ? "可随时跳转或回看"
+          : "Skip ahead or revisit anytime"
+      );
+      expect(guide.steps[0]?.prompt).toContain(
+        locale === "zh-CN" ? "不知道" : "don't know"
+      );
+      expect(guide.steps[0]?.prompt).toContain("ask_user_question");
       const text = guide.steps.map((step) => step.prompt).join("\n");
       expect(text).not.toMatch(
         /1\s*触发\s*\+|1 trigger \+|25\/75|≤35%|>=65%|3–5 名核心人物|60 字贴脸/u
@@ -56,6 +65,9 @@ describe("author-led opening", () => {
     const long = webnovelDailyWorkflowPrompts("zh-CN", "long");
     expect(long.map((item) => item.id)).toContain("book_plan");
     expect(long.map((item) => item.id)).toContain("rolling_plan");
-    expect(long[1]!.prompt).toContain("保存十章规划后，才能继续写正文");
+    const rolling = long.find((item) => item.id === "rolling_plan")!.prompt;
+    expect(rolling).toContain("强烈建议在黄金三章后规划后续十章剧情");
+    expect(rolling).toContain("若作者明确暂缓规划并要求写正文，尊重决定继续");
+    expect(rolling).not.toContain("保存十章规划后，才能继续写正文");
   });
 });

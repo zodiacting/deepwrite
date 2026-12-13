@@ -46,6 +46,12 @@ it.each(["long", "short"])(
       join("resources/cloud-writing", `webnovel-${kind}`, item.skillId)
     );
     expect(() => validateProseGuidance(item, entries)).not.toThrow();
+    const writing = entries.find(({ name }) => name.includes("anti-ai-slop"));
+    const review = entries.find(({ name }) => name.includes("anti-ai-review"));
+    expect(writing?.data.toString()).toContain("旁白、动作、心理、环境和转场");
+    expect(writing?.data.toString()).toContain("保留准确时长");
+    expect(review?.data.toString()).toContain("不带对白的段落");
+    expect(review?.data.toString()).toContain("原文没说的结果");
     const modified = entries.map((entry) =>
       entry.name.includes("contrastive")
         ? {

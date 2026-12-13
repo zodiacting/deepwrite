@@ -1,5 +1,7 @@
 import {
   BUILTIN_AGENT_SYSTEM_PROMPTS,
+  NOVEL_NARRATIVE_PRIORITY,
+  LONG_ROLLING_PLAN_RULES,
   scriptScreenplayFormatRequirements
 } from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceRuntimeContext } from "./index.test-support";
@@ -142,7 +144,10 @@ describe("system prompt language", () => {
       longAgentProfile: profile,
       workspaceContext: { longWorkspace: longWorkspace() }
     });
-    expect(prompt).toContain(profile.systemPrompt);
+    const priority = NOVEL_NARRATIVE_PRIORITY["en-US"];
+    expect(prompt).toContain(profile.systemPrompt.replace(priority, "").trim());
+    expect(prompt.split(priority)).toHaveLength(2);
+    expect(prompt.split(LONG_ROLLING_PLAN_RULES["en-US"])).toHaveLength(2);
     expect(prompt).toContain(buildLongWorkspaceRules("en-US"));
     expect(prompt).toContain("[Write approval: user review]");
     expect(

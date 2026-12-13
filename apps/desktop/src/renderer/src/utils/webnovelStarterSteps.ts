@@ -9,7 +9,6 @@ export type WebnovelStarterStep = {
 export type WebnovelStarterGuide = {
   subtitle: string;
   switchModels: string;
-  dismissSteps: string;
   steps: readonly [
     WebnovelStarterStep,
     WebnovelStarterStep,
@@ -25,14 +24,13 @@ export function webnovelStarterGuide(
   if (getActiveLocale() === "en-US")
     return {
       subtitle:
-        "5-step setup · Confirm the story · Save native plans · Preserve the voice",
+        "Five-step opening guide · Start with Step 1 · Skip ahead or revisit anytime",
       switchModels: "Writing guide",
-      dismissSteps: "Hide steps",
       steps: [
         {
           number: "01",
           title: "Story frame",
-          description: "Choose premise, readership and direction"
+          description: "Start with an idea—or find one together"
         },
         {
           number: "02",
@@ -61,14 +59,13 @@ export function webnovelStarterGuide(
     };
 
   return {
-    subtitle: "五步渐进开书 · 确认故事 · 原生归档 · 正文自由发挥",
+    subtitle: "五步开书向导 · 建议从第1步开始 · 可随时跳转或回看",
     switchModels: "写作引导",
-    dismissSteps: "收起引导",
     steps: [
       {
         number: "01",
         title: "定故事框架",
-        description: "确认作者前提、读者和长期方向"
+        description: "从已有想法或零灵感出发，找到故事方向"
       },
       {
         number: "02",

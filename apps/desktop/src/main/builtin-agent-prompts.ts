@@ -16,6 +16,8 @@ const LEGACY_PROMPT_FINGERPRINTS: Readonly<
   Record<BuiltinAgentPromptKey, readonly string[]>
 > = {
   short: [
+    "267d15fa2cadd0556153e1a0a0c90ae0ca7004cdc58c7540884919499c516451",
+    "713f1ce5fa88004b01ad0b27b5965a5d290420415d907d5f8adac812795b0431",
     "2866ce85d698ffc0d0ca831ef0e38b7e9d9fa66e74db5038cc4fcea9736fc830",
     "d6e17ecc2b98c3325689c4fcf1b6a3cb9336850e0db4bc6596016e8b125796b8",
     "0b7d2dedbb4de7adad7f9fec3f5c073fb4b116a1179dd3d996172233b7538014",
@@ -54,6 +56,8 @@ const LEGACY_PROMPT_FINGERPRINTS: Readonly<
     "60f2a27449937b49e55ede466d35b2e5b8ad7cfb986f0534fd6cb314da91cb76"
   ],
   long: [
+    "ad58d11d8b114f44d7f236ff3e4764d3e3555f6e9d1bff367669245c8206279d",
+    "803b46cdf7f563f2a38bc5cc4e0c967bab5273302ce25a568683f0c79fc41630",
     "03ef7be0abcddbd5f0c9aad6983d38a7554b020efa27664db5fb20dbcda80d1f",
     "d49bc49058b581381ca8c706f7f0136acd45bdf66a17a1293a437ded95605012",
     "c6c9dafc704aee0e59d9074a81ded1b73b35748288d9c6bf17969d750fa1cf62",

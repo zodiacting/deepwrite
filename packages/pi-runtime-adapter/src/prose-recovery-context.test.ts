@@ -32,6 +32,61 @@ it("protects old-book facts and author rules without rewriting saved content", (
   expect(original.workspaceContext.longWorkspace.agentsMd).toBe(agentsMd);
   expect(scoped.workspaceContext?.longWorkspace?.agentsMd).toBe(agentsMd);
 });
+it.each([
+  [
+    "zh-CN",
+    "不从第一道难题反推",
+    "旁白、场景、动作、神态、心理、回忆、时间转场和对白",
+    "核对、质疑、强调"
+  ],
+  [
+    "en-US",
+    "do not reverse-engineer",
+    "Narration, setting, movement, expressions, thoughts, memories, transitions and dialogue",
+    "Repeat for verification"
+  ]
+] as const)(
+  "keeps character and speech guidance for custom novel roles (%s)",
+  (promptLocale, premise, dialogue, repetition) => {
+    const common = { runId: "r", sessionId: "s", prompt: "test", promptLocale };
+    for (const conversationRole of [
+      "planning",
+      "drafting",
+      "review"
+    ] as const) {
+      const text = buildEffectiveSystemPrompt(undefined, {
+        ...common,
+        conversationRole,
+        longAgentProfile: {
+          ...DEFAULT_LONG_AGENT_PROFILES[0]!,
+          systemPrompt: "Custom voice"
+        },
+        workspaceContext: {
+          longWorkspace: workspace("long", "draft", "chapter_one")
+        }
+      });
+      expect(text).toContain("Custom voice");
+      expect(text).toContain(premise);
+      expect(text.split(dialogue)).toHaveLength(2);
+      expect(text).toContain(repetition);
+    }
+    const short = buildEffectiveSystemPrompt(undefined, {
+      ...common,
+      agentProfile: { ...shortProfile(), systemPrompt: "Custom voice" },
+      workspaceContext: { shortWorkspace: shortWorkspace("draft") }
+    });
+    for (const rule of [premise, dialogue, repetition])
+      expect(short).toContain(rule);
+    const script = buildEffectiveSystemPrompt(undefined, {
+      ...common,
+      scriptAgentProfile: scriptAgentProfile(),
+      workspaceContext: { scriptWorkspace: screenplayWorkspace() }
+    });
+    for (const rule of [premise, dialogue, repetition])
+      expect(script).not.toContain(rule);
+  }
+);
+
 it("applies recovery to short novels and leaves screenplays in their own format", () => {
   const common = { runId: "r", sessionId: "s", prompt: "续写正文" };
   const short = buildEffectiveSystemPrompt(undefined, {

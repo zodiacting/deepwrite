@@ -15,11 +15,15 @@ vi.mock("./PopupSelect.vue", () => ({
 }));
 
 const cleanup: Array<() => void> = [];
-afterEach(() => cleanup.splice(0).forEach((fn) => fn()));
+afterEach(() => {
+  cleanup.splice(0).forEach((fn) => fn());
+  vi.unstubAllGlobals();
+});
 function textOf(n: BindingNode): string {
   return n.text + n.children.map(textOf).join("");
 }
 function mount(override = {}) {
+  vi.stubGlobal("window", {});
   const emit = vi.fn();
   const cards = ["d", "b", "a", "c"].map((id) => ({
     id,
@@ -67,10 +71,18 @@ function mount(override = {}) {
     }
   };
 }
+it.each(["planning", "auto"] as const)(
+  "recommends the first planning step in a new %s conversation",
+  async (role) => {
+    const m = mount({ role, workspaceIndex: null });
+    expect(m.text()).toContain("没灵感也能开始");
+  }
+);
+
 it("previews the existing book and never promotes visits to progress", async () => {
   const m = mount();
   expect(m.text()).toContain("已保存 2 章 · 已入账 1 章");
-  expect(m.text()).toContain("梳理已有故事");
+  expect(m.text()).toContain("没灵感也能开始");
   await m.select("book_plan");
   expect(m.text()).toContain("规划全书与当前卷");
   expect(m.text()).not.toContain("已完成");

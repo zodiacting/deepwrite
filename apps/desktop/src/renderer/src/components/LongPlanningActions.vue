@@ -40,9 +40,10 @@ const confirmed = ref(false);
 const loading = ref(false);
 const failed = ref(false);
 const cardStatus = ref<"loading" | "ready" | "empty" | "error">("loading");
-const planningGate = ref<
-  Awaited<ReturnType<typeof guidePlanningGate>>
->({ id: "ready", requiresConfirmation: false });
+const planningGate = ref<Awaited<ReturnType<typeof guidePlanningGate>>>({
+  id: "ready",
+  requiresConfirmation: false
+});
 const gateLoading = ref(false);
 const retry = ref(0);
 const cardId = computed(() => chapterId.value || context.value.empty[0]?.id);
@@ -115,9 +116,11 @@ const recommendation = computed(() => {
   );
 });
 const initial = computed(() =>
-  props.role === "review" && context.value.written
-    ? "ecg_review"
-    : recommendation.value.id
+  props.role === "planning" || props.role === "auto"
+    ? steps.value[0]!.id
+    : props.role === "review" && context.value.written
+      ? "ecg_review"
+      : recommendation.value.id
 );
 const step = computed(
   () =>
@@ -405,7 +408,8 @@ async function start() {
             type="button"
             class="card-link"
             @click="
-              selected = planningGate.id === 'next_ten' ? 'rolling_plan' : 'book_plan';
+              selected =
+                planningGate.id === 'next_ten' ? 'rolling_plan' : 'book_plan';
               overview = false;
             "
           >
@@ -440,12 +444,12 @@ async function start() {
                   ? "Continue anyway"
                   : "仍然继续写作"
                 : canRun === false
-                ? en
-                  ? "Prepare draft"
-                  : "填入草稿"
-                : en
-                  ? "Start task"
-                  : "开始任务"
+                  ? en
+                    ? "Prepare draft"
+                    : "填入草稿"
+                  : en
+                    ? "Start task"
+                    : "开始任务"
             }}<AppIcon name="chevron" :size="14" />
           </button>
         </div>

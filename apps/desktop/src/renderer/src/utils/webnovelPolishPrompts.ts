@@ -10,7 +10,7 @@ export const WEBNOVEL_POLISH_MAX_CHARACTERS = 8_000;
 const instructions = {
   "zh-CN": {
     de_ai_voice:
-      "先读原文，按作者认可的文风判断哪些表达确有重复、空泛或不通顺，只改必要处。机检告警仅作线索，不按 S 编号逐项消词；保留自然叙述、心理、因果、有效修辞和人物口吻。不按字数拆段，不增加肢体动作，不改写已经流畅的句子。",
+      "先读原文，按作者认可的文风判断哪些表达确有重复、空泛或不通顺，只改必要处。连读没有对白的段落，旁白、动作、心理和转场也用顺口的家常话。换说法不换事实，保留引文、专名和有实际意义的时间与数量。机检告警仅作线索，不按 S 编号逐项消词；保留自然叙述、心理、因果、有效修辞和人物口吻。不按字数拆段，不增加肢体动作，不改写已经流畅的句子。",
     sharpen_dialogue:
       "强化口语对白与同场反应张力：按角色身份和原书语感调整确实生硬的台词，让说话者带着目的与立场交锋，保留有用的叙述与心理，停顿、抢话和动作仅在原情境确有需要时使用。保留信息顺序与人物身份口吻，不添加角色未知信息，不切入他人内心或让旁白解释潜台词。",
     expand_scene_detail:
@@ -20,7 +20,7 @@ const instructions = {
   },
   "en-US": {
     de_ai_voice:
-      "Read the original and revise only genuinely repetitive, vague or awkward phrasing in the author’s chosen voice. Diagnostics are clues, not a checklist. Preserve narration, thoughts, causality, useful imagery and character voice. Do not split by word count or add gestures; leave fluent sentences alone.",
+      "Read the original and revise only genuinely repetitive, vague or awkward phrasing in the author’s chosen voice. Check narration, action, thought and transitions for conversational language, even without dialogue. Preserve facts, quotations, names and meaningful times and amounts. Diagnostics are clues, not a checklist. Preserve narration, thoughts, causality, useful imagery and character voice. Do not split by word count or add gestures; leave fluent sentences alone.",
     sharpen_dialogue:
       "Sharpen spoken dialogue and on-scene tension with natural everyday phrasing, blank-line paragraph spacing, conflicting intentions, subtext, interruptions and visible reactions. Preserve each speaker's voice and information order. Never give unearned knowledge, hop heads, or explain subtext in narration.",
     expand_scene_detail:

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,6 +19,15 @@ import {
 } from "./long-agent-config-store";
 import { setNativeLanguage } from "./native-i18n";
 import { WorkspaceAgentConfigStore } from "./workspace-agent-config-store";
+
+// The pre-1.6 cases below originally used the shared role text from 7c530e2d.
+// Keep that frame fixed: current role edits must not change historical hashes.
+const legacyRoles = JSON.parse(
+  readFileSync(
+    new URL("./builtin-agent-prompts.legacy-fixture.json", import.meta.url),
+    "utf8"
+  )
+) as Record<"long" | "short", Record<"zh-CN" | "en-US", string>>;
 
 afterEach(() => setNativeLanguage("zh-CN", "zh-CN"));
 
@@ -61,24 +71,18 @@ describe("built-in agent prompts follow the app language", () => {
     for (const key of ["long", "short"] as const) {
       const current = BUILTIN_AGENT_SYSTEM_PROMPTS[key];
       const pre140 = {
-        "zh-CN": current["zh-CN"]
+        "zh-CN": legacyRoles[key]["zh-CN"]
           .replace(
-            /^市场与读者定位：.+$/m,
+            "{{market}}",
             "市场与读者定位：先结合题材与作者目标确定阅读承诺和兑现节奏。快节奏免费流前三章突出冲突、核心卖点和人设标签，尽早兑现一次爽点；长线订阅流以冲突逐步展开世界观，设计目标升级、收益兑现和新阻力接续的副本循环；情绪流围绕强代入、关系拉扯和爽点兑现组织情节，不擅自替作者切换路线。"
           )
+          .replace("{{prose}}", pre140ProseRules["zh-CN"]),
+        "en-US": legacyRoles[key]["en-US"]
           .replace(
-            /^- 章节与信息预算[\s\S]*?具体题材节奏与已授权参考优先于通用模板。/m,
-            pre140ProseRules["zh-CN"]
-          ),
-        "en-US": current["en-US"]
-          .replace(
-            /^Market and reader fit: .+$/m,
+            "{{market}}",
             "Market and reader fit: align genre and the author's goal with a clear reading promise and payoff rhythm. For fast free serials, make conflict, the central selling point and character traits clear in the first three chapters and deliver an early satisfying payoff. For subscription serials, reveal the world through conflict and cycle through escalating goals, earned rewards and fresh obstacles. For emotion-led stories, build identification, relationship tension and emotional payoffs. Do not switch the author's chosen direction."
           )
-          .replace(
-            /^- Chapter budget[\s\S]*?Genre and authorized references override generic templates\./m,
-            pre140ProseRules["en-US"]
-          )
+          .replace("{{prose}}", pre140ProseRules["en-US"])
       };
       for (const text of [pre140["zh-CN"], pre140["en-US"]]) {
         expect(text).not.toBe(current["zh-CN"]);
@@ -107,24 +111,18 @@ describe("built-in agent prompts follow the app language", () => {
     for (const key of ["long", "short"] as const) {
       const current = BUILTIN_AGENT_SYSTEM_PROMPTS[key];
       const v140 = {
-        "zh-CN": current["zh-CN"]
+        "zh-CN": legacyRoles[key]["zh-CN"]
           .replace(
-            /^市场与读者定位：.+$/m,
+            "{{market}}",
             "市场与读者定位：先结合题材与作者目标确定阅读承诺和兑现节奏。快节奏免费流前三章突出冲突、核心卖点和人设标签，尽早兑现一次爽点；长线订阅流以冲突逐步展开世界观，设计目标升级、收益兑现和新阻力接续的副本循环；情绪流围绕强代入、关系拉扯和爽点兑现组织情节，不擅自替作者切换路线。"
           )
+          .replace("{{prose}}", v140ProseRules["zh-CN"]),
+        "en-US": legacyRoles[key]["en-US"]
           .replace(
-            /^- 章节与信息预算[\s\S]*?具体题材节奏与已授权参考优先于通用模板。/m,
-            v140ProseRules["zh-CN"]
-          ),
-        "en-US": current["en-US"]
-          .replace(
-            /^Market and reader fit: .+$/m,
+            "{{market}}",
             "Market and reader fit: align genre and the author's goal with a clear reading promise and payoff rhythm. For fast free serials, make conflict, the central selling point and character traits clear in the first three chapters and deliver an early satisfying payoff. For subscription serials, reveal the world through conflict and cycle through escalating goals, earned rewards and fresh obstacles. For emotion-led stories, build identification, relationship tension and emotional payoffs. Do not switch the author's chosen direction."
           )
-          .replace(
-            /^- Chapter budget[\s\S]*?Genre and authorized references override generic templates\./m,
-            v140ProseRules["en-US"]
-          )
+          .replace("{{prose}}", v140ProseRules["en-US"])
       };
       for (const text of [v140["zh-CN"], v140["en-US"]]) {
         expect(text).not.toBe(current["zh-CN"]);
@@ -161,18 +159,12 @@ describe("built-in agent prompts follow the app language", () => {
     for (const key of ["long", "short"] as const) {
       const current = BUILTIN_AGENT_SYSTEM_PROMPTS[key];
       const v150 = {
-        "zh-CN": current["zh-CN"]
-          .replace(/^市场与读者定位：.+$/m, v150Market["zh-CN"])
-          .replace(
-            /^- 章节与信息预算[\s\S]*?具体题材节奏与已授权参考优先于通用模板。/m,
-            v150ProseRules["zh-CN"]
-          ),
-        "en-US": current["en-US"]
-          .replace(/^Market and reader fit: .+$/m, v150Market["en-US"])
-          .replace(
-            /^- Chapter budget[\s\S]*?Genre and authorized references override generic templates\./m,
-            v150ProseRules["en-US"]
-          )
+        "zh-CN": legacyRoles[key]["zh-CN"]
+          .replace("{{market}}", v150Market["zh-CN"])
+          .replace("{{prose}}", v150ProseRules["zh-CN"]),
+        "en-US": legacyRoles[key]["en-US"]
+          .replace("{{market}}", v150Market["en-US"])
+          .replace("{{prose}}", v150ProseRules["en-US"])
       };
       for (const text of [v150["zh-CN"], v150["en-US"]]) {
         expect(text).not.toBe(current["zh-CN"]);

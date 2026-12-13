@@ -8,7 +8,7 @@ it("keeps voice trials comparative and never invents the author's selection", as
 
   expect(prompt).toContain("严格给出 A、B 两段");
   expect(prompt).toContain("自然短句");
-  expect(prompt).toContain("“但。”“话落。”这样的停顿单独成行");
+  expect(prompt).toContain("旁白、动作、心理和转场也要顺口");
   expect(prompt).toContain("不得声称作者已经选定");
   expect(prompt).toContain("最后明确询问作者哪段更接近");
   expect(prompt).toContain("只做本步");

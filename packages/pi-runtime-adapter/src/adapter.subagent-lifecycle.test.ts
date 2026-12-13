@@ -106,7 +106,8 @@ async function harness() {
     for await (const event of runtime.start({
       runId: "run-test",
       sessionId: "session-test",
-      prompt: "继续写当前小节",
+      prompt: "检查当前规划",
+      conversationRole: "planning",
       runtimeConfig: config,
       signal: controller.signal,
       agentProfile: shortProfile(),
@@ -164,24 +165,16 @@ describe("workspace model lifecycle", () => {
     expect(run.spawnStreamFn).not.toHaveBeenCalled();
   });
 
-  it("enforces the ten-minute absolute deadline during ongoing model output", async () => {
+  it("allows ongoing model output beyond ten minutes", async () => {
     const run = await harness();
-    for (let step = 0; step < 5; step++) {
+    for (let step = 0; step < 7; step++) {
       await vi.advanceTimersByTimeAsync(2 * 60_000);
-      if (step < 4) pushHeartbeat(run.stream, "生成中", step === 0);
+      pushHeartbeat(run.stream, "生成中", step === 0);
     }
-    expect(run.signal?.aborted).toBe(true);
-    expect(run.completed).toBe(false);
-    expect(run.events.at(-1)).toMatchObject({
-      type: "agent.error",
-      payload: { code: "pi_agent.run_timeout" }
-    });
-    await vi.advanceTimersByTimeAsync(5_000);
+    finish(run.stream, "主任务完成");
     await run.done;
-    finish(run.stream, "迟到输出");
-    expect(run.events.filter(({ type }) => type === "agent.completed")).toEqual(
-      []
-    );
+    expect(run.signal?.aborted).not.toBe(true);
+    expect(run.events.at(-1)?.type).toBe("agent.completed");
     expect(run.spawnStreamFn).not.toHaveBeenCalled();
   });
 

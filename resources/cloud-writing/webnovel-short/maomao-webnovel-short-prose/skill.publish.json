@@ -2,7 +2,7 @@
   "skillId": "maomao-webnovel-short-prose",
   "displayName": "短篇网文爽感正文与爆款标题",
   "summary": "保留原书文风、心理与因果叙述；自然分段、对白与表达复核，机检只作建议，作者要求时才局部润色",
-  "description": "中文网文正文与审稿参考：优先原书声线，保留自然叙述、心理与人物判断；不强制动作化、碎句配额或自动洗稿。内容版本1.7.4；按用户选择授权调用。",
+  "description": "中文网文正文与审稿参考：优先原书声线，保留自然叙述、心理与人物判断；不强制动作化、碎句配额或自动洗稿。内容版本1.7.6；按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
   "tags": [
@@ -13,5 +13,5 @@
   ],
   "remoteDependencies": [],
   "offlineCapable": false,
-  "contentVersion": "1.7.5"
+  "contentVersion": "1.7.6"
 }

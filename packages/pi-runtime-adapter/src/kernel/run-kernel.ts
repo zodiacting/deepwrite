@@ -618,6 +618,11 @@ export class AgentRunKernel {
       let completedEvent:
         Extract<AgentRuntimeEvent, { type: "agent.completed" }> | undefined;
       const terminatedToolCompletion = createTerminatedToolCompletion();
+      if (plan.absoluteTimeoutScope === "preparation") {
+        // Bound preparation, but never cut off an active writing turn by its
+        // total wall-clock duration. Active execution uses idleTimeoutMs.
+        lifecycle.clearDeadline();
+      }
       await runAgentWithTurnRetries({
         agent,
         initialPrompt: runtimeUserMessage,

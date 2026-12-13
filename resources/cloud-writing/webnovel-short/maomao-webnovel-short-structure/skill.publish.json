@@ -2,7 +2,7 @@
   "skillId": "maomao-webnovel-short-structure",
   "displayName": "短篇爆款结构与热门赛道",
   "summary": "开放式短篇结构与题材参考：开局、人物驱动转折、平台策略与连续性校验均按需使用",
-  "description": "短篇爆款网文的核心结构与五大高转化赛道工艺，覆盖前500字碎段入局与1500字付费卡点、分段25/75情绪放大、双轨POV纪律以及古言换嫁和离与宫斗、年代分家、仙侠替身全师门火葬场、先婚后爱、末世囤货断亲等细分赛道。内容版本1.7.4；按用户选择授权调用。",
+  "description": "短篇爆款网文的核心结构与五大高转化赛道工艺，覆盖前500字碎段入局与1500字付费卡点、分段25/75情绪放大、双轨POV纪律以及古言换嫁和离与宫斗、年代分家、仙侠替身全师门火葬场、先婚后爱、末世囤货断亲等细分赛道。内容版本1.7.6；按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
   "tags": [
@@ -13,5 +13,5 @@
   ],
   "remoteDependencies": [],
   "offlineCapable": false,
-  "contentVersion": "1.7.5"
+  "contentVersion": "1.7.6"
 }
