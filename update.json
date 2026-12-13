@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.1.7",
-  "title": "毛毛写作 2.1.7",
-  "publishedAt": "2026-12-13T04:34:06.155Z",
+  "version": "2.1.8",
+  "title": "毛毛写作 2.1.8",
+  "publishedAt": "2026-12-13T06:16:19.544Z",
   "releaseNotes": [
-    "长篇规划和正文可分标签切换，新增章节与卷纲规划提醒。",
-    "开书支持自定义题材方向和故事驱动，写作可参考真实样章并优先使用手选文风。",
-    "修复等待回答或审批时误超时的问题，改善模型目录加载和空回复恢复。"
+    "长短篇小说从首稿开始优先用自然白话，旁白、动作、心理、转场和对白一起调整。",
+    "优化开书人设和文风试写，减少生搬职业履历、重复报数和刻意仿古的表达。",
+    "润色时保留作者指定的口吻与剧情事实，减少正文写作时重复出现的规划提醒。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.1.7",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.1.8",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
