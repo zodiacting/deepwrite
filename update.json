@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.1.6",
-  "title": "毛毛写作 2.1.6",
-  "publishedAt": "2026-12-11T00:17:29.210Z",
+  "version": "2.1.7",
+  "title": "毛毛写作 2.1.7",
+  "publishedAt": "2026-12-13T04:34:06.155Z",
   "releaseNotes": [
-    "改进右侧编辑器布局、章节锚点和保存请求隔离。",
-    "完善开书与长篇规划入口，并修复空回复与异常恢复。",
-    "延续作品级文风锚点与自然叙述，云端网文技能保持最新 stable 版本。"
+    "长篇规划和正文可分标签切换，新增章节与卷纲规划提醒。",
+    "开书支持自定义题材方向和故事驱动，写作可参考真实样章并优先使用手选文风。",
+    "修复等待回答或审批时误超时的问题，改善模型目录加载和空回复恢复。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.1.6",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.1.7",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
