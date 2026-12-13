@@ -37,7 +37,11 @@ describe("BookTemplateStore", () => {
     const [short, script] = await Promise.all([
       store.save({ configuration }),
       store.save({
-        configuration: { ...configuration, workspaceType: "script" }
+        configuration: {
+          ...configuration,
+          workspaceType: "script",
+          genre: "悬疑"
+        }
       })
     ]);
     expect(short.id).not.toBe(script.id);

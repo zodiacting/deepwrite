@@ -1,5 +1,6 @@
 import {
   allowedWritingSkill,
+  applyWritingContextPolicy,
   writingContextRole,
   type WritingContextRole
 } from "./writing-context-policy";
@@ -400,6 +401,7 @@ export function selectRelevantSkillReferences(
   entries: readonly AttachedSkillSnapshot[],
   role: WritingContextRole = writingContextRole(input)
 ): AttachedSkillSnapshot[] {
+  input = applyWritingContextPolicy(input, role);
   const context = input.workspaceContext;
   const writing = context?.scriptWorkspace ?? context?.shortWorkspace;
   const long = context?.longWorkspace;

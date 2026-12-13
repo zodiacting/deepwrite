@@ -17,6 +17,12 @@ export function diagnosticLabel(value: unknown): string | undefined {
 
 export function diagnosticFailure(value: unknown): string {
   const text = typeof value === "string" ? value.slice(0, 8000) : "";
+  if (/单次输出上限|finish_reason:\s*length|MAX_TOKENS/i.test(text))
+    return "output_limit";
+  if (/只返回了思考内容/i.test(text)) return "thinking_only";
+  if (/空回复|empty[_ -]response/i.test(text)) return "empty_response";
+  if (/content_filter|PROHIBITED_CONTENT|Provider.*\bSAFETY\b/i.test(text))
+    return "content_filter";
   if (/\b429\b|rate.?limit|限流|余额.*在途/i.test(text)) return "rate_limit";
   if (/\b401\b|\b403\b|unauthori|forbidden|鉴权|未登录/i.test(text))
     return "authorization";
@@ -35,6 +41,7 @@ const TYPES = new Set([
   "agent.error",
   "agent.run_drained",
   "agent.context_compaction",
+  "agent.user_input_requested",
   "tool.call_requested",
   "tool.execution_completed",
   "subagent.started",
@@ -58,7 +65,8 @@ const IDS = [
   "toolCallId",
   "parentToolCallId",
   "subagentRunId",
-  "turnId"
+  "turnId",
+  "requestId"
 ];
 const USAGE = [
   "inputTokens",

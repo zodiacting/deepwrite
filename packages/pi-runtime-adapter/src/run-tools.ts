@@ -1,9 +1,11 @@
 import { scopedWritingTools } from "./writing-context-tools";
+import { hasUserStyleExemplarOverride } from "./writer-style-exemplar";
 import {
   applyWritingContextPolicy,
   writingContextRole,
   isNovelWritingContext
 } from "./writing-context-policy";
+import { proseVoiceQuery } from "./writing-context-policy";
 import { shouldRunLocalPolish } from "./anti-ai-mode";
 import { createRuntimeLocalPolishRunner } from "./prose-local-polish-runner";
 import { createWritingReader } from "./short-agent-tools/core-reader";
@@ -23,6 +25,7 @@ import { buildAttachedSkillTool } from "./resolve-attached-skill";
 import { createLibraryManagementRuntime } from "./library-management-runtime";
 import { createMaterialQueryRunner } from "./material-query-runtime";
 import { buildDomainLibraryAgentTools } from "./library-agent-tools/domain-tools";
+import { continuityGuideTarget } from "./drafting-context-prefetch";
 import {
   buildLongWorkspaceTools,
   createLongWorkspaceToolSharedState
@@ -157,6 +160,7 @@ export function buildRunTools(
           ...localPolish,
           promptLocale: input.promptLocale,
           workspace: longWorkspace,
+          continuityTargetId: continuityGuideTarget(input)?.data,
           conversationRole: input.conversationRole,
           ...(input.antiAiMode ? { antiAiMode: input.antiAiMode } : {}),
           profile: input.longAgentProfile,
@@ -232,6 +236,11 @@ export function buildRunTools(
         )
       : result;
   return isNovelWritingContext(input)
-    ? scopedWritingTools(permitted, writingContextRole(input))
+    ? scopedWritingTools(
+        permitted,
+        writingContextRole(input),
+        hasUserStyleExemplarOverride(input),
+        proseVoiceQuery(input)
+      )
     : permitted;
 }

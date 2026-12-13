@@ -1553,6 +1553,8 @@ const {
   dispose: disposeLongConversation,
   newConversation: newLongConversation,
   openDraftingConversation,
+  openRoleConversation,
+  dispatchWorkflowPrompt: dispatchLongWorkflowPrompt,
   selectApprovalMode: selectLongApprovalMode,
   selectConversation: selectLongConversation,
   selectModel: selectLongModel,
@@ -1732,14 +1734,14 @@ function focusConversationComposer(): void {
 async function dispatchWebnovelWorkflowPrompt(payload: {
   prompt: string;
   sendImmediately: boolean;
+  role?: "planning" | "drafting" | "review";
 }): Promise<void> {
   webnovelOnboardingOpen.value = false;
   if (currentView.value === "settings") featureHost.closeSettings();
   featureHost.showConversation();
   await nextTick();
   if (isLongWorkspaceActive.value) {
-    updateLongComposerDraft(payload.prompt);
-    if (payload.sendImmediately) void sendLongMessage();
+    await dispatchLongWorkflowPrompt(payload);
   } else {
     updateComposerDraft(payload.prompt);
     if (payload.sendImmediately) void sendMessage();
@@ -3118,6 +3120,8 @@ onBeforeUnmount(() => {
       @collapse-right="rightCollapsed = true"
       @new-conversation="newLongConversation"
       @open-drafting="openDraftingConversation"
+      @open-role-conversation="openRoleConversation"
+      @workflow-prompt="dispatchLongWorkflowPrompt"
       @select-conversation="selectLongConversation"
       @send="sendLongMessage"
       @polish-send="sendLongPolishMessage"

@@ -158,7 +158,11 @@ export function buildRuntimeUserPrompt(input: AgentRunInput): string {
     isLongRun || writingWorkspace ? "" : `sessionId: ${input.sessionId}`,
     isLongRun || writingWorkspace ? "" : `runId: ${input.runId}`,
     ...(isLongRun
-      ? buildLongFixedContextLines(longWorkspace!, isProseOnlyTask(input))
+      ? buildLongFixedContextLines(
+          longWorkspace!,
+          isProseOnlyTask(input),
+          input.prompt
+        )
       : []),
     writingProfile
       ? `当前智能体: ${writingProfile.label} (${writingProfile.id})`
@@ -226,7 +230,11 @@ function buildLongFollowUpTurnUserPrompt(input: AgentRunInput): string {
     return buildRawUserText(input);
   }
   return [
-    ...buildLongFollowUpContextLines(longWorkspace, isProseOnlyTask(input)),
+    ...buildLongFollowUpContextLines(
+      longWorkspace,
+      isProseOnlyTask(input),
+      input.prompt
+    ),
     ...buildSkillContextLines(input),
     buildWorkspaceMaterialContext(input),
     ...materialCatalogNotes(input),

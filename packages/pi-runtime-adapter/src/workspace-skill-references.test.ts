@@ -37,7 +37,9 @@ const ref = (id: string, title: string, size = 100) => ({
   id: `${entry.id}:ref:${id}`,
   title,
   description: "参考",
-  content: "x".repeat(size)
+  content: id.startsWith("genre-")
+    ? `<!-- maomao:prose-method:start -->${"x".repeat(size)}<!-- maomao:prose-method:end -->`
+    : "x".repeat(size)
 });
 const exemplarEntry = { ...entry, id: "cloud:maomao-webnovel-exemplars" };
 const exemplar = (id: string, title = id, size = 100) => ({
@@ -205,6 +207,7 @@ describe("bounded skill reference selection", () => {
     "写第4章",
     "写正文",
     "起草正文",
+    "继续",
     "续写下一章",
     "重写这一章",
     "撰写第2章正文",
@@ -232,7 +235,6 @@ describe("bounded skill reference selection", () => {
     "黄金三章",
     "去AI味",
     "你好，请继续",
-    "继续",
     "写第1章章卡",
     "写第1章 章卡",
     "请先撰写下一章 节拍",
@@ -251,7 +253,8 @@ describe("bounded skill reference selection", () => {
       proseCraft
     );
     const methods = selectedSkillMethods(run);
-    expect(methods).not.toContain(proseCraft.id);
+    if (prompt === "去AI味") expect(methods).toContain(proseCraft.id);
+    else expect(methods).not.toContain(proseCraft.id);
     expect(methods).not.toContain(proseCraft.content);
   });
 
@@ -296,7 +299,9 @@ describe("bounded skill reference selection", () => {
       ...workspace("long", "draft", "chapter_one"),
       title: "雨夜来信",
       genre: "悬疑",
-      agentsMd: saved.content
+      agentsMd:
+        saved.content +
+        "\n<!-- maomao:genre-suite:start -->\n题材套件（悬疑 · 女频仙侠（推荐）｜匹配标签：小师妹 无情道｜B档）\n<!-- maomao:genre-suite:end -->"
     };
     expect(selectRelevantSkillReferences(run, [entry, exemplarEntry])).toEqual([
       genre,
@@ -423,7 +428,7 @@ describe("bounded skill reference selection", () => {
         selectRelevantSkillReferences(run, [marketEntry, exemplarEntry]).map(
           (card) => card.id
         )
-      ).toEqual([]);
+      ).toEqual([`${marketEntry.id}:ref:genre-suspense-apocalypse.md`]);
     }
   );
 

@@ -41,3 +41,10 @@ export function builtinAgentSystemPrompt(
 ): string {
   return BUILTIN_AGENT_SYSTEM_PROMPTS[key][locale];
 }
+
+export {
+  NOVEL_PREMISE_RULES,
+  NOVEL_CHAPTER_PLAN_RULES,
+  LONG_ROLLING_PLAN_RULES,
+  WEBNOVEL_PROSE_READABILITY_RULES
+} from "./webnovel-craft";

@@ -140,7 +140,22 @@ it.each(VIDEO_CASES)("appendix A %s", (_id, text, standard, label) => {
   expect(report.hits).toContainEqual(
     expect.objectContaining({ standard: `S${standard}`, label })
   );
-  expect(formatProseAiSignalsLine(report)).toContain(`S${standard} ${label}`);
+  expect(formatProseAiSignalsLine(report)).toBe("");
+  const actionable = report.hits.some(
+    (hit) =>
+      hit.label === label &&
+      hit.needsEdit &&
+      hit.scope === "local" &&
+      !["S8", "S9"].includes(hit.standard)
+  );
+  if (actionable)
+    expect(formatProseAiSignalsLine(report, false, "fix")).toContain(
+      `S${standard} ${label}`
+    );
+  else
+    expect(formatProseAiSignalsLine(report, false, "fix")).not.toContain(
+      `S${standard} ${label}`
+    );
 });
 
 it("labels a combined appendix A chapter and preserves verbatim evidence", () => {
@@ -148,7 +163,7 @@ it("labels a combined appendix A chapter and preserves verbatim evidence", () =>
   const { paragraphs } = splitProseBody(text);
   const report = auditProseAiSignals(text, "A");
   const line = formatProseAiSignalsLine(report, false, "fix");
-  expect(line).toMatch(/^【AI句式告警】AI味机检（段落微修）：需精修/);
+  expect(line).toMatch(/^【AI句式告警】核读线索（段落微修）：/);
   expect(line).toContain("另有");
   expect(line.length).toBeLessThanOrEqual(600);
   expect(line.match(/「/gu)?.length ?? 0).toBeLessThanOrEqual(10);

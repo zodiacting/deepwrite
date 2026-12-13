@@ -302,22 +302,30 @@ export function useLongConversationCoordinator(
     { immediate: true, flush: "sync" }
   );
 
-  function openDraftingConversation(): void {
+  async function openRoleConversation(
+    role: Exclude<LongConversationRole, "auto">
+  ): Promise<void> {
     const conversation = activeConversation.value;
     if (!conversation || disposed || preflightBlocks(t("switchConversation")))
       return;
+    if (conversation.conversationRole.value === role) return;
     if (conversation.isBusy.value) {
       options.notifications.warning(
         t("stopTheCurrentResponseBeforeSwitchingConversations")
       );
       return;
     }
+    synchronizeActiveRunPreferences(conversation);
     const existing = conversation.history.value.find(
-      (item) => item.conversationRole === "drafting"
+      (item) => item.conversationRole === role
     );
-    if (existing) void selectConversation(existing.sessionId);
-    else newConversation("drafting");
+    if (existing) await selectConversation(existing.sessionId);
+    else newConversation(role);
     options.showConversation();
+  }
+
+  function openDraftingConversation(): Promise<void> {
+    return openRoleConversation("drafting");
   }
 
   const stopWebSearchSync = watch(
@@ -519,6 +527,68 @@ export function useLongConversationCoordinator(
     }
   });
 
+  /** Guide actions use the intended existing role without changing model preferences. */
+  async function dispatchWorkflowPrompt(payload: {
+    prompt: string;
+    role?: Exclude<LongConversationRole, "auto">;
+    sendImmediately: boolean;
+  }): Promise<void> {
+    const current = activeConversation.value;
+    const bookId = options.state.activeBookId.value;
+    if (
+      !current ||
+      !bookId ||
+      disposed ||
+      current.isBusy.value ||
+      preflightBlocks(t("switchConversation"))
+    )
+      return;
+    const role = payload.role ?? activeConversationRole.value;
+    const version = options.state.workspaceIndex.value?.updatedAt;
+    const preferences = {
+      selectedModelId: current.selectedModelId.value,
+      thinkingLevel: current.thinkingLevel.value,
+      temperature: current.temperature.value,
+      approvalMode: current.approvalMode.value,
+      webSearchEnabled: current.webSearchEnabled.value
+    };
+    if (role !== "auto" && activeConversationRole.value !== role) {
+      const existing = current.history.value.find(
+        (item) => item.conversationRole === role
+      );
+      if (existing) {
+        await selectConversation(existing.sessionId);
+        if (current.sessionId.value !== existing.sessionId) return;
+      } else newConversation(role);
+      await nextTick();
+    }
+    if (
+      disposed ||
+      options.state.activeBookId.value !== bookId ||
+      activeConversation.value !== current ||
+      activeConversationRole.value !== role
+    )
+      return;
+    if (version !== options.state.workspaceIndex.value?.updatedAt) {
+      options.notifications.info(t("workflowSourceChanged"));
+      return;
+    }
+    const target = activeConversation.value!;
+    // A restored role can have its own unsent text. Never merge or send it.
+    if (target.draft.value.trim()) {
+      options.notifications.info(t("workflowDraftOccupied"));
+      return;
+    }
+    target.selectedModelId.value = preferences.selectedModelId;
+    target.thinkingLevel.value = preferences.thinkingLevel;
+    target.temperature.value = preferences.temperature;
+    target.approvalMode.value = preferences.approvalMode;
+    target.webSearchEnabled.value = preferences.webSearchEnabled;
+    updateDraft(payload.prompt);
+    if (payload.sendImmediately)
+      await sendLongMessage([], undefined, undefined, true);
+  }
+
   function useSuggestion(value: string): void {
     if (disposed) return;
     invalidateSendTarget();
@@ -528,7 +598,8 @@ export function useLongConversationCoordinator(
   function sendLongMessage(
     request: UserPromptAttachment[] | ConversationMessageRewriteRequest = [],
     rewriteCompletion?: (started: boolean) => void,
-    rewriteRequest?: ConversationMessageRewriteRequest
+    rewriteRequest?: ConversationMessageRewriteRequest,
+    fromGuide = false
   ): Promise<void> {
     if (!Array.isArray(request)) {
       const rewrite = resendLongMessage(request);
@@ -553,12 +624,21 @@ export function useLongConversationCoordinator(
       );
       return Promise.resolve();
     }
+    if (!target.selectedModelId) {
+      options.notifications.warning(t("workflowModelRequired"));
+      return Promise.resolve();
+    }
     if (rewriteRequest && !target.conversation.canRewriteHistory.value) {
       options.notifications.info(
         t("waitForTheCurrentResponseApprovalsAndNovelEdits")
       );
       return Promise.resolve();
     }
+    // A prepared guide draft can be sent later, after the runtime reconnects.
+    const guided =
+      fromGuide ||
+      /^(?:【长篇向导 · |\[Novel guide · )/u.test(target.draft.trimStart());
+    const version = options.state.workspaceIndex.value?.updatedAt;
     options.state.sendPreflightPending.value = true;
     const operation = (async () => {
       try {
@@ -585,6 +665,30 @@ export function useLongConversationCoordinator(
         );
         if (!confirmSendTarget(target)) return;
         if (!refreshed) return;
+
+        if (
+          guided &&
+          /^(?:【长篇向导 · 整章写作】|\[Novel guide · Full chapter\])/u.test(
+            target.draft.trimStart()
+          )
+        ) {
+          const chapter = target.draft
+            .trimStart()
+            .split("\n", 2)[1]
+            ?.match(/\((chapter_[^)]+)\)$/u)?.[1];
+          const { guideCardStatus } = await import("../utils/longWritingGuide");
+          const index = options.state.workspaceIndex.value;
+          const ready =
+            chapter &&
+            index?.bookId === target.bookId &&
+            (await guideCardStatus(options.workspace.api(), index, chapter)) ===
+              "ready";
+          if (!confirmSendTarget(target)) return;
+          if (!ready) {
+            options.notifications.warning(t("workflowCardRequired"));
+            return;
+          }
+        }
 
         const baseRuntimeContext = options.state.activeRuntimeContext.value;
         if (
@@ -734,6 +838,13 @@ export function useLongConversationCoordinator(
           attachedMaterials: readableAttachments.attachedMaterials
         };
 
+        if (
+          guided &&
+          version !== options.state.workspaceIndex.value?.updatedAt
+        ) {
+          options.notifications.info(t("workflowSourceChanged"));
+          return;
+        }
         target.conversation.selectApprovalMode(target.approvalMode);
         if (rewriteRequest) {
           const rewriteStarted = await target.conversation.resendLongMessage(
@@ -743,11 +854,17 @@ export function useLongConversationCoordinator(
           );
           if (!rewriteStarted) return;
         } else {
-          await target.conversation.sendLongMessage(
-            runtimeContext,
-            runtimeAttachments,
-            promptAttachments
-          );
+          if (guided)
+            target.conversation.overrideNextApprovalMode("request-approval");
+          try {
+            await target.conversation.sendLongMessage(
+              runtimeContext,
+              runtimeAttachments,
+              promptAttachments
+            );
+          } finally {
+            if (guided) target.conversation.overrideNextApprovalMode(null);
+          }
         }
         sendTargetIsCurrent(target, { includeDraft: false });
       } catch (error: unknown) {
@@ -862,7 +979,9 @@ export function useLongConversationCoordinator(
     activeConversation,
     activeConversationKey,
     activeConversationRole,
+    openRoleConversation,
     openDraftingConversation,
+    dispatchWorkflowPrompt,
     availableMaterialReferences,
     availableSkillReferences,
     dispose,

@@ -715,7 +715,7 @@ export async function updateBook(
               other: [...(input.linkedSkillIdsByKind.other ?? [])]
             },
       updatedAt: now
-    } satisfies FolderCurrentBookProjectManifest;
+    };
     const validated = FolderCurrentBookProjectManifestSchema.parse(next);
     const snapshot = await aggregateSnapshot(store, registry);
     assertBookLibraryReferences(validated, snapshot);

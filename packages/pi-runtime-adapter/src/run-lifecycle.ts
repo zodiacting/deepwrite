@@ -1,6 +1,6 @@
 import type { AgentRuntimeEvent } from "./runtime-types";
 
-/** Owns child bookkeeping and idle detection for one parent invocation. */
+/** Owns child bookkeeping, idle detection and execution time for one invocation. */
 export class RunLifecycle {
   private readonly cancellation = new AbortController();
   private detachAbort: (() => void) | undefined;
@@ -9,6 +9,10 @@ export class RunLifecycle {
     Extract<AgentRuntimeEvent, { type: "subagent.started" }>
   >();
   private idleTimer: ReturnType<typeof setTimeout> | undefined;
+  private deadlineTimer: ReturnType<typeof setTimeout> | undefined;
+  private deadlineRemainingMs: number | undefined;
+  private deadlineStartedAt = 0;
+  private onDeadline: (() => void) | undefined;
 
   get signal(): AbortSignal {
     return this.cancellation.signal;
@@ -30,6 +34,47 @@ export class RunLifecycle {
   clearIdleTimer(): void {
     if (this.idleTimer) clearTimeout(this.idleTimer);
     this.idleTimer = undefined;
+  }
+
+  startDeadline(timeoutMs: number | undefined, onTimeout: () => void): void {
+    this.clearDeadline();
+    if (!timeoutMs || timeoutMs <= 0) return;
+    this.deadlineRemainingMs = timeoutMs;
+    this.onDeadline = onTimeout;
+    this.resumeDeadline();
+  }
+
+  /** Human input is unbounded; only actual execution consumes this budget. */
+  pauseDeadline(): void {
+    if (this.deadlineTimer === undefined) return;
+    clearTimeout(this.deadlineTimer);
+    this.deadlineTimer = undefined;
+    this.deadlineRemainingMs = Math.max(
+      0,
+      this.deadlineRemainingMs! - (performance.now() - this.deadlineStartedAt)
+    );
+  }
+
+  resumeDeadline(): void {
+    if (
+      this.deadlineTimer !== undefined ||
+      this.deadlineRemainingMs === undefined
+    )
+      return;
+    this.deadlineStartedAt = performance.now();
+    this.deadlineTimer = setTimeout(() => {
+      const onTimeout = this.onDeadline;
+      this.clearDeadline();
+      onTimeout?.();
+    }, this.deadlineRemainingMs);
+    this.deadlineTimer.unref?.();
+  }
+
+  clearDeadline(): void {
+    clearTimeout(this.deadlineTimer);
+    this.deadlineTimer = undefined;
+    this.deadlineRemainingMs = undefined;
+    this.onDeadline = undefined;
   }
 
   scheduleIdleTimeout(timeoutMs: number, onTimeout: () => void): void {
@@ -92,6 +137,7 @@ export class RunLifecycle {
     this.detachAbort?.();
     this.detachAbort = undefined;
     this.clearIdleTimer();
+    this.clearDeadline();
     this.children.clear();
   }
 }

@@ -1,0 +1,111 @@
+import { expect, it } from "vitest";
+import {
+  DEFAULT_LONG_AGENT_PROFILES,
+  NOVEL_NARRATIVE_PRIORITY
+} from "@maomaoxiezuo/contracts";
+import { buildEffectiveSystemPrompt } from "./prompts-system";
+import { applyWritingContextPolicy } from "./writing-context-policy";
+import { workspace } from "./long-agent-tools.test-support";
+import { shortWorkspace, shortProfile } from "./short-agent-tools.test-support";
+import { screenplayWorkspace, scriptAgentProfile } from "./index.test-support";
+
+it("protects old-book facts and author rules without rewriting saved content", () => {
+  const agentsMd =
+    "# 作者规则\n保持冷幽默，不写夸张表演。\n<!-- maomao:track-preset:start -->\n主力段落10–35字\n<!-- maomao:track-preset:end -->";
+  const original = {
+    runId: "r",
+    sessionId: "s",
+    prompt: "按章卡续写正文",
+    longAgentProfile: {
+      ...DEFAULT_LONG_AGENT_PROFILES[0]!,
+      systemPrompt: "作者自定角色提示"
+    },
+    workspaceContext: {
+      longWorkspace: { ...workspace("long", "draft", "chapter_one"), agentsMd }
+    }
+  };
+  const scoped = applyWritingContextPolicy(original);
+  const text = buildEffectiveSystemPrompt(undefined, scoped);
+  expect(text).toContain("作者自定角色提示");
+  expect(text).toContain(NOVEL_NARRATIVE_PRIORITY["zh-CN"]);
+  expect(text).toContain("按需读取该人物的 core_profile");
+  expect(original.workspaceContext.longWorkspace.agentsMd).toBe(agentsMd);
+  expect(scoped.workspaceContext?.longWorkspace?.agentsMd).toBe(agentsMd);
+});
+it("applies recovery to short novels and leaves screenplays in their own format", () => {
+  const common = { runId: "r", sessionId: "s", prompt: "续写正文" };
+  const short = buildEffectiveSystemPrompt(undefined, {
+    ...common,
+    agentProfile: shortProfile(),
+    workspaceContext: { shortWorkspace: shortWorkspace("draft") }
+  });
+  const script = buildEffectiveSystemPrompt(undefined, {
+    ...common,
+    scriptAgentProfile: scriptAgentProfile(),
+    workspaceContext: { scriptWorkspace: screenplayWorkspace() }
+  });
+  expect(short).toContain(NOVEL_NARRATIVE_PRIORITY["zh-CN"]);
+  expect(script).not.toContain(NOVEL_NARRATIVE_PRIORITY["zh-CN"]);
+  expect(script).toContain("剧本正文格式硬约束");
+});
+
+it("injects one narrative priority and keeps planning instructions out of prose generation", async () => {
+  const { NOVEL_CHAPTER_PLAN_RULES, LONG_ROLLING_PLAN_RULES } =
+    await import("@maomaoxiezuo/contracts");
+  const input = {
+    runId: "r",
+    sessionId: "s",
+    prompt: "按已确认章卡写正文",
+    conversationRole: "drafting" as const,
+    longAgentProfile: DEFAULT_LONG_AGENT_PROFILES[0]!,
+    workspaceContext: {
+      longWorkspace: workspace("long", "draft", "chapter_one")
+    }
+  };
+  const prompt = buildEffectiveSystemPrompt(undefined, input);
+  expect(prompt.split(NOVEL_NARRATIVE_PRIORITY["zh-CN"])).toHaveLength(2);
+  expect(prompt).not.toContain(NOVEL_CHAPTER_PLAN_RULES["zh-CN"]);
+  expect(prompt).not.toContain(LONG_ROLLING_PLAN_RULES["zh-CN"]);
+});
+
+it("keeps relevant character and world discovery bounded during drafting", async () => {
+  const { renderLongDraftingDirectory } =
+    await import("./prompts-long-directory");
+  const original = workspace("long", "draft", "chapter_one");
+  const characters = Array.from({ length: 30 }, (_, i) => ({
+    id: `character_${i}`,
+    name: `人物${i}号`,
+    group: "protagonist",
+    order: i
+  }));
+  const items = Array.from({ length: 40 }, (_, i) => ({
+    itemId: `world_${i}`,
+    title: `规则${i}项`,
+    order: i
+  }));
+  const snapshot = {
+    ...original,
+    navigation: { ...original.navigation, characters },
+    worldbuildingDirectory: {
+      omittedCategoryCount: 0,
+      categories: [
+        {
+          categoryId: "rules",
+          title: "规则",
+          order: 0,
+          format: "list" as const,
+          itemCount: items.length,
+          items,
+          omittedItemCount: 0
+        }
+      ]
+    }
+  };
+  const text = renderLongDraftingDirectory(snapshot, "人物29号遇到规则39项");
+  expect(text).toContain("人物29号（id=character_29）");
+  expect(text).toContain("规则39项（id=world_39）");
+  expect(text.match(/id=character_/g)).toHaveLength(12);
+  expect(text.match(/（id=world_/g)).toHaveLength(16);
+  expect(text).toContain("按名称 search");
+  expect(snapshot.navigation.characters).toHaveLength(30);
+});

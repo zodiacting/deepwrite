@@ -1,6 +1,6 @@
 // @vitest-environment deepwrite-renderer
 import { afterEach, expect, it, vi } from "vitest";
-import { nextTick } from "vue";
+import { defineComponent, h, nextTick, reactive } from "vue";
 import {
   upsertStyleAnchorInAgentsMd,
   type MaomaoxiezuoApi
@@ -16,6 +16,7 @@ import {
   booksWithStyleAnchor,
   booksWithLegacyAutoAnchor
 } from "../composables/bookStyleAnchorState";
+import { bookInitialStyleAnchors } from "../composables/bookStyleAnchorState";
 
 const state = vi.hoisted(() => ({
   list: vi.fn(),
@@ -36,6 +37,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   bookStyleAnchorSelections.clear();
+  bookInitialStyleAnchors.clear();
   booksWithStyleAnchor.clear();
   booksWithLegacyAutoAnchor.clear();
 });
@@ -45,6 +47,42 @@ const chapters = [1, 2].map((i) => ({
   documentId: `b${i}`,
   title: `Chapter ${i}`
 }));
+
+it("shows the sourced initial passage and replaces its preview after a chapter is selected", async () => {
+  const sample = {
+    id: "fixture",
+    title: "参考原书",
+    author: "原作者",
+    chapter: "第一章",
+    sourceId: "fixture",
+    sha256: "a".repeat(64),
+    excerpt: "来源明确的测试正文，只有实际片段可作为锚点。".repeat(35)
+  };
+  const initial = upsertStyleAnchorInAgentsMd(
+    "",
+    sample.excerpt,
+    "initial_excerpt",
+    [],
+    sample
+  );
+  if (!initial.ok) throw new Error("fixture");
+  const view = await mount(initial.content);
+  expect(label(view.root)).toContain("参考原书");
+  expect(label(view.root)).toContain("原作者");
+  expect(label(view.root)).toContain(sample.excerpt);
+  expect(label(view.root)).toContain("查看当前真实文风片段");
+  const selected = upsertStyleAnchorInAgentsMd(
+    initial.content,
+    "Author chapter prose",
+    "book_chapters",
+    [chapters[1]!]
+  );
+  state.save.mockResolvedValue(selected);
+  activate(view.button("设为风格锚点"));
+  await settle();
+  expect(label(view.root)).not.toContain(sample.excerpt);
+  expect(label(view.root)).toContain("Chapter 2");
+});
 const settle = async () => {
   for (let i = 0; i < 8; i++) {
     await Promise.resolve();
@@ -70,18 +108,32 @@ async function mount(content = "# Book") {
   vi.stubGlobal("window", {
     maomaoxiezuo: {
       long: {
-        readAgentsMd: async () => ({
-          bookId: "book",
+        readAgentsMd: async ({ bookId }: { bookId: string }) => ({
+          bookId,
           content,
           truncated: false
         })
       }
     } as unknown as MaomaoxiezuoApi
   });
-  const view = renderBindings(BookChapterStyleAnchors, {
-    book: { id: "book", title: "Book", workspaceType: "long" },
+  const props = reactive({
+    currentDocumentUnsaved: false,
+    book: { id: "book", title: "Book", workspaceType: "long" as const },
     currentDocumentId: "b2"
   });
+  const view = renderBindings(
+    defineComponent({
+      setup: () => () => {
+        // The short editor renders badges from this shared map and passes a fresh
+        // book object. A save/load must not turn that render into another reload.
+        void bookStyleAnchorSelections.get(`long:${props.book.id}`);
+        return h(BookChapterStyleAnchors, {
+          ...props,
+          book: { ...props.book }
+        });
+      }
+    })
+  );
   cleanups.push(() => view.app.unmount());
   await settle();
   const button = (text: string) => {
@@ -91,7 +143,7 @@ async function mount(content = "# Book") {
     if (!found) throw new Error(`Missing ${text}`);
     return found;
   };
-  return { ...view, button };
+  return { ...view, button, props };
 }
 it("offers a prominent current-chapter toggle and persistent badge, and can remove it", async () => {
   const view = await mount();
@@ -177,4 +229,96 @@ it("reflects an anchor cleared from another UI entry without reloading the edito
   booksWithLegacyAutoAnchor.delete("long:book");
   await nextTick();
   expect(label(view.root)).not.toContain("旧版自动首章锚点");
+});
+
+it("reports rejected saves and leaves the picker usable for a retry", async () => {
+  const view = await mount();
+  state.save.mockRejectedValueOnce(new Error("offline"));
+  activate(view.button("设为风格锚点"));
+  await settle();
+  expect(state.error).toHaveBeenCalledTimes(1);
+  expect(view.button("设为风格锚点").props.disabled).toBe(false);
+  expect(bookStyleAnchorSelections.get("long:book")).toEqual([]);
+});
+it("ignores a save result after switching books and unlocks the new book", async () => {
+  const view = await mount();
+  let finish!: (value: unknown) => void;
+  state.save.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+  );
+  activate(view.button("设为风格锚点"));
+  view.props.book = { id: "other", title: "Other", workspaceType: "long" };
+  await settle();
+  finish({ ok: true, content: "# Stale" });
+  await settle();
+  expect(state.success).not.toHaveBeenCalled();
+  expect(bookStyleAnchorSelections.get("long:book")).toEqual([]);
+  expect(view.button("设为风格锚点").props.disabled).toBe(false);
+});
+it("does not extract stale disk prose while the current chapter has unsaved changes", async () => {
+  const view = await mount();
+  view.props.currentDocumentUnsaved = true;
+  await nextTick();
+  expect(view.button("设为风格锚点").props.disabled).toBe(true);
+  activate(view.button("设为风格锚点"));
+  await settle();
+  expect(state.save).not.toHaveBeenCalled();
+  activate(view.button("选择 / 调整章节"));
+  await settle();
+  expect(label(view.root)).toContain("请先保存正文");
+  activate(view.button("取消"));
+  await settle();
+  expect(descendants(view.root).some((node) => node.tag === "input")).toBe(
+    false
+  );
+});
+it("allows clearing an anchor while the current manuscript has unsaved edits", async () => {
+  const anchor = upsertStyleAnchorInAgentsMd("# Book", "Prose", "author_prose");
+  if (!anchor.ok) throw new Error("fixture");
+  const view = await mount(anchor.content);
+  view.props.currentDocumentUnsaved = true;
+  await nextTick();
+  expect(view.button("清空锚点").props.disabled).toBe(false);
+  state.save.mockResolvedValue({ ok: true, content: "# Book" });
+  activate(view.button("清空锚点"));
+  await settle();
+  expect(state.save).toHaveBeenCalled();
+});
+
+it("keeps an in-flight anchor save authoritative when moving to another chapter", async () => {
+  const view = await mount();
+  let finish!: (value: unknown) => void;
+  state.save.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+  );
+  activate(view.button("设为风格锚点"));
+  view.props.currentDocumentId = "b1";
+  await settle();
+  expect(state.list).toHaveBeenCalledTimes(1);
+  const saved = upsertStyleAnchorInAgentsMd(
+    "# Book",
+    "Prose",
+    "book_chapters",
+    [chapters[1]!]
+  );
+  finish(saved);
+  await settle();
+  expect(bookStyleAnchorSelections.get("long:book")).toEqual([chapters[1]]);
+  expect(state.success).toHaveBeenCalledTimes(1);
+  expect(view.button("设为风格锚点").props.disabled).toBe(false);
+});
+
+it("does not reload when the parent recreates an equivalent book prop for badges", async () => {
+  const view = await mount();
+  expect(state.list).toHaveBeenCalledTimes(1);
+  bookStyleAnchorSelections.set("long:book", [chapters[0]!]);
+  await settle();
+  expect(state.list).toHaveBeenCalledTimes(1);
+  expect(label(view.root)).toContain("Chapter 1");
 });

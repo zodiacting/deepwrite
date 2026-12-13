@@ -114,6 +114,17 @@ export function buildLedgerCommitTool(ctx: LongToolContext): AgentTool {
     executionMode: "sequential",
     execute: async (toolCallId, params, signal) => {
       assertLongRoleWrite(input.conversationRole, "commit");
+      const target = input.continuityTargetId;
+      if (
+        target &&
+        (params.review_commit_id ||
+          !params.documents ||
+          (params.chapter_card_ids?.length ?? 1) !== 1 ||
+          (params.chapter_card_ids?.[0] ?? params.chapter_card_id) !== target)
+      )
+        throw new Error(
+          `本次状态更新只接受 chapter_card_id=${target} 的 documents 合并提案。`
+        );
       if (params.documents) {
         const validation = validatePlanningText(params.documents.handoff);
         if (!validation.ok) return textResult(validation.reason);
@@ -238,6 +249,25 @@ export function buildLedgerCommitTool(ctx: LongToolContext): AgentTool {
           async (entry) => await readWholeDocument(entry.body, signal)
         )
       );
+      if (target && params.documents) {
+        for (const field of ["chapter_end_state", "handoff"] as const) {
+          const quotes = params.documents[field]
+            .split(/\r?\n/u)
+            .filter((line) => /^\s*>/u.test(line))
+            .map((line) => line.trim().slice(1).trim());
+          if (
+            !quotes.length ||
+            quotes.some(
+              (quote) => !quote || !bodies[0]!.content.includes(quote)
+            )
+          )
+            throw new Error(
+              input.promptLocale === "en-US"
+                ? `${field}: include exact saved prose on lines starting with > . Correct missing or inaccurate excerpts and resubmit both files.`
+                : `${field} 缺少原文或引文与目标章不符。每段证据独立一行，以 > 加空格开头，照录连续原文，不添加引号或省略号。核对后重新提交两份文件。`
+            );
+        }
+      }
       if (params.documents && !ctx.writableRoots.has("continuity_ledger"))
         throw new Error("当前智能体无权写入连续性文件。");
       const combined = params.documents

@@ -5,6 +5,7 @@ import type {
   ConversationHistoryItem
 } from "../../types/conversation";
 import type { AgentConversationPersistenceRecord } from "./types";
+import { isLongConversationArea } from "./persistence-history";
 
 export function compactConversationText(value: string, limit: number): string {
   // History previews need only a prefix. Do not normalize a multi-MiB reply
@@ -103,9 +104,13 @@ export function createConversationHistory(options: {
     for (const item of storedHistory.value) byId.set(item.sessionId, item);
     const history = [...byId.values()].filter(
       (item) =>
-        item.sessionId !== options.sessionId.value && item.messageCount > 0
+        item.sessionId !== options.sessionId.value &&
+        (item.messageCount > 0 || isLongConversationArea(item.conversationRole))
     );
-    if (summary.messageCount > 0) {
+    if (
+      summary.messageCount > 0 ||
+      isLongConversationArea(options.conversationRole?.value)
+    ) {
       history.push({
         ...summary,
         sessionId: options.sessionId.value,

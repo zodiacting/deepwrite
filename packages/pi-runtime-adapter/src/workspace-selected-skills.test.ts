@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { PiAgentRuntimeAdapter } from "./adapter";
 import {
   selectedSkillMethods,
-  selectedSkillMethodsForChild
+  selectedSkillMethodsForChild,
+  selectedSkillPreparation
 } from "./workspace-selected-skills";
-import { DEFAULT_SCRIPT_WORKSPACE_AGENT_PROFILES } from "@maomaoxiezuo/contracts";
+import { buildAttachedSkillTool } from "./resolve-attached-skill";
+import {
+  DEFAULT_SCRIPT_WORKSPACE_AGENT_PROFILES,
+  upsertStyleAnchorInAgentsMd
+} from "@maomaoxiezuo/contracts";
 import {
   shortProfile,
   shortWorkspace,
@@ -14,6 +20,17 @@ import {
 import { planWorkspaceRun } from "./workspace-run-plan";
 import { emptyContextRefs } from "./kernel/context";
 import type { AgentRunInput, AgentRuntimeEvent } from "./runtime-types";
+import {
+  profile as longProfile,
+  workspace as longWorkspace
+} from "./long-agent-tools.test-support";
+
+const authorAnchor = upsertStyleAnchorInAgentsMd(
+  "",
+  "The porter folded the receipt twice and waited by the door.",
+  "author_prose"
+);
+if (!authorAnchor.ok) throw Error("fixture");
 
 const entry = {
   id: "cloud:selected-method",
@@ -80,6 +97,111 @@ it.each(["", "-short"])(
 );
 
 describe("required selected skill loading", () => {
+  it.each(["planning", "review", "drafting"] as const)(
+    "loads the real history genre card through the %s tool boundary",
+    async (conversationRole) => {
+      const content = readFileSync(
+        new URL(
+          "../../../resources/cloud-writing/webnovel-long/maomao-webnovel-long-market/references/genre-history-farming-era.md",
+          import.meta.url
+        ),
+        "utf8"
+      );
+      expect(content.endsWith("\n")).toBe(true);
+      const market = { ...entry, id: "cloud:maomao-webnovel-long-market" };
+      const genre = {
+        ...entry,
+        id: `${market.id}:ref:123456abcdef`,
+        title: "云端技能 · 测试方法 / references/genre-history-farming-era.md",
+        description: "历史 种田 年代",
+        content
+      };
+      const voice = {
+        ...entry,
+        id: `${market.id}:ref:abcdef123456`,
+        title:
+          "云端技能 · 测试方法 / references/anti-ai-contrastive-examples.md",
+        content: readFileSync(
+          new URL(
+            "../../../resources/cloud-writing/webnovel-long/maomao-webnovel-long-prose/references/anti-ai-contrastive-examples.md",
+            import.meta.url
+          ),
+          "utf8"
+        )
+      };
+      const events = await collect(
+        new PiAgentRuntimeAdapter({ tokensPerSecond: 0, evaluationMode: true }),
+        {
+          runId: `genre-${conversationRole}`,
+          sessionId: `genre-${conversationRole}`,
+          prompt: "宋朝历史开篇",
+          conversationRole,
+          longAgentProfile: longProfile("long"),
+          workspaceContext: {
+            longWorkspace: {
+              ...longWorkspace("long", "draft", "chapter_one"),
+              genre: "历史",
+              agentsMd: authorAnchor.content
+            },
+            attachedSkills: [market, genre, voice]
+          }
+        }
+      );
+      const loaded = events.filter(
+        (event) => event.type === "agent.tool_completed"
+      );
+      // The author anchor replaces the generic voice card in drafting.
+      expect(loaded).toHaveLength(2);
+      expect(loaded.every((event) => !event.payload.isError)).toBe(true);
+      expect(events.some((event) => event.type === "agent.completed")).toBe(
+        true
+      );
+      expect(events.some((event) => event.type === "agent.error")).toBe(false);
+      expect(events.indexOf(loaded[1]!)).toBeLessThan(
+        events.findIndex((event) => event.type === "agent.turn_started")
+      );
+      const system = events.find(
+        (event) => event.type === "agent.evaluation_snapshot"
+      )?.payload.snapshot.systemPrompt;
+      expect(system).toContain("叙述不必仿古");
+      if (conversationRole === "drafting") {
+        expect(system).not.toContain(market.content);
+        expect(system).not.toContain("制度性稀缺下沉");
+      } else {
+        expect(system).toContain(market.content);
+        expect(system).toContain("制度性稀缺下沉");
+      }
+      expect(JSON.stringify(loaded)).not.toContain("正文题材方法");
+      expect(JSON.stringify(loaded)).not.toContain("仅供语流参考的短片段");
+      expect(
+        loaded.every((event) =>
+          event.payload.resultSummary?.includes("已载入云端技能")
+        )
+      ).toBe(true);
+    }
+  );
+
+  it("still rejects a loader that returns only part of the selected body", async () => {
+    const skill = { ...entry, content: "FIRST_LINE\nMISSING_LINE\n" };
+    const input: AgentRunInput = {
+      runId: "partial-load",
+      sessionId: "partial-load",
+      prompt: "继续",
+      workspaceContext: { attachedSkills: [skill] }
+    };
+    const prepare = selectedSkillPreparation(
+      input,
+      [buildAttachedSkillTool([{ ...skill, content: "FIRST_LINE" }])],
+      new PiAgentRuntimeAdapter().describe()
+    )!;
+    await expect(
+      prepare({
+        signal: new AbortController().signal,
+        emit: () => {}
+      })
+    ).rejects.toThrow("未能加载");
+  });
+
   it.each([
     "maomao-webnovel-long-team",
     "maomao-webnovel-short-team",
@@ -106,7 +228,10 @@ describe("required selected skill loading", () => {
         agentProfile: shortProfile(),
         contextCompactionSettings: { enabled: true, budgetTokens: 160_000 },
         workspaceContext: {
-          shortWorkspace: shortWorkspace("draft"),
+          shortWorkspace: {
+            ...shortWorkspace("draft"),
+            agentsMd: authorAnchor.content
+          },
           attachedSkills: [entry, teamEntry, teamReference]
         }
       };

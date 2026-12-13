@@ -87,6 +87,14 @@ const emit = defineEmits<{
     role?: import("@maomaoxiezuo/contracts").LongConversationRole
   ];
   openDrafting: [];
+  openRoleConversation: [role: "planning" | "drafting"];
+  workflowPrompt: [
+    payload: {
+      prompt: string;
+      role: "planning" | "drafting" | "review";
+      sendImmediately: boolean;
+    }
+  ];
   selectConversation: [sessionId: string];
   send: [
     request: UserPromptAttachment[] | ConversationMessageRewriteRequest,
@@ -352,7 +360,11 @@ function forwardPreviewMutation(
           sendContextReady &&
           conversationController.canSend.value
         "
-        :can-send-attachments="conversationController.canSendAttachments.value"
+        :can-send-attachments="
+          !sendPreflightPending &&
+          sendContextReady &&
+          conversationController.canSendAttachments.value
+        "
         :can-rewrite-history="canRewriteHistory"
         :submit-edited-message="submitEditedMessage"
         :can-stop="conversationController.canStop.value"
@@ -393,6 +405,8 @@ function forwardPreviewMutation(
         :right-pane="paneLayout === 'editor-agent'"
         @new-conversation="emit('newConversation', $event)"
         @open-drafting="emit('openDrafting')"
+        @open-role-conversation="emit('openRoleConversation', $event)"
+        @workflow-prompt="emit('workflowPrompt', $event)"
         @select-conversation="emit('selectConversation', $event)"
         @send="emit('send', $event)"
         @stop="emit('stop')"

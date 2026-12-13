@@ -46,7 +46,7 @@ it("separates planning from user and external prose even when explicitly request
   expect(JSON.stringify(scoped)).not.toContain("私有样章");
   expect(JSON.stringify(scoped)).not.toContain("表达对照");
 });
-it("gives drafting only user style samples and no-plot contrasts", () => {
+it("prioritizes author samples over generic prose contrasts", () => {
   const scoped = applyWritingContextPolicy(input, "drafting");
   expect(JSON.stringify(scoped)).toContain("私有样章");
   expect(JSON.stringify(scoped)).not.toContain("外部剧情");
@@ -54,7 +54,7 @@ it("gives drafting only user style samples and no-plot contrasts", () => {
     selectRelevantSkillReferences(scoped, [entry], "drafting").map(
       (x) => x.content
     )
-  ).toContain("表达对照");
+  ).not.toContain("表达对照");
 });
 it("keeps all five roles explicit and local polishing minimal", () => {
   expect(Object.keys(WRITING_CONTEXT_POLICIES)).toEqual([
@@ -296,5 +296,12 @@ it.each(["planning", "review"] as const)(
     });
     expect(scoped.conversationHistory).toEqual(conversationHistory);
     expect(JSON.stringify(scoped)).not.toContain("私有样章");
+  }
+);
+
+it.each(["去AI味", "去除 AI 味", "消除ai味", "remove AI tone"])(
+  "routes explicit %s to local polish instead of planning",
+  (prompt) => {
+    expect(writingContextRole({ ...input, prompt })).toBe("local_polish");
   }
 );

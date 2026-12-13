@@ -1,3 +1,5 @@
+import { getActiveLocale } from "../i18n";
+const genreEnglish: Readonly<Record<string,string>> = {"灵异志怪": "Folklore", "无限流": "Infinite worlds", "青春校园": "Campus", "体育竞技": "Sports", "职业行业": "Professions", "娱乐文娱": "Entertainment", "轻小说": "Light novel", "都市异能": "Urban powers", "家庭婚恋": "Family", "日常治愈": "Cozy fiction", "冒险探索": "Adventure", "神话传说": "Mythology"};
 import { t } from "../i18n";
 import type { TranslationKey } from "../i18n/messages";
 
@@ -42,7 +44,7 @@ const fontKeys: Readonly<Record<string, TranslationKey>> = {
 
 export function genreLabel(value: string): string {
   const key = genreKeys[value];
-  return key ? t(key) : value;
+  return key ? t(key) : getActiveLocale()==="en-US" ? genreEnglish[value] ?? value : value;
 }
 
 export function documentFormatLabel(value: string | undefined): string {

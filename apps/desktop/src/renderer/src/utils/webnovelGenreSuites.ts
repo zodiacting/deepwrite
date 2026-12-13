@@ -1,3 +1,7 @@
+import {
+  openDirections,
+  freeDirection
+} from "./webnovel-genre-suites/openDirections";
 import type { WebnovelNarrativeMode } from "@maomaoxiezuo/contracts/renderer";
 import {
   farmingHistoryEraSuites,
@@ -17,10 +21,7 @@ import {
   shortSuites,
   wuxiaMilitaryRealismSuites
 } from "./webnovel-genre-suites/wuxiaMilitaryRealismShort";
-import {
-  xianxiaGoudao,
-  xuanhuanXianxiaSuites
-} from "./webnovel-genre-suites/xuanhuanXianxia";
+import { xuanhuanXianxiaSuites } from "./webnovel-genre-suites/xuanhuanXianxia";
 
 export type WebnovelTrackPresetId =
   | "fanqie_fast"
@@ -39,7 +40,7 @@ export interface WebnovelGenreSuiteProfile {
   genres: readonly string[];
   label: { "zh-CN": string; "en-US": string };
   hint: { "zh-CN": string; "en-US": string };
-  trackPresetId: Exclude<WebnovelTrackPresetId, "none">;
+  trackPresetId: WebnovelTrackPresetId;
   narrativeMode: WebnovelNarrativeMode;
   rhythmTier: WebnovelRhythmTier;
   routingKeywords: string;
@@ -48,6 +49,7 @@ export interface WebnovelGenreSuiteProfile {
 
 export const WEBNOVEL_GENRE_SUITES: readonly WebnovelGenreSuiteProfile[] = [
   // These groups establish defaults before suites with cross-genre tags.
+  ...openDirections,
   ...farmingHistoryOpeners,
   ...apocalypseOpeners,
   ...suspenseOpeners,
@@ -61,39 +63,18 @@ export const WEBNOVEL_GENRE_SUITES: readonly WebnovelGenreSuiteProfile[] = [
   ...shortSuites
 ];
 
-// Cross-genre metadata also supports saved selections and routing.
-const romanceSelectionIds = new Set([
-  "romance_modern",
-  "romance_apocalypse",
-  "romance_modern_brainhole",
-  "romance_campus_reunion",
-  "quick_transmigration_slap",
-  "quick_transmigration_redemption",
-  "urban_metaphysics_livestream",
-  "urban_female_career_divorce",
-  "xuanhuan_female_rise",
-  "xianxia_female_group_pet",
-  "scifi_female_interstellar_farming",
-  "beastworld_farming"
-]);
-
-const longFallbackSuites = [...apocalypseOpeners, xianxiaGoudao];
-
 export function genreSuitesForSelection(
   workspaceType: "short" | "long",
   genre: string
 ): readonly WebnovelGenreSuiteProfile[] {
   const normalized = genre.trim();
-  const exact = WEBNOVEL_GENRE_SUITES.filter(
+  const exact = openDirections.filter(
     (suite) =>
       suite.workspaceTypes.includes(workspaceType) &&
-      suite.genres.includes(normalized) &&
-      (normalized !== "言情" || romanceSelectionIds.has(suite.id))
+      suite.genres.includes(normalized)
   );
   if (exact.length > 0) return exact;
-  return workspaceType === "long"
-    ? longFallbackSuites
-    : shortSuites.slice(0, 4);
+  return [freeDirection(workspaceType)];
 }
 
 export function resolveGenreSuiteProfile(
@@ -101,13 +82,19 @@ export function resolveGenreSuiteProfile(
   genre: string,
   suiteId?: string | null
 ): WebnovelGenreSuiteProfile {
+  if (suiteId === "free") return freeDirection(workspaceType);
+  const legacy =
+    suiteId &&
+    WEBNOVEL_GENRE_SUITES.find(
+      (suite) =>
+        suite.id === suiteId &&
+        !suite.id.startsWith("open_") &&
+        suite.workspaceTypes.includes(workspaceType)
+    );
+  if (legacy) return legacy;
   const candidates = genreSuitesForSelection(workspaceType, genre);
   return (
-    (suiteId
-      ? WEBNOVEL_GENRE_SUITES.find(
-          (suite) =>
-            suite.id === suiteId && suite.workspaceTypes.includes(workspaceType)
-        )
-      : undefined) ?? candidates[0]!
+    (suiteId ? candidates.find((suite) => suite.id === suiteId) : undefined) ??
+    freeDirection(workspaceType)
   );
 }

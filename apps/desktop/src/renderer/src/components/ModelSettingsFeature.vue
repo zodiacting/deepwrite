@@ -98,7 +98,14 @@ const { modelProviderGroups, expandedProviders, toggleProvider } =
               }}</span
             >
           </div>
-          <div v-if="draftModels.length === 0" class="model-empty-state">
+          <div
+            v-if="modelError || modelSettings?.maomaoWritingMessage"
+            role="alert"
+            class="dialog-note"
+          >
+            {{ modelError || modelSettings?.maomaoWritingMessage }}
+          </div>
+          <div v-else-if="draftModels.length === 0" class="model-empty-state">
             <strong>{{ t("noCustomModelsConfigured") }}</strong>
             <span>{{
               t("afterAddingACustomModelTestItsConnectionManage")

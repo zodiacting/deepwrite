@@ -6,6 +6,40 @@ import {
 
 const LONG_CHARACTER_DIRECTORY_LIMIT_PER_TYPE = 50;
 
+/** Bounded discovery for prose: names and IDs, not an encyclopedia or no context. */
+export function renderLongDraftingDirectory(
+  workspace: LongWorkspaceRuntimeContext,
+  prompt = ""
+): string {
+  const query = `${prompt}\n${workspace.agentsMd ?? ""}`;
+  const ranked = <T>(items: readonly T[], label: (item: T) => string) =>
+    items
+      .map((item, order) => ({
+        item,
+        order,
+        match: query.includes(label(item))
+      }))
+      .sort((a, b) => Number(b.match) - Number(a.match) || a.order - b.order)
+      .map(({ item }) => item);
+  const characters = ranked(
+    workspace.navigation.characters,
+    (item) => item.name
+  ).slice(0, 12);
+  const items = ranked(
+    (workspace.worldbuildingDirectory?.categories ?? []).flatMap((category) =>
+      category.format === "list" ? category.items : []
+    ),
+    (item) => item.title
+  ).slice(0, 16);
+  return [
+    "【正文人物与世界观索引（按需读取，不是新增事实）】",
+    ...characters.map((item) => `- ${item.name}（id=${item.id}）`),
+    ...items.map((item) => `- ${item.title}（id=${item.itemId}）`),
+    renderLongWorldbuildingScopeDirectory(workspace.navigation),
+    "目录有省略时，按名称 search 或按分类 list；需要人物动机、关系、能力或世界规则时读取对应对象，不凭空补写。"
+  ].join("\n");
+}
+
 export function renderLongWorldbuildingScopeDirectory(
   navigation: LongWorkspaceRuntimeContext["navigation"]
 ): string {

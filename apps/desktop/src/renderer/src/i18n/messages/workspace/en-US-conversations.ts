@@ -147,6 +147,12 @@ export default {
     noText: "No text"
   },
   longConversationCoordinator: {
+    workflowModelRequired: "Refresh cloud models in Settings and select an available model.",
+    workflowCardRequired: "Save and confirm a valid card for an unwritten chapter first.",
+    workflowDraftOccupied:
+      "Your unsent draft was preserved. Finish it before selecting the task again.",
+    workflowSourceChanged:
+      "The book changed. Check the chapter and content again before sending.",
     theNovelContextConversationModelSettingsOrInputChanged:
       "The novel context, conversation, model settings, or input changed. Sending was canceled.",
     savingAndPreparingToSendWaitBeforeYou:

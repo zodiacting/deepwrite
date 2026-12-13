@@ -19,7 +19,7 @@ export async function initializeAppLanguage(
   } catch {
     // The settings coordinator retries and reports the normal load warning.
   }
-  const language = initialSnapshot?.settings.language ?? "auto";
+  const language = initialSnapshot?.settings.language ?? "zh-CN";
   setAppLanguage(language, systemLocale);
   root.lang = locale.value;
   root.dataset.appLanguage = language;

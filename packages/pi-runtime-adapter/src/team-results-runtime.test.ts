@@ -318,9 +318,8 @@ describe("team delivery through the real child lifecycle", () => {
     expect(h.store.get("result-1")?.text).toBe(chapter);
     const handoff = textOf(result);
     expect(handoff).toContain("【程序实测排版几何】");
-    expect(handoff).toContain("20 段（段间空行：是）");
-    expect(handoff).toContain("≤40字 100%");
-    expect(handoff).toContain("≥100字 0 段");
+    expect(handoff).toContain("段数 20");
+    expect(handoff).not.toMatch(/≤40字|≥100字|单句段|句式告警/);
   });
 
   it("adds sample reuse receipts only for same-section multi-feature overlap", async () => {
@@ -402,8 +401,8 @@ describe("team delivery through the real child lifecycle", () => {
       store
     );
     expect(handoff).toContain("【程序实测排版几何】");
-    expect(handoff).toContain("【AI句式告警】AI味机检（只显示）：需精修");
-    expect(handoff).toContain("S21 全知引导");
+    expect(handoff).not.toContain("【AI句式告警】");
+    expect(handoff).not.toContain("S21 全知引导");
     expect(handoff).toContain("以上仅为预览，全文已保留");
     expect(handoff).toContain("read_team_result");
   });

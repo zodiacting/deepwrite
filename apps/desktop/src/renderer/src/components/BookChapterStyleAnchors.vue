@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { createScopedTranslator } from "../i18n";
 import { uiMessage } from "../ui-feedback";
 import {
@@ -16,12 +16,17 @@ import {
   booksWithStyleAnchor,
   booksWithLegacyAutoAnchor
 } from "../composables/bookStyleAnchorState";
-import type { BookStyleAnchorChapter } from "@maomaoxiezuo/contracts/renderer";
+import { bookInitialStyleAnchors } from "../composables/bookStyleAnchorState";
+import {
+  initialStyleAnchorFromAgentsMd,
+  type BookStyleAnchorChapter
+} from "@maomaoxiezuo/contracts/renderer";
 
 const props = defineProps<{
   book: WritableBook;
   currentDocumentId?: string | undefined;
   disabled?: boolean;
+  currentDocumentUnsaved?: boolean;
 }>();
 const t = createScopedTranslator("extras.webnovelPolish");
 const open = ref(false);
@@ -33,6 +38,9 @@ const legacyAutoAnchor = computed(() =>
 );
 const hasAnchor = computed(() =>
   booksWithStyleAnchor.has(writableBookKey(props.book))
+);
+const initialAnchor = computed(() =>
+  bookInitialStyleAnchors.get(writableBookKey(props.book))
 );
 const chapters = ref<BookStyleAnchorChapter[]>([]);
 const draft = ref<string[]>([]);
@@ -52,10 +60,22 @@ const currentSelected = computed(() =>
 const blocked = computed(
   () => props.disabled || loading.value || saving.value || !ready.value
 );
+const includesUnsavedCurrent = (ids: string[]) =>
+  Boolean(
+    props.currentDocumentUnsaved &&
+    current.value &&
+    ids.includes(current.value.id)
+  );
 let generation = 0;
+onBeforeUnmount(() => {
+  generation++;
+});
 
 function updateLegacyState(book: WritableBook, content: string) {
   const key = writableBookKey(book);
+  const initial = initialStyleAnchorFromAgentsMd(content);
+  if (initial) bookInitialStyleAnchors.set(key, initial);
+  else bookInitialStyleAnchors.delete(key);
   if (inspectBookAgentsMd(content).styleAnchorKind === "legacy_auto_chapter")
     booksWithLegacyAutoAnchor.add(key);
   else booksWithLegacyAutoAnchor.delete(key);
@@ -65,6 +85,7 @@ async function reload() {
   const version = ++generation;
   const book = { ...props.book };
   loading.value = true;
+  saving.value = false;
   ready.value = false;
   open.value = false;
   chapters.value = [];
@@ -97,22 +118,32 @@ async function reload() {
     if (version === generation) loading.value = false;
   }
 }
-watch(() => [writableBookKey(props.book), props.currentDocumentId], reload, {
-  immediate: true
-});
+watch(
+  [() => writableBookKey(props.book), () => props.currentDocumentId],
+  ([key], previous) => {
+    // The current chapter can change while a save still belongs to this book.
+    // Keep the save authoritative instead of racing a second read against it.
+    if (previous?.[0] === key && saving.value) return;
+    void reload();
+  },
+  { immediate: true }
+);
 
 function adjust() {
+  if (blocked.value) return;
   draft.value = selected.value.map((chapter) => chapter.id);
   open.value = !open.value;
 }
 async function save(ids: string[]) {
-  if (blocked.value) return;
+  if (blocked.value || includesUnsavedCurrent(ids)) return;
+  const version = generation;
   const api = window.maomaoxiezuo;
   if (!api) return;
   const book = { ...props.book };
   saving.value = true;
   try {
     const result = await saveSelectedBookStyleAnchor(api, book, ids);
+    if (version !== generation) return;
     if (!result.ok) {
       uiMessage.error(t("chapterAnchorSaveFailed"));
       return;
@@ -128,8 +159,10 @@ async function save(ids: string[]) {
     updateLegacyState(book, result.content);
     open.value = false;
     uiMessage.success(t("chapterAnchorSaved"));
+  } catch {
+    if (version === generation) uiMessage.error(t("chapterAnchorSaveFailed"));
   } finally {
-    saving.value = false;
+    if (version === generation) saving.value = false;
   }
 }
 function toggleCurrent() {
@@ -158,7 +191,12 @@ function toggleCurrent() {
         v-if="current"
         class="primary-button"
         type="button"
-        :disabled="blocked"
+        :disabled="blocked || (!currentSelected && currentDocumentUnsaved)"
+        :title="
+          !currentSelected && currentDocumentUnsaved
+            ? t('chapterAnchorUnsaved')
+            : undefined
+        "
         :aria-pressed="currentSelected"
         @click="toggleCurrent"
       >
@@ -180,10 +218,17 @@ function toggleCurrent() {
       </button>
     </div>
     <div class="chapter-style-anchor-summary">
+      <span v-if="initialAnchor">{{
+        t("initialAnchorSource", {
+          title: initialAnchor.title,
+          author: initialAnchor.author,
+          chapter: initialAnchor.chapter
+        })
+      }}</span>
       <strong v-if="legacyAutoAnchor" class="chapter-style-anchor-badge">{{
         t("chapterAnchorLegacyAuto")
       }}</strong>
-      <span v-if="!selected.length">{{
+      <span v-if="!selected.length && !initialAnchor">{{
         hasAnchor ? t("chapterAnchorOther") : t("chapterAnchorEmpty")
       }}</span>
       <span
@@ -193,8 +238,19 @@ function toggleCurrent() {
         >{{ chapter.title }}</span
       >
     </div>
-    <div v-if="open" class="chapter-style-anchor-picker">
+    <details v-if="initialAnchor" class="initial-style-anchor-preview">
+      <summary>{{ t("initialAnchorPreview") }}</summary>
+      <p>{{ t("initialAnchorHelp") }}</p>
+      <blockquote>{{ initialAnchor.excerpt }}</blockquote>
+    </details>
+    <div
+      v-if="open"
+      class="chapter-style-anchor-picker"
+      @keydown.esc="open = false"
+    >
       <p>{{ t("chapterAnchorHelp") }}</p>
+      <p v-if="!chapters.length">{{ t("chapterAnchorNoChapters") }}</p>
+      <p v-if="currentDocumentUnsaved">{{ t("chapterAnchorUnsaved") }}</p>
       <label v-for="chapter in chapters" :key="chapter.id">
         <input
           v-model="draft"
@@ -212,21 +268,45 @@ function toggleCurrent() {
       <button
         type="button"
         class="primary-button"
-        :disabled="blocked"
+        :disabled="blocked || includesUnsavedCurrent(draft)"
         @click="save(draft)"
       >
         {{ t("chapterAnchorApply") }}
+      </button>
+      <button type="button" :disabled="saving" @click="open = false">
+        {{ t("chapterAnchorCancel") }}
       </button>
     </div>
   </section>
 </template>
 
 <style scoped>
+.initial-style-anchor-preview {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.initial-style-anchor-preview summary {
+  cursor: pointer;
+}
+.initial-style-anchor-preview blockquote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: min(280px, 35vh);
+  overflow: auto;
+  margin: 8px 0;
+  padding: 10px;
+  border-left: 2px solid var(--accent);
+  background: var(--surface-main);
+  color: var(--text-primary);
+  line-height: 1.8;
+}
 .chapter-style-anchors {
   padding: 10px 14px;
   border-bottom: 1px solid var(--theme-line);
   background: var(--accent-soft);
   flex-shrink: 0;
+  min-width: 0;
 }
 .chapter-style-anchor-actions,
 .chapter-style-anchor-summary {
@@ -236,12 +316,15 @@ function toggleCurrent() {
   gap: 8px;
 }
 .chapter-style-anchor-summary {
+  max-height: 3.6em;
+  overflow: auto;
+  overflow-wrap: anywhere;
   margin-top: 6px;
   color: var(--text-secondary);
   font-size: 12px;
 }
 .chapter-style-anchor-picker {
-  max-height: 260px;
+  max-height: min(260px, 35vh);
   overflow: auto;
 }
 .chapter-style-anchor-picker label {
@@ -249,6 +332,7 @@ function toggleCurrent() {
   gap: 8px;
   align-items: center;
   padding: 5px 0;
+  overflow-wrap: anywhere;
 }
 .chapter-style-anchors button {
   border: 1px solid var(--theme-line);

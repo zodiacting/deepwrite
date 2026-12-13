@@ -17,6 +17,7 @@ export * from "./catalog";
 export * from "./chat-assistant";
 export * from "./cloud-backup";
 export * from "./cloud-skills";
+export * from "./initial-style-anchor";
 export * from "./maomao-cloud-auth";
 export * from "./envelope";
 export * from "./extras-agent";
@@ -134,6 +135,7 @@ export * from "./writing-context-anchors";
 export * from "./prose-local-polish";
 
 export * from "./prose-quality/anti-ai-mode";
+export * from "./prose-quality/narrative-priority";
 export * from "./prose-quality/prose-ai-signals";
 export * from "./prose-quality/prose-paragraphs";
 export * from "./prose-quality/prose-geometry";

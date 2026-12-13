@@ -1782,7 +1782,7 @@ export class FolderCatalogStore {
                 other: [...(input.linkedSkillIdsByKind.other ?? [])]
               },
         updatedAt: now
-      } satisfies FolderCurrentBookProjectManifest;
+      };
       const validated = FolderCurrentBookProjectManifestSchema.parse(next);
       const snapshot = await this.aggregateSnapshot(registry);
       // Unchanged bindings may refer to deleted or temporarily unavailable

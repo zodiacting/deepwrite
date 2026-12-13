@@ -33,6 +33,10 @@ const LABELS = new Set([
   "worker"
 ]);
 const FAILURES = new Set([
+  "empty_response",
+  "thinking_only",
+  "output_limit",
+  "content_filter",
   "rate_limit",
   "authorization",
   "timeout",

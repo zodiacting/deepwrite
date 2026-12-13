@@ -360,14 +360,19 @@ export function formatProseAiSignalsLine(
   english = false,
   mode: AntiAiMode = ANTI_AI_MODE
 ): string {
-  const edits = filterProseAiSignalHits(report, { needsEditOnly: true });
+  // Ordinary delivery is not a request to audit or rewrite the author's voice.
+  if (mode === "display") return "";
+  const edits = filterProseAiSignalHits(report, { needsEditOnly: true }).filter(
+    (hit) =>
+      hit.scope === "local" && hit.standard !== "S8" && hit.standard !== "S9"
+  );
   const standards = new Set(edits.map(({ standard }) => standard)).size;
   const label = antiAiModeLabel(mode, english);
   const header = english
-    ? `[AI Prose Signal Warnings] AI prose check (${label}): ${edits.length ? `Needs polishing (${standards} rules / ${edits.length} hits)` : "Pass"}`
-    : `【AI句式告警】AI味机检（${label}）：${edits.length ? `需精修（${standards} 条 / ${edits.length} 处）` : "通过"}`;
+    ? `[AI Prose Signal Warnings] Review clues (${label}): ${edits.length ? `${standards} kinds / ${edits.length} locations; verify in context` : "No targeted clues"}`
+    : `【AI句式告警】核读线索（${label}）：${edits.length ? `${standards} 类 / ${edits.length} 处，请结合上下文核对` : "无定向线索"}`;
   const groups = new Map<string, ProseAiSignalEvidence[]>();
-  for (const hit of report.hits) {
+  for (const hit of edits) {
     const key = `${hit.standard} ${hit.label}`;
     const group = groups.get(key);
     if (group) group.push(hit);
@@ -375,7 +380,7 @@ export function formatProseAiSignalsLine(
   }
   let line = header;
   let evidence = 0;
-  let remaining = report.hits.length;
+  let remaining = edits.length;
   const suffix = (count: number) =>
     count ? (english ? ` | ${count} more` : `｜另有 ${count} 处`) : "";
   for (const [key, group] of groups) {
@@ -399,7 +404,7 @@ export function formatProseAiSignalsLine(
       kept += 1;
     }
     if (!kept) break;
-    line += `｜${key}×${group.length}${allMandatory ? (english ? " Required" : " 必改") : group.some(({ needsEdit }) => needsEdit) ? (english ? " Over quota" : " 超额") : ""}（${notes}）`;
+    line += `｜${key}×${group.length}（${notes}）`;
     if (allMandatory) evidence += kept;
     remaining -= kept;
     if (kept < group.length) break;

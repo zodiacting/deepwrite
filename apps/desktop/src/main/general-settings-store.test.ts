@@ -466,7 +466,8 @@ describe("GeneralSettingsStore", () => {
       settings: {
         ...createDefaultGeneralSettings(),
         permissionMode: "auto-approve",
-        autoSave: false
+        autoSave: false,
+        language: "auto"
       }
     });
   });

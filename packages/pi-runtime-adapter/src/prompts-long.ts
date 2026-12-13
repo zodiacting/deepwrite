@@ -6,6 +6,7 @@ import {
   renderLongWorldbuildingDirectory,
   renderLongWorldbuildingScopeDirectory
 } from "./prompts-long-directory";
+import { renderLongDraftingDirectory } from "./prompts-long-directory";
 import { renderLongPlotNavigation } from "./prompts-long-navigation";
 
 import { renderLongCurrentPosition } from "./prompts-long-position";
@@ -18,7 +19,8 @@ export {
 /** Fixed-context block injected on the first turn of a long-form run. */
 export function buildLongFixedContextLines(
   longWorkspace: LongWorkspaceRuntimeContext,
-  proseOnly = false
+  proseOnly = false,
+  prompt = ""
 ): string[] {
   return [
     `长篇作品: 《${longWorkspace.title}》`,
@@ -26,7 +28,7 @@ export function buildLongFixedContextLines(
       ? `【长篇上下文（AGENTS.md）】\n${longWorkspace.agentsMd.trim()}`
       : "",
     proseOnly
-      ? ""
+      ? renderLongDraftingDirectory(longWorkspace, prompt)
       : `【世界观条目列表（发送时快照）】\n${renderLongWorldbuildingDirectory(
           longWorkspace.worldbuildingDirectory,
           longWorkspace.navigation
@@ -50,7 +52,8 @@ export function buildLongFixedContextLines(
  */
 export function buildLongFollowUpContextLines(
   longWorkspace: LongWorkspaceRuntimeContext,
-  proseOnly = false
+  proseOnly = false,
+  prompt = ""
 ): string[] {
   return [
     "【本轮长篇工作区上下文】",
@@ -59,7 +62,7 @@ export function buildLongFollowUpContextLines(
       ? `【长篇上下文（AGENTS.md）】\n${longWorkspace.agentsMd.trim()}`
       : "",
     proseOnly
-      ? ""
+      ? renderLongDraftingDirectory(longWorkspace, prompt)
       : `【世界观分类入口（本轮发送时快照）】\n${renderLongWorldbuildingScopeDirectory(
           longWorkspace.navigation
         )}`,

@@ -198,6 +198,9 @@ export function scheduleIdleTimeout(
   scope: IdleTimeoutScope
 ): void {
   ctx.clearIdleTimer();
+  // Other tools/children may finish after the question appeared. Their events
+  // must not restart the UI backstop while the author is still choosing.
+  if (ctx.userInput.request.value) return;
   ctx.idleTimer = globalThis.setTimeout(
     () => {
       ctx.idleTimer = undefined;

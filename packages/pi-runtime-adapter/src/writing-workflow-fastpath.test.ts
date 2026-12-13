@@ -378,7 +378,8 @@ describe("consistent writer & reviewer context across team and single-player", (
       id: "cloud:maomao-webnovel-long-market:ref:genre-xuanhuan-xianxia.md",
       title: "修仙种田 灵田",
       description: "修仙种田",
-      content: "GENRE_CRAFT_BODY",
+      content:
+        "<!-- maomao:prose-method:start -->GENRE_CRAFT_BODY<!-- maomao:prose-method:end -->",
       source: "attached-skill" as const
     };
     const antiAi = {
@@ -432,7 +433,7 @@ describe("consistent writer & reviewer context across team and single-player", (
       writerDef
     );
     expect(writerWithoutUserStyle).not.toContain("TEAM_LEAD_HANDBOOK_NOISE");
-    expect(writerWithoutUserStyle).not.toContain("GENRE_CRAFT_BODY");
+    expect(writerWithoutUserStyle).toContain("GENRE_CRAFT_BODY");
     expect(writerWithoutUserStyle).toContain("ANTI_AI_SLOP_BODY");
     expect(writerWithoutUserStyle).not.toContain("CLOUD_EXEMPLAR_BODY");
 
@@ -441,7 +442,7 @@ describe("consistent writer & reviewer context across team and single-player", (
     expect(reviewerSkills).not.toContain("TEAM_LEAD_HANDBOOK_NOISE");
     expect(reviewerSkills).not.toContain("CLOUD_EXEMPLAR_BODY");
     expect(reviewerSkills).toContain("GENRE_CRAFT_BODY");
-    expect(reviewerSkills).toContain("ANTI_AI_SLOP_BODY");
+    expect(reviewerSkills).not.toContain("ANTI_AI_SLOP_BODY");
 
     // With user style exemplar material: BOTH writer subagent AND single-player preparation suppress generic cloud exemplar
     const withUserStyle: AgentRunInput = {
@@ -463,7 +464,7 @@ describe("consistent writer & reviewer context across team and single-player", (
       withUserStyle,
       writerDef
     );
-    expect(writerWithUserStyle).not.toContain("GENRE_CRAFT_BODY");
+    expect(writerWithUserStyle).toContain("GENRE_CRAFT_BODY");
     expect(writerWithUserStyle).toContain("ANTI_AI_SLOP_BODY");
     expect(writerWithUserStyle).not.toContain("CLOUD_EXEMPLAR_BODY");
 
@@ -553,6 +554,8 @@ describe("consistent writer & reviewer context across team and single-player", (
         longWorkspace: {
           bookId: index.bookId,
           title: "缓存测试书",
+          agentsMd:
+            "## 作者文风锚点\n他等了半天，车还没来。早知道这样，刚才就该走回去。",
           activeRoot: "draft",
           activeAgentId: "long",
           activeChapterCardId: "chapter_two",
@@ -586,7 +589,9 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
     const cleanText = cleanParagraphs.join("\n\n");
     const passVerdict = auditProseFastGate(cleanText);
     expect(passVerdict?.status).toBe("PASS");
-    expect(formatProseGeometryReceipt(cleanText)).toContain("硬指标机检：PASS");
+    expect(formatProseGeometryReceipt(cleanText)).not.toContain(
+      "硬指标机检：PASS"
+    );
 
     const dirtyText = [
       "他嘴角勾起一抹冷笑，眼神微眯，空气仿佛凝固了一般，垂下眼睑不再说话，心头微凛之余又觉得呼吸微顿，四周的细节纤毫毕现地撞入眼底，这一段写得非常长非常长非常长非常长非常长非常长非常长非常长非常长非常长非常长非常长非常长。",
@@ -599,7 +604,7 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
     expect(alertVerdict?.alerts.join(" ")).toContain("段间未空行");
     expect(alertVerdict?.alerts.join(" ")).not.toContain("连续");
     expect(alertVerdict?.alerts.join(" ")).toContain("高频AI套词");
-    expect(formatProseGeometryReceipt(dirtyText)).toContain(
+    expect(formatProseGeometryReceipt(dirtyText)).not.toContain(
       "硬指标机检：ALERT"
     );
   });
@@ -654,7 +659,7 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
       }
     );
     expect(longResultText(longEditResult)).toContain("【程序实测排版几何】");
-    expect(longResultText(longEditResult)).toContain("硬指标机检：PASS");
+    expect(longResultText(longEditResult)).not.toContain("硬指标机检：PASS");
 
     const ws = shortWorkspace("draft");
     ws.expertDraft.sections = [expertSection("sec_1", "第一章", "")];
@@ -672,7 +677,7 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
       }
     );
     expect(shortResultText(shortEditResult)).toContain("【程序实测排版几何】");
-    expect(shortResultText(shortEditResult)).toContain("硬指标机检：PASS");
+    expect(shortResultText(shortEditResult)).not.toContain("硬指标机检：PASS");
   });
 
   it("delivers full 3,000+ char chapter inline to 04 reviewer with fast thinking and zero read_team_result round-trips", async () => {
@@ -785,7 +790,7 @@ describe("fast review & millisecond prose geometry hard-gate (team & single-play
     expect(capturedCalls[1]!.messagesText).toContain(
       "完整全文已直传，无需再调用 read_team_result"
     );
-    expect(capturedCalls[1]!.messagesText).toContain("硬指标机检：PASS");
+    expect(capturedCalls[1]!.messagesText).not.toContain("硬指标机检：PASS");
     expect(capturedCalls[1]!.messagesText).toContain("第140颗铜钉");
     expect(capturedCalls[1]!.messagesText).toContain("【极速审稿纪律】");
   });

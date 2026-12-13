@@ -33,7 +33,21 @@ describe("applyCreateBookWebnovelSetup", () => {
       agentTeams: {
         list: vi.fn(async () => ({ teams: [], bookBindings: {} }))
       },
-      maomaoCloudSkills: { syncCatalog: vi.fn(async () => ({ items: [] })) }
+      maomaoCloudSkills: {
+        syncCatalog: vi.fn(async () => ({ items: [] })),
+        initialStyleAnchor: vi.fn(async () => ({
+          id: "fixture",
+          title: "真实样章夹具",
+          author: "测试作者",
+          chapter: "第一章",
+          sourceId: "fixture",
+          sha256: "a".repeat(64),
+          excerpt:
+            "测试正文只用于验证真实片段从服务保存到作品，不代表任何实际小说内容。".repeat(
+              25
+            )
+        }))
+      }
     } as unknown as MaomaoxiezuoApi;
     const openWorkflowHub = vi.fn();
     const input = {
@@ -66,9 +80,7 @@ describe("applyCreateBookWebnovelSetup", () => {
         content: expect.stringContaining("maomao:track-preset:start")
       })
     );
-    expect(writeWritingContext.mock.calls[0]?.[0].content).toContain(
-      "maomao:style-anchor:start"
-    );
+    expect(agentsMd).toContain("maomao:style-anchor:start");
     expect(writeWritingContext.mock.calls[0]?.[0].content).toContain(
       "mode: standard_webnovel"
     );
@@ -459,8 +471,8 @@ describe("applyCreateBookWebnovelSetup", () => {
       expect(written).toContain(
         webnovelTrackPresetBody("zh-CN", trackPresetId)
       );
-      expect(written).toContain(`${genre} · ${anchorLabel}`);
-      expect(written).toContain(cadenceDetail);
+      expect(written).toContain("自由创作");
+      expect(written).not.toContain(cadenceDetail);
       expect(updateBindings).not.toHaveBeenCalled();
       expect(listTeams).not.toHaveBeenCalled();
       expect(syncCatalog).not.toHaveBeenCalled();

@@ -11,6 +11,7 @@ import {
   readBookAgentsMd,
   removeStyleAnchorFromAgentsMd,
   saveBookNarrativeMode,
+  migrateBookToOpenStoryDirections,
   type WritableBook
 } from "./bookAgentsMd";
 
@@ -146,6 +147,40 @@ describe("book style anchor utilities", () => {
     expect(inspected.styleAnchorText).toBe("《悬疑》的初始文风锚点：冷峻克制");
     expect(inspected.hasTrackPreset).toBe(true);
     expect(inspected.trackPresetPreview).toBe("连载节奏\n每章留钩子");
+  });
+
+  it("migrates legacy routing while preserving author rules and style prose", async () => {
+    const oldSuite = `<!-- maomao:genre-suite:start -->
+## 旧题材方向：强制账本与倒计时
+旧套件规则
+<!-- maomao:genre-suite:end -->`;
+    const legacyStyle = "《悬疑》的初始文风锚点（冷峻｜匹配标签：悬疑｜A档）：";
+    const content = [
+      "# Book",
+      "作者手写：不要替主角加超能力。",
+      TRACK_START,
+      "每章必须对账并反转",
+      TRACK_END,
+      oldSuite,
+      STYLE_START,
+      legacyStyle,
+      "> 夜雨落在玻璃上。她没有开灯。",
+      STYLE_END
+    ].join("\n\n");
+    const fixture = apiFor(content);
+
+    const result = await migrateBookToOpenStoryDirections(
+      fixture.api,
+      book("long")
+    );
+
+    expect(result.ok).toBe(true);
+    const saved = fixture.getStored();
+    expect(saved).toContain("作者手写：不要替主角加超能力。");
+    expect(saved).toContain("> 夜雨落在玻璃上。她没有开灯。");
+    expect(saved).not.toContain(TRACK_START);
+    expect(saved).not.toContain("旧题材方向：强制账本与倒计时");
+    expect(saved).toContain("自由创作");
   });
 
   it("removes only the style anchor and preserves the preset and user notes", () => {

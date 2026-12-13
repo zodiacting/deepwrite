@@ -114,42 +114,135 @@ function mount(overrides: Record<string, unknown> = {}) {
   return view;
 }
 
+async function runTask(view: ReturnType<typeof mount>, id: string) {
+  const step = await vi.waitFor(() => {
+    const item = view.nodes().find((node) => node.props["data-step"] === id);
+    expect(item).toBeDefined();
+    return item!;
+  });
+  await activate(step);
+  await nextTick();
+  await activate(
+    view.nodes().find((node) => node.props.class === "guide-start")!
+  );
+}
 describe("AgentConversation webnovel starter", () => {
-  it.each(["long", "short"] as const)(
-    "shows all five linear steps for an empty %s conversation and sends a selected step",
-    async (agentWorkspaceType) => {
-      const view = mount({ agentWorkspaceType });
-      await nextTick();
-      const text = view
+  it("keeps both conversation areas visible and switches without creating a new chat", async () => {
+    const view = mount({
+      conversationRole: "planning",
+      draftingAvailable: false
+    });
+    const emit = vi.spyOn(view.vm.$, "emit");
+    const tabs = view
+      .nodes()
+      .filter((node) => node.props["aria-pressed"] !== undefined);
+    expect(tabs).toHaveLength(2);
+    expect(tabs.map((node) => node.props["aria-pressed"])).toEqual([
+      true,
+      false
+    ]);
+    expect(
+      view
         .nodes()
         .map((node) => node.text)
-        .join(" ");
-      expect(text).toContain("定故事框架");
-      expect(text).toContain("定核心人设");
-      expect(text).toContain("定黄金三章并落盘");
-      expect(text).toContain("拆第 1 章章卡");
-      expect(text).toContain("写第 1 章正文");
-      expect(text).toContain("Rain Letter");
-
-      const emit = vi.spyOn(view.vm.$, "emit");
-      const step = view
+        .join(" ")
+    ).toContain("规划栏");
+    expect(
+      view
         .nodes()
-        .filter((node) => node.props.class === "webnovel-starter-step")[3];
-      await activate(step!);
-      await nextTick();
+        .map((node) => node.text)
+        .join(" ")
+    ).toContain("正文栏");
+    await activate(tabs[1]!);
+    expect(emit).toHaveBeenCalledWith("openRoleConversation", "drafting");
+    expect(emit).not.toHaveBeenCalledWith("newConversation", "drafting");
+  });
+
+  it("keeps the drafting tab selected and blocks switching during generation", () => {
+    const view = mount({ conversationRole: "drafting", responding: true });
+    const tabs = view
+      .nodes()
+      .filter((node) => node.props["aria-pressed"] !== undefined);
+    expect(tabs.map((node) => node.props["aria-pressed"])).toEqual([
+      false,
+      true
+    ]);
+    expect(tabs.every((node) => node.props.disabled)).toBe(true);
+  });
+
+  it("does not add long-form tabs to ordinary or short-form conversations", () => {
+    for (const agentWorkspaceType of [undefined, "short", "script"]) {
+      const view = mount({ agentWorkspaceType });
+      expect(
+        view.nodes().filter((node) => node.props["aria-pressed"] !== undefined)
+      ).toHaveLength(0);
+    }
+  });
+
+  it.each(["idea", "scan", "cast", "chapter_card", "voice"])(
+    "sends opening action %s when the composer is empty but ready",
+    async (id) => {
+      const view = mount({ canSend: false, canSendAttachments: true });
+      const emit = vi.spyOn(view.vm.$, "emit");
+      await runTask(view, id);
       expect(emit).toHaveBeenCalledWith(
-        "update:draft",
-        expect.stringContaining("悬疑")
+        "workflowPrompt",
+        expect.objectContaining({
+          role: id === "voice" ? "drafting" : "planning",
+          sendImmediately: true
+        })
       );
-      expect(emit).toHaveBeenCalledWith("send", []);
     }
   );
 
-  it("hides the webnovel steps for screenplay, keeps compact inline steps during active conversations, and allows dismissing them", async () => {
+  it.each([
+    { canSend: false, canSendAttachments: false },
+    { canSend: false, canSendAttachments: true, runtimeAvailable: false }
+  ])(
+    "does not auto-send when the workspace is unavailable: %j",
+    async (overrides) => {
+      const view = mount(overrides);
+      const emit = vi.spyOn(view.vm.$, "emit");
+      await runTask(view, "idea");
+      expect(emit).toHaveBeenCalledWith(
+        "workflowPrompt",
+        expect.objectContaining({ sendImmediately: false })
+      );
+    }
+  );
+
+  it("keeps the short-form five-step starter", async () => {
+    const view = mount({ agentWorkspaceType: "short" });
+    await nextTick();
+    const text = view
+      .nodes()
+      .map((node) => node.text)
+      .join(" ");
+    expect(text).toContain("定故事框架");
+    expect(text).toContain("定核心人设");
+    expect(text).toContain("定黄金三章并落盘");
+    expect(text).toContain("拆第1章章卡");
+    expect(text).toContain("写第1章正文");
+    expect(text).toContain("Rain Letter");
+
+    const emit = vi.spyOn(view.vm.$, "emit");
+    const step = view
+      .nodes()
+      .filter((node) => node.props.class === "webnovel-starter-step")[3];
+    await activate(step!);
+    await nextTick();
+    expect(emit).toHaveBeenCalledWith(
+      "update:draft",
+      expect.stringContaining("悬疑")
+    );
+    expect(emit).toHaveBeenCalledWith("send", []);
+  });
+
+  it("hides screenplay steps and uses the long-form workflow card instead of duplicate inline steps", async () => {
     const screenplay = mount({ agentWorkspaceType: "script" });
     await nextTick();
     expect(
-      screenplay.nodes().some((node) => node.text.includes("拆第 1 章章卡"))
+      screenplay.nodes().some((node) => node.text.includes("拆第1章章卡"))
     ).toBe(false);
 
     const activeConversation = mount({
@@ -161,29 +254,19 @@ describe("AgentConversation webnovel starter", () => {
       .filter((node) =>
         String(node.props.class ?? "").includes("webnovel-starter-pill")
       );
-    expect(pills).toHaveLength(5);
-
-    const emit = vi.spyOn(activeConversation.vm.$, "emit");
-    await activate(pills[3]!);
-    await nextTick();
-    expect(emit).toHaveBeenCalledWith(
-      "update:draft",
-      expect.stringContaining("五拍章卡")
+    expect(pills).toHaveLength(0);
+    await vi.waitFor(() =>
+      expect(
+        activeConversation
+          .nodes()
+          .some((node) =>
+            String(node.props.class ?? "").includes("long-workflow-card")
+          )
+      ).toBe(true)
     );
-    expect(emit).toHaveBeenCalledWith("send", []);
-
-    const dismiss = activeConversation
-      .nodes()
-      .find((node) => node.props.class === "webnovel-starter-dismiss");
-    await activate(dismiss!);
-    await nextTick();
-    expect(
-      activeConversation
-        .nodes()
-        .some((node) =>
-          String(node.props.class ?? "").includes("webnovel-starter-pill")
-        )
-    ).toBe(false);
+    expect(activeConversation.nodes().some((n) => n.props["data-step"])).toBe(
+      false
+    );
   });
 
   it("keeps the current model through all starter steps despite enabled legacy slots", async () => {
@@ -207,42 +290,50 @@ describe("AgentConversation webnovel starter", () => {
       }
     );
 
-    const steps = view
-      .nodes()
-      .filter((node) => node.props.class === "webnovel-starter-step");
-    expect(steps).toHaveLength(5);
-
-    await activate(steps[0]!);
+    await runTask(view, "idea");
+    expect(view.nodes().filter((node) => node.props["data-step"])).toHaveLength(
+      12
+    );
+    expect(
+      view.nodes().some((node) => node.props.class === "webnovel-starter-step")
+    ).toBe(false);
     await nextTick();
     expect(emitted.map(([event, payload]) => [event, payload])).toEqual([
-      ["update:draft", expect.any(String)],
-      ["send", []]
+      [
+        "workflowPrompt",
+        expect.objectContaining({ role: "planning", sendImmediately: true })
+      ]
     ]);
 
     emitted.length = 0;
-    await activate(steps[3]!);
+    await runTask(view, "chapter_card");
     await nextTick();
     expect(emitted.map(([event, payload]) => [event, payload])).toEqual([
-      ["update:draft", expect.any(String)],
-      ["send", []]
+      [
+        "workflowPrompt",
+        expect.objectContaining({ role: "planning", sendImmediately: true })
+      ]
     ]);
 
     emitted.length = 0;
-    await activate(steps[4]!);
+    await runTask(view, "voice");
     await nextTick();
     expect(emitted.map(([event, payload]) => [event, payload])).toEqual([
-      ["update:draft", expect.any(String)],
-      ["send", []]
+      [
+        "workflowPrompt",
+        expect.objectContaining({ role: "drafting", sendImmediately: true })
+      ]
     ]);
 
     emitted.length = 0;
     const busyView = mount({ models: starterModels, responding: true });
     await nextTick();
     const busyEmit = vi.spyOn(busyView.vm.$, "emit");
-    const busyStep = busyView
-      .nodes()
-      .filter((node) => node.props.class === "webnovel-starter-step")[4];
-    await activate(busyStep!);
+    await runTask(busyView, "voice");
+    expect(busyEmit).not.toHaveBeenCalledWith(
+      "workflowPrompt",
+      expect.anything()
+    );
     await nextTick();
     expect(busyEmit).not.toHaveBeenCalledWith("selectModel", expect.anything());
     expect(busyEmit).not.toHaveBeenCalledWith("send", expect.anything());

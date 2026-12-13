@@ -15,6 +15,7 @@ describe("general settings contracts", () => {
     expect(AppLanguageSchema.safeParse("fr-FR").success).toBe(false);
   });
   it("keeps edit as the default text view mode", () => {
+    expect(createDefaultGeneralSettings().language).toBe("zh-CN");
     expect(createDefaultGeneralSettings().defaultTextViewMode).toBe("edit");
     expect(createDefaultGeneralSettings().useNetworkProxy).toBe(false);
     expect(

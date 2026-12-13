@@ -14,6 +14,7 @@
 
 <!-- source-sha256:8fc9983c581fc5651c21106acc09ff3de89c9e16c1075bdfe0a9ebfa9c4e3519 -->
 <!-- excerpt-sha256:b09aa32bccf05e227f6a8b4913e809b74736188503c8e93fa4023a3d15428ca3 -->
+<!-- voice-tags: 历史|古代种田|年代种田|historical|ancient farming -->
 <!-- human-excerpt:1:start -->
 > “行了，别站院子里，都进屋吧。”
 >
@@ -28,6 +29,7 @@
 
 <!-- source-sha256:a67e84a205dde82b496530c74949ccfbab30d5eed66305afd9ea2a5c57a4f564 -->
 <!-- excerpt-sha256:03ad5ca43678c5f4aa8dde7fbe3cb1d905912ebbc7f9c30eff6809def01d55dd -->
+<!-- voice-tags: 历史|historical -->
 <!-- human-excerpt:2:start -->
 > 但下一秒，高阳就手脚并用的快速爬了下来。
 >
@@ -42,6 +44,7 @@
 
 <!-- source-sha256:8fc9983c581fc5651c21106acc09ff3de89c9e16c1075bdfe0a9ebfa9c4e3519 -->
 <!-- excerpt-sha256:ff11da7cd891080940787ada90c0de021ad7ab9f79c464e203ddb966e0558637 -->
+<!-- voice-tags: 历史|古代种田|年代种田|historical|ancient farming -->
 <!-- human-excerpt:3:start -->
 > “你说说你，就不能换点别的赏赐？要粮食、要银子，哪怕赏半个猪头也好啊！领这么个娇小姐回来，是要当活菩萨供着吗？”
 >

@@ -1648,6 +1648,9 @@ onBeforeUnmount(() => {
           : undefined
       "
       :disabled="locked || polishBusy"
+      :current-document-unsaved="
+        currentDirty || currentSaving || isDocumentContentBusy
+      "
     />
     <template v-if="selection">
       <LongCharacterNavigation
@@ -2886,8 +2889,8 @@ onBeforeUnmount(() => {
 .long-workspace-editor {
   container-type: inline-size;
   grid-column: 3;
-  display: grid;
-  grid-template-rows: minmax(40px, auto) minmax(0, 1fr) minmax(36px, auto);
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -2896,10 +2899,8 @@ onBeforeUnmount(() => {
   color: var(--text-primary);
 }
 
-.long-workspace-editor.has-navigation-tabs {
-  grid-template-rows:
-    minmax(42px, auto) minmax(40px, auto)
-    minmax(0, 1fr) minmax(36px, auto);
+.long-workspace-editor > :not(.long-editor-document, .long-editor-empty) {
+  flex: 0 0 auto;
 }
 
 .long-editor-controls {
@@ -2950,6 +2951,7 @@ onBeforeUnmount(() => {
 }
 
 .long-editor-document {
+  flex: 1 1 0;
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -3243,6 +3245,7 @@ onBeforeUnmount(() => {
 }
 
 .long-editor-footer {
+  min-height: 36px;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -3272,7 +3275,7 @@ onBeforeUnmount(() => {
 }
 
 .long-editor-empty {
-  grid-row: 1 / -1;
+  flex: 1 1 0;
 }
 
 .long-editor-empty-icon {

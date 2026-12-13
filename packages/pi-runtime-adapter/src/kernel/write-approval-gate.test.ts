@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Type } from "typebox";
 import {
   fauxAssistantMessage,
@@ -60,6 +60,7 @@ function userTexts(context: { messages: readonly unknown[] }): string[] {
 }
 
 async function run(options: {
+  absoluteTimeoutMs?: number;
   pauses: boolean;
   tool: AgentTool;
   responses: FauxResponseStep[];
@@ -87,6 +88,9 @@ async function run(options: {
     },
     eventSource: { runId: "run", sessionId: "session" },
     portableToolSchemaProfile: "default",
+    ...(options.absoluteTimeoutMs !== undefined
+      ? { absoluteTimeoutMs: options.absoluteTimeoutMs }
+      : {}),
     pausesForWriteApproval: options.pauses,
     build: () => ({ systemPrompt: "Run the fixture.", tools: [options.tool] }),
     userMessageContent: () => "补充林岚的年龄。",
@@ -100,6 +104,48 @@ async function run(options: {
 }
 
 describe("write approval gate", () => {
+  it("allows human review to outlast the execution deadline and then completes", async () => {
+    vi.useFakeTimers();
+    let waiting = false;
+    try {
+      const pending = run({
+        pauses: true,
+        tool: writeTool,
+        absoluteTimeoutMs: 100,
+        responses: [
+          fauxAssistantMessage(fauxToolCall("write", {}), {
+            stopReason: "toolUse"
+          }),
+          fauxAssistantMessage("Review settled.")
+        ],
+        answer(event, broker) {
+          waiting = true;
+          setTimeout(
+            () =>
+              broker.resolve({
+                sessionId: "session",
+                runId: "run",
+                requestId: event.payload.requestId,
+                answers: [{ id: WRITE_APPROVAL_QUESTION_ID, text: "settled" }],
+                writeApproval: {
+                  items: [{ title: "Fixture", status: "rejected" }]
+                }
+              }),
+            1_000
+          );
+        }
+      });
+      await vi.advanceTimersByTimeAsync(999);
+      expect(waiting).toBe(true);
+      await vi.advanceTimersByTimeAsync(1);
+      const events = await pending;
+      expect(events.some((event) => event.type === "agent.error")).toBe(false);
+      expect(events.at(-1)?.type).toBe("agent.completed");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("holds the next model request until the user settled the step", async () => {
     const order: string[] = [];
     const seen: string[][] = [];

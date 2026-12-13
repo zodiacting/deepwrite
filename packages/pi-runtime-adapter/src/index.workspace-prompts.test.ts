@@ -1,3 +1,4 @@
+import { NOVEL_NARRATIVE_PRIORITY } from "@maomaoxiezuo/contracts";
 import { bookImagePreservationRule } from "./prompts-book-images";
 import type {
   LongWorkspaceRuntimeContext,
@@ -28,9 +29,10 @@ function withWriteApprovalBoundary(
     "毛毛写作 base",
     "",
     `【当前长篇智能体：${DEFAULT_LONG_AGENT_PROFILES[0]!.label}】`,
-    prompt.trim(),
+    prompt.replace(NOVEL_NARRATIVE_PRIORITY["zh-CN"], "").trim(),
     "",
     buildLongWorkspaceRules("zh-CN", undefined, proseOnly),
+    NOVEL_NARRATIVE_PRIORITY["zh-CN"],
     "",
     writeApprovalBoundary(mode),
     "",
@@ -1130,9 +1132,8 @@ describe("毛毛写作 Pi runtime adapter: workspace-prompts", () => {
         >;
       }
     ).conversationAgents;
-    const agent = cache.get(
-      "session_plot_turns:long:long:longbook_plot_prompt"
-    );
+    expect(cache.size).toBe(1);
+    const [agent] = cache.values();
     const userMessages = agent?.state.messages.filter(
       (message) => message.role === "user"
     );
@@ -1307,9 +1308,8 @@ describe("毛毛写作 Pi runtime adapter: workspace-prompts", () => {
         >;
       }
     ).conversationAgents;
-    const agent = cache.get(
-      "session_draft_turns:long:long:longbook_draft_prompt"
-    );
+    expect(cache.size).toBe(1);
+    const [agent] = cache.values();
     const userMessages = agent?.state.messages.filter(
       (message) => message.role === "user"
     );

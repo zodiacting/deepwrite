@@ -11,6 +11,10 @@ import {
   getModelContentBlockReason,
   isModelQuotaExhausted
 } from "@maomaoxiezuo/contracts";
+import {
+  classifyEmptyResponse,
+  continueAfterEmptyResponse
+} from "./empty-response-recovery";
 
 export const DEFAULT_AGENT_TURN_RETRY_DELAYS_MS = [
   2_000, 5_000, 10_000, 20_000, 30_000
@@ -86,7 +90,7 @@ export interface RunAgentWithTurnRetriesOptions {
    */
   classifyFailure?: (message: AssistantMessage) => string | undefined;
   /**
-   * Reject an otherwise successful reply without text or tool calls. Runs
+   * Reject an empty stop/tool-use ending or a truncation without any deliverable. Runs
    * that already delivered a structured result may allow an empty ending;
    * subagents use their own handoff guard instead.
    */
@@ -249,12 +253,18 @@ export async function runAgentWithTurnRetries(
   let activeTurn: AgentTurnAttempt | undefined;
   let retryContinuationPending = false;
   let pendingRetry:
-    { schedule: AgentTurnRetrySchedule; message: AssistantMessage } | undefined;
+    | {
+        schedule: AgentTurnRetrySchedule;
+        message: AssistantMessage;
+        emptyResponse: boolean;
+      }
+    | undefined;
   let overflowRecoveryAttempted = false;
   let overflowContinuationPending = false;
   let timeoutFailures = 0;
   let slowFailureCapTriggered = false;
   let requestStartedAt: number | undefined;
+  let emptyResponseFailures = 0;
 
   const unsubscribe = options.agent.subscribe(async (event, signal) => {
     if (event.type === "turn_start") {
@@ -266,6 +276,7 @@ export async function runAgentWithTurnRetries(
         turnSequence += 1;
         timeoutFailures = 0;
         slowFailureCapTriggered = false;
+        emptyResponseFailures = 0;
         activeTurn = {
           turnId: `${options.runId}:turn:${turnSequence}`,
           attempt: 1,
@@ -278,6 +289,7 @@ export async function runAgentWithTurnRetries(
     }
 
     let emptyResponse = false;
+    let emptyResponseRetryable = false;
     if (event.type === "message_start" && isAssistantMessage(event.message)) {
       requestStartedAt ??= policy.now();
     }
@@ -292,20 +304,15 @@ export async function runAgentWithTurnRetries(
           ? undefined
           : Math.max(0, policy.now() - requestStartedAt);
       requestStartedAt = undefined;
-      if (
-        event.message.stopReason === "stop" &&
-        !event.message.errorMessage &&
-        options.rejectEmptyResponse?.() &&
-        !event.message.content.some(
-          (item) =>
-            item.type === "toolCall" ||
-            (item.type === "text" && item.text.trim().length > 0)
-        )
-      ) {
+      const empty = options.rejectEmptyResponse?.()
+        ? classifyEmptyResponse(event.message)
+        : undefined;
+      if (empty) {
         emptyResponse = true;
+        emptyResponseRetryable = empty.retryable;
+        emptyResponseFailures += 1;
         event.message.stopReason = "error";
-        event.message.errorMessage =
-          "模型返回了空回复（没有正文或工具调用），任务尚未完成。请重试或检查模型服务。";
+        event.message.errorMessage = empty.reason;
       }
       await options.onAssistantMessageEnded?.(
         event.message,
@@ -388,7 +395,9 @@ export async function runAgentWithTurnRetries(
       const reason = blocked
         ? undefined
         : emptyResponse
-          ? event.message.errorMessage
+          ? emptyResponseRetryable
+            ? event.message.errorMessage
+            : undefined
           : slowFailure
             ? (classifyFailure(event.message) ??
               `模型请求耗时超过 ${Math.round(policy.slowFailureThresholdMs / 1000)} 秒后失败。`)
@@ -404,6 +413,7 @@ export async function runAgentWithTurnRetries(
         !slowFailureCapTriggered && retryWithinPolicy;
       if (
         reason &&
+        (!emptyResponse || emptyResponseFailures <= 1) &&
         (oneSlowRetryAvailable ||
           (ordinaryRetryAvailable &&
             (!timeoutFailure ||
@@ -417,7 +427,7 @@ export async function runAgentWithTurnRetries(
           nextAttempt: activeTurn.attempt + 1,
           // The retry notice must not promise attempts the cap will refuse.
           maxAttempts:
-            slowFailure || timeoutFailure
+            slowFailure || timeoutFailure || emptyResponse
               ? activeTurn.attempt + 1
               : maxAttempts,
           delayMs,
@@ -430,7 +440,7 @@ export async function runAgentWithTurnRetries(
           await options.onEvent?.(event, signal);
           return;
         }
-        pendingRetry = { schedule, message: event.message };
+        pendingRetry = { schedule, message: event.message, emptyResponse };
         await options.onRetryRollback?.(activeTurn, event.message);
         await options.onRetryScheduled?.(schedule, event.message);
         // Do not expose the retryable message_end as a terminal failure.
@@ -456,7 +466,8 @@ export async function runAgentWithTurnRetries(
       await policy.sleep(retry.schedule.delayMs, options.signal);
       if (options.signal?.aborted) throw createAbortError();
       retryContinuationPending = true;
-      await options.agent.continue();
+      if (retry.emptyResponse) await continueAfterEmptyResponse(options.agent);
+      else await options.agent.continue();
     }
   } finally {
     unsubscribe();

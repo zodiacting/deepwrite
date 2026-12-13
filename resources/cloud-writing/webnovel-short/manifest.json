@@ -2,9 +2,9 @@
   "format": "maomao-cloud-writing-source",
   "version": 1,
   "suite": "webnovel-short",
-  "contentVersion": "1.7.2",
+  "contentVersion": "1.7.5",
   "status": "ready",
-  "checkedAt": "2026-12-09",
+  "checkedAt": "2026-12-10",
   "teamReference": {
     "skillId": "maomao-webnovel-short-team",
     "teamId": "maomao-webnovel-short-room-v1"
@@ -17,7 +17,7 @@
     },
     {
       "skillId": "maomao-webnovel-short-structure",
-      "name": "短篇爆款结构与热门赛道",
+      "name": "短篇结构与题材参考",
       "purpose": "structure"
     },
     {

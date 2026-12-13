@@ -12,7 +12,10 @@ import {
 } from "@maomaoxiezuo/contracts";
 import { computed, nextTick, ref, shallowRef } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentConversationController } from "./useAgentConversation";
+import {
+  useAgentConversation,
+  type AgentConversationController
+} from "./useAgentConversation";
 import {
   useLongConversationCoordinator,
   type LongConversationCoordinatorOptions
@@ -123,6 +126,7 @@ function attachmentResult(): LibraryAttachmentBuildResult {
 
 function controllerFixture() {
   const sessionId = ref("session-one");
+  const history = ref<AgentConversationController["history"]["value"]>([]);
   const draft = ref("继续设计剧情");
   const isBusy = ref(false);
   const canRewriteHistory = ref(true);
@@ -194,7 +198,7 @@ function controllerFixture() {
       ref<import("@maomaoxiezuo/contracts").LongConversationRole>("auto"),
     draft,
     messages,
-    history: ref([]),
+    history,
     openConversation: vi.fn(async (id: string) => {
       sessionId.value = id;
       return true;
@@ -219,6 +223,7 @@ function controllerFixture() {
     selectWebSearchEnabled,
     selectTemperature,
     selectApprovalMode,
+    overrideNextApprovalMode: vi.fn(),
     stopGeneration,
     followUps: {
       dispatching: computed(() => false),
@@ -227,6 +232,7 @@ function controllerFixture() {
   } as unknown as AgentConversationController;
   return {
     controller,
+    history,
     draft,
     canRewriteHistory,
     isBusy,
@@ -246,7 +252,7 @@ function controllerFixture() {
   };
 }
 
-function createHarness() {
+function createHarness(conversation = controllerFixture()) {
   const activeBookId = ref(BOOK_ID);
   const summary = shallowRef<LongBookSummary | null>(bookSummary());
   const activeSelection = shallowRef<LongWorkspaceSelection | null>(
@@ -256,7 +262,6 @@ function createHarness() {
   const context = shallowRef<LongWorkspaceRuntimeContext | null>(
     runtimeContext(summary.value!)
   );
-  const conversation = controllerFixture();
   const sendPreflightPending = ref(false);
   const ensureAgentSettingsLoaded = vi.fn(async () => true);
   const saveActiveEditorChanges = vi.fn(async () => true);
@@ -379,6 +384,147 @@ afterEach(() => {
 });
 
 describe("useLongConversationCoordinator", () => {
+  it("round-trips planning and drafting without mixing unsent drafts or messages", async () => {
+    const fixture = controllerFixture();
+    const controller = useAgentConversation({ api: () => undefined });
+    fixture.controller = controller;
+    const test = createHarness(fixture);
+    try {
+      controller.conversationRole.value = "planning";
+      controller.draft.value = "规划中还没发出的修改";
+      const planningId = controller.sessionId.value;
+      await test.coordinator.openRoleConversation("drafting");
+      const draftingId = controller.sessionId.value;
+      expect(draftingId).not.toBe(planningId);
+      expect(controller.draft.value).toBe("");
+      await test.coordinator.openRoleConversation("planning");
+      expect(controller.sessionId.value).toBe(planningId);
+      await test.coordinator.openRoleConversation("drafting");
+      expect(controller.sessionId.value).toBe(draftingId);
+      controller.messages.value.push({
+        id: "drafting-message",
+        role: "user",
+        content: "第一章正文",
+        createdAt: NOW
+      });
+      controller.draft.value = "正文中还没发出的修改";
+      await test.coordinator.openRoleConversation("planning");
+      expect(controller.sessionId.value).toBe(planningId);
+      expect(controller.draft.value).toBe("规划中还没发出的修改");
+      expect(controller.messages.value).toEqual([]);
+      await test.coordinator.openRoleConversation("drafting");
+      expect(controller.sessionId.value).toBe(draftingId);
+      expect(controller.draft.value).toBe("正文中还没发出的修改");
+      expect(controller.messages.value.map((item) => item.id)).toEqual([
+        "drafting-message"
+      ]);
+      const snapshot = controller.capturePersistenceSnapshot();
+      const restored = useAgentConversation({
+        api: () => undefined,
+        initialPersistenceSnapshot: snapshot
+      });
+      try {
+        expect(restored.selectConversation(planningId)).toBe(true);
+        expect(restored.draft.value).toBe("规划中还没发出的修改");
+        expect(restored.conversationRole.value).toBe("planning");
+      } finally {
+        restored.dispose();
+      }
+      expect(controller.capturePersistenceChanges().conversations).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            sessionId: planningId,
+            metadata: expect.objectContaining({
+              draft: "规划中还没发出的修改",
+              conversationRole: "planning"
+            })
+          })
+        ])
+      );
+      controller.draft.value = "";
+      const cleared = controller.capturePersistenceChanges();
+      expect(cleared.conversations).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            sessionId: draftingId,
+            metadata: expect.objectContaining({ draft: "" })
+          })
+        ])
+      );
+    } finally {
+      await test.coordinator.dispose();
+      controller.dispose();
+    }
+  });
+
+  it("keeps the active area unchanged and blocks switches while busy or preparing", async () => {
+    const test = createHarness();
+    const controller = test.conversation.controller;
+    controller.conversationRole.value = "planning";
+    await test.coordinator.openRoleConversation("planning");
+    expect(test.conversation.newConversation).not.toHaveBeenCalled();
+    test.conversation.isBusy.value = true;
+    await test.coordinator.openRoleConversation("drafting");
+    expect(test.notifications.warning).toHaveBeenCalledOnce();
+    test.conversation.isBusy.value = false;
+    test.sendPreflightPending.value = true;
+    await test.coordinator.openRoleConversation("drafting");
+    expect(controller.conversationRole.value).toBe("planning");
+    expect(test.conversation.newConversation).not.toHaveBeenCalled();
+    await test.coordinator.dispose();
+  });
+
+  it("saves the outgoing model preferences and restores the selected area's preferences", async () => {
+    const test = createHarness();
+    const c = test.conversation.controller;
+    c.conversationRole.value = "planning";
+    const saved = new Map<
+      string,
+      {
+        model: string;
+        thinking: import("@maomaoxiezuo/contracts").ThinkingLevel;
+        temperature: number;
+      }
+    >([
+      [
+        "drafting",
+        { model: "writer-model", thinking: "off" as const, temperature: 0.85 }
+      ]
+    ]);
+    test.options.runtime.synchronizeRunPreferences = (_scope, current) => {
+      saved.set(current.conversationRole.value, {
+        model: current.selectedModelId.value,
+        thinking: current.thinkingLevel.value,
+        temperature: current.temperature.value
+      });
+    };
+    test.options.runtime.restoreRunPreferences = (_scope, current) => {
+      const settings = saved.get(current.conversationRole.value)!;
+      current.selectedModelId.value = settings.model;
+      current.thinkingLevel.value = settings.thinking;
+      current.temperature.value = settings.temperature;
+    };
+    test.conversation.history.value = [
+      { sessionId: "drafting", conversationRole: "drafting" },
+      { sessionId: "planning", conversationRole: "planning" }
+    ] as typeof c.history.value;
+    c.openConversation = async (sessionId) => {
+      await Promise.resolve();
+      c.sessionId.value = sessionId;
+      c.conversationRole.value = sessionId as "planning" | "drafting";
+      return true;
+    };
+    await test.coordinator.openRoleConversation("drafting");
+    expect(c.selectedModelId.value).toBe("writer-model");
+    expect(c.thinkingLevel.value).toBe("off");
+    expect(c.temperature.value).toBe(0.85);
+    await test.coordinator.openRoleConversation("planning");
+    expect(c.selectedModelId.value).toBe("model-one");
+    expect(c.thinkingLevel.value).toBe("medium");
+    expect(c.temperature.value).toBe(0.7);
+    await test.coordinator.dispose();
+  });
+
   it("creates explicit roles and saves preferences in their book role scope", async () => {
     const test = createHarness();
     test.coordinator.newConversation("drafting");
@@ -1010,4 +1156,171 @@ describe("useLongConversationCoordinator", () => {
 
     expect(test.stopGeneration).toHaveBeenCalledOnce();
   });
+});
+
+it("routes an opening action to drafting while preserving the selected model and settings", async () => {
+  const test = createHarness();
+  const c = test.conversation.controller;
+  c.conversationRole.value = "planning";
+  c.selectedModelId.value = "selected-model";
+  c.thinkingLevel.value = "off";
+  c.temperature.value = 0.6;
+  await test.coordinator.dispatchWorkflowPrompt({
+    prompt: "按已确认章卡写正文",
+    role: "drafting",
+    sendImmediately: false
+  });
+  expect(c.conversationRole.value).toBe("drafting");
+  expect(c.draft.value).toBe("按已确认章卡写正文");
+  expect(c.selectedModelId.value).toBe("selected-model");
+  expect(c.temperature.value).toBe(0.6);
+  await test.coordinator.dispose();
+});
+it.each(["planning", "drafting"] as const)(
+  "waits for a saved %s conversation before filling and sending its opening prompt",
+  async (role) => {
+    const test = createHarness();
+    const c = test.conversation.controller;
+    const gate = deferred<boolean>();
+    test.conversation.history.value = [
+      { sessionId: "saved-role", conversationRole: role }
+    ] as typeof c.history.value;
+    vi.mocked(c.openConversation).mockImplementation(async () => {
+      const loaded = await gate.promise;
+      if (loaded) {
+        c.sessionId.value = "saved-role";
+        c.conversationRole.value = role;
+        c.draft.value = "";
+        c.temperature.value = 0.9;
+      }
+      return loaded;
+    });
+    c.selectedModelId.value = "selected-model";
+    c.temperature.value = 0.6;
+    test.conversation.sendLongMessage.mockImplementation(async () => {
+      expect(c.draft.value).toBe("先定故事框架");
+      c.draft.value = "";
+    });
+    const sending = test.coordinator.dispatchWorkflowPrompt({
+      prompt: "先定故事框架",
+      role,
+      sendImmediately: true
+    });
+    await nextTick();
+    expect(c.draft.value).toBe("继续设计剧情");
+    expect(test.conversation.sendLongMessage).not.toHaveBeenCalled();
+    gate.resolve(true);
+    await sending;
+    expect(test.conversation.sendLongMessage).toHaveBeenCalledOnce();
+    expect(vi.mocked(c.overrideNextApprovalMode).mock.calls).toEqual([
+      ["request-approval"],
+      [null]
+    ]);
+    expect(c.selectedModelId.value).toBe("selected-model");
+    expect(c.temperature.value).toBe(0.6);
+    await test.coordinator.dispose();
+  }
+);
+it("holds a guide draft when the workspace changes during preflight", async () => {
+  const test = createHarness();
+  const c = test.conversation.controller;
+  c.draft.value = "【长篇向导 · 状态更新】";
+  test.refreshActiveWorkspace.mockImplementation(async () => {
+    test.workspaceIndex.value = {
+      ...test.workspaceIndex.value,
+      updatedAt: "2026-12-11T00:00:00Z"
+    };
+    return true;
+  });
+  await test.coordinator.sendLongMessage();
+  expect(c.draft.value).toContain("状态更新");
+  expect(c.sendLongMessage).not.toHaveBeenCalled();
+  expect(c.overrideNextApprovalMode).not.toHaveBeenCalled();
+  expect(test.notifications.info).toHaveBeenCalledOnce();
+  await test.coordinator.dispose();
+});
+it("clears manual approval after a delayed guide draft fails and leaves ordinary turns alone", async () => {
+  const test = createHarness();
+  const c = test.conversation.controller;
+  c.draft.value = "【长篇向导 · 本章章卡】\n准备";
+  test.conversation.sendLongMessage.mockRejectedValueOnce(new Error("offline"));
+  await test.coordinator.sendLongMessage();
+  c.draft.value = "普通对话";
+  await test.coordinator.sendLongMessage();
+  expect(test.conversation.sendLongMessage).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(c.overrideNextApprovalMode).mock.calls).toEqual([
+    ["request-approval"],
+    [null]
+  ]);
+  await test.coordinator.dispose();
+});
+it("preserves an unsent draft in a restored workflow conversation", async () => {
+  const test = createHarness();
+  const c = test.conversation.controller;
+  c.conversationRole.value = "planning";
+  test.conversation.history.value = [
+    { sessionId: "saved-role", conversationRole: "drafting" }
+  ] as typeof c.history.value;
+  vi.mocked(c.openConversation).mockImplementation(async () => {
+    c.sessionId.value = "saved-role";
+    c.conversationRole.value = "drafting";
+    c.draft.value = "未发送的正文";
+    return true;
+  });
+  await test.coordinator.dispatchWorkflowPrompt({
+    prompt: "试写",
+    role: "drafting",
+    sendImmediately: true
+  });
+  expect(c.draft.value).toBe("未发送的正文");
+  expect(test.conversation.sendLongMessage).not.toHaveBeenCalled();
+  await test.coordinator.dispose();
+});
+it.each(["failure", "switch-book", "dispose"] as const)(
+  "does not fill or send an opening prompt after history loading: %s",
+  async (outcome) => {
+    const test = createHarness();
+    const c = test.conversation.controller;
+    const gate = deferred<boolean>();
+    test.conversation.history.value = [
+      { sessionId: "saved-planning", conversationRole: "planning" }
+    ] as typeof c.history.value;
+    vi.mocked(c.openConversation).mockImplementation(async () => {
+      const loaded = await gate.promise;
+      if (loaded) {
+        c.sessionId.value = "saved-planning";
+        c.conversationRole.value = "planning";
+      }
+      return loaded;
+    });
+    const before = c.draft.value;
+    const sending = test.coordinator.dispatchWorkflowPrompt({
+      prompt: "不应写入",
+      role: "planning",
+      sendImmediately: true
+    });
+    if (outcome === "switch-book") test.activeBookId.value = "another-book";
+    if (outcome === "dispose") await test.coordinator.dispose();
+    gate.resolve(outcome !== "failure");
+    await sending;
+    expect(c.draft.value).toBe(before);
+    expect(test.conversation.sendLongMessage).not.toHaveBeenCalled();
+    if (outcome === "failure")
+      expect(test.notifications.warning).toHaveBeenCalledOnce();
+    await test.coordinator.dispose();
+  }
+);
+it("does not change role or overwrite the draft during a pending send", async () => {
+  const test = createHarness();
+  test.sendPreflightPending.value = true;
+  const c = test.conversation.controller;
+  const before = c.draft.value;
+  await test.coordinator.dispatchWorkflowPrompt({
+    prompt: "规划本卷",
+    role: "planning",
+    sendImmediately: true
+  });
+  expect(c.draft.value).toBe(before);
+  expect(test.conversation.newConversation).not.toHaveBeenCalled();
+  await test.coordinator.dispose();
 });

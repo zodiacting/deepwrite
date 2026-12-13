@@ -6,13 +6,18 @@ import {
   readBookAgentsMd,
   saveBookStyleAnchor,
   clearBookStyleAnchor,
+  migrateBookToOpenStoryDirections,
   type BookAgentsMdInspection
 } from "../utils/bookAgentsMd";
 import {
   buildBookStyleFingerprintAnchor,
   measureTextRhythmStats
 } from "../extras/analysis-ui/styleFingerprintExtractor";
-import { webnovelDailyWorkflowPrompts } from "../utils/webnovelOnboardingPrompts";
+import {
+  webnovelDailyWorkflowPrompts,
+  webnovelGenreSuiteAnchorBody
+} from "../utils/webnovelOnboardingPrompts";
+import { blankChoice } from "../utils/storyDrives";
 import {
   formatWebnovelHubText,
   type HubTextKey
@@ -35,13 +40,20 @@ const props = withDefaults(
   }>(),
   { disabled: false }
 );
+const openRulesPreview = ref(false);
 const emit = defineEmits<{
   openSetup: [];
   createBook: [];
   openTool: [
     tool: "long-book-analysis" | "short-book-analysis" | "style-comparison"
   ];
-  dispatchPrompt: [payload: { prompt: string; sendImmediately: boolean }];
+  dispatchPrompt: [
+    payload: {
+      prompt: string;
+      sendImmediately: boolean;
+      role?: "planning" | "drafting" | "review";
+    }
+  ];
 }>();
 const inspection = ref<BookAgentsMdInspection | null>(null);
 const sampleText = ref("");
@@ -60,7 +72,10 @@ function ht(key: HubTextKey, params?: Record<string, string | number>): string {
   return formatWebnovelHubText(currentLocale.value, key, params);
 }
 const prompts = computed(() =>
-  webnovelDailyWorkflowPrompts(currentLocale.value)
+  webnovelDailyWorkflowPrompts(
+    currentLocale.value,
+    props.activeBook?.workspaceType ?? "short"
+  )
 );
 const activeNarrativeMode = computed(
   () =>
@@ -133,8 +148,43 @@ const skillSummary = computed(() => {
   const names = boundSkillIds.value
     .map((id) => props.cloudSkillNames.find((skill) => skill.id === id)?.name)
     .filter((name): name is string => Boolean(name));
-  return `${names.length}/${boundSkillIds.value.length} · ${ht("hubExemplar", { state: hasExemplar.value ? ht("hubBound") : ht("hubUnbound") })}`;
+  return `${names.length}/${boundSkillIds.value.length} · ${ht("hubExemplar", { state: hasExemplar.value ? ht("hubLegacyReference") : ht("hubVoiceReference") })}`;
 });
+
+const openRulesBody = computed(() => {
+  const kind = props.activeBook?.workspaceType;
+  return kind && kind !== "script"
+    ? webnovelGenreSuiteAnchorBody(kind, "", "free", blankChoice())
+    : "";
+});
+
+async function applyOpenStoryRules(): Promise<void> {
+  const book = props.activeBook;
+  const api = window.maomaoxiezuo;
+  if (!book || book.workspaceType === "script" || !api) return;
+  saving.value = true;
+  try {
+    const result = await migrateBookToOpenStoryDirections(api, book);
+    if (!result.ok) throw new Error(result.reason);
+    openRulesPreview.value = false;
+    await refreshInspection();
+    uiMessage.success(
+      locale.value === "en-US"
+        ? "Generated defaults updated."
+        : "系统生成的题材预设已更新。"
+    );
+  } catch (error) {
+    uiMessage.error(
+      error instanceof Error
+        ? error.message
+        : locale.value === "en-US"
+          ? "Could not update story defaults."
+          : "更新题材预设失败。"
+    );
+  } finally {
+    saving.value = false;
+  }
+}
 
 async function refreshInspection(): Promise<void> {
   const id = ++requestId;
@@ -294,6 +344,54 @@ async function clearAnchor(): Promise<void> {
         />
         <small>{{ narrativeModeHint }}</small>
       </label>
+      <details
+        v-if="
+          activeBook &&
+          activeBook.workspaceType !== 'script' &&
+          (inspection?.hasTrackPreset ||
+            inspection?.generatedStoryRulesPreview ||
+            inspection?.styleAnchorKind === 'initial_preset')
+        "
+        class="open-rules-migration"
+        :open="openRulesPreview"
+        @toggle="
+          openRulesPreview = ($event.currentTarget as HTMLDetailsElement).open
+        "
+      >
+        <summary>
+          {{
+            locale === "en-US"
+              ? "Review generated story presets"
+              : "查看系统生成的题材预设"
+          }}
+        </summary>
+        <p>
+          {{
+            locale === "en-US"
+              ? "The preview removes only the generated track and direction rules, keeps your custom AGENTS.md text, selected samples, prose and narrative view mode, then sets story drive to free writing. Nothing is saved until you apply this change."
+              : "预览会删除系统生成的赛道和题材规则，保留你写的 AGENTS.md 内容、文风样章和创作视角，并将驱动设为自由创作。点击确认前不会保存。"
+          }}
+        </p>
+        <h4>
+          {{
+            locale === "en-US" ? "Current generated rules" : "当前系统生成规则"
+          }}
+        </h4>
+        <pre>{{
+          inspection?.generatedStoryRulesPreview ||
+          inspection?.trackPresetPreview ||
+          (locale === "en-US" ? "Legacy style header only" : "仅有旧版文风头部")
+        }}</pre>
+        <h4>{{ locale === "en-US" ? "Replacement preview" : "替换预览" }}</h4>
+        <pre>{{ openRulesBody }}</pre>
+        <button
+          type="button"
+          :disabled="disabled || saving"
+          @click="applyOpenStoryRules"
+        >
+          {{ locale === "en-US" ? "Apply migration" : "确认更新系统预设" }}
+        </button>
+      </details>
       <div class="status-grid">
         <p>
           {{ ht("hubSummarySkills") }}: <b>{{ skillSummary }}</b>
@@ -447,6 +545,12 @@ async function clearAnchor(): Promise<void> {
           @click="
             emit('dispatchPrompt', {
               prompt: prompt.prompt,
+              role:
+                prompt.id === 'ecg_review'
+                  ? 'review'
+                  : ['slow_draft', 'two_part_draft'].includes(prompt.id)
+                    ? 'drafting'
+                    : 'planning',
               sendImmediately: false
             })
           "
@@ -459,6 +563,12 @@ async function clearAnchor(): Promise<void> {
           @click="
             emit('dispatchPrompt', {
               prompt: prompt.prompt,
+              role:
+                prompt.id === 'ecg_review'
+                  ? 'review'
+                  : ['slow_draft', 'two_part_draft'].includes(prompt.id)
+                    ? 'drafting'
+                    : 'planning',
               sendImmediately: true
             })
           "

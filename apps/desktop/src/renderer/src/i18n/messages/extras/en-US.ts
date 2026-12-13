@@ -7,8 +7,13 @@ export default {
   webnovelPolish: {
     chapterAnchorOther:
       "A manual, preset or legacy anchor is active. Select chapters to replace it, or clear it.",
-    chapterAnchorLegacyAuto: "Legacy automatic first-chapter anchor (select chapters manually)",
+    chapterAnchorLegacyAuto:
+      "Legacy automatic first-chapter anchor (select chapters manually)",
     chapterAnchorTitle: "Chapter style anchors",
+    initialAnchorSource: "Initial prose: {title} · {author} · {chapter}",
+    initialAnchorPreview: "View current prose reference",
+    initialAnchorHelp:
+      "This passage is read before drafting. Use the buttons above to replace it with your selected chapters. Match expression without borrowing characters or plot.",
     chapterAnchorBadge: "Style anchor",
     chapterAnchorSet: "Set as style anchor",
     chapterAnchorRemove: "Remove style anchor",
@@ -24,6 +29,10 @@ export default {
     chapterAnchorSaveFailed:
       "Anchor not saved: chapters may have changed, lack enough clean complete prose, or exceed the context limit. The previous anchor is unchanged.",
     chapterAnchorSaved: "Chapter style anchors updated.",
+    chapterAnchorCancel: "Cancel",
+    chapterAnchorNoChapters: "No manuscript chapters are available yet.",
+    chapterAnchorUnsaved:
+      "Save the current chapter before using its updated prose as an anchor.",
     chapterAnchorRetry: "Reload",
 
     menu: "Polish",

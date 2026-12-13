@@ -1,5 +1,6 @@
 import type { ConversationHistoryOperation } from "@maomaoxiezuo/contracts";
 import { selectedCloudSkillIds } from "../../stores/cloudSkillSelection";
+import { isLongConversationArea } from "./persistence-history";
 import type { AgentConversationContext } from "./context";
 import type { MessageMutation } from "./message-mutations";
 import {
@@ -118,11 +119,13 @@ export function createPersistenceJournal(ctx: JournalContext) {
       )
         continue;
       const conversation = source(sessionId);
-      // Empty drafts never create a session. Keep deletions for an already
-      // persisted session so removing its last message cannot resurrect it.
+      // Explicit long-form areas retain their identity, including empty drafts.
+      // Ordinary empty chats keep their existing no-history behavior.
       if (
         !conversation ||
-        (conversation.messages.length === 0 && state.order.size === 0)
+        (conversation.messages.length === 0 &&
+          state.order.size === 0 &&
+          !isLongConversationArea(conversation.conversationRole))
       )
         continue;
       const operations: ConversationHistoryOperation[] = [];

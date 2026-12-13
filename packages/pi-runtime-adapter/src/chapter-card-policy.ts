@@ -1,4 +1,5 @@
 import { NARRATION_SUMMARY, SENTENCE_PATTERNS } from "./prose-ai-patterns";
+import { NOVEL_CHAPTER_PLAN_RULES } from "@maomaoxiezuo/contracts";
 export const CHAPTER_CARD_FIELDS = [
   ["当前场景", "current scene"],
   ["主角当下目标", "protagonist goal"],
@@ -7,10 +8,9 @@ export const CHAPTER_CARD_FIELDS = [
   ["本章可见变化", "visible change"],
   ["结尾动作或台词", "ending action or dialogue"]
 ] as const;
-export const CHAPTER_CARD_GUIDANCE =
-  "章卡正文须含当前场景、主角当下目标、主角主动动作、具体阻滞、本章可见变化、结尾动作或台词六项具体内容；补充实物/账目/规则、已知与未知信息、对白意图及硬省略。";
+export const CHAPTER_CARD_GUIDANCE = NOVEL_CHAPTER_PLAN_RULES["zh-CN"];
 export const PLANNING_PLAIN_LANGUAGE_GUIDANCE =
-  "所有落盘的大纲、卷纲、剧情点、章卡与交接单必须用大白话写清：谁在什么地方、拿什么实物或账目、做了什么动作、说了哪句意思的话、结果怎么变。严禁写入爽点、钩子、拉扯、情绪价值、期待感、压迫感、降维打击、人物弧光、铺垫、升华、奠定基调等策划黑话或评论词，也不写 AI 总结腔。章卡末尾可附 3–5 条大白话「写作叮嘱」，只说语气、避坑与重点。";
+  "所有落盘的大纲、卷纲、剧情点、章卡与交接单用大白话交代人物、目标、选择、因果与变化，不以策划术语或 AI 总结腔代替具体故事。对白默认只写目的、立场与结果，不预写逐句台词；作者指定原句、证据和契约措辞除外。不要把章卡当正文，叙述和语言交给写作阶段。";
 const PLANNING_JARGON =
   /爽点|钩子|拉扯|情绪价值|期待感|压迫感|降维打击|人物弧光|铺垫|升华|奠定基调/iu;
 

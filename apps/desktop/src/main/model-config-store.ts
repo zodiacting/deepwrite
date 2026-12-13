@@ -46,7 +46,10 @@ import {
   resolveSavedModel
 } from "./model-config-runtime";
 import { synchronizeMaomaoWritingModels } from "./maomao-writing-models";
-import type { MaomaoWritingModelService } from "./services/maomaoWritingModelService";
+import {
+  catalogFailureMessage,
+  type MaomaoWritingModelService
+} from "./services/maomaoWritingModelService";
 
 interface FreeModelCatalogReader {
   initialize(): Promise<void>;
@@ -72,6 +75,7 @@ export interface ModelConfigStoreOptions {
 }
 
 interface CatalogRefreshOptions {
+  refreshWriting?: boolean;
   refreshFree?: boolean;
   refreshOfficial?: boolean;
 }
@@ -121,8 +125,8 @@ export class ModelConfigStore {
     await this.update();
   }
 
-  async list(): Promise<ModelSettings> {
-    return publicSettings(await this.update());
+  async list(refreshWriting = false): Promise<ModelSettings> {
+    return publicSettings(await this.update({ refreshWriting }));
   }
 
   async refreshFreeModels(): Promise<ModelSettings> {
@@ -205,6 +209,11 @@ export class ModelConfigStore {
     );
     if (model?.provider === "maomao" && this.writingModelCatalog)
       return this.writingModelCatalog.resolveRuntime(model);
+    if (this.writingModelCatalog)
+      throw new Error(
+        state.maomaoWritingMessage ||
+          "当前模型不可用，请在设置中刷新云端模型后重新选择。"
+      );
     return resolveSavedModel(state, modelId);
   }
 
@@ -275,12 +284,21 @@ export class ModelConfigStore {
         let maomaoWritingMessage = "";
         if (this.writingModelCatalog) {
           const catalog = await this.writingModelCatalog
-            .getCatalog()
-            .catch(() => ({
-              models: [],
-              defaultModelId: "",
-              message: "云端 writing 模型暂时无法同步，请稍后重新打开设置重试。"
-            }));
+            .getCatalog(options.refreshWriting)
+            .catch((error: unknown) => {
+              maomaoWritingMessage = catalogFailureMessage(error);
+              return null;
+            });
+          // A failed read is not a revocation. Keep disk untouched and never
+          // expose a previous login's configuration or acknowledge a lost edit.
+          if (!catalog) {
+            if (mutate) throw new Error(maomaoWritingMessage);
+            return {
+              ...prepared,
+              settings: { ...settings, models: [], defaultModelId: "" },
+              maomaoWritingMessage
+            };
+          }
           maomaoWritingMessage = catalog.message;
           settings = synchronizeMaomaoWritingModels(
             settings,

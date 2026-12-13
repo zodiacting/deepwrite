@@ -5,6 +5,7 @@ import {
   MATERIAL_KINDS,
   CatalogIndexSnapshotSchema,
   CatalogSnapshotSchema,
+  SCRIPT_BOOK_GENRES,
   createDefaultCreativePlotStages,
   getDefaultLongAgentProfile,
   type Book,
@@ -211,7 +212,7 @@ const referenceBuilders = [
     ) =>
       creationMaterialReferences(
         snapshot,
-        { ...book, bookType: "script" },
+        { ...book, bookType: "script", genre: SCRIPT_BOOK_GENRES[0] },
         kinds
       )
   },

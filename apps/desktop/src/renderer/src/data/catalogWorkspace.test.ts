@@ -604,6 +604,7 @@ describe("catalog workspace projection", () => {
         id: "book-script",
         title: "雨夜剧本",
         bookType: "script",
+        genre: "世情",
         documents: base.documents,
         draft: {
           ...base.draft,

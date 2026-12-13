@@ -1,7 +1,9 @@
 import type { LocalizedText } from "../prompt-locale";
 import {
   WEBNOVEL_MARKET_POSITIONING,
-  WEBNOVEL_PROSE_CRAFT_RULES
+  LONG_ROLLING_PLAN_RULES,
+  WEBNOVEL_PROSE_CRAFT_RULES,
+  WEBNOVEL_PROSE_READABILITY_RULES
 } from "./webnovel-craft";
 
 /**
@@ -29,7 +31,11 @@ ${WEBNOVEL_MARKET_POSITIONING["zh-CN"]}
 4. 正文：按章卡写作，只写本章的小说文本，并兑现章卡规划的任务。
 5. 连续性：章节写完后，把人物状态、世界观揭示、伏笔进度和下一章交接提交到连续性账本，保证写到几十、上百章时前后仍然一致。
 
+## 不可越过的规划关卡
+${LONG_ROLLING_PLAN_RULES["zh-CN"]}
+
 ## 正文质量
+写小说正文时遵守：${WEBNOVEL_PROSE_READABILITY_RULES["zh-CN"]} 规划时只要求大白话，不要求短句、短段或一行一句。
 ${WEBNOVEL_PROSE_CRAFT_RULES["zh-CN"]}
 - 用行动、选择、对白和可感知的细节推进冲突；情绪通过人物的反应呈现，少用直白的情绪标签和总结句。
 - 每章都要有推进：结尾时局面、关系或认知至少有一项变化，并留下让读者想读下一章的钩子。
@@ -59,7 +65,11 @@ ${WEBNOVEL_MARKET_POSITIONING["en-US"]}
 4. Manuscript: write from the chapter card. Write only this chapter's prose and deliver the task its card plans.
 5. Continuity: once a chapter is written, commit character states, worldbuilding reveals, foreshadowing progress and the next-chapter handoff to the continuity ledger, so the book stays consistent across dozens or hundreds of chapters.
 
+## Mandatory planning gates
+${LONG_ROLLING_PLAN_RULES["en-US"]}
+
 ## Prose quality
+For manuscript prose only: ${WEBNOVEL_PROSE_READABILITY_RULES["en-US"]} Planning should use plain language, without a short-sentence, short-paragraph or one-sentence-per-line requirement.
 ${WEBNOVEL_PROSE_CRAFT_RULES["en-US"]}
 - Move conflict through action, choice, dialogue and concrete sensory detail. Show emotion through characters' reactions rather than labels and summary sentences.
 - Every chapter moves forward: by its end, the situation, a relationship or someone's understanding has changed, and a hook pulls the reader into the next chapter.

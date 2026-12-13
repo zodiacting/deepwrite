@@ -241,6 +241,9 @@ export function useConversationRuntimeRegistryCoordinator(
         )
       : undefined;
     const created = options.createController({
+      ...(/^long:[^:]+$/u.test(scope)
+        ? { conversationRole: "planning" as const }
+        : {}),
       ...history?.hooks,
       onPersistenceChange: scheduleConversation,
       ...(persistenceEnabled && options.store.flushPersistence

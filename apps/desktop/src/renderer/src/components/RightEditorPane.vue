@@ -832,7 +832,13 @@ onBeforeUnmount(() => {
         workspaceType: 'short'
       }"
       :current-document-id="document.catalogDocumentId"
-      :disabled="locked || saving || polishBusy"
+      :disabled="locked || polishBusy"
+      :current-document-unsaved="
+        dirty ||
+        saving ||
+        manualSaving ||
+        document.catalogContentLoaded === false
+      "
     />
     <nav
       v-if="showSectionTabs"
@@ -858,12 +864,12 @@ onBeforeUnmount(() => {
           {{ section.title }}
           <span
             v-if="
-              [...bookStyleAnchorSelections.values()].some((chapters) =>
-                chapters.some(
+              bookStyleAnchorSelections
+                .get(`short:${document.workspaceId}`)
+                ?.some(
                   (chapter) =>
                     chapter.kind === 'section' && chapter.id === section.id
                 )
-              )
             "
             class="chapter-style-anchor-badge"
             >{{ translate("extras.webnovelPolish.chapterAnchorBadge") }}</span
@@ -895,97 +901,103 @@ onBeforeUnmount(() => {
     </nav>
 
     <div class="editor-toolbar">
-      <WebnovelPolishMenu
-        v-if="catalogBodyTextKind(document)"
-        :disabled="
-          editorReadOnly || saving || document.catalogContentLoaded === false
-        "
-        :busy="polishBusy"
-        @capture="polishSelection.capture"
-        @action="polishSelection.select"
-      />
       <div
-        v-if="showDraftFileTabs"
-        class="draft-file-tabs"
-        role="tablist"
-        :aria-label="t('valueFile', { arg0: draftUnitLabel })"
+        class="editor-toolbar-actions"
+        @wheel="handleHorizontalOverflowWheel"
       >
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="document.draftFileKind === 'body'"
-          :class="{ 'is-active': document.draftFileKind === 'body' }"
-          @click="emit('selectDraftFile', 'body')"
-        >
-          {{ t("manuscript") }}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          :title="t('stateDescription')"
-          :aria-selected="document.draftFileKind === 'character-state'"
-          :class="{ 'is-active': document.draftFileKind === 'character-state' }"
-          @click="emit('selectDraftFile', 'character-state')"
-        >
-          {{ t("characterState") }}
-        </button>
-      </div>
-      <span v-if="showDraftFileTabs" class="toolbar-separator" />
-      <div class="view-tabs" role="tablist" :aria-label="t('textView')">
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="viewMode === 'edit'"
-          :class="{ 'is-active': viewMode === 'edit' }"
-          @click="selectViewMode('edit')"
-        >
-          {{ t("edit") }}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="viewMode === 'preview'"
-          :class="{ 'is-active': viewMode === 'preview' }"
-          @click="selectViewMode('preview')"
-        >
-          {{ t("preview") }}
-        </button>
-      </div>
-      <span class="toolbar-separator" />
-      <div
-        class="editor-text-tools"
-        role="group"
-        :aria-label="t('textActions')"
-      >
-        <EditorTextTools
-          :can-undo="canUndo"
-          :can-redo="canRedo"
-          :find-panel-open="findPanelOpen"
-          :find-panel-mode="findPanelMode"
-          :version-visible="versionVisible"
-          :format-visible="bodyFormatVisible"
-          :format-disabled="bodyFormatDisabled || formatAllPending"
-          :format-label="
-            document.workspaceType === 'short' ||
-            document.workspaceType === 'script'
-              ? t('formatAllManuscriptBodies')
-              : undefined
+        <WebnovelPolishMenu
+          v-if="catalogBodyTextKind(document)"
+          :disabled="
+            editorReadOnly || saving || document.catalogContentLoaded === false
           "
-          @undo="undo"
-          @redo="redo"
-          @toggle-find="toggleFindPanel"
-          @format="handleFormatBody"
-          @versions="versionOpen = true"
+          :busy="polishBusy"
+          @capture="polishSelection.capture"
+          @action="polishSelection.select"
         />
-        <PreviewOutlinePopover
-          v-if="viewMode === 'preview'"
-          icon-only
-          :content="content"
-          :preview-element="documentPreview"
-          :document-key="activeScrollMemoryKey"
-        />
+        <div
+          v-if="showDraftFileTabs"
+          class="draft-file-tabs"
+          role="tablist"
+          :aria-label="t('valueFile', { arg0: draftUnitLabel })"
+        >
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="document.draftFileKind === 'body'"
+            :class="{ 'is-active': document.draftFileKind === 'body' }"
+            @click="emit('selectDraftFile', 'body')"
+          >
+            {{ t("manuscript") }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :title="t('stateDescription')"
+            :aria-selected="document.draftFileKind === 'character-state'"
+            :class="{
+              'is-active': document.draftFileKind === 'character-state'
+            }"
+            @click="emit('selectDraftFile', 'character-state')"
+          >
+            {{ t("characterState") }}
+          </button>
+        </div>
+        <span v-if="showDraftFileTabs" class="toolbar-separator" />
+        <div class="view-tabs" role="tablist" :aria-label="t('textView')">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="viewMode === 'edit'"
+            :class="{ 'is-active': viewMode === 'edit' }"
+            @click="selectViewMode('edit')"
+          >
+            {{ t("edit") }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="viewMode === 'preview'"
+            :class="{ 'is-active': viewMode === 'preview' }"
+            @click="selectViewMode('preview')"
+          >
+            {{ t("preview") }}
+          </button>
+        </div>
+        <span class="toolbar-separator" />
+        <div
+          class="editor-text-tools"
+          role="group"
+          :aria-label="t('textActions')"
+        >
+          <EditorTextTools
+            :can-undo="canUndo"
+            :can-redo="canRedo"
+            :find-panel-open="findPanelOpen"
+            :find-panel-mode="findPanelMode"
+            :version-visible="versionVisible"
+            :format-visible="bodyFormatVisible"
+            :format-disabled="bodyFormatDisabled || formatAllPending"
+            :format-label="
+              document.workspaceType === 'short' ||
+              document.workspaceType === 'script'
+                ? t('formatAllManuscriptBodies')
+                : undefined
+            "
+            @undo="undo"
+            @redo="redo"
+            @toggle-find="toggleFindPanel"
+            @format="handleFormatBody"
+            @versions="versionOpen = true"
+          />
+          <PreviewOutlinePopover
+            v-if="viewMode === 'preview'"
+            icon-only
+            :content="content"
+            :preview-element="documentPreview"
+            :document-key="activeScrollMemoryKey"
+          />
+        </div>
       </div>
-
       <EditorPaneToggle
         :right-pane="rightPane"
         :right-pane-collapsed="rightPaneCollapsed"

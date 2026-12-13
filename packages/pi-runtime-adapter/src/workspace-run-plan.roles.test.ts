@@ -50,8 +50,12 @@ it("exposes only read and question tools to explicit review runs", () => {
   );
 });
 it("adds plain language requirements and immutable channel boundaries", () => {
-  expect(buildLongConversationRoleRules("planning")).toContain("谁在什么地方");
-  expect(buildLongConversationRoleRules("planning")).toContain("爽点");
+  expect(buildLongConversationRoleRules("planning")).toContain(
+    "人物、目标、选择、因果与变化"
+  );
+  expect(buildLongConversationRoleRules("planning")).toContain(
+    "不预写逐句台词"
+  );
   expect(buildLongConversationRoleRules("drafting")).toContain("禁止修改");
   expect(buildLongConversationRoleRules("review")).toContain("只读");
   expect(buildLongConversationRoleRules("auto")).toBe("");

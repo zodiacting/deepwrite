@@ -132,7 +132,9 @@ describe("commercial web-novel suite delivery", () => {
         )!.content;
       const writing = card("anti-ai-slop");
       const review = card("anti-ai-review");
-      expect(writing.match(/^- \*\*S\d+(?:、S\d+)?\*\*/gmu)).toHaveLength(10);
+      expect(writing).toContain("不逐句打勾，不拆成电报体");
+      expect(writing).toContain("心理、必要的因果说明");
+      expect(writing).not.toContain("情绪写成一个动作");
       expect(writing.length).toBeLessThanOrEqual(2_500);
       expect(review.length).toBeLessThanOrEqual(4_400);
       const standards = [...review.matchAll(/^## S(\d+) (.+)$/gmu)];
@@ -154,13 +156,13 @@ describe("commercial web-novel suite delivery", () => {
         suite === "webnovel-long" ? 4 : suite === "webnovel-short" ? 3 : 1
       );
       expect(delivery.runtime).toHaveLength(
-        suite === "webnovel-long" ? 30 : suite === "webnovel-short" ? 17 : 23
+        suite === "webnovel-long" ? 31 : suite === "webnovel-short" ? 18 : 23
       );
       const version =
         suite === "webnovel-long"
-          ? "1.8.1"
+          ? "1.8.3"
           : suite === "webnovel-short"
-            ? "1.7.2"
+            ? "1.7.4"
             : "1.6.0";
       const manifest = JSON.parse(
         await readFile(join(delivery.source, "manifest.json"), "utf8")
@@ -401,7 +403,8 @@ describe("commercial web-novel suite delivery", () => {
   it("ships consistent long-team length rules and a complete 17-item prose checklist", async () => {
     const delivery = delivered.find(({ suite }) => suite === "webnovel-long")!;
     const preset = webnovelTrackPresetBody("zh-CN", "qidian_serial");
-    expect(preset).toContain("2100–3200 字");
+    expect(preset).toContain("2100–3200字");
+    expect(preset).toContain("不强套反转或半拍断章");
     const team = delivery.bundles.find(
       ({ entry }) => entry.skillId === "maomao-webnovel-long-team"
     )!;
@@ -920,7 +923,7 @@ describe("commercial web-novel suite delivery", () => {
         links += validateCloudWritingMarkdownLinks(
           await cloudWritingBundleEntries(join(delivery.source, entry.skillId))
         );
-    expect(links).toBe(80);
+    expect(links).toBe(82);
     const exemplars = delivered.find(
       (delivery) => delivery.suite === "webnovel-exemplars"
     )!;

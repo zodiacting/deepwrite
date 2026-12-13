@@ -183,6 +183,18 @@ export async function sendMessage(
       : preparedContext;
   if (!resolvedContext) return;
   const { contextSnapshot } = resolvedContext;
+  try {
+    const { prepareInitialBookStyleAnchor } =
+      await import("../../utils/initialBookStyleAnchor");
+    await prepareInitialBookStyleAnchor(api, contextSnapshot);
+  } catch (error) {
+    // Planning remains usable. The runtime's mandatory prose gate stops drafting
+    // if no real passage could be obtained; it never falls back to a slogan.
+    ctx.options.onContextWarning?.(
+      formatError(error, "真实文风片段未就绪，写正文前请指定样章或章节锚点。")
+    );
+  }
+  if (ctx.epoch !== sendEpoch || ctx.sessionId.value !== sendSessionId) return;
   if (
     preparedRewrite &&
     !conversationMessageRewriteIsCurrent(ctx.messages.value, preparedRewrite)

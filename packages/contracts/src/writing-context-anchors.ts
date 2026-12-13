@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  InitialStyleAnchorSchema,
+  type InitialStyleAnchor
+} from "./initial-style-anchor";
 import { createShortWorkspaceContentRevision } from "./workspace";
 import {
   WRITING_CONTEXT_MAX_CHARACTERS,
@@ -21,7 +25,7 @@ export const WEBNOVEL_NARRATIVE_MODES = [
   "standard_webnovel"
 ] as const satisfies readonly WebnovelNarrativeMode[];
 export const DEFAULT_WEBNOVEL_NARRATIVE_MODE: WebnovelNarrativeMode =
-  "shortdrama_adapted";
+  "standard_webnovel";
 export const NARRATIVE_MODE_START = "<!-- maomao:narrative-mode:start -->";
 export const NARRATIVE_MODE_END = "<!-- maomao:narrative-mode:end -->";
 const GENRE_SUITE_START = "<!-- maomao:genre-suite:start -->";
@@ -223,7 +227,8 @@ export function upsertStyleAnchorInAgentsMd(
   existingContent: string,
   rawExcerpt: string,
   source?: Exclude<StyleAnchorSource, "none">,
-  chapters: readonly BookStyleAnchorChapter[] = []
+  chapters: readonly BookStyleAnchorChapter[] = [],
+  initialSample?: InitialStyleAnchor
 ):
   | {
       ok: true;
@@ -232,10 +237,16 @@ export function upsertStyleAnchorInAgentsMd(
       totalChars: number;
       truncatedExcerpt: boolean;
     }
-  | Failure<"empty_excerpt" | "invalid_chapters"> {
+  | Failure<"empty_excerpt" | "invalid_chapters" | "invalid_sample"> {
   const excerpt = normalize(rawExcerpt).trim();
   let existing = normalize(existingContent);
   if (!excerpt) return failure("empty_excerpt", existing);
+  if (
+    source === "initial_excerpt" &&
+    (!InitialStyleAnchorSchema.safeParse(initialSample).success ||
+      initialSample?.excerpt !== excerpt)
+  )
+    return failure("invalid_sample", existing);
   if (
     source === "book_chapters" &&
     !BookStyleAnchorChaptersSchema.safeParse(chapters).success
@@ -263,13 +274,22 @@ export function upsertStyleAnchorInAgentsMd(
           `<!-- maomao:style-chapters:${encodeURIComponent(JSON.stringify(chapters))} -->`
         ]
       : []),
-    ...(source === "initial_preset"
+    ...(source === "initial_excerpt" && initialSample
+      ? [
+          `<!-- maomao:initial-style-source:${encodeURIComponent(JSON.stringify({ ...initialSample, excerpt: undefined }))} -->`
+        ]
+      : []),
+    ...(source === "initial_preset" || source === "initial_excerpt"
       ? [
           `<!-- maomao:initial-style-revision:${createShortWorkspaceContentRevision(clipped)} -->`
         ]
       : []),
     "## 本书文风锚点（Style Anchor）",
-    "以下为作者选定的本书标杆正文片段。撰写正文时请对齐其句长节奏、断句呼吸感、对白密度与叙事口吻，但严禁照搬原句或剧情：",
+    source === "initial_excerpt"
+      ? "以下为开书匹配的真实正文片段，可由作者手选章节替换。仅学习句式、节奏、对白与叙述口吻，严禁照搬原句、人物或剧情："
+      : source === "initial_preset"
+        ? "以下为旧版开书风格说明，不是真实正文样章："
+        : "以下为作者选定的本书标杆正文片段。撰写正文时请对齐其句长节奏、断句呼吸感、对白密度与叙事口吻，但严禁照搬原句或剧情：",
     "",
     ...clipped.split("\n").map((line) => `> ${line}`),
     STYLE_END
@@ -415,6 +435,7 @@ export {
 export type StyleAnchorSource =
   | "none"
   | "initial_preset"
+  | "initial_excerpt"
   | "book_chapter_1"
   | "book_chapters"
   | "author_prose"
@@ -431,6 +452,8 @@ export function styleAnchorSourceFromAgentsMd(
     return "author_prose";
   const block = extractStyleAnchorBlockFromAgentsMd(content);
   if (!block) return "none";
+  if (block.includes("<!-- maomao:style-source:initial_excerpt -->"))
+    return "initial_excerpt";
   if (block.includes("<!-- maomao:style-source:author_prose -->"))
     return "author_prose";
   if (
@@ -455,6 +478,58 @@ export function styleAnchorSourceFromAgentsMd(
   if (/<!--\s*maomao:style-source:\s*book_chapter_1\s*-->/u.test(block))
     return "book_chapter_1";
   return "author_prose";
+}
+
+export function styleAnchorExcerptFromAgentsMd(content: string): string {
+  const block = extractStyleAnchorBlockFromAgentsMd(content);
+  if (block === null) {
+    const all = headings(normalize(content));
+    const anchor = all.find((heading) =>
+      /文风锚点|style anchor/iu.test(heading.text)
+    );
+    if (!anchor) return "";
+    const end =
+      all.find(
+        (heading) =>
+          heading.start > anchor.start && heading.level <= anchor.level
+      )?.start ?? content.length;
+    return clip(
+      normalize(content).slice(anchor.end, end).trim(),
+      STYLE_ANCHOR_MAX_CHARACTERS
+    );
+  }
+  return block
+    .split("\n")
+    .filter((line) => line.startsWith("> "))
+    .map((line) => line.slice(2))
+    .join("\n")
+    .trim();
+}
+
+/** A damaged/truncated initial sample must never become an apparently valid anchor. */
+export function initialStyleAnchorFromAgentsMd(
+  content: string
+): InitialStyleAnchor | null {
+  if (styleAnchorSourceFromAgentsMd(content) !== "initial_excerpt") return null;
+  const block = extractStyleAnchorBlockFromAgentsMd(content) ?? "";
+  const match = /<!-- maomao:initial-style-source:([^\s]+) -->/u.exec(block);
+  const excerpt = styleAnchorExcerptFromAgentsMd(content);
+  if (
+    !match ||
+    !block.includes(
+      `<!-- maomao:initial-style-revision:${createShortWorkspaceContentRevision(excerpt)} -->`
+    )
+  )
+    return null;
+  try {
+    const result = InitialStyleAnchorSchema.safeParse({
+      ...JSON.parse(decodeURIComponent(match[1]!)),
+      excerpt
+    });
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Stable chapter identity; the prose itself remains in the existing anchor block. */

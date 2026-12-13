@@ -1,4 +1,8 @@
-import { applyWritingContextPolicy } from "./writing-context-policy";
+import {
+  applyWritingContextPolicy,
+  isNovelWritingContext,
+  writingContextRole
+} from "./writing-context-policy";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import {
   isExemplarSkill,
@@ -45,6 +49,15 @@ function selectedEntries(input: AgentRunInput) {
 export function isTeamOrchestrationSkill(skill: { id: string }): boolean {
   return /^cloud:maomao-(?:webnovel-(?:long|short)|shortdrama)-team(?::|$)/u.test(
     skill.id
+  );
+}
+
+/** A novel draft needs the reviewed genre advice, not the planning manuals. */
+export function isPlanningHandbook(skill: AttachedSkillSnapshot): boolean {
+  return (
+    /^cloud:maomao-webnovel-(?:long-market|long-pacing|short-structure)(?::|$)/u.test(
+      skill.id
+    ) && !(skill.id.includes(":ref:") && isGenreCraft(skill))
   );
 }
 
@@ -347,11 +360,14 @@ export function selectedSkillPreparation(
   input = applyWritingContextPolicy(input);
   const entries = selectedEntries(input);
   if (!entries.length) return undefined;
+  const drafting =
+    isNovelWritingContext(input) && writingContextRole(input) === "drafting";
   const suppressGenericExemplar =
     !input.teamDispatchOnly && hasUserStyleExemplarOverride(input);
   const references = selectRelevantSkillReferences(input, entries).filter(
     (skill) =>
       !isTeamOrchestrationSkill(skill) &&
+      !(drafting && isPlanningHandbook(skill)) &&
       !(suppressGenericExemplar && isExemplarSkill(skill))
   );
   const required = [...entries, ...references];
@@ -395,11 +411,16 @@ export function selectedSkillPreparation(
           .filter((block) => block.type === "text")
           .map((block) => block.text)
           .join("\n");
-        if (!text.includes(skill.content))
+        // Role-scoped tools trim the returned body. Whitespace at the file
+        // boundary is not evidence that an authorized skill failed to load.
+        if (!text.includes(skill.content.trim()))
           throw new Error("Selected skill was not loaded");
-        // Keep explicit cloud authorization and load-failure behavior, while
-        // withholding the team lead's dispatch handbook from the main agent.
-        if (!isTeamOrchestrationSkill(skill)) bodies.push(text);
+        // Validate every selected entry, even when its manual is not auto-injected.
+        if (
+          !isTeamOrchestrationSkill(skill) &&
+          !(drafting && isPlanningHandbook(skill))
+        )
+          bodies.push(text);
         forward({
           type: "tool_execution_end",
           toolCallId,

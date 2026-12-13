@@ -1,4 +1,10 @@
-import type { LongConversationRole } from "@maomaoxiezuo/contracts";
+import {
+  NOVEL_CHAPTER_PLAN_RULES,
+  NOVEL_PREMISE_RULES,
+  LONG_ROLLING_PLAN_RULES,
+  WEBNOVEL_PROSE_READABILITY_RULES,
+  type LongConversationRole
+} from "@maomaoxiezuo/contracts";
 import { PLANNING_PLAIN_LANGUAGE_GUIDANCE } from "./chapter-card-policy";
 import type { PromptLocale } from "@maomaoxiezuo/contracts";
 
@@ -24,10 +30,13 @@ const LONG_WORKSPACE_QUERY_RULES_ZH = `【对象定位】
 - 叶子对象不要 list，直接 read：worlditem_、storyplot_、connection_、placement_、beat_、character_overview、人物阶段的 character_、旧 draft 阶段的 chapter_。list 返回的 id 不一定能继续作为 scope_id。
 - read 默认返回完整文本；range=head 或 tail 配合 max_chars 读取开头或结尾，默认 2,000、上限 8,000 字符；单独传 max_chars 时默认读开头片段。片段和 search 命中都不等于完整读取，修改已有文本前仍须 read 全文。全文未变且仍在上下文时，重复 read 只提示沿用上文；剪枝或摘要移出原文后会重新返回全文。
 - 写章节先读本章章卡和上一章正文结尾（range=tail）；章卡写作上下文够用就直接写，缺什么只读那一个对象。章卡没有写作上下文时照章卡写，不额外提问。
-- 写正文时不读人物 history、relationships 或整份 core_profile，不读没出场的人物、本章不涉及的设定，也不读其他章的整章正文；需要时只读片段。若章卡与实际结尾或最新人物状态有出入，以实际为准并在交回时说明。新事实留入连续性账本，不抄进后续章卡。`;
+- 写正文时先复用已有上下文；章卡未交代出场人物的动机、关系、口吻或能力时，按需读取该人物的 core_profile、relationships、current_state 或相关 history。不要读取无关人物或整本历史；必要的事实不能仅凭章卡简写猜测。若章卡与实际结尾或最新人物状态有出入，以实际为准并在交回时说明。新事实留入连续性账本，不抄进后续章卡。`;
 
 const LONG_WORKSPACE_WRITE_RULES_ZH = `【章卡与写作】
-规划不读取样章或文风锚点。章卡写清当前场景、主角当下目标、主角主动动作、具体阻滞、本章可见变化、结尾动作或台词；只写本书已经确认的事实。正文表达不引入外部情节。由同一智能体按任务完成写作、自检与修订；自检先定位问题，要求改稿时直接修订授权段落并复核，保持原声线。
+规划不读取样章或文风锚点；人物动机、关系、知识与说话习惯是人物事实，按需读取。${NOVEL_CHAPTER_PLAN_RULES["zh-CN"]}
+${NOVEL_PREMISE_RULES["zh-CN"]}
+${LONG_ROLLING_PLAN_RULES["zh-CN"]}
+正文表达不引入外部情节。由同一智能体按任务完成写作、自检与修订；自检先定位问题，要求改稿时直接修订授权段落并复核，保持原声线。
 用户要求写下一章而下一章没有章卡时，若本轮有 ask_user_question，先问一次是否由你拟卡供作者确认，或暂不写；作者给要点或确认后再建卡和写作。若本轮没有提问工具，说明缺少章卡并等待作者提供或确认，不要自行创建章卡或写正文。
 
 【创建】
@@ -70,10 +79,13 @@ Every object is addressed by one stable business id, and its prefix sets its typ
 - Never list leaf objects; read them instead: worlditem_, storyplot_, connection_, placement_, beat_, character_overview, a character_ on the character stage and a chapter_ on the legacy draft stage. An id returned by list is not automatically a valid next scope_id.
 - read returns full text by default. Use range=head or tail with max_chars for an excerpt (default 2,000, maximum 8,000 characters); max_chars alone defaults to a head excerpt. Excerpts and search hits do not count as a full read; read existing text in full before editing. Re-reading unchanged text still retained in context returns a reminder; after pruning or a summary removes it, read returns the full text again.
 - Before drafting, read this chapter's card and the preceding manuscript ending (range=tail). If its writing context suffices, start writing; otherwise read only the missing object. If the card has no writing-context section, write from the card without another question.
-- While drafting, do not read character history, relationships or entire core profiles, absent characters, unrelated setting, or entire other chapters; use excerpts as needed. Actual manuscript endings and current character states take precedence over a stale card; report the discrepancy in the handoff. Put new facts in the continuity ledger, not later chapter cards.`;
+- Reuse the current context first. When a chapter card lacks a present character’s motives, voice, relationships or abilities, read the relevant profile, relationships, current state or history. Avoid unrelated material; never guess missing facts from a terse card. Actual manuscript endings and current character states take precedence over a stale card; report the discrepancy in the handoff. Put new facts in the continuity ledger, not later chapter cards.`;
 
 const LONG_WORKSPACE_WRITE_RULES_EN = `[Chapter cards and drafting]
-Planning does not read samples or style anchors. A chapter card states the current scene, protagonist goal and active choice, concrete obstacle, visible change and ending action or line, using confirmed book facts. Expression references must not introduce outside plot. The same agent drafts, reviews and revises: identify problems first, then revise authorized passages when requested and recheck them, preserving their voice.
+Planning does not read samples or style anchors; motives, relationships, knowledge and speech habits remain character facts and may be read when needed. ${NOVEL_CHAPTER_PLAN_RULES["en-US"]}
+${NOVEL_PREMISE_RULES["en-US"]}
+${LONG_ROLLING_PLAN_RULES["en-US"]}
+Expression references must not introduce outside plot. The same agent drafts, reviews and revises: identify problems first, then revise authorized passages when requested and recheck them, preserving their voice.
 If the user asks for the next chapter but it has no card, use ask_user_question once when available to ask whether to draft a card for the author's confirmation or wait. Create the card and draft only after the author supplies points or confirms. When the question tool is unavailable, report the missing card and wait for the author to supply or confirm it; do not create the card or draft the chapter.
 
 [Creating]
@@ -122,6 +134,8 @@ export function buildLongWorkspaceRules(
     : LONG_WORKSPACE_WRITE_RULES_ZH;
   const scopedWriteRules = proseOnly
     ? writeRules
+        .replace(NOVEL_CHAPTER_PLAN_RULES[locale], "")
+        .replace(LONG_ROLLING_PLAN_RULES[locale], "")
         .replace(
           /(?:【创建】|\[Creating\])[\s\S]*?(?=【修改与删除】|\[Editing and deleting\])/u,
           ""
@@ -200,8 +214,9 @@ export function buildLongConversationRoleRules(
   if (role === "planning")
     return `【规划 / 大纲通道】
 只处理规划、人物设定与章卡。禁止创建或修改章节正文，禁止调用 propose_continuity_commit；要写正文时请作者切至「正文写作」。
+梳理事实前先读对应的已保存资料。把原文直接说明的事和你补想的动机、归属、身份、时间、世界规则分开。关键事实用最短原文作证，证据不能推出的只列为待定设想。作者没采纳的旧回复不能反过来证明设想。按长篇网文规划，让下一章由人物上一次选择的后果引出，不按短剧集数切剧情。
 ${PLANNING_PLAIN_LANGUAGE_GUIDANCE}`;
   if (role === "drafting")
-    return "【正文写作通道】\n按已确认章卡写正文并提交连续性记录。禁止修改卷、剧情点、大纲、人物核心档案、章卡及其标题或关系；缺项或方向需调整时请作者切至「规划 / 大纲」。自动预载章卡末尾的「写作叮嘱」只指导语气、避坑与重点，不复制进正文。";
-  return "【审稿 / 质检通道】\n本通道只读。读取已有正文、章卡和事实，输出具体问题与修改建议；禁止创建、修改、删除正文、章卡、结构或提交连续性记录。需要采纳时请作者切至对应的规划或正文通道。";
+    return `【正文写作通道】\n按已确认章卡写长篇网文。${WEBNOVEL_PROSE_READABILITY_RULES["zh-CN"]}\n正文和入账分开：写章只交正文提案；作者明确接受正文并要求入账时才单独提交连续性记录。禁止修改卷、剧情点、大纲、人物核心档案、章卡及其标题或关系；缺项或方向需调整时请作者切至「规划 / 大纲」。自动预载章卡末尾的「写作叮嘱」只指导语气、避坑与重点，不复制进正文。`;
+  return "【审稿 / 质检通道】\n本通道只读。读取已有正文、章卡和事实，输出具体问题与修改建议；禁止创建、修改、删除正文、章卡、结构或提交连续性记录。顺着人物走一遍，核对地点、物件、在场者的见闻和章尾停点。再看叙述有没有人物自己的判断，哪些段落只剩镜头、气氛套话或重复反应。指出原句和对理解或追读的影响，不为凑建议硬挑毛病。需要采纳时请作者切至对应的规划或正文通道。";
 }

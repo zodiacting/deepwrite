@@ -135,6 +135,12 @@ export default {
     noText: "无文字消息"
   },
   longConversationCoordinator: {
+    workflowModelRequired: "请在设置中刷新云端模型并选择可用模型。",
+    workflowCardRequired: "未找到有效的待写章卡。请保存章卡后重新确认。",
+    workflowDraftOccupied:
+      "当前对话有未发送的草稿，已保留。处理草稿后请重新选择任务。",
+    workflowSourceChanged:
+      "作品资料刚刚更新，任务未发送。请重新核对目标章节和内容。",
     theNovelContextConversationModelSettingsOrInputChanged:
       "长篇上下文、会话、模型设置或输入内容已切换，本次发送已取消。",
     savingAndPreparingToSendWaitBeforeYou:

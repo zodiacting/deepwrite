@@ -63,14 +63,31 @@ describe("application language", () => {
     expect(api.list).toHaveBeenCalledTimes(1);
   });
 
-  it("uses system language when startup cannot read preferences", async () => {
+  it("starts in Chinese on an English system with default preferences", async () => {
+    const root = { lang: "", dataset: {} as DOMStringMap };
+    await initializeAppLanguage(
+      {
+        list: vi.fn(async () => ({
+          persisted: false,
+          settings: createDefaultGeneralSettings()
+        }))
+      },
+      "en-US",
+      root
+    );
+    expect(root.lang).toBe("zh-CN");
+    expect(locale.value).toBe("zh-CN");
+    expect(root.dataset.appLanguage).toBe("zh-CN");
+  });
+
+  it("uses Chinese when startup cannot read preferences", async () => {
     const root = { lang: "", dataset: {} as DOMStringMap };
     await initializeAppLanguage(
       { list: vi.fn().mockRejectedValue(new Error("unavailable")) },
       "en-GB",
       root
     );
-    expect(root.lang).toBe("en-US");
+    expect(root.lang).toBe("zh-CN");
     expect(takeInitialGeneralSettings()).toBeUndefined();
   });
 });

@@ -106,6 +106,7 @@ export interface BuildLongWorkspaceToolsInput extends TeamDispatchToolsInput {
   workspace: LongWorkspaceRuntimeContext;
   profile: LongAgentProfile;
   conversationRole?: LongConversationRole | undefined;
+  continuityTargetId?: string | undefined;
   sessionId: string;
   runId: string;
   writeApprovalMode?: AgentWriteApprovalMode;

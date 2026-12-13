@@ -7,6 +7,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  toRaw,
   watch
 } from "vue";
 import {
@@ -34,6 +35,8 @@ import type { CreateCreativeBookPayload } from "./WorkspaceDialogLayer.types";
 import type { CreateBookWebnovelPresetText } from "../utils/createBookWebnovelPresetText";
 import type { WebnovelTrackPresetId } from "../utils/webnovelOnboardingPrompts";
 import PopupSelect from "./PopupSelect.vue";
+import StoryDriveFields from "./StoryDriveFields.vue";
+import { blankChoice, type StoryChoice } from "../utils/storyDrives";
 
 const t = createScopedTranslator("components.createBookDialog");
 const longBookDefaultSkills: LinkedSkillIdsByKind = {
@@ -41,14 +44,10 @@ const longBookDefaultSkills: LinkedSkillIdsByKind = {
     "cloud:maomao-webnovel-long-team",
     "cloud:maomao-webnovel-long-market",
     "cloud:maomao-webnovel-long-pacing",
-    "cloud:maomao-webnovel-long-prose",
-    "cloud:maomao-webnovel-exemplars"
+    "cloud:maomao-webnovel-long-prose"
   ],
   plot: ["cloud:maomao-webnovel-long-pacing"],
-  style: [
-    "cloud:maomao-webnovel-long-prose",
-    "cloud:maomao-webnovel-exemplars"
-  ],
+  style: ["cloud:maomao-webnovel-long-prose"],
   other: []
 };
 
@@ -127,7 +126,8 @@ const longBookDefaultsPending = computed(
 );
 const webnovelText = ref<CreateBookWebnovelPresetText | null>(null);
 const applyWebnovelPreset = ref(true);
-const genreSuiteId = ref("short_family_slap");
+const storyChoice = ref<StoryChoice>(blankChoice());
+const genreSuiteId = ref("free");
 const trackPresetId = ref<WebnovelTrackPresetId>("short_twist");
 const narrativeMode = ref<WebnovelNarrativeMode>(
   DEFAULT_WEBNOVEL_NARRATIVE_MODE
@@ -135,7 +135,17 @@ const narrativeMode = ref<WebnovelNarrativeMode>(
 const activeSuiteOptions = computed(() =>
   workspaceType.value === "script" || !webnovelText.value
     ? []
-    : webnovelText.value.suiteOptions(workspaceType.value, genre.value)
+    : [
+        {
+          value: "free",
+          label: locale.value === "en-US" ? "Free writing" : "自由创作",
+          description:
+            locale.value === "en-US"
+              ? "No prescribed plot"
+              : "不预设开篇、冲突或解法"
+        },
+        ...webnovelText.value.suiteOptions(workspaceType.value, genre.value)
+      ]
 );
 const activeSuite = computed(() =>
   workspaceType.value === "script" || !webnovelText.value
@@ -149,19 +159,15 @@ const activeSuite = computed(() =>
 function syncSuiteDefaults(suiteId?: string | null): void {
   if (workspaceType.value === "script") return;
   if (!webnovelText.value) {
-    genreSuiteId.value =
-      workspaceType.value === "short"
-        ? "short_family_slap"
-        : "xuanhuan_scholar";
-    trackPresetId.value =
-      workspaceType.value === "short" ? "short_twist" : "qidian_serial";
+    genreSuiteId.value = "free";
+    trackPresetId.value = "none";
     narrativeMode.value = DEFAULT_WEBNOVEL_NARRATIVE_MODE;
     return;
   }
   const suite = webnovelText.value.defaultSuiteFor(
     workspaceType.value,
     genre.value,
-    suiteId
+    suiteId ?? "free"
   );
   genreSuiteId.value = suite.id;
   trackPresetId.value = suite.trackPresetId;
@@ -203,8 +209,9 @@ function submit(): void {
     : {};
   const setup = () => ({
     applyWebnovelPreset: applyWebnovelPreset.value,
-    trackPresetId: trackPresetId.value,
+    trackPresetId: "none" as const,
     genreSuiteId: genreSuiteId.value,
+    storyChoice: structuredClone(toRaw(storyChoice.value)),
     narrativeMode: narrativeMode.value,
     afterCreateAction: "workspace" as const
   });
@@ -464,20 +471,8 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
                   activeSuite.hint[locale === "en-US" ? "en-US" : "zh-CN"]
                 }}</small>
               </label>
-              <label class="create-short-book-field">
-                <span>{{ webnovelText.track }}</span>
-                <PopupSelect
-                  :model-value="trackPresetId"
-                  :options="webnovelText.options"
-                  :accessible-label="webnovelText.track"
-                  :disabled="submitting"
-                  :menu-z-index="2100"
-                  @update:model-value="
-                    trackPresetId = String($event) as WebnovelTrackPresetId
-                  "
-                />
-              </label>
             </div>
+            <StoryDriveFields v-model="storyChoice" />
             <label class="create-short-book-field narrative-mode-field">
               <span>{{ webnovelText.narrativeModeLabel }}</span>
               <PopupSelect

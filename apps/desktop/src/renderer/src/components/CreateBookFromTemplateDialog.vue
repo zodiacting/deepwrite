@@ -101,17 +101,19 @@ function submit() {
     uiMessage.warning(error);
     return;
   }
-  emit("submit", {
-    workspaceType: selected.value.configuration.workspaceType,
-    genre: selected.value.configuration.genre,
+  const source = selected.value.configuration;
+  const common = {
     templateId: selected.value.id,
     title: title.value.trim(),
-    ...(selected.value.configuration.linkedAgentTeamIds
-      ? {
-          linkedAgentTeamIds: selected.value.configuration.linkedAgentTeamIds
-        }
+    ...(source.linkedAgentTeamIds
+      ? { linkedAgentTeamIds: source.linkedAgentTeamIds }
       : {})
-  });
+  };
+  if (source.workspaceType === "script") {
+    emit("submit", { ...common, workspaceType: "script", genre: source.genre });
+  } else {
+    emit("submit", { ...common, workspaceType: "short", genre: source.genre });
+  }
 }
 </script>
 <template>

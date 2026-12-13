@@ -106,7 +106,7 @@ export function createDefaultGeneralSettings(): GeneralSettings {
     permissionMode: "auto-approve",
     autoSave: true,
     versionHistoryEnabled: false,
-    language: "auto",
+    language: "zh-CN",
     showInMenuBar: true,
     taskNotification: false,
     externalControlEnabled: false,

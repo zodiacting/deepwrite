@@ -11,20 +11,20 @@ import {
   type DualModelWorkflowPreferences
 } from "../utils/dualModelWorkflowPreferences";
 import {
-  genreStyleAnchorForBook,
   webnovelGenreSuiteAnchorBody,
   webnovelNarrativeModeBody,
   webnovelTrackPresetBody
 } from "../utils/webnovelOnboardingPrompts";
+import { type StoryChoice } from "../utils/storyDrives";
 import {
   DEFAULT_WEBNOVEL_NARRATIVE_MODE,
   upsertGenreSuiteInAgentsMd,
   upsertNarrativeModeInAgentsMd,
-  upsertStyleAnchorInAgentsMd,
   upsertTrackPresetInAgentsMd
 } from "@maomaoxiezuo/contracts/renderer";
 import type { WebnovelNarrativeMode } from "@maomaoxiezuo/contracts/renderer";
 import { mergeBookAgentsMd } from "../utils/bookAgentsMd";
+import { ensureInitialBookStyleAnchor } from "../utils/initialBookStyleAnchor";
 
 export interface CreateBookWebnovelStagePatch {
   modelId?: string;
@@ -70,7 +70,6 @@ async function bindRecommendedSkills(
   if (!cloudSkills) return;
   const catalog = await cloudSkills.syncCatalog();
   const preferred = [
-    "maomao-webnovel-exemplars",
     "maomao-webnovel-short-structure",
     "maomao-webnovel-short-prose",
     ...(presetId !== "short_twist" && presetId !== "none"
@@ -137,45 +136,36 @@ export async function applyCreateBookWebnovelSetup(
   };
   const narrativeMode: WebnovelNarrativeMode =
     setup.narrativeMode ?? DEFAULT_WEBNOVEL_NARRATIVE_MODE;
-
-  if (!setup.applyWebnovelPreset) {
+  const prepareInitialAnchor = async () => {
     try {
-      const saved = await mergeBookAgentsMd(api, book, (content) =>
-        upsertNarrativeModeInAgentsMd(
-          content,
-          webnovelNarrativeModeBody(getActiveLocale(), narrativeMode)
-        )
+      await ensureInitialBookStyleAnchor(
+        api,
+        book,
+        [input.genre, setup.genreSuiteId].filter(Boolean).join(" ")
       );
-      if (!saved.ok)
-        uiMessage.warning("作品已创建，但创作轨道未能写入 AGENTS.md。");
-    } catch {
-      uiMessage.warning("作品已创建，但创作轨道未能写入 AGENTS.md。");
+    } catch (error) {
+      uiMessage.warning(
+        error instanceof Error
+          ? error.message
+          : "真实文风片段未就绪，请指定真实样章或章节锚点后再写正文。"
+      );
     }
-    await finish();
-    return;
-  }
+  };
 
   try {
     const body = webnovelTrackPresetBody(
       getActiveLocale(),
       setup.trackPresetId
     );
-    const anchor = genreStyleAnchorForBook(
-      input.workspaceType,
-      input.genre,
-      input.title,
-      setup.trackPresetId,
-      narrativeMode,
-      setup.genreSuiteId
-    );
     const suiteBody = webnovelGenreSuiteAnchorBody(
       workspaceType,
       input.genre,
-      setup.genreSuiteId
+      setup.genreSuiteId,
+      setup.storyChoice
     );
     const merged = await mergeBookAgentsMd(api, book, (content) => {
       let nextContent = content;
-      if (setup.trackPresetId !== "none") {
+      if (setup.applyWebnovelPreset && setup.trackPresetId !== "none") {
         const tracked = upsertTrackPresetInAgentsMd(content, body);
         if (!tracked.ok) return tracked;
         nextContent = tracked.content;
@@ -186,12 +176,7 @@ export async function applyCreateBookWebnovelSetup(
       );
       if (!mode.ok) return mode;
       const suite = upsertGenreSuiteInAgentsMd(mode.content, suiteBody);
-      if (!suite.ok || !anchor) return suite;
-      return upsertStyleAnchorInAgentsMd(
-        suite.content,
-        anchor,
-        "initial_preset"
-      );
+      return suite;
     });
     if (!merged.ok)
       uiMessage.warning(
@@ -206,5 +191,6 @@ export async function applyCreateBookWebnovelSetup(
   } catch {
     uiMessage.warning("作品已创建，但推荐云端技能未能绑定。");
   }
+  await prepareInitialAnchor();
   await finish();
 }

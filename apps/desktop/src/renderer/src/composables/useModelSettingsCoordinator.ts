@@ -67,11 +67,15 @@ export function useModelSettingsCoordinator(
       ) {
         return;
       }
+      settingsStore.modelError = null;
       applyLoadedModelSettings(settings);
       if (settings.maomaoWritingMessage)
         uiMessage.warning(settings.maomaoWritingMessage);
-    } catch {
-      // The store retains a retriable error for the active feature surface.
+    } catch (error) {
+      if (requestSequence !== modelSettingsRequestSequence) return;
+      settingsStore.modelError =
+        getErrorDetail(error) ?? t("failedToLoadOfficialModels");
+      uiMessage.warning(settingsStore.modelError);
     }
   }
 

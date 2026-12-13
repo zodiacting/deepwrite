@@ -27,25 +27,24 @@ describe("built-in agent role prompts", () => {
     }
   });
 
-  it("enforces the shared webnovel opening, information budget, and flexible rhythm rules in both languages", () => {
+  it("preserves natural narration without forcing sentence or action quotas", () => {
     for (const key of ["long", "short"] as const) {
       const zh = builtinAgentSystemPrompt(key, "zh-CN");
       const en = builtinAgentSystemPrompt(key, "en-US");
-      expect(zh).toContain("2–3 人、至多 4 人");
-      expect(zh).toContain("1 个触发、效果和限制");
-      expect(zh).toContain("章节与信息预算");
-      expect(zh).toContain("按题材与已授权参考卡灵活安排");
-      expect(zh).toContain("禁止提前剧透底牌");
-      expect(zh).toContain("末段跳场硬凑钩子");
-
-      expect(en).toContain("2–3 named characters (max 4)");
-      expect(en).toContain("trigger, effect, limit");
-      expect(en).toContain("Chapter budget");
-      expect(en).toContain(
-        "Let genre and authorized reference cards set flexible pacing"
+      expect(zh).toContain("允许自然叙述、必要的因果说明");
+      expect(zh).toContain("不给每句对白配动作");
+      expect(zh).toContain("作者明确要求的格式和篇幅仍须遵守");
+      expect(zh).toContain("直接写作与续写不追加去AI味重写流程");
+      expect(zh).not.toMatch(
+        /情绪写成一个动作|主力段落在|≥65%|默认短剧改编向/u
       );
-      expect(en).toContain("Do not pre-spoil reveals");
-      expect(en).toContain("teleport scenes at the ending");
+      expect(en).toContain(
+        "Limited viewpoint constrains unknown facts, not thinking"
+      );
+      expect(en).toContain(
+        "Drafting and continuation do not trigger an additional anti-AI rewrite"
+      );
+      expect(en).not.toMatch(/>=65%|defaulting to short-drama adaptation/u);
     }
   });
 
@@ -89,17 +88,12 @@ describe("built-in agent role prompts", () => {
   });
 });
 
-it("shares Chinese webnovel residual checks while retaining character voice", () => {
+it("keeps factual continuity, viewpoint and genre-specific choices", () => {
   for (const key of ["long", "short"] as const) {
     const zh = builtinAgentSystemPrompt(key, "zh-CN");
-    for (const rule of [
-      "例证后不复述点题",
-      "立虚靶",
-      "舞台铺垫",
-      "真人毛边感",
-      "至少三处且至少两类",
-      "S8/S9、只读与全章读数不参与聚合"
-    ])
-      expect(zh).toContain(rule);
+    expect(zh).toContain("维护人物知识、能力、时间、空间与物品连续性");
+    expect(zh).toContain("不擅自改为短剧");
+    expect(zh).toContain("触发、效果、任务、结算和限制");
+    expect(zh).toContain("禁止提前剧透底牌");
   }
 });

@@ -1,10 +1,13 @@
 import {
   parseNarrativeModeFromAgentsMd,
+  extractGenreSuiteBlockFromAgentsMd,
+  upsertGenreSuiteInAgentsMd,
   upsertNarrativeModeInAgentsMd,
   upsertStyleAnchorInAgentsMd,
   type WebnovelNarrativeMode,
   styleAnchorSourceFromAgentsMd,
   styleAnchorChaptersFromAgentsMd,
+  initialStyleAnchorFromAgentsMd,
   type BookStyleAnchorChapter,
   type MaomaoxiezuoApi
 } from "@maomaoxiezuo/contracts/renderer";
@@ -13,11 +16,14 @@ import {
   booksWithStyleAnchor,
   booksWithLegacyAutoAnchor
 } from "../composables/bookStyleAnchorState";
+import { bookInitialStyleAnchors } from "../composables/bookStyleAnchorState";
 import { createScopedTranslator } from "../i18n";
 import {
+  webnovelGenreSuiteAnchorBody,
   webnovelNarrativeModeBody,
   type WebnovelOnboardingLocale
 } from "./webnovelOnboardingPrompts";
+import { blankChoice } from "./storyDrives";
 
 export type BookAgentsMdApi = Pick<MaomaoxiezuoApi, "long"> &
   Partial<Pick<MaomaoxiezuoApi, "catalog">>;
@@ -31,6 +37,7 @@ export interface WritableBook {
 export type BookStyleAnchorKind =
   | "none"
   | "initial_preset"
+  | "initial_excerpt"
   | "fingerprint"
   | "author_prose"
   | "book_chapter"
@@ -40,6 +47,7 @@ export interface BookAgentsMdInspection {
   narrativeMode: WebnovelNarrativeMode | null;
   chapters: BookStyleAnchorChapter[];
   hasTrackPreset: boolean;
+  generatedStoryRulesPreview: string;
   trackPresetPreview: string;
   styleAnchorKind: BookStyleAnchorKind;
   styleAnchorText: string;
@@ -96,6 +104,9 @@ export function inspectBookAgentsMd(content: string): BookAgentsMdInspection {
         !line.trim().startsWith("<!-- maomao:style-source:") &&
         !line.trim().startsWith("<!-- maomao:style-chapters:") &&
         !line.trim().startsWith("<!-- maomao:initial-style-revision:") &&
+        !line.trim().startsWith("<!-- maomao:initial-style-source:") &&
+        !line.startsWith("以下为开书匹配的真实正文片段") &&
+        !line.startsWith("以下为旧版开书风格说明") &&
         line.trim() !== STYLE_ANCHOR_HEADING &&
         line.trim() !== STYLE_ANCHOR_INSTRUCTION &&
         line.trim() !== LEGACY_STYLE_ANCHOR_INSTRUCTION
@@ -105,7 +116,9 @@ export function inspectBookAgentsMd(content: string): BookAgentsMdInspection {
     .trim();
   let styleAnchorKind: BookStyleAnchorKind = "none";
   const source = styleAnchorSourceFromAgentsMd(content);
-  if (source === "book_chapter_1") {
+  if (source === "initial_excerpt") {
+    styleAnchorKind = "initial_excerpt";
+  } else if (source === "book_chapter_1") {
     styleAnchorKind = "legacy_auto_chapter";
   } else if (source === "book_chapters") {
     styleAnchorKind = "book_chapter";
@@ -125,6 +138,8 @@ export function inspectBookAgentsMd(content: string): BookAgentsMdInspection {
     narrativeMode: parseNarrativeModeFromAgentsMd(content),
     chapters: styleAnchorChaptersFromAgentsMd(content),
     hasTrackPreset: trackPresetBody !== null,
+    generatedStoryRulesPreview:
+      extractGenreSuiteBlockFromAgentsMd(content) ?? "",
     trackPresetPreview,
     styleAnchorKind,
     styleAnchorText,
@@ -195,6 +210,35 @@ export async function clearBookStyleAnchor(
     throw error;
   }
 }
+
+export async function migrateBookToOpenStoryDirections(
+  api: BookAgentsMdApi,
+  book: WritableBook
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  return mergeBookAgentsMd(api, book, (original) => {
+    let content = original.replace(
+      /^<!-- maomao:track-preset:start -->\n[\s\S]*?\n<!-- maomao:track-preset:end -->\n?/mu,
+      ""
+    );
+    // The pre-suite header was generated metadata. Preserve its author's real
+    // style excerpt while dropping only the old hard-coded routing suffix.
+    content = content.replace(
+      /^(《[^\n]+?》的初始文风锚点)（[^\n]*?｜匹配标签：[\s\S]*?｜[ABC]档）：/mu,
+      "$1："
+    );
+    const suite = upsertGenreSuiteInAgentsMd(
+      content,
+      webnovelGenreSuiteAnchorBody(
+        book.workspaceType === "script" ? "short" : book.workspaceType,
+        "",
+        "free",
+        blankChoice()
+      )
+    );
+    return suite;
+  });
+}
+
 export function writableBookKey(book: WritableBook): string {
   return `${book.workspaceType}:${book.id}`;
 }
@@ -227,8 +271,13 @@ export async function mergeBookAgentsMd<T extends MergeResult>(
         content: merged.content,
         ...(compareContent ? { expectedContent: result.content } : {})
       };
-      if (book.workspaceType === "long") await api.long.writeAgentsMd(input);
-      else await api.catalog!.writeWritingContext(input);
+      if (merged.content !== result.content) {
+        if (book.workspaceType === "long") await api.long.writeAgentsMd(input);
+        else await api.catalog!.writeWritingContext(input);
+      }
+      const initial = initialStyleAnchorFromAgentsMd(merged.content);
+      if (initial) bookInitialStyleAnchors.set(key, initial);
+      else bookInitialStyleAnchors.delete(key);
       if (styleAnchorSourceFromAgentsMd(merged.content) === "none")
         booksWithStyleAnchor.delete(key);
       else booksWithStyleAnchor.add(key);

@@ -355,13 +355,22 @@ export function validateProseGuidance(item, entries) {
     `references/anti-ai-review${suffix}.md`
   ]) {
     const text = files.get(name) ?? "";
-    if (
-      !/S21/u.test(text) ||
-      !/S17/u.test(text) ||
-      !/电报体/u.test(text) ||
-      !/建议/u.test(text)
-    )
-      throw new Error(`Missing layered prose guidance: ${name}`);
+    if (name.includes("anti-ai-review")) {
+      if (
+        !/S21/u.test(text) ||
+        !/S17/u.test(text) ||
+        !/电报体/u.test(text) ||
+        !/建议/u.test(text)
+      )
+        throw new Error(`Missing layered prose guidance: ${name}`);
+    } else if (
+      !/完整语意/u.test(text) ||
+      !/作者/u.test(text) ||
+      !/心理/u.test(text) ||
+      !/参考/u.test(text)
+    ) {
+      throw new Error(`Missing author-first prose guidance: ${name}`);
+    }
     if (/分别不超 20、30、50|出现1段即P0|现行硬门禁/u.test(text))
       throw new Error(`Obsolete sentence quota: ${name}`);
   }

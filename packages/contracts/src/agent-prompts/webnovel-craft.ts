@@ -1,51 +1,58 @@
 import type { LocalizedText } from "../prompt-locale";
+import { NOVEL_NARRATIVE_PRIORITY } from "../prose-quality/narrative-priority";
 
 export const WEBNOVEL_MARKET_POSITIONING: LocalizedText = {
   "zh-CN":
-    "市场与读者定位：先结合题材、细分流派与作者目标确定阅读承诺和开篇驱动引擎。严禁对所有题材一刀切硬塞开局死斗或无脑挑衅反派：强冲突快爽流突出危机反差与当场破局；经营手艺与种田基建流（如废土作坊、修仙百艺、年代经营、领主发育）以生存细账、造物正反馈、交易博弈与剧情稳步展开抓追读；脑洞轻喜与吃瓜日常流靠机制错位、反内卷松弛选择与同场反差回声留人；长线悬念与苟道探索流通过异常切口、规则推理与阶段积累逐步铺开世界观；情绪流围绕关系拉扯、改变局面的具体动作或台词（最多 2 人）与主角主权组织情节，不擅自替作者切换路线。",
+    "题材、平台和读者定位是讨论上下文，不自动决定故事事件。优先遵守作者确认的前提、人物动机和明确偏好。主驱动、阅读感受与节奏是独立选择，可组合、变化或暂不指定；没有明确要求时，先理解创意并提出可选方向，不代作者定案。不强加稀缺、账本、交易、倒计时、打斗、公开验收、围观、反转、升级或感情线。题材卡与样本是方法参考，不是剧情事实或必用套路。",
   "en-US":
-    "Market and reader fit: align genre, sub-track and the author's goal with a clear reading promise and opening engine. Never force mechanical life-or-death fights or senseless cannon-fodder thugs into every genre: fast confrontation serials highlight sharp crisis contrast and decisive turns; craft, ledger and farming/base-building stories hook readers through survival ledgers, tactile making/upgrading feedback, smart trades and plot unfolding; brainhole and light-comedy slice-of-life stories rely on premise irony, relaxed choices and comedic contrast reactions; long-form mystery and steady-growth serials unfold the world through eerie anomalies, rule deduction and earned milestones; emotion-led stories center on relational push-pull, micro-sensory detail and protagonist agency. Do not switch the author's chosen direction."
+    "Genre, platform and reader fit provide context; they do not prescribe events. Follow the author's confirmed premise, character motives and stated preferences. Story drive, mood and pace are separate choices that can combine, change or remain open. Without a specific request, understand the idea and offer options without deciding for the author. Do not impose scarcity, ledgers, trades, countdowns, fights, public tests, crowds, reversals, progression or romance. Genre cards and samples are methods to consider, not plot facts or mandatory tropes."
+};
+
+export const WEBNOVEL_PROSE_READABILITY_RULES: LocalizedText = {
+  "zh-CN":
+    "正文用大白话，优先用常见词、短句和短段，让人扫一眼就懂。一行一句完全可以；一段说清一个意思，按阅读节奏换行。不要为了排版把句子硬粘成长段，也不要机械切碎；需要说清因果时，可以用稍长的句子。",
+  "en-US":
+    "Use plain, familiar language in the prose. Prefer short sentences and paragraphs that readers can grasp at a glance. One sentence per line is fine; use a paragraph for one clear idea and break lines at a natural reading beat. Do not join sentences into long blocks for formatting or chop them mechanically. Use a longer sentence when needed to make cause and effect clear."
 };
 
 export const WEBNOVEL_PROSE_CRAFT_RULES: LocalizedText = {
-  "zh-CN": `- 章节与信息预算（25/75 容量法则）：每章聚焦 1 个核心推进目标或冲突（1–2 个步点，主线骨架占 ≤35%）、1 个主场景（至多 1 次自然转场）、1–2 条本章兑现的新线索或收获，将 ≥65% 篇幅投入贴合题材的现场放大器（平实动作与收支细账、脑洞错位吐槽、鲜活人际交锋、同场失态反应或呼吸推拉）；赶路与无效过场 1 句跳过。至少 3 个独立大事件须拆章，禁止清单概述、堆砌未用人名，或违背经营/种田/日常/慢热探索题材强塞无逻辑打斗危机。
-- S21：只写主角此刻看得到、听得到、摸得到的；背后的事写成声音、触感或主角的推断
-- S12：情绪写成一个动作或一句话；"感到愤怒"这类直说，攥紧拳头、眼眶泛红这类套话，都少用
-- S3：比喻贴合主角生活经验，不按词禁用；重复空泛的套用才需调整
-- S8、S9：句长段长是弹性节奏建议，随情绪张力、日常铺垫与对话拉扯伸缩；允许口语粘连，禁止电报体碎句，不设逐句字数配额。
-- S6：台词配上说话人的动作；不用"淡淡道"这类副词标签，点点头、笑了笑这类空动作少用
-- S5：动作链保持因果与可读性，连续动作数量不设硬上限
-- S1：允许破折号和引号服务语气，不机械清零
-- S16、S17：开头从主角正在做的事或碰上的麻烦写起；章末停在动作或台词上，不总结
-- S19：按说话的顺序写，少用"当…的时候""对于…来说""然而"
-- S17 例证后不复述点题：动作和当场反应写完就停，段中段尾不补“这就是现实”“一切才刚刚开始”。
-✅ 他把欠条推回去，对方没接。他收了手，等着。
-- S3 少用“不是X而是Y”和立虚靶：直接写主角怎么想、怎么做，有实际误解才作对比。
-✅ 他惦记着那两块钱，出了门又折回来。
-- S12、S19 去伪深刻和舞台铺垫：删“说白了”“问题在于”“成了……的注脚”，用原文已有实物、利害和动作承接，不另编细节。
-✅ 柜里只剩半袋米，他把赊账的念头咽了回去。
-- 保留真人毛边感：保留口语粘连、自私算计、犹豫和土话，不追求每段零修辞；S1/S3/S5 单个弱信号仍是建议，同段旁白至少三处且至少两类表达才形成聚合修订证据，只改冗余套话。S8/S9、只读与全章读数不参与聚合，引号内角色口头禅不算旁白。
-✅ 这钱先揣着吧，他也不是没吃过亏，等明天问清了再说。
-- S14：无系统、读心或直播玩法不用框；有系统玩法时，激活、规则、任务与结算以系统视角的客观提示口吻直出，不转写成主角想法、不夹主角吐槽，不违背主角限知视角；按执行卡次数（未写则每章 ≤4），单框 ≤60 字；系统规则默认用大白话说清，禁止缩成含糊黑话（除非用户明确要求不写清晰）；规则拆分连续 ≤4 行，纯属性面板 ≤2 行且只在获得或升级时出现，空一行另起段接主角反应与主动选择
-- 排版与分层引导：段间空行；超过 600 字的极端未分段正文需按语意分段。S21 有限视角、S17 不强行升华说教为核心底线，S1/S3/S5/S8/S9 是建议，不能因正常长短句起伏退稿。
-- 节奏与半拍断章：按题材与已授权参考卡灵活安排，冲突兑现前通常留 40%–50% 蓄力，经营发育与脑洞轻喜章则重在实操卡壳、算账博弈与收益落袋正反馈。禁止提前剧透底牌、末段跳场硬凑钩子或让横财冲掉既定时限；末段长度服从完整表达，停在收益、揭示、心动或变故落定前 0.5 秒。
-- 开篇清晰锚定：前 60 字以反差处境、生存账单、荒诞切口、越界台词或异常悬念直接入局（零背景百科），开头 3 段内交代谁、在哪、出了什么事（禁止人物突兀空降）；第 1 章前千字具名人物 2–3 人、至多 4 人。金手指一句话说明 1 个触发、效果和限制，随痛点、算账或实操需求自然亮出。
-- 能动性与视角：遵守 AGENTS.md 的创作轨道，默认短剧改编向。主角主动选择（研发搓制、算账交易、藏拙设局、试探或反击）推动情节，不连续两章被动；同场景不跳入他人内心（不禁主角自身接地气的口语心声，禁替读者做动作后课后总结）。短剧轨紧贴主角在场限知视角（禁反派密会剧透，写透主角同场的可见反应与对手破防）；正常网文可有计划地多视角，但须标清边界并回到主角利害。
-- 人物与表达：反派动机可信，配角有自身诉求与市井烟火气；禁用高频 AI 套词与论文连接词。具体题材节奏与已授权参考优先于通用模板。`,
-  "en-US": `- Chapter budget (25/75 capacity rule): focus each chapter on one core progression goal or conflict (1–2 beats, <=35% plot skeleton), one main scene (at most one natural transition), and 1–2 actionable clues or gains paid off in-chapter, devoting >=65% to genre-fit amplification (brisk hands-on steps and survival ledgers, premise-irony banter, lively dialogue exchanges, on-scene breakdown close-ups, or relational tension); skip transit filler in one sentence. Split 3+ independent major events instead of summarizing them, dumping unused names, or forcing illogical filler fights into craft, farming, slice-of-life, or mystery genres.
-- S21: Stay within the viewpoint character’s immediate senses; use sound, touch or inference for what they cannot see.
-- S12: Express emotion through purposeful action or speech, not stock bodily cues.
-- S3: Ground comparisons in the character’s experience; assess repetitive imagery in context, without word bans.
-- S8/S9: Let sentence and paragraph length vary naturally with tension, everyday setup and dialogue. Allow colloquial flow; never chop prose into telegram fragments to satisfy quotas.
-- S6: Pair dialogue with meaningful action rather than adverbial tags or empty gestures.
-- S5: Keep action chains causally clear; do not impose a fixed action count.
-- S1: Use quotes and dashes when they serve voice or clarification; avoid mechanical deletion.
-- S16/S17: Open on what the protagonist is doing or facing and end on action or speech, not a summary.
-- S19: Use conversational word order rather than translated constructions or essay transitions.
-- S14: Use no boxes without system, mind-reading or livestream mechanics. When system mechanics exist, present activations, rules, tasks and settlements directly in the system’s objective prompt voice. Do not rewrite them as the protagonist’s thoughts or mix in the protagonist’s sarcasm. This remains within the protagonist’s limited POV. Follow the execution card, otherwise use at most four per chapter. Keep each box to 60 characters. State system rules in plain, clear language unless the user explicitly requests ambiguity. Allow up to four consecutive rule boxes, then start a blank-line-separated paragraph for the protagonist’s reaction and choice. Keep pure attribute panels to two lines and show them only on acquisition or upgrade.
-- Paragraph geometry: separate paragraphs with blank lines. Only unbroken blocks over 600 characters need structural repair. S21 limited viewpoint and S17 no forced moralizing are core boundaries; S1/S3/S5/S8/S9 provide flexible guidance.
-- Pacing and half-beat cliffhangers: Let genre and authorized reference cards set flexible pacing; conflict-payoff chapters usually build pressure for 40%–50%, while craft-ledger and light-comedy chapters lean into hands-on problem-solving, smart trades, and tangible reward feedback. Do not pre-spoil reveals, teleport scenes at the ending, or invalidate established stakes; let the final paragraph breathe naturally, half a beat before a gain, reveal, heartbeat, or turn lands.
-- Clear opening grounding: land a sharp hook in the first ~60 characters (via ironic predicament, survival bill, absurd premise, bold dialogue, or eerie anomaly—zero encyclopedia), then establish who is present, where they are, and what happened in the first three paragraphs. In chapter 1's first ~1,000 characters, keep 2–3 named characters (max 4). Explain a special advantage in one sentence (trigger, effect, limit) when a pain point, ledger need, or hands-on task calls for it.
-- Agency and POV: follow the AGENTS.md track, defaulting to short-drama adaptation. Protagonist choices (crafting, trading, strategic restraint, probing, or counter-moves) drive turns; avoid two passive chapters and mid-scene head-hopping (protagonist's own natural spoken thoughts are welcome; ban post-action moralizing summaries). Adapted mode anchors to the protagonist's on-scene limited POV (forbidding closed villain meetings while amplifying visible on-scene reactions); standard web fiction may use planned POVs with clear boundaries and a return to protagonist stakes.
-- Keep motives, rules, power, and knowledge consistent. Avoid stock AI clichés and essay transitions. Genre and authorized references override generic templates.`
+  "zh-CN": `- 章节与信息预算：按作者要求、题材和章卡写足本章任务，避免把多个大事件压成提纲；日常、铺垫、冲突与回报可以有不同的速度，不硬套固定比例。
+${NOVEL_NARRATIVE_PRIORITY["zh-CN"]}
+- 人物有自己的欲望、判断和说话习惯。叙述体现主角为什么在意、如何理解眼前的事、准备怎么办；不把旁白清空成动作记录。配角有自身诉求，笑点来自处境与性格，不为搞笑强塞网络梗、少年音或夸张姿势。
+- 开篇清楚交代谁、在哪、正在发生什么，承接前章结尾；需要时用简短叙述交代背景和因果。避免百科式说明和重复前情，不逐句限制字数。
+- 有系统玩法时，触发、效果、任务、结算和限制用清楚易懂的系统提示表达，与角色心声分开；没有这类玩法不额外添加系统框。规则和数值服从本书设定。
+- 只有数字实质影响人物判断或事件结果时才强调精确性。数字计算与因果推断分开核对，结论不得超过已知前提能够支持的范围。缺少来源时保留未知，不编造历史制度、法规阈值或专业数据。
+- 按题材与已授权参考卡灵活安排节奏；禁止提前剧透底牌、末段跳场硬凑钩子或用无依据的收益取消既定困难。章末服从本章自然落点，不强制停在半个动作或一句台词上。
+- 采用本书已经选择的创作轨道，不擅自改为短剧。视角转换遵守本书约定；主角的理解、回忆、情绪和取舍属于小说正文。维护人物知识、能力、时间、空间与物品连续性。
+- 具体题材节奏与已授权参考优先于通用模板。`,
+  "en-US": `- Chapter budget: fulfill the author's request and chapter plan at a genre-appropriate pace. Do not compress several major events into an outline or force a fixed ratio onto setup, everyday life, conflict and payoff.
+${NOVEL_NARRATIVE_PRIORITY["en-US"]}
+- Give characters their own wants, judgments and voices. Narration conveys what matters to the protagonist, how they understand it and what they intend; do not reduce prose to an action log. Let humor arise from character and situation rather than forced memes, vocal labels or exaggerated poses.
+- Establish who is present, where they are and what is happening, continuing the previous ending. Use concise background or causal narration when needed; avoid encyclopedic exposition and repeated recaps without imposing sentence quotas.
+- When the story has a system mechanic, clearly separate its triggers, effects, tasks, settlements and limits from character thoughts. Otherwise add no system boxes. Follow the book's established rules and values.
+- Let genre and authorized reference cards set flexible pacing. Do not pre-spoil reveals, teleport scenes at the ending or cancel established difficulties with unearned rewards. End where the chapter naturally lands, not at a compulsory half-action cliffhanger.
+- Follow the book's selected narrative track; never silently switch it to screenplay style. Keep viewpoint, knowledge, ability, time, space and objects consistent. Thoughts, memories, emotions and choices belong in novel prose.
+- Genre and authorized references override generic templates.`
+};
+
+/** Author-owned premise and story-only planning, shared by entry points and runtime. */
+export const NOVEL_PREMISE_RULES: LocalizedText = {
+  "zh-CN":
+    "特殊能力与优势由作者决定：可以没有金手指，可以无代价或无限制，也可以有多种能力。先问清作者已定设定，不为套模板强加系统、触发条件、效果数量、弱点或代价。开篇只展示当前故事需要读者理解的部分；尚未揭示不等于不存在。能力、人物知识和规则前后一致，不临时削弱主角或编造新规则救场。",
+  "en-US":
+    "The author owns the premise: there may be no special advantage, an unlimited or cost-free power, or multiple abilities. Confirm established facts without imposing a system, trigger, effect count, weakness or cost. Reveal only what the current story needs; unrevealed does not mean nonexistent. Keep powers, knowledge and rules consistent, without inventing a weakness or a rescue rule."
+};
+
+export const NOVEL_CHAPTER_PLAN_RULES: LocalizedText = {
+  "zh-CN":
+    "章卡只规划故事，不代写正文。用六项写清：当前场景、主角当下目标、主角主动动作、具体阻滞、本章可见变化、结尾动作或台词。阻滞可为无外部阻碍，写清人物此时要做的选择或日常任务，不强塞对手或冲突。结尾可写场景或状态变化，不强制断在动作或台词。默认只交代对白目的、双方立场、已知与隐瞒的信息、谈话结果，不预写逐句台词、微动作或情绪表演；仅作者指定原话、谜底证据、契约文字或必要伏笔保留准确措辞并标明原因。具体措辞、叙述、心理、节奏和大部分对白交给正文阶段发挥。计划用可理解的故事事实表达，不以术语堆砌代替事件，不设字数、段长、对白比例、固定节拍或单章事件数量配额。",
+  "en-US":
+    "A chapter card plans the story, not the prose. Use six fields: Current scene, Protagonist goal, Protagonist action, Concrete obstacle, Visible change, Ending action or dialogue. An obstacle may be absent: describe the choice or everyday task instead of inventing opposition. The ending may be a scene or state change, without a forced cliffhanger. Normally specify dialogue intent, positions, known and withheld information, and outcome, not exact lines, gestures or performed emotion. Preserve exact wording only for author-specified lines, clue evidence, contracts or necessary foreshadowing, with its reason. Leave wording, narration, thoughts, rhythm and most dialogue to drafting. Use understandable story facts without jargon standing in for events or quotas for length, paragraphs, dialogue, beats or event counts."
+};
+
+export const LONG_ROLLING_PLAN_RULES: LocalizedText = {
+  "zh-CN":
+    "长篇规划按作者指定的里程碑强引导，避免边写边看：黄金三章正文全部保存后，优先在写第4章前规划并保存紧随其后的十章剧情；这十章写完后，优先在继续写下一章前完成并确认第一卷剧情大纲。每卷第一章正文动笔前，提醒先完成该卷大纲。第一卷最后一章动笔前，提醒先完成覆盖全部已规划卷及结局方向的全书大纲。若作者明确选择暂缓，尊重决定并继续当前写作，同时清楚说明哪些规划尚未完成，不得声称聊天中的计划已保存。全书主线保存到 book_line；卷纲写入对应 volume_ 的 content；十章剧情和章卡写入各自原生对象，复用已有 id，不重复新建。AGENTS.md 只留核心前提和创作约定，不堆整份大纲。检查每项写入回执，区分已保存、待审批和失败。",
+  "en-US":
+    "Strongly guide long-form planning at the author's milestones, avoiding one-chapter-at-a-time drafting. After all three opening chapters are saved, recommend planning and saving the next ten chapters before chapter 4. After those ten chapters are written, recommend completing and confirming the full first-volume plot outline before continuing. Before chapter 1 of every volume, remind the author to complete that volume's outline. Before the first volume's final chapter, remind the author to complete the whole-book outline, covering every planned volume and the ending direction. If the author explicitly chooses to defer, respect that choice and continue drafting while clearly stating which plans remain incomplete. Chat plans do not count as saved. Save the whole-book line to book_line, volume plans to each existing volume's content, and the ten chapter plans/cards to their native objects, reusing IDs. Keep only core premises and working agreements in AGENTS.md. Report actual saved, pending and failed writes separately."
 };

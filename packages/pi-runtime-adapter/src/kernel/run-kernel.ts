@@ -106,6 +106,7 @@ export class AgentRunKernel {
     ) => {
       userInputWaiting += 1;
       lifecycle.clearIdleTimer();
+      lifecycle.pauseDeadline();
       try {
         return await userInputTurns.run(async () => {
           const requestId = `${target.runId}:user-input:${++userInputRequestSequence}`;
@@ -166,7 +167,10 @@ export class AgentRunKernel {
         });
       } finally {
         userInputWaiting = Math.max(0, userInputWaiting - 1);
-        if (userInputWaiting === 0) scheduleIdleTimeout();
+        if (userInputWaiting === 0) {
+          lifecycle.resumeDeadline();
+          scheduleIdleTimeout();
+        }
       }
     };
     const { model, streamFn, spawnStreamFn, thinkingLevel } = resolveRunModel(
@@ -198,11 +202,9 @@ export class AgentRunKernel {
       lifecycle.dispose();
       throw error;
     }
-    const deadlineTimer =
-      plan.absoluteTimeoutMs && plan.absoluteTimeoutMs > 0
-        ? setTimeout(() => deadlineController.abort(), plan.absoluteTimeoutMs)
-        : undefined;
-    deadlineTimer?.unref?.();
+    lifecycle.startDeadline(plan.absoluteTimeoutMs, () =>
+      deadlineController.abort()
+    );
     let resolveAbortSignal!: () => void;
     const abortSignalPromise = new Promise<void>((resolve) => {
       resolveAbortSignal = resolve;
@@ -211,7 +213,7 @@ export class AgentRunKernel {
     else
       runSignal.addEventListener("abort", resolveAbortSignal, { once: true });
     const clearDeadline = () => {
-      clearTimeout(deadlineTimer);
+      lifecycle.clearDeadline();
       runSignal.removeEventListener("abort", resolveAbortSignal);
     };
     const { tools } = assembly;

@@ -124,26 +124,27 @@ describe("CreateBookDialog shared libraries", () => {
       .nodes()
       .map((node) => node.text)
       .join(" ");
-    expect(renderedText).toContain("自动启用内置「世情」");
-    expect(renderedText).toContain("写完自动追读审稿润色");
+    expect(renderedText).toContain("「世情」 · 自由创作");
+    expect(renderedText).toContain("可选方向");
+    expect(renderedText).not.toContain("写完自动追读审稿润色");
     expect(renderedText).not.toContain("规划 Planner / 正文 Writer");
     expect(renderedText).not.toContain("双模型");
     expect(renderedText).not.toContain("云端团队");
     const advancedOptions = () =>
       view.nodes().find((node) => node.props.class === "create-book-advanced");
     expect(advancedOptions()?.tagName).toBe("SECTION");
-    expect(advancedOptions()?.children[0]?.text).toContain("高级自定义");
+    expect(advancedOptions()?.children[0]?.text).toContain("高级设置");
     expect(advancedOptions()?.children[1]?.props.class).toBe(
       "webnovel-preset-heading"
     );
-    expect(view.nodes().some((node) => node.tagName === "TEXTAREA")).toBe(
-      false
-    );
+    expect(
+      view.nodes().filter((node) => node.tagName === "TEXTAREA")
+    ).toHaveLength(2);
     expect(
       view.nodes().some((node) => node.props.class === "create-book-models")
     ).toBe(false);
-    expect(renderedText).toContain("创作轨道");
-    expect(renderedText).toContain("短剧改编向（默认）");
+    expect(renderedText).toContain("叙事视角");
+    expect(renderedText).toContain("正常网文向");
     const savedPreferences = structuredClone(
       useDualModelWorkflowPreferences().preferences.value
     );
@@ -156,9 +157,9 @@ describe("CreateBookDialog shared libraries", () => {
     expect(submit.webnovelSetup).toEqual(
       expect.objectContaining({
         applyWebnovelPreset: true,
-        trackPresetId: "short_twist",
-        genreSuiteId: "short_family_slap",
-        narrativeMode: "shortdrama_adapted",
+        trackPresetId: "none",
+        genreSuiteId: "free",
+        narrativeMode: "standard_webnovel",
         afterCreateAction: "workspace"
       })
     );
@@ -173,13 +174,13 @@ describe("CreateBookDialog shared libraries", () => {
     expect(advancedOptions()?.tagName).toBe("SECTION");
     state.genre = "科幻";
     await nextTick();
-    expect(state.genreSuiteId).toBe("wasteland_craft");
-    expect(state.trackPresetId).toBe("craft_farming");
+    expect(state.genreSuiteId).toBe("free");
+    expect(state.trackPresetId).toBe("none");
 
     state.genre = "古言";
     await nextTick();
-    expect(state.genreSuiteId).toBe("ancient_melon");
-    expect(state.trackPresetId).toBe("brainhole_light");
+    expect(state.genreSuiteId).toBe("free");
+    expect(state.trackPresetId).toBe("none");
     expect(state.narrativeMode).toBe("standard_webnovel");
 
     const genreRadios = view
@@ -190,21 +191,21 @@ describe("CreateBookDialog shared libraries", () => {
 
     state.genre = "种田";
     await nextTick();
-    expect(state.genreSuiteId).toBe("ancient_farming_homestead");
-    expect(state.trackPresetId).toBe("craft_farming");
+    expect(state.genreSuiteId).toBe("free");
+    expect(state.trackPresetId).toBe("none");
     expect(state.activeSuiteOptions.map((option) => option.value)).toContain(
-      "xianxia_farming"
+      "open_long_pastoral"
     );
 
     state.genre = "快穿";
     await nextTick();
-    expect(state.genreSuiteId).toBe("quick_transmigration_slap");
-    expect(state.trackPresetId).toBe("fanqie_fast");
+    expect(state.genreSuiteId).toBe("free");
+    expect(state.trackPresetId).toBe("none");
 
     state.genre = "玄幻";
     await nextTick();
     expect(state.activeSuiteOptions.map((option) => option.value)).toContain(
-      "xuanhuan_female_rise"
+      "open_long_deity"
     );
 
     state.workspaceType = "script";
@@ -379,13 +380,13 @@ describe("CreateBookDialog shared libraries", () => {
           expect(submitButton().props.disabled).toBe(false)
         );
         expect(textOf(picker("通用技能库"))).toContain(
-          `已选 ${availableSkills.length}`
+          `已选 ${availableSkills.filter(([id]) => id !== "maomao-webnovel-exemplars").length}`
         );
         expect(textOf(picker("剧情设计技能库"))).toContain(
           completeCatalog ? "已选 1" : "不绑定"
         );
         expect(textOf(picker("文风写作技能库"))).toContain(
-          completeCatalog ? "已选 2" : "不绑定"
+          completeCatalog ? "已选 1" : "不绑定"
         );
         expect(teamChip()).toBeUndefined();
 
@@ -394,15 +395,14 @@ describe("CreateBookDialog shared libraries", () => {
           expect.objectContaining({
             workspaceType: "long",
             linkedSkillIdsByKind: {
-              general: availableSkills.map(([id]) => `cloud:${id}`),
+              general: availableSkills
+                .filter(([id]) => id !== "maomao-webnovel-exemplars")
+                .map(([id]) => `cloud:${id}`),
               plot: completeCatalog
                 ? ["cloud:maomao-webnovel-long-pacing"]
                 : [],
               style: completeCatalog
-                ? [
-                    "cloud:maomao-webnovel-long-prose",
-                    "cloud:maomao-webnovel-exemplars"
-                  ]
+                ? ["cloud:maomao-webnovel-long-prose"]
                 : [],
               other: []
             }
@@ -427,14 +427,13 @@ describe("CreateBookDialog shared libraries", () => {
         }
         await clearSkills(
           "通用技能库",
-          availableSkills.map(([, name]) => name)
+          availableSkills
+            .filter(([id]) => id !== "maomao-webnovel-exemplars")
+            .map(([, name]) => name)
         );
         if (completeCatalog) {
           await clearSkills("剧情设计技能库", [skillNames[2][1]]);
-          await clearSkills("文风写作技能库", [
-            skillNames[3][1],
-            skillNames[4][1]
-          ]);
+          await clearSkills("文风写作技能库", [skillNames[3][1]]);
         }
         const previousSyncs = syncCatalog.mock.calls.length;
         activate(find(({ props }) => props.class === "cloud-binding-refresh"));
@@ -458,7 +457,7 @@ describe("CreateBookDialog shared libraries", () => {
         activate(tab("长篇"));
         await vi.waitFor(() =>
           expect(textOf(picker("通用技能库"))).toContain(
-            `已选 ${availableSkills.length}`
+            `已选 ${availableSkills.filter(([id]) => id !== "maomao-webnovel-exemplars").length}`
           )
         );
       } finally {

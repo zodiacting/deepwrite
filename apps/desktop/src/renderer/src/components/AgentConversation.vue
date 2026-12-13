@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
-import { computed, inject, nextTick, ref, watch } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  inject,
+  nextTick,
+  ref,
+  useSlots,
+  watch
+} from "vue";
 import {
   type AgentUserInputAnswer,
   type AgentUserInputRequestedPayload,
@@ -33,6 +41,7 @@ import { useConversationTurnNavigator } from "../composables/useConversationTurn
 import AppIcon from "./AppIcon.vue";
 import LongConversationControls from "./LongConversationControls.vue";
 import LongConversationRoleBadge from "./LongConversationRoleBadge.vue";
+import LongConversationTabs from "./LongConversationTabs.vue";
 import ConversationHistoryMenu from "./ConversationHistoryMenu.vue";
 import AgentActivityFloatPanel from "./AgentActivityFloatPanel.vue";
 import AgentUserInputCard from "./AgentUserInputCard.vue";
@@ -147,8 +156,16 @@ const emit = defineEmits<{
     role?: import("@maomaoxiezuo/contracts").LongConversationRole
   ];
   openDrafting: [];
+  openRoleConversation: [role: "planning" | "drafting"];
   selectConversation: [sessionId: string];
   send: [attachments: UserPromptAttachment[]];
+  workflowPrompt: [
+    payload: {
+      prompt: string;
+      role: "planning" | "drafting" | "review";
+      sendImmediately: boolean;
+    }
+  ];
   stop: [];
   suggestion: [value: string];
   toggleLeft: [];
@@ -285,9 +302,19 @@ const welcomeContent = computed(() =>
     props.agentWorkspaceType
   )
 );
+const LongPlanningActions = defineAsyncComponent(
+  () => import("./LongPlanningActions.vue")
+);
+const slots = useSlots();
+const showLongGuide = computed(
+  () =>
+    props.agentWorkspaceType === "long" &&
+    !props.userInputRequest &&
+    !slots.workflow
+);
 const webnovelGuide = computed(() =>
-  props.agentWorkspaceType === "long" || props.agentWorkspaceType === "short"
-    ? webnovelStarterGuide()
+  props.agentWorkspaceType === "short"
+    ? webnovelStarterGuide(props.agentWorkspaceType)
     : null
 );
 const webnovelGuideGenre = computed(
@@ -311,22 +338,54 @@ watch(
 );
 
 const starterStepLoading = ref(false);
+async function dispatchGuidePrompt(
+  prompt: string,
+  role: "planning" | "drafting" | "review" = "planning"
+): Promise<void> {
+  if (props.agentWorkspaceType === "long") {
+    emit("workflowPrompt", {
+      prompt,
+      role,
+      sendImmediately:
+        (props.canSend || props.canSendAttachments) && props.runtimeAvailable
+    });
+    return;
+  }
+  emit("update:draft", prompt);
+  await nextTick();
+  if (props.canSend && props.runtimeAvailable && !props.responding)
+    emit("send", []);
+  else composer.value?.focusInput();
+}
+async function runPlanningPrompt(payload: {
+  value: string;
+  role: "planning" | "drafting" | "review";
+}): Promise<void> {
+  if (starterStepLoading.value || props.responding) return;
+  starterStepLoading.value = true;
+  try {
+    await dispatchGuidePrompt(payload.value, payload.role);
+  } finally {
+    starterStepLoading.value = false;
+  }
+}
 async function runStarterStep(step: { number: string }): Promise<void> {
   if (starterStepLoading.value || props.responding) return;
   starterStepLoading.value = true;
   try {
     const { webnovelStarterGuide: loadPrompts } =
       await import("../utils/webnovelStarterPrompts");
-    const prompt = loadPrompts(props.bookTitle, webnovelGuideGenre.value).steps[
-      Number(step.number) - 1
-    ]?.prompt;
+    const prompt = loadPrompts(
+      props.bookTitle,
+      webnovelGuideGenre.value,
+      props.agentWorkspaceType === "short" ? "short" : "long"
+    ).steps[Number(step.number) - 1]?.prompt;
     if (!prompt) return;
     lastStarterStep.value = step.number;
-    emit("update:draft", prompt);
-    await nextTick();
-    if (props.canSend && props.runtimeAvailable && !props.responding)
-      emit("send", []);
-    else composer.value?.focusInput();
+    await dispatchGuidePrompt(
+      prompt,
+      step.number === "05" ? "drafting" : "planning"
+    );
   } finally {
     starterStepLoading.value = false;
   }
@@ -353,21 +412,12 @@ const {
   <main
     ref="pane"
     class="conversation-pane"
-    :class="{ 'has-workflow': Boolean($slots.workflow) }"
+    :class="{
+      'has-workflow': Boolean($slots.workflow),
+      'has-role-tabs': agentWorkspaceType === 'long'
+    }"
     :aria-label="t('agentConversation')"
   >
-    <div
-      v-if="conversationRole === 'planning' && draftingAvailable"
-      class="drafting-handoff"
-    >
-      <button
-        type="button"
-        class="header-text-button"
-        @click="emit('openDrafting')"
-      >
-        {{ t("openDrafting") }}
-      </button>
-    </div>
     <header class="conversation-header">
       <div class="conversation-heading-start">
         <button
@@ -466,12 +516,35 @@ const {
       </div>
     </header>
 
+    <LongConversationTabs
+      v-if="agentWorkspaceType === 'long'"
+      :role="conversationRole ?? 'auto'"
+      :disabled="responding"
+      @select="emit('openRoleConversation', $event)"
+    />
+
     <slot name="workflow" />
 
     <div
       class="conversation-body"
-      :class="{ 'is-welcome': messages.length === 0 && !userInputRequest }"
+      :class="{
+        'is-welcome':
+          !showLongGuide && messages.length === 0 && !userInputRequest,
+        'has-guide': showLongGuide,
+        'is-start': showLongGuide && !messages.length
+      }"
     >
+      <LongPlanningActions
+        v-if="showLongGuide"
+        :key="`${agentBookId}:${currentSessionId}:${conversationRole}`"
+        :workspace-index="longWorkspaceIndex"
+        :role="conversationRole ?? 'auto'"
+        :model-ready="Boolean(selectedModel)"
+        :disabled="responding || starterStepLoading"
+        :active="messages.length > 0"
+        :can-run="(canSend || canSendAttachments) && runtimeAvailable"
+        @prompt="runPlanningPrompt"
+      />
       <div class="conversation-scroll-shell">
         <AgentActivityFloatPanel
           v-if="agentActivity && !agentActivityCollapsed"
@@ -547,7 +620,10 @@ const {
                 </button>
               </div>
             </div>
-            <div v-else-if="welcomeContent" class="conversation-empty">
+            <div
+              v-else-if="welcomeContent && !showLongGuide"
+              class="conversation-empty"
+            >
               <div class="conversation-empty-heading">
                 <AppIcon class="empty-agent-mark" name="logo" :size="36" />
                 <h1>{{ welcomeContent.title }}</h1>
@@ -608,6 +684,7 @@ const {
           !userInputRequest &&
           webnovelGuide &&
           messages.length > 0 &&
+          agentWorkspaceType !== 'long' &&
           !$slots.workflow &&
           !inlineStepsDismissed
         "
@@ -641,8 +718,13 @@ const {
         ref="composer"
         :draft="draft"
         :responding="responding"
-        :can-send="canSend"
-        :can-send-attachments="canSendAttachments"
+        :can-send="
+          canSend && (agentWorkspaceType !== 'long' || !!selectedModel)
+        "
+        :can-send-attachments="
+          canSendAttachments &&
+          (agentWorkspaceType !== 'long' || !!selectedModel)
+        "
         :can-stop="canStop"
         :follow-ups="followUps"
         :runtime-available="runtimeAvailable"
@@ -705,6 +787,14 @@ html[data-platform="darwin"] .conversation-pane {
 html[data-platform="darwin"] .conversation-pane.has-workflow {
   grid-template-rows: 52px auto minmax(0, 1fr);
 }
+.conversation-pane.has-role-tabs,
+html[data-platform="darwin"] .conversation-pane.has-role-tabs {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.conversation-pane.has-role-tabs.has-workflow,
+html[data-platform="darwin"] .conversation-pane.has-role-tabs.has-workflow {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
 .has-workflow .conversation-body.is-welcome {
   grid-template-rows: minmax(0, 1fr) auto;
   row-gap: 0;
@@ -724,6 +814,16 @@ html[data-platform="darwin"] .conversation-pane.has-workflow {
   overflow: hidden;
 }
 
+.conversation-body.has-guide {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.conversation-body.is-start {
+  grid-template-rows: minmax(0, 1fr) 0 auto;
+}
+.is-start .conversation-scroll-shell {
+  visibility: hidden;
+  overflow: hidden;
+}
 .conversation-body.is-welcome {
   grid-template-rows: minmax(max-content, 1fr) auto minmax(0, 1fr);
   row-gap: 36px;

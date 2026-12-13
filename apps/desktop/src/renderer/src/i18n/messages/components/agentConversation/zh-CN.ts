@@ -4,6 +4,12 @@ export default {
   drafting: "正文写作",
   review: "审稿 / 质检",
   openDrafting: "章卡已保存，进入正文写作",
+  conversationAreas: "切换对话栏",
+  conversationModeLabel: "工作模式",
+  planningArea: "规划栏",
+  draftingArea: "正文栏",
+  planningAreaHint: "大纲 · 人设 · 章卡",
+  draftingAreaHint: "章节 · 续写 · 修订",
 
   shortStory: "短篇",
   screenplay: "剧本",

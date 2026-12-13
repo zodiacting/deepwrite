@@ -73,6 +73,48 @@ async function startWaitingRun() {
 }
 
 describe("agent conversation controller: user input continuity", () => {
+  it("keeps a pending question through late tool events and resumes idle detection after answering", async () => {
+    vi.useFakeTimers();
+    const { controller, deferred, runId, sessionId } = await startWaitingRun();
+    try {
+      controller.handleEvent(
+        userInputEvent(sessionId, runId, "question", "选择方向")
+      );
+      controller.handleEvent(
+        createEnvelope(
+          "tool.execution_completed",
+          {
+            sessionId,
+            runId,
+            toolCallId: "parallel-read",
+            toolName: "read",
+            resultSummary: "Read completed",
+            isError: false,
+            runtime
+          },
+          eventOptions(sessionId, runId, "late-tool")
+        )
+      );
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(controller.pendingUserInput.value?.requestId).toBe("question");
+      expect(controller.conversationError.value).toBeNull();
+      expect(controller.isBusy.value).toBe(true);
+      vi.spyOn(deferred.api.session, "submitUserInput").mockImplementation(
+        async (payload) => ({
+          ...payload,
+          resolvedAt: new Date().toISOString()
+        })
+      );
+      await expect(
+        controller.submitUserInput([{ id: "tone", text: "Fixture answer" }])
+      ).resolves.toBe(true);
+      await vi.advanceTimersByTimeAsync(10_001);
+      expect(controller.conversationError.value).not.toBeNull();
+    } finally {
+      controller.dispose();
+      vi.useRealTimers();
+    }
+  });
   it("dismisses the card before acknowledgement and stays busy while the model resumes", async () => {
     const { controller, deferred, runId, sessionId } = await startWaitingRun();
     const acknowledgement = deferredAcknowledgement<void>();

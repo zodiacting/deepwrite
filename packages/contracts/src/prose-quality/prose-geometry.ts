@@ -4,6 +4,7 @@ import {
   type ProseAiSignalsReport
 } from "./prose-ai-signals";
 import type { AntiAiMode } from "./anti-ai-mode";
+import { ANTI_AI_MODE } from "./anti-ai-mode";
 import type { ProseGenreTier } from "./prose-genre-tier";
 import {
   nonWhitespaceLength,
@@ -140,31 +141,17 @@ export function formatProseGeometryReceipt(
 ): string | null {
   const stats = measureProseGeometry(text);
   if (!stats) return null;
-  const gate = auditProseFastGate(text, stats, tier);
-  const warningLine = gate?.aiSignals
-    ? formatProseAiSignalsLine(gate.aiSignals, english, mode)
-    : null;
-  const warningSuffix = warningLine ? `\n${warningLine}` : "";
-  const readings = gate?.aiSignals?.readings;
-  const readingSuffix = !readings
-    ? ""
-    : english
-      ? ` | median sentence ${readings.sentenceMedian} | pure dialogue paras ${readings.pureDialogueRatio}% | 【】 boxes ${readings.bracketCount}`
-      : `｜单句中位 ${readings.sentenceMedian} 字｜纯台词段 ${readings.pureDialogueRatio}%｜【】框 ${readings.bracketCount} 个`;
-  if (english) {
-    const gateLabel =
-      gate?.status === "ALERT"
-        ? ` | fast-gate: ALERT (${gate.alerts.join("; ")})`
-        : gate?.aiClicheHits.length
-          ? ` | fast-gate: PASS (cliché hints: ${gate.aiClicheHits.join("/")})`
-          : " | fast-gate: PASS";
-    return `[Measured Prose Geometry] chars ${stats.charCount} | ${stats.paragraphCount} paras (blank-line spaced: ${stats.blankLineSeparated ? "yes" : "NO"}) | avg para ${stats.avgParagraphLength} | 1-sent paras ${stats.singleSentenceParagraphRatio}% | <=40 chars ${stats.le40ParagraphRatio}% | >=80 chars ${stats.ge80ParagraphRatio}% (>=100 chars: ${stats.ge100ParagraphCount}) | max para ${stats.maxParagraphLength} | max >=50-char streak ${stats.maxConsecutiveGe50Paragraphs} | dialogue ${stats.dialogueRatio}% | tail para ${stats.tailParagraphLength}${readingSuffix}${gateLabel}${warningSuffix}`;
-  }
-  const gateLabel =
-    gate?.status === "ALERT"
-      ? `｜硬指标机检：ALERT（${gate.alerts.join("；")}）`
-      : gate?.aiClicheHits.length
-        ? `｜硬指标机检：PASS（零文字墙/空行合规；套词提示：${gate.aiClicheHits.join("/")}）`
-        : "｜硬指标机检：PASS（零文字墙/空行合规/零硬套词）";
-  return `【程序实测排版几何】非空字数 ${stats.charCount}｜${stats.paragraphCount} 段（段间空行：${stats.blankLineSeparated ? "是" : "否"}）｜段均 ${stats.avgParagraphLength} 字｜单句段 ${stats.singleSentenceParagraphRatio}%｜≤20字 ${stats.le20ParagraphRatio}%｜≤40字 ${stats.le40ParagraphRatio}%｜≥80字 ${stats.ge80ParagraphRatio}%（≥100字 ${stats.ge100ParagraphCount} 段）｜最长段 ${stats.maxParagraphLength} 字｜连续≥50字连击 ${stats.maxConsecutiveGe50Paragraphs} 段｜对白 ${stats.dialogueRatio}%｜尾段 ${stats.tailParagraphLength} 字${readingSuffix}${gateLabel}${warningSuffix}`;
+  const activeMode = mode ?? ANTI_AI_MODE;
+  const receipt = english
+    ? `[Measured Prose Geometry] chars ${stats.charCount} | paragraphs ${stats.paragraphCount}`
+    : `【程序实测排版几何】非空字数 ${stats.charCount}｜段数 ${stats.paragraphCount}`;
+  // Detailed geometry remains available in measureProseGeometry for diagnostics,
+  // but never becomes a paragraph-length target in the model's tool results.
+  if (activeMode === "display") return receipt;
+  const warning = formatProseAiSignalsLine(
+    auditProseAiSignals(text, tier),
+    english,
+    activeMode
+  );
+  return warning ? `${receipt}\n${warning}` : receipt;
 }

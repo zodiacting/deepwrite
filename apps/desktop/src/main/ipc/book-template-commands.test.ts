@@ -126,8 +126,16 @@ describe("book template IPC routing", () => {
     "resolves saved %s configuration in Main and forwards it through the existing authorized path",
     async (workspaceType) => {
       const h = await setup();
+      const templateConfiguration =
+        workspaceType === "script"
+          ? {
+              ...h.configuration,
+              workspaceType: "script" as const,
+              genre: "悬疑" as const
+            }
+          : { ...h.configuration, workspaceType: "short" as const };
       const saved = await h.store.save({
-        configuration: { ...h.configuration, workspaceType }
+        configuration: templateConfiguration
       });
       const result = await handleBookTemplateCommands(
         h.ctx,

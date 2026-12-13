@@ -2,6 +2,8 @@ import {
   extractStyleAnchorBlockFromAgentsMd,
   styleAnchorSourceFromAgentsMd,
   isUserStyleSample,
+  initialStyleAnchorFromAgentsMd,
+  styleAnchorExcerptFromAgentsMd,
   type WorkspaceRuntimeContext
 } from "@maomaoxiezuo/contracts";
 import { attachedMaterialMetadata } from "./material-catalog";
@@ -21,9 +23,12 @@ type MaterialEntry = NonNullable<
 export function hasCustomStyleAnchorExcerpt(
   agentsMd: string | undefined
 ): boolean {
-  return ["author_prose", "fingerprint"].includes(
-    styleAnchorSourceFromAgentsMd(agentsMd ?? "")
-  );
+  return [
+    "author_prose",
+    "fingerprint",
+    "book_chapters",
+    "initial_excerpt"
+  ].includes(styleAnchorSourceFromAgentsMd(agentsMd ?? ""));
 }
 
 export function isAfterFirstChapter(input: AgentRunInput): boolean {
@@ -64,8 +69,29 @@ export function loadBookChapterStyleAnchor(input: AgentRunInput): string {
     input.workspaceContext?.longWorkspace?.agentsMd ??
     input.workspaceContext?.shortWorkspace?.agentsMd ??
     "";
+  const source = styleAnchorSourceFromAgentsMd(agentsMd);
+  if (source === "initial_excerpt") {
+    const sample = initialStyleAnchorFromAgentsMd(agentsMd);
+    return sample
+      ? formatUserStyleExemplarBlock(
+          `《${sample.title}》· ${sample.author} · ${sample.chapter}`,
+          sample.excerpt,
+          input.promptLocale === "en-US"
+        )
+      : "";
+  }
+  if (source === "author_prose") {
+    const excerpt = styleAnchorExcerptFromAgentsMd(agentsMd);
+    if (excerpt)
+      return formatUserStyleExemplarBlock(
+        "作者指定锚点",
+        excerpt,
+        input.promptLocale === "en-US"
+      );
+  }
   if (
-    hasUserStyleExemplarOverride(input) ||
+    (hasUserStyleExemplarOverride(input) &&
+      styleAnchorSourceFromAgentsMd(agentsMd) !== "book_chapters") ||
     (styleAnchorSourceFromAgentsMd(agentsMd) === "book_chapter_1" &&
       !isAfterFirstChapter(input)) ||
     !["book_chapter_1", "book_chapters"].includes(
@@ -152,6 +178,14 @@ export async function loadUserStyleExemplarContext(
   const ctx = input.workspaceContext;
   if (!ctx) return "";
   const english = input.promptLocale === "en-US";
+  const anchorSource = styleAnchorSourceFromAgentsMd(
+    ctx.longWorkspace?.agentsMd ?? ctx.shortWorkspace?.agentsMd ?? ""
+  );
+  // An explicit chapter selection is the latest author decision.
+  if (
+    ["book_chapters", "initial_excerpt", "author_prose"].includes(anchorSource)
+  )
+    return loadBookChapterStyleAnchor(input);
   const attached = (ctx.attachedMaterials ?? []).filter((item) =>
     isStyleExemplarCandidate(item)
   );

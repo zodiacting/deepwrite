@@ -3,10 +3,20 @@ import {
   CloudSkillCatalogSchema,
   CloudSkillDiscoverySchema,
   CloudSkillSelectionSchema,
+  InitialStyleAnchorInputSchema,
+  InitialStyleAnchorResultSchema,
   type MaomaoCloudSkillsApi
 } from "@maomaoxiezuo/contracts";
 
 export const maomaoCloudSkills: MaomaoCloudSkillsApi = {
+  async initialStyleAnchor(input) {
+    return InitialStyleAnchorResultSchema.parse(
+      await ipcRenderer.invoke(
+        "maomaoCloudSkills:initialStyleAnchor",
+        InitialStyleAnchorInputSchema.parse(input)
+      )
+    );
+  },
   async listCatalog() {
     return CloudSkillCatalogSchema.parse(
       await ipcRenderer.invoke("maomaoCloudSkills:listCatalog")

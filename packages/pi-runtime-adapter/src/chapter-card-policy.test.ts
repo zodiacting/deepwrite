@@ -88,3 +88,13 @@ it("accepts concrete writing reminders", () => {
     ).ok
   ).toBe(true);
 });
+
+it("accepts story-only planning without a line of dialogue or a forced opponent", () => {
+  const text = good
+    .replace("掌柜不肯签字", "无外部阻碍；主角决定先整理家中账簿")
+    .replace("“还差多少钱？”", "家中旧账核对完成，次日去钱庄询问")
+    .concat(
+      "\n## 对白意图\n主角询问余额，对方暂时保留账目来源；具体措辞交给正文。"
+    );
+  expect(validateChapterCard(text)).toEqual({ ok: true });
+});

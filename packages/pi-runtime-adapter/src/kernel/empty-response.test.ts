@@ -104,7 +104,9 @@ describe("empty assistant responses in the shared run kernel", () => {
           payload: {
             failedAttempt: 1,
             nextAttempt: 2,
-            reason: expect.stringContaining("空回复")
+            reason: expect.stringContaining(
+              kind === "thinking" ? "思考内容" : "空回复"
+            )
           }
         }
       ]);
@@ -133,7 +135,7 @@ describe("empty assistant responses in the shared run kernel", () => {
     ]);
     expect(
       events.filter((e) => e.type === "agent.retry_scheduled")
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(events.filter((e) => e.type === "agent.completed")).toEqual([]);
     expect(events.filter((e) => e.type === "agent.error")).toMatchObject([
       { payload: { message: expect.stringContaining("空回复") } }

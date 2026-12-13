@@ -2,12 +2,19 @@ import {
   styleAnchorSourceFromAgentsMd,
   isUserStyleSample
 } from "@maomaoxiezuo/contracts";
+import { extractGenreSuiteBlockFromAgentsMd } from "@maomaoxiezuo/contracts";
 import {
   hasUserStyleExemplarOverride,
   isAfterFirstChapter
 } from "./writer-style-exemplar";
 import type { AgentRunInput } from "./runtime-types";
 import { isDraftingPrompt } from "./workspace-skill-references";
+import { withoutProseFeedback } from "./prose-feedback-history";
+import { isGenreMethod, genreProseMethod } from "./genre-prose-method";
+import {
+  isProseVoiceReference,
+  proseVoiceReference
+} from "./prose-voice-reference";
 
 export type WritingContextRole =
   "planning" | "drafting" | "review" | "local_polish" | "style_anchor";
@@ -23,7 +30,7 @@ export const WRITING_CONTEXT_POLICIES = {
   drafting: {
     externalSamples: false,
     userSamples: true,
-    genreCards: false,
+    genreCards: true,
     contrasts: true,
     styleAnchor: true,
     previousTail: true
@@ -63,6 +70,12 @@ export function writingContextRole(input: AgentRunInput): WritingContextRole {
     )
   )
     return "planning";
+  if (
+    /^(?:请|帮我|麻烦)?\s*(?:(?:去(?:除)?|消除|降低)\s*ai\s*味|remove\s+(?:the\s+)?ai\s+(?:voice|tone))/iu.test(
+      input.prompt
+    )
+  )
+    return "local_polish";
   if (/审稿|审校|检查正文|review|audit/iu.test(input.prompt)) return "review";
   if (
     isDraftingPrompt(input.prompt) ||
@@ -81,6 +94,14 @@ export function writingContextRole(input: AgentRunInput): WritingContextRole {
     /润色|重写|修改正文|续写|动笔|交稿|正文|polish|rewrite|draft/iu.test(
       input.prompt
     )
+  )
+    return "drafting";
+  if (
+    /^(?:继续|继续吧|开始|开始吧|下一章|接着写|continue|go on)[。.!！\s]*$/iu.test(
+      input.prompt.trim()
+    ) &&
+    (input.workspaceContext?.longWorkspace?.activeRoot === "draft" ||
+      input.workspaceContext?.shortWorkspace?.activeStageId === "draft")
   )
     return "drafting";
   return "planning";
@@ -125,6 +146,9 @@ export function allowedWritingSkill(
   role: WritingContextRole
 ): boolean {
   const descriptor = `${item.id} ${item.title} ${item.description ?? ""}`;
+  // Only the selected, persisted passage enters the drafting context. The full
+  // corpus stays in Main for narrow projection and never becomes a tool option.
+  if (/initial-prose-anchors\.md/iu.test(descriptor)) return false;
   if (
     /references\/samples\/|:ref:samples\/|:ref:exemplar-|cloud:maomao-webnovel-exemplars/iu.test(
       descriptor
@@ -144,9 +168,22 @@ export function allowedWritingSkill(
     /anti-ai-slop/iu.test(descriptor)
   )
     return false;
-  if (role === "drafting" && /(?:^|[/:])genre-[\w-]+\.md/iu.test(descriptor))
-    return false;
   return true;
+}
+
+export function proseVoiceQuery(input: AgentRunInput): string {
+  const context = input.workspaceContext;
+  return [
+    context?.longWorkspace?.genre,
+    ...(context?.shortWorkspace?.categories ?? []),
+    extractGenreSuiteBlockFromAgentsMd(
+      context?.longWorkspace?.agentsMd ??
+        context?.shortWorkspace?.agentsMd ??
+        ""
+    ) ?? ""
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function applyWritingContextPolicy(
@@ -177,14 +214,64 @@ export function applyWritingContextPolicy(
     );
   return {
     ...(preserveHistory ? input : withoutHistory),
+    ...(preserveHistory && input.conversationHistory
+      ? {
+          conversationHistory: input.conversationHistory.map((message) =>
+            message.role === "assistant"
+              ? { ...message, content: withoutProseFeedback(message.content) }
+              : message
+          )
+        }
+      : {}),
+    ...(preserveHistory && input.conversationCheckpoint
+      ? {
+          conversationCheckpoint: {
+            ...input.conversationCheckpoint,
+            summary:
+              withoutProseFeedback(
+                input.conversationCheckpoint.summary
+              ).trim() || "历史机器格式回执已省略；作品事实请从当前稿件读取。"
+          }
+        }
+      : {}),
     ...(!preserveHistory ? { conversationHistory: [] } : {}),
     workspaceContext: {
       ...context,
       ...(context.attachedSkills
         ? {
-            attachedSkills: context.attachedSkills.filter((item) =>
-              allowedWritingSkill(item, role)
-            )
+            attachedSkills: context.attachedSkills
+              .filter(
+                (item) =>
+                  allowedWritingSkill(item, role) &&
+                  !(
+                    role === "drafting" &&
+                    isGenreMethod(item) &&
+                    !genreProseMethod(item.content)
+                  ) &&
+                  !(
+                    isProseVoiceReference(item) &&
+                    (hasUserStyleExemplarOverride(input) ||
+                      !proseVoiceReference(
+                        item.content,
+                        input.promptLocale === "en-US",
+                        proseVoiceQuery(input)
+                      ))
+                  )
+              )
+              .map((item) =>
+                role === "drafting" && isGenreMethod(item)
+                  ? { ...item, content: genreProseMethod(item.content)! }
+                  : isProseVoiceReference(item)
+                    ? {
+                        ...item,
+                        content: proseVoiceReference(
+                          item.content,
+                          input.promptLocale === "en-US",
+                          proseVoiceQuery(input)
+                        )
+                      }
+                    : item
+              )
           }
         : {}),
       ...(context.attachedMaterials

@@ -1,10 +1,16 @@
-import { scriptScreenplayFormatRequirements } from "@maomaoxiezuo/contracts";
+import {
+  scriptScreenplayFormatRequirements,
+  NOVEL_NARRATIVE_PRIORITY,
+  NOVEL_PREMISE_RULES,
+  NOVEL_CHAPTER_PLAN_RULES
+} from "@maomaoxiezuo/contracts";
 import type {
   PromptLocale,
   WorkspaceRuntimeContext
 } from "@maomaoxiezuo/contracts";
 
 import { isProseOnlyTask } from "./writing-context-policy";
+import { writingContextRole } from "./writing-context-policy";
 import { promptLocaleOf } from "./prompt-locale";
 import { renderWritingRules } from "./prompts-writing-rules";
 import type { AgentRunInput } from "./runtime-types";
@@ -155,6 +161,15 @@ function writingRuntimeSystemRequirements(
     ),
     "",
     writeApprovalBoundary(input.writeApprovalMode, locale),
+    ...(!script
+      ? [
+          NOVEL_NARRATIVE_PRIORITY[locale],
+          NOVEL_PREMISE_RULES[locale],
+          ...(writingContextRole(input) === "planning"
+            ? [NOVEL_CHAPTER_PLAN_RULES[locale]]
+            : [])
+        ]
+      : []),
     ...(script
       ? [
           "",
@@ -203,7 +218,13 @@ function buildProfileSystemPrompt(
     basePrompt,
     "",
     header,
-    profile.systemPrompt.trim(),
+    (workspaceType === "short"
+      ? profile.systemPrompt.replaceAll(
+          NOVEL_NARRATIVE_PRIORITY[promptLocaleOf(input)],
+          ""
+        )
+      : profile.systemPrompt
+    ).trim(),
     "",
     ...(agentsMd?.trim()
       ? [

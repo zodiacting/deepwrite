@@ -20,7 +20,7 @@ if (window.maomaoxiezuo?.textContextMenu) {
 }
 
 async function mountApplication(): Promise<void> {
-  setAppLanguage("auto", navigator.language);
+  setAppLanguage("zh-CN", navigator.language);
   try {
     await Promise.all([
       initializeAppLanguage(

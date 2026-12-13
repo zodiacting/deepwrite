@@ -12,6 +12,7 @@ import { buildLongWorkspaceRules } from "./prompts-long-rules";
 import { buildWritingSystemPrompt } from "./prompts-writing";
 import {
   isDeepSeekWebSearchCompatible,
+  NOVEL_NARRATIVE_PRIORITY,
   type AgentProviderRuntimeConfig,
   type PromptLocale
 } from "@maomaoxiezuo/contracts";
@@ -109,9 +110,12 @@ function buildWorkspaceAgentSystemPrompt(
       locale === "en-US"
         ? `[Current long-form agent: ${longProfile.label}]`
         : `【当前长篇智能体：${longProfile.label}】`,
-      longProfile.systemPrompt.trim(),
+      longProfile.systemPrompt
+        .replaceAll(NOVEL_NARRATIVE_PRIORITY[locale], "")
+        .trim(),
       "",
       buildLongWorkspaceRules(locale, toolNames, isProseOnlyTask(input)),
+      NOVEL_NARRATIVE_PRIORITY[locale],
       "",
       writeApprovalBoundary(input.writeApprovalMode, locale)
     ].join("\n");

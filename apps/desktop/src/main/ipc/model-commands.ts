@@ -46,7 +46,7 @@ async function dispatchModelCommand(
         status: "accepted",
         requestId: command.id,
         payload: ModelSettingsSchema.parse(
-          await ctx.requireModelConfigStore().list()
+          await ctx.requireModelConfigStore().list(true)
         )
       };
     } catch (error: unknown) {

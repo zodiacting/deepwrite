@@ -109,7 +109,7 @@ export interface AgentRunPlan {
   agentKey?: string;
   /** Allows routine tool continuations to use a lower reasoning level. */
   fastToolContinuation?: boolean | "dispatch" | "creative";
-  /** Absolute time budget for this invocation, including private preparation. */
+  /** Execution budget including private preparation, excluding waits for human input. */
   absoluteTimeoutMs?: number;
   /** Time allowed for an aborted provider request to settle before cache quarantine. */
   abortGraceMs?: number;

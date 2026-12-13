@@ -9,6 +9,10 @@ export default {
       "当前使用手动、预设或旧版锚点；选择章节会替换它，也可直接清空。",
     chapterAnchorLegacyAuto: "旧版自动首章锚点（建议重新手动选章）",
     chapterAnchorTitle: "章节风格锚点",
+    initialAnchorSource: "初始真实片段：《{title}》· {author} · {chapter}",
+    initialAnchorPreview: "查看当前真实文风片段",
+    initialAnchorHelp:
+      "写正文前会读取此片段。可点击上方按钮，以您选定的已写章节替换；只参考表达，不借用人物和剧情。",
     chapterAnchorBadge: "风格锚点",
     chapterAnchorSet: "设为风格锚点",
     chapterAnchorRemove: "取消风格锚点",
@@ -22,6 +26,10 @@ export default {
     chapterAnchorSaveFailed:
       "锚点未保存：章节可能已变化、没有足够干净的完整片段，或规范内容超限。原锚点保持不变。",
     chapterAnchorSaved: "章节风格锚点已更新。",
+    chapterAnchorCancel: "取消",
+    chapterAnchorNoChapters: "还没有可选择的正文章节。",
+    chapterAnchorUnsaved:
+      "当前章节有未保存修改，请先保存正文，再将它设为锚点。",
     chapterAnchorRetry: "重新读取",
 
     menu: "网文精修",

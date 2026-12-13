@@ -84,11 +84,11 @@ describe("WebnovelWorkflowHub", () => {
     await nextTick();
     const nodes = view.nodes().filter((node) => node instanceof BindingNode);
     expect(nodes.map((node) => node.text).join(" ")).not.toMatch(
-      /双模型|阶段模型|规划模型|正文.*模型/
+      /双模型|阶段模型|规划模型|正文模型/
     );
-    expect(nodes.some((node) => node.text.includes("拆书结构库已绑定"))).toBe(
-      true
-    );
+    expect(
+      nodes.some((node) => node.text.includes("旧结构库绑定保留，创作不加载"))
+    ).toBe(true);
     expect(nodes.some((node) => node.text.includes("创作轨道"))).toBe(true);
     expect(
       nodes.some((node) => node.text.includes("未设定，默认短剧改编向"))
@@ -100,7 +100,7 @@ describe("WebnovelWorkflowHub", () => {
           node.props.class?.toString().includes("popup-select")
       )
     ).toBe(true);
-    expect(nodes.filter((node) => node.tagName === "ARTICLE")).toHaveLength(4);
+    expect(nodes.filter((node) => node.tagName === "ARTICLE")).toHaveLength(6);
     const create = nodes.find((node) => node.text.includes("新建作品"));
     expect(create).toBeDefined();
     activate(create!);
@@ -110,7 +110,7 @@ describe("WebnovelWorkflowHub", () => {
     expect(dispatchPrompt).toHaveBeenCalledWith(
       expect.objectContaining({
         sendImmediately: true,
-        prompt: expect.stringContaining("1 个核心冲突")
+        prompt: expect.stringContaining("book_line")
       })
     );
   });

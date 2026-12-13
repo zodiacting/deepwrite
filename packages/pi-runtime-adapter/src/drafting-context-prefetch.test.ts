@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createLongWorkspaceNavigationSnapshot,
   createShortWorkspaceContentRevision,
+  upsertStyleAnchorInAgentsMd,
   type WritingReadCommand
 } from "@maomaoxiezuo/contracts";
 import { PiAgentRuntimeAdapter } from "./adapter";
@@ -286,6 +287,13 @@ describe("read-only drafting context prefetch", () => {
     });
     const input = writingInput();
     input.agentProfile = shortProfile();
+    const anchor = upsertStyleAnchorInAgentsMd(
+      "",
+      "Author supplied prose reference for the preview fixture.",
+      "author_prose"
+    );
+    if (!anchor.ok) throw new Error("fixture");
+    input.workspaceContext!.shortWorkspace!.agentsMd = anchor.content;
     const section =
       input.workspaceContext!.shortWorkspace!.expertDraft.sections[1]!;
     section.body.content = "OLD_PRIVATE_DRAFT";

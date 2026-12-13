@@ -23,17 +23,32 @@ export const MAOMAO_CLOUD_MODEL_PUBLIC_BASE_URL =
 export function parseMaomaoWritingCatalog(
   payload: unknown
 ): MaomaoWritingCatalog {
-  const { llm } = MaomaoWritingModelsSchema.parse(payload);
-  const available = llm.filter(
-    (item) => item.writing?.supportsTools && item.writing.supportsStreaming
-  );
-  const models = available.slice(0, 50).map((item) => {
-    const writing = item.writing!;
+  if (
+    !payload ||
+    typeof payload !== "object" ||
+    !("llm" in payload) ||
+    !Array.isArray(payload.llm) ||
+    payload.llm.length > 2000
+  )
+    throw new Error("Invalid writing model list");
+  const models: ModelConfigInput[] = [];
+  let invalid = 0;
+  let preferred = "";
+  let recommended = "";
+  for (const raw of payload.llm) {
+    const row = MaomaoWritingModelsSchema.shape.llm.element.safeParse(raw);
+    if (!row.success) {
+      invalid++;
+      continue;
+    }
+    const item = row.data;
+    const writing = item.writing;
+    if (!writing?.supportsTools || !writing.supportsStreaming) continue;
     const levels =
       item.capabilities?.llm?.reasoningEffortOptions?.filter(
         (value) => value !== "off"
       ) || [];
-    return ModelConfigInputSchema.parse({
+    const model = ModelConfigInputSchema.safeParse({
       id:
         "maomao-writing-" +
         createHash("sha256").update(item.value).digest("hex").slice(0, 24),
@@ -61,20 +76,26 @@ export function parseMaomaoWritingCatalog(
       input: writing.inputPrice,
       output: writing.outputPrice
     });
-  });
-  const preferred =
-    available.find((item) => item.writing?.isDefault) ||
-    available.find((item) => item.writing?.tags.includes("recommended")) ||
-    available[0];
+    if (!model.success) {
+      invalid++;
+      continue;
+    }
+    if (models.some((existing) => existing.id === model.data.id)) continue;
+    models.push(model.data);
+    if (writing.isDefault) preferred ||= model.data.id;
+    if (writing.tags.includes("recommended")) recommended ||= model.data.id;
+    if (models.length === 50) break;
+  }
+  if (invalid && !models.length)
+    throw new Error("Invalid writing model entries");
   return {
     models,
-    defaultModelId:
-      models.find((item) => item.modelId === preferred?.value)?.id ||
-      models[0]?.id ||
-      "",
-    message: models.length
-      ? ""
-      : "云端暂无支持流式输出和工具调用的 writing 模型，请检查云端线路配置。"
+    defaultModelId: preferred || recommended || models[0]?.id || "",
+    message: invalid
+      ? `已跳过 ${invalid} 项不兼容的云端模型配置。`
+      : models.length
+        ? ""
+        : "云端暂无支持流式输出和工具调用的 writing 模型，请检查云端线路配置。"
   };
 }
 

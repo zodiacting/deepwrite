@@ -1,5 +1,12 @@
 import { shallowReactive } from "vue";
-import type { BookStyleAnchorChapter } from "@maomaoxiezuo/contracts/renderer";
+import type {
+  BookStyleAnchorChapter,
+  InitialStyleAnchor
+} from "@maomaoxiezuo/contracts/renderer";
+
+export const bookInitialStyleAnchors = shallowReactive(
+  new Map<string, InitialStyleAnchor>()
+);
 
 /** UI projection only; AGENTS.md remains the persistent source of truth. */
 export const bookStyleAnchorSelections = shallowReactive(

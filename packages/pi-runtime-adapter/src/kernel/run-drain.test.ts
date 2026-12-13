@@ -7,6 +7,7 @@ import {
   type AssistantMessage
 } from "@earendil-works/pi-ai";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
+import { buildAskUserQuestionTool } from "../ask-user-question-tool";
 import { AgentUserInputBroker } from "../user-input-broker";
 import type { AgentRuntimeEvent } from "../runtime-types";
 import { ConversationAgentCache } from "./run-agent";
@@ -21,9 +22,10 @@ const runtime = {
 
 function fixture(idleTimeoutMs = 0) {
   const agents = new ConversationAgentCache(new Map(), {});
+  const broker = new AgentUserInputBroker();
   const kernel = new AgentRunKernel({
     agents,
-    userInputBroker: new AgentUserInputBroker(),
+    userInputBroker: broker,
     idleTimeoutMs,
     tokensPerSecond: 0,
     evaluationMode: false,
@@ -42,8 +44,188 @@ function fixture(idleTimeoutMs = 0) {
     userMessageContent: () => "Run the fixture.",
     fauxResponses: () => [fauxAssistantMessage("done")]
   };
-  return { agents, controller, kernel, plan };
+  return { agents, broker, controller, kernel, plan };
 }
+
+const questions = [{ id: "choice", question: "Choose the fixture direction." }];
+
+it("keeps the deadline paused across queued questions from concurrent callers", async () => {
+  vi.useFakeTimers();
+  const { broker, kernel, plan } = fixture(50);
+  plan.build = ({ requestUserInput }) => ({
+    systemPrompt: "Run concurrent fixture questions.",
+    tools: [
+      {
+        name: "questions",
+        label: "Questions",
+        description: "Two concurrent questions.",
+        parameters: Type.Object({}),
+        async execute(toolCallId, _params, signal) {
+          await Promise.all(
+            [1, 2].map(() =>
+              requestUserInput(
+                { toolCallId, source: "ask_user_question", questions },
+                signal
+              )
+            )
+          );
+          return {
+            content: [{ type: "text", text: "Both answered." }],
+            details: {}
+          };
+        }
+      }
+    ]
+  });
+  plan.fauxResponses = () => [
+    fauxAssistantMessage(fauxToolCall("questions", {}), {
+      stopReason: "toolUse"
+    }),
+    fauxAssistantMessage("Completed.")
+  ];
+  const events: AgentRuntimeEvent[] = [];
+  const pending = (async () => {
+    for await (const event of kernel.run(plan)) events.push(event);
+  })();
+  try {
+    for (let questionIndex = 0; questionIndex < 2; questionIndex++) {
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(events.some((event) => event.type === "agent.error")).toBe(false);
+      const requests = events.filter(
+        (event) => event.type === "agent.user_input_requested"
+      );
+      expect(requests).toHaveLength(questionIndex + 1);
+      broker.resolve({
+        sessionId: "session",
+        runId: "run",
+        requestId: requests[questionIndex]!.payload.requestId,
+        answers: [{ id: "choice", text: "Fixture answer" }]
+      });
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    await pending;
+    expect(events.at(-1)?.type).toBe("agent.completed");
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it.each([30, 90])(
+  "excludes human wait from the deadline and resumes the remaining budget (%s ms of work)",
+  async (workMs) => {
+    vi.useFakeTimers();
+    const { broker, kernel, plan } = fixture(200);
+    plan.build = ({ requestUserInput }) => {
+      const ask = buildAskUserQuestionTool(requestUserInput);
+      const execute = ask.execute;
+      ask.execute = async (...args) => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const result = await execute(...args);
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, workMs);
+          args[2]?.addEventListener(
+            "abort",
+            () => {
+              clearTimeout(timer);
+              resolve();
+            },
+            { once: true }
+          );
+        });
+        return result;
+      };
+      return { systemPrompt: "Run the fixture.", tools: [ask] };
+    };
+    plan.fauxResponses = () => [
+      {
+        ...fauxAssistantMessage(""),
+        content: [fauxToolCall("ask_user_question", { questions })],
+        stopReason: "toolUse"
+      },
+      fauxAssistantMessage("Completed after the answer.")
+    ];
+    const events: AgentRuntimeEvent[] = [];
+    const pending = (async () => {
+      for await (const event of kernel.run(plan)) events.push(event);
+    })();
+    try {
+      await vi.advanceTimersByTimeAsync(20);
+      const question = events.find(
+        (event) => event.type === "agent.user_input_requested"
+      );
+      expect(question?.type).toBe("agent.user_input_requested");
+      if (question?.type !== "agent.user_input_requested")
+        throw new Error("Missing question");
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(events.some((event) => event.type === "agent.error")).toBe(false);
+      broker.resolve({
+        sessionId: "session",
+        runId: "run",
+        requestId: question.payload.requestId,
+        answers: [{ id: "choice", text: "Fixture answer" }]
+      });
+      await vi.advanceTimersByTimeAsync(79);
+      expect(events.some((event) => event.type === "agent.error")).toBe(false);
+      await vi.advanceTimersByTimeAsync(11);
+      await pending;
+      expect(events.at(-1)).toMatchObject(
+        workMs === 30
+          ? { type: "agent.completed" }
+          : { type: "agent.error", payload: { code: "pi_agent.run_timeout" } }
+      );
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+);
+
+it("still stops manually while a question is waiting", async () => {
+  vi.useFakeTimers();
+  const { broker, controller, kernel, plan } = fixture();
+  plan.build = ({ requestUserInput }) => ({
+    systemPrompt: "Ask.",
+    tools: [buildAskUserQuestionTool(requestUserInput)]
+  });
+  plan.fauxResponses = () => [
+    {
+      ...fauxAssistantMessage(""),
+      content: [fauxToolCall("ask_user_question", { questions })],
+      stopReason: "toolUse"
+    }
+  ];
+  const events: AgentRuntimeEvent[] = [];
+  const pending = (async () => {
+    for await (const event of kernel.run(plan)) events.push(event);
+  })();
+  try {
+    await vi.advanceTimersByTimeAsync(0);
+    const question = events.find(
+      (event) => event.type === "agent.user_input_requested"
+    );
+    expect(question?.type).toBe("agent.user_input_requested");
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(1_000);
+    await pending;
+    expect(
+      events.filter((event) => event.type === "agent.error")
+    ).toMatchObject([{ payload: { code: "pi_agent.aborted" } }]);
+    if (question?.type !== "agent.user_input_requested")
+      throw new Error("Missing question");
+    expect(() =>
+      broker.resolve({
+        sessionId: "session",
+        runId: "run",
+        requestId: question.payload.requestId,
+        answers: [{ id: "choice", text: "Late answer" }]
+      })
+    ).toThrow();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 function abortedMessage(): AssistantMessage {
   return {

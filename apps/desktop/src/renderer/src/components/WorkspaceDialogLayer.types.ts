@@ -59,11 +59,14 @@ export interface BookAgentTeamChoice {
 
 export type CreateBookAfterAction = "start-chat" | "open-hub" | "workspace";
 
+import type { StoryChoice } from "../utils/storyDrives";
+
 export interface CreateBookWebnovelSetup {
   applyWebnovelPreset: boolean;
   trackPresetId: WebnovelTrackPresetId;
   genreSuiteId?: string;
   narrativeMode?: WebnovelNarrativeMode;
+  storyChoice?: StoryChoice;
   dualModelPreferences?: DualModelWorkflowPreferences;
   afterCreateAction: CreateBookAfterAction;
   openWorkflowHubAfterCreate?: boolean;

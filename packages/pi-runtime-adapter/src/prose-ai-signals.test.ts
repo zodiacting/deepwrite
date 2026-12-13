@@ -338,47 +338,45 @@ describe("structured prose signals", () => {
 });
 
 describe("compatible prose geometry receipts", () => {
-  it.each([1, 2])("makes %i hard hits visible while keeping PASS", (count) => {
-    const text = padded("眼神微眯。".repeat(count));
-    expect(auditProseFastGate(text)?.status).toBe("PASS");
-    const hit = count === 1 ? "眼神微眯" : "眼神微眯×2";
-    expect(formatProseGeometryReceipt(text)).toContain(
-      `｜硬指标机检：PASS（零文字墙/空行合规；套词提示：${hit}）`
-    );
-    expect(formatProseGeometryReceipt(text, true)).toContain(
-      `| fast-gate: PASS (cliché hints: ${hit})`
-    );
-    expect(formatProseGeometryReceipt(text)).not.toContain("低AI套话");
-  });
+  it.each([1, 2, 3])(
+    "keeps %i diagnostic hits out of ordinary delivery",
+    (count) => {
+      const text = padded("眼神微眯。".repeat(count));
+      expect(auditProseFastGate(text)?.status).toBe(
+        count < 3 ? "PASS" : "ALERT"
+      );
+      expect(formatProseGeometryReceipt(text)).toMatch(
+        /^【程序实测排版几何】非空字数 \d+｜段数 \d+$/
+      );
+      expect(formatProseGeometryReceipt(text, true)).toMatch(
+        /^\[Measured Prose Geometry\] chars \d+ \| paragraphs \d+$/
+      );
+      expect(formatProseAiSignalsLine(auditProseAiSignals(text))).toBe("");
+    }
+  );
 
-  it("keeps the three-hard-hit ALERT threshold and appends soft evidence separately", () => {
+  it("retains scanner evidence without making a literary verdict in the receipt", () => {
     const text = padded("眼神微眯，嘴角微微上扬一丝，压下心头烦躁。殊不知。");
     const gate = auditProseFastGate(text)!;
     expect(gate.status).toBe("ALERT");
     expect(gate.aiClicheHits).toEqual(["嘴角勾起一抹", "眼神微眯", "压下烦躁"]);
     expect(gate.alerts).toEqual(["高频AI套词(嘴角勾起一抹/眼神微眯/压下烦躁)"]);
-    expect(formatProseGeometryReceipt(text)).toContain(
-      `｜硬指标机检：ALERT（${gate.alerts.join("；")}）\n【AI句式告警】`
+    expect(formatProseGeometryReceipt(text)).not.toMatch(
+      /ALERT|句式告警|必改|需精修/
     );
+    expect(
+      formatProseAiSignalsLine(auditProseAiSignals(text), false, "fix")
+    ).toContain("核读线索");
   });
 
-  it("leaves the synthetic human-voice sample clean and reports a pass", () => {
+  it("keeps the synthetic human-voice sample clean", () => {
     const text = CLEAN_PARAGRAPHS.join("\n\n");
     expect(auditProseAiSignals(text).hardHits).toEqual([]);
     expect(auditProseFastGate(text)?.status).toBe("PASS");
-    expect(formatProseGeometryReceipt(text)).toContain(
-      "硬指标机检：PASS（零文字墙/空行合规/零硬套词）"
-    );
     const report = auditProseAiSignals(text, "A");
     expect(report.hits.filter(({ needsEdit }) => needsEdit)).toEqual([]);
-    console.info(`CLEAN_PARAGRAPHS: ${report.hits.length} hits; 0 need edits`);
-    expect(formatProseGeometryReceipt(text)?.split("\n")).toHaveLength(2);
-    expect(formatProseGeometryReceipt(text, true)).toContain(
-      "AI prose check (display only): Pass"
-    );
-    expect(formatProseAiSignalsLine(report)).toContain(
-      "AI味机检（只显示）：通过"
-    );
+    expect(formatProseGeometryReceipt(text)?.split("\n")).toHaveLength(1);
+    expect(formatProseAiSignalsLine(report)).toBe("");
   });
 
   it("keeps empty and short-text geometry behavior", () => {

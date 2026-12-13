@@ -6,6 +6,11 @@ import {
   CloudSkillSelectionSchema
 } from "@maomaoxiezuo/contracts";
 import { maomaoCloudSkillService } from "../services/maomaoCloudSkillService";
+import { selectInitialStyleAnchor } from "../services/initialStyleAnchor";
+import {
+  InitialStyleAnchorInputSchema,
+  InitialStyleAnchorResultSchema
+} from "@maomaoxiezuo/contracts";
 
 function publicCatalog(
   catalog: import("@maomaoxiezuo/contracts").CloudSkillCatalog
@@ -17,6 +22,23 @@ function publicCatalog(
 }
 
 export function initMaomaoCloudSkillsBridge(): void {
+  ipcMain.handle(
+    "maomaoCloudSkills:initialStyleAnchor",
+    async (_event, raw: unknown) => {
+      const input = InitialStyleAnchorInputSchema.parse(raw);
+      // Initial prose is a dedicated product reference, explicitly required at
+      // book creation. This does not select/bind any writing skill or expose it.
+      const skillIds = [`maomao-webnovel-${input.workspaceType}-prose`];
+      const prepared =
+        await maomaoCloudSkillService.readRuntimeSkills(skillIds);
+      return InitialStyleAnchorResultSchema.parse(
+        selectInitialStyleAnchor(prepared.skills, {
+          skillIds,
+          query: input.query
+        })
+      );
+    }
+  );
   ipcMain.handle("maomaoCloudSkills:listCatalog", async () =>
     publicCatalog(await maomaoCloudSkillService.listCatalog())
   );

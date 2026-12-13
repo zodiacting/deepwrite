@@ -73,13 +73,29 @@ export const SHORT_BOOK_GENRES = [
   "追妻",
   "科幻",
   "悬疑",
+  "言情",
+  "古言",
+  "仙侠",
+  "末世",
+  "年代",
+  "青春校园",
+  "家庭婚恋",
+  "职业行业",
+  "灵异志怪",
+  "日常治愈",
   "其他"
 ] as const;
 export const ShortBookGenreSchema = z.enum(SHORT_BOOK_GENRES);
 export type ShortBookGenre = z.infer<typeof ShortBookGenreSchema>;
 
 /** Kept separate so script genres can evolve without changing short books. */
-export const SCRIPT_BOOK_GENRES = [...SHORT_BOOK_GENRES] as const;
+export const SCRIPT_BOOK_GENRES = [
+  "世情",
+  "追妻",
+  "科幻",
+  "悬疑",
+  "其他"
+] as const;
 export const ScriptBookGenreSchema = z.enum(SCRIPT_BOOK_GENRES);
 export type ScriptBookGenre = z.infer<typeof ScriptBookGenreSchema>;
 

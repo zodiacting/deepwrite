@@ -3,7 +3,14 @@ import {
   isNovelWritingContext,
   writingContextRole
 } from "./writing-context-policy";
-import { draftingContextPreparation } from "./drafting-context-prefetch";
+import {
+  continuityGuidePreparation,
+  draftingContextPreparation
+} from "./drafting-context-prefetch";
+import {
+  draftingBookFacts,
+  requiredStyleAnchorPreparation
+} from "./required-style-anchor";
 import { adaptationSourceRequirements } from "./script-adaptation-tools";
 import { longScreenplayRequirements } from "./long-subagent-requirements";
 import {
@@ -35,6 +42,7 @@ import type { AgentRunInput } from "./runtime-types";
 import type { AgentToolExecutionHooks } from "./subagent-runtime";
 import { workspaceContextPolicy } from "./workspace-context-policy";
 import {
+  isPlanningHandbook,
   isTeamOrchestrationSkill,
   selectedSkillPreparation
 } from "./workspace-selected-skills";
@@ -65,22 +73,29 @@ export function planWorkspaceRun(
     ...unscopedInput
   } = requestedInput;
   const input = applyWritingContextPolicy(unscopedInput);
-  const promptInput = input.workspaceContext?.attachedSkills?.some(
-    isTeamOrchestrationSkill
-  )
-    ? {
-        ...input,
-        workspaceContext: {
-          ...input.workspaceContext,
-          attachedSkills: input.workspaceContext.attachedSkills.filter(
-            (skill) => !isTeamOrchestrationSkill(skill)
-          )
+  const promptInput = draftingBookFacts(input);
+  const continuity = continuityGuidePreparation(input);
+  const skills = input.workspaceContext?.attachedSkills;
+  const drafting =
+    isNovelWritingContext(input) && writingContextRole(input) === "drafting";
+  const visibleSkills = skills?.filter(
+    (skill) =>
+      !isTeamOrchestrationSkill(skill) &&
+      !(drafting && isPlanningHandbook(skill))
+  );
+  const displayInput =
+    visibleSkills && visibleSkills.length !== skills?.length
+      ? {
+          ...promptInput,
+          workspaceContext: {
+            ...promptInput.workspaceContext,
+            attachedSkills: visibleSkills
+          }
         }
-      }
-    : input;
+      : promptInput;
   const shortWorkspace = input.workspaceContext?.shortWorkspace;
   const scriptWorkspace = input.workspaceContext?.scriptWorkspace;
-  const contextPolicy = workspaceContextPolicy(promptInput);
+  const contextPolicy = workspaceContextPolicy(displayInput);
   const portableToolSchemaProfile = resolvePortableToolSchemaProfile(
     input.workspaceContext
   );
@@ -91,8 +106,9 @@ export function planWorkspaceRun(
     abortGraceMs: 5_000,
     agentKey:
       conversationAgentKey(input) +
+      (continuity ? ":saved-continuity" : "") +
       (isNovelWritingContext(input)
-        ? `:context:${writingContextRole(input)}:channel:${input.conversationRole ?? "auto"}`
+        ? `:context:${writingContextRole(input)}:channel:${input.conversationRole ?? "auto"}:real-style-anchor-v4`
         : ""),
     portableToolSchemaProfile,
     pausesForWriteApproval: input.writeApprovalMode !== "auto-approve",
@@ -134,24 +150,42 @@ export function planWorkspaceRun(
         tools,
         context.runtime
       );
-      const draftingPreparation = draftingContextPreparation(
-        input,
-        input.prompt,
-        { requireTarget: true }
-      );
+      const stylePreparation = continuity
+        ? undefined
+        : requiredStyleAnchorPreparation(input);
+      const draftingPreparation =
+        continuity ??
+        draftingContextPreparation(input, input.prompt, {
+          requireTarget: true,
+          skipStyle: true
+        });
       return {
-        ...(skillPreparation ? { prepareInstructions: skillPreparation } : {}),
+        ...(skillPreparation || stylePreparation
+          ? {
+              prepareInstructions: async (preparation) => {
+                const style = stylePreparation
+                  ? await stylePreparation(preparation)
+                  : "";
+                const skills = skillPreparation
+                  ? await skillPreparation(preparation)
+                  : "";
+                return [skills, style].filter(Boolean).join("\n\n");
+              }
+            }
+          : {}),
         ...(draftingPreparation
           ? { prepareTurnContext: draftingPreparation }
           : {}),
         systemPrompt: [
           buildEffectiveSystemPrompt(
             options.basePrompt,
-            promptInput,
+            displayInput,
             tools.map((tool) => tool.name)
           ),
           libraryManagementParentPrompt(input),
-          adaptationSourceRequirements(promptInput, { singleAgentFirst: true }),
+          adaptationSourceRequirements(displayInput, {
+            singleAgentFirst: true
+          }),
           input.workspaceContext?.longWorkspace
             ? "【长篇改编流程】原长篇保留原文和拆书成果。用户明确要求改编、开写剧本或进入关联剧本时，主智能体调用 open_adaptation_workspace，客户端在本回合结束后创建或打开原书下面的关联剧本，承接当前规划和已有成果；随后在剧本里继续对话。不要仅在原书会话输出剧本后就声称已经保存，也不要要求作者自己找菜单或复制成稿。仅讨论方案或续写小说时保留当前原书。素材库不是前置条件，禁止覆盖原著存剧本。若作者要求进入后等待，不自动写正文。"
             : "",
@@ -183,11 +217,11 @@ export function planWorkspaceRun(
       firstTurn ||
       (input.agentProfile && shortWorkspace) ||
       (input.scriptAgentProfile && scriptWorkspace)
-        ? buildRuntimeUserMessageContent(promptInput)
+        ? buildRuntimeUserMessageContent(displayInput)
         : longAgentRefreshesDesignContextOnLaterTurns(
               input.longAgentProfile?.id
             ) && input.workspaceContext?.longWorkspace
-          ? buildLongFollowUpTurnUserMessageContent(promptInput)
+          ? buildLongFollowUpTurnUserMessageContent(displayInput)
           : buildFollowUpRawUserMessageContent(input)
   };
 }

@@ -13,7 +13,7 @@ interface HistorySelectionOptions {
 export function createConversationHistorySelection(
   options: HistorySelectionOptions
 ) {
-  return (sessionId: string): void => {
+  return async (sessionId: string): Promise<void> => {
     if (!options.prepare()) return;
     const conversation = options.current();
     if (!conversation) return;
@@ -35,7 +35,7 @@ export function createConversationHistorySelection(
         : conversation.selectConversation(sessionId);
       if (typeof selected === "boolean") settled(selected);
       else
-        void selected.then(settled, (error: unknown) => {
+        await selected.then(settled, (error: unknown) => {
           options.warning(
             error instanceof Error ? error.message : options.unavailableMessage
           );

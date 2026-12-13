@@ -196,7 +196,22 @@ it.each([
       needsEdit: ![1, 3, 5, 8, 9].includes(standard) && label !== "尾段过长"
     })
   );
-  expect(formatProseAiSignalsLine(report)).toContain(`S${standard} ${label}`);
+  expect(formatProseAiSignalsLine(report)).toBe("");
+  const actionable = report.hits.some(
+    (hit) =>
+      hit.label === label &&
+      hit.needsEdit &&
+      hit.scope === "local" &&
+      !["S8", "S9"].includes(hit.standard)
+  );
+  if (actionable)
+    expect(formatProseAiSignalsLine(report, false, "fix")).toContain(
+      `S${standard} ${label}`
+    );
+  else
+    expect(formatProseAiSignalsLine(report, false, "fix")).not.toContain(
+      `S${standard} ${label}`
+    );
   expect(
     auditProseAiSignals(good, "A").hits.some(
       (hit) => hit.label === label && hit.needsEdit
@@ -243,11 +258,13 @@ it("reports S5 regularity and S10 rare characters as readouts only", () => {
   expect(
     auditProseAiSignals(sequence([6, 22, 11, 28, 9, 17, 25, 13])).hits
   ).not.toContainEqual(expect.objectContaining({ label: "句长过匀" }));
-  const rare = formatProseAiSignalsLine(
-    auditProseAiSignals(`氤氲和睥睨。${"珩".repeat(12)}`)
-  );
-  for (const char of "氤氲睥睨") expect(rare).toContain(`S10 生僻字·${char}`);
-  expect(rare).not.toContain("生僻字·珩");
+  const rare = auditProseAiSignals(`氤氲和睥睨。${"珩".repeat(12)}`);
+  for (const char of "氤氲睥睨")
+    expect(rare.hits).toContainEqual(
+      expect.objectContaining({ label: `生僻字·${char}`, needsEdit: false })
+    );
+  expect(rare.hits.some((hit) => hit.label === "生僻字·珩")).toBe(false);
+  expect(formatProseAiSignalsLine(rare)).toBe("");
 });
 
 it("enforces tier limits without guessing a tier and filters the same evidence for batch two", () => {

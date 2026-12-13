@@ -10,23 +10,23 @@ export const WEBNOVEL_POLISH_MAX_CHARACTERS = 8_000;
 const instructions = {
   "zh-CN": {
     de_ai_voice:
-      "按【AI句式告警】的 S 编号清单逐段改，核对段号和原句，保留事实、主角口吻和连贯性；只拆超出 S9 上限的段，拆后保留因果连接，不拆成电报体。",
+      "先读原文，按作者认可的文风判断哪些表达确有重复、空泛或不通顺，只改必要处。机检告警仅作线索，不按 S 编号逐项消词；保留自然叙述、心理、因果、有效修辞和人物口吻。不按字数拆段，不增加肢体动作，不改写已经流畅的句子。",
     sharpen_dialogue:
-      "强化口语对白与同场反应张力：把端着的书面台词改成活人说话的平实大白话短句，让说话者带着目的与立场交锋，每段空一行，用抢话、半截话和对手失手落物/变脸/结巴等直白可见动作外化情绪。保留信息顺序与人物身份口吻，不添加角色未知信息，不切入他人内心或让旁白解释潜台词。",
+      "强化口语对白与同场反应张力：按角色身份和原书语感调整确实生硬的台词，让说话者带着目的与立场交锋，保留有用的叙述与心理，停顿、抢话和动作仅在原情境确有需要时使用。保留信息顺序与人物身份口吻，不添加角色未知信息，不切入他人内心或让旁白解释潜台词。",
     expand_scene_detail:
-      "25/75 大白话情绪放大扩写：把选区中的概括叙述拆开为段间空一行的平实大白话短句、利落动作、接地气算账/嘀咕与同场失态反应（严禁堆砌华丽修辞或工业说明书术语）。新增文字控制在选区字数的 50% 以内；不新增剧情事件、人物、设定或因果证据，不复述已写细节。",
+      "按原书文风扩充选区中确实不足的动机、因果或场景细节；保留有用的概括与连贯叙述，不强制拆短句、插入算账吐槽或失态动作。新增文字控制在选区字数的 50% 以内；不新增剧情事件、人物、设定或因果证据，不复述已写细节。",
     rewrite_ending_hook:
-      "重写章末半秒断章卡点：仅重写给定章末片段，删去鸡汤总结与文青抒情，用干脆大白话在现有冲突和已确认信息上将末段（≤45 字）精准卡在动作、揭示、打脸或心动落定前 0.5 秒。紧迫感来自已有事实，不凭空造反派、跨场景瞬移或新证据，不提前兑现下一章；不加‘殊不知’式预告。"
+      "重写章末半秒断章卡点：仅重写给定章末片段，删去鸡汤总结与文青抒情，用干脆大白话在现有冲突和已确认信息上将末段精准卡在动作、揭示、打脸或心动落定前 0.5 秒。紧迫感来自已有事实，不凭空造反派、跨场景瞬移或新证据，不提前兑现下一章；不加‘殊不知’式预告。"
   },
   "en-US": {
     de_ai_voice:
-      "Revise flagged paragraphs against the prose-check S-number list and original evidence. Preserve facts and the protagonist’s voice. Split only paragraphs above the S9 limit, preserving causal links rather than producing choppy telegram prose.",
+      "Read the original and revise only genuinely repetitive, vague or awkward phrasing in the author’s chosen voice. Diagnostics are clues, not a checklist. Preserve narration, thoughts, causality, useful imagery and character voice. Do not split by word count or add gestures; leave fluent sentences alone.",
     sharpen_dialogue:
       "Sharpen spoken dialogue and on-scene tension with natural everyday phrasing, blank-line paragraph spacing, conflicting intentions, subtext, interruptions and visible reactions. Preserve each speaker's voice and information order. Never give unearned knowledge, hop heads, or explain subtext in narration.",
     expand_scene_detail:
-      "Expand summarized moments into blank-line-spaced plain-spoken short sentences, crisp actions, grounded mental math, and visible on-scene reactions without purple modifiers or technical-manual jargon. Add at most 50% of the selected passage's length. Introduce no new plot events, characters, world rules or causal evidence; avoid repeating existing details.",
+      "Expand only missing motivation, causal links or useful scene detail in the book’s voice. Preserve useful summary and narration; force no short sentences, ledger thoughts or bodily reactions. Add at most 50% of the selected passage's length. Introduce no new plot events, characters, world rules or causal evidence; avoid repeating existing details.",
     rewrite_ending_hook:
-      "Rewrite only the supplied chapter ending in crisp plain language, cutting moral summaries so the final 1–2 tight paragraphs (<=40 chars) stop half a beat before an imminent action, reveal, or costly choice grounded in established conflict. Invent no threat, scene teleportation, antagonist or evidence; do not resolve the next chapter early or add an omniscient teaser."
+      "Rewrite only the supplied chapter ending in crisp plain language, cutting moral summaries so the final paragraphs stop half a beat before an imminent action, reveal, or costly choice grounded in established conflict. Invent no threat, scene teleportation, antagonist or evidence; do not resolve the next chapter early or add an omniscient teaser."
   }
 } as const;
 

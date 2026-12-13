@@ -35,6 +35,7 @@ export type * from "./catalog";
 export type * from "./chat-assistant";
 export type * from "./cloud-backup";
 export type * from "./cloud-skills";
+export type * from "./initial-style-anchor";
 export { cloudSkillIdFromReference } from "./cloud-skills";
 export type * from "./envelope";
 export type * from "./expert-draft";
@@ -609,3 +610,10 @@ export * from "./writing-context-anchors";
 export { auditProseAiSignals } from "./prose-quality/prose-ai-signals";
 export { auditProseFastGate } from "./prose-quality/prose-geometry";
 export { parseProseGenreTier } from "./prose-quality/prose-genre-tier";
+
+export {
+  NOVEL_PREMISE_RULES,
+  NOVEL_CHAPTER_PLAN_RULES,
+  LONG_ROLLING_PLAN_RULES,
+  WEBNOVEL_PROSE_READABILITY_RULES
+} from "./agent-prompts/webnovel-craft";

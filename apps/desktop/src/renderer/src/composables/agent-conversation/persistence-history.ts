@@ -1,6 +1,7 @@
 import { cloneJsonRecord, cloneMessageForPersistence } from "./clone";
 import { selectedCloudSkillIds } from "../../stores/cloudSkillSelection";
 import type { AgentConversationContext } from "./context";
+import type { LongConversationRole } from "@maomaoxiezuo/contracts";
 import type {
   AgentConversationPersistenceRecord,
   AgentConversationPersistenceSnapshot
@@ -37,11 +38,20 @@ export function currentStoredConversation(
   };
 }
 
+export function isLongConversationArea(
+  role: LongConversationRole | undefined
+): boolean {
+  return Boolean(role && role !== "auto");
+}
+
 export function hasConversationContent(
   ctx: PersistenceHistoryContext,
   conversation: AgentConversationPersistenceRecord
 ): boolean {
-  return conversation.messages.length > 0;
+  return (
+    conversation.messages.length > 0 ||
+    isLongConversationArea(conversation.conversationRole)
+  );
 }
 
 export function storeCurrentConversation(ctx: PersistenceHistoryContext): void {
@@ -64,8 +74,8 @@ export function capturePersistenceSnapshot(
   return cloneJsonRecord({
     version: 1 as const,
     activeSessionId: ctx.sessionId.value,
-    conversations: ctx.storedConversations.value.filter(
-      (conversation) => conversation.messages.length > 0
+    conversations: ctx.storedConversations.value.filter((conversation) =>
+      hasConversationContent(ctx, conversation)
     )
   });
 }
