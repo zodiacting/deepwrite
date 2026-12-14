@@ -1,4 +1,4 @@
-import { isProseOnlyTask } from "./writing-context-policy";
+import { isProseOnlyTask, writingContextRole } from "./writing-context-policy";
 import {
   renderCloudWebSearchCapabilityPrompt,
   renderCloudWebSearchNetworkBoundary
@@ -104,6 +104,18 @@ function buildWorkspaceAgentSystemPrompt(
   const longWorkspace = input.workspaceContext?.longWorkspace;
   const longProfile = input.longAgentProfile;
   if (longProfile && longWorkspace) {
+    const role = writingContextRole(input);
+    const english = locale === "en-US";
+    const readerGuidance =
+      role === "drafting"
+        ? english
+          ? "Use Reader experience to time revelations and let consequences register. Keep reader knowledge separate from character knowledge. Never copy planning notes into prose or the ledger. For legacy cards follow the actual text without requiring a retrofit."
+          : "按章卡的读者体验安排信息揭晓和结果余韵。读者知道的不等于人物知道的，不让人物凭空知情。正文不照抄规划或指挥读者感受，预期感受不入事实账本。旧卡缺项就沿用前文，不要求补卡。"
+        : role === "review"
+          ? english
+            ? "Compare Reader experience with the saved text and preceding ending. Cite specific passages for early reveals, repeated pressure, missing groundwork or rushed payoffs. Distinguish intentional quiet from stalling. Leave actual reading impact to the author."
+            : "对照章卡的读者体验和上章结尾，引用同版正文核对读者在意的缘由、是否提前泄底、反复压抑、积累不足或兑现仓促。区分刻意留白和无进展。旧卡缺项时只据前文判断，不因平静退稿，实际感受由作者连读判断。"
+          : "";
     return [
       basePrompt,
       "",
@@ -115,6 +127,7 @@ function buildWorkspaceAgentSystemPrompt(
         .trim(),
       "",
       buildLongWorkspaceRules(locale, toolNames, isProseOnlyTask(input)),
+      readerGuidance,
       NOVEL_NARRATIVE_PRIORITY[locale],
       "",
       writeApprovalBoundary(input.writeApprovalMode, locale)

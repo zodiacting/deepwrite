@@ -386,7 +386,7 @@ export function buildEditTool(ctx: LongToolContext): AgentTool {
       const next = await resolveBody(evidence?.content ?? live.content);
       if ("failure" in next) return textResult(next.failure);
       if (target.kind === "chapter_card" && target.document === "card") {
-        const validation = validateChapterCard(next.content);
+        const validation = validateChapterCard(next.content, live.content);
         if (!validation.ok) return textResult(validation.reason);
       }
       if (params.replacements && !evidence) {

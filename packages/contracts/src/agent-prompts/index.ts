@@ -45,6 +45,7 @@ export function builtinAgentSystemPrompt(
 export {
   NOVEL_PREMISE_RULES,
   NOVEL_CHAPTER_PLAN_RULES,
+  LONG_CARD_RULES,
   LONG_ROLLING_PLAN_RULES,
   WEBNOVEL_PROSE_READABILITY_RULES
 } from "./webnovel-craft";

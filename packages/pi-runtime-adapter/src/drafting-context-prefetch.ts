@@ -3,6 +3,7 @@ import {
   writingContextRole,
   type WritingContextRole
 } from "./writing-context-policy";
+import { chapterCardFields } from "./chapter-card-policy";
 import { randomUUID } from "node:crypto";
 import {
   createEnvelope,
@@ -226,6 +227,7 @@ async function longPreview(
   if (active < 0) return "";
   const read = longReader(input, workspace.bookId, signal);
   let cardReminders: string | undefined;
+  let readerExperience: string | undefined;
   const card = async () => {
     const page = await read(longChapterCardFileId(targetChapterId), 0, 2_500);
     if (!page.content.trim()) return "";
@@ -241,6 +243,15 @@ async function longPreview(
         tailPage.totalCharacters === page.totalCharacters &&
         tailPage.nextOffset === null
       ) {
+        const experience = chapterCardFields(tailPage.content)
+          .get("读者体验")
+          ?.join("\n")
+          .trim();
+        if (experience && !page.content.includes(experience)) {
+          const label =
+            input.promptLocale === "en-US" ? "Reader experience" : "读者体验";
+          readerExperience = `[${label}]\n${experience.slice(0, 500)}`;
+        }
         const match =
           /(?:^|\n)[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*|__)?(?:写作叮嘱|Writing reminders)(?:\*\*|__)?[ \t]*[:：]?[ \t]*(?:\n|(?=[^\s]))([\s\S]*)/iu.exec(
             tailPage.content
@@ -249,7 +260,13 @@ async function longPreview(
       }
     }
     if (reminders) cardReminders = `[Writing reminders]\n${reminders}`;
-    return `[Active chapter card: ${targetChapterId}]\n${page.content.slice(0, 2_500)}`;
+    const partial =
+      page.nextOffset === null
+        ? ""
+        : input.promptLocale === "en-US"
+          ? "[Partial card. Read the full card before assuming Reader experience is missing.]\n"
+          : "【章卡节选，未见读者体验时先读完整章卡再判断】\n";
+    return `[Active chapter card: ${targetChapterId}]\n${partial}${page.content.slice(0, 2_500)}`;
   };
   const tail = async (chapterId: string, label: string) => {
     const fileId = longChapterBodyFileId(chapterId);
@@ -292,7 +309,7 @@ async function longPreview(
   );
   return render(
     input,
-    [cardText, cardReminders, prevTail, activeTail, state],
+    [cardText, readerExperience, cardReminders, prevTail, activeTail, state],
     6_500
   );
 }

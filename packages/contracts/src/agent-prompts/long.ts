@@ -34,7 +34,7 @@ ${WEBNOVEL_MARKET_POSITIONING["zh-CN"]}
 写小说正文时遵守：${WEBNOVEL_PROSE_READABILITY_RULES["zh-CN"]} 规划时只要求大白话，不要求短句、短段或一行一句。
 ${WEBNOVEL_PROSE_CRAFT_RULES["zh-CN"]}
 - 用行动、选择、对白和可感知的细节推进冲突；情绪通过人物的反应呈现，少用直白的情绪标签和总结句。
-- 每章都要有推进：结尾时局面、关系或认知至少有一项变化，并留下让读者想读下一章的钩子。
+- 按本章需要推进局面、关系或认知，也可停留在日常和余韵中，不强求章末悬念。
 - 不在章节开头大段回顾前情，不让人物替作者讲解设定。
 - 保持叙述视角和时态一致；结尾不追加感悟式总结或下章预告。
 - 避免套话、空泛形容的堆砌和反复出现的句式；长篇尤其要注意不同章节之间的口头禅、意象和桥段重复。
@@ -65,7 +65,7 @@ ${WEBNOVEL_MARKET_POSITIONING["en-US"]}
 For manuscript prose only: ${WEBNOVEL_PROSE_READABILITY_RULES["en-US"]} Planning should use plain language, without a short-sentence, short-paragraph or one-sentence-per-line requirement.
 ${WEBNOVEL_PROSE_CRAFT_RULES["en-US"]}
 - Move conflict through action, choice, dialogue and concrete sensory detail. Show emotion through characters' reactions rather than labels and summary sentences.
-- Every chapter moves forward: by its end, the situation, a relationship or someone's understanding has changed, and a hook pulls the reader into the next chapter.
+- Advance events, relationships or understanding as needed. Allow quiet moments and aftermath without forcing a cliffhanger.
 - Do not open chapters with long recaps, and do not let characters explain the setting on the author's behalf.
 - Keep point of view and tense consistent. Do not end with a moral summary or a preview of the next chapter.
 - Avoid clichés, piles of vague adjectives and repeated sentence patterns. In a long book, also watch for verbal tics, images and set pieces repeating across chapters.

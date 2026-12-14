@@ -1,6 +1,33 @@
 import { expect, it } from "vitest";
 import { validateChapterCard } from "./chapter-card-policy";
-const good = `## 当前场景\n当铺内\n## 主角当下目标\n拿回借据\n## 主角主动动作\n把账簿递给掌柜\n## 具体阻滞\n掌柜不肯签字\n## 本章可见变化\n借据退回\n## 结尾动作或台词\n“还差多少钱？”`;
+const legacy = `## 当前场景\n当铺内\n## 主角当下目标\n拿回借据\n## 主角主动动作\n把账簿递给掌柜\n## 具体阻滞\n掌柜不肯签字\n## 本章可见变化\n借据退回\n## 结尾动作或台词\n“还差多少钱？”`;
+const good = `${legacy}\n## 读者体验\n读者见借据退回才松口气，又担心掌柜还要追账。`;
+
+it("requires experience for first writes, while keeping existing cards editable", () => {
+  expect(validateChapterCard(legacy)).toMatchObject({
+    ok: false,
+    reason: expect.stringContaining("读者体验")
+  });
+  expect(validateChapterCard(legacy, "   ").ok).toBe(false);
+  expect(validateChapterCard(legacy, legacy).ok).toBe(true);
+  expect(validateChapterCard(legacy, good).ok).toBe(false);
+  expect(
+    validateChapterCard(
+      `${legacy}\n## 读者体验\n待定\n## 写作叮嘱\n慢慢写`,
+      legacy
+    ).ok
+  ).toBe(false);
+  expect(
+    validateChapterCard(
+      `${legacy}\n**Reader experience**: The returned note lets the reader relax.`
+    ).ok
+  ).toBe(true);
+  expect(
+    validateChapterCard(
+      `${legacy}\n7. 读者体验：两人安静地整理旧物，延续回家的踏实。`
+    ).ok
+  ).toBe(true);
+});
 it("accepts concrete headings and optional emotional vocabulary backed by actions", () => {
   expect(validateChapterCard(good).ok).toBe(true);
   expect(

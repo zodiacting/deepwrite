@@ -1,6 +1,7 @@
 import {
   NOVEL_PREMISE_RULES,
   NOVEL_CHAPTER_PLAN_RULES,
+  LONG_CARD_RULES,
   LONG_ROLLING_PLAN_RULES,
   WEBNOVEL_PROSE_READABILITY_RULES,
   type WebnovelNarrativeMode
@@ -138,7 +139,9 @@ export function webnovelDailyWorkflowPrompts(
         (en
           ? "Read the saved plan, current character facts and continuity before planning this chapter. Planning does not read external samples, user samples or the style anchor. "
           : "先读已保存规划、当前人物事实和连续性，再规划本章。规划不读外部样章、用户样章或文风锚点。") +
-        NOVEL_CHAPTER_PLAN_RULES[locale] +
+        (workspaceType === "long" ? LONG_CARD_RULES : NOVEL_CHAPTER_PLAN_RULES)[
+          locale
+        ] +
         " " +
         NOVEL_PREMISE_RULES[locale] +
         (en
@@ -192,7 +195,9 @@ export function webnovelDailyWorkflowPrompts(
     },
     {
       id: "rolling_plan",
-      title: en ? "Review progress and plan the next ten chapters" : "回看进展，规划后续十章",
+      title: en
+        ? "Review progress and plan the next ten chapters"
+        : "回看进展，规划后续十章",
       description: en
         ? "After the opening three chapters, plan and save the next ten chapter plots."
         : "黄金三章完成后，规划并保存后续十章剧情。",

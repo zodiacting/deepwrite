@@ -104,6 +104,41 @@ describe("explicit long conversation write boundaries", () => {
     expect(resultText(edited)).toContain("策划黑话");
     expect(edited.details).toEqual({ kind: "none" });
   });
+  it("requires reader experience before proposing a new card or filling a blank card", async () => {
+    const tools = longTools({
+      executor: documentExecutor(fixtureIndex()),
+      conversationRole: "planning"
+    });
+    const create = await toolByName(tools, "create").execute("new", {
+      kind: "chapter_card",
+      meta: { title: "下一章", volume_id: "volume_one" },
+      content: card
+    });
+    const edit = await toolByName(tools, "edit").execute("fill", {
+      id: "chapter_one",
+      document: "card",
+      content: card
+    });
+    for (const result of [create, edit]) {
+      expect(resultText(result)).toContain("读者体验");
+      expect(result.details).toEqual({ kind: "none" });
+    }
+  });
+  it("preserves a six-field legacy card when making a local edit", async () => {
+    const index = fixtureIndex();
+    const tools = longTools({
+      executor: documentExecutor(index, { [index.chapters[0]!.card.id]: card }),
+      conversationRole: "planning"
+    });
+    const target = { id: "chapter_one", document: "card" };
+    await toolByName(tools, "read").execute("legacy", target);
+    const result = await toolByName(tools, "edit").execute("patch", {
+      ...target,
+      replacements: [{ original_text: "当铺内", new_text: "当铺门外" }],
+      summary: "改地点"
+    });
+    expect(result.details).toMatchObject({ kind: "long-mutation-proposal" });
+  });
   it("validates handoffs before reading or proposing a continuity commit", async () => {
     const executor = documentExecutor(fixtureIndex());
     const tools = longTools({ executor, conversationRole: "drafting" });

@@ -110,14 +110,14 @@ export async function guidePlanningGate(
     : [];
   const isFirstVolumeEnding = Boolean(
     targetCard &&
-      firstVolume &&
-      targetCard.volumeId === firstVolume.id &&
-      firstVolumeCards.at(-1)?.id === targetCard.id
+    firstVolume &&
+    targetCard.volumeId === firstVolume.id &&
+    firstVolumeCards.at(-1)?.id === targetCard.id
   );
   const isLaterVolume = Boolean(
     targetCard &&
-      firstVolume &&
-      (volumeOrder.get(targetCard.volumeId) ?? 0) > firstVolume.order
+    firstVolume &&
+    (volumeOrder.get(targetCard.volumeId) ?? 0) > firstVolume.order
   );
   const wholeBookDue = isFirstVolumeEnding || isLaterVolume;
   const openingThree = cards.slice(0, 3);
@@ -130,16 +130,17 @@ export async function guidePlanningGate(
     const nextTen = cards.slice(3, 13);
     const nextTenReady =
       nextTen.length === 10 &&
-      (await Promise.all(
-        nextTen.map((card) => {
-          const chapter = chapterById.get(card.id);
-          return chapter
-            ? guideDocumentReadiness(api, index, chapter.card)
-            : Promise.resolve("error" as const);
-        })
-      )).every((status) => status === "ready");
-    if (!nextTenReady)
-      return { id: "next_ten", requiresConfirmation: false };
+      (
+        await Promise.all(
+          nextTen.map((card) => {
+            const chapter = chapterById.get(card.id);
+            return chapter
+              ? guideDocumentReadiness(api, index, chapter.card)
+              : Promise.resolve("error" as const);
+          })
+        )
+      ).every((status) => status === "ready");
+    if (!nextTenReady) return { id: "next_ten", requiresConfirmation: false };
     const nextTenWritten = nextTen.every(
       ({ id }) => chapterById.get(id)?.bodyStatus === "written"
     );
@@ -200,7 +201,7 @@ export function writingGuide(en: boolean) {
           "Story engine",
           "Why keep reading?",
           "Brief and audience",
-          "Compare the protagonist’s long-term pursuit, opposition and stakes. Check how choices can lead to different conflicts over several volumes.",
+          "Compare the protagonist’s long-term pursuit, opposition and stakes. Consider the intended reader experience and consequences of choices.",
           "Central conflict and reader promise"
         ],
         [
@@ -216,7 +217,7 @@ export function writingGuide(en: boolean) {
           "Book arc",
           "Complete the current volume or whole-book outline",
           "Main story and character arcs",
-          "Complete each volume outline before drafting its first chapter. Complete the whole-book outline, including every planned volume and the ending direction, before drafting the first volume's final chapter.",
+          "Complete each volume outline before drafting its first chapter. Complete the whole-book outline, including every planned volume and the ending direction, before drafting the first volume's final chapter. Track changes in reader hopes and their payoff.",
           "Saved and confirmed volume and whole-book outlines"
         ],
         [
@@ -224,7 +225,7 @@ export function writingGuide(en: boolean) {
           "Near outline",
           "Plan the next ten chapters",
           "Current volume, last ending and open threads",
-          "After the opening three chapters are saved, plan and save the next ten chapter plots before drafting chapter 4. After those ten chapters are written, complete the first-volume outline before continuing.",
+          "After the opening three chapters are saved, plan and save the next ten chapter plots before drafting chapter 4. After those ten chapters are written, complete the first-volume outline before continuing. Trace what sustains or changes reader hopes chapter by chapter.",
           "Ten saved chapter plans"
         ],
         [
@@ -240,7 +241,7 @@ export function writingGuide(en: boolean) {
           "Chapter card",
           "Plan a chapter",
           "Outline, cast and current state",
-          "Propose the scene, goal, choice, obstacle, result and ending. Check the viewpoint and what must stay secret.",
+          "Propose the scene, goal, choice, obstacle, result and ending. Check viewpoint and secrets. Add Reader experience to new cards, grounding entry and exit feelings in events.",
           "Approve the card before drafting"
         ],
         [
@@ -248,7 +249,7 @@ export function writingGuide(en: boolean) {
           "Full chapter",
           "Draft one complete chapter",
           "Saved card, current state, previous ending and chosen voice",
-          "Check the target, confirmed card and voice first. Stop to ask if uncertain. Use only relevant facts and open threads. Submit one full chapter for review, no ledger changes.",
+          "Check the target, confirmed card and voice first. Stop to ask if uncertain. Use relevant facts and time reveals for the intended reader experience. Submit one full chapter for review, no ledger changes.",
           "Accept, edit, rewrite or pause"
         ],
         [
@@ -256,7 +257,7 @@ export function writingGuide(en: boolean) {
           "Review",
           "Read for continuity",
           "Saved chapter, plan and previous ending",
-          "Quote evidence for timeline, knowledge, motivation and repetition issues. Review only; do not edit. Leave reading judgment to the author.",
+          "Quote evidence for timeline, knowledge, motivation, repetition, early reveals and rushed payoffs. Review only; do not edit. Leave reading judgment to the author.",
           "Keep or revise specific passages"
         ],
         [
@@ -298,7 +299,7 @@ export function writingGuide(en: boolean) {
           "故事立项",
           "读者为什么愿意追下去？",
           "创作简报与读者期待",
-          "比较主角长期追求、阻力和失败后果。推演不同卷中，主角的选择如何引出新的难题。",
+          "比较主角长期追求、阻力和失败后果。结合作者想给读者的感受，推演人物选择的后果。",
           "核心冲突与追读理由"
         ],
         [
@@ -314,7 +315,7 @@ export function writingGuide(en: boolean) {
           "全书骨架",
           "完成当前卷纲或全书大纲",
           "故事主线、人物变化与现有卷纲",
-          "每卷第一章开写前完成该卷大纲。第一卷最后一章开写前，完成覆盖所有计划卷和结局方向的全书大纲。",
+          "每卷第一章开写前完成该卷大纲。第一卷最后一章开写前，完成覆盖所有计划卷和结局方向的全书大纲。写清各卷如何延续、改变和回应读者的期待。",
           "已保存并确认卷纲与全书大纲"
         ],
         [
@@ -322,7 +323,7 @@ export function writingGuide(en: boolean) {
           "近期大纲",
           "规划接下来的十章",
           "当前卷、上章结尾与未兑现伏笔",
-          "黄金三章正文保存后，先规划并保存紧随其后的十章剧情，再继续写第4章。十章写完后先补完第一卷剧情大纲。检查重复情节、时间线与动机。",
+          "黄金三章正文保存后，先规划并保存紧随其后的十章剧情，再继续写第4章。十章写完后先补完第一卷剧情大纲。检查重复情节、时间线与动机。逐章说明读者在等什么、哪件事改变或延续这种感受。",
           "已保存的十章剧情"
         ],
         [
@@ -338,7 +339,7 @@ export function writingGuide(en: boolean) {
           "本章章卡",
           "规划下一章的变化",
           "近期大纲、出场人物与当前状态",
-          "拟定场景、目标、选择、阻力、结果和结尾，核对视角与不能提前揭示的信息。",
+          "拟定场景、目标、选择、阻力、结果和结尾，核对视角与不能提前揭示的信息。新卡另列读者体验，用事件写清进入本章和读完时的感受。",
           "章卡确认后再动笔"
         ],
         [
@@ -346,7 +347,7 @@ export function writingGuide(en: boolean) {
           "整章写作",
           "按章卡写一章连载网文",
           "已存章卡、人物状态、前章结尾与选定文风",
-          "承接人物口吻和前章因果，写出主角的判断与选择。只交一章小说正文候选，不拆集，不更新账本。",
+          "承接人物口吻和前章因果，写出主角的判断与选择。按读者体验安排揭晓与余韵。只交一章小说正文候选，不拆集，不更新账本。",
           "接受、局部修改、重写或暂缓"
         ],
         [
@@ -354,7 +355,7 @@ export function writingGuide(en: boolean) {
           "审读修改",
           "检查本章与连续性",
           "已保存正文、章卡与上章结尾",
-          "引用原句，检查时间、人物知情范围、动机和重复表达。只审不改，连读感受留给作者。",
+          "引用原句，检查时间、人物知情范围、动机和重复表达，对照读者体验检查是否泄底或匆匆收场。只审不改，连读感受留给作者。",
           "保留原稿或指定返修位置"
         ],
         [

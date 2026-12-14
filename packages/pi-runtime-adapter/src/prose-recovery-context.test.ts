@@ -123,6 +123,42 @@ it("injects one narrative priority and keeps planning instructions out of prose 
   expect(prompt).not.toContain(LONG_ROLLING_PLAN_RULES["zh-CN"]);
 });
 
+it.each(["zh-CN", "en-US"] as const)(
+  "routes long reader guidance with custom prompts in %s",
+  (promptLocale) => {
+    const promptFor = (conversationRole: "planning" | "drafting" | "review") =>
+      buildEffectiveSystemPrompt(undefined, {
+        runId: "r",
+        sessionId: "s",
+        prompt: "继续",
+        promptLocale,
+        conversationRole,
+        longAgentProfile: {
+          ...DEFAULT_LONG_AGENT_PROFILES[0]!,
+          systemPrompt: "custom"
+        },
+        workspaceContext: {
+          longWorkspace: workspace("long", "draft", "chapter_one")
+        }
+      });
+    const zh = promptLocale === "zh-CN";
+    const field = zh
+      ? "第七项「读者体验」"
+      : "seventh field, Reader experience";
+    expect(promptFor("planning")).toContain(field);
+    expect(promptFor("planning")).toContain(
+      zh ? "黄金三章和后续十章逐章衔接" : "opening three and next ten chapters"
+    );
+    expect(promptFor("drafting")).not.toContain(field);
+    expect(promptFor("drafting")).toContain(
+      zh ? "预期感受不入事实账本" : "or the ledger"
+    );
+    expect(promptFor("review")).toContain(
+      zh ? "实际感受由作者连读判断" : "actual reading impact to the author"
+    );
+  }
+);
+
 it("keeps relevant character and world discovery bounded during drafting", async () => {
   const { renderLongDraftingDirectory } =
     await import("./prompts-long-directory");

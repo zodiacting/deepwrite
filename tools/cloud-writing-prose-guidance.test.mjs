@@ -81,3 +81,28 @@ it.each(["long", "short"])(
     );
   }
 );
+
+it("keeps reader experience consistent across long-form craft cards", async () => {
+  const cards = new Map();
+  for (const kind of ["market", "pacing", "prose"]) {
+    const entries = await cloudWritingBundleEntries(
+      join(
+        "resources/cloud-writing/webnovel-long",
+        `maomao-webnovel-long-${kind}`
+      )
+    );
+    for (const entry of entries) {
+      if (entry.name.startsWith("references/"))
+        cards.set(entry.name, entry.data.toString());
+    }
+  }
+  const card = (name) => cards.get(`references/${name}.md`);
+  expect(card("golden-three-chapters")).toContain("不按章分配固定情绪");
+  expect(card("volume-arc-design")).toContain("按章把读者体验写在相应事件旁");
+  expect(card("payoff-rhythm")).toContain("第七项「读者体验」");
+  expect(card("anti-ai-slop")).toContain("人物未必知道");
+  expect(card("anti-ai-review")).toContain("留给作者连读判断");
+  expect(card("reader-poison-checklist")).not.toMatch(
+    /情绪心电图是否成直线|当章或下章立刻/
+  );
+});

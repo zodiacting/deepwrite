@@ -54,6 +54,21 @@ describe("author-led opening", () => {
       );
     }
   );
+  it.each(["zh-CN", "en-US"] as const)(
+    "uses reader experience only for long chapter cards in %s",
+    (locale) => {
+      const chapter = (type: "long" | "short") =>
+        webnovelDailyWorkflowPrompts(locale, type).find(
+          (item) => item.id === "chapter_card"
+        )!.prompt;
+      const label =
+        locale === "zh-CN"
+          ? "第七项「读者体验」"
+          : "seventh field, Reader experience";
+      expect(chapter("long")).toContain(label);
+      expect(chapter("short")).not.toContain(label);
+    }
+  );
   it("keeps long-book storage and rolling guidance out of short-story creation", () => {
     i18n.global.locale.value = "zh-CN";
     const guide = webnovelStarterGuide("Test", "Fiction", "short");

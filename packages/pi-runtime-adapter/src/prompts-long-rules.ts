@@ -1,5 +1,5 @@
 import {
-  NOVEL_CHAPTER_PLAN_RULES,
+  LONG_CARD_RULES,
   NOVEL_PREMISE_RULES,
   LONG_ROLLING_PLAN_RULES,
   WEBNOVEL_PROSE_READABILITY_RULES,
@@ -33,7 +33,7 @@ const LONG_WORKSPACE_QUERY_RULES_ZH = `【对象定位】
 - 写正文时先复用已有上下文；章卡未交代出场人物的动机、关系、口吻或能力时，按需读取该人物的 core_profile、relationships、current_state 或相关 history。不要读取无关人物或整本历史；必要的事实不能仅凭章卡简写猜测。若章卡与实际结尾或最新人物状态有出入，以实际为准并在交回时说明。新事实留入连续性账本，不抄进后续章卡。`;
 
 const LONG_WORKSPACE_WRITE_RULES_ZH = `【章卡与写作】
-规划不读取样章或文风锚点；人物动机、关系、知识与说话习惯是人物事实，按需读取。${NOVEL_CHAPTER_PLAN_RULES["zh-CN"]}
+规划不读取样章或文风锚点；人物动机、关系、知识与说话习惯是人物事实，按需读取。${LONG_CARD_RULES["zh-CN"]}
 ${NOVEL_PREMISE_RULES["zh-CN"]}
 ${LONG_ROLLING_PLAN_RULES["zh-CN"]}
 正文表达不引入外部情节。由同一智能体按任务完成写作、自检与修订；自检先定位问题，要求改稿时直接修订授权段落并复核，保持原声线。
@@ -82,7 +82,7 @@ Every object is addressed by one stable business id, and its prefix sets its typ
 - Reuse the current context first. When a chapter card lacks a present character’s motives, voice, relationships or abilities, read the relevant profile, relationships, current state or history. Avoid unrelated material; never guess missing facts from a terse card. Actual manuscript endings and current character states take precedence over a stale card; report the discrepancy in the handoff. Put new facts in the continuity ledger, not later chapter cards.`;
 
 const LONG_WORKSPACE_WRITE_RULES_EN = `[Chapter cards and drafting]
-Planning does not read samples or style anchors; motives, relationships, knowledge and speech habits remain character facts and may be read when needed. ${NOVEL_CHAPTER_PLAN_RULES["en-US"]}
+Planning does not read samples or style anchors; motives, relationships, knowledge and speech habits remain character facts and may be read when needed. ${LONG_CARD_RULES["en-US"]}
 ${NOVEL_PREMISE_RULES["en-US"]}
 ${LONG_ROLLING_PLAN_RULES["en-US"]}
 Expression references must not introduce outside plot. The same agent drafts, reviews and revises: identify problems first, then revise authorized passages when requested and recheck them, preserving their voice.
@@ -134,7 +134,7 @@ export function buildLongWorkspaceRules(
     : LONG_WORKSPACE_WRITE_RULES_ZH;
   const scopedWriteRules = proseOnly
     ? writeRules
-        .replace(NOVEL_CHAPTER_PLAN_RULES[locale], "")
+        .replace(LONG_CARD_RULES[locale], "")
         .replace(LONG_ROLLING_PLAN_RULES[locale], "")
         .replace(
           /(?:【创建】|\[Creating\])[\s\S]*?(?=【修改与删除】|\[Editing and deleting\])/u,
