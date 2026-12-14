@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.2.0",
-  "title": "毛毛写作 2.2.0",
-  "publishedAt": "2026-12-14T08:41:04.034Z",
+  "version": "2.2.1",
+  "title": "毛毛写作 2.2.1",
+  "publishedAt": "2026-12-14T09:55:45.819Z",
   "releaseNotes": [
-    "长篇开书、全书大纲、卷纲和十章规划会衔接读者的期待与感受。",
-    "新章卡增加读者体验，区分读者和人物知道的信息，旧章卡可以继续使用。",
-    "正文与审读关注信息揭晓和期待兑现，允许日常章节保持平静。"
+    "修复长篇自动保存时，助手可能把尚未写入的提案说成已保存的问题。",
+    "章卡、正文、人物和世界观文件写入后会重新读取核对，无法确认时会提示检查。",
+    "修复编辑器可能仍显示空白的问题，并保护尚未保存的手动修改。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.2.0",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.2.1",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
