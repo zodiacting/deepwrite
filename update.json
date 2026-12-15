@@ -2,15 +2,15 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.2.2",
-  "title": "毛毛写作 2.2.2",
-  "publishedAt": "2026-12-14T10:40:56.413Z",
+  "version": "2.2.3",
+  "title": "毛毛写作 2.2.3",
+  "publishedAt": "2026-12-15T11:34:40.473Z",
   "releaseNotes": [
-    "修复明确要求写完已有章卡或正文时，助手只在聊天里给出草稿就结束的问题。现在会自动提醒补交，仍未写入时会明确提示。",
-    "按目标文件核对保存结果。缺少读写工具、保存失败或版本冲突时提示核对，保护原稿。"
+    "长短篇开书时按题材自动匹配一段内置文风参考，新增 34 类题材的 140 条片段。",
+    "内置文风参考不再显示原文和书目信息，作者仍可手选自己的章节作为文风锚点。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.2.2",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.2.3",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
