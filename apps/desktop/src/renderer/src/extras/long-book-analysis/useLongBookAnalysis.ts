@@ -1,3 +1,4 @@
+import { analysisCommand, observeAnalysis } from "./web-analysis";
 import { editableAgentProfileBaseline } from "../../utils/agentSettingsBaseline";
 import { localizedMessage } from "../analysis-ui/localized-text";
 import { presetLabel } from "../analysis-ui/preset-labels";
@@ -112,7 +113,13 @@ export function useLongBookAnalysis(options: {
   const batch = createPresetBatch<
     LongBookAnalysisPreset,
     LongBookAnalysisResult
-  >({ label: (preset) => presetLabel(preset) });
+  >({
+    label: (preset) => presetLabel(preset),
+    ...(options.api() && analysisCommand(options.api()!)
+      ? { concurrency: PRESET_BATCH_MAX_PRESETS }
+      : {})
+  });
+  let observedId: string | undefined;
   let disposed = false;
 
   function api(): MaomaoxiezuoApi {
@@ -167,6 +174,35 @@ export function useLongBookAnalysis(options: {
       const settings =
         await api().extrasAgents.profiles.list("long-book-analysis");
       if (!disposed) presets.value = settings.profiles;
+      const remote = analysisCommand(api());
+      if (remote && !disposed && !source.value && !batch.items.value.length) {
+        const existing = await remote({ action: "status" });
+        if (!existing || source.value || disposed) return;
+        await sources.loadSavedSource(existing.sourceId);
+        const current = sources.source.value as LongBookAnalysisSource | null;
+        if (
+          !current ||
+          disposed ||
+          current.id !== existing.sourceId ||
+          current.revision !== existing.revision
+        )
+          return;
+        const { startOrder, endOrder } = existing.range;
+        analyzedChapterTexts.value = current.chapters
+          .filter((c) => c.order >= startOrder && c.order <= endOrder)
+          .map((c) => c.text);
+        observedId = existing.id;
+        observeAnalysis(
+          remote,
+          batch,
+          existing,
+          t("presetChapterRange", {
+            preset: current.name,
+            start: startOrder,
+            end: endOrder
+          })
+        );
+      }
     } finally {
       if (!disposed) presetsLoading.value = false;
     }
@@ -217,6 +253,28 @@ export function useLongBookAnalysis(options: {
           chapter.order >= range.startOrder && chapter.order <= range.endOrder
       )
       .map((chapter) => chapter.text);
+    const remote = analysisCommand(api());
+    if (remote) {
+      const snapshot = await remote({
+        action: "start",
+        sourceId: current.id,
+        revision: current.revision,
+        range: { ...range, presetIds: input.presetIds }
+      });
+      if (!snapshot || disposed) return false;
+      observedId = snapshot.id;
+      observeAnalysis(
+        remote,
+        batch,
+        snapshot,
+        t("presetChapterRange", {
+          preset: current.name,
+          start: input.startOrder,
+          end: input.endOrder
+        })
+      );
+      return true;
+    }
     const runners = buildPresetRunners(
       chosen,
       (preset) => presetLabel(preset),
@@ -289,6 +347,12 @@ export function useLongBookAnalysis(options: {
     },
     resetWorkspace() {
       batch.clear();
+      if (observedId)
+        void analysisCommand(api())?.({
+          action: "clear",
+          id: observedId
+        }).catch(() => undefined);
+      observedId = undefined;
       source.value = null;
       analyzedChapterTexts.value = [];
     },

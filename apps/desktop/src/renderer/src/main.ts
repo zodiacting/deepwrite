@@ -36,7 +36,11 @@ async function mountApplication(): Promise<void> {
 
     if (authResponse?.success && authResponse.data?.authenticated) {
       // User is authenticated, mount main app
-      createApp(App).use(createPinia()).use(i18n).mount("#app");
+      createApp(App)
+        .provide("writingPlatform", window.maomaoxiezuo)
+        .use(createPinia())
+        .use(i18n)
+        .mount("#app");
     } else {
       // User is not authenticated, show login page
       createApp(MaomaoLogin).use(i18n).mount("#app");
