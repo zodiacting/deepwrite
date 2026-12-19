@@ -1,6 +1,12 @@
 import type { LongWorkspaceIndexSnapshot } from "@maomaoxiezuo/contracts/renderer";
 import type { WebnovelDailyWorkflowPrompt } from "./webnovelOnboardingPrompts";
 import type { LongWorkspaceRendererApi } from "../types/longWorkspace";
+import type { OfficialFusionCatalog } from "@maomaoxiezuo/contracts/renderer";
+import {
+  fallbackOfficialFusionCatalog,
+  type FusionPick
+} from "./longFusionGenes";
+import { fusionTrialPrompt, type FusionSource } from "./longFusionTrial";
 
 export async function guideCardStatus(
   api: LongWorkspaceRendererApi | undefined,
@@ -78,6 +84,20 @@ export type LongPlanningGate = {
   requiresConfirmation: boolean;
 };
 
+/** Both the lightweight catalog and the active workspace use per-volume order. */
+export function orderedGuideCards(
+  volumes: readonly { id: string; order: number }[],
+  cards: LongWorkspaceIndexSnapshot["plot"]["chapterCards"]
+) {
+  const order = new Map(volumes.map((volume) => [volume.id, volume.order]));
+  return [...cards].sort(
+    (a, b) =>
+      (order.get(a.volumeId) ?? Infinity) -
+        (order.get(b.volumeId) ?? Infinity) ||
+      a.narrativeOrder - b.narrativeOrder
+  );
+}
+
 export async function guidePlanningGate(
   api: LongWorkspaceRendererApi | undefined,
   index: LongWorkspaceIndexSnapshot | null,
@@ -90,12 +110,7 @@ export async function guidePlanningGate(
   );
   const firstVolume = volumes[0];
   const volumeOrder = new Map(volumes.map(({ id, order }) => [id, order]));
-  const cards = [...index.plot.chapterCards].sort(
-    (a, b) =>
-      (volumeOrder.get(a.volumeId) ?? Infinity) -
-        (volumeOrder.get(b.volumeId) ?? Infinity) ||
-      a.narrativeOrder - b.narrativeOrder
-  );
+  const cards = orderedGuideCards(volumes, index.plot.chapterCards);
   const chapterById = new Map(
     index.chapters.map((chapter) => [chapter.chapterCardId, chapter])
   );
@@ -187,6 +202,14 @@ export function writingGuide(en: boolean) {
           "Your premise, readers and boundaries",
           "A brief separating decisions, possibilities and gaps. Ask only the next essential question.",
           "Premise and readership"
+        ],
+        [
+          "fusion",
+          "Idea fusion",
+          "Can one incident make both ideas work?",
+          "Idea cards, notes, reference novels or choices in the planning chat",
+          "Try a hook and the choice it forces. Confirm the long arc to review a storyline proposal. Only accepting the proposal changes the plan.",
+          "Which elements to keep, combine or replace"
         ],
         [
           "scan",
@@ -285,6 +308,14 @@ export function writingGuide(en: boolean) {
           "从喜欢的题材、人物或情绪找到故事入口",
           "整理题材、卖点、篇幅和禁区，分清已定、暂定和待提案。只追问影响下一步的缺口。",
           "故事前提与目标读者"
+        ],
+        [
+          "fusion",
+          "融梗试推",
+          "能不能让一件事同时击中几个看点？",
+          "创意基因、手填看点、参考书或规划对话里的选项",
+          "先看钩子、转折和人物选择。确认长线后可审阅《全书故事线》提案，手动批准才写入。",
+          "哪些要保留、合并或替换"
         ],
         [
           "scan",
@@ -396,12 +427,9 @@ export function guideContext(index: LongWorkspaceIndexSnapshot | null) {
   const saved = chapters.filter((c) => c.bodyStatus === "written");
   const ledger = saved.filter((c) => c.commitId).length;
   const byId = new Map(chapters.map((c) => [c.chapterCardId, c]));
-  const order = new Map(index?.plot?.volumes?.map((v) => [v.id, v.order]));
-  const cards = [...(index?.plot?.chapterCards ?? [])].sort(
-    (a, b) =>
-      (order.get(a.volumeId) ?? Infinity) -
-        (order.get(b.volumeId) ?? Infinity) ||
-      a.narrativeOrder - b.narrativeOrder
+  const cards = orderedGuideCards(
+    index?.plot?.volumes ?? [],
+    index?.plot?.chapterCards ?? []
   );
   const empty = cards.filter((c) => byId.get(c.id)?.bodyStatus === "empty");
   const writtenCards = cards.filter(
@@ -414,11 +442,47 @@ export function guideContext(index: LongWorkspaceIndexSnapshot | null) {
   return { written: saved.length, ledger, empty, pending, writtenCards };
 }
 
+export function guideHeading(title: string, en: boolean) {
+  return en ? `[Novel guide · ${title}]` : `【长篇向导 · ${title}】`;
+}
+
+/** Use the same message for the author’s estimate and the planning event. */
+export function fusionGuideMessage(
+  title: string,
+  en: boolean,
+  brief: string,
+  sources: readonly FusionSource[],
+  picks: readonly FusionPick[] = [],
+  catalog: OfficialFusionCatalog = fallbackOfficialFusionCatalog,
+  fanqie = false,
+  currentGenre?: string
+) {
+  return `${guideHeading(title, en)}\n${fusionTrialPrompt(brief, en, sources, picks, catalog, fanqie, currentGenre)}`;
+}
+
 export async function guidePrompt(
   step: ReturnType<typeof writingGuide>[number],
   en: boolean,
-  target: string
+  target: string,
+  brief = "",
+  sources: readonly FusionSource[] = [],
+  picks: readonly FusionPick[] = [],
+  catalog: OfficialFusionCatalog = fallbackOfficialFusionCatalog,
+  fanqie = false,
+  currentGenre?: string
 ) {
+  if (step.id === "fusion")
+    return fusionGuideMessage(
+      step.title,
+      en,
+      brief,
+      sources,
+      picks,
+      catalog,
+      fanqie,
+      currentGenre
+    );
+  const heading = guideHeading(step.title, en);
   const { webnovelDailyWorkflowPrompts } =
     await import("./webnovelOnboardingPrompts");
   const daily: WebnovelDailyWorkflowPrompt | undefined =
@@ -434,7 +498,7 @@ export async function guidePrompt(
     "volume"
   ].includes(step.id);
   return [
-    en ? `[Novel guide · ${step.title}]` : `【长篇向导 · ${step.title}】`,
+    heading,
     target,
     target &&
       (en

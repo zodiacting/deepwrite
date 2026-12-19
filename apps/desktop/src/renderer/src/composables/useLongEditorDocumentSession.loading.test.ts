@@ -284,3 +284,98 @@ describe("long editor document loading", () => {
     expect(editor.readDocument).toHaveBeenCalledTimes(count);
   });
 });
+
+describe("long proposal readback", () => {
+  async function check(
+    editor: ReturnType<typeof setupEditor>,
+    expected: string,
+    actual: string,
+    bookId = editor.props.bookId
+  ) {
+    const { verifyLongProposalDocuments } =
+      await import("./proposal-coordinator/refresh-saved-long-proposal");
+    const file = editor.props.selection.files[0]!.file;
+    const updateEditProposal = vi.fn();
+    const warning = vi.fn();
+    const readDocument = vi.fn(async () => ({
+      bookId,
+      file,
+      content: actual,
+      totalCharacters: actual.length,
+      offset: 0,
+      nextOffset: null
+    }));
+    const verified = await verifyLongProposalDocuments(
+      { readDocument },
+      bookId,
+      {
+        documentWrites: [
+          {
+            fileId: file.id,
+            mode: "replace",
+            content: expected,
+            updatedAt: file.updatedAt,
+            proposalId: "proposal_one",
+            reason: "test"
+          }
+        ]
+      },
+      { updateEditProposal },
+      { runId: "run", proposalId: "proposal_one" },
+      warning
+    );
+    return { verified, updateEditProposal, warning };
+  }
+  it.each(["card", "body"] as const)(
+    "shows verified %s even if an older empty read finishes later",
+    async (role) => {
+      const target = selection("chapter", 0);
+      target.files[0]!.role = role;
+      const editor = setupEditor(target);
+      await flush();
+      const content = "已保存的内容";
+      expect((await check(editor, content, content)).verified).toBe(true);
+      const job = editor.pending[0]!;
+      job.resolve({
+        bookId: editor.props.bookId,
+        file: target.files[0]!.file,
+        content: "",
+        totalCharacters: 0,
+        offset: 0,
+        nextOffset: null
+      });
+      await flush();
+      expect(editor.session.displayDocumentState.value).toMatchObject({
+        loaded: true,
+        content,
+        savedContent: content
+      });
+    }
+  );
+  it("does not report saved when Core returns an empty document", async () => {
+    const editor = setupEditor(selection("chapter", 0));
+    await flush();
+    const result = await check(editor, "章卡", "");
+    expect(result.verified).toBe(false);
+    expect(result.updateEditProposal).toHaveBeenCalledWith(
+      "run",
+      "proposal_one",
+      expect.objectContaining({ status: "conflict" })
+    );
+    expect(result.warning).toHaveBeenCalledOnce();
+    expect(editor.session.currentState.value?.content).toBe("");
+  });
+  it("keeps other books and unsaved author text isolated", async () => {
+    const editor = setupEditor(selection("chapter", 0));
+    await flush();
+    editor.finish(editor.activeFileId.value);
+    await flush();
+    await check(editor, "其他书", "其他书", "longbook_other");
+    expect(editor.session.currentState.value?.content).toBe(
+      editor.activeFileId.value
+    );
+    editor.session.currentState.value!.content = "作者手改";
+    await check(editor, "已保存", "已保存");
+    expect(editor.session.currentState.value?.content).toBe("作者手改");
+  });
+});

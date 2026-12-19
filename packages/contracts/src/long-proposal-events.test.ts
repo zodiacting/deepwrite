@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  LONG_BOOK_LINE_FILE_ID,
   LongChapterWriteProposalEventEnvelopeSchema,
   LongCharacterFileProposalEventEnvelopeSchema,
   LongContinuityFileProposalEventEnvelopeSchema,
@@ -437,4 +438,56 @@ describe("long proposal event contracts", () => {
       LongLedgerCommitProposalEventEnvelopeSchema.parse(ledger)
     ).toThrow(/runId must match/u);
   });
+});
+
+it("does not let a readable storyline diff hide extra changes or an unversioned replacement", () => {
+  const updatedAt = "2026-07-26T12:00:00.000Z";
+  const write = {
+    proposalId: "proposal_storyline",
+    fileId: LONG_BOOK_LINE_FILE_ID,
+    content: "转折",
+    mode: "replace",
+    updatedAt,
+    reason: "融梗长线",
+    expectedSha256: "a".repeat(64)
+  };
+  const parse = (documentWrites: unknown[], operations: unknown[] = []) =>
+    LongMutationProposalEventEnvelopeSchema.safeParse(
+      createEnvelope(
+        "long.mutation_proposal",
+        {
+          ...common,
+          bookLineBeforeText: "",
+          batch: { updatedAt, documentWrites, operations }
+        },
+        { id: "event-storyline", context }
+      )
+    ).success;
+  expect(parse([write])).toBe(true);
+  expect(parse([{ ...write, expectedSha256: undefined }])).toBe(false);
+  expect(
+    parse([{ ...write, fileId: longChapterBodyFileId("chapter_one") }])
+  ).toBe(false);
+  expect(
+    parse([
+      write,
+      {
+        ...write,
+        proposalId: "proposal_other",
+        fileId: longChapterBodyFileId("chapter_one")
+      }
+    ])
+  ).toBe(false);
+  expect(
+    parse(
+      [write],
+      [
+        {
+          type: "worldbuilding.update",
+          id: "world_rules",
+          patch: { title: "改名" }
+        }
+      ]
+    )
+  ).toBe(false);
 });

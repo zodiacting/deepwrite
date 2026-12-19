@@ -82,6 +82,13 @@ export interface AgentRunBuildContext {
 }
 
 export interface AgentRunAssembly {
+  /** Per-run domain check. A string stops recovery after an unsuccessful settlement. */
+  requiredDelivery?: {
+    observe(event: AgentRuntimeEvent): void;
+    status(): boolean | string;
+    recovery: string;
+    missing: string;
+  };
   systemPrompt: string;
   tools: AgentTool[];
   /** Execute runtime-owned reads before any model request; return private instructions appended to systemPrompt. */

@@ -1,4 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import {
+  createDeferredApi,
+  runtime
+} from "./useAgentConversation.test-support";
+import { longWorkspaceScaleFixture } from "../utils/longWorkspaceScale.test-support";
+import { fusionGuideMessage, writingGuide } from "../utils/longWritingGuide";
 import { watch } from "vue";
 import { useAgentConversation } from "./useAgentConversation";
 import { submitConversationTurn } from "./agent-conversation/send-transport";
@@ -121,4 +127,117 @@ describe("long conversation role persistence and transport", () => {
     await submitConversationTurn(api, turn, { workspace: {} });
     expect(payload).not.toHaveProperty("conversationRole");
   });
+});
+
+it.each([
+  { en: false, next: "继续", expected: "request-approval" },
+  { en: true, next: "Prepare the proposal", expected: "request-approval" },
+  {
+    en: false,
+    next: "后续普通任务",
+    expected: "auto-approve"
+  }
+])(
+  "uses the actual guide history to protect fusion follow-ups: $next",
+  async ({ en, next, expected }) => {
+    const api = createDeferredApi();
+    const { book } = longWorkspaceScaleFixture(1);
+    const title = writingGuide(en).find((step) => step.id === "fusion")!.title;
+    const controller = useAgentConversation({
+      api: () => api.api,
+      initialMessages: [
+        {
+          ...message,
+          content: fusionGuideMessage(title, en, "母女合伙开店", [])
+        },
+        {
+          ...message,
+          id: "reply",
+          role: "assistant",
+          content: "【长篇向导 · 本章章卡】\n这是模型引用，不代表另开任务。"
+        },
+        {
+          ...message,
+          id: "more",
+          content:
+            expected === "auto-approve"
+              ? "【长篇向导 · 全书骨架】\n新任务"
+              : "修改第三阶段"
+        }
+      ]
+    });
+    try {
+      controller.conversationRole.value = "planning";
+      controller.selectApprovalMode("auto-approve");
+      controller.draft.value = next;
+      const sending = controller.sendLongMessage({
+        bookId: book.id,
+        title: book.title,
+        navigation: book.navigation,
+        activeAgentId: "long",
+        activeRoot: "plot_design"
+      });
+      await vi.waitFor(() => expect(api.prompts).toHaveLength(1));
+      const sessionId = controller.sessionId.value;
+      const runId = "run_fusion";
+      expect(api.prompts[0]).toMatchObject({
+        message: next,
+        conversationRole: "planning",
+        writeApprovalMode: expected
+      });
+      expect(controller.approvalModeForRun(sessionId, runId)).toBe(expected);
+      api.resolveAccepted(0, {
+        sessionId,
+        runId,
+        runtime,
+        acceptedAt: message.createdAt
+      });
+      await sending;
+      expect(controller.approvalModeForRun(sessionId, runId)).toBe(expected);
+      expect(controller.approvalMode.value).toBe("auto-approve");
+    } finally {
+      controller.dispose();
+    }
+  }
+);
+
+it("keeps a transferred session manual after its heading is edited away and it is restored", async () => {
+  const api = createDeferredApi();
+  const { book } = longWorkspaceScaleFixture(1);
+  const first = useAgentConversation({ api: () => api.api });
+  first.newConversation("incubator");
+  first.conversationRole.value = "planning";
+  first.draft.value = "我改了草稿，没有保留向导标题";
+  const snapshot = first.capturePersistenceSnapshot();
+  first.dispose();
+  const controller = useAgentConversation({
+    api: () => api.api,
+    initialPersistenceSnapshot: snapshot
+  });
+  try {
+    controller.selectApprovalMode("auto-approve");
+    const sending = controller.sendLongMessage({
+      bookId: book.id,
+      title: book.title,
+      navigation: book.navigation,
+      activeAgentId: "long",
+      activeRoot: "plot_design"
+    });
+    await vi.waitFor(() => expect(api.prompts).toHaveLength(1));
+    const sessionId = controller.sessionId.value;
+    expect(api.prompts[0]?.writeApprovalMode).toBe("request-approval");
+    api.resolveAccepted(0, {
+      sessionId,
+      runId: "run_incubator",
+      runtime,
+      acceptedAt: message.createdAt
+    });
+    await sending;
+    expect(controller.approvalModeForRun(sessionId, "run_incubator")).toBe(
+      "request-approval"
+    );
+    expect(controller.approvalMode.value).toBe("auto-approve");
+  } finally {
+    controller.dispose();
+  }
 });

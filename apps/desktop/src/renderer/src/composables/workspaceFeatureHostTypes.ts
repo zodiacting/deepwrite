@@ -93,7 +93,10 @@ export interface WorkspaceFeatureHostCoordinator {
   marketplaceDisplayName: Ref<string | undefined>;
   showConversation(): void;
   newConversation(): void;
-  openWorkspaceDialog(mode: DialogMode): Promise<void>;
+  openWorkspaceDialog(
+    mode: DialogMode,
+    entry?: "adaptation-import"
+  ): Promise<void>;
   /** Opens 长篇转素材库 with this long book already chosen. */
   openMaterialPack(bookId: string): Promise<void>;
   openSettings(category?: string): Promise<void>;

@@ -16,7 +16,7 @@ import {
   normalChatContext,
   screenplayWorkspace
 } from "./index.test-support";
-import { writeApprovalBoundary } from "./write-approval";
+import { longWriteApprovalBoundary } from "./write-approval";
 import { buildLongWorkspaceRules } from "./prompts-long-rules";
 
 /** Ground rules → long role prompt → non-editable long rules → approval. */
@@ -32,9 +32,12 @@ function withWriteApprovalBoundary(
     prompt.replace(NOVEL_NARRATIVE_PRIORITY["zh-CN"], "").trim(),
     "",
     buildLongWorkspaceRules("zh-CN", undefined, proseOnly),
+    proseOnly
+      ? "按章卡的读者体验安排信息揭晓和结果余韵。读者知道的不等于人物知道的，不让人物凭空知情。正文不照抄规划或指挥读者感受，预期感受不入事实账本。旧卡缺项就沿用前文，不要求补卡。"
+      : "",
     NOVEL_NARRATIVE_PRIORITY["zh-CN"],
     "",
-    writeApprovalBoundary(mode),
+    longWriteApprovalBoundary(mode),
     "",
     bookImagePreservationRule()
   ].join("\n");
@@ -212,6 +215,8 @@ describe("毛毛写作 Pi runtime adapter: workspace-prompts", () => {
     expect(prompt).toBe(
       withWriteApprovalBoundary(profile.systemPrompt, "auto-approve")
     );
+    expect(prompt).not.toContain("没有收到这类通知即视为已保存");
+    expect(prompt).toContain("章卡读 card，正文读 body");
     expect(prompt.startsWith("毛毛写作 base")).toBe(true);
     expect(prompt).not.toContain("【毛毛写作 长篇工具边界】");
   });

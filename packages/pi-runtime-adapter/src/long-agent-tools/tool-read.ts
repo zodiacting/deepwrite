@@ -99,7 +99,11 @@ export function buildReadTool(ctx: LongToolContext): AgentTool {
         target.addressing === "field"
           ? undefined
           : (target.publicDocument ?? target.document);
-      const header = `${target.title}（${id}${document ? `／${document}` : ""}）`;
+      const pending =
+        target.addressing !== "field" &&
+        target.inlineContent === undefined &&
+        ctx.pendingDocument(target.file.id);
+      const header = `${pending ? "【本轮提案预览，尚未核实保存】" : ""}${target.title}（${id}${document ? `／${document}` : ""}）`;
       let content: string;
       let key: string;
       if (target.addressing === "field") {

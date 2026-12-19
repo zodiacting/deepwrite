@@ -12,7 +12,8 @@ import {
 } from "./useProposalCoordinator";
 
 export function createLongProposalRecoveryFixture(
-  patches: Partial<AgentEditProposal>[] = [{}]
+  patches: Partial<AgentEditProposal>[] = [{}],
+  liveConversation?: AgentConversationController
 ) {
   const confirmation: LongWorkspaceImpactConfirmation = {
     impact: {
@@ -90,7 +91,7 @@ export function createLongProposalRecoveryFixture(
     patches.map((patch) => ({ ...initialProposal, ...patch }))
   );
   const messages = computed(() => [{ editProposals: proposals.value }]);
-  const conversation = {
+  const mockConversation = {
     sessionId: ref("session-long-delete"),
     isBusy: ref(false),
     messages,
@@ -118,6 +119,7 @@ export function createLongProposalRecoveryFixture(
       }
     )
   } as unknown as AgentConversationController;
+  const conversation = liveConversation ?? mockConversation;
   const context = {
     api: () => undefined,
     notifications: {
@@ -157,7 +159,7 @@ export function createLongProposalRecoveryFixture(
       byKey: new Map(),
       all: () => [conversation],
       legacyDraftSectionKeys: vi.fn(() => []),
-      forLongProposal: vi.fn()
+      forLongProposal: () => conversation
     },
     longWorkspace: {
       activeBookId: ref(null),
@@ -172,11 +174,13 @@ export function createLongProposalRecoveryFixture(
     }
   } as unknown as ProposalCoordinatorContext;
 
+  const readDocument = vi.fn();
   vi.stubGlobal("window", {
-    maomaoxiezuo: { long: { previewOperations, applyOperations } }
+    maomaoxiezuo: { long: { previewOperations, applyOperations, readDocument } }
   });
   return {
     coordinator: useProposalCoordinator(context),
+    readDocument,
     previewOperations,
     applyOperations,
     conversation,

@@ -85,3 +85,40 @@
   gap: 2px;
   margin: 4px 0;
 }
+.adaptation-guide .adaptation-check {
+  padding: 6px 0;
+  border-block: 1px solid var(--theme-line-soft);
+  margin-block: 6px;
+}
+.adaptation-check-row {
+  padding-top: 4px;
+  border-top: 1px solid var(--theme-line-soft);
+}
+.adaptation-check-row ul {
+  margin: 4px 0;
+  padding-inline-start: 20px;
+}
+.adaptation-production label,
+.adaptation-check label {
+  max-width: 100%;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 10px 2px 0;
+}
+.adaptation-production .popup-select,
+.adaptation-check .popup-select {
+  width: auto;
+}
+.adaptation-production details {
+  margin-block: 6px;
+}
+.adaptation-production pre {
+  background: var(--surface-main);
+  border-left: 2px solid var(--theme-line);
+  white-space: pre-wrap;
+  padding: 6px 10px;
+  font: inherit;
+  margin: 6px 0;
+}

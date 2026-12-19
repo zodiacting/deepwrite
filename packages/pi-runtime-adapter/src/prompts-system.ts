@@ -19,7 +19,7 @@ import {
 import { promptLocaleOf } from "./prompt-locale";
 import type { AgentRunInput } from "./runtime-types";
 import { renderSubagentAuthoringSystemPrompt } from "./subagent-authoring-tools";
-import { writeApprovalBoundary } from "./write-approval";
+import { longWriteApprovalBoundary } from "./write-approval";
 import {
   renderDeepSeekWebSearchCapabilityPrompt,
   renderDeepSeekWebSearchNetworkBoundary
@@ -130,7 +130,7 @@ function buildWorkspaceAgentSystemPrompt(
       readerGuidance,
       NOVEL_NARRATIVE_PRIORITY[locale],
       "",
-      writeApprovalBoundary(input.writeApprovalMode, locale)
+      longWriteApprovalBoundary(input.writeApprovalMode, locale)
     ].join("\n");
   }
   return buildWritingSystemPrompt(basePrompt, input, toolNames);

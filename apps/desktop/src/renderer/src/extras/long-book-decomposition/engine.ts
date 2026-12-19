@@ -92,8 +92,72 @@ export function createDecompositionEngine(
     });
     reportBlockedUnit();
   }
+  type RemoteState = {
+    running: boolean;
+    waiting?: boolean;
+    error?: string;
+    packages?: typeof subtasks.packages.value;
+    parent?: typeof subtasks.parent.value;
+  };
+  function remoteCommand() {
+    return (
+      api()
+        .longBookDecomposition as MaomaoxiezuoApi["longBookDecomposition"] & {
+        background?: (input: {
+          jobId: string;
+          action: "start" | "status" | "stop";
+        }) => Promise<RemoteState>;
+      }
+    ).background;
+  }
+  // A web page only observes the account worker. Navigating away must not
+  // release its package or send another model request on reconnection.
+  let poll: ReturnType<typeof setTimeout> | undefined;
+  let releasePoll: (() => void) | undefined;
+  async function observe(action: "start" | "status") {
+    const remote = remoteCommand();
+    if (!remote || !job.value || running.value) return;
+    const jobId = job.value.id;
+    const epoch = ++generation;
+    running.value = true;
+    error.value = null;
+    try {
+      while (epoch === generation && job.value?.id === jobId) {
+        const state = await remote({ jobId, action });
+        if (epoch !== generation || job.value?.id !== jobId) return;
+        action = "status";
+        if (state.parent) subtasks.parent.value = state.parent;
+        if (state.packages) subtasks.packages.value = state.packages;
+        waitingForSlot.value = Boolean(state.waiting);
+        await refresh();
+        if (!state.running) {
+          if (state.error) error.value = state.error;
+          return;
+        }
+        if (epoch !== generation) return;
+        await new Promise<void>((resolve) => {
+          releasePoll = resolve;
+          poll = setTimeout(resolve, 1400);
+        });
+      }
+    } catch (cause) {
+      if (epoch === generation) error.value = failureMessage(cause);
+    } finally {
+      if (epoch === generation) {
+        running.value = false;
+        waitingForSlot.value = false;
+      }
+    }
+  }
+  function cancelObservation() {
+    if (poll) clearTimeout(poll);
+    releasePoll?.();
+    releasePoll = undefined;
+    poll = undefined;
+  }
   async function run() {
     if (running.value || !job.value) return;
+    if (remoteCommand()) return observe("start");
     running.value = true;
     error.value = null;
     const epoch = ++generation;
@@ -243,7 +307,20 @@ export function createDecompositionEngine(
     refresh,
     control,
     run,
+    reconnect() {
+      if (remoteCommand()) void observe("status");
+    },
     async stop() {
+      const remote = remoteCommand();
+      if (remote && job.value) {
+        await remote({ jobId: job.value.id, action: "stop" });
+        generation++;
+        cancelObservation();
+        running.value = false;
+        waitingForSlot.value = false;
+        await refresh();
+        return;
+      }
       generation++;
       wakeSlot?.();
       waitingForSlot.value = false;
@@ -260,6 +337,7 @@ export function createDecompositionEngine(
       handle?.handleEvent(event);
     },
     dispose() {
+      cancelObservation();
       stopSubtaskReset();
       subtasks.dispose();
       modelCapacities.dispose();

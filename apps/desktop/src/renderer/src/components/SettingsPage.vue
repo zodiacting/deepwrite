@@ -39,6 +39,10 @@ import VoiceSettingsPanel from "./VoiceSettingsPanel.vue";
 import MoreFeaturesSettingsPanel from "./MoreFeaturesSettingsPanel.vue";
 import { settingsSections as sections } from "./settingsCategories";
 
+const webWorkspace = document.documentElement.dataset.writing === "web";
+const WebImportPanel = defineAsyncComponent(
+  () => import("./WebImportPanel.vue")
+);
 const ExternalControlSettingsPanel = defineAsyncComponent(
   () => import("../extras/external-control/ExternalControlSettingsPanel.vue")
 );
@@ -134,14 +138,19 @@ onMounted(() => {
 
 const visibleSections = computed(() => {
   const query = searchQuery.value.trim().toLocaleLowerCase();
-  if (!query) return sections;
+  const desktopOnly =
+    document.documentElement.dataset.writing === "web"
+      ? ["external-control", "image-models", "voice"]
+      : [];
   return sections
     .map((section) => ({
       ...section,
-      categories: section.categories.filter((category) =>
-        `${category.label} ${category.keywords ?? ""}`
-          .toLocaleLowerCase()
-          .includes(query)
+      categories: section.categories.filter(
+        (category) =>
+          !desktopOnly.includes(category.id) &&
+          `${category.label} ${category.keywords ?? ""}`
+            .toLocaleLowerCase()
+            .includes(query)
       )
     }))
     .filter((section) => section.categories.length);
@@ -212,8 +221,9 @@ async function selectCategory(id: string): Promise<void> {
       <div class="settings-content-inner">
         <h1 class="settings-title">{{ activeLabel }}</h1>
 
+        <WebImportPanel v-if="webWorkspace && activeCategory === 'directory'" />
         <StorageSettingsPanel
-          v-if="activeCategory === 'directory'"
+          v-else-if="activeCategory === 'directory'"
           :workspace-directory-path="workspaceDirectoryPath"
           :workspace-directory-loading="workspaceDirectoryLoading"
           :runtime-available="runtimeAvailable"

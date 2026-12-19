@@ -1,3 +1,4 @@
+import { withPrivateStyleAnchor } from "../services/initialStyleAnchor";
 import { prepareScriptAdaptationSource } from "../script-adaptation-run-context";
 import { acquireConversationOperation } from "./conversation-operation-guard";
 import { createId } from "@maomaoxiezuo/shared";
@@ -221,7 +222,12 @@ export async function handleSessionCommands(
               promptLocale: nativeLocale(),
               ...(libraryManagement ? { libraryManagement } : {}),
               ...(adaptationSource ? { adaptationSource } : {}),
-              ...(workspaceContext ? { workspaceContext } : {}),
+              ...(workspaceContext
+                ? {
+                    workspaceContext:
+                      await withPrivateStyleAnchor(workspaceContext)
+                  }
+                : {}),
               ...(thinkingLevel ? { thinkingLevel } : {}),
               ...(temperature !== undefined ? { temperature } : {}),
               ...(runtimeConfig ? { runtimeConfig } : {}),

@@ -244,7 +244,7 @@ export interface AgentConversationController {
   ): Promise<boolean>;
   stopGeneration(): Promise<boolean>;
   cancelPendingGeneration(): boolean;
-  newConversation(): void;
+  newConversation(purpose?: "incubator"): void;
   selectConversation(sessionId: string): boolean;
   openConversation(sessionId: string): Promise<boolean>;
   restorePersistenceHistory(

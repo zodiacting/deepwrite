@@ -1,9 +1,5 @@
 import { z } from "zod";
 import {
-  InitialStyleAnchorSchema,
-  type InitialStyleAnchor
-} from "./initial-style-anchor";
-import {
   ATTACHED_CONTEXT_MAX_CONTENT_LENGTH,
   ATTACHED_CONTEXT_MAX_ITEMS
 } from "./session/runtime";
@@ -143,14 +139,16 @@ export const InitialStyleAnchorInputSchema = z.strictObject({
 export type InitialStyleAnchorInput = z.infer<
   typeof InitialStyleAnchorInputSchema
 >;
-export const InitialStyleAnchorResultSchema = InitialStyleAnchorSchema;
+export const InitialStyleAnchorResultSchema = z.strictObject({
+  sha256: z.string().regex(/^[a-f0-9]{64}$/u)
+});
 export interface MaomaoCloudSkillsApi {
   listCatalog(): Promise<CloudSkillCatalog>;
   syncCatalog(): Promise<CloudSkillCatalog>;
   loadRuntimeSkills(input: CloudSkillSelection): Promise<CloudSkillDiscovery>;
   initialStyleAnchor(
     input: InitialStyleAnchorInput
-  ): Promise<InitialStyleAnchor>;
+  ): Promise<z.infer<typeof InitialStyleAnchorResultSchema>>;
 }
 
 export const CLOUD_SKILL_ID_PREFIX = "cloud:";

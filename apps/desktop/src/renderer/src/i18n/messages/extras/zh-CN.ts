@@ -9,10 +9,6 @@ export default {
       "当前使用手动、预设或旧版锚点；选择章节会替换它，也可直接清空。",
     chapterAnchorLegacyAuto: "旧版自动首章锚点（建议重新手动选章）",
     chapterAnchorTitle: "章节风格锚点",
-    initialAnchorSource: "初始真实片段：《{title}》· {author} · {chapter}",
-    initialAnchorPreview: "查看当前真实文风片段",
-    initialAnchorHelp:
-      "写正文前会读取此片段。可点击上方按钮，以您选定的已写章节替换；只参考表达，不借用人物和剧情。",
     chapterAnchorBadge: "风格锚点",
     chapterAnchorSet: "设为风格锚点",
     chapterAnchorRemove: "取消风格锚点",
@@ -983,6 +979,13 @@ export default {
     selectAtLeastOne: "请至少选择一章。"
   },
   zhuqueDetection: {
+    privacy:
+      "仅粘贴你愿意检测的片段。这里的文字不会自动保存或发送。打开腾讯朱雀后，请自行粘贴并确认提交。",
+    excerpt: "粘贴待检测的文字",
+    copyText: "复制片段",
+    openSite: "打开腾讯朱雀",
+    copied: "已复制，请前往朱雀页面粘贴。",
+    copyManually: "文字已选中，请按 Ctrl+C 或 ⌘C 复制。",
     zhuqueWebPage: "朱雀检测网页",
     loadingZhuque: "正在加载朱雀检测…"
   },

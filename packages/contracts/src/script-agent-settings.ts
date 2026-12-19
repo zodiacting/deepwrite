@@ -11,11 +11,13 @@ import {
 } from "./script-workspace";
 import { DEFAULT_SCRIPT_SYSTEM_PROMPT } from "./writing-agent-prompts";
 import {
+  STUDIO_SCENE_EXAMPLES,
   SCREENPLAY_DELIVERY_EXAMPLE,
   SCREENPLAY_DELIVERY_EXAMPLE_EN
 } from "./screenplay-example";
 import type { PromptLocale } from "./prompt-locale";
 import {
+  STUDIO_DRAMA_BODY_REQUIREMENTS,
   AI_DRAMA_BODY_REQUIREMENTS,
   AI_DRAMA_DELIVERY_SCOPE
 } from "./screenplay-delivery";
@@ -41,11 +43,23 @@ export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN = `Screenplay pages must f
 `;
 
 const AI_DRAMA_DELIVERY_SCOPE_EN = `AI-drama manuscript scope: implement the screenplay-body rules from the supplied template. Each episode body contains only that episode's pages. Do not display or require title/IP details, synopsis, outline or character biographies in every episode. Missing IP identifiers or synopsis cannot block an otherwise supported episode-writing task. Assemble front matter only when the user explicitly requests a full submission attachment.
-Episode writing, local dialogue edits and reviews keep their authorized scope; do not reformat unrelated existing pages. Split long work into episodes and read full results. Report unfinished or unread scope outside the pages, never substitute summaries or placeholders for a complete script. Do not wrap manuscript text in Markdown code fences or add a section-13 explanation heading. Keep reviews, source mappings, timing, revision history, office notes, comments, market analysis and production plans outside the manuscript. An independent reviewer checks format, playable action, necessary information and continuity; continuous reading and performance remain the author's judgment.`;
+Episode writing, local dialogue edits and reviews keep their authorized scope; do not reformat unrelated existing pages. Split long work into episodes and read full results. Report unfinished or unread scope outside the pages, never substitute summaries or placeholders for a complete script. Do not wrap manuscript text in Markdown code fences or add a section-13 explanation heading. Keep reviews, source mappings, timing, revision history, office notes, comments, market analysis and production plans outside the manuscript. Check the same draft separately for format, playable action, necessary information and continuity. continuous reading and performance remain the author's judgment.`;
 
 export function scriptScreenplayFormatRequirements(
-  locale: PromptLocale | undefined
+  locale: PromptLocale | undefined,
+  format: "studio" | "classic" = "classic"
 ): string {
+  if (format === "studio")
+    return [
+      locale === "en-US" ? AI_DRAMA_DELIVERY_SCOPE_EN : AI_DRAMA_DELIVERY_SCOPE,
+      locale === "en-US"
+        ? "Studio layout only. Use the actual episode number in 第1集, then 场1-1 time 内/外 place with consecutive scene numbers, 人物： and space-separated names, △ for visible actions, 角色（表演）：台词 for dialogue, 角色OS or 角色VO for inner/offscreen speech. Use 字幕：音效：旁白： only when needed. End on action or dialogue without a routine end marker. Do not reuse sample content."
+        : STUDIO_DRAMA_BODY_REQUIREMENTS,
+      locale === "en-US"
+        ? "Three unrelated reference scenes show a probing question after a reveal, a VO flashback returning to an interrupted gesture, and subtext in a final action. Follow their line breaks and pacing only. Do not import names, props, plot, lines, example numbers or labels."
+        : "以下为三个独立改写场例，依次示范听到称呼后试探、VO带出闪回并接回未完动作、用动作揭穿嘴硬。参考换行和对手戏密度，不照搬人名、道具、剧情、台词、集号或示例标签。按本书的需要选择写法。",
+      ...STUDIO_SCENE_EXAMPLES.map(({ body }) => `\n${body}\n`)
+    ].join("\n");
   return locale === "en-US"
     ? `${AI_DRAMA_DELIVERY_SCOPE_EN}\n${SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN}\n${SCREENPLAY_DELIVERY_EXAMPLE_EN}`
     : `${AI_DRAMA_DELIVERY_SCOPE}\n${SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS}\n${SCREENPLAY_DELIVERY_EXAMPLE}`;

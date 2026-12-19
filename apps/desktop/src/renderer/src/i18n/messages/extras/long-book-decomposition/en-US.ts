@@ -1,4 +1,31 @@
 export default {
+  adaptationTitle: "Novel adaptation · Whole-book analysis",
+  adaptationDescription:
+    "The novel holds the original and analysis, separately from your episodes. Open the linked screenplay after analysis to start planning.",
+  rangeWithPreface: "{count} entries including front matter at position 1",
+  importTitle: "Import novel to adapt",
+  importSummary:
+    "Import the book and check chapters before analysis and episode planning. Selecting a file does not call a model.",
+  importPick: "Choose your novel",
+  importReturn: "Return to current analysis",
+  importHistory: "View saved tasks",
+  importFormats:
+    "Choose one TXT for the entire book, or a folder of TXT or Markdown chapter files.",
+  importLocked:
+    "A task is in progress. Return to it and wait until it finishes before importing a new book.",
+  importDirty:
+    "Return to the current analysis and save your chapter corrections before selecting a new book.",
+  importRange: "Check chapters and range",
+  importRangeHelp:
+    "The whole book is selected by default. Or select First 50 chapters, check the first and last titles, and confirm the range.",
+  importRead: "Choose models and check usage",
+  importReadHelp:
+    "Adaptation and a new novel are preselected to store the original and analysis. Check both models and the estimate. Create the task, then start decomposition to use model quota.",
+  importScript: "Open the linked screenplay",
+  importScriptHelp:
+    "After analysis, open the linked screenplay. Review production settings and examples, then prepare and send the whole-book adaptation prompt.",
+  importExisting:
+    "Already have the novel in your workspace? Open its … menu and choose Adapt to screenplay, without repeating analysis.",
   createGroup: "Create material group",
   selectGroup: "Select material group",
   mode: "Mode",
@@ -33,9 +60,9 @@ export default {
     "Use Start decomposition or Resume task in the progress area to run the remaining units.",
   workflowDone: "Source materials saved; choose the next step",
   workflowDoneHelp:
-    "Set Writing purpose to Adapt into a screenplay, then Continue or adapt. Convert to material libraries if you only need reusable materials. Continue planning, writing, review and acceptance in the linked screenplay.",
+    "Set Writing purpose to Adapt into a screenplay, then Open linked screenplay. Convert to material libraries if you only need reusable materials. Continue planning, writing, review and acceptance in the linked screenplay.",
   destinationAdaptation:
-    "Continue or adapt opens the linked screenplay under the novel, reusing saved plans and sources. It does not start drafting automatically.",
+    "Open linked screenplay opens the screenplay under the novel, reusing saved plans and sources. It does not start drafting automatically.",
   destinationContinuation:
     "Continue or adapt opens the original novel’s conversation. To write a screenplay, first change Writing purpose to Adapt into a screenplay.",
   noticeMode:
@@ -65,6 +92,10 @@ export default {
   source: "Confirm the range to decompose",
   sourceEyebrow: "Chapters and range",
   range: "Range",
+  rangeAll: "Whole book",
+  rangeFirst50: "First 50 chapters",
+  rangeWithoutPreface: "Skip front matter",
+  rangePreview: "Selected {count} entries: {first} → {last}",
   rangeTotal: "{count} chapters in total",
   rangeTo: "to",
   rangeHelp:
@@ -87,7 +118,7 @@ export default {
   modeHelpMaterials:
     "Material mode saves into a material group and fills in five novel material libraries.",
   modeHelpAdaptation:
-    "Preserves the original and decomposition just like continuation mode. When complete, Continue or adapt opens the screenplay conversation under the original book for planning and episode writing with the studio. Opening it does not write an episode. The destination below stores the original novel.",
+    "Preserves the original and decomposition just like continuation mode. When complete, Open linked screenplay opens the screenplay conversation under the original book for planning and episode writing with the studio. Opening it does not write an episode. The destination below stores the original novel.",
   concurrency: "Concurrent agents",
   createLong: "Create a novel",
   selectLong: "Use an existing novel",

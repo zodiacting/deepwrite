@@ -1,5 +1,6 @@
 // @vitest-environment deepwrite-renderer
 import { nextTick } from "vue";
+import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ModelConfig } from "@maomaoxiezuo/contracts/renderer";
 import {
@@ -46,12 +47,16 @@ afterEach(() => {
 const starterModels = [
   {
     id: "planning-model",
+    provider: "maomao",
+    managedBy: "maomao-writing",
     defaultThinkingLevel: "high",
     thinkingLevelOptions: ["off", "medium", "high"],
     temperatureOptions: [0.3, 0.7, 1]
   },
   {
     id: "drafting-model",
+    provider: "maomao",
+    managedBy: "maomao-writing",
     defaultThinkingLevel: "off",
     thinkingLevelOptions: ["off", "low"],
     temperatureOptions: [0.5, 0.85, 1]
@@ -77,7 +82,7 @@ function mount(overrides: Record<string, unknown> = {}) {
   );
   vi.stubGlobal("requestAnimationFrame", () => 1);
   vi.stubGlobal("cancelAnimationFrame", () => {});
-  const view = renderBindings(AgentConversation, {
+  const props = {
     messages: [],
     conversationHistory: [],
     currentSessionId: "session-1",
@@ -87,8 +92,8 @@ function mount(overrides: Record<string, unknown> = {}) {
     canSendAttachments: false,
     canStop: false,
     runtimeAvailable: true,
-    models: [],
-    selectedModelId: "",
+    models: starterModels,
+    selectedModelId: "planning-model",
     thinkingLevel: "off",
     webSearchEnabled: false,
     temperature: 0.7,
@@ -109,12 +114,17 @@ function mount(overrides: Record<string, unknown> = {}) {
     leftCollapsed: false,
     rightCollapsed: false,
     ...overrides
-  });
+  };
+  const view = renderBindings(AgentConversation, props, createPinia());
   cleanup.push(() => view.app.unmount());
   return view;
 }
 
-async function runTask(view: ReturnType<typeof mount>, id: string) {
+async function runTask(
+  view: ReturnType<typeof mount>,
+  id: string,
+  brief?: string
+) {
   const step = await vi.waitFor(() => {
     const item = view.nodes().find((node) => node.props["data-step"] === id);
     expect(item).toBeDefined();
@@ -122,11 +132,61 @@ async function runTask(view: ReturnType<typeof mount>, id: string) {
   });
   await activate(step);
   await nextTick();
+  if (brief !== undefined) {
+    const input = view.nodes().find((node) => node.tagName === "TEXTAREA")!;
+    input.value = brief;
+    input.dispatchEvent(new Event("input"));
+    await nextTick();
+  }
   await activate(
     view.nodes().find((node) => node.props.class === "guide-start")!
   );
 }
 describe("AgentConversation webnovel starter", () => {
+  it.each([
+    ["planning-model", "核对书名和下方草稿"],
+    ["", "先在输入框下方选一个可用模型"]
+  ])(
+    "shows the next action for a staged fusion draft with model %s",
+    async (selectedModelId, hint) => {
+      const view = mount({
+        selectedModelId,
+        conversationRole: "planning",
+        draft: "【长篇向导 · 融梗试推】\n我选的方案"
+      });
+      await nextTick();
+      expect(view.nodes().some((n) => n.text.includes(hint!))).toBe(true);
+      expect(view.nodes().some((n) => n.props["data-step"])).toBe(false);
+    }
+  );
+  it.each([true, false])(
+    "routes fusion to planning with runtimeAvailable=%s",
+    async (runtimeAvailable) => {
+      const view = mount({ runtimeAvailable, conversationRole: "drafting" });
+      const emit = vi.spyOn(view.vm.$, "emit");
+      await runTask(view, "fusion", "破案 + 美食经营");
+      expect(emit).toHaveBeenCalledWith("workflowPrompt", {
+        prompt: expect.stringMatching(/破案 \+ 美食经营[\s\S]*"悬疑"/),
+        role: "planning",
+        sendImmediately: runtimeAvailable
+      });
+      expect(emit).not.toHaveBeenCalledWith("update:draft", expect.anything());
+    }
+  );
+
+  it.each([{ responding: true }, { selectedModelId: "" }])(
+    "blocks fusion without a ready model or while busy: %j",
+    async (overrides) => {
+      const view = mount(overrides);
+      const emit = vi.spyOn(view.vm.$, "emit");
+      await runTask(view, "fusion", "破案 + 美食经营");
+      expect(emit).not.toHaveBeenCalledWith(
+        "workflowPrompt",
+        expect.anything()
+      );
+    }
+  );
+
   it("keeps both conversation areas visible and switches without creating a new chat", async () => {
     const view = mount({
       conversationRole: "planning",
@@ -312,7 +372,7 @@ describe("AgentConversation webnovel starter", () => {
 
     await runTask(view, "idea");
     expect(view.nodes().filter((node) => node.props["data-step"])).toHaveLength(
-      12
+      13
     );
     expect(
       view.nodes().some((node) => node.props.class === "webnovel-starter-step")

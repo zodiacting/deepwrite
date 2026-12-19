@@ -7,7 +7,10 @@ import { EnvelopeBaseSchema } from "./envelope";
 export const LongBookAnalysisChooseSourceCommandEnvelopeSchema =
   EnvelopeBaseSchema.extend({
     type: z.literal("longBookAnalysis.chooseSource"),
-    payload: z.object({ kind: LongBookAnalysisSourceKindSchema })
+    payload: z.object({
+      kind: LongBookAnalysisSourceKindSchema,
+      multiLimit: z.number().int().min(1).max(5).optional()
+    })
   });
 
 export const LongBookAnalysisListSourcesCommandEnvelopeSchema =

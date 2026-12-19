@@ -1,6 +1,6 @@
 {
   "name": "maomaoxiezuo",
-  "version": "2.1.8",
+  "version": "2.2.4",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.7.0",
@@ -12,6 +12,11 @@
     "dev": "pnpm --filter @maomaoxiezuo/desktop dev",
     "electron:ensure": "node tools/ensure-electron-runtime.mjs",
     "build": "pnpm --filter @maomaoxiezuo/desktop build",
+    "build:web": "pnpm lint:boundary && vite build --config apps/desktop/vite.web.config.ts && node apps/desktop/scripts/web/build.mjs",
+    "export:web-profile": "node dist/writing-server/export-profile.js",
+    "test:web": "node --test tools/web-*.integration.mjs",
+    "test:web-load": "node tools/web-load.mjs",
+    "start:web": "node dist/writing-server/server.mjs",
     "typecheck": "vue-tsc --noEmit -p apps/desktop/tsconfig.web.json && tsc --noEmit -p apps/desktop/tsconfig.node.json && tsc --noEmit -p packages/contracts/tsconfig.json && tsc --noEmit -p packages/shared/tsconfig.json && tsc --noEmit -p packages/pi-runtime-adapter/tsconfig.json",
     "lint": "pnpm lint:eslint && pnpm lint:boundary && pnpm lint:i18n",
     "lint:eslint": "eslint . --max-warnings=0",
@@ -35,7 +40,8 @@
     "release:prepare:win": "node scripts/maomao-release/build-release-assets-local.mjs",
     "release:verify:assets": "node scripts/maomao-release/verify-release-assets.mjs",
     "release:publish:cos": "node scripts/maomao-release/publish-update-feed-cos.mjs",
-    "release:win:full": "node scripts/maomao-release/release-win-full.mjs"
+    "release:win:full": "node scripts/maomao-release/release-win-full.mjs",
+    "fusion-library:publish": "node scripts/maomao-release/publish-fusion-library-cos.mjs"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",
@@ -49,7 +55,10 @@
     "eslint-config-prettier": "catalog:",
     "eslint-plugin-vue": "catalog:",
     "globals": "catalog:",
+    "jpeg-js": "0.4.4",
+    "pngjs": "7.0.0",
     "prettier": "catalog:",
+    "sql.js": "1.17.0",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
     "vite": "catalog:",

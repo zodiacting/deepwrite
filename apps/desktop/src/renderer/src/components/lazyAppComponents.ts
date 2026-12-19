@@ -178,3 +178,10 @@ export const LongMaterialPackPage = lazyFeature((features) =>
 export const BookIdentityPage = lazyFeature((features) =>
   features.loadBookIdentityPage()
 );
+
+export const SmartFusion = lazyFeature((features) =>
+  features.loadSmartFusion()
+);
+export const FusionIncubator = lazyFeature((features) =>
+  features.loadFusionIncubator()
+);

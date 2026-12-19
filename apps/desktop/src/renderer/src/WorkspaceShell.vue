@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { authorTurns } from "./utils/fusionDecisions";
+import {
+  OPEN_INCUBATOR,
+  type IncubatorSeed
+} from "./composables/fusionIncubatorContext";
 import { createDecompositionWritingContinuation } from "./composables/decompositionWritingContinuation";
 import { createScriptAdaptationHandoff } from "./composables/scriptAdaptationHandoff";
 import { createScriptAdaptationRequests } from "./composables/scriptAdaptationRequests";
@@ -37,6 +42,8 @@ import WritingWorkspaceModule from "./components/WritingWorkspaceModule.vue";
 import { registerWorkspaceSystemEventRoutes } from "./events/registerWorkspaceSystemEventRoutes";
 import { systemEventCenter } from "./events/systemEventCenter";
 import {
+  SmartFusion,
+  FusionIncubator,
   ChatAssistantOverlay,
   BookBindingsDialog,
   LongWorkspaceModule,
@@ -1398,7 +1405,7 @@ const {
   createFromTemplate,
   closeCreateBookDialog,
   openCreateBookDialog,
-  createCreativeBook,
+  createCreativeBook: createInWorkspace,
   openTemplateSettings
 } = useCreativeBookCreation({
   open: createBookDialogOpen,
@@ -1418,6 +1425,28 @@ const {
   openWorkflowHub: openWebnovelOnboarding,
   openSettings: featureHost.openSettings
 });
+let portalIdea = "";
+async function createCreativeBook(
+  input: Parameters<typeof createInWorkspace>[0]
+) {
+  const carry =
+    portalIdea &&
+    input.webnovelSetup?.afterCreateAction !== "start-chat" &&
+    !activeBook.value &&
+    !activeLongBookId.value &&
+    activeConversation.value.draft.value.includes(portalIdea)
+      ? activeConversation.value.draft.value
+      : "";
+  const id = await createInWorkspace(input);
+  if (id && carry) {
+    const target = isLongWorkspaceActive.value
+      ? activeLongConversation.value
+      : activeConversation.value;
+    if (target && !target.draft.value) target.draft.value = carry;
+    portalIdea = "";
+  }
+  return id;
+}
 const workspaceDialogModule = useWorkspaceDialogModuleCoordinator({
   startup: {
     messages: startupAlertMessages
@@ -1554,6 +1583,7 @@ const {
   newConversation: newLongConversation,
   openDraftingConversation,
   openRoleConversation,
+  prepareFusionDraft,
   dispatchWorkflowPrompt: dispatchLongWorkflowPrompt,
   selectApprovalMode: selectLongApprovalMode,
   selectConversation: selectLongConversation,
@@ -1613,7 +1643,8 @@ const {
   showConversation: featureHost.showConversation,
   notifications: uiMessage
 });
-const hasDesktopRuntime = computed(() => Boolean(window.maomaoxiezuo));
+const desktopApi = computed(() => window.maomaoxiezuo);
+const hasDesktopRuntime = computed(() => Boolean(desktopApi.value));
 async function exportDiagnostics(): Promise<void> {
   try {
     const result = await window.maomaoxiezuo?.system.exportDiagnostics?.();
@@ -1981,9 +2012,21 @@ async function refreshImportedCatalog(): Promise<void> {
   await featureHost.loadWorkspaceDirectory();
   await loadCatalogSnapshot();
 }
+async function openExistingSource() {
+  if (document.documentElement.dataset.writing === "web")
+    return featureHost.openSettings("directory");
+  return openExistingLongBook();
+}
 async function handleResourceAction(
   payload: ResourceSectionActionPayload
 ): Promise<void> {
+  if (
+    document.documentElement.dataset.writing === "web" &&
+    ["choose-open-book", "open-long-book", "import"].includes(payload.action)
+  ) {
+    await featureHost.openSettings("directory");
+    return;
+  }
   if (
     payload.domain === "creation" &&
     (payload.action === "choose-open-book" ||
@@ -2328,6 +2371,123 @@ const decompositionWorkspace = createDecompositionWorkspaceBridge({
   documentForResourceId,
   unavailable: () => uiMessage.warning(t("theTargetEntryNoLongerExists"))
 });
+const incubator = shallowRef<{
+  seed: IncubatorSeed;
+  launchVersion?: number | undefined;
+  reply: string;
+  discussion: () => string[] | null;
+} | null>(null);
+// A successful transfer leaves the author's other versions in this window.
+const smartFusion = ref<"closed" | "open" | "parked">("closed");
+function focusFusion() {
+  if (smartFusion.value !== "open" || incubator.value) return;
+  const panel = document.querySelector<HTMLElement>(".smart-fusion");
+  if (panel && !panel.contains(document.activeElement))
+    panel.focus({ preventScroll: true });
+}
+function openFusion() {
+  if (!desktopApi.value)
+    return uiMessage.warning(t("theTargetEntryNoLongerExists"));
+  const resume = smartFusion.value === "parked";
+  smartFusion.value = "open";
+  if (resume) void nextTick(focusFusion);
+  void loadModelSettings().catch(() => undefined);
+  void loadLongBookList().catch(() => undefined);
+}
+function incubateFusion(seed: IncubatorSeed, launchVersion?: number) {
+  // The source reader must never inherit the active book's planning transcript.
+  incubator.value = { seed, launchVersion, reply: "", discussion: () => [] };
+}
+function openIncubator(seed?: IncubatorSeed) {
+  const current = isLongWorkspaceActive.value
+    ? activeLongConversation.value
+    : null;
+  const last =
+    current?.conversationRole.value === "planning"
+      ? current.messages.value.at(-1)
+      : null;
+  const reply =
+    last?.role === "assistant" && (!last.status || last.status === "completed")
+      ? last.content
+      : "";
+  const bookId = activeLongBookId.value;
+  const sessionId = current?.sessionId.value;
+  const planning = current?.conversationRole.value === "planning";
+  function discussion() {
+    if (!current || !planning) return [];
+    if (
+      !isLongWorkspaceActive.value ||
+      activeLongBookId.value !== bookId ||
+      current !== activeLongConversation.value ||
+      current.sessionId.value !== sessionId ||
+      current.conversationRole.value !== "planning"
+    )
+      return null;
+    return authorTurns(current.messages.value);
+  }
+  incubator.value = { seed: seed ?? {}, reply, discussion };
+  void loadModelSettings().catch(() => undefined);
+  void loadLongBookList().catch(() => undefined);
+}
+provide(OPEN_INCUBATOR, openIncubator);
+function closeIncubator() {
+  incubator.value = null;
+  void nextTick(focusFusion);
+}
+// The long workspace can still be loading its lazy component on a cold open.
+let pendingPlanningFocus: string | undefined;
+function focusPlanningDraft() {
+  if (!pendingPlanningFocus) return;
+  const current = activeLongConversation.value;
+  if (
+    incubator.value ||
+    smartFusion.value === "open" ||
+    !isLongWorkspaceActive.value ||
+    current?.sessionId.value !== pendingPlanningFocus ||
+    current.conversationRole.value !== "planning" ||
+    !current.draft.value
+  ) {
+    pendingPlanningFocus = undefined;
+    return;
+  }
+  const field = document.querySelector<HTMLTextAreaElement>(
+    ".long-agent-column .composer textarea"
+  );
+  if (!field) return;
+  pendingPlanningFocus = undefined;
+  field.focus();
+}
+function showIncubatorDraft(bookId: string) {
+  if (smartFusion.value === "open") smartFusion.value = "parked";
+  incubator.value = null;
+  if (!isLongWorkspaceActive.value || activeLongBookId.value !== bookId) return;
+  if (generalSettings.value.workspacePaneLayout === "editor-agent")
+    layoutStore.setPaneCollapsed("right", false);
+  pendingPlanningFocus = activeLongConversation.value?.sessionId.value;
+  void nextTick(focusPlanningDraft);
+}
+async function stageIncubatorDraft(bookId: string, prompt: string) {
+  const source = incubator.value;
+  if (!source) return false;
+  if (!isLongWorkspaceActive.value || activeLongBookId.value !== bookId) {
+    if (!(await decompositionWorkspace.openLongBook(bookId))) return false;
+  }
+  await nextTick();
+  const controller = activeLongConversation.value;
+  await conversationRuntimeRegistry.drain();
+  if (
+    source !== incubator.value ||
+    !controller ||
+    controller !== activeLongConversation.value ||
+    !conversationRuntimeRegistry.historyReady(controller) ||
+    !isLongWorkspaceActive.value ||
+    longWorkspaceLoading.value ||
+    longProposalApprovalPending.value ||
+    !prepareFusionDraft(bookId, prompt)
+  )
+    return false;
+  return true;
+}
 const transformationWorkspace = createTransformationWorkspaceBridge({
   loadCatalog: loadCatalogSnapshot,
   loadLongBooks: () => loadLongBookList({ force: true }),
@@ -2938,9 +3098,51 @@ const workspaceLifecycle = useWorkspaceLifecycleCoordinator({
 onMounted(() => {
   externalControlBridgeDisposed = false;
   attachWorkspaceExternalControlBridge();
-  void workspaceLifecycle.start().catch((error: unknown) => {
-    console.error("毛毛写作 workspace startup failed:", error);
-  });
+  void workspaceLifecycle
+    .start()
+    .then(async () => {
+      if (document.documentElement.dataset.writing !== "web") return;
+      const key = "maomao.writing.handoff";
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return;
+      let idea: unknown;
+      try {
+        idea = JSON.parse(raw);
+      } catch {
+        sessionStorage.removeItem(key);
+        return;
+      }
+      if (
+        !idea ||
+        typeof idea !== "object" ||
+        !("prompt" in idea) ||
+        !("expiresAt" in idea) ||
+        typeof idea.expiresAt !== "string"
+      ) {
+        sessionStorage.removeItem(key);
+        return;
+      }
+      const { prompt, expiresAt } = idea;
+      sessionStorage.removeItem(key);
+      if (
+        typeof prompt !== "string" ||
+        !prompt.trim() ||
+        prompt.length > 5000 ||
+        !(Date.parse(expiresAt) > Date.now())
+      )
+        return;
+      portalIdea = prompt;
+      const current = isLongWorkspaceActive.value
+        ? activeLongConversation.value
+        : activeConversation.value;
+      await dispatchWebnovelWorkflowPrompt({
+        prompt: [current?.draft.value, prompt].filter(Boolean).join("\n\n"),
+        sendImmediately: false
+      });
+    })
+    .catch((error: unknown) => {
+      console.error("毛毛写作 workspace startup failed:", error);
+    });
 });
 
 onBeforeUnmount(() => {
@@ -3006,6 +3208,11 @@ onBeforeUnmount(() => {
       :more-features-settings="generalSettings.moreFeatures"
       :long-book-analysis-running="longBookAnalysisRunning"
       :long-book-decomposition-running="longBookDecompositionRunning"
+      :adaptation-import-open="
+        activeFeature === 'long-book-decomposition' &&
+        !!longBookDecompositionFeature.controller.value?.adaptationImportOpen
+          .value
+      "
       :revision-analysis-running="revisionAnalysisRunning"
       :short-book-analysis-running="shortBookAnalysisRunning"
       :library-entry-clipboard-domain="libraryEntryClipboardDomain"
@@ -3015,7 +3222,15 @@ onBeforeUnmount(() => {
       :marketplace-display-name="marketplaceDisplayName"
       :long-tree-actions-disabled="longBookActionPending"
       @collapse="leftCollapsed = true"
+      @open-fusion="openFusion"
+      @open-incubator="openIncubator()"
       @create-book="openCreateBookDialog"
+      @open-adaptation-import="
+        featureHost.openWorkspaceDialog(
+          'long-book-decomposition',
+          'adaptation-import'
+        )
+      "
       @open-dialog="featureHost.openWorkspaceDialog"
       @open-chat-assistant="chatAssistant.open"
       @open-marketplace="featureHost.openMarketplace"
@@ -3092,6 +3307,7 @@ onBeforeUnmount(() => {
 
     <LongWorkspaceModule
       v-if="activeFeature === 'long-workspace'"
+      @composer-ready="focusPlanningDraft"
       :conversation-controller="activeLongConversation"
       :book="activeLongBookSummary"
       :selection="activeLongSelection"
@@ -3189,8 +3405,7 @@ onBeforeUnmount(() => {
           activeAdaptationBook.adaptationSource.bookId
         )
       "
-      @restore-adaptation-source="openExistingLongBook"
-      @configure-adaptation="openWebnovelOnboarding"
+      @restore-adaptation-source="openExistingSource"
       @configure-adaptation-models="featureHost.openSettings('custom-models')"
       @update:draft="updateComposerDraft"
       @new-conversation="featureHost.newConversation"
@@ -3243,6 +3458,29 @@ onBeforeUnmount(() => {
   </div>
 
   <Teleport to="body">
+    <SmartFusion
+      v-if="smartFusion !== 'closed' && desktopApi"
+      :api="desktopApi"
+      v-show="smartFusion === 'open' && !incubator"
+      :books="longBooks"
+      :settings="modelSettings"
+      @close="smartFusion = 'closed'"
+      @incubate="incubateFusion"
+    />
+    <FusionIncubator
+      v-if="incubator"
+      :seed="incubator.seed"
+      :launch-version="incubator.launchVersion"
+      :reply="incubator.reply"
+      :discussion="incubator.discussion"
+      :books="longBooks"
+      :current-book-id="isLongWorkspaceActive ? activeLongBookId : null"
+      :settings="modelSettings"
+      :create-book="createInWorkspace"
+      :stage-draft="stageIncubatorDraft"
+      @close="closeIncubator"
+      @staged="showIncubatorDraft"
+    />
     <ChatAssistantOverlay
       v-if="chatAssistant.visible.value"
       active

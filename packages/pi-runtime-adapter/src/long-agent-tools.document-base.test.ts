@@ -8,6 +8,7 @@ import {
   it,
   longTools,
   resultText,
+  toRuntimeEvents,
   toolByName
 } from "./long-agent-tools.test-support";
 
@@ -66,3 +67,65 @@ describe("unified long-form tools: edits carry the text they changed", () => {
     expect(blocked).toContain("请先用 read 完整读取");
   });
 });
+
+it.each(["", "母女守店。\n旧债到期。"])(
+  "submits only a reviewable, versioned book_line change from planning: %j",
+  async (before) => {
+    const index = fixtureIndex();
+    const target = { id: "book_line" };
+    const fileId = index.bookLine.id;
+    const contents = { [fileId]: before };
+    const tools = longTools({
+      index,
+      conversationRole: "planning",
+      executor: documentExecutor(index, contents)
+    });
+    await toolByName(tools, "read").execute("read-plan", target);
+    const after = "母女守店。\n债主成了合伙人。";
+    const result = await toolByName(tools, "edit").execute("propose-plan", {
+      ...target,
+      ...(before
+        ? {
+            replacements: [
+              { original_text: "旧债到期。", new_text: "债主成了合伙人。" }
+            ]
+          }
+        : { content: after }),
+      summary: "更新第三阶段的债务转折"
+    });
+    const events = toRuntimeEvents(
+      {
+        type: "tool_execution_end",
+        toolCallId: "propose-plan",
+        toolName: "edit",
+        result,
+        isError: false
+      },
+      { runId: "run", sessionId: "session" },
+      { provider: "deepwrite", model: "test", mode: "local-faux" },
+      "message"
+    );
+    expect(
+      events.filter((e) => e.type === "long.mutation_proposal")
+    ).toMatchObject([
+      {
+        payload: {
+          bookId: index.bookId,
+          bookLineBeforeText: before,
+          batch: {
+            operations: [],
+            documentWrites: [
+              {
+                fileId,
+                mode: "replace",
+                content: after,
+                expectedSha256: sha256(before)
+              }
+            ]
+          }
+        }
+      }
+    ]);
+    expect(contents[fileId]).toBe(before);
+  }
+);

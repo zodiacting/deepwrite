@@ -18,9 +18,12 @@ export interface LongBookAnalysisCommandContext {
 async function sourceCommand(
   context: LongBookAnalysisCommandContext,
   command: CommandEnvelope,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  expectedWorkspace?: string
 ): Promise<CommandResult> {
   const workspaceDirectory = await context.getWorkspaceDirectory();
+  if (expectedWorkspace && workspaceDirectory !== expectedWorkspace)
+    throw new Error("工作目录已变更。");
   if (!workspaceDirectory) throw new Error("请先选择工作目录。");
   const result = await context.core(
     CommandEnvelopeSchema.parse(
@@ -56,13 +59,17 @@ export async function handleLongBookSourceCommands(
 ): Promise<CommandResult | undefined> {
   if (command.type === "longBookAnalysis.chooseSource") {
     try {
-      const kind = command.payload.kind;
+      const { kind, multiLimit } = command.payload;
+      if (multiLimit && kind !== "txt")
+        throw new Error("只能批量导入 TXT 文件。");
       const selection = await context.dialog.showOpenDialog(
         context.getMainWindow(),
         kind === "txt"
           ? {
               title: "选择长篇 TXT",
-              properties: ["openFile"],
+              properties: multiLimit
+                ? ["openFile", "multiSelections"]
+                : ["openFile"],
               filters: [{ name: "TXT 正文", extensions: ["txt"] }]
             }
           : {
@@ -72,6 +79,26 @@ export async function handleLongBookSourceCommands(
       );
       if (selection.canceled || !selection.filePaths[0]) {
         return { status: "accepted", requestId: command.id, payload: null };
+      }
+      if (multiLimit) {
+        if (selection.filePaths.length > multiLimit)
+          throw new Error(`本次最多选择 ${multiLimit} 本。`);
+        const workspace = await context.getWorkspaceDirectory();
+        if (!workspace) throw new Error("请先选择工作目录。");
+        const ids: string[] = [];
+        // Process one file at a time. Only return IDs, never an array of manuscripts.
+        for (const path of selection.filePaths) {
+          const source = await readLongBookAnalysisSource("txt", path);
+          const result = await sourceCommand(
+            context,
+            { ...command, id: `${command.id}-${ids.length}` },
+            { operation: "import", source },
+            workspace
+          );
+          if (result.status !== "accepted") throw new Error("无法导入书稿。");
+          ids.push(source.id);
+        }
+        return { status: "accepted", requestId: command.id, payload: ids };
       }
       const source = LongBookAnalysisSourceSchema.parse(
         await readLongBookAnalysisSource(kind, selection.filePaths[0])

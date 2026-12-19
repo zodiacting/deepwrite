@@ -18,7 +18,7 @@ import {
   throwIfAborted
 } from "./shared";
 import { createProposalOverlay } from "./proposal-overlay";
-import { AUTO_APPROVE_PROPOSAL_SUBMITTED } from "../write-approval";
+import { LONG_AUTO_SUBMITTED } from "../write-approval";
 import type {
   BuildLongWorkspaceToolsInput,
   LongAgentToolDetails,
@@ -37,8 +37,8 @@ export function longProposalResultSummary(
 ): string {
   return input.writeApprovalMode === "auto-approve"
     ? pendingSummary
-        .replace(/等待客户端审阅。$/u, AUTO_APPROVE_PROPOSAL_SUBMITTED)
-        .replace(/等待客户端确认关联影响。$/u, AUTO_APPROVE_PROPOSAL_SUBMITTED)
+        .replace(/等待客户端审阅。$/u, LONG_AUTO_SUBMITTED)
+        .replace(/等待客户端确认关联影响。$/u, LONG_AUTO_SUBMITTED)
     : pendingSummary;
 }
 
@@ -322,6 +322,7 @@ export function createLongToolContext(input: BuildLongWorkspaceToolsInput) {
     execute,
     loadIndex,
     reloadIndex,
+    pendingDocument: proposalOverlay.document,
     readWholeDocument,
     readDocumentRange,
     loadActiveChapterMutationContext,

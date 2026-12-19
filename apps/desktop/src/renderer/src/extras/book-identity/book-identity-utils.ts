@@ -1,3 +1,4 @@
+import { writingAssetUrl } from "../../utils/writingAssetUrl";
 import type {
   BookIdentityCandidate,
   BookIdentityField,
@@ -28,7 +29,9 @@ export function coverUrl(
   revision?: number
 ) {
   const url = `maomaoxiezuo-cover://asset/${book.projectType}/${encodeURIComponent(book.projectId)}/${file.split("/").map(encodeURIComponent).join("/")}`;
-  return revision === undefined ? url : `${url}?revision=${revision}`;
+  return writingAssetUrl(
+    revision === undefined ? url : `${url}?revision=${revision}`
+  );
 }
 
 export function identityApi() {

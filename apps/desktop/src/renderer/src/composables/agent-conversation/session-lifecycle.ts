@@ -3,7 +3,7 @@ import type { AgentConversationContext } from "./context";
 import { cloneMessage } from "./clone";
 import { restoreCloudSkillSelection } from "../../stores/cloudSkillSelection";
 import { finalizeUnfinishedMessageTools } from "./attempt-state";
-import { id } from "./shared";
+import { id, INCUBATOR_SESSION_PREFIX } from "./shared";
 
 const t = createScopedTranslator("workspace.sessionLifecycle");
 
@@ -106,14 +106,19 @@ export function stopStreamingMessages(ctx: SessionLifecycleContext): void {
     }
   }
 }
-export function newConversation(ctx: SessionLifecycleContext): void {
+export function newConversation(
+  ctx: SessionLifecycleContext,
+  purpose?: "incubator"
+): void {
   if (ctx.historyOperationPending.value) return;
   ctx.runPersistenceBatch(() => {
     ctx.stopStreamingMessages();
     ctx.storeCurrentConversation();
     ctx.resetTransientConversationState();
     const timestamp = ctx.nextConversationTimestamp();
-    const sessionId = id("session");
+    const sessionId = id(
+      purpose === "incubator" ? INCUBATOR_SESSION_PREFIX : "session"
+    );
     ctx.persistenceJournal.registerLocalSession(sessionId);
     ctx.sessionId.value = sessionId;
     ctx.messages.value = [];

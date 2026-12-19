@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { locale } from "../../i18n";
+import { computed, ref, inject } from "vue";
 import AppIcon from "../../components/AppIcon.vue";
 import type {
+  BookIdentityRecord,
   ModelConfig,
   ChatAssistantProjectRef
 } from "@maomaoxiezuo/contracts/renderer";
@@ -81,6 +83,26 @@ const settingsOpen = ref(false);
 const generationDisabled = computed(
   () => !writable.value || profiles.loading.value || !model.value
 );
+const web = document.documentElement.dataset.writing === "web";
+const coverPicker = ref<HTMLInputElement>();
+const platform = inject<{
+  bookIdentity: {
+    uploadCover(
+      input: { book: ChatAssistantProjectRef },
+      file: File
+    ): Promise<BookIdentityRecord>;
+  };
+} | null>("writingPlatform", null);
+async function uploadCover() {
+  const input = coverPicker.value;
+  const file = input?.files?.[0];
+  if (!input || !file || !platform) return;
+  input.value = "";
+  const result = await c.mutate((target) =>
+    platform.bookIdentity.uploadCover({ book: target }, file)
+  );
+  if (result) starredOnly.value = false;
+}
 </script>
 <template>
   <AnalysisPageShell
@@ -108,7 +130,11 @@ const generationDisabled = computed(
           v-model:model-id="modelId"
           v-model:thinking-level="thinkingLevel"
           :models="models"
-        /><button class="identity-image-model" @click="emit('openSettings')">
+        /><button
+          v-if="!web"
+          class="identity-image-model"
+          @click="emit('openSettings')"
+        >
           {{
             imageProfile
               ? t("imageModel", { name: imageProfile.name })
@@ -218,6 +244,22 @@ const generationDisabled = computed(
           :class="{ 'identity-save-pending': c.saving.value && writable }"
           :aria-busy="c.saving.value"
         >
+          <template v-if="web && field === 'cover'">
+            <input
+              ref="coverPicker"
+              type="file"
+              hidden
+              accept="image/jpeg,image/png,image/webp"
+              @change="uploadCover"
+            />
+            <button
+              type="button"
+              :disabled="!writable || c.saving.value"
+              @click="coverPicker?.click()"
+            >
+              {{ locale === "en-US" ? "Upload cover" : "上传封面" }}
+            </button>
+          </template>
           <button
             v-if="field !== 'cover'"
             :disabled="!writable || c.saving.value"

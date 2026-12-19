@@ -1,0 +1,3313 @@
+{
+  "schemaVersion": 1,
+  "version": "1.2.1",
+  "cards": [
+    {
+      "id": "auto-b7-d14-t15",
+      "zh": {
+        "title": "领袖之位 · 让同伙先保自己",
+        "rule": "围绕「领袖之位」，只给第一个说真话的同伙留退路，迫使利益联盟先内讧。",
+        "genres": "玄幻",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "比试是我赢的，掌门却选了小师弟做继承人。按门规，我还得替他守第一夜山门。我只留了一张免追究的字据，谁先说出主意是谁出的，就归谁。刚才还异口同声的三个人，一起伸手来抢。"
+      },
+      "en": {
+        "title": "A contested leadership role · Give only the first defector a way out",
+        "rule": "A contested leadership role: Give only the first defector a way out.",
+        "genres": "Fantasy",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Give only the first defector a way out. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 111,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b5-d10-t12",
+      "zh": {
+        "title": "修行资源 · 拿对方的保证做赌注",
+        "rule": "围绕「修行资源」，不赌输赢，赌对方是否愿意让自己的说法接受同样的检验。",
+        "genres": "玄幻",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "我找到的灵脉归了大师兄。宗主夸我识大体，赏了我一把挖矿的铲子。我请对方发誓，今天定的规矩，明天轮到自家人也一样算。誓才发完，我就把排在下一位的名单亮了出来。"
+      },
+      "en": {
+        "title": "Access to cultivation resources · Apply today’s pledge to the winner’s family tomorrow",
+        "rule": "Access to cultivation resources: Apply today’s pledge to the winner’s family tomorrow.",
+        "genres": "Fantasy",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Apply today’s pledge to the winner’s family tomorrow. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 2,
+        "follow": 0,
+        "gap": 11,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b35-d11-t3",
+      "zh": {
+        "title": "生存配给 · 用退让换决定权",
+        "rule": "围绕「生存配给」，用眼下的让步换取下一轮谁能入局的决定权。",
+        "genres": "历史权谋",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "赈粮只够全城吃三天。新来的钦差领走两天的份额，让我去城门口安抚饥民。我点头，只换一个条件：往后再有这样的好事，由我定下一个人选。众人一口应了。我当场叫进来一个他们最不想见的人。"
+      },
+      "en": {
+        "title": "Scarce provisions · Trade a concession for control of the next choice",
+        "rule": "Scarce provisions: Trade a concession for control of the next choice.",
+        "genres": "Court intrigue",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Trade a concession for control of the next choice. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 1,
+        "follow": 3,
+        "gap": 39,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b37-d11-t10",
+      "zh": {
+        "title": "生存配给 · 先断关系，再断庇护",
+        "rule": "围绕「生存配给」，让对方主动切断关系，连同关系附带的担保一起撤掉。",
+        "genres": "历史权谋",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "赈粮只够全城吃三天。新来的钦差领走两天的份额，让我去城门口安抚饥民。我求他们把“两不相欠”四个字写得大些，贴到门外。天还没黑，来讨旧账的人就把我的名字从担保人那一栏划掉了。"
+      },
+      "en": {
+        "title": "Scarce provisions · Sever the tie and withdraw its protection",
+        "rule": "Scarce provisions: Sever the tie and withdraw its protection.",
+        "genres": "Court intrigue",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Sever the tie and withdraw its protection. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 0,
+        "follow": 0,
+        "gap": 45,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b19-d18-t7",
+      "zh": {
+        "title": "奖赏与功劳 · 让得利者求着退回",
+        "rule": "围绕「奖赏与功劳」，赢家刚把退路堵死，就发现好处捆着一笔躲不开的旧账。",
+        "genres": "历史权谋",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "我追回了十万两赈银。论功行赏那天，押送银车的官差领了赏，我得了一张车马费的欠单。我特意问了一遍：“定了？谁也不许反悔？”当晚，得了好处的人就捧着一摞催债的信来求我，把白天的话收回去。"
+      },
+      "en": {
+        "title": "Reward for a public service · Make the winner beg to undo the deal",
+        "rule": "Reward for a public service: Make the winner beg to undo the deal.",
+        "genres": "Court intrigue",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Make the winner beg to undo the deal. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 0,
+        "follow": 0,
+        "gap": 45,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b34-d16-t1",
+      "zh": {
+        "title": "救命之恩 · 逼对方当众认领",
+        "rule": "围绕「救命之恩」，把私下能改口的分配变成众人记得的承诺。",
+        "genres": "古风言情",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "我从冰河里捞上来的少年封侯了。他登门报恩，认的却是岸上捡走我披风的堂姐。我带头鼓掌，又请大家作个见证。领好处的人要当众讲一遍事情的经过。才说到第二句，人群里就有人喊：“那天你明明在我家！”"
+      },
+      "en": {
+        "title": "A debt of gratitude · Make the beneficiary commit in public",
+        "rule": "A debt of gratitude: Make the beneficiary commit in public.",
+        "genres": "Historical romance",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Make the beneficiary commit in public. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 0,
+        "follow": 3,
+        "gap": 54,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b39-d18-t13",
+      "zh": {
+        "title": "奖赏与功劳 · 把争执改成倒计时",
+        "rule": "围绕「奖赏与功劳」，允许结果暂时生效，把验证资格的期限提前到对方来不及补救的时候。",
+        "genres": "历史权谋",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "我追回了十万两赈银。论功行赏那天，押送银车的官差领了赏，我得了一张车马费的欠单。我只求把交接提到今晚。对方还没想好怎么推辞，报时的钟就响了。按规矩，再等一会儿，缺一份凭据也算冒领。"
+      },
+      "en": {
+        "title": "Reward for a public service · Move the deadline ahead of the cover-up",
+        "rule": "Reward for a public service: Move the deadline ahead of the cover-up.",
+        "genres": "Court intrigue",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Move the deadline ahead of the cover-up. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 0,
+        "follow": 0,
+        "gap": 12,
+        "support": 14
+      }
+    },
+    {
+      "id": "auto-b41-d0-t5",
+      "zh": {
+        "title": "稀缺名额 · 把威胁变成把柄",
+        "rule": "围绕「稀缺名额」，让施压者亲手留下比原争端更严重的证据。",
+        "genres": "年代文",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "厂里唯一的转正名额给了我嫂子。厂长喊我上台，教她怎么干我干了三年的活。有人贴着我的耳朵说，敢翻旧账就让我全家没饭吃。我说耳背，请他大声些。帘子后头，记事的人换了张纸。"
+      },
+      "en": {
+        "title": "A scarce place · Turn pressure into evidence against its author",
+        "rule": "A scarce place: Turn pressure into evidence against its author.",
+        "genres": "Period drama",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Turn pressure into evidence against its author. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 51,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b9-d2-t0",
+      "zh": {
+        "title": "婚约归属 · 把口头承诺落成字据",
+        "rule": "围绕「婚约归属」，让得利者先落笔，再让同一份凭据成为追责依据。",
+        "genres": "古风言情",
+        "craft": "在章尾改变利益归属，把代价留给下一章开头。",
+        "example": "我在边关替未婚夫养了三年伤兵。回京那日，他骑着我买的马去迎娶表妹。我只提了一个要求：请得了好处的那位签个收条。等人落了笔，我才翻到背面。上一位经手人，三天前刚被抓走。"
+      },
+      "en": {
+        "title": "A disputed engagement · Turn a promise into a signed liability",
+        "rule": "A disputed engagement: Turn a promise into a signed liability.",
+        "genres": "Historical romance",
+        "craft": "Change who benefits just before a chapter break.",
+        "example": "A character who earned the reward loses it to a rival. Turn a promise into a signed liability. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 2,
+        "phase": 2,
+        "follow": 0,
+        "gap": 15,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b6-d9-t0",
+      "zh": {
+        "title": "生意里的分配权 · 把口头承诺落成字据",
+        "rule": "围绕「生意里的分配权」，让得利者先落笔，再让同一份凭据成为追责依据。",
+        "genres": "年代文",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "我的合伙人刚把我踢出厂，就派人来请我参加庆功宴。桌上摆着我谈下来的第一笔外贸订单。我只提了一个要求：请得了好处的那位签个收条。等人落了笔，我才翻到背面。上一位经手人，三天前刚被抓走。"
+      },
+      "en": {
+        "title": "Control of a business · Turn a promise into a signed liability",
+        "rule": "Control of a business: Turn a promise into a signed liability.",
+        "genres": "Period drama",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Turn a promise into a signed liability. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 1,
+        "follow": 0,
+        "gap": 14,
+        "support": 13
+      }
+    },
+    {
+      "id": "auto-b42-d14-t14",
+      "zh": {
+        "title": "领袖之位 · 先还一件，再追一串",
+        "rule": "围绕「领袖之位」，倒着清点每次转手，逼出真正的第一位受益者。",
+        "genres": "玄幻",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "比试是我赢的，掌门却选了小师弟做继承人。按门规，我还得替他守第一夜山门。我提出从头清点，谁拿过我的东西，照次序一件件还。第一件还回来的，竟是我娘下葬时亲手放进棺里的东西。"
+      },
+      "en": {
+        "title": "A contested leadership role · Trace a chain of transfers through restitution",
+        "rule": "A contested leadership role: Trace a chain of transfers through restitution.",
+        "genres": "Fantasy",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Trace a chain of transfers through restitution. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 0,
+        "follow": 6,
+        "gap": 8,
+        "support": 3
+      }
+    },
+    {
+      "id": "auto-b15-d7-t6",
+      "zh": {
+        "title": "家产归谁 · 用第二份记录翻案",
+        "rule": "围绕「家产归谁」，先承认对方拿出的凭据，再让独立记录与它互相矛盾。",
+        "genres": "年代文",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "分家的时候，大哥拿走了临街的铺面，只分给我一堵墙。公证人问我认不认。我没说那张凭据是假的，只请人把同一天的出入簿拿来。两份都是真的，可上头有个人，同时在相隔千里的两处签了名。"
+      },
+      "en": {
+        "title": "Who owns the family assets · Let two independent records contradict each other",
+        "rule": "Who owns the family assets: Let two independent records contradict each other.",
+        "genres": "Period drama",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Let two independent records contradict each other. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 2,
+        "follow": 6,
+        "gap": 18,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b23-d15-t2",
+      "zh": {
+        "title": "成果被冒领 · 抽走免费兜底的人",
+        "rule": "围绕「成果被冒领」，不争回报，只拒绝继续承担无人替代的义务。",
+        "genres": "职场",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "庆功会上，主管拿着我的方案领了奖金，还点名让我分享一下失败经验。我说好。可等他们送来第二件差事，我头一回说了不。一顿饭的工夫，刚才还让我顾全大局的人就堵在了我门口。"
+      },
+      "en": {
+        "title": "Stolen credit at work · Refuse the unpaid work that held the deal together",
+        "rule": "Stolen credit at work: Refuse the unpaid work that held the deal together.",
+        "genres": "Workplace",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Refuse the unpaid work that held the deal together. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 2,
+        "follow": 0,
+        "gap": 22,
+        "support": 4
+      }
+    },
+    {
+      "id": "auto-b26-d10-t9",
+      "zh": {
+        "title": "修行资源 · 认下小错，逼查大账",
+        "rule": "围绕「修行资源」，主动认领能核验的小错，让本来不会启动的追查顺势开始。",
+        "genres": "玄幻",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "我找到的灵脉归了大师兄。宗主夸我识大体，赏了我一把挖矿的铲子。我当场认了错，说自己还多领了一笔钱。为了坐实这笔小钱，他们不得不把封了五年的总账抬出来。头一个变脸的，是催我认错的人。"
+      },
+      "en": {
+        "title": "Access to cultivation resources · Confess to a small error to force a larger audit",
+        "rule": "Access to cultivation resources: Confess to a small error to force a larger audit.",
+        "genres": "Fantasy",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Confess to a small error to force a larger audit. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 2,
+        "follow": 3,
+        "gap": 47,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b21-d3-t8",
+      "zh": {
+        "title": "继承顺位 · 装作不知，反查消息",
+        "rule": "围绕「继承顺位」，给不同的人各留一个无伤大雅的错误，凭传回的版本找内应。",
+        "genres": "古风言情",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "族谱上，我从长女变成了养女。新认回来的姐姐等着我把掌家的钥匙交出去。我笑着道了喜，私下却把三个不同的日子分别告诉了三个亲信。第二天，对家偏偏赶在最早的那个日子动了手。"
+      },
+      "en": {
+        "title": "Succession within a family · Trace a leak with different versions of a detail",
+        "rule": "Succession within a family: Trace a leak with different versions of a detail.",
+        "genres": "Historical romance",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Trace a leak with different versions of a detail. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 41,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b40-d8-t10",
+      "zh": {
+        "title": "血缘与身份 · 先断关系，再断庇护",
+        "rule": "围绕「血缘与身份」，让对方主动切断关系，连同关系附带的担保一起撤掉。",
+        "genres": "古风言情",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "失散十年的真少爷回来了。老太太要我这个养子从正门出去，再从下人走的角门回来。我求他们把“两不相欠”四个字写得大些，贴到门外。天还没黑，来讨旧账的人就把我的名字从担保人那一栏划掉了。"
+      },
+      "en": {
+        "title": "Kinship and belonging · Sever the tie and withdraw its protection",
+        "rule": "Kinship and belonging: Sever the tie and withdraw its protection.",
+        "genres": "Historical romance",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Sever the tie and withdraw its protection. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 40,
+        "support": 3
+      }
+    },
+    {
+      "id": "auto-b2-d8-t11",
+      "zh": {
+        "title": "血缘与身份 · 反手替对手加码",
+        "rule": "围绕「血缘与身份」，把对方只想拿一半的权利给足，让另一半责任当场到期。",
+        "genres": "古风言情",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "失散十年的真少爷回来了。老太太要我这个养子从正门出去，再从下人走的角门回来。我嫌给得还不够，提议把往后三年的份也一并给了。众人喜出望外，直到我问：“那前三年欠下的，也归一个人还吧？”"
+      },
+      "en": {
+        "title": "Kinship and belonging · Give the winner more power and the full cost",
+        "rule": "Kinship and belonging: Give the winner more power and the full cost.",
+        "genres": "Historical romance",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Give the winner more power and the full cost. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 2,
+        "follow": 3,
+        "gap": 82,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b17-d14-t8",
+      "zh": {
+        "title": "领袖之位 · 装作不知，反查消息",
+        "rule": "围绕「领袖之位」，给不同的人各留一个无伤大雅的错误，凭传回的版本找内应。",
+        "genres": "玄幻",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "比试是我赢的，掌门却选了小师弟做继承人。按门规，我还得替他守第一夜山门。我笑着道了喜，私下却把三个不同的日子分别告诉了三个亲信。第二天，对家偏偏赶在最早的那个日子动了手。"
+      },
+      "en": {
+        "title": "A contested leadership role · Trace a leak with different versions of a detail",
+        "rule": "A contested leadership role: Trace a leak with different versions of a detail.",
+        "genres": "Fantasy",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Trace a leak with different versions of a detail. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 2,
+        "follow": 0,
+        "gap": 56,
+        "support": 6
+      }
+    },
+    {
+      "id": "auto-b44-d6-t5",
+      "zh": {
+        "title": "官位与实权 · 把威胁变成把柄",
+        "rule": "围绕「官位与实权」，让施压者亲手留下比原争端更严重的证据。",
+        "genres": "历史权谋",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "治水三年，升官的是从没下过堤的同僚。新官上任，第一件事就是让我交出河防图。有人贴着我的耳朵说，敢翻旧账就让我全家没饭吃。我说耳背，请他大声些。帘子后头，记事的人换了张纸。"
+      },
+      "en": {
+        "title": "Office versus actual power · Turn pressure into evidence against its author",
+        "rule": "Office versus actual power: Turn pressure into evidence against its author.",
+        "genres": "Court intrigue",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Turn pressure into evidence against its author. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 79,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b1-d12-t7",
+      "zh": {
+        "title": "债务与遗产 · 让得利者求着退回",
+        "rule": "围绕「债务与遗产」，赢家刚把退路堵死，就发现好处捆着一笔躲不开的旧账。",
+        "genres": "年代文",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "爹的存折归了弟弟，欠条全塞进了我的包里。亲戚劝我，长姐如母。我特意问了一遍：“定了？谁也不许反悔？”当晚，得了好处的人就捧着一摞催债的信来求我，把白天的话收回去。"
+      },
+      "en": {
+        "title": "Debt and inheritance · Make the winner beg to undo the deal",
+        "rule": "Debt and inheritance: Make the winner beg to undo the deal.",
+        "genres": "Period drama",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Make the winner beg to undo the deal. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 0,
+        "follow": 0,
+        "gap": 51,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b20-d4-t10",
+      "zh": {
+        "title": "储位之争 · 先断关系，再断庇护",
+        "rule": "围绕「储位之争」，让对方主动切断关系，连同关系附带的担保一起撤掉。",
+        "genres": "历史权谋",
+        "craft": "在章尾改变利益归属，把代价留给下一章开头。",
+        "example": "父皇病重，弟弟抢先坐上了监国的位子。百官等我发难，他却先把拟诏的笔递给了我。我求他们把“两不相欠”四个字写得大些，贴到门外。天还没黑，来讨旧账的人就把我的名字从担保人那一栏划掉了。"
+      },
+      "en": {
+        "title": "A contested regency · Sever the tie and withdraw its protection",
+        "rule": "A contested regency: Sever the tie and withdraw its protection.",
+        "genres": "Court intrigue",
+        "craft": "Change who benefits just before a chapter break.",
+        "example": "A character who earned the reward loses it to a rival. Sever the tie and withdraw its protection. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 2,
+        "phase": 1,
+        "follow": 0,
+        "gap": 12,
+        "support": 4
+      }
+    },
+    {
+      "id": "auto-b18-d19-t1",
+      "zh": {
+        "title": "谁有权定案 · 逼对方当众认领",
+        "rule": "围绕「谁有权定案」，把私下能改口的分配变成众人记得的承诺。",
+        "genres": "悬疑",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "失踪案结案那晚，冒领线索奖金的同事把唯一的证人赶了出去。第二天，他让我在结案书上署名。我带头鼓掌，又请大家作个见证。领好处的人要当众讲一遍事情的经过。才说到第二句，人群里就有人喊：“那天你明明在我家！”"
+      },
+      "en": {
+        "title": "Control over a verdict · Make the beneficiary commit in public",
+        "rule": "Control over a verdict: Make the beneficiary commit in public.",
+        "genres": "Mystery",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Make the beneficiary commit in public. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 2,
+        "follow": 0,
+        "gap": 57,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b14-d0-t6",
+      "zh": {
+        "title": "稀缺名额 · 用第二份记录翻案",
+        "rule": "围绕「稀缺名额」，先承认对方拿出的凭据，再让独立记录与它互相矛盾。",
+        "genres": "年代文",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "厂里唯一的转正名额给了我嫂子。厂长喊我上台，教她怎么干我干了三年的活。我没说那张凭据是假的，只请人把同一天的出入簿拿来。两份都是真的，可上头有个人，同时在相隔千里的两处签了名。"
+      },
+      "en": {
+        "title": "A scarce place · Let two independent records contradict each other",
+        "rule": "A scarce place: Let two independent records contradict each other.",
+        "genres": "Period drama",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Let two independent records contradict each other. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 52,
+        "support": 3
+      }
+    },
+    {
+      "id": "auto-b12-d6-t2",
+      "zh": {
+        "title": "官位与实权 · 抽走免费兜底的人",
+        "rule": "围绕「官位与实权」，不争回报，只拒绝继续承担无人替代的义务。",
+        "genres": "历史权谋",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "治水三年，升官的是从没下过堤的同僚。新官上任，第一件事就是让我交出河防图。我说好。可等他们送来第二件差事，我头一回说了不。一顿饭的工夫，刚才还让我顾全大局的人就堵在了我门口。"
+      },
+      "en": {
+        "title": "Office versus actual power · Refuse the unpaid work that held the deal together",
+        "rule": "Office versus actual power: Refuse the unpaid work that held the deal together.",
+        "genres": "Court intrigue",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Refuse the unpaid work that held the deal together. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 0,
+        "follow": 0,
+        "gap": 15,
+        "support": 7
+      }
+    },
+    {
+      "id": "auto-b25-d17-t5",
+      "zh": {
+        "title": "公开排名 · 把威胁变成把柄",
+        "rule": "围绕「公开排名」，让施压者亲手留下比原争端更严重的证据。",
+        "genres": "年代文",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "县里只送一个人去省城培训。成绩榜上，我的名字被红纸盖住，贴上了校长外甥的名字。有人贴着我的耳朵说，敢翻旧账就让我全家没饭吃。我说耳背，请他大声些。帘子后头，记事的人换了张纸。"
+      },
+      "en": {
+        "title": "A public ranking · Turn pressure into evidence against its author",
+        "rule": "A public ranking: Turn pressure into evidence against its author.",
+        "genres": "Period drama",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Turn pressure into evidence against its author. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 0,
+        "follow": 6,
+        "gap": 15,
+        "support": 5
+      }
+    },
+    {
+      "id": "auto-b33-d13-t4",
+      "zh": {
+        "title": "名声与清白 · 让受益人自己揭底",
+        "rule": "围绕「名声与清白」，只故意说错一处细节，让急于纠正的人暴露本不该知道的事。",
+        "genres": "古风言情",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "替侯府担下私吞善款的罪名后，我被赶出了族学。领头逐我的先生，转身领了朝廷的褒奖。我故意把那天说成了初五。对方脱口而出：“是初七！”屋里忽然静了。昨天，这个人还赌咒说自己从没到过场。"
+      },
+      "en": {
+        "title": "A ruined reputation · Make a correction reveal forbidden knowledge",
+        "rule": "A ruined reputation: Make a correction reveal forbidden knowledge.",
+        "genres": "Historical romance",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Make a correction reveal forbidden knowledge. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 2,
+        "follow": 3,
+        "gap": 64,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b31-d5-t13",
+      "zh": {
+        "title": "军功与兵权 · 把争执改成倒计时",
+        "rule": "围绕「军功与兵权」，允许结果暂时生效，把验证资格的期限提前到对方来不及补救的时候。",
+        "genres": "历史权谋",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "援军迟到了七天。捷报上，头功归了领援军的将军，我奉命替他写请功折子。我只求把交接提到今晚。对方还没想好怎么推辞，报时的钟就响了。按规矩，再等一会儿，缺一份凭据也算冒领。"
+      },
+      "en": {
+        "title": "Military credit and command · Move the deadline ahead of the cover-up",
+        "rule": "Military credit and command: Move the deadline ahead of the cover-up.",
+        "genres": "Court intrigue",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Move the deadline ahead of the cover-up. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 2,
+        "follow": 0,
+        "gap": 33,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b13-d11-t6",
+      "zh": {
+        "title": "生存配给 · 用第二份记录翻案",
+        "rule": "围绕「生存配给」，先承认对方拿出的凭据，再让独立记录与它互相矛盾。",
+        "genres": "历史权谋",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "赈粮只够全城吃三天。新来的钦差领走两天的份额，让我去城门口安抚饥民。我没说那张凭据是假的，只请人把同一天的出入簿拿来。两份都是真的，可上头有个人，同时在相隔千里的两处签了名。"
+      },
+      "en": {
+        "title": "Scarce provisions · Let two independent records contradict each other",
+        "rule": "Scarce provisions: Let two independent records contradict each other.",
+        "genres": "Court intrigue",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Let two independent records contradict each other. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 2,
+        "follow": 4,
+        "gap": 64,
+        "support": 8
+      }
+    },
+    {
+      "id": "auto-b45-d1-t14",
+      "zh": {
+        "title": "婚事里的财产 · 先还一件，再追一串",
+        "rule": "围绕「婚事里的财产」，倒着清点每次转手，逼出真正的第一位受益者。",
+        "genres": "古风言情",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "妹妹出嫁那天，抬走了我娘留下的十二口箱子。爹让我跟在后头，替她撑场面。我提出从头清点，谁拿过我的东西，照次序一件件还。第一件还回来的，竟是我娘下葬时亲手放进棺里的东西。"
+      },
+      "en": {
+        "title": "Property tied to marriage · Trace a chain of transfers through restitution",
+        "rule": "Property tied to marriage: Trace a chain of transfers through restitution.",
+        "genres": "Historical romance",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Trace a chain of transfers through restitution. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 2,
+        "follow": 3,
+        "gap": 72,
+        "support": 4
+      }
+    },
+    {
+      "id": "auto-b8-d15-t0",
+      "zh": {
+        "title": "成果被冒领 · 把口头承诺落成字据",
+        "rule": "围绕「成果被冒领」，让得利者先落笔，再让同一份凭据成为追责依据。",
+        "genres": "职场",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "庆功会上，主管拿着我的方案领了奖金，还点名让我分享一下失败经验。我只提了一个要求：请得了好处的那位签个收条。等人落了笔，我才翻到背面。上一位经手人，三天前刚被抓走。"
+      },
+      "en": {
+        "title": "Stolen credit at work · Turn a promise into a signed liability",
+        "rule": "Stolen credit at work: Turn a promise into a signed liability.",
+        "genres": "Workplace",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Turn a promise into a signed liability. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 2,
+        "follow": 0,
+        "gap": 10,
+        "support": 8
+      }
+    },
+    {
+      "id": "auto-b22-d4-t1",
+      "zh": {
+        "title": "储位之争 · 逼对方当众认领",
+        "rule": "围绕「储位之争」，把私下能改口的分配变成众人记得的承诺。",
+        "genres": "历史权谋",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "父皇病重，弟弟抢先坐上了监国的位子。百官等我发难，他却先把拟诏的笔递给了我。我带头鼓掌，又请大家作个见证。领好处的人要当众讲一遍事情的经过。才说到第二句，人群里就有人喊：“那天你明明在我家！”"
+      },
+      "en": {
+        "title": "A contested regency · Make the beneficiary commit in public",
+        "rule": "A contested regency: Make the beneficiary commit in public.",
+        "genres": "Court intrigue",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Make the beneficiary commit in public. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 48,
+        "support": 6
+      }
+    },
+    {
+      "id": "auto-b36-d3-t9",
+      "zh": {
+        "title": "继承顺位 · 认下小错，逼查大账",
+        "rule": "围绕「继承顺位」，主动认领能核验的小错，让本来不会启动的追查顺势开始。",
+        "genres": "古风言情",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "族谱上，我从长女变成了养女。新认回来的姐姐等着我把掌家的钥匙交出去。我当场认了错，说自己还多领了一笔钱。为了坐实这笔小钱，他们不得不把封了五年的总账抬出来。头一个变脸的，是催我认错的人。"
+      },
+      "en": {
+        "title": "Succession within a family · Confess to a small error to force a larger audit",
+        "rule": "Succession within a family: Confess to a small error to force a larger audit.",
+        "genres": "Historical romance",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Confess to a small error to force a larger audit. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 0,
+        "follow": 3,
+        "gap": 63,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b3-d10-t7",
+      "zh": {
+        "title": "修行资源 · 让得利者求着退回",
+        "rule": "围绕「修行资源」，赢家刚把退路堵死，就发现好处捆着一笔躲不开的旧账。",
+        "genres": "玄幻",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "我找到的灵脉归了大师兄。宗主夸我识大体，赏了我一把挖矿的铲子。我特意问了一遍：“定了？谁也不许反悔？”当晚，得了好处的人就捧着一摞催债的信来求我，把白天的话收回去。"
+      },
+      "en": {
+        "title": "Access to cultivation resources · Make the winner beg to undo the deal",
+        "rule": "Access to cultivation resources: Make the winner beg to undo the deal.",
+        "genres": "Fantasy",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Make the winner beg to undo the deal. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 0,
+        "follow": 3,
+        "gap": 38,
+        "support": 20
+      }
+    },
+    {
+      "id": "auto-b32-d2-t9",
+      "zh": {
+        "title": "婚约归属 · 认下小错，逼查大账",
+        "rule": "围绕「婚约归属」，主动认领能核验的小错，让本来不会启动的追查顺势开始。",
+        "genres": "古风言情",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "我在边关替未婚夫养了三年伤兵。回京那日，他骑着我买的马去迎娶表妹。我当场认了错，说自己还多领了一笔钱。为了坐实这笔小钱，他们不得不把封了五年的总账抬出来。头一个变脸的，是催我认错的人。"
+      },
+      "en": {
+        "title": "A disputed engagement · Confess to a small error to force a larger audit",
+        "rule": "A disputed engagement: Confess to a small error to force a larger audit.",
+        "genres": "Historical romance",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Confess to a small error to force a larger audit. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 3,
+        "gap": 47,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b43-d9-t2",
+      "zh": {
+        "title": "生意里的分配权 · 抽走免费兜底的人",
+        "rule": "围绕「生意里的分配权」，不争回报，只拒绝继续承担无人替代的义务。",
+        "genres": "年代文",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "我的合伙人刚把我踢出厂，就派人来请我参加庆功宴。桌上摆着我谈下来的第一笔外贸订单。我说好。可等他们送来第二件差事，我头一回说了不。一顿饭的工夫，刚才还让我顾全大局的人就堵在了我门口。"
+      },
+      "en": {
+        "title": "Control of a business · Refuse the unpaid work that held the deal together",
+        "rule": "Control of a business: Refuse the unpaid work that held the deal together.",
+        "genres": "Period drama",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Refuse the unpaid work that held the deal together. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 0,
+        "follow": 0,
+        "gap": 30,
+        "support": 23
+      }
+    },
+    {
+      "id": "auto-b16-d14-t3",
+      "zh": {
+        "title": "领袖之位 · 用退让换决定权",
+        "rule": "围绕「领袖之位」，用眼下的让步换取下一轮谁能入局的决定权。",
+        "genres": "玄幻",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "比试是我赢的，掌门却选了小师弟做继承人。按门规，我还得替他守第一夜山门。我点头，只换一个条件：往后再有这样的好事，由我定下一个人选。众人一口应了。我当场叫进来一个他们最不想见的人。"
+      },
+      "en": {
+        "title": "A contested leadership role · Trade a concession for control of the next choice",
+        "rule": "A contested leadership role: Trade a concession for control of the next choice.",
+        "genres": "Fantasy",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Trade a concession for control of the next choice. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 3,
+        "gap": 25,
+        "support": 26
+      }
+    },
+    {
+      "id": "auto-b11-d7-t1",
+      "zh": {
+        "title": "家产归谁 · 逼对方当众认领",
+        "rule": "围绕「家产归谁」，把私下能改口的分配变成众人记得的承诺。",
+        "genres": "年代文",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "分家的时候，大哥拿走了临街的铺面，只分给我一堵墙。公证人问我认不认。我带头鼓掌，又请大家作个见证。领好处的人要当众讲一遍事情的经过。才说到第二句，人群里就有人喊：“那天你明明在我家！”"
+      },
+      "en": {
+        "title": "Who owns the family assets · Make the beneficiary commit in public",
+        "rule": "Who owns the family assets: Make the beneficiary commit in public.",
+        "genres": "Period drama",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Make the beneficiary commit in public. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 45,
+        "support": 5
+      }
+    },
+    {
+      "id": "auto-b38-d19-t4",
+      "zh": {
+        "title": "谁有权定案 · 让受益人自己揭底",
+        "rule": "围绕「谁有权定案」，只故意说错一处细节，让急于纠正的人暴露本不该知道的事。",
+        "genres": "悬疑",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "失踪案结案那晚，冒领线索奖金的同事把唯一的证人赶了出去。第二天，他让我在结案书上署名。我故意把那天说成了初五。对方脱口而出：“是初七！”屋里忽然静了。昨天，这个人还赌咒说自己从没到过场。"
+      },
+      "en": {
+        "title": "Control over a verdict · Make a correction reveal forbidden knowledge",
+        "rule": "Control over a verdict: Make a correction reveal forbidden knowledge.",
+        "genres": "Mystery",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Make a correction reveal forbidden knowledge. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 30,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b29-d3-t1",
+      "zh": {
+        "title": "继承顺位 · 逼对方当众认领",
+        "rule": "围绕「继承顺位」，把私下能改口的分配变成众人记得的承诺。",
+        "genres": "古风言情",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "族谱上，我从长女变成了养女。新认回来的姐姐等着我把掌家的钥匙交出去。我带头鼓掌，又请大家作个见证。领好处的人要当众讲一遍事情的经过。才说到第二句，人群里就有人喊：“那天你明明在我家！”"
+      },
+      "en": {
+        "title": "Succession within a family · Make the beneficiary commit in public",
+        "rule": "Succession within a family: Make the beneficiary commit in public.",
+        "genres": "Historical romance",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Make the beneficiary commit in public. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 52,
+        "support": 37
+      }
+    },
+    {
+      "id": "auto-b28-d7-t14",
+      "zh": {
+        "title": "家产归谁 · 先还一件，再追一串",
+        "rule": "围绕「家产归谁」，倒着清点每次转手，逼出真正的第一位受益者。",
+        "genres": "年代文",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "分家的时候，大哥拿走了临街的铺面，只分给我一堵墙。公证人问我认不认。我提出从头清点，谁拿过我的东西，照次序一件件还。第一件还回来的，竟是我娘下葬时亲手放进棺里的东西。"
+      },
+      "en": {
+        "title": "Who owns the family assets · Trace a chain of transfers through restitution",
+        "rule": "Who owns the family assets: Trace a chain of transfers through restitution.",
+        "genres": "Period drama",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Trace a chain of transfers through restitution. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 1,
+        "follow": 0,
+        "gap": 35,
+        "support": 5
+      }
+    },
+    {
+      "id": "auto-b30-d15-t15",
+      "zh": {
+        "title": "成果被冒领 · 让同伙先保自己",
+        "rule": "围绕「成果被冒领」，只给第一个说真话的同伙留退路，迫使利益联盟先内讧。",
+        "genres": "职场",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "庆功会上，主管拿着我的方案领了奖金，还点名让我分享一下失败经验。我只留了一张免追究的字据，谁先说出主意是谁出的，就归谁。刚才还异口同声的三个人，一起伸手来抢。"
+      },
+      "en": {
+        "title": "Stolen credit at work · Give only the first defector a way out",
+        "rule": "Stolen credit at work: Give only the first defector a way out.",
+        "genres": "Workplace",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Give only the first defector a way out. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 2,
+        "follow": 3,
+        "gap": 56,
+        "support": 7
+      }
+    },
+    {
+      "id": "auto-b24-d12-t8",
+      "zh": {
+        "title": "债务与遗产 · 装作不知，反查消息",
+        "rule": "围绕「债务与遗产」，给不同的人各留一个无伤大雅的错误，凭传回的版本找内应。",
+        "genres": "年代文",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "爹的存折归了弟弟，欠条全塞进了我的包里。亲戚劝我，长姐如母。我笑着道了喜，私下却把三个不同的日子分别告诉了三个亲信。第二天，对家偏偏赶在最早的那个日子动了手。"
+      },
+      "en": {
+        "title": "Debt and inheritance · Trace a leak with different versions of a detail",
+        "rule": "Debt and inheritance: Trace a leak with different versions of a detail.",
+        "genres": "Period drama",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Trace a leak with different versions of a detail. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 77,
+        "support": 9
+      }
+    },
+    {
+      "id": "auto-b4-d5-t11",
+      "zh": {
+        "title": "军功与兵权 · 反手替对手加码",
+        "rule": "围绕「军功与兵权」，把对方只想拿一半的权利给足，让另一半责任当场到期。",
+        "genres": "历史权谋",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "援军迟到了七天。捷报上，头功归了领援军的将军，我奉命替他写请功折子。我嫌给得还不够，提议把往后三年的份也一并给了。众人喜出望外，直到我问：“那前三年欠下的，也归一个人还吧？”"
+      },
+      "en": {
+        "title": "Military credit and command · Give the winner more power and the full cost",
+        "rule": "Military credit and command: Give the winner more power and the full cost.",
+        "genres": "Court intrigue",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Give the winner more power and the full cost. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 14,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b27-d5-t12",
+      "zh": {
+        "title": "军功与兵权 · 拿对方的保证做赌注",
+        "rule": "围绕「军功与兵权」，不赌输赢，赌对方是否愿意让自己的说法接受同样的检验。",
+        "genres": "历史权谋",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "援军迟到了七天。捷报上，头功归了领援军的将军，我奉命替他写请功折子。我请对方发誓，今天定的规矩，明天轮到自家人也一样算。誓才发完，我就把排在下一位的名单亮了出来。"
+      },
+      "en": {
+        "title": "Military credit and command · Apply today’s pledge to the winner’s family tomorrow",
+        "rule": "Military credit and command: Apply today’s pledge to the winner’s family tomorrow.",
+        "genres": "Court intrigue",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Apply today’s pledge to the winner’s family tomorrow. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 1,
+        "follow": 0,
+        "gap": 18,
+        "support": 4
+      }
+    },
+    {
+      "id": "auto-b10-d6-t11",
+      "zh": {
+        "title": "官位与实权 · 反手替对手加码",
+        "rule": "围绕「官位与实权」，把对方只想拿一半的权利给足，让另一半责任当场到期。",
+        "genres": "历史权谋",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "治水三年，升官的是从没下过堤的同僚。新官上任，第一件事就是让我交出河防图。我嫌给得还不够，提议把往后三年的份也一并给了。众人喜出望外，直到我问：“那前三年欠下的，也归一个人还吧？”"
+      },
+      "en": {
+        "title": "Office versus actual power · Give the winner more power and the full cost",
+        "rule": "Office versus actual power: Give the winner more power and the full cost.",
+        "genres": "Court intrigue",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Give the winner more power and the full cost. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 0,
+        "follow": 0,
+        "gap": 53,
+        "support": 26
+      }
+    },
+    {
+      "id": "auto-b5-d13-t7",
+      "zh": {
+        "title": "名声与清白 · 让得利者求着退回",
+        "rule": "围绕「名声与清白」，赢家刚把退路堵死，就发现好处捆着一笔躲不开的旧账。",
+        "genres": "古风言情",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "替侯府担下私吞善款的罪名后，我被赶出了族学。领头逐我的先生，转身领了朝廷的褒奖。我特意问了一遍：“定了？谁也不许反悔？”当晚，得了好处的人就捧着一摞催债的信来求我，把白天的话收回去。"
+      },
+      "en": {
+        "title": "A ruined reputation · Make the winner beg to undo the deal",
+        "rule": "A ruined reputation: Make the winner beg to undo the deal.",
+        "genres": "Historical romance",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Make the winner beg to undo the deal. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 2,
+        "follow": 4,
+        "gap": 59,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b35-d17-t2",
+      "zh": {
+        "title": "公开排名 · 抽走免费兜底的人",
+        "rule": "围绕「公开排名」，不争回报，只拒绝继续承担无人替代的义务。",
+        "genres": "年代文",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "县里只送一个人去省城培训。成绩榜上，我的名字被红纸盖住，贴上了校长外甥的名字。我说好。可等他们送来第二件差事，我头一回说了不。一顿饭的工夫，刚才还让我顾全大局的人就堵在了我门口。"
+      },
+      "en": {
+        "title": "A public ranking · Refuse the unpaid work that held the deal together",
+        "rule": "A public ranking: Refuse the unpaid work that held the deal together.",
+        "genres": "Period drama",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Refuse the unpaid work that held the deal together. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 2,
+        "follow": 3,
+        "gap": 76,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b37-d9-t14",
+      "zh": {
+        "title": "生意里的分配权 · 先还一件，再追一串",
+        "rule": "围绕「生意里的分配权」，倒着清点每次转手，逼出真正的第一位受益者。",
+        "genres": "年代文",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "我的合伙人刚把我踢出厂，就派人来请我参加庆功宴。桌上摆着我谈下来的第一笔外贸订单。我提出从头清点，谁拿过我的东西，照次序一件件还。第一件还回来的，竟是我娘下葬时亲手放进棺里的东西。"
+      },
+      "en": {
+        "title": "Control of a business · Trace a chain of transfers through restitution",
+        "rule": "Control of a business: Trace a chain of transfers through restitution.",
+        "genres": "Period drama",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Trace a chain of transfers through restitution. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 2,
+        "follow": 0,
+        "gap": 44,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b19-d10-t15",
+      "zh": {
+        "title": "修行资源 · 让同伙先保自己",
+        "rule": "围绕「修行资源」，只给第一个说真话的同伙留退路，迫使利益联盟先内讧。",
+        "genres": "玄幻",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "我找到的灵脉归了大师兄。宗主夸我识大体，赏了我一把挖矿的铲子。我只留了一张免追究的字据，谁先说出主意是谁出的，就归谁。刚才还异口同声的三个人，一起伸手来抢。"
+      },
+      "en": {
+        "title": "Access to cultivation resources · Give only the first defector a way out",
+        "rule": "Access to cultivation resources: Give only the first defector a way out.",
+        "genres": "Fantasy",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Give only the first defector a way out. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 0,
+        "follow": 3,
+        "gap": 5,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b34-d0-t13",
+      "zh": {
+        "title": "稀缺名额 · 把争执改成倒计时",
+        "rule": "围绕「稀缺名额」，允许结果暂时生效，把验证资格的期限提前到对方来不及补救的时候。",
+        "genres": "年代文",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "厂里唯一的转正名额给了我嫂子。厂长喊我上台，教她怎么干我干了三年的活。我只求把交接提到今晚。对方还没想好怎么推辞，报时的钟就响了。按规矩，再等一会儿，缺一份凭据也算冒领。"
+      },
+      "en": {
+        "title": "A scarce place · Move the deadline ahead of the cover-up",
+        "rule": "A scarce place: Move the deadline ahead of the cover-up.",
+        "genres": "Period drama",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Move the deadline ahead of the cover-up. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 2,
+        "follow": 3,
+        "gap": 29,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b39-d9-t3",
+      "zh": {
+        "title": "生意里的分配权 · 用退让换决定权",
+        "rule": "围绕「生意里的分配权」，用眼下的让步换取下一轮谁能入局的决定权。",
+        "genres": "年代文",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "我的合伙人刚把我踢出厂，就派人来请我参加庆功宴。桌上摆着我谈下来的第一笔外贸订单。我点头，只换一个条件：往后再有这样的好事，由我定下一个人选。众人一口应了。我当场叫进来一个他们最不想见的人。"
+      },
+      "en": {
+        "title": "Control of a business · Trade a concession for control of the next choice",
+        "rule": "Control of a business: Trade a concession for control of the next choice.",
+        "genres": "Period drama",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Trade a concession for control of the next choice. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 6,
+        "gap": 137,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b41-d18-t2",
+      "zh": {
+        "title": "奖赏与功劳 · 抽走免费兜底的人",
+        "rule": "围绕「奖赏与功劳」，不争回报，只拒绝继续承担无人替代的义务。",
+        "genres": "历史权谋",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "我追回了十万两赈银。论功行赏那天，押送银车的官差领了赏，我得了一张车马费的欠单。我说好。可等他们送来第二件差事，我头一回说了不。一顿饭的工夫，刚才还让我顾全大局的人就堵在了我门口。"
+      },
+      "en": {
+        "title": "Reward for a public service · Refuse the unpaid work that held the deal together",
+        "rule": "Reward for a public service: Refuse the unpaid work that held the deal together.",
+        "genres": "Court intrigue",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Refuse the unpaid work that held the deal together. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 2,
+        "follow": 0,
+        "gap": 34,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b9-d4-t12",
+      "zh": {
+        "title": "储位之争 · 拿对方的保证做赌注",
+        "rule": "围绕「储位之争」，不赌输赢，赌对方是否愿意让自己的说法接受同样的检验。",
+        "genres": "历史权谋",
+        "craft": "在章尾改变利益归属，把代价留给下一章开头。",
+        "example": "父皇病重，弟弟抢先坐上了监国的位子。百官等我发难，他却先把拟诏的笔递给了我。我请对方发誓，今天定的规矩，明天轮到自家人也一样算。誓才发完，我就把排在下一位的名单亮了出来。"
+      },
+      "en": {
+        "title": "A contested regency · Apply today’s pledge to the winner’s family tomorrow",
+        "rule": "A contested regency: Apply today’s pledge to the winner’s family tomorrow.",
+        "genres": "Court intrigue",
+        "craft": "Change who benefits just before a chapter break.",
+        "example": "A character who earned the reward loses it to a rival. Apply today’s pledge to the winner’s family tomorrow. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 2,
+        "phase": 2,
+        "follow": 0,
+        "gap": 9,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b6-d13-t6",
+      "zh": {
+        "title": "名声与清白 · 用第二份记录翻案",
+        "rule": "围绕「名声与清白」，先承认对方拿出的凭据，再让独立记录与它互相矛盾。",
+        "genres": "古风言情",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "替侯府担下私吞善款的罪名后，我被赶出了族学。领头逐我的先生，转身领了朝廷的褒奖。我没说那张凭据是假的，只请人把同一天的出入簿拿来。两份都是真的，可上头有个人，同时在相隔千里的两处签了名。"
+      },
+      "en": {
+        "title": "A ruined reputation · Let two independent records contradict each other",
+        "rule": "A ruined reputation: Let two independent records contradict each other.",
+        "genres": "Historical romance",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Let two independent records contradict each other. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 2,
+        "follow": 5,
+        "gap": 48,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b42-d0-t11",
+      "zh": {
+        "title": "稀缺名额 · 反手替对手加码",
+        "rule": "围绕「稀缺名额」，把对方只想拿一半的权利给足，让另一半责任当场到期。",
+        "genres": "年代文",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "厂里唯一的转正名额给了我嫂子。厂长喊我上台，教她怎么干我干了三年的活。我嫌给得还不够，提议把往后三年的份也一并给了。众人喜出望外，直到我问：“那前三年欠下的，也归一个人还吧？”"
+      },
+      "en": {
+        "title": "A scarce place · Give the winner more power and the full cost",
+        "rule": "A scarce place: Give the winner more power and the full cost.",
+        "genres": "Period drama",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Give the winner more power and the full cost. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 1,
+        "follow": 0,
+        "gap": 47,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b15-d16-t7",
+      "zh": {
+        "title": "救命之恩 · 让得利者求着退回",
+        "rule": "围绕「救命之恩」，赢家刚把退路堵死，就发现好处捆着一笔躲不开的旧账。",
+        "genres": "古风言情",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "我从冰河里捞上来的少年封侯了。他登门报恩，认的却是岸上捡走我披风的堂姐。我特意问了一遍：“定了？谁也不许反悔？”当晚，得了好处的人就捧着一摞催债的信来求我，把白天的话收回去。"
+      },
+      "en": {
+        "title": "A debt of gratitude · Make the winner beg to undo the deal",
+        "rule": "A debt of gratitude: Make the winner beg to undo the deal.",
+        "genres": "Historical romance",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Make the winner beg to undo the deal. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 0,
+        "follow": 0,
+        "gap": 76,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b23-d4-t11",
+      "zh": {
+        "title": "储位之争 · 反手替对手加码",
+        "rule": "围绕「储位之争」，把对方只想拿一半的权利给足，让另一半责任当场到期。",
+        "genres": "历史权谋",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "父皇病重，弟弟抢先坐上了监国的位子。百官等我发难，他却先把拟诏的笔递给了我。我嫌给得还不够，提议把往后三年的份也一并给了。众人喜出望外，直到我问：“那前三年欠下的，也归一个人还吧？”"
+      },
+      "en": {
+        "title": "A contested regency · Give the winner more power and the full cost",
+        "rule": "A contested regency: Give the winner more power and the full cost.",
+        "genres": "Court intrigue",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Give the winner more power and the full cost. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 0,
+        "follow": 0,
+        "gap": 29,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b26-d14-t5",
+      "zh": {
+        "title": "领袖之位 · 把威胁变成把柄",
+        "rule": "围绕「领袖之位」，让施压者亲手留下比原争端更严重的证据。",
+        "genres": "玄幻",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "比试是我赢的，掌门却选了小师弟做继承人。按门规，我还得替他守第一夜山门。有人贴着我的耳朵说，敢翻旧账就让我全家没饭吃。我说耳背，请他大声些。帘子后头，记事的人换了张纸。"
+      },
+      "en": {
+        "title": "A contested leadership role · Turn pressure into evidence against its author",
+        "rule": "A contested leadership role: Turn pressure into evidence against its author.",
+        "genres": "Fantasy",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Turn pressure into evidence against its author. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 1,
+        "follow": 2,
+        "gap": 42,
+        "support": 4
+      }
+    },
+    {
+      "id": "auto-b21-d8-t15",
+      "zh": {
+        "title": "血缘与身份 · 让同伙先保自己",
+        "rule": "围绕「血缘与身份」，只给第一个说真话的同伙留退路，迫使利益联盟先内讧。",
+        "genres": "古风言情",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "失散十年的真少爷回来了。老太太要我这个养子从正门出去，再从下人走的角门回来。我只留了一张免追究的字据，谁先说出主意是谁出的，就归谁。刚才还异口同声的三个人，一起伸手来抢。"
+      },
+      "en": {
+        "title": "Kinship and belonging · Give only the first defector a way out",
+        "rule": "Kinship and belonging: Give only the first defector a way out.",
+        "genres": "Historical romance",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Give only the first defector a way out. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 1,
+        "follow": 3,
+        "gap": 41,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b40-d1-t9",
+      "zh": {
+        "title": "婚事里的财产 · 认下小错，逼查大账",
+        "rule": "围绕「婚事里的财产」，主动认领能核验的小错，让本来不会启动的追查顺势开始。",
+        "genres": "古风言情",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "妹妹出嫁那天，抬走了我娘留下的十二口箱子。爹让我跟在后头，替她撑场面。我当场认了错，说自己还多领了一笔钱。为了坐实这笔小钱，他们不得不把封了五年的总账抬出来。头一个变脸的，是催我认错的人。"
+      },
+      "en": {
+        "title": "Property tied to marriage · Confess to a small error to force a larger audit",
+        "rule": "Property tied to marriage: Confess to a small error to force a larger audit.",
+        "genres": "Historical romance",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Confess to a small error to force a larger audit. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 0,
+        "follow": 0,
+        "gap": 141,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b2-d16-t3",
+      "zh": {
+        "title": "救命之恩 · 用退让换决定权",
+        "rule": "围绕「救命之恩」，用眼下的让步换取下一轮谁能入局的决定权。",
+        "genres": "古风言情",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "我从冰河里捞上来的少年封侯了。他登门报恩，认的却是岸上捡走我披风的堂姐。我点头，只换一个条件：往后再有这样的好事，由我定下一个人选。众人一口应了。我当场叫进来一个他们最不想见的人。"
+      },
+      "en": {
+        "title": "A debt of gratitude · Trade a concession for control of the next choice",
+        "rule": "A debt of gratitude: Trade a concession for control of the next choice.",
+        "genres": "Historical romance",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Trade a concession for control of the next choice. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 0,
+        "follow": 3,
+        "gap": 58,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b17-d11-t12",
+      "zh": {
+        "title": "生存配给 · 拿对方的保证做赌注",
+        "rule": "围绕「生存配给」，不赌输赢，赌对方是否愿意让自己的说法接受同样的检验。",
+        "genres": "历史权谋",
+        "craft": "在章尾改变利益归属，把代价留给下一章开头。",
+        "example": "赈粮只够全城吃三天。新来的钦差领走两天的份额，让我去城门口安抚饥民。我请对方发誓，今天定的规矩，明天轮到自家人也一样算。誓才发完，我就把排在下一位的名单亮了出来。"
+      },
+      "en": {
+        "title": "Scarce provisions · Apply today’s pledge to the winner’s family tomorrow",
+        "rule": "Scarce provisions: Apply today’s pledge to the winner’s family tomorrow.",
+        "genres": "Court intrigue",
+        "craft": "Change who benefits just before a chapter break.",
+        "example": "A character who earned the reward loses it to a rival. Apply today’s pledge to the winner’s family tomorrow. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 2,
+        "phase": 0,
+        "follow": 5,
+        "gap": 11,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b44-d19-t10",
+      "zh": {
+        "title": "谁有权定案 · 先断关系，再断庇护",
+        "rule": "围绕「谁有权定案」，让对方主动切断关系，连同关系附带的担保一起撤掉。",
+        "genres": "悬疑",
+        "craft": "在章尾改变利益归属，把代价留给下一章开头。",
+        "example": "失踪案结案那晚，冒领线索奖金的同事把唯一的证人赶了出去。第二天，他让我在结案书上署名。我求他们把“两不相欠”四个字写得大些，贴到门外。天还没黑，来讨旧账的人就把我的名字从担保人那一栏划掉了。"
+      },
+      "en": {
+        "title": "Control over a verdict · Sever the tie and withdraw its protection",
+        "rule": "Control over a verdict: Sever the tie and withdraw its protection.",
+        "genres": "Mystery",
+        "craft": "Change who benefits just before a chapter break.",
+        "example": "A character who earned the reward loses it to a rival. Sever the tie and withdraw its protection. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 2,
+        "phase": 0,
+        "follow": 0,
+        "gap": 20,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b1-d7-t0",
+      "zh": {
+        "title": "家产归谁 · 把口头承诺落成字据",
+        "rule": "围绕「家产归谁」，让得利者先落笔，再让同一份凭据成为追责依据。",
+        "genres": "年代文",
+        "craft": "在章尾改变利益归属，把代价留给下一章开头。",
+        "example": "分家的时候，大哥拿走了临街的铺面，只分给我一堵墙。公证人问我认不认。我只提了一个要求：请得了好处的那位签个收条。等人落了笔，我才翻到背面。上一位经手人，三天前刚被抓走。"
+      },
+      "en": {
+        "title": "Who owns the family assets · Turn a promise into a signed liability",
+        "rule": "Who owns the family assets: Turn a promise into a signed liability.",
+        "genres": "Period drama",
+        "craft": "Change who benefits just before a chapter break.",
+        "example": "A character who earned the reward loses it to a rival. Turn a promise into a signed liability. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 2,
+        "phase": 0,
+        "follow": 1,
+        "gap": 34,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b20-d13-t13",
+      "zh": {
+        "title": "名声与清白 · 把争执改成倒计时",
+        "rule": "围绕「名声与清白」，允许结果暂时生效，把验证资格的期限提前到对方来不及补救的时候。",
+        "genres": "古风言情",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "替侯府担下私吞善款的罪名后，我被赶出了族学。领头逐我的先生，转身领了朝廷的褒奖。我只求把交接提到今晚。对方还没想好怎么推辞，报时的钟就响了。按规矩，再等一会儿，缺一份凭据也算冒领。"
+      },
+      "en": {
+        "title": "A ruined reputation · Move the deadline ahead of the cover-up",
+        "rule": "A ruined reputation: Move the deadline ahead of the cover-up.",
+        "genres": "Historical romance",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Move the deadline ahead of the cover-up. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 2,
+        "follow": 0,
+        "gap": 56,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b18-d12-t10",
+      "zh": {
+        "title": "债务与遗产 · 先断关系，再断庇护",
+        "rule": "围绕「债务与遗产」，让对方主动切断关系，连同关系附带的担保一起撤掉。",
+        "genres": "年代文",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "爹的存折归了弟弟，欠条全塞进了我的包里。亲戚劝我，长姐如母。我求他们把“两不相欠”四个字写得大些，贴到门外。天还没黑，来讨旧账的人就把我的名字从担保人那一栏划掉了。"
+      },
+      "en": {
+        "title": "Debt and inheritance · Sever the tie and withdraw its protection",
+        "rule": "Debt and inheritance: Sever the tie and withdraw its protection.",
+        "genres": "Period drama",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Sever the tie and withdraw its protection. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 1,
+        "follow": 3,
+        "gap": 4,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b14-d12-t0",
+      "zh": {
+        "title": "债务与遗产 · 把口头承诺落成字据",
+        "rule": "围绕「债务与遗产」，让得利者先落笔，再让同一份凭据成为追责依据。",
+        "genres": "年代文",
+        "craft": "在章尾改变利益归属，把代价留给下一章开头。",
+        "example": "爹的存折归了弟弟，欠条全塞进了我的包里。亲戚劝我，长姐如母。我只提了一个要求：请得了好处的那位签个收条。等人落了笔，我才翻到背面。上一位经手人，三天前刚被抓走。"
+      },
+      "en": {
+        "title": "Debt and inheritance · Turn a promise into a signed liability",
+        "rule": "Debt and inheritance: Turn a promise into a signed liability.",
+        "genres": "Period drama",
+        "craft": "Change who benefits just before a chapter break.",
+        "example": "A character who earned the reward loses it to a rival. Turn a promise into a signed liability. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 2,
+        "phase": 0,
+        "follow": 4,
+        "gap": 47,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b12-d9-t4",
+      "zh": {
+        "title": "生意里的分配权 · 让受益人自己揭底",
+        "rule": "围绕「生意里的分配权」，只故意说错一处细节，让急于纠正的人暴露本不该知道的事。",
+        "genres": "年代文",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "我的合伙人刚把我踢出厂，就派人来请我参加庆功宴。桌上摆着我谈下来的第一笔外贸订单。我故意把那天说成了初五。对方脱口而出：“是初七！”屋里忽然静了。昨天，这个人还赌咒说自己从没到过场。"
+      },
+      "en": {
+        "title": "Control of a business · Make a correction reveal forbidden knowledge",
+        "rule": "Control of a business: Make a correction reveal forbidden knowledge.",
+        "genres": "Period drama",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Make a correction reveal forbidden knowledge. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 0,
+        "follow": 0,
+        "gap": 78,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b25-d1-t3",
+      "zh": {
+        "title": "婚事里的财产 · 用退让换决定权",
+        "rule": "围绕「婚事里的财产」，用眼下的让步换取下一轮谁能入局的决定权。",
+        "genres": "古风言情",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "妹妹出嫁那天，抬走了我娘留下的十二口箱子。爹让我跟在后头，替她撑场面。我点头，只换一个条件：往后再有这样的好事，由我定下一个人选。众人一口应了。我当场叫进来一个他们最不想见的人。"
+      },
+      "en": {
+        "title": "Property tied to marriage · Trade a concession for control of the next choice",
+        "rule": "Property tied to marriage: Trade a concession for control of the next choice.",
+        "genres": "Historical romance",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Trade a concession for control of the next choice. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 0,
+        "follow": 6,
+        "gap": 97,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b33-d19-t8",
+      "zh": {
+        "title": "谁有权定案 · 装作不知，反查消息",
+        "rule": "围绕「谁有权定案」，给不同的人各留一个无伤大雅的错误，凭传回的版本找内应。",
+        "genres": "悬疑",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "失踪案结案那晚，冒领线索奖金的同事把唯一的证人赶了出去。第二天，他让我在结案书上署名。我笑着道了喜，私下却把三个不同的日子分别告诉了三个亲信。第二天，对家偏偏赶在最早的那个日子动了手。"
+      },
+      "en": {
+        "title": "Control over a verdict · Trace a leak with different versions of a detail",
+        "rule": "Control over a verdict: Trace a leak with different versions of a detail.",
+        "genres": "Mystery",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Trace a leak with different versions of a detail. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 1,
+        "follow": 4,
+        "gap": 18,
+        "support": 4
+      }
+    },
+    {
+      "id": "auto-b31-d8-t5",
+      "zh": {
+        "title": "血缘与身份 · 把威胁变成把柄",
+        "rule": "围绕「血缘与身份」，让施压者亲手留下比原争端更严重的证据。",
+        "genres": "古风言情",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "失散十年的真少爷回来了。老太太要我这个养子从正门出去，再从下人走的角门回来。有人贴着我的耳朵说，敢翻旧账就让我全家没饭吃。我说耳背，请他大声些。帘子后头，记事的人换了张纸。"
+      },
+      "en": {
+        "title": "Kinship and belonging · Turn pressure into evidence against its author",
+        "rule": "Kinship and belonging: Turn pressure into evidence against its author.",
+        "genres": "Historical romance",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Turn pressure into evidence against its author. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 0,
+        "gap": 31,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b13-d17-t13",
+      "zh": {
+        "title": "公开排名 · 把争执改成倒计时",
+        "rule": "围绕「公开排名」，允许结果暂时生效，把验证资格的期限提前到对方来不及补救的时候。",
+        "genres": "年代文",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "县里只送一个人去省城培训。成绩榜上，我的名字被红纸盖住，贴上了校长外甥的名字。我只求把交接提到今晚。对方还没想好怎么推辞，报时的钟就响了。按规矩，再等一会儿，缺一份凭据也算冒领。"
+      },
+      "en": {
+        "title": "A public ranking · Move the deadline ahead of the cover-up",
+        "rule": "A public ranking: Move the deadline ahead of the cover-up.",
+        "genres": "Period drama",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Move the deadline ahead of the cover-up. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 1,
+        "follow": 0,
+        "gap": 10,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b45-d2-t8",
+      "zh": {
+        "title": "婚约归属 · 装作不知，反查消息",
+        "rule": "围绕「婚约归属」，给不同的人各留一个无伤大雅的错误，凭传回的版本找内应。",
+        "genres": "古风言情",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "我在边关替未婚夫养了三年伤兵。回京那日，他骑着我买的马去迎娶表妹。我笑着道了喜，私下却把三个不同的日子分别告诉了三个亲信。第二天，对家偏偏赶在最早的那个日子动了手。"
+      },
+      "en": {
+        "title": "A disputed engagement · Trace a leak with different versions of a detail",
+        "rule": "A disputed engagement: Trace a leak with different versions of a detail.",
+        "genres": "Historical romance",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Trace a leak with different versions of a detail. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 3,
+        "gap": 63,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b8-d10-t2",
+      "zh": {
+        "title": "修行资源 · 抽走免费兜底的人",
+        "rule": "围绕「修行资源」，不争回报，只拒绝继续承担无人替代的义务。",
+        "genres": "玄幻",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "我找到的灵脉归了大师兄。宗主夸我识大体，赏了我一把挖矿的铲子。我说好。可等他们送来第二件差事，我头一回说了不。一顿饭的工夫，刚才还让我顾全大局的人就堵在了我门口。"
+      },
+      "en": {
+        "title": "Access to cultivation resources · Refuse the unpaid work that held the deal together",
+        "rule": "Access to cultivation resources: Refuse the unpaid work that held the deal together.",
+        "genres": "Fantasy",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Refuse the unpaid work that held the deal together. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 3,
+        "gap": 50,
+        "support": 4
+      }
+    },
+    {
+      "id": "auto-b22-d6-t12",
+      "zh": {
+        "title": "官位与实权 · 拿对方的保证做赌注",
+        "rule": "围绕「官位与实权」，不赌输赢，赌对方是否愿意让自己的说法接受同样的检验。",
+        "genres": "历史权谋",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "治水三年，升官的是从没下过堤的同僚。新官上任，第一件事就是让我交出河防图。我请对方发誓，今天定的规矩，明天轮到自家人也一样算。誓才发完，我就把排在下一位的名单亮了出来。"
+      },
+      "en": {
+        "title": "Office versus actual power · Apply today’s pledge to the winner’s family tomorrow",
+        "rule": "Office versus actual power: Apply today’s pledge to the winner’s family tomorrow.",
+        "genres": "Court intrigue",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Apply today’s pledge to the winner’s family tomorrow. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 2,
+        "follow": 0,
+        "gap": 57,
+        "support": 4
+      }
+    },
+    {
+      "id": "auto-b36-d5-t14",
+      "zh": {
+        "title": "军功与兵权 · 先还一件，再追一串",
+        "rule": "围绕「军功与兵权」，倒着清点每次转手，逼出真正的第一位受益者。",
+        "genres": "历史权谋",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "援军迟到了七天。捷报上，头功归了领援军的将军，我奉命替他写请功折子。我提出从头清点，谁拿过我的东西，照次序一件件还。第一件还回来的，竟是我娘下葬时亲手放进棺里的东西。"
+      },
+      "en": {
+        "title": "Military credit and command · Trace a chain of transfers through restitution",
+        "rule": "Military credit and command: Trace a chain of transfers through restitution.",
+        "genres": "Court intrigue",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Trace a chain of transfers through restitution. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 2,
+        "follow": 3,
+        "gap": 7,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b3-d18-t15",
+      "zh": {
+        "title": "奖赏与功劳 · 让同伙先保自己",
+        "rule": "围绕「奖赏与功劳」，只给第一个说真话的同伙留退路，迫使利益联盟先内讧。",
+        "genres": "历史权谋",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "我追回了十万两赈银。论功行赏那天，押送银车的官差领了赏，我得了一张车马费的欠单。我只留了一张免追究的字据，谁先说出主意是谁出的，就归谁。刚才还异口同声的三个人，一起伸手来抢。"
+      },
+      "en": {
+        "title": "Reward for a public service · Give only the first defector a way out",
+        "rule": "Reward for a public service: Give only the first defector a way out.",
+        "genres": "Court intrigue",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Give only the first defector a way out. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 2,
+        "follow": 3,
+        "gap": 41,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b32-d3-t3",
+      "zh": {
+        "title": "继承顺位 · 用退让换决定权",
+        "rule": "围绕「继承顺位」，用眼下的让步换取下一轮谁能入局的决定权。",
+        "genres": "古风言情",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "族谱上，我从长女变成了养女。新认回来的姐姐等着我把掌家的钥匙交出去。我点头，只换一个条件：往后再有这样的好事，由我定下一个人选。众人一口应了。我当场叫进来一个他们最不想见的人。"
+      },
+      "en": {
+        "title": "Succession within a family · Trade a concession for control of the next choice",
+        "rule": "Succession within a family: Trade a concession for control of the next choice.",
+        "genres": "Historical romance",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Trade a concession for control of the next choice. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 2,
+        "follow": 3,
+        "gap": 42,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b43-d15-t6",
+      "zh": {
+        "title": "成果被冒领 · 用第二份记录翻案",
+        "rule": "围绕「成果被冒领」，先承认对方拿出的凭据，再让独立记录与它互相矛盾。",
+        "genres": "职场",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "庆功会上，主管拿着我的方案领了奖金，还点名让我分享一下失败经验。我没说那张凭据是假的，只请人把同一天的出入簿拿来。两份都是真的，可上头有个人，同时在相隔千里的两处签了名。"
+      },
+      "en": {
+        "title": "Stolen credit at work · Let two independent records contradict each other",
+        "rule": "Stolen credit at work: Let two independent records contradict each other.",
+        "genres": "Workplace",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Let two independent records contradict each other. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 2,
+        "follow": 0,
+        "gap": 18,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b16-d11-t5",
+      "zh": {
+        "title": "生存配给 · 把威胁变成把柄",
+        "rule": "围绕「生存配给」，让施压者亲手留下比原争端更严重的证据。",
+        "genres": "历史权谋",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "赈粮只够全城吃三天。新来的钦差领走两天的份额，让我去城门口安抚饥民。有人贴着我的耳朵说，敢翻旧账就让我全家没饭吃。我说耳背，请他大声些。帘子后头，记事的人换了张纸。"
+      },
+      "en": {
+        "title": "Scarce provisions · Turn pressure into evidence against its author",
+        "rule": "Scarce provisions: Turn pressure into evidence against its author.",
+        "genres": "Court intrigue",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Turn pressure into evidence against its author. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 3,
+        "gap": 54,
+        "support": 7
+      }
+    },
+    {
+      "id": "auto-b11-d18-t9",
+      "zh": {
+        "title": "奖赏与功劳 · 认下小错，逼查大账",
+        "rule": "围绕「奖赏与功劳」，主动认领能核验的小错，让本来不会启动的追查顺势开始。",
+        "genres": "历史权谋",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "我追回了十万两赈银。论功行赏那天，押送银车的官差领了赏，我得了一张车马费的欠单。我当场认了错，说自己还多领了一笔钱。为了坐实这笔小钱，他们不得不把封了五年的总账抬出来。头一个变脸的，是催我认错的人。"
+      },
+      "en": {
+        "title": "Reward for a public service · Confess to a small error to force a larger audit",
+        "rule": "Reward for a public service: Confess to a small error to force a larger audit.",
+        "genres": "Court intrigue",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Confess to a small error to force a larger audit. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 0,
+        "follow": 3,
+        "gap": 37,
+        "support": 1
+      }
+    },
+    {
+      "id": "auto-b38-d2-t2",
+      "zh": {
+        "title": "婚约归属 · 抽走免费兜底的人",
+        "rule": "围绕「婚约归属」，不争回报，只拒绝继续承担无人替代的义务。",
+        "genres": "古风言情",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "我在边关替未婚夫养了三年伤兵。回京那日，他骑着我买的马去迎娶表妹。我说好。可等他们送来第二件差事，我头一回说了不。一顿饭的工夫，刚才还让我顾全大局的人就堵在了我门口。"
+      },
+      "en": {
+        "title": "A disputed engagement · Refuse the unpaid work that held the deal together",
+        "rule": "A disputed engagement: Refuse the unpaid work that held the deal together.",
+        "genres": "Historical romance",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Refuse the unpaid work that held the deal together. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 2,
+        "follow": 0,
+        "gap": 7,
+        "support": 6
+      }
+    },
+    {
+      "id": "auto-b29-d2-t4",
+      "zh": {
+        "title": "婚约归属 · 让受益人自己揭底",
+        "rule": "围绕「婚约归属」，只故意说错一处细节，让急于纠正的人暴露本不该知道的事。",
+        "genres": "古风言情",
+        "craft": "先交代谁能得利，再用一个选择改变兑现条件。",
+        "example": "我在边关替未婚夫养了三年伤兵。回京那日，他骑着我买的马去迎娶表妹。我故意把那天说成了初五。对方脱口而出：“是初七！”屋里忽然静了。昨天，这个人还赌咒说自己从没到过场。"
+      },
+      "en": {
+        "title": "A disputed engagement · Make a correction reveal forbidden knowledge",
+        "rule": "A disputed engagement: Make a correction reveal forbidden knowledge.",
+        "genres": "Historical romance",
+        "craft": "Set up the reward, then change what it takes to claim it.",
+        "example": "A character who earned the reward loses it to a rival. Make a correction reveal forbidden knowledge. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 3,
+        "phase": 2,
+        "follow": 4,
+        "gap": 27,
+        "support": 2
+      }
+    },
+    {
+      "id": "auto-b28-d6-t1",
+      "zh": {
+        "title": "官位与实权 · 逼对方当众认领",
+        "rule": "围绕「官位与实权」，把私下能改口的分配变成众人记得的承诺。",
+        "genres": "历史权谋",
+        "craft": "在章尾改变利益归属，把代价留给下一章开头。",
+        "example": "治水三年，升官的是从没下过堤的同僚。新官上任，第一件事就是让我交出河防图。我带头鼓掌，又请大家作个见证。领好处的人要当众讲一遍事情的经过。才说到第二句，人群里就有人喊：“那天你明明在我家！”"
+      },
+      "en": {
+        "title": "Office versus actual power · Make the beneficiary commit in public",
+        "rule": "Office versus actual power: Make the beneficiary commit in public.",
+        "genres": "Court intrigue",
+        "craft": "Change who benefits just before a chapter break.",
+        "example": "A character who earned the reward loses it to a rival. Make the beneficiary commit in public. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 2,
+        "phase": 2,
+        "follow": 0,
+        "gap": 10,
+        "support": 10
+      }
+    },
+    {
+      "id": "auto-b30-d10-t8",
+      "zh": {
+        "title": "修行资源 · 装作不知，反查消息",
+        "rule": "围绕「修行资源」，给不同的人各留一个无伤大雅的错误，凭传回的版本找内应。",
+        "genres": "玄幻",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "我找到的灵脉归了大师兄。宗主夸我识大体，赏了我一把挖矿的铲子。我笑着道了喜，私下却把三个不同的日子分别告诉了三个亲信。第二天，对家偏偏赶在最早的那个日子动了手。"
+      },
+      "en": {
+        "title": "Access to cultivation resources · Trace a leak with different versions of a detail",
+        "rule": "Access to cultivation resources: Trace a leak with different versions of a detail.",
+        "genres": "Fantasy",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Trace a leak with different versions of a detail. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 3,
+        "gap": 42,
+        "support": 21
+      }
+    },
+    {
+      "id": "auto-b24-d15-t9",
+      "zh": {
+        "title": "成果被冒领 · 认下小错，逼查大账",
+        "rule": "围绕「成果被冒领」，主动认领能核验的小错，让本来不会启动的追查顺势开始。",
+        "genres": "职场",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "庆功会上，主管拿着我的方案领了奖金，还点名让我分享一下失败经验。我当场认了错，说自己还多领了一笔钱。为了坐实这笔小钱，他们不得不把封了五年的总账抬出来。头一个变脸的，是催我认错的人。"
+      },
+      "en": {
+        "title": "Stolen credit at work · Confess to a small error to force a larger audit",
+        "rule": "Stolen credit at work: Confess to a small error to force a larger audit.",
+        "genres": "Workplace",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Confess to a small error to force a larger audit. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 1,
+        "follow": 3,
+        "gap": 47,
+        "support": 5
+      }
+    },
+    {
+      "id": "auto-b4-d3-t14",
+      "zh": {
+        "title": "继承顺位 · 先还一件，再追一串",
+        "rule": "围绕「继承顺位」，倒着清点每次转手，逼出真正的第一位受益者。",
+        "genres": "古风言情",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "族谱上，我从长女变成了养女。新认回来的姐姐等着我把掌家的钥匙交出去。我提出从头清点，谁拿过我的东西，照次序一件件还。第一件还回来的，竟是我娘下葬时亲手放进棺里的东西。"
+      },
+      "en": {
+        "title": "Succession within a family · Trace a chain of transfers through restitution",
+        "rule": "Succession within a family: Trace a chain of transfers through restitution.",
+        "genres": "Historical romance",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Trace a chain of transfers through restitution. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 0,
+        "follow": 3,
+        "gap": 23,
+        "support": 7
+      }
+    },
+    {
+      "id": "auto-b27-d4-t5",
+      "zh": {
+        "title": "储位之争 · 把威胁变成把柄",
+        "rule": "围绕「储位之争」，让施压者亲手留下比原争端更严重的证据。",
+        "genres": "历史权谋",
+        "craft": "把条件放进人物对话里，紧接着用动作揭示真实态度。",
+        "example": "父皇病重，弟弟抢先坐上了监国的位子。百官等我发难，他却先把拟诏的笔递给了我。有人贴着我的耳朵说，敢翻旧账就让我全家没饭吃。我说耳背，请他大声些。帘子后头，记事的人换了张纸。"
+      },
+      "en": {
+        "title": "A contested regency · Turn pressure into evidence against its author",
+        "rule": "A contested regency: Turn pressure into evidence against its author.",
+        "genres": "Court intrigue",
+        "craft": "Contrast a spoken condition with the very next action.",
+        "example": "A character who earned the reward loses it to a rival. Turn pressure into evidence against its author. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 1,
+        "phase": 2,
+        "follow": 3,
+        "gap": 7,
+        "support": 23
+      }
+    },
+    {
+      "id": "auto-b10-d17-t1",
+      "zh": {
+        "title": "公开排名 · 逼对方当众认领",
+        "rule": "围绕「公开排名」，把私下能改口的分配变成众人记得的承诺。",
+        "genres": "年代文",
+        "craft": "先抛一个必须回答的问题，让下一步行动替人物作答。",
+        "example": "县里只送一个人去省城培训。成绩榜上，我的名字被红纸盖住，贴上了校长外甥的名字。我带头鼓掌，又请大家作个见证。领好处的人要当众讲一遍事情的经过。才说到第二句，人群里就有人喊：“那天你明明在我家！”"
+      },
+      "en": {
+        "title": "A public ranking · Make the beneficiary commit in public",
+        "rule": "A public ranking: Make the beneficiary commit in public.",
+        "genres": "Period drama",
+        "craft": "Pose a question and answer it with a choice.",
+        "example": "A character who earned the reward loses it to a rival. Make the beneficiary commit in public. What must the rival now risk to keep the prize?"
+      },
+      "signal": {
+        "beat": 0,
+        "phase": 0,
+        "follow": 3,
+        "gap": 43,
+        "support": 13
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "ids": ["auto-b20-d4-t10", "auto-b21-d3-t8"],
+      "zh": "父皇昏迷的第七天，三位皇兄分别拿到了我写的传位诏书。三份都立了老四，只有登基的时辰不同。子时刚过，一直昏迷的父皇派人来问我：“你给老大看的，究竟是哪一份？”",
+      "en": "A contested regency: the person who did the work must publicly accept a rival's reward. Trace a leak with different versions of a detail. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b41-d0-t5", "auto-b23-d15-t2"],
+      "zh": "厂里唯一的转正名额给了嫂子，厂长让我再教她三天。我笑着交了钥匙，转身坐上去隔壁县的班车。第二天，两个厂长一起堵在车站。一个求我回去开机，一个问我敢不敢把整条生产线带走。",
+      "en": "A scarce place: the person who did the work must publicly accept a rival's reward. Refuse the unpaid work that held the deal together. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b45-d1-t14", "auto-b9-d2-t0"],
+      "zh": "爹要把我的嫁妆给妹妹，我连夜补了两抬，请他逐件签收。翌日，宫里的女官拿着回执来问：“这上头的御赐之物，是哪一位替公主收的？”",
+      "en": "Property tied to marriage: the person who did the work must publicly accept a rival's reward. Turn a promise into a signed liability. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b44-d6-t5", "auto-b26-d10-t9"],
+      "zh": "新知府说修堤是他的功劳，我当众认下了贪墨一两银子的罪。按例，得把整条堤的石料重新过秤。第一块石头撬开，里头是泥。知府当即要替我把银子补上。",
+      "en": "Office versus actual power: the person who did the work must publicly accept a rival's reward. Confess to a small error to force a larger audit. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b1-d12-t7", "auto-b41-d0-t5"],
+      "zh": "弟弟把爹的存折揣进怀里，逼我替他还债。他朝电话那头吼：“她敢不认，我就把她的招工表撕了！”我按下免提。厂里正在开招工复查会，话筒就摆在我手边。",
+      "en": "Debt and inheritance: the person who did the work must publicly accept a rival's reward. Turn pressure into evidence against its author. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b9-d2-t0", "auto-b27-d5-t12"],
+      "zh": "未婚夫说，既已私定终身，便不必再拘泥于父母之命。我请他把这句话写在退婚书上。他下笔时还在笑，直到看见门外站着的，是他妹妹和我家马夫。",
+      "en": "A disputed engagement: the person who did the work must publicly accept a rival's reward. Apply today’s pledge to the winner’s family tomorrow. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b7-d14-t15", "auto-b9-d4-t12"],
+      "zh": "比试是我赢的，掌门却选了小师弟做继承人。按门规，我还得替他守第一夜山门。我请对方发誓，今天定的规矩，明天轮到自家人也一样算。誓才发完，我就把排在下一位的名单亮了出来。",
+      "en": "A contested leadership role: the person who did the work must publicly accept a rival's reward. Apply today’s pledge to the winner’s family tomorrow. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b5-d10-t12", "auto-b4-d5-t11"],
+      "zh": "我找到的灵脉归了大师兄。宗主夸我识大体，赏了我一把挖矿的铲子。我嫌给得还不够，提议把往后三年的份也一并给了。众人喜出望外，直到我问：“那前三年欠下的，也归一个人还吧？”",
+      "en": "Access to cultivation resources: the person who did the work must publicly accept a rival's reward. Give the winner more power and the full cost. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b35-d11-t3", "auto-b36-d3-t9"],
+      "zh": "钦差拿走了两日的赈粮。我去衙门自首，说开仓那天偷了一碗米。县令要我指出偷的哪一袋。我从头拆到尾，拆了整整一百袋，没找出一粒米。",
+      "en": "Scarce provisions: the person who did the work must publicly accept a rival's reward. Confess to a small error to force a larger audit. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b19-d18-t7", "auto-b13-d11-t6"],
+      "zh": "我追回了十万两赈银。论功行赏那天，押送银车的官差领了赏，我得了一张车马费的欠单。我没说那张凭据是假的，只请人把同一天的出入簿拿来。两份都是真的，可上头有个人，同时在相隔千里的两处签了名。",
+      "en": "Reward for a public service: the person who did the work must publicly accept a rival's reward. Let two independent records contradict each other. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b34-d16-t1", "auto-b38-d19-t4"],
+      "zh": "我从冰河里捞上来的少年封侯了。他登门报恩，认的却是岸上捡走我披风的堂姐。我故意把那天说成了初五。对方脱口而出：“是初七！”屋里忽然静了。昨天，这个人还赌咒说自己从没到过场。",
+      "en": "A debt of gratitude: the person who did the work must publicly accept a rival's reward. Make a correction reveal forbidden knowledge. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b6-d9-t0", "auto-b32-d2-t9"],
+      "zh": "合伙人拿走了厂里全部分红。我去财务科认了个错，去年报销车票多算了两毛。会计翻了半天，说不可能。我那趟出差，账上写的是包了一架飞机。",
+      "en": "Control of a business: the person who did the work must publicly accept a rival's reward. Confess to a small error to force a larger audit. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b15-d7-t6", "auto-b3-d10-t7"],
+      "zh": "大哥选了临街铺面，只分给我一堵墙。我让他在分家书上画了圈，墙里墙外都归我。第二天拆迁办来量地，大哥抱着卷尺找上了门。那堵墙，是老厂区唯一能开门的地方。",
+      "en": "Who owns the family assets: the person who did the work must publicly accept a rival's reward. Make the winner beg to undo the deal. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b23-d15-t2", "auto-b22-d4-t1"],
+      "zh": "庆功会上，主管拿着我的方案领了奖金，还点名让我分享一下失败经验。我带头鼓掌，又请大家作个见证。领好处的人要当众讲一遍事情的经过。才说到第二句，人群里就有人喊：“那天你明明在我家！”",
+      "en": "Stolen credit at work: the person who did the work must publicly accept a rival's reward. Make the beneficiary commit in public. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b21-d3-t8", "auto-b12-d9-t4"],
+      "zh": "新认回来的嫡姐说，她五岁就被拐出了府。我指着院里的枣树说，难怪你不记得它结的酸枣。她笑我糊涂：“这棵甜，西墙那棵才酸。”两棵树都是去年才移进新宅的。",
+      "en": "Succession within a family: the person who did the work must publicly accept a rival's reward. Make a correction reveal forbidden knowledge. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b40-d8-t10", "auto-b29-d2-t4"],
+      "zh": "认亲宴上，我说弟弟脚心的胎记像朵梅花。自称我娘的女人急忙纠正：“是月牙，在左脚。”我把弟弟的鞋脱了。他脚上干干净净。那道月牙长在我脚上，她却一直说不认识我。",
+      "en": "Kinship and belonging: the person who did the work must publicly accept a rival's reward. Make a correction reveal forbidden knowledge. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b18-d19-t1", "auto-b30-d15-t15"],
+      "zh": "失踪案结案那晚，冒领线索奖金的同事把唯一的证人赶了出去。第二天，他让我在结案书上署名。我只留了一张免追究的字据，谁先说出主意是谁出的，就归谁。刚才还异口同声的三个人，一起伸手来抢。",
+      "en": "Control over a verdict: the person who did the work must publicly accept a rival's reward. Give only the first defector a way out. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b25-d17-t5", "auto-b17-d11-t12"],
+      "zh": "县里只送一个人去省城培训。成绩榜上，我的名字被红纸盖住，贴上了校长外甥的名字。我请对方发誓，今天定的规矩，明天轮到自家人也一样算。誓才发完，我就把排在下一位的名单亮了出来。",
+      "en": "A public ranking: the person who did the work must publicly accept a rival's reward. Apply today’s pledge to the winner’s family tomorrow. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b33-d13-t4", "auto-b40-d1-t9"],
+      "zh": "替侯府担下私吞善款的罪名后，我被赶出了族学。领头逐我的先生，转身领了朝廷的褒奖。我当场认了错，说自己还多领了一笔钱。为了坐实这笔小钱，他们不得不把封了五年的总账抬出来。头一个变脸的，是催我认错的人。",
+      "en": "A ruined reputation: the person who did the work must publicly accept a rival's reward. Confess to a small error to force a larger audit. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b31-d5-t13", "auto-b43-d15-t6"],
+      "zh": "捷报上写着，援军初三便进了城。我把城门修缮的工钱报了上去。户部嫌贵，来查那扇门。城门自正月被洪水冲走，直到初九才架好第一座浮桥。那三万援军，是从哪儿来的？",
+      "en": "Military credit and command: the person who did the work must publicly accept a rival's reward. Let two independent records contradict each other. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b22-d4-t1", "auto-b33-d13-t4"],
+      "zh": "父皇驾崩，太子拿出遗诏，命我去守皇陵。我对着空白的诏书磕头，故意把年号念错了一年。帘子里那个已经死了三天的人，没忍住骂了我一句。",
+      "en": "A contested regency: the person who did the work must publicly accept a rival's reward. Make a correction reveal forbidden knowledge. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b14-d0-t6", "auto-b5-d10-t12"],
+      "zh": "厂长说，临时工没有资格分房。我请他把这句话写上公示栏，落款盖章。第二天，我拿着厂长儿子十年前的临时工登记表，敲开了他家三室一厅的门。",
+      "en": "A scarce place: the person who did the work must publicly accept a rival's reward. Apply today’s pledge to the winner’s family tomorrow. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b40-d1-t9", "auto-b20-d4-t10"],
+      "zh": "出嫁前夜，爹拿走我娘留下的铺子，说从此两不相欠。我把断亲书贴在新开的药铺门前。天还没亮，侯府管家捧着银票来敲门。爹那味药，天底下只剩我会配。",
+      "en": "Property tied to marriage: the person who did the work must publicly accept a rival's reward. Sever the tie and withdraw its protection. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b12-d6-t2", "auto-b6-d9-t0"],
+      "zh": "县令催我交出官印，我请他在交割单上写明时辰。他写完午时三刻，我把刚收到的死囚文书递了过去。上面盖着这枚印，落款是今天申时。",
+      "en": "Office versus actual power: the person who did the work must publicly accept a rival's reward. Turn a promise into a signed liability. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b24-d12-t8", "auto-b2-d8-t11"],
+      "zh": "弟弟要继承爹留下的运输队。我把车、仓库和十年老客户都给了他。他正忙着换门牌，第一位老客户带着收据上门了：“你爹收了我们全村的钱，说好今年给每户送一辆拖拉机。”",
+      "en": "Debt and inheritance: the person who did the work must publicly accept a rival's reward. Give the winner more power and the full cost. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b32-d2-t9", "auto-b16-d14-t3"],
+      "zh": "退婚可以，下一任夫婿得我自己选。爹怕我选个马夫，连夜叫齐了京中尚未婚配的世家子弟。我径直走到席末，朝抄录宾客名册的穷书生行了个礼。他放下笔：“这回，不怕我考不上了？”",
+      "en": "A disputed engagement: the person who did the work must publicly accept a rival's reward. Trade a concession for control of the next choice. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b37-d11-t10", "auto-b34-d0-t13"],
+      "zh": "钦差许诺明日开仓。我替他传了话，又把排队领粥的人全请到了粮仓门口过夜。才到二更，城外运粮的车就到了。车是空的，车夫问我，今夜从哪一仓开始搬？",
+      "en": "Scarce provisions: the person who did the work must publicly accept a rival's reward. Move the deadline ahead of the cover-up. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b39-d18-t13", "auto-b17-d14-t8"],
+      "zh": "我追回了十万两赈银。论功行赏那天，押送银车的官差领了赏，我得了一张车马费的欠单。我笑着道了喜，私下却把三个不同的日子分别告诉了三个亲信。第二天，对家偏偏赶在最早的那个日子动了手。",
+      "en": "Reward for a public service: the person who did the work must publicly accept a rival's reward. Trace a leak with different versions of a detail. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b42-d14-t14", "auto-b12-d6-t2"],
+      "zh": "比试是我赢的，掌门却选了小师弟做继承人。按门规，我还得替他守第一夜山门。我说好。可等他们送来第二件差事，我头一回说了不。一顿饭的工夫，刚才还让我顾全大局的人就堵在了我门口。",
+      "en": "A contested leadership role: the person who did the work must publicly accept a rival's reward. Refuse the unpaid work that held the deal together. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b26-d10-t9", "auto-b20-d13-t13"],
+      "zh": "我找到的灵脉归了大师兄。宗主夸我识大体，赏了我一把挖矿的铲子。我只求把交接提到今晚。对方还没想好怎么推辞，报时的钟就响了。按规矩，再等一会儿，缺一份凭据也算冒领。",
+      "en": "Access to cultivation resources: the person who did the work must publicly accept a rival's reward. Move the deadline ahead of the cover-up. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b2-d8-t11", "auto-b6-d13-t6"],
+      "zh": "侯府拿着半枚玉佩来认女儿。我把另外半枚拼上，严丝合缝。可当铺账上写得清楚，侯夫人赎走这半枚玉佩的时候，她口中丢了十五年的女儿还没出生。",
+      "en": "Kinship and belonging: the person who did the work must publicly accept a rival's reward. Let two independent records contradict each other. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b8-d15-t0", "auto-b33-d13-t4"],
+      "zh": "庆功会上，主管拿着我的方案领了奖金，还点名让我分享一下失败经验。我故意把那天说成了初五。对方脱口而出：“是初七！”屋里忽然静了。昨天，这个人还赌咒说自己从没到过场。",
+      "en": "Stolen credit at work: the person who did the work must publicly accept a rival's reward. Make a correction reveal forbidden knowledge. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b36-d3-t9", "auto-b15-d7-t6"],
+      "zh": "族谱记得分明，大哥生在我娘出嫁后第十个月。族老说这就够了。我翻开外祖母的陪嫁账，找到了那年给乳母的赏钱。大婚前一天，大哥已经会喊娘了。",
+      "en": "Succession within a family: the person who did the work must publicly accept a rival's reward. Let two independent records contradict each other. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b43-d9-t2", "auto-b15-d7-t6"],
+      "zh": "老板拿着我签过字的合同，说厂子已经卖了。我认得那是我的字，也记得那天我签了三份。银行保管的那一份上，卖掉的是厂里的旧锅炉。",
+      "en": "Control of a business: the person who did the work must publicly accept a rival's reward. Let two independent records contradict each other. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b11-d7-t1", "auto-b44-d19-t10"],
+      "zh": "为了独占老宅，大伯登报跟我断绝了关系。我剪下那则声明交给厂里。下午，厂房管理员来收房。那套三居室，是厂里批给我这个先进工人照顾家属用的。",
+      "en": "Who owns the family assets: the person who did the work must publicly accept a rival's reward. Sever the tie and withdraw its protection. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b38-d19-t4", "auto-b43-d9-t2"],
+      "zh": "失踪案结案那晚，冒领线索奖金的同事把唯一的证人赶了出去。第二天，他让我在结案书上署名。我说好。可等他们送来第二件差事，我头一回说了不。一顿饭的工夫，刚才还让我顾全大局的人就堵在了我门口。",
+      "en": "Control over a verdict: the person who did the work must publicly accept a rival's reward. Refuse the unpaid work that held the deal together. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b4-d5-t11", "auto-b11-d7-t1"],
+      "zh": "主帅要把头功记给儿子，我请他当着三军念出少将军亲手救下的将士姓名。他每念一个，营中便有人应一声“到”。念到第七个，帐中传来了两声。",
+      "en": "Military credit and command: the person who did the work must publicly accept a rival's reward. Make the beneficiary commit in public. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b5-d13-t7", "auto-b19-d10-t15"],
+      "zh": "替侯府担下私吞善款的罪名后，我被赶出了族学。领头逐我的先生，转身领了朝廷的褒奖。我只留了一张免追究的字据，谁先说出主意是谁出的，就归谁。刚才还异口同声的三个人，一起伸手来抢。",
+      "en": "A ruined reputation: the person who did the work must publicly accept a rival's reward. Give only the first defector a way out. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b35-d17-t2", "auto-b15-d7-t6"],
+      "zh": "县里只送一个人去省城培训。成绩榜上，我的名字被红纸盖住，贴上了校长外甥的名字。我没说那张凭据是假的，只请人把同一天的出入簿拿来。两份都是真的，可上头有个人，同时在相隔千里的两处签了名。",
+      "en": "A public ranking: the person who did the work must publicly accept a rival's reward. Let two independent records contradict each other. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b15-d16-t7", "auto-b36-d5-t14"],
+      "zh": "我从冰河里捞上来的少年封侯了。他登门报恩，认的却是岸上捡走我披风的堂姐。我提出从头清点，谁拿过我的东西，照次序一件件还。第一件还回来的，竟是我娘下葬时亲手放进棺里的东西。",
+      "en": "A debt of gratitude: the person who did the work must publicly accept a rival's reward. Trace a chain of transfers through restitution. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b9-d4-t12", "auto-b7-d14-t15"],
+      "zh": "父皇驾崩，三位顾命大臣一同宣读了废我的遗诏。我请人关上殿门，说第一位交出真诏的仍是首辅。三个人同时从袖中取出一卷明黄。偏偏只有两卷盖了印。",
+      "en": "A contested regency: the person who did the work must publicly accept a rival's reward. Give only the first defector a way out. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b34-d0-t13", "auto-b37-d11-t10"],
+      "zh": "招工表上写着，家属顶岗，一家一人。爹把名额给了后妈的儿子，我就把户口迁回了外婆家。报到那天，厂里通知他退回工装。那张表上被顶岗的老职工，是我外婆。",
+      "en": "A scarce place: the person who did the work must publicly accept a rival's reward. Sever the tie and withdraw its protection. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b25-d1-t3", "auto-b39-d18-t13"],
+      "zh": "姑母说嫁妆暂且替我收着，等我过门再送。我让花轿拐进了她家院子。喜娘急得跳脚，我掀开盖头问她：“吉时还有半刻钟，姑母是开库房，还是替我拜堂？”",
+      "en": "Property tied to marriage: the person who did the work must publicly accept a rival's reward. Move the deadline ahead of the cover-up. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b10-d6-t11", "auto-b42-d14-t14"],
+      "zh": "新知府下令清退前任留下的书吏。我摘了腰牌，照册交还衙门财物。还到第八件，知府按住了我的手。那是一张借据，借款人是他，借的是买这个官的钱。",
+      "en": "Office versus actual power: the person who did the work must publicly accept a rival's reward. Trace a chain of transfers through restitution. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b18-d12-t10", "auto-b14-d0-t6"],
+      "zh": "爹走后，弟弟拿出一张我欠家里三千块的借条。我去邮局调了当年的汇款底单。三千块，一分不差，收款人是爹。汇款人那栏，写的是我的工号。",
+      "en": "Debt and inheritance: the person who did the work must publicly accept a rival's reward. Let two independent records contradict each other. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b45-d2-t8", "auto-b1-d12-t7"],
+      "zh": "表妹如愿拿到了我的婚书，半夜却翻墙来还我。她把婚书往灯下一照，纸背透出密密麻麻的小字。原来我那位未婚夫，这些年把来往的密信全写在了给我的聘书上。",
+      "en": "A disputed engagement: the person who did the work must publicly accept a rival's reward. Make the winner beg to undo the deal. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b17-d14-t8", "auto-b5-d13-t7"],
+      "zh": "比试是我赢的，掌门却选了小师弟做继承人。按门规，我还得替他守第一夜山门。我特意问了一遍：“定了？谁也不许反悔？”当晚，得了好处的人就捧着一摞催债的信来求我，把白天的话收回去。",
+      "en": "A contested leadership role: the person who did the work must publicly accept a rival's reward. Make the winner beg to undo the deal. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b13-d11-t6", "auto-b45-d1-t14"],
+      "zh": "太守说赈粮全发到了百姓手里。我请第一户退回一勺，盛进他领粮的碗。那户人家递来一只金碗。顺着碗底的印记，我们找到了太守府的后厨。",
+      "en": "Scarce provisions: the person who did the work must publicly accept a rival's reward. Trace a chain of transfers through restitution. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b3-d10-t7", "auto-b25-d17-t5"],
+      "zh": "我找到的灵脉归了大师兄。宗主夸我识大体，赏了我一把挖矿的铲子。有人贴着我的耳朵说，敢翻旧账就让我全家没饭吃。我说耳背，请他大声些。帘子后头，记事的人换了张纸。",
+      "en": "Access to cultivation resources: the person who did the work must publicly accept a rival's reward. Turn pressure into evidence against its author. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b29-d3-t1", "auto-b10-d6-t11"],
+      "zh": "兄长争着做嫡长子，我替他请封了世子。圣旨到的那天，另一道旨意也到了。王府嫡长子，按两国旧约，须入邻国为质。兄长脸色发白，我把早就收好的行囊递给了他。",
+      "en": "Succession within a family: the person who did the work must publicly accept a rival's reward. Give the winner more power and the full cost. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b28-d7-t14", "auto-b24-d12-t8"],
+      "zh": "三个叔叔都说没动过我家的房契。我分别跟他们说，补办房契得去不同的地方。第二天一早，买我家房子的陌生人，提着两瓶酒站在了根本不管房契的农机站门口。",
+      "en": "Who owns the family assets: the person who did the work must publicly accept a rival's reward. Trace a leak with different versions of a detail. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b30-d15-t15", "auto-b28-d7-t14"],
+      "zh": "庆功会上，主管拿着我的方案领了奖金，还点名让我分享一下失败经验。我提出从头清点，谁拿过我的东西，照次序一件件还。第一件还回来的，竟是我娘下葬时亲手放进棺里的东西。",
+      "en": "Stolen credit at work: the person who did the work must publicly accept a rival's reward. Trace a chain of transfers through restitution. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b27-d5-t12", "auto-b35-d17-t2"],
+      "zh": "大将军拿走了我所有的战功，我没争。朝廷召他入京讲武，他照例让我写一份答对。我把空白的折子还给他：“将军，这一仗，末将按您的说法，根本没去。”",
+      "en": "Military credit and command: the person who did the work must publicly accept a rival's reward. Refuse the unpaid work that held the deal together. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b37-d9-t14", "auto-b29-d3-t1"],
+      "zh": "股东会上，姐夫说第一笔外贸单全靠他谈下来。我请广播员开着喇叭，把远洋电话接进了会场。听筒里传来一口流利的东北话：“咋又是你？上回冒充厂长的事儿还没说清呢。”",
+      "en": "Control of a business: the person who did the work must publicly accept a rival's reward. Make the beneficiary commit in public. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b41-d18-t2", "auto-b39-d9-t3"],
+      "zh": "我追回了十万两赈银。论功行赏那天，押送银车的官差领了赏，我得了一张车马费的欠单。我点头，只换一个条件：往后再有这样的好事，由我定下一个人选。众人一口应了。我当场叫进来一个他们最不想见的人。",
+      "en": "Reward for a public service: the person who did the work must publicly accept a rival's reward. Trade a concession for control of the next choice. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b6-d13-t6", "auto-b41-d18-t2"],
+      "zh": "替侯府担下私吞善款的罪名后，我被赶出了族学。领头逐我的先生，转身领了朝廷的褒奖。我说好。可等他们送来第二件差事，我头一回说了不。一顿饭的工夫，刚才还让我顾全大局的人就堵在了我门口。",
+      "en": "A ruined reputation: the person who did the work must publicly accept a rival's reward. Refuse the unpaid work that held the deal together. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b21-d8-t15", "auto-b15-d16-t7"],
+      "zh": "亲生女儿认祖归宗那晚，我这个假千金搬回了绣坊。三更天，她抱着满头珠翠跑来找我，求我把身份换回来。侯府欠宫里三年的绣品，明日就要由嫡女亲手交差。",
+      "en": "Kinship and belonging: the person who did the work must publicly accept a rival's reward. Make the winner beg to undo the deal. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b2-d16-t3", "auto-b26-d14-t5"],
+      "zh": "我从冰河里捞上来的少年封侯了。他登门报恩，认的却是岸上捡走我披风的堂姐。有人贴着我的耳朵说，敢翻旧账就让我全家没饭吃。我说耳背，请他大声些。帘子后头，记事的人换了张纸。",
+      "en": "A debt of gratitude: the person who did the work must publicly accept a rival's reward. Turn pressure into evidence against its author. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b44-d19-t10", "auto-b2-d16-t3"],
+      "zh": "失踪案结案那晚，冒领线索奖金的同事把唯一的证人赶了出去。第二天，他让我在结案书上署名。我点头，只换一个条件：往后再有这样的好事，由我定下一个人选。众人一口应了。我当场叫进来一个他们最不想见的人。",
+      "en": "Control over a verdict: the person who did the work must publicly accept a rival's reward. Trade a concession for control of the next choice. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b13-d17-t13", "auto-b45-d2-t8"],
+      "zh": "县里只送一个人去省城培训。成绩榜上，我的名字被红纸盖住，贴上了校长外甥的名字。我笑着道了喜，私下却把三个不同的日子分别告诉了三个亲信。第二天，对家偏偏赶在最早的那个日子动了手。",
+      "en": "A public ranking: the person who did the work must publicly accept a rival's reward. Trace a leak with different versions of a detail. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b23-d4-t11", "auto-b35-d11-t3"],
+      "zh": "我把东宫让给了弟弟，只求亲自挑选太子太傅。父皇准了。次日早朝，我举荐了三年前被流放的前太子。满朝文武里，只有他一个人知道，储君是怎么被废的。",
+      "en": "A contested regency: the person who did the work must publicly accept a rival's reward. Trade a concession for control of the next choice. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b42-d0-t11", "auto-b34-d16-t1"],
+      "zh": "厂长当着全厂的面说，接班得看手艺，不看工龄。我带头给他儿子鼓掌，请广播站把这话连播三遍。下午两点，车间门口排了四十多个女临时工，人手一件自己车的零件。",
+      "en": "A scarce place: the person who did the work must publicly accept a rival's reward. Make the beneficiary commit in public. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b22-d6-t12", "auto-b15-d7-t6"],
+      "zh": "尚书说，替陛下批红的那晚，他一直在御书房。我请人送来了宫门钥匙的交接簿。那夜大雪，宫门没开过。可他在城南娶第四房妾的喜帖，是陛下亲自替他写的。",
+      "en": "Office versus actual power: the person who did the work must publicly accept a rival's reward. Let two independent records contradict each other. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b14-d12-t0", "auto-b18-d19-t1"],
+      "zh": "弟弟当众说，谁养老谁继承存折。我把居委会大婶请来作证，又推开了里屋的门。瘫了五年的爹坐在轮椅上，指了指站在门口给我们送煤球的小伙子。",
+      "en": "Debt and inheritance: the person who did the work must publicly accept a rival's reward. Make the beneficiary commit in public. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b38-d2-t2", "auto-b44-d6-t5"],
+      "zh": "为逼我退婚，侯爷把我爹的罪状念了一遍。我隔着屏风求他再念慢些。侯爷笑我胆小，果然逐字重念。身后提笔的御史点了点头：“这回齐了，连卷宗里删掉的那两条也有了。”",
+      "en": "A disputed engagement: the person who did the work must publicly accept a rival's reward. Turn pressure into evidence against its author. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b16-d14-t3", "auto-b8-d15-t0"],
+      "zh": "比试是我赢的，掌门却选了小师弟做继承人。按门规，我还得替他守第一夜山门。我只提了一个要求：请得了好处的那位签个收条。等人落了笔，我才翻到背面。上一位经手人，三天前刚被抓走。",
+      "en": "A contested leadership role: the person who did the work must publicly accept a rival's reward. Turn a promise into a signed liability. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b19-d10-t15", "auto-b37-d9-t14"],
+      "zh": "我找到的灵脉归了大师兄。宗主夸我识大体，赏了我一把挖矿的铲子。我提出从头清点，谁拿过我的东西，照次序一件件还。第一件还回来的，竟是我娘下葬时亲手放进棺里的东西。",
+      "en": "Access to cultivation resources: the person who did the work must publicly accept a rival's reward. Trace a chain of transfers through restitution. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b39-d9-t3", "auto-b42-d0-t11"],
+      "zh": "合伙人要七成分红，我把账本一合，十成都给他。广播里刚好播到我厂售后承诺，十年内，坏一台赔两台。门口，拉着第一批退货的卡车正往里倒。",
+      "en": "Control of a business: the person who did the work must publicly accept a rival's reward. Give the winner more power and the full cost. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b17-d11-t12", "auto-b21-d8-t15"],
+      "zh": "仓里少了八万石粮，十名仓吏都说闹了鼠灾。我拿出一张空白赦书：“第一个带我去看老鼠的，拿走。”最老的仓吏领我走了两条街，停在了我家门口。",
+      "en": "Scarce provisions: the person who did the work must publicly accept a rival's reward. Give only the first defector a way out. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b1-d7-t0", "auto-b25-d1-t3"],
+      "zh": "哥哥分走了两间瓦房，我只要了院子里那口井，还有准谁来打水的权利。第二天，县汽水厂的采购员骑了三十里路来找我。他带着一份合同，要包下这口井十年。",
+      "en": "Who owns the family assets: the person who did the work must publicly accept a rival's reward. Trade a concession for control of the next choice. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b20-d13-t13", "auto-b1-d7-t0"],
+      "zh": "替侯府担下私吞善款的罪名后，我被赶出了族学。领头逐我的先生，转身领了朝廷的褒奖。我只提了一个要求：请得了好处的那位签个收条。等人落了笔，我才翻到背面。上一位经手人，三天前刚被抓走。",
+      "en": "A ruined reputation: the person who did the work must publicly accept a rival's reward. Turn a promise into a signed liability. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b33-d19-t8", "auto-b14-d12-t0"],
+      "zh": "失踪案结案那晚，冒领线索奖金的同事把唯一的证人赶了出去。第二天，他让我在结案书上署名。我只提了一个要求：请得了好处的那位签个收条。等人落了笔，我才翻到背面。上一位经手人，三天前刚被抓走。",
+      "en": "Control over a verdict: the person who did the work must publicly accept a rival's reward. Turn a promise into a signed liability. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b31-d8-t5", "auto-b33-d19-t8"],
+      "zh": "三家人都来认我这个失散的女儿。我分别告诉他们，娘留下的银子埋在三个地方。夜里我在屋顶守着。举着火把把三处都挖了一遍的，是养了我十五年的师父。",
+      "en": "Kinship and belonging: the person who did the work must publicly accept a rival's reward. Trace a leak with different versions of a detail. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b36-d5-t14", "auto-b31-d8-t5"],
+      "zh": "将军逼我在军饷簿上补三千个手印，不然就按逃兵论处。我求他写道军令，好让下面的人信服。他盖完印才想起，那三千人的抚恤银，上个月是他亲自领的。",
+      "en": "Military credit and command: the person who did the work must publicly accept a rival's reward. Turn pressure into evidence against its author. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b3-d18-t15", "auto-b22-d6-t12"],
+      "zh": "我追回了十万两赈银。论功行赏那天，押送银车的官差领了赏，我得了一张车马费的欠单。我请对方发誓，今天定的规矩，明天轮到自家人也一样算。誓才发完，我就把排在下一位的名单亮了出来。",
+      "en": "Reward for a public service: the person who did the work must publicly accept a rival's reward. Apply today’s pledge to the winner’s family tomorrow. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b32-d3-t3", "auto-b13-d17-t13"],
+      "zh": "老太太说，天亮后请族老来改族谱，让外室的儿子认在我娘名下。我把香点上：“何必等天亮？趁我娘还没咽气，让她亲口应一声。”床榻里伸出一只手，掀开了帐子。",
+      "en": "Succession within a family: the person who did the work must publicly accept a rival's reward. Move the deadline ahead of the cover-up. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b43-d15-t6", "auto-b16-d11-t5"],
+      "zh": "庆功会上，主管拿着我的方案领了奖金，还点名让我分享一下失败经验。有人贴着我的耳朵说，敢翻旧账就让我全家没饭吃。我说耳背，请他大声些。帘子后头，记事的人换了张纸。",
+      "en": "Stolen credit at work: the person who did the work must publicly accept a rival's reward. Turn pressure into evidence against its author. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b10-d17-t1", "auto-b11-d18-t9"],
+      "zh": "县里只送一个人去省城培训。成绩榜上，我的名字被红纸盖住，贴上了校长外甥的名字。我当场认了错，说自己还多领了一笔钱。为了坐实这笔小钱，他们不得不把封了五年的总账抬出来。头一个变脸的，是催我认错的人。",
+      "en": "A public ranking: the person who did the work must publicly accept a rival's reward. Confess to a small error to force a larger audit. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b27-d4-t5", "auto-b19-d18-t7"],
+      "zh": "弟弟抢了我的太子之位，头一晚便哭着来还我。他从袖里掏出东宫的起居注：“哥，怎么前头六任太子，过的都是同一个生辰，死的也是同一天？”",
+      "en": "A contested regency: the person who did the work must publicly accept a rival's reward. Make the winner beg to undo the deal. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b28-d6-t1", "auto-b40-d8-t10"],
+      "zh": "恩师升任首辅，第一件事便是当众逐我出门。我磕了三个头，把替他保管了十年的书箱交给了来抄我家的御史。御史看了一眼箱底，连夜改道去了首辅府。",
+      "en": "Office versus actual power: the person who did the work must publicly accept a rival's reward. Sever the tie and withdraw its protection. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b29-d2-t4", "auto-b31-d5-t13"],
+      "zh": "太后给我和小侯爷赐婚，他说要替亡妻守满三年。我请太后准了，又求她今日就把亡妻的牌位请进祠堂。小侯爷慌了。替我端茶的丫鬟手一抖，也慌了。",
+      "en": "A disputed engagement: the person who did the work must publicly accept a rival's reward. Move the deadline ahead of the cover-up. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b26-d14-t5", "auto-b23-d4-t11"],
+      "zh": "比试是我赢的，掌门却选了小师弟做继承人。按门规，我还得替他守第一夜山门。我嫌给得还不够，提议把往后三年的份也一并给了。众人喜出望外，直到我问：“那前三年欠下的，也归一个人还吧？”",
+      "en": "A contested leadership role: the person who did the work must publicly accept a rival's reward. Give the winner more power and the full cost. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b12-d9-t4", "auto-b18-d12-t10"],
+      "zh": "合伙人登报说我和厂里再无瓜葛。当天我便把挂在厂门口的商标摘了下来。下午供销社来拉货，见包装上没了那只燕子，连车都没熄火。",
+      "en": "Control of a business: the person who did the work must publicly accept a rival's reward. Sever the tie and withdraw its protection. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b8-d10-t2", "auto-b32-d3-t3"],
+      "zh": "我找到的灵脉归了大师兄。宗主夸我识大体，赏了我一把挖矿的铲子。我点头，只换一个条件：往后再有这样的好事，由我定下一个人选。众人一口应了。我当场叫进来一个他们最不想见的人。",
+      "en": "Access to cultivation resources: the person who did the work must publicly accept a rival's reward. Trade a concession for control of the next choice. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b16-d11-t5", "auto-b8-d10-t2"],
+      "zh": "朝廷把全县口粮调走，又命我照常开粥棚。我这回没再卖自家的田，空着锅等到了晌午。第一个等不及的竟是运粮官：“你不添米，我这三年的账怎么平？”",
+      "en": "Scarce provisions: the person who did the work must publicly accept a rival's reward. Refuse the unpaid work that held the deal together. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b11-d18-t9", "auto-b28-d6-t1"],
+      "zh": "我追回了十万两赈银。论功行赏那天，押送银车的官差领了赏，我得了一张车马费的欠单。我带头鼓掌，又请大家作个见证。领好处的人要当众讲一遍事情的经过。才说到第二句，人群里就有人喊：“那天你明明在我家！”",
+      "en": "Reward for a public service: the person who did the work must publicly accept a rival's reward. Make the beneficiary commit in public. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b24-d15-t9", "auto-b30-d10-t8"],
+      "zh": "庆功会上，主管拿着我的方案领了奖金，还点名让我分享一下失败经验。我笑着道了喜，私下却把三个不同的日子分别告诉了三个亲信。第二天，对家偏偏赶在最早的那个日子动了手。",
+      "en": "Stolen credit at work: the person who did the work must publicly accept a rival's reward. Trace a leak with different versions of a detail. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b4-d3-t14", "auto-b3-d18-t15"],
+      "zh": "世子落水，三个乳母一口咬定是我推的。我说第一个肯带我去见真世子的人，赏金百两。最年轻的那个立刻开口：“夫人，您要见哪一个？”",
+      "en": "Succession within a family: the person who did the work must publicly accept a rival's reward. Give only the first defector a way out. Who breaks ranks first?"
+    },
+    {
+      "ids": ["auto-b30-d10-t8", "auto-b10-d17-t1"],
+      "zh": "我找到的灵脉归了大师兄。宗主夸我识大体，赏了我一把挖矿的铲子。我带头鼓掌，又请大家作个见证。领好处的人要当众讲一遍事情的经过。才说到第二句，人群里就有人喊：“那天你明明在我家！”",
+      "en": "Access to cultivation resources: the person who did the work must publicly accept a rival's reward. Make the beneficiary commit in public. Who breaks ranks first?"
+    }
+  ],
+  "stories": [
+    {
+      "title": "选太子那天，我告了传旨的人",
+      "genre": "历史权谋",
+      "hook": "父皇在病榻上出了最后一道考题。天亮之前，谁能把他从宫里偷出去，谁就是太子。皇兄们忙着调车备轿，我把宣旨的太监押进了大理寺。按祖制，圣旨得有人接。昨夜替我们接旨的那个孩子，七年前就葬在了皇陵里。",
+      "synopsis": "掌管皇室生死簿的小公主只想保住养弟。兄长们抢着证明自己能把皇帝带出宫，她却发现，考题要查的是谁曾把一个皇子带进宫。她得让那个孩子活着出庭，哪怕这会坐实母亲当年欺君。",
+      "emotion": "争储的痛快 → 发现名单有鬼 → 告倒对手却要赔上至亲",
+      "chapters": [
+        "当庭验接旨名册，逼三位皇兄承认昨夜都见过那个孩子。",
+        "查到一份七年前的空棺收据，收据上是母亲的私章。",
+        "孩子被领上殿，习惯性地把手藏进公主袖口。她当众叫了声弟弟，放弃免审的资格。"
+      ],
+      "strands": [
+        {
+          "motive": "争同一个位置的人被迫同场受试。",
+          "pivot": "胜负之外再设红线，赢得太狠也会出局。",
+          "adapt": "把夺位写成限时考题，先让所有人忙着解错题。"
+        },
+        {
+          "motive": "被威吓的人要弄清对手到底有什么权力。",
+          "pivot": "他拿程序和来人的身份对照，先质疑处置资格。",
+          "adapt": "不跟兄长比速度，先查这道命令能否成立。"
+        },
+        {
+          "motive": "等候中的孩子想表现得像个大人。",
+          "pivot": "忍不住去抓衣袖，大人用一个小动作接住了他的不安。",
+          "adapt": "孩子一伸手就暴露了亲疏，迫使公主选边。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "公主交出生死簿，换弟弟在大理寺过一夜。皇兄争着送来替他作证的宫人，三人背出的证词连咳嗽都在同一处。",
+          "她让三位皇兄各封一座宫门，谁也不能接父皇出去。旧日抬棺人这才肯露面，他要护送的是七年前被送走的另一个孩子。",
+          "母亲承认借空棺偷运病儿出宫，却坚称带回的是原人。公主当庭撕开自己那页封签，请当年接生的老妇先认她。"
+        ],
+        "growth": "她习惯替弟弟作答。到最后一次审讯，她把凳子让给弟弟，自己坐到了待审席。",
+        "plant": "传旨人念到皇子生辰时咳了两声，弟弟下意识也跟着咳。",
+        "payoff": "宫人交代，那是教孩子背生辰时提醒他改口的暗号。被改过生辰的还有公主。",
+        "ending": "皇帝要抹去两个孩子的旧籍，换一家团圆。公主留着旧账，把两人的民籍交还生母。新太子登基那日，她和弟弟第一次从正门回宫探亲。",
+        "moves": [
+          "把合作前解除威胁的办法，用成三位皇兄自封宫门。",
+          "让被改写身份的人看到自己旧日的记录，主动打破背熟的证词。",
+          "把藏匿者被逼现身的危险，移给唯一能指认空棺去向的脚夫。"
+        ]
+      }
+    },
+    {
+      "title": "厂里把我辞了，怎么还要我发工资",
+      "genre": "年代文",
+      "hook": "一九八六年，印花厂给我办了最后一回欢送会。桌上八个凉菜，没摆我的筷子。我拎着饭盒去隔壁摆了个摊，专收厂里染坏的布。月底，财务科长端着碗蹲到我摊前：“小满，咱俩商量商量，这个月能不能先把废品款结了？等着给全厂开支呢。”",
+      "synopsis": "临时工要拿回三年欠薪。她把次品改成拼色书包，养活了一群被清退的女工。厂子靠卖次品给她续命，次品率却从两成涨到八成。有人在拿工友的饭碗赌她不敢停收。",
+      "emotion": "替人憋屈 → 凭手艺翻身 → 赚钱越快，越怕工友丢饭碗",
+      "chapters": [
+        "开席前收回自己的花样底稿，拿最后一笔工钱换走整车花布。",
+        "首批书包交货，拆开新一批废布，里面竟盖着合格章。",
+        "厂里派人催款，她带着工人开包验货，发现自己签过的旧验收单被人重复用了三年。"
+      ],
+      "strands": [
+        {
+          "motive": "出力的人只盼兑现一个微小承诺。",
+          "pivot": "活刚做完就被打发走，紧接着又听见别人获邀。",
+          "adapt": "把数年不公压到饭桌上那双缺席的筷子。"
+        },
+        {
+          "motive": "资源不多，守护者仍在权衡该先帮谁。",
+          "pivot": "受益的人已经决定换掉他，双方对付出的估价完全相反。",
+          "adapt": "最先被裁掉的人，恰好是最懂怎么救厂的人。"
+        },
+        {
+          "motive": "旁人只看见重复的苦活，劳动者却另有打算。",
+          "pivot": "动作积累到关口，辛苦才变成能看见的成长。",
+          "adapt": "把反复返工积累的眼力，变成识破次品骗局的本钱。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "她收布改包，跟供销社按卖出去的个数分钱。第一个月工友领的比在岗时还多，厂里连夜给废品仓换了两把锁。",
+          "老师傅教她不剪布，抽一根边纱就能看出布是先染坏还是后泼脏。她退回整车好布，自己的交货期却只剩五天。",
+          "她把识布法教给各校收货员，开包会变成验货会。副厂长拿出她当年的验收单，她承认第一批次品就是自己签的。"
+        ],
+        "growth": "她起初只认自己的欠条，后来肯把第一笔赔款记在自己名下，让工友敢说出各自签过什么。",
+        "plant": "散伙饭上她把饭盒提绳拆了，一截红纱系在钥匙上。",
+        "payoff": "旧纱只有一面着色。老师傅把它和仓里的整匹布一比，找出被拿去反复报损的同一批货。",
+        "ending": "厂里补发欠薪，她的铺子却赔光了违约金。第二年开学，第一笔新订单是学校请她带着女工做耐磨的书包底，按件付现。",
+        "moves": [
+          "把单笔买卖改成长久分账，解释工人为什么舍不得停收次品。",
+          "借巧劲绕开硬碰硬的对抗，用一根纱验布保住整批货证。",
+          "把原来能独占的诀窍教给买家，让造假的人再也挑不了验货员。"
+        ]
+      }
+    },
+    {
+      "title": "京城第一媒人，专替姑娘退亲",
+      "genre": "古风言情",
+      "hook": "我被婆家赶出门那日，京城六家媒行都来问价。她们想买我那本陪嫁册，好教姑娘们避开我走过的弯路。我把册子撕成了六份。第三天，京中最难说亲的那位世子找上门：“你收了我六回银子，怎么还不来退我的亲？”",
+      "synopsis": "被逐的寡妇靠替人查婚书谋生。世子以为她能替自己解约，她却从六份账里发现，六家姑娘交出去的押聘钱最后都进了同一座善堂。一个要退婚自救，一个想护住母亲的清名，两人约定先办完彼此最不肯办的那桩案子。",
+      "emotion": "众人看笑话 → 丑事成了独门生意 → 顾客和查账人互相动了真心",
+      "chapters": [
+        "拆卖陪嫁册时故意各留一处缺页，等买主回来补证。",
+        "世子拿齐六份上门，指着缺的那页说上头有他娘的手印。",
+        "姑娘们来领回押金，账上第一位受害者却是世子的母亲。她至今仍在替人说媒。"
+      ],
+      "strands": [
+        {
+          "motive": "旁人习惯拿一桩婚事衡量女人的命好不好。",
+          "pivot": "原先的羡慕骤然变成围观，失去的不止住处。",
+          "adapt": "把围观者的好奇心变成第一批订单。"
+        },
+        {
+          "motive": "做买卖的人想留住嘴上说不再来的熟客。",
+          "pivot": "不纠缠旧账，抛出下回才有的好处，令对方主动追问。",
+          "adapt": "册子拆开卖，缺页留下再见的理由。"
+        },
+        {
+          "motive": "被示好的人急着保护自己的时间。",
+          "pivot": "他先拒绝了对方根本没提的要求，关系被重新定义。",
+          "adapt": "让最像来提亲的客人偏偏来求退婚。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "六名姑娘各拿一角婚书回家讨钱，六个爹却都叫女儿别追。媒人索性开了一场退亲宴，请收钱的人来签收退回的庚帖。",
+          "世子母亲签下第一张欠条。她当年拿不回押金，只能介绍下一个姑娘填自己的窟窿。如今六家相约闭口，等第七个新娘进门。",
+          "世子主动求娶媒人，好让她扮第七个新娘查账。她当着众人拒婚，请那六名姑娘推举一人，直接去善堂接管柜台。"
+        ],
+        "growth": "她原以为替人退掉坏亲事便算功德，后来肯为一个仍愿出嫁的姑娘，把自己定的退亲规矩改掉。",
+        "plant": "媒人每撕下一页都在纸角留半只指印，世子以为她在防他赖账。",
+        "payoff": "六张纸角刚好拼成一圈，印主是同一位收钱人。世子母亲先认出自己按过的那一半。",
+        "ending": "善堂用铺租分年还钱，世子给母亲做了担保。最后一张欠条销清，他又去求亲，这一回媒人让他先读完她亲笔写的分产条款。",
+        "moves": [
+          "把借款人当面签认的矛盾改成退亲宴上谁肯领回庚帖。",
+          "让合伙的好处和流言的压力同时落在六家人身上，逼出沉默的理由。",
+          "用临时发现的共同利益促成合作，再让女主拒绝以婚姻换取同盟。"
+        ]
+      }
+    },
+    {
+      "title": "我替天下穷县投了最后一票",
+      "genre": "历史权谋",
+      "hook": "朝廷撤县，百姓投豆。别县请来哭得最响的老人，我县给我凑了十七两银子，叫我进京买一张嘴。我真买了。卖主是个哑巴，怀里抱着半块石碑，上面刻着我们县三十年前就已经撤了。",
+      "synopsis": "借住县衙的小吏若不能保住县名，收养他的七百户人家便要重缴三十年的寄籍钱。他花掉盘缠换来一名不会开口的证人，却得先证明自己有资格替一个不存在的县申辩。",
+      "emotion": "荒唐好笑 → 全县押上家底 → 有了翻案凭据却无处递状",
+      "chapters": [
+        "到京才知投豆只认在册户，七百户全是寄籍。",
+        "石碑与户册对上，三十年来县里交的税却一文没少。",
+        "小吏把自己告成冒领官俸的贼，终于让户部收下了第一份诉状。"
+      ],
+      "strands": [
+        {
+          "motive": "初来者以为自己终于获得了向往的身份。",
+          "pivot": "能否留下却取决于一群旁观者的评价，喜悦突然有了期限。",
+          "adapt": "把行政存废变成让外人投票的公开竞赛。"
+        },
+        {
+          "motive": "新得的优势让人以为困局已解。",
+          "pivot": "兑现优势恰好缺一件最基础的东西，狂喜立刻落空。",
+          "adapt": "给小吏真凭据，却抽走递状资格。"
+        },
+        {
+          "motive": "出门的人必须守好一笔集体凑出的路费。",
+          "pivot": "衣着与怀中财物的反差，让一笔小钱有了许多人的重量。",
+          "adapt": "每花一文，读者都知道是谁掏空了口袋。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "户部要追赃，小吏请他们先把发俸的人传来。发俸的竟是隔壁县衙，七百户人的税养着两套班子。",
+          "他被许诺一个真缺，只要把县名让出去。哑巴在公堂上把石碑翻过来，背后密密麻麻都是历任小吏的刻痕。",
+          "投豆那日，他撤了自家的碗，改请七百户各带一只空碗上堂。邻县也端来空碗，两边都欠着同一年的赈粮。"
+        ],
+        "growth": "他一直想替乡亲赢一回。真能做官时，他先教会乡亲怎样把他投下去。",
+        "plant": "哑巴每领一回工钱便在碑背刻一横，说是怕忘。",
+        "payoff": "小吏请各县脚夫认领自己的刻痕，拼出三十年从未中断的运粮路。",
+        "ending": "朝廷准许两地分仓缴税，旧县名依然撤掉。新仓第一次选管事，小吏只得一粒豆，哑巴把剩下的全推给了教他们认账的姑娘。",
+        "moves": [
+          "让想混在人群里脱身的人被点名，接着给他一次真正的去留选择。",
+          "把看似坚不可摧的外壳换成官印，揭去印纸才看得出是同一笔欠粮。",
+          "把接班人能独立办事的欣慰写成落选后的一顿庆功饭。"
+        ]
+      }
+    },
+    {
+      "title": "重回八零，我把仇人送上了大学",
+      "genre": "年代文",
+      "hook": "上辈子骗走我录取通知书的人，这回又捧着信来了。我替他买了去省城的票，给他塞了一兜茶叶蛋，还特意把他送进了考场。监考老师看看他，又看看我：“这位同学，你怎么来了两次？”",
+      "synopsis": "女主想让冒名顶替的人亲自留下证据，可她上辈子记住的题目一道也没考。唯一能证明身份的，是她娘三年来替学校洗被单攒下的一摞小票。每张领洗单背面都有女儿练的字。",
+      "emotion": "旧怨重逢 → 等着看对手露馅 → 自己也得从头证明自己",
+      "chapters": [
+        "冒名者参加入学复核，女主拿着另一张准考证坐到他旁边。",
+        "临时换题，两人都答不出最后一问。对方反咬她偷了材料。",
+        "洗衣单按月铺满办公室，笔迹变化还原出另一名替人填写档案的老师。"
+      ],
+      "strands": [
+        {
+          "motive": "报喜的人期待朋友分享喜悦。",
+          "pivot": "接信人还记得两人的死仇，同一封信里藏着两种时间。",
+          "adapt": "让女主热情送行，读者知道她为什么笑。"
+        },
+        {
+          "motive": "自认占尽先机的人想凭旧经验走捷径。",
+          "pivot": "当地的制度和真正的考试都不按预想走，优势落空。",
+          "adapt": "换卷让重来一次也不能躺赢。"
+        },
+        {
+          "motive": "收集者想长期积累，又不愿引人注意。",
+          "pivot": "小额重复的动作拼出远超旁人想象的储备。",
+          "adapt": "把一张没用的旧纸，积成连续三年的身份凭证。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "她把老师也列作证人，请他再给全班誊一遍志愿。三份家长签字都是他的手笔，其中一份却出自母亲授意。",
+          "母亲当年拿到过一张返城介绍信，条件是把女儿的升学名额留给别人。她没走成，换名额的字据却还有效。",
+          "县里答应单独补录她，只要别再追问。她带全班回校重填志愿，先替从没念过书的母亲领了一张识字班的报名表。"
+        ],
+        "growth": "她回来是要逼母亲承认偏心，后来学会听完母亲当年没能说出口的条件。",
+        "plant": "洗衣单背面每到腊月就会换一种生硬的笔迹，横画总往下坠。",
+        "payoff": "那是母亲趁放寒假练写自己的名字。她在新证词上亲笔签字，旧字据上代签的名字再也瞒不住。",
+        "ending": "她放弃那次单独补录，复读一年考回省城。报到那天，母亲写来的第一封信只有五个字，家里我当家。",
+        "moves": [
+          "用迟迟不落实的调动承诺，解释母亲当初为什么会在空纸上按印。",
+          "把一个人冒险牵连家人的难题放进补录谈判，让全班共同作证。",
+          "用过年时才舍得拿出的好东西作进度标记，串起几次寒假学字。"
+        ]
+      }
+    },
+    {
+      "title": "和离后，前夫成了我的陪嫁账房",
+      "genre": "古风言情",
+      "hook": "我再嫁那天，前夫混进了陪嫁的队伍。丫鬟问我要不要叫人撵走。我说不忙，先叫他算算，上回和离他少分我多少银子。半个时辰后，他把算盘一搁：“连本带利，够你把新郎也赎出来。”",
+      "synopsis": "女掌柜为救一位欠契的旧友办了场假婚礼。前夫隐姓埋名来补过，偏偏最懂她那套假账。两人得把当年伤了彼此的本事用来解开一串卖身契，第一次学着把去留交给对方。",
+      "emotion": "旧人撞喜事的窘迫 → 默契重现 → 终于敢说不愿意",
+      "chapters": [
+        "前夫识破假嫁妆，却替她填平唯一一笔真亏空。",
+        "丫鬟当众指出女主替人做主的毛病，新郎原来另有打算。",
+        "假婚礼照办，席上却把所有契书交还本人。前夫最后一个领到，纸上是他当年的休书。"
+      ],
+      "strands": [
+        {
+          "motive": "想留在旧爱身边，又怕重犯强求的错误。",
+          "pivot": "放弃原有身份换来接近的机会，却必须承担被拒绝的风险。",
+          "adapt": "前夫只能以雇工身份听她差遣。"
+        },
+        {
+          "motive": "照料伤者的人既心疼又不肯偏袒。",
+          "pivot": "离他最近的人先替对手讲道理，迫使读者重看是非。",
+          "adapt": "让最忠心的丫鬟质问女主是否也在替人做主。"
+        },
+        {
+          "motive": "两个人都想给对方留台阶。",
+          "pivot": "受罚的主动凑近，施罚的故意落空，旁人一眼看穿默契。",
+          "adapt": "外人眼里的婚礼，是两位老搭档合演的一台戏。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "休书背面写着一笔无主欠银。掌柜赶去还钱，旧友却把她挡在门外，她攒了六年才做成的赎身局被这场假婚事搅黄了。",
+          "前夫从两套契书里找出空当，能把债转到自己身上，但新契落印前旧债主随时可以反悔。旧友坚持由她来排赎人的次序。",
+          "债主摆宴要她承认假婚，换前夫免债。掌柜挪走主桌，把席钱当场结给做菜的、抬轿的和唱曲的，第一批人就用工钱赎了自己。"
+        ],
+        "growth": "她从替人定去处的好东家，学成一个会把账算清、把笔递出去的合伙人。",
+        "plant": "前夫每次算完都把算盘最右边的一颗珠子拨回来，说是留作零头。",
+        "payoff": "每颗零头都是他当年漏算的一日女工钱。旧友照数补上六年，自己成了最大的债权人。",
+        "ending": "假婚散席，旧友买下铺面让众人按工入股。前夫的工契届满，掌柜问他愿不愿意留下吃饭，他先把账房钥匙还给了她。",
+        "moves": [
+          "把中途可能逆转的救人过程移入债契交接，制造两次落印间的危险。",
+          "让最怕出席聚会的人在席间主动开口，改变谁有资格作证。",
+          "把对实际掌控力的争夺改为谁管账、谁持钥匙、谁能决定离开。"
+        ]
+      }
+    },
+    {
+      "title": "京城断水，我从井底升了官",
+      "genre": "历史权谋",
+      "hook": "我在宫里淘了十年井，头一回上朝，文武百官都跪着。不是跪我，是跪我脚上的泥。陛下说京城已经大旱三年，这泥要是从宫井里带出来的，就得有位大人把脑袋留下。",
+      "synopsis": "清井匠要在日落前替全坊续上用水的铜牌。他发现贵人的花圃里常年有水，自己十年疏过的暗渠竟全通向同一片荒地。揭开偷水案会砸了师父的饭碗，沉默则要全坊替人买水。",
+      "emotion": "小人物被轻视 → 一点泥巴值千金 → 翻案也得付人情债",
+      "chapters": [
+        "用一双湿靴子换到半天查井的权力。",
+        "循历年修井工钱找到荒地，那里埋着整条老渠的分水图。",
+        "日落前铜牌被收走，师父拿出十年前的第一张工单，签名竟是清井匠自己。"
+      ],
+      "strands": [
+        {
+          "motive": "一方只看成果出现的时间，另一方在意事前的投入。",
+          "pivot": "一句家常拌嘴把看不见的多年准备翻了出来。",
+          "adapt": "一双湿靴背后是十年摸清的水路。"
+        },
+        {
+          "motive": "底层求生者的价值常被居所和身份遮住。",
+          "pivot": "一个旁人不肯接的日常难题，显出其不可替代的专长。",
+          "adapt": "能进到井底的人才有资格解释京城的旱情。"
+        },
+        {
+          "motive": "辛苦攒下的资源本要应付即将到期的支出。",
+          "pivot": "损失刚出现，下一笔强制扣款已经开始倒数。",
+          "adapt": "查出真相不够，还要赶在全坊失去用水权前交差。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "他照工单掘出暗渠，放水半个时辰，荒地上便挤满了接水的妇孺。师父十年养活的竟是一处没上户册的流民营。",
+          "坊里出钱雇他封渠。营里开出更高工钱请他开渠，两边的定钱都盖着同一枚花圃的戳。",
+          "大旱复审，他让贵人先选要封哪道闸，再请两边百姓各守一头。闸才落下，花圃地底的私池就把御街顶裂了。"
+        ],
+        "growth": "他从只管照单干活的学徒，变成肯把自己签过的假工单贴上坊门的人。",
+        "plant": "工单上写着清淤三车，他记得那年自己力气小，推的是独轮小车。",
+        "payoff": "车行留存的租据却收了三辆大车的钱，多出的运力恰好够拖走挖池的土。",
+        "ending": "师徒因造假同罚修渠。第一口公井开时，流民营领到了第一块有自家坊名的铜牌，花圃也领到一块，排在末尾。",
+        "moves": [
+          "把执法者当街失威的转折放在落闸后，叫查水的人先救自家院子。",
+          "把插队托关系改成两头抢同一名匠人，顺着两笔定钱追到出资人。",
+          "借身份改变才获得内部资格的办法，让流民成为有份查水账的坊民。"
+        ]
+      }
+    },
+    {
+      "title": "分家那天，我扛走了雪花屏",
+      "genre": "年代文",
+      "hook": "分家我只要了那台坏电视。爹说我没出息，弟媳笑我眼皮子浅。当天晚上，半条街的人都来我家看雪花。等到七点零三分，雪花里准时响起了厂长的声音：“二车间那批赔偿金，到底是谁领走了？”",
+      "synopsis": "因工伤被赶出家门的绕线女工，靠修家电重新挣饭吃。她发现每逢厂里试播内部节目，家里这台电视就能收到声音。弟弟要结婚，赔礼的彩电从哪儿来，恰好能解开赔偿款失踪的谜。",
+      "emotion": "寒心 → 看热闹变追真相 → 要公道得先让家丑见光",
+      "chapters": [
+        "家人怕她拖累弟弟，把坏掉的老物件折成她的全部家产。",
+        "她替邻居修好电视，发现只有工伤户分到的这一批机器能收到厂内试播。",
+        "厂长在镜头前重念领款名单。弟弟跑来拔电，屏幕上刚好跳出他的新房门牌。"
+      ],
+      "strands": [
+        {
+          "motive": "一家人把能不能继续出力当成留人的标准。",
+          "pivot": "失去劳动力的一刻，亲情变成催人搬走的理由。",
+          "adapt": "分家先把伤者的生活推到最低点。"
+        },
+        {
+          "motive": "理亏的人急于摆脱心虚。",
+          "pivot": "越是大声嫌弃对方，越让人怀疑她在掩饰什么。",
+          "adapt": "弟弟越嫌那台机器碍事，越显得怕它开机。"
+        },
+        {
+          "motive": "家人想维持的体面，先由一件昂贵物品建立。",
+          "pivot": "同一间屋里的破碎日用品随即戳穿体面。",
+          "adapt": "让坏电视同时承载家境、分配不公和证据。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "她不肯白拿弟弟送来的新机器，按废品价买回旧机芯。修到第七台，七张编号贴纸底下露出同一批赔偿物资的印记。",
+          "工伤户请她代卖电视，厂里拿来两份合同，一份按新机抵赔款，一份按废件收回。签字的中间人是她一直护着的师娘。",
+          "除夕试播，她把修好的电视摆到家属院，让每户报出领机号。弟媳从婚房抱来唯一一台原封的新机，拆箱单上还有第二个收货地址。"
+        ],
+        "growth": "她开张时只敢收零件钱，最后敢向最亲的人开出工时单，也敢把应得的钱退还给受损的人。",
+        "plant": "每台坏电视的后盖内侧都有半个蓝粉笔圈，她以为是师父给徒弟留的记号。",
+        "payoff": "七块后盖按出厂顺序排好，蓝圈连着仓库验收日期。货还没发，退货手续已经办完。",
+        "ending": "赔偿按原数重核。她拿补款租下临街的修理铺，弟媳成了第一个学徒。新店开门七点零三分，柜上那台旧电视终于有了画面。",
+        "moves": [
+          "把亲友白送也坚持付钱的选择写成旧机芯来源可查的关键。",
+          "让做惯粗活的人细拆贵重电器，用手艺赢得工伤户的信任。",
+          "把两份合同里的不同计价方式叠起来，让一批机器被赚两次钱。"
+        ]
+      }
+    },
+    {
+      "title": "我不写情诗后，满京城都退了亲",
+      "genre": "古风言情",
+      "hook": "京城有条新规，女子代写情诗，罚银十两。告我的人是未婚夫。我认罚，当堂交了三百两。县令正夸我爽快，我把三十封回信推过去：“劳烦大人照章办事，这三十位公子的诗，也是我写的。”",
+      "synopsis": "替人代笔的姑娘想攒够开书铺的本钱。禁令一出，曾经靠她诗名定亲的人抢先撇清关系。一位多年只会回她白纸的客人却来拜师，托她教自己认出未婚妻一笔一画里的求救。",
+      "emotion": "委屈变笑场 → 代笔背后有人求救 → 两个写信的人终于肯署真名",
+      "chapters": [
+        "三十家来赎信，唯独一封无人认领。",
+        "她发现每次回信少掉的一个字，能拼出一处不许外人进的宅院。",
+        "白纸公子拿出自己的婚书请她认字，落款和她失踪多年的启蒙先生一模一样。"
+      ],
+      "strands": [
+        {
+          "motive": "被贬低的人要追问一段关系从何而来。",
+          "pivot": "失势时遭嫌弃的本事，恰是当年对方攀附的原因。",
+          "adapt": "未婚夫告的就是他最先买走的那首诗。"
+        },
+        {
+          "motive": "原有前途已定，一次亲眼所见却动摇了信念。",
+          "pivot": "表面照旧做事，私下为另一个目标重新求学。",
+          "adapt": "惯于代笔挣钱的姑娘转而研究信中缺失的字。"
+        },
+        {
+          "motive": "受罚者不愿把特定身份当成认错的理由。",
+          "pivot": "她让训斥者先解释同一行为为何有两种标准。",
+          "adapt": "用三十份罚金把单向禁令推到所有买家面前。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "她替三十位公子重写认罚书，按手印的却只有二十九人。白纸公子带她去见未婚妻，姑娘开口便叫她同窗。",
+          "当年的先生靠替闺阁女子写诗筹钱办学。如今有人抢先认领诗稿邀功，把学堂的住址也交了出去。公子求她先别登报澄清。",
+          "她答应拖到上元，暗中把诗稿印成留白的习字帖。公堂验笔时，三十名姑娘各补一字，把困在院里的先生请到了堂前。"
+        ],
+        "growth": "她原以为能替人写尽心事，直到听见被救的姑娘说，她只想亲手写一次拒婚书。",
+        "plant": "白纸公子的回信从来不折，纸上有一排排深浅不一的小凹痕。",
+        "payoff": "拓印后显出姑娘练字的痕迹。她借公子送出的白纸，一笔一画教外面的人认准暗号。",
+        "ending": "禁令改为追究冒名者。姑娘接掌学堂，代笔人开了书铺。公子来取订的第一套字帖，末页是她第一次署自己名字的情诗。",
+        "moves": [
+          "把两家结盟的试探变成师生互认，旧日恩怨逼双方拿出可信的凭据。",
+          "借抢功的时间差让诗稿提前流出，使救人的好事反过来害了先生。",
+          "把拖延翻脸以便撤离的做法变成上元之约，留出转移学生的时间。"
+        ]
+      }
+    },
+    {
+      "title": "行宫沉了，早朝照开",
+      "genre": "历史权谋",
+      "hook": "天亮前，三百名京官挤在一条渡船上等着接驾。对岸忽然升起了白旗。船夫把我扯到一旁，递来两本起居注：“两边都说陛下在自己船上。大人，咱们今天记谁迟到了？”",
+      "synopsis": "负责记考勤的末等小吏，得在退潮之前让百官下船点卯。原定的行宫已经沉没，两道相反的诏令又同时抵达。他决定先点出谁没来，用一张缺席名单找出昨夜真正的御船。",
+      "emotion": "失去落脚处 → 满船各怀鬼胎 → 一个小吏掌握了谁能上岸",
+      "chapters": [
+        "两艘船同时要百官过去，第一位抢着下船的人却把官靴扔进水里。",
+        "他依旧例登记缺席者，发现掌管御膳、御药的两班人全在册上，唯独洗衣的没来。",
+        "退潮露出旧码头，晾衣绳上挂着三百套湿官服，正好和船上的人一一相配。"
+      ],
+      "strands": [
+        {
+          "motive": "一行人把生路押在同一个去处。",
+          "pivot": "最后一条可靠消息恰好否定了他们的目的地。",
+          "adapt": "船还没靠岸，接驾的地方先没了。"
+        },
+        {
+          "motive": "乘客本想留在熟悉的空间保命。",
+          "pivot": "规定却同时要求暂时离开和限时返回，安全处不能久守。",
+          "adapt": "退潮前必须登岸点名，逼所有人做选择。"
+        },
+        {
+          "motive": "人群在同一场意外里各自寻找解释。",
+          "pivot": "猜测互相传染，却有人先担心极其私人的小事。",
+          "adapt": "用每个人最先护住的东西泄露不同的政治立场。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "小吏照湿衣领口的补丁点名，船上少了一个官，多了一个替身。两边使者都说只要他改一笔，失踪的父亲便可回来。",
+          "渡船进水，百官得凑钱买木料。最吝啬的几个小官却肯拿出一整船的修缮费，原来行宫沉前已有人向他们收过一次。",
+          "他在两岸之间敲响朝钟，邀双方当众报出尚未下船的人。两份名单一比，多出来的那一班，正在水下的旧仓里救人。"
+        ],
+        "growth": "他原来点卯是为了扣别人的俸，后来肯为一个不在册的洗衣妇担下延误早朝的罪。",
+        "plant": "船夫说，衣服可以换，洗衣人缝在右腋下的布扣别乱剪。",
+        "payoff": "布扣里藏着渡船票根。失踪者买的是回程票，昨夜他们都曾上过岸，又折回去救人。",
+        "ending": "两道诏令分属沉船前后，先撤百官、再救船工。父亲带着最后一批人上岸，小吏交出两份名册，第一次把死去的役夫也报了名。",
+        "moves": [
+          "借一次寻常照面可能成为永别的遗憾，把认领湿衣写成清点生死。",
+          "把共同出资修补住处变成凑钱修船，谁肯多付一份便露出破绽。",
+          "从人群里还有谁没出来入手，让两边使者暂停争执共同报数。"
+        ]
+      }
+    },
+    {
+      "title": "报到第一天，我领了自己的抚恤金",
+      "genre": "年代文",
+      "hook": "考了七年，我总算端上了铁饭碗。去县里报到，办事员找了半天，给我开了张抚恤金领条。“你弟你妹每月都来，今天怎么舍得叫你自己来了？”我低头一看，烈属那栏贴的，还真是我昨天才照的相。",
+      "synopsis": "好不容易考上岗位的姐姐得在报到期限前证明自己活着。弟妹靠这笔钱念完了书，打死不肯说是谁替他们填的表。她一路倒查每一笔花销，才知道有人用她的名字，给整个矿区的孤儿发了七年生活费。",
+      "emotion": "上岸的喜悦骤停 → 怕亲人骗自己 → 不知道该不该揭穿恩人",
+      "chapters": [
+        "新单位要她先销掉死亡登记，老单位却要求本人到场退回全部抚恤金。",
+        "弟妹带她去看七年存折，取款日全是矿区学校开学的前一天。",
+        "她把领条剩下的两毛钱拿去存回，柜员调出总户，户名竟是新单位的招工办。"
+      ],
+      "strands": [
+        {
+          "motive": "刚兑现长期努力的人只想守住成果。",
+          "pivot": "意外偏偏发生在成功之后，比从没成功更让人不甘。",
+          "adapt": "把铁饭碗送到手边，再用一张表拦住报到。"
+        },
+        {
+          "motive": "年幼的家人想留住唯一能依靠的人。",
+          "pivot": "当事人还不清楚处境，已经先听到别人需要她活下去。",
+          "adapt": "女主要自证清白，也不肯让两个孩子流落街头。"
+        },
+        {
+          "motive": "人到紧要关头还惦记没享用的小钱。",
+          "pivot": "琐碎遗憾打破沉重气氛，露出人物真实的生活欲望。",
+          "adapt": "让追查巨款的突破口落在舍不得丢的两毛钱上。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "招工办认了总户，却说只有死者家属能查分户。她找来每月替弟妹签字的门卫，发现老人连她惯用哪只手都填对了。",
+          "她逐户走访，画出一张矿区孩子的去向图。有人已经挣了工资，还在领钱。顺着汇款单找过去，那笔钱每月又养了两个刚入学的孩子。",
+          "矿上答应替她恢复身份，条件是交出全部领款名单。她把每笔钱的去向逐项贴出，姓名一栏全空着，第一个到场签名的是弟弟。"
+        ],
+        "growth": "她恨弟妹拿自己的死讯过日子，后来才肯听他们讲，在那七年里他们怎么轮流当别人的姐姐。",
+        "plant": "门卫每天交班都要绕桌一圈，把笔搁到来人顺手的一边。",
+        "payoff": "旧表左边有一排压痕。老人认出那天填表的左撇子正是她自己，七年前她签的是自愿捐出招工补助的申请。",
+        "ending": "招工办承认挪用申请表造册，撤掉假死登记。她补办报到，第一份工资寄给弟妹，两人商量半天，终于肯拿去照了张全家福。",
+        "moves": [
+          "把转头时一个不协调的动作改成递笔习惯，提示填表者的真实身份。",
+          "让受过帮助的人拿着一笔笔生活账回来报信，补全钱款的流向。",
+          "把遇险后围拢取暖的办法移到听证现场，由领过钱的人轮流陪同作证。"
+        ]
+      }
+    },
+    {
+      "title": "奉旨认夫，我指了画上的死人",
+      "genre": "古风言情",
+      "hook": "进宫认夫之前，嬷嬷教了我三遍，千万别指左边那幅。我一进殿，左边空着，只好指了右边。满朝文武齐刷刷跪下去。屏风后有个男人轻轻笑了一声：“岳父大人，您把我的遗像挂反了。”",
+      "synopsis": "画师之女被父亲训练成替身，原想认完夫拿钱远走。被她指认的亡夫却要她重画自己死去那天的画像。她必须先分清父亲想让她认的是谁，再决定要不要替眼前的活人守一辈子寡。",
+      "emotion": "怕说错话 → 错得出奇好笑 → 最信任的人早已排好整场戏",
+      "chapters": [
+        "女主凭装裱手法认出两幅画出自同一人，画轴里都留了自己的小印。",
+        "亡夫请她复原画像，报酬是她十五年前被卖掉的第一张自画像。",
+        "她刮开旧画底色，看见父亲抱着两个长得一模一样的女儿，落款却在她出生的前一年。"
+      ],
+      "strands": [
+        {
+          "motive": "闯入者预先说出了自己最怕被怎样误会。",
+          "pivot": "刚迈过去，担心的事立刻照样发生。",
+          "adapt": "先把认错人的风险说透，进殿立刻兑现。"
+        },
+        {
+          "motive": "来客急于演好一个自以为熟悉的角色。",
+          "pivot": "几个相符细节让她更相信既定剧本，忙着照演而非验证。",
+          "adapt": "女主只顾背左右顺序，没问画像有没有被动过。"
+        },
+        {
+          "motive": "刚遭到伤害的人想知道对方是谁。",
+          "pivot": "认出是最近的家人后，问题才从身份变成动机。",
+          "adapt": "调换画像的人居然是教她认画的父亲。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "她照底画各画一张姐姐长大后的脸。父亲挑出一幅叫她烧了，那幅画的眼尾恰好有她一直点不好的那颗痣。",
+          "亡夫当朝请旨再娶她，逼父亲交出第一桩婚约。她为摆脱两人，接下修补后妃旧像的活，才知道每幅画都缺了同一名侍女。",
+          "她请父亲在御前补上侍女的脸。父亲只画了一只倒茶的手，她照着手上旧疤找到了画坊里替她磨墨十五年的哑妇。"
+        ],
+        "growth": "她习惯看父亲的脸色落笔，最后敢把一张没画完的脸交给当事人自己决定。",
+        "plant": "那枚小印边上缺了一角，父亲每回都让她蘸上朱砂补圆。",
+        "payoff": "底画上也有补圆的红点。印原来是姐姐的，画里的小女孩是姐姐教她临摹的旧像，年份无误。",
+        "ending": "哑妇认下妹妹，交出当年替嫁的婚书。两人联手替宫中画工讨回署名。那位被报死的夫君再来画像时，她请他按活人的价钱付账。",
+        "moves": [
+          "把上位者对一句气话的认真追究移进御前修画，让父亲再也搪塞不了。",
+          "把被迫公开心意的风险变成一场公开求婚，逼旧婚约露面。",
+          "用分茶的手势替一整幅肖像传情，让没有台词的姐姐自己作证。"
+        ]
+      }
+    },
+    {
+      "title": "全村只剩我一个壮丁，朝廷来征第三遍",
+      "genre": "历史权谋",
+      "hook": "县里第三次来我家征丁时，我把两张阵亡文书摆到了桌上。里正看了半晌，问我想拿哪张抵数。我说一张也不抵，劳您把我也写死。按新颁的抚孤令，家里死满三个，就能派一位京官上门验尸了。",
+      "synopsis": "抄书匠要找到失踪的兄长，只能让一个本来不会出京的人亲眼看见空坟。身为最后一个男丁，他既能以活人身份从军，也能以第三名死者的身份替全村申冤。两条路都要求妹妹替他撒一次谎。",
+      "emotion": "哭笑不得 → 期待钦差进村 → 当面认亲反而会断案",
+      "chapters": [
+        "主角给自己写祭文，妹妹偏在生辰上改了一笔。",
+        "验尸官到村，发现全村同一天死了三个儿子的人家竟有四十户。",
+        "抬棺进门的差役叫了妹妹的小名。她没敢回头，因为那声音属于已死的长兄。"
+      ],
+      "strands": [
+        {
+          "motive": "遭受处分的人试图弄懂眼前发生的事。",
+          "pivot": "手里的公文让上辈人的同类遭遇重新浮现，羞愤多了一层。",
+          "adapt": "两代人接过相似的文书，主角索性自己填第三张。"
+        },
+        {
+          "motive": "家人一直在等外出者回来。",
+          "pivot": "先是失联，再是新的死讯，撑家的责任逐个往下落。",
+          "adapt": "全家的希望和风险都压到最后一对兄妹身上。"
+        },
+        {
+          "motive": "参与者想拿到通往下一阶段的资格。",
+          "pivot": "规则列出两种达标条件，失败者也可能另有入口。",
+          "adapt": "把寻亲和验尸设成两套互斥的办事资格。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "长兄不肯相认，悄悄给妹妹塞了一张免役帖。她拿它去县里一试，才知道免的是将来丈夫家的兵役。",
+          "兄长靠替四十户送假死讯换来一条活路。如今有人出钱让他把最后一户也办完，妹妹若肯嫁，婚礼就是结账的日子。",
+          "抄书匠答应赴宴，把四十份祭文印在喜帖背后。接亲的队伍在空坟前停住，妹妹当众点名，山下修堤的民夫逐个应声。"
+        ],
+        "growth": "他本来指望妹妹撒谎保全自己。到最后，他在征册上写下自己的真名，让妹妹决定要不要揭穿长兄。",
+        "plant": "妹妹把祭文上的日子推后了一天，说那天是集日，烧纸便宜。",
+        "payoff": "集日县门不禁外乡人，修堤人能混进送亲队。她改的是全村人敢回来露面的日子。",
+        "ending": "冒领军饷的人落网，长兄自首作证。征册重造，妹妹撕掉免役帖去学刻版，第一件活是把存活的民夫名单印给每家一张。",
+        "moves": [
+          "让拿钱托人就能摆平一切的买主，在四十家同时上门时第一次失算。",
+          "用拒绝拿亲人的终身换前程这一步，改变妹妹在婚宴上的决定权。",
+          "借热闹里忽然冒出的丧礼装束，把一场喜宴翻成公开祭奠。"
+        ]
+      }
+    },
+    {
+      "title": "剧团散伙前，来了个点名听倒彩的老板",
+      "genre": "年代文",
+      "hook": "县剧团还差两场就能领满一年的补贴，偏偏连台上的幕布都被人拉走抵了债。一个外地老板买下最后两场票，只提了个要求：“当年在第三排骂我娘唱得难听的那几个人，一个都不能少。”",
+      "synopsis": "小报幕员想替全团保住工龄。她按师父二十年没改过的规矩给空座留茶，等来了肯包场的买主。买主要找的却是当年一场事故里唯一敢当众喊停的人。演到最后一折，她也得在叫停与领钱之间选一次。",
+      "emotion": "临门失手 → 古怪救星出现 → 救场的人也欠旧戏一个交代",
+      "chapters": [
+        "团里只剩一块旧门板，她写上两场戏名，搬到菜市口卖票。",
+        "第三排的人陆续到齐，每人手里都有师父当年退回的半张票。",
+        "演到旧戏出事的那个转身，台下没人出声。报幕员自己喊了停，老板起身给她鞠躬。"
+      ],
+      "strands": [
+        {
+          "motive": "离目标只差最后一点，搭档却已耗尽力气。",
+          "pivot": "数字看起来越小，眼下的力竭越令人着急。",
+          "adapt": "两场就能领钱，偏偏连幕布都没了。"
+        },
+        {
+          "motive": "在人群里显得古怪的人仍愿意坚持小习惯。",
+          "pivot": "多年不被理解的行为终于得到回应。",
+          "adapt": "一杯坚持留给空座的茶，引来最后一位买主。"
+        },
+        {
+          "motive": "被救的人以为援手出于善意。",
+          "pivot": "援助者真正想填补的是自己从未得到过的情感。",
+          "adapt": "包场老板想补偿母亲的一场冷遇，并不在乎剧团死活。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "老板肯付全款，却要报幕员替他把喊停的人认出来。她拿半张票挨家问，第三排人人都说当年是自己先喊的。",
+          "团里指望她交名单领钱。她从旧戏单里查出演出那晚师父根本没上场，站在幕后的正是当年跑腿的小老板。",
+          "最后一场她撤掉报幕桌，请全场按旧票就座。危桥布景升到半空，师父把闸拉了。老板站起来承认，头一次断绳是他私改了吊点。"
+        ],
+        "growth": "她以前负责把事故说成节目调整，后来敢在满场观众面前把停演原因一个字一个字念完。",
+        "plant": "每回上茶师父都要用碟子压住半张票，偏偏第三排的茶从来不续。",
+        "payoff": "另半张票贴在舞台底下，标着每个观众帮忙拉住的绳号。师父留座等的是一整排救过人的证人。",
+        "ending": "工龄从当年的救场记录里补齐，团还是散了。她租下老戏台办周末场，开场先请最后排的孩子试一试，他喊停，台上听不听得见。",
+        "moves": [
+          "把众人留下接应的分工移给观众，让一排看客都能说出事故细节。",
+          "把替人讨公道时暗中打听消息的动机藏进一笔包场费。",
+          "旧规矩失效时，叫最年轻的报幕员自己定下新规矩并承担停演损失。"
+        ]
+      }
+    },
+    {
+      "title": "被逐出家门后，我在义庄捡了个夫君",
+      "genre": "古风言情",
+      "hook": "我被赶出家门那夜，义庄里有个男人抱着襁褓收租。他要我哄孩子睡一宿，抵三个月房钱。我问孩子的娘呢？他朝最里头那口薄棺抬了抬下巴。第二天我去上香，棺盖上刻着我的闺名。",
+      "synopsis": "失去住处的绣娘和守庄人约法三章，一起替无人认领的亡者寻亲。她想找出谁替自己办了丧事，他只想让那个刚出生的孩子有个来处。两条线最后指向同一间专收无家女子的绣坊。",
+      "emotion": "惊惧 → 陌生人的笨拙善意 → 亲近之后开始怕答案",
+      "chapters": [
+        "绣娘认出棺上的名字，守庄人却拿出三封同名女子的托孤信。",
+        "她照信上针脚寻到绣坊，发现所有离开的姑娘都用她的名字落款。",
+        "孩子发热，守庄人终于肯带她去找接生的人。门一开，里面坐着昨天把她赶走的亲娘。"
+      ],
+      "strands": [
+        {
+          "motive": "刚醒来的人想尽快辨认周围的危险。",
+          "pivot": "先被模糊轮廓吓倒，随后看见家常陈设，第一判断开始松动。",
+          "adapt": "先让人怕守庄人，再看他如何笨拙地抱孩子。"
+        },
+        {
+          "motive": "醒来的人想弄清为何落到这般田地。",
+          "pivot": "先摆出屋里缺了什么，再交代亲缘已经断裂。",
+          "adapt": "女主急需一处过夜的地方，所以愿接常人不敢接的活。"
+        },
+        {
+          "motive": "门外的人等着新生儿和产妇的消息。",
+          "pivot": "报喜和报丧由同一个人带来，喜悦还没落地就变成责任。",
+          "adapt": "让一个襁褓同时牵住生者的盼头和死者的秘密。"
+        }
+      ],
+      "route": {
+        "volumes": [
+          "亲娘说棺里葬的是个名字。绣坊让出走的女子共用一个假籍，只要这个名字死过一次，所有追债的都得折回去。",
+          "守庄人想拿假籍给孩子上户，等于让追债的人重新找到绣坊。他和绣娘约好只查针脚，不问真名，偏有个姑娘想认回自己的名字。",
+          "官府催着清庄建仓。绣娘把开工日提前，请等着领工钱的女人一起来唱旧时的织歌，三封信里不同的断针处终于有了读法。"
+        ],
+        "growth": "她最初以为找回名字就能回家，后来肯替旁人守住匿名的自由，也肯为自己的选择署名。",
+        "plant": "孩子每听到织歌第三句就不哭，守庄人却总把最后两个字唱反。",
+        "payoff": "那两个字要倒过来数针。三封信各藏一个收养人的住处，孩子的母亲把选择留给了三户人家。",
+        "ending": "三户推举守庄人和绣娘共同照看孩子，各留一把院门钥匙。两人办婚书那天，绣娘写回本名，亲娘站在门口，问能不能再教她唱一遍。",
+        "moves": [
+          "把乡亲联名请愿的做法换成绣工一起作保，让一个假名下的许多人分别发声。",
+          "让一群本来不肯开口的人一起唱歌，合唱比单独问话更能找回暗号。",
+          "将工期提前和早点拿工钱绑在一起，解释为什么众人肯冒险赶来。"
+        ]
+      }
+    }
+  ],
+  "rhythms": [
+    [6, 2, 11, 8, 11, 0],
+    [5, 0, 7, 5, 8, 9],
+    [2, 6, 8, 0, 5, 11],
+    [5, 7, 6, 10, 11, 9],
+    [1, 6, 5, 2, 3, 9],
+    [8, 0, 3, 6, 5, 11],
+    [3, 10, 8, 0, 4, 11],
+    [8, 11, 1, 2, 4, 10],
+    [11, 2, 6, 5, 8, 7],
+    [5, 6, 7, 10, 11, 9],
+    [8, 10, 9, 7, 9, 11],
+    [7, 8, 6, 5, 2, 11],
+    [8, 2, 7, 9, 4, 10],
+    [11, 5, 9, 11, 6, 5],
+    [0, 11, 9, 6, 8, 2],
+    [10, 8, 10, 7, 3, 6],
+    [10, 8, 10, 7, 3, 11],
+    [4, 7, 0, 2, 5, 6],
+    [10, 2, 1, 3, 2, 11],
+    [10, 6, 10, 8, 5, 8],
+    [4, 11, 7, 10, 6, 8],
+    [8, 0, 4, 3, 9, 6],
+    [1, 8, 6, 11, 3, 10],
+    [2, 3, 11, 8, 4, 8],
+    [8, 10, 11, 5, 6, 8],
+    [10, 2, 0, 6, 11, 8],
+    [3, 10, 7, 1, 7, 5],
+    [8, 7, 8, 9, 2, 6],
+    [5, 11, 8, 6, 8, 2],
+    [7, 3, 7, 11, 2, 11],
+    [8, 10, 5, 3, 6, 0],
+    [2, 5, 8, 9, 6, 1],
+    [1, 4, 11, 0, 4, 5],
+    [8, 1, 5, 6, 4, 10],
+    [2, 8, 9, 5, 3, 5],
+    [0, 8, 7, 4, 7, 10],
+    [8, 3, 7, 5, 11, 8],
+    [8, 5, 10, 7, 6, 10],
+    [7, 6, 0, 2, 10, 4],
+    [8, 10, 6, 7, 9, 0],
+    [1, 8, 5, 6, 10, 8],
+    [7, 10, 11, 10, 5, 1],
+    [5, 6, 7, 4, 0, 11],
+    [2, 6, 7, 0, 4, 7],
+    [0, 2, 6, 7, 10, 6]
+  ]
+}

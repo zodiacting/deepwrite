@@ -35,6 +35,12 @@ export default {
   english: "English",
   menuBar: "在菜单栏中显示",
   menuBarDescription: "关闭主窗口后，仍在菜单栏中保留应用图标",
+  webNotificationDescription:
+    "当此网页在后台打开时，使用浏览器发送任务通知，不显示原稿。",
+  webNotificationBlocked:
+    "浏览器未开启通知权限。请在此网站的权限设置中允许通知。",
+  webDiagnosticsDescription:
+    "只导出版本、网络和待处理请求状态，不含原稿和登录信息。",
   taskNotification: "任务完成通知",
   taskNotificationSaveFailed: "通知设置保存失败，请重试。",
   taskNotificationSaveFailedDetail: "通知设置保存失败，请重试：{message}",

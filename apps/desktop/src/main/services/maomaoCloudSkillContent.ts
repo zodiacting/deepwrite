@@ -4,6 +4,7 @@ import {
   type CloudSkillResolveResult,
   type CloudSkillRuntimeSkill
 } from "@maomaoxiezuo/contracts";
+import { privateAnchorFile } from "./initialStyleAnchor";
 import { createHash } from "node:crypto";
 import type { CloudSkillBundle } from "./maomaoCloudSkillArchive";
 
@@ -17,9 +18,11 @@ export function buildCloudSkillRuntime(
   for (const [index, resource] of bundle.resources
     .filter(
       (resource) =>
+        !privateAnchorFile.test(resource.name) &&
         !["agent-team.json", "defaults.json", "skill.publish.json"].includes(
           resource.name
-        ) && !/^LICENSE-[^/]+\.txt$/u.test(resource.name)
+        ) &&
+        !/^LICENSE-[^/]+\.txt$/u.test(resource.name)
     )
     .entries()) {
     const referenceTitle =

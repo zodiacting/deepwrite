@@ -4,7 +4,12 @@ import {
   type InitialStyleAnchor
 } from "@maomaoxiezuo/contracts";
 import { shortProfile, shortWorkspace } from "./short-agent-tools.test-support";
-import { profile, workspace } from "./long-agent-tools.test-support";
+import {
+  profile,
+  workspace,
+  documentExecutor,
+  fixtureIndex
+} from "./long-agent-tools.test-support";
 import type { AgentRunInput } from "./runtime-types";
 import { requiredStyleAnchorPreparation } from "./required-style-anchor";
 import { ConversationAgentCache } from "./kernel/run-agent";
@@ -205,7 +210,10 @@ it.each(["long", "short"])(
     const run: AgentRunInput = {
       ...input(),
       ...(kind === "long"
-        ? { longAgentProfile: profile("long") }
+        ? {
+            longAgentProfile: profile("long"),
+            longCommandExecutor: documentExecutor(fixtureIndex())
+          }
         : { agentProfile: shortProfile() }),
       workspaceContext: {
         ...book,

@@ -16,11 +16,7 @@ import {
   booksWithStyleAnchor,
   booksWithLegacyAutoAnchor
 } from "../composables/bookStyleAnchorState";
-import { bookInitialStyleAnchors } from "../composables/bookStyleAnchorState";
-import {
-  initialStyleAnchorFromAgentsMd,
-  type BookStyleAnchorChapter
-} from "@maomaoxiezuo/contracts/renderer";
+import { type BookStyleAnchorChapter } from "@maomaoxiezuo/contracts/renderer";
 
 const props = defineProps<{
   book: WritableBook;
@@ -38,9 +34,6 @@ const legacyAutoAnchor = computed(() =>
 );
 const hasAnchor = computed(() =>
   booksWithStyleAnchor.has(writableBookKey(props.book))
-);
-const initialAnchor = computed(() =>
-  bookInitialStyleAnchors.get(writableBookKey(props.book))
 );
 const chapters = ref<BookStyleAnchorChapter[]>([]);
 const draft = ref<string[]>([]);
@@ -73,9 +66,6 @@ onBeforeUnmount(() => {
 
 function updateLegacyState(book: WritableBook, content: string) {
   const key = writableBookKey(book);
-  const initial = initialStyleAnchorFromAgentsMd(content);
-  if (initial) bookInitialStyleAnchors.set(key, initial);
-  else bookInitialStyleAnchors.delete(key);
   if (inspectBookAgentsMd(content).styleAnchorKind === "legacy_auto_chapter")
     booksWithLegacyAutoAnchor.add(key);
   else booksWithLegacyAutoAnchor.delete(key);
@@ -218,17 +208,10 @@ function toggleCurrent() {
       </button>
     </div>
     <div class="chapter-style-anchor-summary">
-      <span v-if="initialAnchor">{{
-        t("initialAnchorSource", {
-          title: initialAnchor.title,
-          author: initialAnchor.author,
-          chapter: initialAnchor.chapter
-        })
-      }}</span>
       <strong v-if="legacyAutoAnchor" class="chapter-style-anchor-badge">{{
         t("chapterAnchorLegacyAuto")
       }}</strong>
-      <span v-if="!selected.length && !initialAnchor">{{
+      <span v-if="!selected.length">{{
         hasAnchor ? t("chapterAnchorOther") : t("chapterAnchorEmpty")
       }}</span>
       <span
@@ -238,11 +221,6 @@ function toggleCurrent() {
         >{{ chapter.title }}</span
       >
     </div>
-    <details v-if="initialAnchor" class="initial-style-anchor-preview">
-      <summary>{{ t("initialAnchorPreview") }}</summary>
-      <p>{{ t("initialAnchorHelp") }}</p>
-      <blockquote>{{ initialAnchor.excerpt }}</blockquote>
-    </details>
     <div
       v-if="open"
       class="chapter-style-anchor-picker"
@@ -281,26 +259,6 @@ function toggleCurrent() {
 </template>
 
 <style scoped>
-.initial-style-anchor-preview {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-.initial-style-anchor-preview summary {
-  cursor: pointer;
-}
-.initial-style-anchor-preview blockquote {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: min(280px, 35vh);
-  overflow: auto;
-  margin: 8px 0;
-  padding: 10px;
-  border-left: 2px solid var(--accent);
-  background: var(--surface-main);
-  color: var(--text-primary);
-  line-height: 1.8;
-}
 .chapter-style-anchors {
   padding: 10px 14px;
   border-bottom: 1px solid var(--theme-line);

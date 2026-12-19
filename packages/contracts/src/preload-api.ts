@@ -1,3 +1,4 @@
+import type { FusionLibraryApi } from "./fusion-library";
 import type { AgentTeamCatalogView } from "./cloud-agent-teams";
 import type { AgentTeamMemberModelInput } from "./agent-team-model-binding";
 import type { AgentTeamMemberModelsBatchInput } from "./agent-team-model-binding";
@@ -183,6 +184,7 @@ import type { ConversationPersistenceApi } from "./renderer-state";
 
 export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
   maomaoCloudSkills?: MaomaoCloudSkillsApi;
+  fusionLibrary?: FusionLibraryApi;
   maomaoAuth: {
     getStatus(): Promise<{
       success: boolean;
@@ -438,6 +440,7 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
   longBookDecomposition: import("./long-book-decomposition/api").LongBookDecompositionApi;
   shortBookAnalysis: import("./short-book-analysis").ShortBookAnalysisApi;
   longBookAnalysis: {
+    chooseTexts?(limit: number): Promise<string[] | null>;
     chooseSource(
       kind: LongBookAnalysisSourceKind
     ): Promise<LongBookAnalysisSource | null>;

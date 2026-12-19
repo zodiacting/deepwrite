@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { createScopedTranslator, locale } from "../../i18n";
-import { normalizeChapterRange } from "./range-input";
+import { normalizeChapterRange, sampleChapterRange } from "./range-input";
 import type { LongBookDecompositionController } from "./useLongBookDecomposition";
 const t = createScopedTranslator("extras.longBookDecomposition");
 const props = defineProps<{
@@ -18,6 +18,19 @@ const emit = defineEmits<{ save: []; confirm: [] }>();
 const total = computed(
   () => props.controller.source.value?.chapters.length ?? 1
 );
+const sample = computed(() => {
+  const source = props.controller.source.value;
+  return source ? sampleChapterRange(source) : null;
+});
+const preview = computed(() => {
+  const chapters = props.controller.source.value?.chapters;
+  const { start, end } = range.value;
+  const first = chapters?.[start - 1]?.title;
+  const last = chapters?.[end - 1]?.title;
+  return first && last && Number(start) <= Number(end)
+    ? t("rangePreview", { first, last, count: end - start + 1 })
+    : "";
+});
 const locked = computed(
   () => props.disabled || props.controller.sourceSaving.value
 );
@@ -52,7 +65,9 @@ function edit(side: "start" | "end", value: unknown): void {
         <span class="setup-field-label"
           >{{ t("range")
           }}<small>{{
-            t("rangeTotal", { count: total.toLocaleString(locale) })
+            t(sample?.start === 2 ? "rangeWithPreface" : "rangeTotal", {
+              count: total.toLocaleString(locale)
+            })
           }}</small></span
         >
         <div class="chapter-range-inputs">
@@ -80,6 +95,35 @@ function edit(side: "start" | "end", value: unknown): void {
         </div>
       </div>
     </div>
+    <div class="analysis-run-actions range-actions">
+      <button
+        type="button"
+        :disabled="locked"
+        :aria-pressed="range.start === 1 && range.end === total"
+        @click="range = { start: 1, end: total }"
+      >
+        {{ t("rangeAll") }}
+      </button>
+      <button
+        v-if="sample && sample.end - sample.start + 1 === 50"
+        type="button"
+        :disabled="locked"
+        :aria-pressed="range.start === sample.start && range.end === sample.end"
+        @click="range = { ...sample }"
+      >
+        {{ t("rangeFirst50") }}
+      </button>
+      <button
+        v-if="sample?.start === 2"
+        type="button"
+        :disabled="locked"
+        :aria-pressed="range.start === 2 && range.end === total"
+        @click="range = { start: 2, end: total }"
+      >
+        {{ t("rangeWithoutPreface") }}
+      </button>
+    </div>
+    <p class="analysis-help range-preview" aria-live="polite">{{ preview }}</p>
     <div class="analysis-run-bar">
       <p class="analysis-help decomposition-run-hint">{{ t("rangeHelp") }}</p>
       <div class="analysis-run-actions">
@@ -98,3 +142,17 @@ function edit(side: "start" | "end", value: unknown): void {
     </div>
   </section>
 </template>
+
+<style scoped>
+.decomposition-range .range-actions {
+  justify-content: flex-start;
+}
+.range-actions button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.decomposition-range .range-preview {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+</style>

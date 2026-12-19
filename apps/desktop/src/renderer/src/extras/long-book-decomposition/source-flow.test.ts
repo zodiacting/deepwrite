@@ -143,3 +143,75 @@ it("名册和方案的响应式草稿在跨进程前转换为可复制的数据"
   expect(save.mock.calls[0]![0].profiles[0].builtin).toBeUndefined();
   controller.dispose();
 });
+
+it("改编选书取消、迟到与未保存校对都不替换当前任务；成功导入才预选改编，不启动模型", async () => {
+  const source = LongBookAnalysisSourceSchema.parse({
+    id: "long_book_analysis_source_import",
+    name: "新原著",
+    kind: "txt",
+    revision: 1,
+    fingerprint: "b".repeat(64),
+    diagnostics: [],
+    chapters: [
+      {
+        id: "sample",
+        order: 1,
+        title: "第一章",
+        text: "内容",
+        charCount: 2,
+        sourceName: "原著.txt"
+      }
+    ]
+  });
+  const chooseSource = vi.fn(async () => source as typeof source | null);
+  const createJob = vi.fn();
+  const load = vi.fn(async () => source);
+  const controller = useLongBookDecomposition({
+    api: () =>
+      ({
+        longBookAnalysis: {
+          chooseSource,
+          sources: { load, list: async () => ({ sources: [] }) }
+        },
+        longBookDecomposition: { createJob }
+      }) as unknown as MaomaoxiezuoApi
+  });
+  const old = { id: "old_job", status: "completed", units: {} } as NonNullable<
+    typeof controller.job.value
+  >;
+  controller.job.value = old;
+  controller.jobs.value = [old];
+  controller.source.value = { ...source, id: "old_source" };
+  controller.adaptationImportOpen.value = true;
+  const picker = controller.createAdaptationPicker(() => false);
+  chooseSource.mockResolvedValueOnce(null);
+  expect(await picker.chooseSource("txt")).toBe(false);
+  expect(picker.accept()).toBe(false);
+  controller.sourceDirty.value = true;
+  await expect(picker.chooseSource("directory")).rejects.toThrow();
+  controller.sourceDirty.value = false;
+  controller.job.value = { ...old, status: "running" };
+  await expect(picker.loadSavedSource(source.id)).rejects.toThrow();
+  expect(load).not.toHaveBeenCalled();
+  controller.job.value = old;
+  let closed = false;
+  const stale = controller.createAdaptationPicker(() => closed);
+  const pending = stale.chooseSource("txt");
+  closed = true;
+  expect(await pending).toBe(false);
+  expect(stale.accept()).toBe(false);
+  expect(controller.source.value?.id).toBe("old_source");
+  expect(controller.job.value).toBe(old);
+  expect(controller.entryWritingIntent.value).toBeNull();
+  expect(await picker.chooseSource("txt")).toBe(true);
+  expect(picker.accept()).toBe(true);
+  expect(picker.accept()).toBe(false);
+  expect(controller.source.value).toEqual(source);
+  expect(controller.job.value).toBeNull();
+  expect(controller.jobs.value).toEqual([old]);
+  expect(controller.adaptationImportOpen.value).toBe(false);
+  expect(controller.entryWritingIntent.value).toBe("screenplay_adaptation");
+  expect(controller.confirmation.value).toBeNull();
+  expect(createJob).not.toHaveBeenCalled();
+  controller.dispose();
+});

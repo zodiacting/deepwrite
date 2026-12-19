@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import {
   DECOMPOSITION_DEFAULT_CONCURRENCY,
   DECOMPOSITION_MAX_CONCURRENCY,
@@ -38,8 +38,11 @@ const mode = ref<"continuation" | "adaptation" | "materials">(
     ? "adaptation"
     : "continuation"
 );
-if (props.controller.entryWritingIntent)
-  props.controller.entryWritingIntent.value = null;
+// A confirmed range can outlive the page. Keep its adaptation intent on return.
+watch(mode, (value) => {
+  props.controller.entryWritingIntent.value =
+    value === "adaptation" ? "screenplay_adaptation" : null;
+});
 const targetAction = ref<"create" | "select">("create");
 const targetId = ref("");
 const title = ref("");

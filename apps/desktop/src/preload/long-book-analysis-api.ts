@@ -16,6 +16,25 @@ import {
   type ConfirmLongBookSourceInput
 } from "@maomaoxiezuo/contracts";
 import { browserId, invokeCommand } from "./invoke";
+export async function chooseLongBookTexts(
+  multiLimit: number
+): Promise<string[] | null> {
+  if (!Number.isInteger(multiLimit) || multiLimit < 1 || multiLimit > 5)
+    throw new Error("Invalid batch size");
+  const id = browserId("cmd_long_book_analysis_choose_texts");
+  return LongBookAnalysisSavedSourceIdSchema.array()
+    .max(multiLimit)
+    .nullable()
+    .parse(
+      await invokeCommand<string[] | null>(
+        createEnvelope(
+          "longBookAnalysis.chooseSource",
+          { kind: "txt" as const, multiLimit },
+          { id, correlationId: id }
+        )
+      )
+    );
+}
 export async function chooseLongBookAnalysisSource(
   rawKind: LongBookAnalysisSourceKind
 ): Promise<LongBookAnalysisSource | null> {

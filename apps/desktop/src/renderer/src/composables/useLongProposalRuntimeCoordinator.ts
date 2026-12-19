@@ -103,8 +103,16 @@ export function useLongProposalRuntimeCoordinator(
         )
         .map((item) => ({
           key: `long:${item.event.id}`,
-          state: item.status === "accepted" ? "saved" : "waiting",
-          result: { title: clipWriteApprovalTitle(item.event.payload.summary) }
+          state:
+            item.status === "accepted"
+              ? "saved"
+              : item.status === "error" && item.approvalMode === "auto-approve"
+                ? "failed"
+                : "waiting",
+          result: {
+            title: clipWriteApprovalTitle(item.event.payload.summary),
+            toolCallIds: [item.event.payload.toolCallId]
+          }
         }));
     }
   );

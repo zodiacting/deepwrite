@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Only the chosen prose passage is public; the skill and other samples stay private. */
+/** Private Main/Agent representation, also used to validate legacy book blocks. */
 export const InitialStyleAnchorSchema = z.strictObject({
   id: z.string().min(1).max(100),
   title: z.string().min(1).max(200),
@@ -8,7 +8,7 @@ export const InitialStyleAnchorSchema = z.strictObject({
   chapter: z.string().min(1).max(200),
   sourceId: z.string().min(1).max(100),
   sha256: z.string().regex(/^[a-f0-9]{64}$/u),
-  excerpt: z.string().min(500).max(1500)
+  excerpt: z.string().min(75).max(1500)
 });
 export type InitialStyleAnchor = z.infer<typeof InitialStyleAnchorSchema>;
 

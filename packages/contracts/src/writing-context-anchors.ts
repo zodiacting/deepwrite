@@ -294,6 +294,38 @@ export function upsertStyleAnchorInAgentsMd(
     ...clipped.split("\n").map((line) => `> ${line}`),
     STYLE_END
   ].join("\n");
+  return replaceStyleBlock(existing, block, clipped, excerpt);
+}
+
+/** Persist only the digest; the private passage is resolved afresh in Main. */
+export function upsertInitialStyleReference(existing: string, sha256: string) {
+  if (!/^[a-f0-9]{64}$/u.test(sha256))
+    return failure("invalid_sample", existing);
+  return replaceStyleBlock(
+    normalize(existing),
+    [
+      STYLE_START,
+      "<!-- maomao:style-source:initial_excerpt -->",
+      `<!-- maomao:initial-style-ref:${sha256} -->`,
+      STYLE_END
+    ].join("\n"),
+    "",
+    ""
+  );
+}
+
+export function initialStyleReference(content: string): string | undefined {
+  return /<!-- maomao:initial-style-ref:([a-f0-9]{64}) -->/u.exec(
+    extractStyleAnchorBlockFromAgentsMd(content) ?? ""
+  )?.[1];
+}
+
+function replaceStyleBlock(
+  existing: string,
+  block: string,
+  clipped: string,
+  excerpt: string
+) {
   const start = STYLE_START_LINE.exec(existing)?.index ?? -1;
   const afterStart =
     start < 0 ? "" : existing.slice(start + STYLE_START.length);
@@ -307,7 +339,7 @@ export function upsertStyleAnchorInAgentsMd(
   if (totalChars > AGENTS_MD_MAX_CHARACTERS)
     return failure("exceeds_limit", content);
   return {
-    ok: true,
+    ok: true as const,
     content,
     excerptChars: writingContextCharacterCount(clipped),
     totalChars,

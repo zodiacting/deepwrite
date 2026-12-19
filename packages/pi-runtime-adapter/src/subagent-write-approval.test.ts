@@ -1,6 +1,7 @@
 import type { AgentTool, StreamFn } from "@earendil-works/pi-agent-core";
 import {
   createModels,
+  getCurrentTools,
   fauxAssistantMessage,
   fauxProvider,
   fauxToolCall,
@@ -213,3 +214,197 @@ it("settles a single writer proposal once and reads the rejected baseline", asyn
     expect(text).not.toContain("REJECTED_WRITER_TEXT");
   }
 });
+
+it.each(["saved", "failed", "rejected", "conflict", "unrelated"] as const)(
+  "reads Core after a %s automatic long chapter-card write",
+  async (status) => {
+    const { documentExecutor, fixtureIndex, profile, workspace } =
+      await import("./long-agent-tools.test-support");
+    const index = fixtureIndex();
+    const contents: Record<string, string> = {};
+    const input = {
+      sessionId: "session_auto",
+      runId: "run_auto",
+      prompt: "把第一章章卡写完",
+      longAgentProfile: profile("long"),
+      workspaceContext: {
+        longWorkspace: workspace("long", "plot_design", "chapter_one")
+      },
+      writeApprovalMode: "auto-approve" as const,
+      conversationRole: "planning" as const,
+      longCommandExecutor: documentExecutor(index, contents)
+    };
+    const broker = new AgentUserInputBroker();
+    const kernel = new AgentRunKernel({
+      agents: new ConversationAgentCache(new Map(), {}),
+      userInputBroker: broker,
+      idleTimeoutMs: 0,
+      tokensPerSecond: 0,
+      evaluationMode: false,
+      retryPolicy: { delaysMs: [] },
+      describe: () => ({
+        provider: "approval-test",
+        model: "fixture",
+        mode: "local-faux"
+      })
+    });
+    const target = { id: "chapter_one", document: "card" };
+    const content =
+      "## 当前场景\n旧渡口\n## 主角当下目标\n取回旧信\n## 主角主动动作\n拆开信封\n## 具体阻滞\n船家不愿靠岸\n## 本章可见变化\n信封里掉出钥匙\n## 结尾动作或台词\n船家停了船\n## 读者体验\n读者认出钥匙，担心船家会抢走它。";
+    let outcome: string[] = [];
+    let reread = "";
+    let names: string[] = [];
+    const responses: FauxResponseStep[] = [
+      (context) => {
+        names = getCurrentTools(context.messages).map((tool) => tool.name);
+        return fauxAssistantMessage(
+          "没有加载本地工具，请自行复制章卡。" + content
+        );
+      },
+      fauxAssistantMessage(
+        fauxToolCall("edit", { ...target, content, summary: "写入章卡" })
+      ),
+      (context) => {
+        outcome = userTexts(context);
+        return fauxAssistantMessage(fauxToolCall("read", target));
+      },
+      (context) => {
+        reread = lastToolText(context);
+        return fauxAssistantMessage("核对完毕。");
+      }
+    ];
+    const events: AgentRuntimeEvent[] = [];
+    for await (const event of kernel.run({
+      ...planWorkspaceRun(input, { toolExecutionHooks: {} }),
+      fauxResponses: () => responses
+    })) {
+      events.push(event);
+      if (event.type === "agent.user_input_requested") {
+        expect(event.payload.source).toBe("write_approval");
+        if (status === "saved") contents[index.chapters[0]!.card.id] = content;
+        broker.resolve({
+          sessionId: input.sessionId,
+          runId: input.runId,
+          requestId: event.payload.requestId,
+          answers: [{ id: WRITE_APPROVAL_QUESTION_ID, text: "settled" }],
+          writeApproval: {
+            items: [
+              {
+                title: "章卡",
+                status: status === "unrelated" ? "saved" : status,
+                toolCallIds:
+                  status === "unrelated"
+                    ? ["different-call"]
+                    : event.payload.writeApproval!.toolCallIds
+              }
+            ]
+          }
+        });
+      }
+    }
+    expect(names).toEqual(
+      expect.arrayContaining(["read", "list", "edit", "create"])
+    );
+    expect(events.at(-1)).toMatchObject(
+      status === "saved"
+        ? { type: "agent.completed" }
+        : {
+            type: "agent.error",
+            payload: { code: "pi_agent.write_unconfirmed" }
+          }
+    );
+    expect(events.filter((e) => e.type === "agent.completed")).toHaveLength(
+      status === "saved" ? 1 : 0
+    );
+    expect(
+      events.filter((e) => e.type === "agent.user_input_requested")
+    ).toHaveLength(1);
+    expect(
+      outcome.find((text) => text.startsWith(WRITE_APPROVAL_RESULTS_HEADING))
+    ).toContain(
+      {
+        saved: "已保存",
+        failed: "保存失败",
+        unrelated: "已保存",
+        conflict: "版本冲突",
+        rejected: "用户已拒绝"
+      }[status]
+    );
+    expect(reread).toContain(status === "saved" ? content : "正文为空");
+    expect(reread).not.toContain("提案预览");
+  }
+);
+
+it.each(["chat", "read", "invalid", "unavailable"])(
+  "does not complete a %s-only chapter-card request",
+  async (mode) => {
+    const { documentExecutor, fixtureIndex, profile, workspace } =
+      await import("./long-agent-tools.test-support");
+    const input = {
+      sessionId: "session-missing",
+      runId: "run-missing",
+      prompt: "把第一章章卡写完",
+      conversationRole: "planning" as const,
+      writeApprovalMode: "auto-approve" as const,
+      longAgentProfile: profile("long"),
+      workspaceContext: {
+        longWorkspace: workspace("long", "draft", "chapter_one")
+      },
+      ...(mode === "unavailable"
+        ? {}
+        : { longCommandExecutor: documentExecutor(fixtureIndex()) })
+    };
+    const kernel = new AgentRunKernel({
+      agents: new ConversationAgentCache(new Map(), {}),
+      userInputBroker: new AgentUserInputBroker(),
+      idleTimeoutMs: 0,
+      tokensPerSecond: 0,
+      evaluationMode: false,
+      retryPolicy: { delaysMs: [] },
+      describe: () => ({
+        provider: "fixture",
+        model: "fixture",
+        mode: "local-faux"
+      })
+    });
+    let answers = 0;
+    const noWrite = () => {
+      answers++;
+      return fauxAssistantMessage("已经保存了。");
+    };
+    const target = { id: "chapter_one", document: "card" };
+    const steps: FauxResponseStep[] = [noWrite, noWrite, noWrite];
+    if (mode === "read")
+      steps.unshift(fauxAssistantMessage(fauxToolCall("read", target)));
+    if (mode === "invalid")
+      steps.unshift(
+        fauxAssistantMessage(
+          fauxToolCall("edit", {
+            ...target,
+            content: "不完整的章卡",
+            summary: "修改"
+          })
+        )
+      );
+    const events: AgentRuntimeEvent[] = [];
+    for await (const event of kernel.run({
+      ...planWorkspaceRun(input, { toolExecutionHooks: {} }),
+      fauxResponses: () => steps
+    })) {
+      events.push(event);
+      expect(event.type).not.toBe("agent.user_input_requested");
+    }
+    expect(answers).toBe(mode === "unavailable" ? 0 : 3);
+    expect(events.some((e) => e.type === "agent.completed")).toBe(false);
+    expect(events.at(-1)).toMatchObject({
+      type: "agent.error",
+      payload: {
+        code:
+          mode === "unavailable"
+            ? "pi_agent.preparation_failed"
+            : "pi_agent.output_missing",
+        message: expect.stringContaining("未写入")
+      }
+    });
+  }
+);

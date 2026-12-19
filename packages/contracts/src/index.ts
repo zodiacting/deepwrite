@@ -45,6 +45,7 @@ export * from "./style-comparison";
 export { DEFAULT_STYLE_COMPARISON_METHOD } from "./style-comparison-method";
 export * from "./long-ledger";
 export * from "./long-manuscript-export";
+export * from "./fusion-library";
 export * from "./long-workspace";
 export * from "./long-workspace-api";
 export * from "./long-workspace-commands";
@@ -129,7 +130,10 @@ export {
   AI_DRAMA_DELIVERY_SCOPE,
   AI_DRAMA_BODY_REQUIREMENTS
 } from "./screenplay-delivery";
-export { SCREENPLAY_DELIVERY_EXAMPLE } from "./screenplay-example";
+export {
+  STUDIO_SCENE_EXAMPLES,
+  SCREENPLAY_DELIVERY_EXAMPLE
+} from "./screenplay-example";
 
 export * from "./writing-context-anchors";
 export * from "./prose-local-polish";

@@ -121,7 +121,10 @@ export function useWorkspaceFeatureHostCoordinator(
     await openWorkspaceDialog("long-material-pack");
   }
 
-  async function openWorkspaceDialog(mode: DialogMode): Promise<void> {
+  async function openWorkspaceDialog(
+    mode: DialogMode,
+    entry?: "adaptation-import"
+  ): Promise<void> {
     const generation = beginNavigation();
     if (!(await canApplyNavigation(generation))) return;
     if (
@@ -154,6 +157,12 @@ export function useWorkspaceFeatureHostCoordinator(
         return;
       }
       if (!navigationIsCurrent(generation)) return;
+    }
+    if (mode === "long-book-decomposition") {
+      const controller =
+        options.features.longBookDecomposition?.controller.value;
+      if (controller)
+        controller.adaptationImportOpen.value = entry === "adaptation-import";
     }
     options.view.workspaceMain.value = mode;
     if (mode === "directory" && options.api()) {

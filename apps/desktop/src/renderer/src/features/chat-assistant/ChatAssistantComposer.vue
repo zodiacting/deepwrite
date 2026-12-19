@@ -117,6 +117,7 @@ function submit(): void {
 function paste(event: ClipboardEvent): void {
   if (props.runtimeAvailable && !props.busy) handleComposerPaste(event);
 }
+const showVoice = document.documentElement.dataset.writing !== "web";
 const voice = useVoiceInput({
   sessionKey: () => props.sessionId ?? "",
   draft: () => props.draft,
@@ -233,6 +234,7 @@ defineExpose({ focus });
       />
       <span class="chat-assistant-toolbar-spacer" />
       <button
+        v-if="showVoice"
         class="chat-assistant-placeholder-action"
         type="button"
         :disabled="!runtimeAvailable || busy"

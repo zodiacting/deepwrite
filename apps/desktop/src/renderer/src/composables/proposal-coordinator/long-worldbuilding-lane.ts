@@ -22,7 +22,10 @@ import {
   moveLongProposalToManualReview,
   previewLongProposalImpact
 } from "./long-impact-approval";
-import { refreshSavedLongProposal } from "./refresh-saved-long-proposal";
+import {
+  refreshSavedLongProposal,
+  verifyLongProposalDocuments
+} from "./refresh-saved-long-proposal";
 import {
   holdStaleLongProposal,
   isLongDocumentChanged,
@@ -237,6 +240,19 @@ export function createLongWorldbuildingProposalLane(
       });
       applied = true;
       longBooks.value = replaceLongBookSummary(longBooks.value, result.summary);
+      if (
+        !(await verifyLongProposalDocuments(
+          api,
+          target.bookId,
+          batch,
+          conversation,
+          request,
+          uiMessage.warning
+        ))
+      ) {
+        await refreshLongProposalWorkspace(target.bookId).catch(() => false);
+        return;
+      }
       conversation.updateEditProposal(request.runId, request.proposalId, {
         status: "accepted",
         proposedText: undefined,

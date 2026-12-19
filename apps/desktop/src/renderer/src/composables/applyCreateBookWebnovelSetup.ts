@@ -15,7 +15,6 @@ import {
   webnovelNarrativeModeBody,
   webnovelTrackPresetBody
 } from "../utils/webnovelOnboardingPrompts";
-import { type StoryChoice } from "../utils/storyDrives";
 import {
   DEFAULT_WEBNOVEL_NARRATIVE_MODE,
   upsertGenreSuiteInAgentsMd,
@@ -24,7 +23,6 @@ import {
 } from "@maomaoxiezuo/contracts/renderer";
 import type { WebnovelNarrativeMode } from "@maomaoxiezuo/contracts/renderer";
 import { mergeBookAgentsMd } from "../utils/bookAgentsMd";
-import { ensureInitialBookStyleAnchor } from "../utils/initialBookStyleAnchor";
 
 export interface CreateBookWebnovelStagePatch {
   modelId?: string;
@@ -138,6 +136,8 @@ export async function applyCreateBookWebnovelSetup(
     setup.narrativeMode ?? DEFAULT_WEBNOVEL_NARRATIVE_MODE;
   const prepareInitialAnchor = async () => {
     try {
+      const { ensureInitialBookStyleAnchor } =
+        await import("../utils/initialBookStyleAnchor");
       await ensureInitialBookStyleAnchor(
         api,
         book,

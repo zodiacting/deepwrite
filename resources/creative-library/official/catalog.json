@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "cards": [
+    {
+      "id": "advance",
+      "zh": {
+        "title": "预支明天",
+        "rule": "今天能借来未来的一项本领。到期那天，哪怕最需要它也不能用。",
+        "genres": "奇幻 · 竞技",
+        "craft": "让读者先知道还款日，再让主角撞上最不该缺席的场合。",
+        "example": "决赛前夜借走明天的听觉，才听清队友在梦里喊谁的名字。"
+      },
+      "en": {
+        "title": "Borrow tomorrow",
+        "rule": "Use a future skill today. On the due date it is gone, no matter what happens.",
+        "genres": "Fantasy · Sports",
+        "craft": "Show the due date before making that day indispensable.",
+        "example": "On the eve of the final, a player borrows tomorrow’s hearing to catch a name whispered in sleep."
+      }
+    },
+    {
+      "id": "witness",
+      "zh": {
+        "title": "只有对手能作证",
+        "rule": "主角赢得越漂亮，对手越有理由隐瞒那场胜利。规则却只认对手的证词。",
+        "genres": "悬疑 · 竞技",
+        "craft": "对手承认败局也得有利可图，否则和解就显得廉价。",
+        "example": "落选的厨师握着唯一一张能证明冠军没作弊的点菜单。"
+      },
+      "en": {
+        "title": "A rival’s testimony",
+        "rule": "Only the loser can certify a win. The more decisive the victory, the more they stand to lose by speaking.",
+        "genres": "Mystery · Sports",
+        "craft": "Give the rival a real reason to admit defeat.",
+        "example": "Only a chef who lost the contest kept the order slip that could clear the winner of cheating."
+      }
+    },
+    {
+      "id": "rumor",
+      "zh": {
+        "title": "辟谣即许愿",
+        "rule": "一条传言被当众否认后，世界会替它补齐证据。",
+        "genres": "喜剧 · 都市奇幻",
+        "craft": "每次澄清都要改变人物的实际处境，而不只是把误会说得更大。",
+        "example": "店主刚说自己不是失踪的城主，柜台下就滚出一枚正在发烫的官印。"
+      },
+      "en": {
+        "title": "Denials make evidence",
+        "rule": "Deny a rumor in public and the world supplies evidence that it was true.",
+        "genres": "Comedy · Urban fantasy",
+        "craft": "Each denial must change someone’s options, not just amplify a joke.",
+        "example": "A shopkeeper denies being the missing mayor. A hot official seal rolls out from under the counter."
+      }
+    },
+    {
+      "id": "proxy",
+      "zh": {
+        "title": "替身先辞职",
+        "rule": "替身有权随时退出，真身却已经习惯让别人替自己承担后果。",
+        "genres": "权谋 · 情感",
+        "craft": "给替身一个比报酬更重要的目标，让退出成为真实选择。",
+        "example": "替公主出席了十年家宴的人，第一次拒绝替她去向母亲道歉。"
+      },
+      "en": {
+        "title": "The stand-in quits",
+        "rule": "A double can walk away at any time. The original has forgotten how to face consequences alone.",
+        "genres": "Intrigue · Romance",
+        "craft": "Give the double a goal worth more than the pay.",
+        "example": "After ten years of family dinners, a princess’s double refuses to apologize to their mother for her."
+      }
+    },
+    {
+      "id": "shelter",
+      "zh": {
+        "title": "庇护所会迁徙",
+        "rule": "每收留一个无处可去的人，避难所就向那个人最想回去的地方移动。",
+        "genres": "末世 · 治愈",
+        "craft": "把路线决定权交给新来者，让善意和既定目的地发生冲突。",
+        "example": "最后一班夜车收留了个走失的孩子，车头开始转向已经沉没的旧城。"
+      },
+      "en": {
+        "title": "A moving refuge",
+        "rule": "Each new arrival pulls the shelter toward the place they most want to return to.",
+        "genres": "Survival · Healing",
+        "craft": "Put kindness at odds with the destination the group agreed on.",
+        "example": "A lost child boards the last night bus. It turns toward the city now beneath the sea."
+      }
+    },
+    {
+      "id": "memory",
+      "zh": {
+        "title": "记忆只认两个人",
+        "rule": "一处地方至少要有两个人记得，才不会从现实中消失。",
+        "genres": "科幻 · 悬疑",
+        "craft": "事先说清消失的范围，别让遗忘替作者随意改写事实。",
+        "example": "老街只剩两位住客，其中一人明早要接受清除记忆的治疗。"
+      },
+      "en": {
+        "title": "It takes two to remember",
+        "rule": "A place stays real only while at least two people remember it.",
+        "genres": "Science fiction · Mystery",
+        "craft": "Define exactly what vanishes so forgetting cannot fix every plot hole.",
+        "example": "Only two tenants remember the street. One is scheduled for a memory wipe tomorrow."
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "ids": ["advance", "witness"],
+      "zh": "他预支了明天的嗓音，赢了辩论赛。次日被控作弊，唯一能替他开口的，是昨天被他驳得哑口无言的对手。",
+      "en": "He borrows tomorrow’s voice to win a debate. Accused of cheating the next day, he needs the rival he silenced to speak for him."
+    },
+    {
+      "ids": ["rumor", "proxy"],
+      "zh": "替身当众辞职，否认自己是国王。王冠认了他，真国王反倒成了冒牌货。",
+      "en": "The double quits and publicly denies being king. The crown recognizes him and the real king becomes the impostor."
+    },
+    {
+      "ids": ["shelter", "memory"],
+      "zh": "车上来了第二个记得故乡的人。地图上刚多出一座城，逃难的车队就开始掉头。",
+      "en": "A second passenger remembers home. A city appears on the map and the fleeing convoy turns back."
+    }
+  ]
+}

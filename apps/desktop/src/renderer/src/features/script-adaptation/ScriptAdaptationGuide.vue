@@ -6,6 +6,10 @@ import { useScriptAdaptationGuide } from "../../composables/useScriptAdaptationG
 import { uiMessage } from "../../ui-feedback";
 import { formatError } from "../../i18n/errors";
 import { adaptationGuideT as t } from "./labels";
+import AdaptationBatch from "./AdaptationBatch.vue";
+import ProductionSettings from "./ProductionSettings.vue";
+import ScreenplayCheck from "./ScreenplayCheck.vue";
+import AdaptationCoverage from "./AdaptationCoverage.vue";
 import "./guide.css";
 
 const props = defineProps<{
@@ -21,7 +25,6 @@ const emit = defineEmits<{
   document: [documentId: string];
   source: [];
   restoreSource: [];
-  configure: [];
   models: [];
   review: [];
   focusComposer: [kind: "question" | "model"];
@@ -38,7 +41,7 @@ const guide = useScriptAdaptationGuide({
   success: () => uiMessage.success(t("saved")),
   changed: () => new Error(t("changed"))
 });
-const { state, loading, saving, unavailable } = guide;
+const { state, production, loading, saving, unavailable } = guide;
 const phase = computed(() => {
   if (reviewing.value) return "review";
   if (props.controller.pendingUserInput.value) return "question";
@@ -53,14 +56,17 @@ const phase = computed(() => {
     )
   )
     return "model";
-  if (props.controller.conversationError.value) return "recover";
   if (state.value.planChanged) return "planChanged";
-  if (!state.value.planConfirmed && !state.value.saved.length) return "plan";
+  if (
+    !state.value.planConfirmed &&
+    (!state.value.saved.length || state.value.hasPlan)
+  )
+    return "plan";
   if (state.value.missingStates) return "states";
   if (!state.value.saved.length) return "write";
   if (state.value.trialCount >= 3 && !state.value.trialConfirmed)
     return "trial";
-  return "continue";
+  return props.controller.conversationError.value ? "recover" : "continue";
 });
 const action = computed(
   () =>
@@ -75,7 +81,7 @@ const action = computed(
         dirty: "progress",
         model: "selectModel",
         recover: "continueAction",
-        plan: "planAction",
+        plan: "wholeAction",
         planChanged: "planAction",
         states: "statesAction",
         write: "writeAction",
@@ -124,6 +130,8 @@ function primary() {
       void guide.refresh();
       break;
     case "plan":
+      emit("prompt", t("wholePrompt"));
+      break;
     case "planChanged":
       prepare("plan");
       break;
@@ -176,6 +184,85 @@ function primary() {
     <p class="adaptation-guide-next" aria-live="polite">
       {{ loading ? t("loading") : t(helpKey, { count: state.trialCount }) }}
     </p>
+    <div
+      v-if="phase === 'plan' || phase === 'planChanged'"
+      class="adaptation-guide-links"
+    >
+      <button
+        type="button"
+        :disabled="loading || saving"
+        @click="
+          phase === 'plan' ? prepare('plan') : emit('prompt', t('wholePrompt'))
+        "
+      >
+        {{ phase === "plan" ? t("planAction") : t("wholeAction") }}
+      </button>
+      <template v-if="state.hasPlan">
+        <button type="button" @click="emit('document', 'outline')">
+          {{ t("outline") }}
+        </button>
+        <button
+          type="button"
+          :disabled="loading || saving"
+          @click="guide.confirm('plan')"
+        >
+          {{ t("confirmPlan") }}
+        </button>
+      </template>
+      <p>{{ t("wholeHelp") }}</p>
+    </div>
+    <button
+      v-if="phase === 'trial'"
+      type="button"
+      :disabled="loading || saving"
+      @click="guide.confirm('readThrough')"
+    >
+      {{ t("confirmTrial") }}
+    </button>
+    <ProductionSettings
+      v-if="state.prepared && !unavailable && !loading"
+      :current="production"
+      :disabled="
+        blocked() || saving || Boolean(controller.pendingUserInput.value)
+      "
+      @save="guide.confirm"
+    />
+    <AdaptationBatch
+      :book="book"
+      :controller="controller"
+      :dirty="dirty"
+      :source-available="sourceAvailable"
+      :refresh="refresh"
+      :read-saved="guide.readSaved"
+      :eligible="
+        state.prepared &&
+        state.hasPlan &&
+        state.planConfirmed &&
+        state.trialConfirmed &&
+        state.trialCount === 3 &&
+        !state.missingStates &&
+        !loading &&
+        !saving &&
+        !unavailable
+      "
+    />
+    <AdaptationCoverage
+      v-if="sourceAvailable && state.hasPlan && state.prepared"
+      :book="book"
+      :blocked="blocked() || loading || saving"
+      :source-changed="sourceChanged"
+      :read-saved="guide.readSaved"
+      @document="emit('document', $event)"
+      @prompt="emit('prompt', $event)"
+    />
+    <ScreenplayCheck
+      v-if="state.saved.length"
+      :book="book"
+      :read-body="guide.readSaved"
+      :blocked="blocked() || loading || saving"
+      @prompt="emit('prompt', $event)"
+      @document="emit('document', $event)"
+    />
     <details>
       <summary>{{ t("details") }}</summary>
       <div class="adaptation-guide-details">
@@ -197,10 +284,30 @@ function primary() {
                   })
                 }}
               </p>
-              <button type="button" @click="prepare('plan')">
+              <button
+                v-if="phase !== 'plan' && phase !== 'planChanged'"
+                type="button"
+                :disabled="
+                  blocked() ||
+                  !sourceAvailable ||
+                  !state.prepared ||
+                  loading ||
+                  saving ||
+                  unavailable
+                "
+                @click="emit('prompt', t('wholePrompt'))"
+              >
+                {{ t("wholeAction") }}
+              </button>
+              <button
+                v-if="phase !== 'plan' && phase !== 'planChanged'"
+                type="button"
+                @click="prepare('plan')"
+              >
                 {{ t("planAction") }}
               </button>
               <button
+                v-if="phase !== 'plan' && phase !== 'planChanged'"
                 type="button"
                 :disabled="
                   blocked() ||
@@ -233,6 +340,7 @@ function primary() {
             <template v-if="step === 'trial'">
               <p v-if="state.trialConfirmed">{{ t("confirmed") }}</p>
               <button
+                v-if="phase !== 'trial'"
                 type="button"
                 :disabled="
                   blocked() ||
@@ -292,9 +400,6 @@ function primary() {
         <strong>{{ t("recoveryTitle") }}</strong>
         <p>{{ t("recoveryHelp") }}</p>
         <p>{{ t("skills") }}</p>
-        <button type="button" @click="emit('configure')">
-          {{ t("configure") }}
-        </button>
       </div>
     </details>
   </section>

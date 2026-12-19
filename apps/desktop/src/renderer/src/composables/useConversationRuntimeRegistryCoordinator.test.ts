@@ -495,7 +495,9 @@ describe("useConversationRuntimeRegistryCoordinator", () => {
       "book:chat",
       "book:book"
     );
+    expect(test.coordinator.historyReady(controller)).toBe(false);
     await test.coordinator.drain();
+    expect(test.coordinator.historyReady(controller)).toBe(false);
     expect(
       test.createdControllers[0]!.restorePersistenceSnapshot
     ).toHaveBeenCalledWith({ persisted: true });
@@ -506,6 +508,7 @@ describe("useConversationRuntimeRegistryCoordinator", () => {
       controller
     );
     await test.coordinator.drain();
+    expect(test.coordinator.historyReady(controller)).toBe(true);
     expect(prepareHistory).toHaveBeenCalledTimes(2);
     expect(test.loadPersistence).toHaveBeenLastCalledWith(
       conversationHistoryPersistenceKey("book:chat"),

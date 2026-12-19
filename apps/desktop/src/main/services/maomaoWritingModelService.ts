@@ -174,7 +174,7 @@ export class MaomaoWritingModelService {
         "所选云端 writing 模型已不可用，请刷新模型配置后重新选择。"
       );
     const credential = await maomaoAuthService.getBootstrapCredential({
-      sessionId: this.cached?.sessionId
+      ...(this.cached ? { sessionId: this.cached.sessionId } : {})
     });
     if (
       !credential?.accessToken ||

@@ -31,15 +31,38 @@ async function mountApplication(): Promise<void> {
       loadMessageCatalogs()
     ]);
 
+    if (
+      import.meta.env.MODE === "fusion-desk" &&
+      window.maomaoxiezuo?.fusionLibrary?.desk
+    ) {
+      const { default: Desk } = await import("./components/FusionFactory.vue");
+      createApp(Desk)
+        .provide("writingPlatform", window.maomaoxiezuo)
+        .use(createPinia())
+        .use(i18n)
+        .mount("#app");
+      return;
+    }
     // Check authentication status
     const authResponse = await window.maomaoxiezuo?.maomaoAuth?.getStatus();
 
     if (authResponse?.success && authResponse.data?.authenticated) {
       // User is authenticated, mount main app
-      createApp(App).use(createPinia()).use(i18n).mount("#app");
+      createApp(App)
+        .provide("writingPlatform", window.maomaoxiezuo)
+        .use(createPinia())
+        .use(i18n)
+        .mount("#app");
     } else {
-      // User is not authenticated, show login page
-      createApp(MaomaoLogin).use(i18n).mount("#app");
+      const login = createApp(MaomaoLogin).use(i18n);
+      login.mount("#app");
+      // Only the standalone login root has no conversation store. The same
+      // component may also appear inside a session that must flush real writes.
+      const dispose =
+        window.maomaoxiezuo?.conversationPersistence?.onBeforeClose?.(() =>
+          Promise.resolve()
+        );
+      if (dispose) login.onUnmount(dispose);
     }
   } catch (error) {
     console.error("Application language initialization failed.", error);

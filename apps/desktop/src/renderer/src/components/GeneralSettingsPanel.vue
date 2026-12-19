@@ -4,11 +4,28 @@ import type {
   GeneralPermissionMode,
   WorkspacePaneLayout
 } from "@maomaoxiezuo/contracts";
-import { computed, nextTick } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { createScopedTranslator } from "../i18n";
 import PopupSelect from "./PopupSelect.vue";
 
 const t = createScopedTranslator("foundation");
+const web = document.documentElement.dataset.writing === "web";
+const blocked = ref(false);
+async function setNotifications(event: Event) {
+  const input = event.target as HTMLInputElement;
+  blocked.value = false;
+  if (web && input.checked) {
+    try {
+      blocked.value =
+        !window.Notification ||
+        (await Notification.requestPermission()) !== "granted";
+    } catch {
+      blocked.value = true;
+    }
+    if (blocked.value) input.checked = false;
+  }
+  emit("updateTaskNotification", input.checked);
+}
 
 const props = defineProps<{
   permissionMode: GeneralPermissionMode;
@@ -154,7 +171,7 @@ const workspacePaneLayoutOptions = computed<
           "
         />
       </div>
-      <label class="settings-item"
+      <label v-if="!web" class="settings-item"
         ><span class="settings-item-text"
           ><strong>{{ t("menuBar") }}</strong
           ><small>{{ t("menuBarDescription") }}</small></span
@@ -172,18 +189,21 @@ const workspacePaneLayoutOptions = computed<
       <label class="settings-item"
         ><span class="settings-item-text"
           ><strong>{{ t("taskNotification") }}</strong
-          ><small>{{ t("taskNotificationDescription") }}</small></span
+          ><small>{{
+            web
+              ? t(
+                  blocked
+                    ? "webNotificationBlocked"
+                    : "webNotificationDescription"
+                )
+              : t("taskNotificationDescription")
+          }}</small></span
         ><span class="settings-toggle"
           ><input
             type="checkbox"
             :checked="taskNotification"
             :aria-label="t('taskNotification')"
-            @change="
-              emit(
-                'updateTaskNotification',
-                ($event.target as HTMLInputElement).checked
-              )
-            " /></span
+            @change="setNotifications" /></span
       ></label>
     </div>
 
@@ -206,8 +226,8 @@ const workspacePaneLayoutOptions = computed<
       </label>
     </div>
 
-    <h2 class="settings-group-title">{{ t("network") }}</h2>
-    <div class="settings-card">
+    <h2 v-if="!web" class="settings-group-title">{{ t("network") }}</h2>
+    <div v-if="!web" class="settings-card">
       <label class="settings-item">
         <span class="settings-item-text"
           ><strong>{{ t("proxy") }}</strong
@@ -233,7 +253,11 @@ const workspacePaneLayoutOptions = computed<
       <div class="settings-item">
         <span class="settings-item-text">
           <strong>{{ t("exportDiagnostics") }}</strong>
-          <small>{{ t("exportDiagnosticsDescription") }}</small>
+          <small>{{
+            web
+              ? t("webDiagnosticsDescription")
+              : t("exportDiagnosticsDescription")
+          }}</small>
         </span>
         <button
           class="settings-button"

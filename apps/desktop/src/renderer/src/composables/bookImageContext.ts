@@ -1,3 +1,4 @@
+import { writingAssetUrl } from "../utils/writingAssetUrl";
 import type { ChatAssistantProjectRef } from "@maomaoxiezuo/contracts";
 import { BookImagePathSchema } from "@maomaoxiezuo/contracts/renderer";
 import { computed, inject, provide, type InjectionKey, type Ref } from "vue";
@@ -29,7 +30,9 @@ export function resolveBookImageUrl(
 ): string | undefined {
   if (!BookImagePathSchema.safeParse(path).success) return undefined;
   const { projectType, projectId } = context.book;
-  return `deepwrite-book-image://asset/${projectType}/${encodeURIComponent(projectId)}/${encodeURIComponent(path.slice("images/".length))}`;
+  return writingAssetUrl(
+    `deepwrite-book-image://asset/${projectType}/${encodeURIComponent(projectId)}/${encodeURIComponent(path.slice("images/".length))}`
+  );
 }
 
 export function useBookImageResolver() {

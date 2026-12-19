@@ -130,6 +130,7 @@ export function useIdentityWorkbench(
     }
   }
   async function loadImages() {
+    if (!identityApi().imageModels) return;
     imageSettings.value = await identityApi().imageModels.getSettings();
   }
   onMounted(() => {

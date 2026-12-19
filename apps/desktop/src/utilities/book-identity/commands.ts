@@ -28,11 +28,14 @@ import { readCandidate, readContext, resolveCoverAsset } from "./queries";
 export function withBookIdentityCommands(
   requireCatalog: () => Promise<FolderCatalogStore>,
   longs: LongWorkspaceService,
-  handler: NonNullable<UtilityRuntimeOptions["commandHandler"]>
+  handler: NonNullable<UtilityRuntimeOptions["commandHandler"]>,
+  sharedStore?: BookIdentityStore
 ): NonNullable<UtilityRuntimeOptions["commandHandler"]> {
-  const store = new BookIdentityStore({
-    resolveProject: createBookProjectResolver(requireCatalog, longs)
-  });
+  const store =
+    sharedStore ??
+    new BookIdentityStore({
+      resolveProject: createBookProjectResolver(requireCatalog, longs)
+    });
 
   return async (command, emitEvent, context) => {
     if (!command.type.startsWith("bookIdentity."))

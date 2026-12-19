@@ -1,3 +1,4 @@
+import { writingAssetUrl } from "../utils/writingAssetUrl";
 import {
   appearanceCustomFontCssFamily,
   appearanceCustomFontSourceUrl,
@@ -31,7 +32,7 @@ const FONT_LOAD_SAMPLE = "DeepWrite 深度写作";
 
 function fontSource(font: AppearanceCustomFont): string {
   const format = font.format === "ttf" ? "truetype" : "opentype";
-  return `url("${appearanceCustomFontSourceUrl(font.id)}") format("${format}")`;
+  return `url("${writingAssetUrl(appearanceCustomFontSourceUrl(font.id))}") format("${format}")`;
 }
 
 export class AppearanceFontRuntime {

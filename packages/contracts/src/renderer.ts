@@ -1,4 +1,5 @@
 export * from "./long-conversation-role";
+export { STUDIO_SCENE_EXAMPLES } from "./screenplay-example";
 export { ExternalRunRecoverySchema } from "./external-control/run-tools";
 export { AppAlertManifestSchema, AppAlertSnapshotSchema } from "./app-alert";
 export { ModelCallTraceSchema } from "./session/subagent";
@@ -133,6 +134,23 @@ export { assertExtrasAgentBudget } from "./extras-agent/budget";
 export { loadDefaultStyleComparisonMethod } from "./load-style-comparison-method";
 export type * from "./long-ledger";
 export type * from "./long-manuscript-export";
+export type * from "./fusion-library";
+export {
+  FUSION_IDEA_LIMITS,
+  FusionIdeaDraftSchema,
+  FusionReviewSchema,
+  FusionDecisionsSchema,
+  decisionKey,
+  fusionFork,
+  FusionCaseCatalogSchema,
+  FusionShelfSchema,
+  StoryReplySchema,
+  OfficialFusionCatalogSchema,
+  OfficialFusionCatalogManifestSchema,
+  OFFICIAL_FUSION_CATALOG_BASE_URL,
+  OFFICIAL_FUSION_CATALOG_MANIFEST_URL,
+  OFFICIAL_FUSION_CATALOG_MAX_BYTES
+} from "./fusion-library";
 export type * from "./long-workspace";
 export type * from "./long-workspace-api";
 export type * from "./long-workspace-commands";
@@ -528,6 +546,7 @@ export {
 export { conversationHistoryJsonBytes } from "./conversation-history-json-size";
 
 export type * from "./conversation-export";
+export { CONVERSATION_EXPORT_CHUNK_BYTES } from "./conversation-export";
 
 export * from "./revision-analysis";
 
@@ -589,6 +608,7 @@ export * from "./library-structure";
 export * from "./team-output";
 
 export type * from "./script-adaptation";
+export { LEGACY_ADAPTATION_PRODUCTION } from "./script-adaptation";
 export {
   readAdaptationCheckpoint,
   writeAdaptationCheckpoint,

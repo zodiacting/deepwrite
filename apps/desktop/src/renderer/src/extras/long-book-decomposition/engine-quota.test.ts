@@ -87,6 +87,7 @@ it("额度耗尽不等待卡住的任务读取，显示继续且丢弃迟到的�
       createSSRApp(DecompositionProgress, {
         controller: {
           ...f.engine,
+          writingIntentSaving: shallowRef(false),
           registry: shallowRef(null)
         } as unknown as LongBookDecompositionController,
         disabled: false

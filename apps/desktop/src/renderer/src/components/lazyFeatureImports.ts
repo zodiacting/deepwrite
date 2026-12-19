@@ -99,3 +99,6 @@ export const loadBookIdentityPage = () =>
   import("../extras/book-identity/BookIdentityPage.vue");
 export const loadLongMaterialPackPage = () =>
   import("../extras/long-material-pack/LongMaterialPackPage.vue");
+
+export const loadSmartFusion = () => import("./SmartFusion.vue");
+export const loadFusionIncubator = () => import("./FusionIncubator.vue");

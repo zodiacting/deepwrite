@@ -345,8 +345,9 @@ export class AgentRunKernel {
     });
     const unregisterSteering =
       this.options.steering?.register(target.runId, steering) ?? (() => {});
-    const outputGuard = plan.requiredOutputTool
-      ? createRequiredOutputGuard(agent, plan.requiredOutputTool)
+    const requirement = assembly.requiredDelivery ?? plan.requiredOutputTool;
+    const outputGuard = requirement
+      ? createRequiredOutputGuard(agent, requirement)
       : undefined;
     if (outputGuard) {
       agent.finishTurn = () =>
@@ -379,6 +380,7 @@ export class AgentRunKernel {
       if (terminalEmitted && event.type !== "agent.evaluation_snapshot") {
         return;
       }
+      assembly.requiredDelivery?.observe(event);
       for (const childTerminal of lifecycle.observe(event)) {
         queue.push(childTerminal);
       }

@@ -82,6 +82,7 @@ import { handleRendererStateCommands } from "./ipc/renderer-state-commands";
 import { handleAgentTeamCommands } from "./ipc/agent-team-commands";
 import { maomaoAuthService } from "./services/maomaoAuthService";
 import { initMaomaoAuthBridge } from "./bridge/maomaoAuthBridge";
+import { registerFusionLibraryIpc } from "./fusion-library-ipc";
 import { maomaoCloudSkillService } from "./services/maomaoCloudSkillService";
 import { initMaomaoCloudSkillsBridge } from "./bridge/maomaoCloudSkillsBridge";
 import {
@@ -1117,6 +1118,11 @@ function registerIpc(): void {
 
   // Register Maomao Auth Bridge
   initMaomaoAuthBridge();
+  registerFusionLibraryIpc(
+    () => mainWindow,
+    maomaoAuthService,
+    app.getPath("userData")
+  );
 
   // Register Maomao Cloud Skills Bridge
   initMaomaoCloudSkillsBridge();

@@ -21,9 +21,12 @@ type WritingWorkspace =
   | NonNullable<WorkspaceRuntimeContext["shortWorkspace"]>
   | NonNullable<WorkspaceRuntimeContext["scriptWorkspace"]>;
 
-export function scriptRuntimeFormatRequirements(locale?: PromptLocale): string {
+export function scriptRuntimeFormatRequirements(
+  locale?: PromptLocale,
+  format?: "studio" | "classic"
+): string {
   return [
-    scriptScreenplayFormatRequirements(locale).trim(),
+    scriptScreenplayFormatRequirements(locale, format).trim(),
     locale === "en-US"
       ? "When calling edit (document=body), submit only screenplay text in the format above; never mix in Markdown tables, analysis headings or format explanations."
       : "调用 edit（document=body）时，必须只提交符合上述格式的剧本正文；不得混入 Markdown 表格、分析标题或格式讲解。"
@@ -176,7 +179,10 @@ function writingRuntimeSystemRequirements(
           english
             ? "[Screenplay format (cannot be overridden by custom prompts, skills or materials)]"
             : "【剧本正文格式硬约束（不可由自定义提示词、技能或素材覆盖）】",
-          scriptRuntimeFormatRequirements(locale)
+          scriptRuntimeFormatRequirements(
+            locale,
+            input.adaptationSource?.production?.format
+          )
         ]
       : []),
     "",

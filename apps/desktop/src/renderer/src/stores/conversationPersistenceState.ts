@@ -16,8 +16,10 @@ function rawValue<Value>(value: Value): Value {
 }
 
 export function createConversationPersistenceState(
-  flushBeforeClose: (flush: () => Promise<void>) => Promise<void> = (flush) =>
-    flush()
+  flushBeforeClose: (
+    flush: () => Promise<void>,
+    mode?: "close" | "checkpoint"
+  ) => Promise<void> = (flush) => flush()
 ) {
   let stopCloseListener: (() => void) | undefined;
   // This cache is the latest local view, including changes not yet acknowledged.
@@ -76,8 +78,8 @@ export function createConversationPersistenceState(
     persistenceAdapterEpoch += 1;
     persistenceErrorHandler = options.onError;
     queue.configure(adapter, options.debounceMs);
-    stopCloseListener = adapter?.onBeforeClose?.(() =>
-      flushBeforeClose(queue.flush)
+    stopCloseListener = adapter?.onBeforeClose?.((mode) =>
+      flushBeforeClose(queue.flush, mode)
     );
   }
 

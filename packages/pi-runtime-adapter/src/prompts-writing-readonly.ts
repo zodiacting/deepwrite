@@ -92,7 +92,10 @@ function readOnlyRuntimeSystemRequirements(
           english
             ? "[Screenplay format (also applies to screenplay passages handed back to the main agent)]"
             : "【剧本正文格式硬约束（交付给主智能体的剧本正文片段同样适用）】",
-          scriptScreenplayFormatRequirements(locale).trim()
+          scriptScreenplayFormatRequirements(
+            locale,
+            input.adaptationSource?.production?.format
+          ).trim()
         ]
       : [])
   ].join("\n");

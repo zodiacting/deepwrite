@@ -66,6 +66,41 @@ export function useLongBookDecomposition(options: {
   const loading = ref(false);
   const writingIntentSaving = ref(false);
   const entryWritingIntent = ref<DecompositionWritingIntent | null>(null);
+  // A cancelled or stale file selection must not replace the open job or its corrections.
+  const adaptationImportOpen = ref(false);
+  const importLocked = computed(
+    () =>
+      engine.isBusy.value ||
+      engine.job.value?.status === "running" ||
+      sources.sourceDirty.value ||
+      sources.sourceSaving.value ||
+      sources.sourceDeleting.value ||
+      writingIntentSaving.value
+  );
+  function createAdaptationPicker(isClosed: () => boolean) {
+    const closed = () => disposed || isClosed() || !adaptationImportOpen.value;
+    const picker = createLongAnalysisSources({
+      api,
+      isBusy: () => importLocked.value,
+      isDisposed: closed,
+      onChange: () => {}
+    });
+    return {
+      ...picker,
+      isBusy: importLocked,
+      accept() {
+        if (closed() || importLocked.value || !picker.source.value)
+          return false;
+        sources.source.value = picker.source.value;
+        sources.savedSources.value = picker.savedSources.value;
+        confirmation.value = null;
+        engine.job.value = null;
+        entryWritingIntent.value = "screenplay_adaptation";
+        adaptationImportOpen.value = false;
+        return true;
+      }
+    };
+  }
   const stopCapacityWatch = watch(
     [configuredModels, readingModelId, integrationModelId],
     () => {
@@ -123,6 +158,7 @@ export function useLongBookDecomposition(options: {
     if (engine.isBusy.value) return;
     engine.job.value = await api().longBookDecomposition.getJob(id);
     await inspect();
+    engine.reconnect();
   }
   async function create(
     input: Pick<
@@ -172,6 +208,7 @@ export function useLongBookDecomposition(options: {
       await creationRecovery.recover(cause).catch(() => undefined);
       throw cause;
     }
+    entryWritingIntent.value = null;
     await inspect();
     if (engine.job.value?.lastError)
       throw new Error(engine.job.value.lastError);
@@ -215,6 +252,9 @@ export function useLongBookDecomposition(options: {
     loading,
     writingIntentSaving,
     entryWritingIntent,
+    adaptationImportOpen,
+    importLocked,
+    createAdaptationPicker,
     readingModelId,
     integrationModelId,
     readingThinkingLevel,

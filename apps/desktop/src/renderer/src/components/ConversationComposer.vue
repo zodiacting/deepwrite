@@ -239,6 +239,7 @@ onUnmounted(() => {
   window.removeEventListener("scroll", updateReferenceMenuHeight, true);
 });
 
+const showVoice = document.documentElement.dataset.writing !== "web";
 const voice = useVoiceInput({
   sessionKey: () => props.currentSessionId,
   draft: () => props.draft,
@@ -552,6 +553,7 @@ defineExpose({ focusInput });
                 </PopupSelect>
               </ComposerMoreSettings>
               <button
+                v-if="showVoice"
                 class="round-tool-button"
                 type="button"
                 :aria-label="t('voiceInput')"

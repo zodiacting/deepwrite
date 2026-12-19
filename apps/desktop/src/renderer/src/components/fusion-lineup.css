@@ -1,0 +1,678 @@
+.incubator.smart-fusion .lu-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  & .lu-grid,
+  & .lu-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  & .lu-grid {
+    grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+  }
+  & .lu-history {
+    padding: 6px 14px;
+    flex: none;
+    border-bottom: 1px solid var(--theme-line-soft);
+    background: var(--surface-raised);
+    & > .popup-select {
+      flex: 0 1 17em;
+    }
+    & > .choices {
+      margin-inline-start: auto;
+    }
+    & small {
+      color: var(--accent);
+    }
+    & button:not(.popup-select-trigger) {
+      padding: 5px 8px;
+    }
+  }
+  & .lu-head:focus-visible,
+  & .lu-story:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  & .lu-head > .choices + .choices {
+    margin-top: 6px;
+  }
+  & .lu-difference {
+    padding-top: 5px;
+    line-height: 1.55;
+    & div {
+      padding: 3px 10px;
+    }
+  }
+  & .lu-head .popup-select {
+    flex: 1 1 155px;
+  }
+  & .lu-modes {
+    border: 0;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    & legend {
+      padding: 0 0 6px;
+    }
+    & legend small {
+      margin-inline-start: 6px;
+    }
+    & > div {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    & label {
+      display: flex;
+      align-items: flex-start;
+      grid-column: auto;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--theme-line);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    & label:hover {
+      background: var(--surface-hover);
+    }
+    & label.chosen {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    & label:has(:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    &:disabled label {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+    & input[type="radio"] {
+      flex: none;
+      width: 1em;
+      height: 1em;
+      padding: 0;
+      margin: 3px 0 0;
+      accent-color: var(--accent);
+    }
+    & label small {
+      display: block;
+      margin-top: 3px;
+      font-weight: 400;
+      line-height: 1.45;
+    }
+    & .lu-best {
+      color: var(--accent);
+      font-size: 0.86em;
+      margin-inline-start: 5px;
+    }
+    @media (max-width: 720px) {
+      & > div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 5px;
+      }
+      & legend small {
+        display: block;
+        margin: 0;
+      }
+      & label {
+        padding: 6px 9px;
+      }
+    }
+  }
+  & details {
+    margin: 0;
+  }
+  & details summary {
+    padding: 4px 0;
+    color: var(--accent);
+  }
+  & .lu-editor details {
+    padding: 4px 10px;
+  }
+  & .lu-editor .choices > strong {
+    flex: 1 1 110px;
+  }
+  & .lu-way {
+    display: block;
+    width: 100%;
+    line-height: 1.6;
+  }
+  & .lu-list {
+    display: grid;
+    gap: 6px;
+    overflow: auto;
+    max-height: clamp(220px, 48vh, 470px);
+    position: sticky;
+    top: 0;
+  }
+  & .lu-row {
+    display: flex;
+    border: 1px solid var(--theme-line);
+    border-radius: 10px;
+    align-items: stretch;
+    overflow: hidden;
+  }
+  & .lu-item {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  & .lu-handle {
+    cursor: grab;
+    display: grid;
+    place-items: center;
+    user-select: none;
+    touch-action: none;
+    min-width: 44px;
+    color: var(--text-secondary);
+    background: var(--surface-muted);
+  }
+  & .active {
+    border-color: var(--accent);
+    background: var(--surface-selected);
+  }
+  & .lu-missing {
+    color: var(--danger);
+  }
+  & .lu-picker article {
+    background: var(--surface-main);
+  }
+  & .lu-fields > label {
+    grid-column: auto;
+  }
+  & .lu-editor input {
+    min-width: 0;
+  }
+  & .choices,
+  & .lu-editor,
+  & label {
+    min-width: 0;
+  }
+  @media (max-width: 760px) {
+    & .content {
+      padding: 12px;
+    }
+    & .lu-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .lu-list {
+      max-height: 195px;
+      position: static;
+    }
+    & footer .popup-select {
+      max-width: min(210px, 100%);
+    }
+  }
+  @media (max-width: 450px) {
+    & .lu-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+.incubator.smart-fusion .lu-story {
+  & .lu-rewrite,
+  & .lu-rewrite-diff {
+    padding: 12px;
+    border: 1px solid var(--theme-line-soft);
+    border-radius: 10px;
+    background: var(--surface-raised);
+    overflow-wrap: anywhere;
+    min-width: 0;
+    & button {
+      white-space: normal;
+      min-width: 0;
+      max-width: 100%;
+    }
+    & .lu-pair-cards {
+      margin-block: 8px;
+    }
+    & .choices.lu-shortcuts {
+      justify-content: flex-start;
+    }
+    & button[aria-pressed="true"] {
+      color: var(--accent);
+      background: var(--surface-selected);
+    }
+    & textarea {
+      width: 100%;
+      min-width: 0;
+      display: block;
+    }
+  }
+  & .lu-arc,
+  & .lu-checks {
+    background: var(--surface-main);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  & .lu-arc {
+    gap: 6px;
+    scroll-margin-block: 10px;
+  }
+  & .lu-arc:focus {
+    outline: 2px solid var(--accent);
+  }
+  & .lu-checks {
+    display: grid;
+    gap: 4px;
+    padding: 6px;
+  }
+  & .lu-checks button {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  & .lu-coverage button,
+  & .lu-checks button {
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  & textarea {
+    min-width: 0;
+  }
+}
+.incubator.smart-fusion .lu-inherit {
+  & .lu-pattern {
+    display: grid;
+    grid-template-columns: minmax(6em, auto) minmax(0, 1fr);
+    line-height: 1.6;
+    gap: 6px 16px;
+  }
+  & .lu-pattern b {
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+  & fieldset {
+    border: 0;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+  }
+  & legend {
+    padding: 6px 0;
+    color: var(--text-secondary);
+  }
+  & .lu-setting {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(14em, 33%) minmax(0, 1fr);
+    padding: 4px 8px;
+    gap: 6px;
+    border-radius: 8px;
+  }
+  & .lu-setting.chosen {
+    background: var(--surface-selected);
+  }
+  & .lu-setting label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    grid-column: auto;
+    cursor: pointer;
+  }
+  & .lu-setting input[type="checkbox"] {
+    width: 1.1em;
+    height: 1.1em;
+    accent-color: var(--accent);
+  }
+  & .lu-advanced[open] summary,
+  & .lu-settings[open] summary {
+    margin-bottom: 6px;
+  }
+  & .lu-lock-list {
+    color: var(--text-primary);
+  }
+  @media (max-width: 610px) {
+    & .lu-pattern,
+    & .lu-setting {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .lu-setting {
+      padding: 7px 0;
+    }
+  }
+}
+.incubator.smart-fusion .lu-confirm {
+  background: var(--surface-main);
+  border-radius: 10px;
+  padding: 12px;
+  scroll-margin-top: 8px;
+  & > div {
+    border-top: 1px solid var(--theme-line-soft);
+    padding-top: 8px;
+  }
+  & .popup-select {
+    width: min(140px, 100%);
+  }
+  & .choices button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+}
+.incubator.smart-fusion .lu-root {
+  & .lu-pair-cards {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+    & article {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--theme-line-soft);
+      border-radius: 9px;
+    }
+    & details {
+      width: 100%;
+    }
+    & article > div {
+      margin-top: auto;
+    }
+    & b {
+      color: var(--accent);
+    }
+  }
+  & .lu-pair-assign .choices {
+    margin-block: 8px;
+  }
+  & .lu-pair .lu-append {
+    width: 100%;
+    text-align: center;
+  }
+  & .lu-runs > div,
+  & .lu-chapters {
+    padding: 12px;
+    background: var(--surface-main);
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    line-height: 1.65;
+  }
+  & .lu-runs .popup-select,
+  & .lu-chapters .popup-select {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 13em;
+  }
+  & .lu-runs > div > .popup-select {
+    flex: none;
+    width: 100%;
+  }
+  & .lu-runs .lu-way {
+    text-align: left;
+    white-space: normal;
+    padding: 8px 10px;
+    height: auto;
+    overflow-wrap: anywhere;
+  }
+  & .lu-shortcuts button,
+  & .lu-runs .lu-append {
+    max-width: 100%;
+    height: auto;
+    padding: 6px 10px;
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  & .lu-shortcuts button[aria-pressed="true"],
+  & .lu-runs .lu-append,
+  & .lu-runs .lu-way[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  & .lu-chapters .choices button {
+    white-space: normal;
+    max-width: 100%;
+    height: auto;
+  }
+  & .lu-round-edit {
+    box-sizing: border-box;
+    width: min(680px, 92vw);
+    max-height: 84vh;
+    margin: auto;
+    border: 1px solid var(--theme-line-soft);
+    border-radius: 12px;
+    padding: 18px;
+    background: var(--surface-raised);
+    color: inherit;
+    overflow: auto;
+    &::backdrop {
+      background: rgb(0 0 0 / 52%);
+    }
+    & label {
+      display: grid;
+      min-width: 0;
+      gap: 4px;
+    }
+    & textarea {
+      width: 100%;
+      box-sizing: border-box;
+      resize: vertical;
+    }
+    & summary {
+      overflow-wrap: anywhere;
+    }
+    & .choices {
+      justify-content: flex-end;
+    }
+  }
+  & .lu-episode-steps,
+  & .lu-next-beat {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+    & article {
+      padding-block: 8px;
+      border-bottom: 1px solid var(--theme-line-soft);
+    }
+    & article:last-child {
+      border-bottom: none;
+    }
+    & summary {
+      font-size: 0.94em;
+    }
+    & .lu-actual {
+      margin-top: 6px;
+      padding-inline-start: 10px;
+      border-left: 2px solid var(--accent);
+    }
+  }
+  & .lu-episode-steps > article,
+  & .lu-turn-test > div + div {
+    margin-block-start: 6px;
+  }
+  & .lu-gap {
+    color: var(--accent);
+    margin-block-end: 4px;
+  }
+  & .lu-runs .lu-spread {
+    background: var(--accent);
+    color: var(--accent-contrast, #fff);
+    font-weight: 600;
+  }
+  & .lu-weave-editor .choices,
+  & .lu-weave-plan {
+    margin-top: 6px;
+  }
+  & .lu-weave-plan {
+    padding-inline-start: 10px;
+    border-left: 2px solid var(--theme-line);
+  }
+  & .lu-inset {
+    margin-block: 6px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    & > summary b {
+      color: var(--accent);
+    }
+    & .lu-inset-browse {
+      display: grid;
+      gap: 4px;
+      grid-template-columns: minmax(0, 1fr);
+      & .popup-select {
+        width: 100%;
+        min-width: 0;
+      }
+    }
+    & .lu-inset-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      padding: 8px 12px;
+      border: 1px solid var(--theme-line-soft);
+      border-radius: 8px;
+      margin-top: 5px;
+    }
+    & .lu-weave-plan {
+      border-color: var(--accent);
+    }
+    & .choices {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+    & .choices button {
+      max-width: 100%;
+      white-space: normal;
+      height: auto;
+    }
+  }
+  & .lu-weave-map {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+    & .choices {
+      justify-content: flex-start;
+      margin: 5px 0;
+    }
+    & .lu-bond-check .lu-suggestion {
+      padding: 6px 10px;
+      border-left: 2px solid var(--theme-line);
+      & small {
+        display: block;
+        margin-top: 3px;
+      }
+    }
+    & .lu-weave-row {
+      padding-top: 6px;
+      border-top: 1px solid var(--theme-line-soft);
+    }
+  }
+  & .lu-focus-pick {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    & .choices {
+      justify-content: flex-start;
+    }
+    & .lu-companion {
+      margin-top: 6px;
+      line-height: 1.6;
+    }
+    & .lu-companion > summary {
+      cursor: pointer;
+    }
+    & .lu-companion > summary b {
+      color: var(--accent);
+    }
+    & .lu-mix-card {
+      margin-top: 6px;
+      padding: 10px 12px;
+      border: 1px solid var(--theme-line-soft);
+      border-radius: 8px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+    & .lu-bond {
+      & .popup-select {
+        min-width: 0;
+        max-width: 100%;
+        width: 100%;
+      }
+      & .popup-select-trigger {
+        max-width: 100%;
+      }
+      & .lu-bond-add {
+        color: var(--accent);
+        background: var(--accent-soft);
+      }
+    }
+    & .lu-mix-how > div + div {
+      margin-top: 4px;
+    }
+    & .lu-mix-add,
+    & .lu-focus-add {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    & .lu-episode-steps {
+      margin-top: 8px;
+    }
+  }
+  & .lu-suggestion {
+    margin-block: 6px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  & .lu-thread-recall {
+    overflow-wrap: anywhere;
+  }
+  & .lu-turn-test,
+  & .lu-next-beat {
+    padding: 8px 12px;
+    border: 1px solid var(--theme-line-soft);
+    border-radius: 8px;
+  }
+  & .lu-trace {
+    overflow-wrap: anywhere;
+    min-width: 0;
+    & .lu-pair-cards {
+      margin-block: 6px;
+      align-items: start;
+    }
+    & .lu-trace-more p {
+      margin-block: 6px;
+    }
+  }
+  & .lu-check > div {
+    margin-block: 6px;
+  }
+  & .lu-chapters input[name="chapter-wish"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+  & .lu-chapters > article {
+    border-top: 1px solid var(--theme-line-soft);
+    padding-top: 6px;
+  }
+}
+
+.incubator.smart-fusion .lu-recovery {
+  flex: 0 1 auto;
+  max-height: min(36vh, 320px);
+  overflow: auto;
+  border-top: 1px solid var(--theme-line-soft);
+  padding: 8px 14px;
+  background: var(--surface-raised);
+  & .lu-recovery-text {
+    margin: 6px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
+    user-select: text;
+  }
+}

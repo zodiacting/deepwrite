@@ -1,10 +1,13 @@
 export default {
+  smartFusion: "Story fusion",
+  incubator: "Idea incubator",
   writingGuide: "Writing guide",
   cloudSkills: "Cloud skills",
   brandName: "毛毛写作",
   enableMoreFeatures: "Enable other features",
   enableMoreFeaturesDescription: "Choose which features to show in settings",
   configureMoreFeatures: "Configure more features",
+  adaptationImport: "Import novel to adapt",
   newBook: "New book",
   agentTeams: "Agent teams",
   deepWriteNavigationAndResources: "毛毛写作 navigation and resources",

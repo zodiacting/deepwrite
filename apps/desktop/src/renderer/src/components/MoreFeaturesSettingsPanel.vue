@@ -34,9 +34,13 @@ function setVisible(id: MoreFeatureId, visible: boolean): void {
 
 function moveFeature(index: number, direction: -1 | 1): void {
   const target = index + direction;
-  if (target < 0 || target >= normalizedSettings.value.length) return;
+  if (target < 0 || target >= features.value.length) return;
   const next = [...normalizedSettings.value];
-  [next[index], next[target]] = [next[target]!, next[index]!];
+  // Desktop-only entries can be hidden between two visible web rows.
+  const from = next.findIndex(({ id }) => id === features.value[index]?.id);
+  const to = next.findIndex(({ id }) => id === features.value[target]?.id);
+  if (from < 0 || to < 0) return;
+  [next[from], next[to]] = [next[to]!, next[from]!];
   emit("update", next);
 }
 </script>

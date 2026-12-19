@@ -7,7 +7,6 @@ import {
   type WebnovelNarrativeMode,
   styleAnchorSourceFromAgentsMd,
   styleAnchorChaptersFromAgentsMd,
-  initialStyleAnchorFromAgentsMd,
   type BookStyleAnchorChapter,
   type MaomaoxiezuoApi
 } from "@maomaoxiezuo/contracts/renderer";
@@ -16,7 +15,6 @@ import {
   booksWithStyleAnchor,
   booksWithLegacyAutoAnchor
 } from "../composables/bookStyleAnchorState";
-import { bookInitialStyleAnchors } from "../composables/bookStyleAnchorState";
 import { createScopedTranslator } from "../i18n";
 import {
   webnovelGenreSuiteAnchorBody,
@@ -97,25 +95,28 @@ export function inspectBookAgentsMd(content: string): BookAgentsMdInspection {
     STYLE_ANCHOR_START,
     STYLE_ANCHOR_END
   );
-  const styleAnchorText = (rawStyleAnchor ?? "")
-    .split("\n")
-    .filter(
-      (line) =>
-        !line.trim().startsWith("<!-- maomao:style-source:") &&
-        !line.trim().startsWith("<!-- maomao:style-chapters:") &&
-        !line.trim().startsWith("<!-- maomao:initial-style-revision:") &&
-        !line.trim().startsWith("<!-- maomao:initial-style-source:") &&
-        !line.startsWith("以下为开书匹配的真实正文片段") &&
-        !line.startsWith("以下为旧版开书风格说明") &&
-        line.trim() !== STYLE_ANCHOR_HEADING &&
-        line.trim() !== STYLE_ANCHOR_INSTRUCTION &&
-        line.trim() !== LEGACY_STYLE_ANCHOR_INSTRUCTION
-    )
-    .map((line) => line.replace(/^\s*> ?/u, ""))
-    .join("\n")
-    .trim();
-  let styleAnchorKind: BookStyleAnchorKind = "none";
   const source = styleAnchorSourceFromAgentsMd(content);
+  const styleAnchorText =
+    source === "initial_excerpt"
+      ? ""
+      : (rawStyleAnchor ?? "")
+          .split("\n")
+          .filter(
+            (line) =>
+              !line.trim().startsWith("<!-- maomao:style-source:") &&
+              !line.trim().startsWith("<!-- maomao:style-chapters:") &&
+              !line.trim().startsWith("<!-- maomao:initial-style-revision:") &&
+              !line.trim().startsWith("<!-- maomao:initial-style-source:") &&
+              !line.startsWith("以下为开书匹配的真实正文片段") &&
+              !line.startsWith("以下为旧版开书风格说明") &&
+              line.trim() !== STYLE_ANCHOR_HEADING &&
+              line.trim() !== STYLE_ANCHOR_INSTRUCTION &&
+              line.trim() !== LEGACY_STYLE_ANCHOR_INSTRUCTION
+          )
+          .map((line) => line.replace(/^\s*> ?/u, ""))
+          .join("\n")
+          .trim();
+  let styleAnchorKind: BookStyleAnchorKind = "none";
   if (source === "initial_excerpt") {
     styleAnchorKind = "initial_excerpt";
   } else if (source === "book_chapter_1") {
@@ -275,9 +276,6 @@ export async function mergeBookAgentsMd<T extends MergeResult>(
         if (book.workspaceType === "long") await api.long.writeAgentsMd(input);
         else await api.catalog!.writeWritingContext(input);
       }
-      const initial = initialStyleAnchorFromAgentsMd(merged.content);
-      if (initial) bookInitialStyleAnchors.set(key, initial);
-      else bookInitialStyleAnchors.delete(key);
       if (styleAnchorSourceFromAgentsMd(merged.content) === "none")
         booksWithStyleAnchor.delete(key);
       else booksWithStyleAnchor.add(key);

@@ -1,0 +1,221 @@
+.incubator.smart-fusion {
+  width: min(1000px, 100%);
+  height: min(890px, calc(100dvh - 36px));
+  overflow-wrap: anywhere;
+  & .content,
+  & input,
+  & textarea,
+  & blockquote {
+    user-select: text;
+  }
+  & .choices {
+    margin: 0;
+  }
+  & .choices > label.sf-entry-field,
+  & .choices > input {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+  & .choices > label.sf-entry-field {
+    align-self: end;
+  }
+  & .popup-select {
+    min-width: 0;
+    max-width: 100%;
+  }
+  & .sf-entry,
+  & .sf-stack,
+  & article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    align-content: start;
+  }
+  & .sf-entry {
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--theme-line-soft);
+    margin-bottom: 14px;
+  }
+  & .sf-empty {
+    padding: clamp(12px, 4vw, 44px);
+    background: var(--surface-muted);
+    border-radius: 12px;
+  }
+  & .sf-empty p {
+    max-width: 52em;
+    line-height: 1.9;
+    margin: 14px 0 0;
+  }
+  & .sf-clip {
+    margin-top: 16px;
+  }
+  & footer .sf-hint,
+  & footer .sf-check {
+    flex: 1 0 100%;
+  }
+  & .sf-check {
+    display: flex;
+    align-items: center;
+    font-size: 0.95rem;
+    font-weight: 400;
+  }
+  & input[type="checkbox"] {
+    width: auto;
+    flex: none;
+  }
+  & blockquote,
+  & .sf-context {
+    margin: 0;
+    white-space: pre-wrap;
+    font-size: 1rem;
+    line-height: 1.8;
+    max-height: 10em;
+    overflow: auto;
+    padding: 8px 12px;
+  }
+  & blockquote {
+    background: var(--surface-muted);
+    border-inline-start: 3px solid var(--accent);
+  }
+  & article {
+    border: 1px solid var(--theme-line);
+    padding: 14px 16px;
+    line-height: 1.65;
+    border-radius: 12px;
+  }
+  & article.picked {
+    border-color: var(--accent);
+  }
+  & article .choices button:first-of-type {
+    border: 1px solid var(--theme-line);
+  }
+  & article details {
+    margin: 0;
+    padding: 0;
+  }
+  & article .choices strong {
+    flex: 1 1 220px;
+  }
+  & .sf-result {
+    background: var(--surface-selected);
+    white-space: pre-line;
+  }
+  & footer small {
+    flex: 1 1 260px;
+  }
+  & footer [role="alert"] {
+    color: var(--danger);
+  }
+  @media (max-width: 610px) {
+    & header small {
+      display: none;
+    }
+    & nav,
+    & footer {
+      gap: 4px;
+      padding: 7px;
+    }
+    & footer small {
+      flex: 1 0 100%;
+    }
+    & article {
+      padding: 10px;
+    }
+    & nav small {
+      margin-left: 0;
+    }
+  }
+}
+.incubator.smart-fusion {
+  & .sf-target,
+  & .sf-steps {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .sf-target {
+    padding: 12px;
+    background: var(--surface-muted);
+    border-radius: 12px;
+  }
+  & .sf-keep input,
+  & .sf-target input {
+    width: 100%;
+    min-width: 0;
+  }
+  & .sf-target .popup-select {
+    flex: 1 1 240px;
+  }
+  & .sf-target .choices button[aria-pressed="true"],
+  & .sf-tone {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  & .sf-result {
+    scroll-margin-top: 8px;
+  }
+  & .sf-steps > div {
+    padding: 10px 14px;
+    background: var(--surface-main);
+    border-radius: 8px;
+  }
+  & .sf-compare {
+    display: grid;
+    gap: 5px;
+  }
+  & .sf-failed {
+    color: color-mix(in srgb, var(--danger) 68%, currentColor);
+  }
+  & .sf-turn b {
+    color: var(--accent);
+  }
+  & .sf-test {
+    scroll-margin-top: 8px;
+  }
+  & .sf-test .choices small {
+    flex: 1 1 270px;
+  }
+  & .sf-test .choices button {
+    border: 1px solid var(--theme-line);
+    flex-shrink: 0;
+  }
+  & .sf-compare summary {
+    font-size: 0.9em;
+    cursor: pointer;
+  }
+  & .sf-result summary {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+.incubator.smart-fusion .sf-race {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  line-height: 1.6;
+  & .sf-ballot,
+  & .sf-routes {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 238px), 1fr));
+  }
+  & .sf-ballot {
+    grid-template-columns: minmax(8em, auto) minmax(0, 1fr);
+    border-top: 1px solid var(--theme-line-soft);
+    padding-top: 8px;
+  }
+  & article {
+    background: var(--surface-main);
+  }
+  & summary {
+    padding-inline: 0;
+    color: var(--accent);
+  }
+  @media (max-width: 670px) {
+    padding: 10px;
+    & .sf-ballot,
+    & .sf-routes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

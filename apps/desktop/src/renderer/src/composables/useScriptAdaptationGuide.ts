@@ -5,6 +5,8 @@ import {
   readAdaptationCheckpoint,
   sameAdaptationEvidence,
   writeAdaptationCheckpoint,
+  LEGACY_ADAPTATION_PRODUCTION,
+  type AdaptationProduction,
   type AdaptationCheckpoint,
   type AdaptationGuideBook,
   type MaomaoxiezuoApi
@@ -95,7 +97,10 @@ export function useScriptAdaptationGuide(ports: {
     }
   }
 
-  async function confirm(kind: "plan" | "readThrough") {
+  const production = computed(
+    () => checkpoint.value.production ?? LEGACY_ADAPTATION_PRODUCTION
+  );
+  async function confirm(kind: "plan" | "readThrough" | AdaptationProduction) {
     const api = ports.api();
     if (
       !api ||
@@ -107,14 +112,14 @@ export function useScriptAdaptationGuide(ports: {
     )
       return;
     if (
-      kind === "plan"
-        ? !state.value.hasPlan
-        : !state.value.trialCount || state.value.missingStates > 0
+      (kind === "plan" && !state.value.hasPlan) ||
+      (kind === "readThrough" &&
+        (!state.value.trialCount || state.value.missingStates > 0))
     )
       return;
     const current = ports.book();
     const evidenceFor =
-      kind === "plan" ? adaptationPlanEvidence : adaptationTrialEvidence;
+      kind === "readThrough" ? adaptationTrialEvidence : adaptationPlanEvidence;
     const expected = evidenceFor(current);
     const request = generation;
     saving.value = true;
@@ -124,7 +129,9 @@ export function useScriptAdaptationGuide(ports: {
       if (
         !book ||
         book.bookType !== "script" ||
-        !sameAdaptationEvidence(expected, evidenceFor(book))
+        book.projectRevision !== current.projectRevision ||
+        (typeof kind === "string" &&
+          !sameAdaptationEvidence(expected, evidenceFor(book)))
       )
         throw ports.changed();
       const progress = await api.readDocument({
@@ -141,10 +148,15 @@ export function useScriptAdaptationGuide(ports: {
       )
         throw ports.changed();
       const before = readAdaptationCheckpoint(progress.content);
-      const record = {
-        ...before,
-        [kind]: { at: new Date().toISOString(), evidence: expected }
-      };
+      if (JSON.stringify(before) !== JSON.stringify(checkpoint.value))
+        throw ports.changed();
+      const record: AdaptationCheckpoint =
+        typeof kind !== "string"
+          ? { version: 1, production: kind }
+          : {
+              ...before,
+              [kind]: { at: new Date().toISOString(), evidence: expected }
+            };
       await api.saveDocument({
         bookId: current.id,
         documentId: PROGRESS,
@@ -163,5 +175,33 @@ export function useScriptAdaptationGuide(ports: {
       saving.value = false;
     }
   }
-  return { state, loading, saving, unavailable, refresh, confirm };
+  async function readSaved(book: AdaptationGuideBook, documentId: string) {
+    const api = ports.api();
+    if (!api || ports.book().id !== book.id) throw ports.changed();
+    const page = await api.readDocument({
+      projectId: book.id,
+      target: "document",
+      documentId
+    });
+    if (
+      disposed ||
+      ports.book().id !== book.id ||
+      page.projectRevision !== book.projectRevision ||
+      page.projectId !== book.id ||
+      page.target !== "document" ||
+      page.documentId !== documentId
+    )
+      throw ports.changed();
+    return page.content;
+  }
+  return {
+    state,
+    production,
+    loading,
+    saving,
+    unavailable,
+    refresh,
+    confirm,
+    readSaved
+  };
 }

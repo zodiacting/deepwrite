@@ -81,7 +81,16 @@ export const CoverImageRefSchema = z
     thumb: CoverAssetFileSchema,
     width: z.number().int().positive().max(4096),
     height: z.number().int().positive().max(4096),
-    imageProfile: CoverImageProfileSchema,
+    imageProfile: z.union([
+      CoverImageProfileSchema,
+      z
+        .object({
+          id: z.literal("manual-upload"),
+          presetId: z.literal("manual"),
+          model: z.literal("manual")
+        })
+        .strict()
+    ]),
     createdAt: z.string().datetime(),
     composed: z
       .object({

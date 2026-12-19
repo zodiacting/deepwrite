@@ -43,6 +43,12 @@ export default {
   menuBar: "Show in menu bar",
   menuBarDescription:
     "Keep the app icon in the menu bar after closing the main window",
+  webNotificationDescription:
+    "Show notifications while the tab is open in the background. Your text stays private.",
+  webNotificationBlocked:
+    "Notifications are unavailable. Check the permission for this site.",
+  webDiagnosticsDescription:
+    "Export only the build, connectivity and request status. No writing or login data.",
   taskNotification: "Task completion notifications",
   taskNotificationSaveFailed:
     "Could not save notification settings. Please try again.",

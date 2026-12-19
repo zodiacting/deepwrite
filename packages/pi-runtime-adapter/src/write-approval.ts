@@ -16,6 +16,29 @@ export const WRITE_APPROVAL_RESULTS_HEADING = "【本步修改的审批结果】
 export const AUTO_APPROVE_PROPOSAL_SUBMITTED =
   "已提交自动保存，这一步已完成；继续后续步骤，不要等待保存确认，也不要重复提交。";
 
+export const LONG_AUTO_SUBMITTED =
+  "已提交自动保存。提案字数不代表已写入，以本步修改的审批结果为准，不要重复提交。";
+
+export function longWriteApprovalBoundary(
+  mode: AgentWriteApprovalMode | undefined,
+  locale?: PromptLocale
+): string {
+  const english = locale === "en-US";
+  const boundary =
+    mode !== "auto-approve"
+      ? writeApprovalBoundary(mode, locale)
+      : english
+        ? "[Write approval: auto-save] The client processes proposals automatically. Only a saved entry in [Review results] confirms a write. Missing, failed or partial results do not confirm it. Do not resubmit automatically."
+        : `【写入审批方式：自动保存】客户端自动处理提案，只有${WRITE_APPROVAL_RESULTS_HEADING}中明确已保存的项目才能报告成功。缺失、失败或省略的项目不能推断为成功。不要自动重提。`;
+  return (
+    boundary +
+    "\n" +
+    (english
+      ? "If the author asks about missing or saved work, read the current book's exact document again. A proposal, its count and earlier replies are not proof. Report empty or unavailable files honestly. Chapter cards and prose are separate."
+      : "作者问是否已保存、找不到或看到空白时，先用 read 重新核对当前作品对应文件，章卡读 card，正文读 body。提案、提案字数和历史回复不能证明已保存。空白或无法核实时如实说明，不编造界面位置，不覆盖作者手改。")
+  );
+}
+
 /**
  * Run-level write approval boundary shared by creation and library agents.
  * Approval is the client's job; the agent only needs to know when a step is

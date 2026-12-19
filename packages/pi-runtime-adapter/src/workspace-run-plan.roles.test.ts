@@ -89,3 +89,94 @@ it("preloads reviewer cards even for a neutral explicit-review prompt", async ()
   };
   expect(selectRelevantSkillReferences(run, [entry])).toEqual(cards);
 });
+
+it("waits for long auto-save receipts before the next turn", () => {
+  const run = { ...input, writeApprovalMode: "auto-approve" as const };
+  const plan = planWorkspaceRun(run, { toolExecutionHooks: {} });
+  expect(plan.pausesForWriteApproval).toBe(true);
+  expect(
+    planWorkspaceRun(
+      {
+        runId: "run",
+        sessionId: "session",
+        prompt: "hello",
+        writeApprovalMode: "auto-approve"
+      },
+      { toolExecutionHooks: {} }
+    ).pausesForWriteApproval
+  ).toBe(false);
+});
+
+it("limits delivery checks to unambiguous single-chapter author instructions", async () => {
+  const { requestedChapterWrite } = await import("./required-chapter-write");
+  for (const prompt of [
+    "把第一章章卡写完",
+    "生成第1章的章卡",
+    "完善当前章卡",
+    "写章卡"
+  ]) {
+    expect(requestedChapterWrite({ ...input, prompt })).toMatchObject({
+      fileId: "file_chapter_one:card"
+    });
+  }
+  for (const prompt of [
+    "写第一章",
+    "把第一章正文写完",
+    "继续写正文",
+    "续写本章正文"
+  ]) {
+    expect(requestedChapterWrite({ ...input, prompt })).toMatchObject({
+      fileId: "file_chapter_one:body"
+    });
+  }
+  for (const prompt of [
+    "章卡写完了吗？",
+    "只讨论章卡",
+    "写章卡，不保存",
+    "写正文，只在聊天里展示",
+    "不要写正文",
+    "先看一眼第一章章卡",
+    "写第二章章卡",
+    "写第一章和第二章的章卡",
+    "写第一章章卡的建议"
+  ]) {
+    expect(requestedChapterWrite({ ...input, prompt })).toBeUndefined();
+  }
+  expect(
+    requestedChapterWrite({ ...input, conversationRole: "review" })
+  ).toBeUndefined();
+  expect(
+    requestedChapterWrite({ ...input, conversationRole: "planning" })
+  ).toBeUndefined();
+  expect(
+    requestedChapterWrite({
+      ...input,
+      conversationRole: "drafting",
+      prompt: "写章卡"
+    })
+  ).toBeUndefined();
+});
+
+it("requires a nonempty write for the same book and chapter file before counting a saved receipt", async () => {
+  const { requiredChapterWrite } = await import("./required-chapter-write");
+  const { bookId } = input.workspaceContext!.longWorkspace!;
+  const watch = requiredChapterWrite({ ...input, prompt: "把第一章章卡写完" }, {
+    onWriteApprovalSettled: () => {}
+  } as never)!;
+  for (const [book, fileId, content] of [
+    [bookId, "file_chapter_one:body", "正文"],
+    [bookId, "file_chapter_two:card", "章卡"],
+    ["another_book", "file_chapter_one:card", "章卡"],
+    [bookId, "file_chapter_one:card", "  "]
+  ]) {
+    watch.observe({
+      type: "long.mutation_proposal",
+      payload: {
+        bookId: book,
+        toolCallId: "other",
+        batch: { documentWrites: [{ fileId, content }] }
+      }
+    } as never);
+    expect(watch.status()).toBe(false);
+  }
+});

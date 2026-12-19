@@ -19,6 +19,7 @@ import {
   readCloudSkillArchive,
   unpackCloudSkill
 } from "./maomaoCloudSkillArchive";
+import { selectInitialStyleAnchor } from "./initialStyleAnchor";
 import { buildCloudSkillRuntime } from "./maomaoCloudSkillContent";
 import {
   cloudSkillArtifactEndpoint,
@@ -165,8 +166,7 @@ export class MaomaoCloudSkillService {
     return task;
   }
 
-  /** Main-only: native team/default JSON is never part of public discovery. */
-  async readPrivateResource(skillId: string, name: string): Promise<string> {
+  private async readPrivateBundle(skillId: string) {
     const epoch = this.epoch;
     const resolved = await this.resolveSkill(skillId);
     const key = JSON.stringify([
@@ -211,6 +211,28 @@ export class MaomaoCloudSkillService {
       if (size <= 10_000_000) this.privateResources.set(key, bundle);
     }
     this.assertEpoch(epoch);
+    return bundle;
+  }
+
+  async readInitialStyleAnchor(
+    kind: "long" | "short",
+    input: { query: string } | { sha256: string }
+  ) {
+    const skillId = `maomao-webnovel-${kind}-prose`;
+    const bundle = await this.readPrivateBundle(skillId);
+    return selectInitialStyleAnchor(
+      bundle.resources.map(({ name, content }) => ({
+        skillId,
+        title: name,
+        content
+      })),
+      { skillIds: [skillId], ...input }
+    );
+  }
+
+  /** Main-only: native team/default JSON is never part of public discovery. */
+  async readPrivateResource(skillId: string, name: string): Promise<string> {
+    const bundle = await this.readPrivateBundle(skillId);
     const resource = bundle.resources.find(
       (resource) => resource.name === name
     );

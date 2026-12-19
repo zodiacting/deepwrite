@@ -465,6 +465,9 @@ export function toRuntimeEvents(
           runId: input.runId,
           sessionId: input.sessionId,
           payload: {
+            ...(details.bookLineBeforeText !== undefined
+              ? { bookLineBeforeText: details.bookLineBeforeText }
+              : {}),
             toolCallId: event.toolCallId,
             bookId: details.bookId,
             agentId: details.agentId,

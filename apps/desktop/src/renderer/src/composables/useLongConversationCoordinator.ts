@@ -489,7 +489,10 @@ export function useLongConversationCoordinator(
     if (conversation) conversation.draft.value = value;
   }
 
-  function newConversation(role: LongConversationRole = "planning"): void {
+  function newConversation(
+    role: LongConversationRole = "planning",
+    purpose?: "incubator"
+  ): void {
     if (disposed || preflightBlocks(t("newConversation"))) {
       return;
     }
@@ -502,7 +505,8 @@ export function useLongConversationCoordinator(
       return;
     }
     invalidateSendTarget();
-    conversation.newConversation();
+    if (purpose === "incubator") conversation.newConversation(purpose);
+    else conversation.newConversation();
     conversation.conversationRole.value = role;
     options.runtime.conversationForKey(
       activeConversationKey.value!,
@@ -526,6 +530,38 @@ export function useLongConversationCoordinator(
       if (scope) options.runtime.restoreRunPreferences?.(scope, conversation);
     }
   });
+
+  /** Never mix a transferred idea with another thread's history, draft or approvals. */
+  function prepareFusionDraft(bookId: string, prompt: string): boolean {
+    const current = activeConversation.value;
+    const matches = () =>
+      !disposed &&
+      options.state.activeBookId.value === bookId &&
+      options.state.activeBookSummary.value?.id === bookId &&
+      options.state.workspaceIndex.value?.bookId === bookId &&
+      activeConversation.value === current;
+    if (
+      !current ||
+      !matches() ||
+      current.isBusy.value ||
+      current.draft.value ||
+      current.hasPendingEditReview.value ||
+      preflightBlocks(t("switchConversation"))
+    )
+      return false;
+    const previousSession = current.sessionId.value;
+    newConversation("planning", "incubator");
+    if (
+      !matches() ||
+      current.sessionId.value === previousSession ||
+      current.conversationRole.value !== "planning" ||
+      current.draft.value ||
+      current.isBusy.value
+    )
+      return false;
+    updateDraft(prompt);
+    return true;
+  }
 
   /** Guide actions use the intended existing role without changing model preferences. */
   async function dispatchWorkflowPrompt(payload: {
@@ -981,6 +1017,7 @@ export function useLongConversationCoordinator(
     activeConversationRole,
     openRoleConversation,
     openDraftingConversation,
+    prepareFusionDraft,
     dispatchWorkflowPrompt,
     availableMaterialReferences,
     availableSkillReferences,

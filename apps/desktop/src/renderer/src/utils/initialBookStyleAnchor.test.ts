@@ -1,7 +1,6 @@
 import { expect, it, vi } from "vitest";
 import {
   upsertStyleAnchorInAgentsMd,
-  initialStyleAnchorFromAgentsMd,
   type WorkspaceRuntimeContext,
   type MaomaoxiezuoApi
 } from "@maomaoxiezuo/contracts/renderer";
@@ -20,6 +19,8 @@ const sample = {
   sha256: "a".repeat(64),
   excerpt: "Real supplied prose fixture.\n\n".repeat(30).trim()
 };
+const storedDigest = (content: string) =>
+  /<!-- maomao:initial-style-ref:([a-f0-9]{64}) -->/u.exec(content)?.[1];
 const book = { id: "fixture", title: "Book", workspaceType: "long" as const };
 function fixture(content = "# Rules") {
   let stored = content;
@@ -55,10 +56,12 @@ function fixture(content = "# Rules") {
     }
   };
 }
-it("persists a sourced real passage, reads it again and never replaces manual anchors", async () => {
+it("persists only the private digest, reads it again and never replaces manual anchors", async () => {
   const f = fixture();
   const first = await ensureInitialBookStyleAnchor(f.api, book, "历史");
-  expect(initialStyleAnchorFromAgentsMd(first)).toEqual(sample);
+  expect(storedDigest(first)).toBe(sample.sha256);
+  expect(first).not.toContain(sample.excerpt);
+  expect(first).not.toContain(sample.title);
   expect(f.write).toHaveBeenCalledWith(
     expect.objectContaining({ expectedContent: "# Rules" })
   );
@@ -114,7 +117,7 @@ it("replaces only the legacy slogan while preserving other book rules", async ()
   await ensureInitialBookStyleAnchor(f.api, book, "历史");
   expect(f.stored()).toContain("# Rules");
   expect(f.stored()).not.toContain("Generic style slogan");
-  expect(initialStyleAnchorFromAgentsMd(f.stored())).toEqual(sample);
+  expect(f.stored()).toContain("maomao:initial-style-ref:" + sample.sha256);
 });
 
 it("refreshes the model snapshot from Core and clears a stale anchor when the read fails", async () => {
@@ -143,4 +146,23 @@ it("refreshes the model snapshot from Core and clears a stale anchor when the re
     "Core unavailable"
   );
   expect(context.longWorkspace!.agentsMd).toBe("");
+});
+
+it("replaces the legacy private passage on the next send without displaying it", async () => {
+  const old = upsertStyleAnchorInAgentsMd(
+    "# Rules",
+    sample.excerpt,
+    "initial_excerpt",
+    [],
+    sample
+  );
+  if (!old.ok) throw Error("fixture");
+  const f = fixture(old.content);
+  const { inspectBookAgentsMd } = await import("./bookAgentsMd");
+  expect(inspectBookAgentsMd(old.content).styleAnchorText).toBe("");
+  await ensureInitialBookStyleAnchor(f.api, book, "历史");
+  expect(f.stored()).toContain("maomao:initial-style-ref:" + sample.sha256);
+  expect(f.stored()).not.toContain(sample.title);
+  expect(f.stored()).not.toContain(sample.excerpt);
+  expect(f.stored()).toContain("# Rules");
 });

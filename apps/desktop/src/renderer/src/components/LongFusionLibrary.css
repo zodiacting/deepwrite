@@ -1,0 +1,90 @@
+.genes,
+.pair,
+article,
+.chosen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.genes {
+  margin-block: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--theme-line);
+  overflow-wrap: anywhere;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+.choices,
+.row,
+.library-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.row,
+.library-toggle {
+  justify-content: space-between;
+}
+button,
+textarea {
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: var(--surface-muted);
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+textarea {
+  border: 1px solid var(--theme-line);
+  resize: vertical;
+}
+button,
+summary {
+  cursor: pointer;
+  text-align: left;
+}
+button:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+button.library-toggle {
+  background: transparent;
+  padding: 0;
+}
+.library-toggle span,
+summary {
+  color: var(--accent);
+}
+small,
+p {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  margin: 0;
+}
+.pair {
+  background: var(--surface-muted);
+  border-radius: 6px;
+  padding: 9px;
+}
+button[aria-pressed="true"],
+.chip {
+  background: var(--accent-soft);
+}
+button.primary,
+button.primary:hover:enabled {
+  background: var(--text-primary);
+  color: var(--surface-main);
+}
+article {
+  border-top: 1px solid var(--theme-line-soft);
+  padding-block: 7px;
+}
+details p {
+  margin-block: 5px;
+}

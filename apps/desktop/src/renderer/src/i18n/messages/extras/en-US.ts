@@ -10,10 +10,6 @@ export default {
     chapterAnchorLegacyAuto:
       "Legacy automatic first-chapter anchor (select chapters manually)",
     chapterAnchorTitle: "Chapter style anchors",
-    initialAnchorSource: "Initial prose: {title} · {author} · {chapter}",
-    initialAnchorPreview: "View current prose reference",
-    initialAnchorHelp:
-      "This passage is read before drafting. Use the buttons above to replace it with your selected chapters. Match expression without borrowing characters or plot.",
     chapterAnchorBadge: "Style anchor",
     chapterAnchorSet: "Set as style anchor",
     chapterAnchorRemove: "Remove style anchor",
@@ -1089,6 +1085,13 @@ export default {
     selectAtLeastOne: "Select at least one chapter."
   },
   zhuqueDetection: {
+    privacy:
+      "Paste only text you want to check. This field does not save or send your text. Paste it into Tencent Zhuque and submit it yourself.",
+    excerpt: "Paste an excerpt to check",
+    copyText: "Copy excerpt",
+    openSite: "Open Tencent Zhuque",
+    copied: "Copied. Paste the excerpt in Zhuque.",
+    copyManually: "Text selected. Press Ctrl+C or ⌘C to copy.",
     zhuqueWebPage: "Zhuque detection page",
     loadingZhuque: "Loading Zhuque detection…"
   },

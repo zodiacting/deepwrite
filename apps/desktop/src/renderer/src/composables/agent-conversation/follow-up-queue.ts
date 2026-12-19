@@ -48,6 +48,8 @@ export interface QueuedDispatch {
   readonly content: string;
   sent: boolean;
   failed: boolean;
+  isCurrent?: () => boolean;
+  runId?: string;
   markSent(): void;
 }
 
@@ -75,6 +77,11 @@ export interface FollowUpQueueController {
   withdraw(itemId: string): QueuedComposerMessage | undefined;
   /** Steers the running agent, or sends now when nothing runs. */
   sendNow(itemId: string): void;
+  /** One explicit programmatic turn. Never clears the draft or retries on failure. */
+  dispatchIfIdle(
+    content: string,
+    isCurrent: () => boolean
+  ): Promise<string | undefined>;
   setDispatcher(dispatcher: FollowUpDispatcher | null): void;
   markDelivered(steerId: string): void;
   /** Unsent texts of the current conversation, for folding into the draft. */
@@ -188,14 +195,16 @@ export function createFollowUpQueue(
 
   async function dispatch(
     sessionId: string,
-    item: QueuedComposerMessage
-  ): Promise<void> {
+    item: QueuedComposerMessage,
+    isCurrent?: () => boolean
+  ): Promise<string | undefined> {
     const send = dispatcher.value;
     if (!send || dispatching.value) return;
     dispatching.value = true;
     item.state = "sending";
     const queued: QueuedDispatch = {
       content: item.content,
+      ...(isCurrent ? { isCurrent } : {}),
       sent: false,
       failed: false,
       markSent() {
@@ -212,7 +221,8 @@ export function createFollowUpQueue(
       if (ctx.queuedDispatch === queued) ctx.queuedDispatch = null;
       dispatching.value = false;
     }
-    if (queued.sent && !queued.failed) return;
+    if (queued.sent && !queued.failed) return queued.runId;
+    if (isCurrent) return;
     // Unsent or rejected: keep the words and wait for the user.
     const queue = queueFor(sessionId);
     if (queued.sent) queue.items.unshift({ ...item, state: "queued" });
@@ -338,6 +348,32 @@ export function createFollowUpQueue(
       item.state = "steering";
       const runId = ctx.activeRunId.value;
       if (runId) submitSteer(item, runId);
+    },
+    async dispatchIfIdle(content, isCurrent) {
+      if (
+        !canSendNewTurn.value ||
+        items.value.length ||
+        ctx.draft.value.trim() ||
+        !content.trim() ||
+        !isCurrent()
+      )
+        return;
+      const sessionId = ctx.sessionId.value;
+      return dispatch(
+        sessionId,
+        {
+          id: id("batch"),
+          content,
+          attachments: [],
+          createdAt: new Date().toISOString(),
+          state: "queued"
+        },
+        () =>
+          ctx.sessionId.value === sessionId &&
+          !ctx.draft.value.trim() &&
+          !items.value.length &&
+          isCurrent()
+      );
     },
     setDispatcher(next) {
       dispatcher.value = next;

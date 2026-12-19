@@ -149,6 +149,7 @@ function collapseAgentActivity(): void {
 
 const emit = defineEmits<{
   "update:draft": [value: string];
+  composerReady: [];
   clearEditorReferences: [];
   removeEditorReference: [referenceId: string];
   locateEditorReference: [reference: EditorTextReference];
@@ -311,6 +312,16 @@ const showLongGuide = computed(
     props.agentWorkspaceType === "long" &&
     !props.userInputRequest &&
     !slots.workflow
+);
+const planningText = createScopedTranslator("components.longWorkspaceModule");
+const pendingFusionDraft = computed(
+  () =>
+    showLongGuide.value &&
+    props.conversationRole === "planning" &&
+    !props.messages.length &&
+    /^(?:【长篇向导 · 融梗试推】|\[Novel guide · Idea fusion\])(?:\s|$)/u.test(
+      props.draft.trimStart()
+    )
 );
 const webnovelGuide = computed(() =>
   props.agentWorkspaceType === "short"
@@ -540,10 +551,21 @@ const {
         'is-start': showLongGuide && !messages.length
       }"
     >
+      <section
+        v-if="pendingFusionDraft"
+        class="fusion-draft-ready"
+        role="status"
+      >
+        <strong>{{ planningText("incDraftReady") }}</strong>
+        <p>
+          {{ planningText(selectedModel ? "incDraftReview" : "incDraftModel") }}
+        </p>
+      </section>
       <LongPlanningActions
-        v-if="showLongGuide"
+        v-else-if="showLongGuide"
         :key="`${agentBookId}:${currentSessionId}:${conversationRole}`"
         :workspace-index="longWorkspaceIndex"
+        :current-genre="agentBookGenre"
         :role="conversationRole ?? 'auto'"
         :model-ready="Boolean(selectedModel)"
         :disabled="responding || starterStepLoading"
@@ -715,6 +737,7 @@ const {
       <ConversationComposer
         v-if="!userInputRequest"
         ref="composer"
+        @vue:mounted="emit('composerReady')"
         :draft="draft"
         :responding="responding"
         :can-send="
@@ -813,6 +836,17 @@ html[data-platform="darwin"] .conversation-pane.has-role-tabs.has-workflow {
   overflow: hidden;
 }
 
+.fusion-draft-ready {
+  align-self: end;
+  overflow: auto;
+  min-height: 0;
+  padding: 10px 20px;
+  color: var(--text-primary);
+}
+.fusion-draft-ready p {
+  margin: 4px 0;
+  color: var(--text-secondary);
+}
 .conversation-body.has-guide {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }

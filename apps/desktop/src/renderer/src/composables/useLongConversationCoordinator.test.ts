@@ -204,6 +204,7 @@ function controllerFixture() {
       return true;
     }),
     isBusy,
+    hasPendingEditReview: ref(false),
     canRewriteHistory,
     conversationError,
     selectedModelId,
@@ -1322,5 +1323,33 @@ it("does not change role or overwrite the draft during a pending send", async ()
   });
   expect(c.draft.value).toBe(before);
   expect(test.conversation.newConversation).not.toHaveBeenCalled();
+  await test.coordinator.dispose();
+});
+
+it("stages a transferred version only in a fresh matching planning chat without sending or overwriting drafts", async () => {
+  const test = createHarness();
+  const c = test.conversation.controller;
+  const prompt = "【长篇向导 · 融梗试推】\n目标书候选";
+  const stage = () => test.coordinator.prepareFusionDraft(BOOK_ID, prompt);
+  c.draft.value = "";
+  expect(stage()).toBe(false);
+  test.workspaceIndex.value = { ...test.workspaceIndex.value, bookId: BOOK_ID };
+  test.activeBookId.value = "wrong";
+  expect(stage()).toBe(false);
+  test.activeBookId.value = BOOK_ID;
+  c.draft.value = "我的未发送草稿";
+  expect(stage()).toBe(false);
+  expect(c.draft.value).toBe("我的未发送草稿");
+  c.draft.value = "";
+  test.sendPreflightPending.value = true;
+  expect(stage()).toBe(false);
+  expect(test.conversation.newConversation).not.toHaveBeenCalled();
+  test.sendPreflightPending.value = false;
+  expect(stage()).toBe(true);
+  expect(c.conversationRole.value).toBe("planning");
+  expect(c.draft.value).toBe(prompt);
+  expect(test.conversation.sendLongMessage).not.toHaveBeenCalled();
+  expect(stage()).toBe(false);
+  expect(test.conversation.newConversation).toHaveBeenCalledOnce();
   await test.coordinator.dispose();
 });

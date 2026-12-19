@@ -69,3 +69,12 @@ git commit --only -m "chore: update release manifest to v<版本>" -- update.jso
 - macOS 上无法完成 Windows 实机运行验证，报告中注明“仅完成构建与包内容校验”。
 - `release-assets/` 每次重建，历史安装包不会重复上传。
 - 磁盘紧张时只清理 `apps/desktop/release/` 中确定属于旧版本的安装包。
+
+
+## 官方融梗创意库（独立更新）
+
+- 官方原创目录源文件：`resources/creative-library/official/catalog.json`。变更内容后递增 `version`（例如 `1.0.0` → `1.0.1`），不可覆盖已发布版本。
+- 先运行 `pnpm fusion-library:publish --dry-run` 检查版本、路径与 SHA-256；确认内容和权限后，由发布人单独运行 `pnpm fusion-library:publish`。
+- 发布器先写入版本化 JSON 对象，再写稳定 `manifest.json`；两个对象都单独设置 `public-read`，目录以外的桶权限不改。版本化对象设置一年 immutable 缓存，manifest 禁止缓存；上传后公网逐字节回读。
+- 发布凭据只用于发布端，应用 Renderer、Main 和 Web Worker 都不含 COS 写入密钥。公开对象只含原创/授权官方卡，不含私人收藏、作品收藏或用户提交。
+- COS 桶 ACL 必须保持 `private`、桶策略不得开放匿名写；发布器会先只读检查 Bucket ACL / Policy，检查失败即停止，不会改动桶策略或 ACL。发布后桌面 Main 与 Web Worker 按 manifest、SHA-256、版本和 JSON schema 校验读取，网络失败沿用客户端内置目录。Web 端由 Worker 读取，不需要浏览器到 COS 的 CORS 规则。

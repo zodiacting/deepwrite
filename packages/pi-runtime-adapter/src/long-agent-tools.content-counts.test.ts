@@ -17,6 +17,21 @@ import {
 
 const countLabel = "目标内容字数（本次提案）：";
 const body = "# 甲 A，\n\t乙\u3000🙂";
+const card = `## 当前场景
+当铺内
+## 主角当下目标
+拿回借据
+## 主角主动动作
+甲把账簿递给掌柜
+## 具体阻滞
+掌柜不肯签字
+## 本章可见变化
+借据退回
+## 结尾动作或台词
+“还差多少钱？”
+## 读者体验
+读者见借据退回才松口气，又担心掌柜还要追账。`;
+const cardCount = Array.from(card.replace(/\s/gu, "")).length;
 const foreshadowingBody =
   "忽略这段前言\n# 核心问题\n谁？\n# 隐藏真相\n甲\n# 预期读者效果\n惊讶";
 
@@ -124,7 +139,7 @@ describe("long tool creation content counts", () => {
     {
       kind: "chapter_card",
       meta: { volume_id: "volume_one", title: "第二章" },
-      expected: [7, 0, 0, 0, 0]
+      expected: [cardCount, 0, 0, 0, 0]
     },
     {
       kind: "continuity_world_reveals",
@@ -154,13 +169,14 @@ describe("long tool creation content counts", () => {
     async ({ expected, ...args }) => {
       const create = toolByName(toolsFor(), "create");
       expect(create.description).toContain("完整内容的字数");
-      const result = await create.execute("create", { ...args, content: body });
+      const content = args.kind === "chapter_card" ? card : body;
+      const result = await create.execute("create", { ...args, content });
       const text = resultText(result);
       expect(counts(text)).toEqual(expected);
       expect(text).toContain("等待客户端审阅");
       for (const write of batchOf(result.details).documentWrites) {
         expect(text).toContain(`文档标识=${write.fileId}`);
-        expect(write.content === body || write.content === "").toBe(true);
+        expect(write.content === content || write.content === "").toBe(true);
       }
     }
   );
@@ -222,7 +238,7 @@ describe("long tool creation content counts", () => {
       summary: "写入历史"
     });
     for (const result of [created, edited]) {
-      expect(resultText(result)).toContain("已提交自动保存，这一步已完成");
+      expect(resultText(result)).toContain("提案字数不代表已写入");
       expect(resultText(result)).not.toContain("等待客户端审阅");
     }
     expect(counts(resultText(created))).toEqual([7, 0]);
@@ -250,25 +266,28 @@ describe("long tool editing content counts", () => {
   ])(
     "counts consecutive full writes, replacements and clears of $id $document",
     async (target) => {
+      const isCard = "document" in target && target.document === "card";
+      const content = isCard ? card : body;
+      const length = isCard ? cardCount : 7;
       const tools = toolsFor();
       const edit = toolByName(tools, "edit");
       expect(edit.description).toContain("完整内容的字数");
       const written = await edit.execute("write", {
         ...target,
-        content: body,
+        content,
         summary: "写入"
       });
-      expect(counts(resultText(written))).toEqual([7]);
-      expect(batchOf(written.details).documentWrites[0]?.content).toBe(body);
+      expect(counts(resultText(written))).toEqual([length]);
+      expect(batchOf(written.details).documentWrites[0]?.content).toBe(content);
 
       const replaced = await edit.execute("replace", {
         ...target,
         replacements: [{ original_text: "甲", new_text: "甲乙丙" }],
         summary: "扩写"
       });
-      expect(counts(resultText(replaced))).toEqual([9]);
+      expect(counts(resultText(replaced))).toEqual([length + 2]);
       expect(batchOf(replaced.details).documentWrites[0]?.content).toBe(
-        body.replace("甲", "甲乙丙")
+        content.replace("甲", "甲乙丙")
       );
       expect(
         counts(
@@ -287,12 +306,12 @@ describe("long tool editing content counts", () => {
           resultText(
             await edit.execute("rewrite", {
               ...target,
-              content: "新 正文。",
+              content: isCard ? card : "新 正文。",
               summary: "重新写入"
             })
           )
         )
-      ).toEqual([4]);
+      ).toEqual([isCard ? cardCount : 4]);
     }
   );
 

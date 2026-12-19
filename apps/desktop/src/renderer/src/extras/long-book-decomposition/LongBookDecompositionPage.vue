@@ -3,7 +3,7 @@ import {
   writingContinuationPending,
   type WritingContinuationRequest
 } from "../../composables/decompositionWritingContinuation";
-import { ref, watch, onMounted } from "vue";
+import { computed, ref, watch, onMounted } from "vue";
 import type {
   CatalogSnapshot,
   DecompositionContentRef,
@@ -17,6 +17,7 @@ import AnalysisPageShell from "../analysis-ui/AnalysisPageShell.vue";
 import AnalysisSourceControls from "../long-book-analysis/AnalysisSourceControls.vue";
 import LongAnalysisSourceSummary from "../long-book-analysis/LongAnalysisSourceSummary.vue";
 import DecompositionSetup from "./DecompositionSetup.vue";
+import AdaptationImport from "./AdaptationImport.vue";
 import DecompositionRangeCard from "./DecompositionRangeCard.vue";
 import DecompositionRegistryEditor from "./DecompositionRegistryEditor.vue";
 import DecompositionProfileManager from "./DecompositionProfileManager.vue";
@@ -49,12 +50,28 @@ const emit = defineEmits<{
   continueWriting: [request: WritingContinuationRequest];
   openLegacyTransformation: [];
 }>();
+const adapting = computed(
+  () =>
+    (props.controller.job.value
+      ? props.controller.job.value.writingIntent
+      : props.controller.entryWritingIntent.value) === "screenplay_adaptation"
+);
 const wholeBook = () => ({
   start: 1,
   end: props.controller.source.value?.chapters.length ?? 1
 });
-const range = ref(wholeBook());
+const range = ref({
+  ...(props.controller.confirmation.value?.range ?? wholeBook())
+});
 const busy = ref(false);
+const setupVersion = ref(0);
+const workbench = ref<InstanceType<typeof AnalysisPageShell>>();
+function onImported() {
+  range.value = wholeBook();
+  // Start with a new target, never an old title, reuse-job id or material group.
+  setupVersion.value++;
+  workbench.value?.$el.scrollTo({ top: 0 });
+}
 const hasLegacyTasks = ref(false);
 const profilesOpen = ref(false);
 const deleting = ref(false);
@@ -158,14 +175,22 @@ onMounted(() => {
 });
 </script>
 <template>
+  <AdaptationImport
+    v-if="controller.adaptationImportOpen.value"
+    :controller="controller"
+    :disabled="busy || writingContinuationPending"
+    @imported="onImported"
+  />
   <AnalysisPageShell
-    :title="t('title')"
-    :description="t('description')"
+    v-show="!controller.adaptationImportOpen.value"
+    ref="workbench"
+    :title="t(adapting ? 'adaptationTitle' : 'title')"
+    :description="t(adapting ? 'adaptationDescription' : 'description')"
     class="long-book-analysis-page long-book-decomposition-page"
   >
     <template #header-actions>
       <AnalysisSourceControls
-        v-if="!controller.job.value"
+        v-if="!controller.job.value && !controller.adaptationImportOpen.value"
         :controller="controller"
         :disabled="busy || controller.sourceSaving.value"
         :manage-label="t('profiles')"
@@ -220,6 +245,7 @@ onMounted(() => {
         @confirm="action(() => controller.confirm(range))"
       />
       <DecompositionSetup
+        :key="setupVersion"
         :controller="controller"
         :models="models"
         :catalog="catalogSnapshot"

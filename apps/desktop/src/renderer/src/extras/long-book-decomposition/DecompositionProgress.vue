@@ -117,7 +117,14 @@ watch(
           "
           @click="emit('openTarget', job.target)"
         >
-          {{ t("openTarget") }}
+          {{
+            t(
+              job.status === "completed" &&
+                job.writingIntent === "screenplay_adaptation"
+                ? "importScript"
+                : "openTarget"
+            )
+          }}
         </button>
         <button
           v-if="

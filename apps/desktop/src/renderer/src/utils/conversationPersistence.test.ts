@@ -229,11 +229,18 @@ describe("conversation persistence adapter", () => {
     const adapter = createConversationPersistenceAdapter(api, { storage })!;
     const persistenceKey = conversationHistoryPersistenceKey(logicalKey);
 
-    await expect(adapter.load(persistenceKey)).resolves.toEqual(legacy);
+    const migrated = {
+      ...legacy,
+      conversations: legacy.conversations.map((record) => ({
+        ...record,
+        conversationRole: "auto"
+      }))
+    };
+    await expect(adapter.load(persistenceKey)).resolves.toEqual(migrated);
     expect(
       storage.getItem(legacyConversationHistoryStorageKey(logicalKey))
     ).toBeNull();
-    expect(api.values.get(persistenceKey)).toEqual(legacy);
+    expect(api.values.get(persistenceKey)).toEqual(migrated);
   });
 
   it("merges leftover localStorage sessions with already-written renderer-state history", async () => {
@@ -300,12 +307,12 @@ describe("conversation persistence adapter", () => {
       general: {
         temperature: 0.8,
         approvalMode: "auto-approve",
-        agentTeamMode: "team"
+        agentTeamMode: "normal"
       },
       "book:one": {
         temperature: 1.1,
         approvalMode: "auto-approve",
-        agentTeamMode: "team"
+        agentTeamMode: "normal"
       }
     });
     expect(storage.length).toBe(0);

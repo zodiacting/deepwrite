@@ -4,6 +4,7 @@ import {
   CREATIVE_PLOT_STAGE_MAX_COUNT,
   SCRIPT_ADAPTATION_RECORDS_ID,
   SCRIPT_ADAPTATION_PROGRESS_ID,
+  writeAdaptationCheckpoint,
   listLongWorkspaceFiles,
   type LongWorkspaceIndexSnapshot
 } from "@maomaoxiezuo/contracts";
@@ -188,7 +189,19 @@ export async function prepareScriptAdaptationWorkspace(
       {
         id: SCRIPT_ADAPTATION_PROGRESS_ID,
         title: "改编进度",
-        content: `# 改编进度\n\n${header}\n\n## 已承接\n\n人物卡 ${characters.length} 份；情节点 ${index.plot.arcs.length}；伏笔 ${index.plot.foreshadowing.length}；章卡 ${index.plot.chapterCards.length}。\n\n来源版本时间：${index.updatedAt}\n\n## 下一步\n\n承接已有大纲规划，核对本次目标集所需人设、情节点与伏笔；将确认结果保存到人物设计、剧情设计、剧情细化和大纲，再保存分集正文及人物状态。已有规划可直接使用，不必重新拆书。\n\n## 已确认与已保存\n\n记录目标范围、确认依据、对应文档及下一步；当前仅完成资料承接，未自动确认改编方案、铺设/回收伏笔或生成剧集。`
+        content: writeAdaptationCheckpoint(
+          `# 改编进度\n\n${header}\n\n## 已承接\n\n人物卡 ${characters.length} 份；情节点 ${index.plot.arcs.length}；伏笔 ${index.plot.foreshadowing.length}；章卡 ${index.plot.chapterCards.length}。\n\n来源版本时间：${index.updatedAt}\n\n## 下一步\n\n承接已有大纲规划，核对本次目标集所需人设、情节点与伏笔；将确认结果保存到人物设计、剧情设计、剧情细化和大纲，再保存分集正文及人物状态。已有规划可直接使用，不必重新拆书。\n\n## 已确认与已保存\n\n记录目标范围、确认依据、对应文档及下一步；当前仅完成资料承接，未自动确认改编方案、铺设/回收伏笔或生成剧集。`,
+          script.draft.sections.some(({ body }) => body.contentBytes)
+            ? { version: 1 }
+            : {
+                version: 1,
+                production: {
+                  strategy: "commercial",
+                  mode: "auto",
+                  format: "studio"
+                }
+              }
+        )
       }
     ];
     for (const stage of stages) {

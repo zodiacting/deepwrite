@@ -28,9 +28,12 @@ const props = defineProps<{
   disabled?: boolean;
   /** Replaces the default "preset management" label, e.g. for profiles. */
   manageLabel?: string;
+  /** Select a source without exposing deletion or preset management. */
+  pickerOnly?: boolean;
 }>();
 const emit = defineEmits<{
   managePresets: [];
+  selected: [];
 }>();
 const manageText = computed(() => props.manageLabel ?? t("managePresets"));
 
@@ -59,8 +62,12 @@ const savedSourceOptions = computed<PopupSelectOption[]>(() =>
       characters: savedSource.characterCount.toLocaleString(locale.value),
       date: importedAtFormatter.value.format(new Date(savedSource.importedAt))
     }),
-    actionIcon: "trash",
-    actionLabel: t("deleteNovel", { title: savedSource.name })
+    ...(props.pickerOnly
+      ? {}
+      : {
+          actionIcon: "trash" as const,
+          actionLabel: t("deleteNovel", { title: savedSource.name })
+        })
   }))
 );
 const savedSourcePlaceholder = computed(() => {
@@ -73,6 +80,7 @@ const savedSourcePlaceholder = computed(() => {
 async function importSource(kind: "txt" | "directory"): Promise<void> {
   try {
     if (await props.controller.chooseSource(kind)) {
+      emit("selected");
       uiMessage.success(
         kind === "txt" ? t("textImported") : t("chapterFolderImported")
       );
@@ -85,6 +93,7 @@ async function importSource(kind: "txt" | "directory"): Promise<void> {
 async function loadSavedSource(value: string | number): Promise<void> {
   try {
     if (await props.controller.loadSavedSource(String(value))) {
+      emit("selected");
       uiMessage.success(t("novelLoaded"));
     }
   } catch (error: unknown) {
@@ -97,7 +106,7 @@ async function deleteSavedSource(value: string | number): Promise<void> {
   const saved = props.controller.savedSources.value.find(
     (item) => item.id === id
   );
-  if (controlsDisabled.value || !saved) return;
+  if (props.pickerOnly || controlsDisabled.value || !saved) return;
   if (!window.confirm(t("deleteNovelConfirmation", { title: saved.name })))
     return;
   try {
@@ -141,6 +150,7 @@ onMounted(() => {
       <button
         type="button"
         :disabled="controlsDisabled"
+        :class="{ 'analysis-primary-button': pickerOnly }"
         @click="importSource('txt')"
       >
         <AppIcon name="file" :size="16" />{{ t("importTxt") }}
@@ -153,6 +163,7 @@ onMounted(() => {
         <AppIcon name="folder" :size="16" />{{ t("chapterFolder") }}
       </button>
       <button
+        v-if="!pickerOnly"
         type="button"
         :title="manageText"
         :aria-label="manageText"

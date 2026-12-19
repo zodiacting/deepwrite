@@ -164,7 +164,10 @@ describe("source novel to linked screenplay", () => {
       async (command) => ({
         status: "accepted",
         requestId: command.id,
-        payload: await restarted.indexSnapshot()
+        payload:
+          command.type === "catalog.readDocument"
+            ? await restarted.readDocument(command.payload)
+            : await restarted.indexSnapshot()
       })
     );
     expect(resolved?.bookId).toBe(f.source.book.id);
@@ -238,6 +241,30 @@ describe("source novel to linked screenplay", () => {
       f.longs,
       f.created.resource.id
     );
+    const linked = await prepareScriptAdaptationSource(
+      {
+        scriptWorkspace: { id: f.created.resource.id }
+      } as WorkspaceRuntimeContext,
+      async (command) => ({
+        status: "accepted",
+        requestId: command.id,
+        payload:
+          command.type === "catalog.readDocument"
+            ? await f.catalog.readDocument(command.payload)
+            : await f.catalog.indexSnapshot()
+      })
+    );
+    expect(linked?.production).toEqual({
+      strategy: "commercial",
+      mode: "auto",
+      format: "studio"
+    });
+    expect(
+      AgentPromptCommandPayloadSchema.parse({
+        ...payload,
+        adaptationSource: linked
+      }).adaptationSource
+    ).toEqual(linked);
     const tools = buildScriptAdaptationTools(runtimeInput);
     const reader = applySubagentAgentMode(tools, "pure-read")[0]!;
     const progress = JSON.parse(

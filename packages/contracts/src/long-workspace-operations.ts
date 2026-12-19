@@ -10,3 +10,4 @@ export {
   applyLongWorkspaceOperations,
   previewLongWorkspaceOperations
 } from "./long-workspace-operations/preview";
+export { orderedChapterIds as orderedLongChapterIds } from "./long-workspace-operations/state-ordering";

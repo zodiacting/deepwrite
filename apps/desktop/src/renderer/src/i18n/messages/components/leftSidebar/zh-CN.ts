@@ -1,10 +1,13 @@
 export default {
+  smartFusion: "智能融梗",
+  incubator: "创意孵化器",
   writingGuide: "写作引导",
   cloudSkills: "云端技能库",
   brandName: "毛毛写作",
   enableMoreFeatures: "启用其他功能",
   enableMoreFeaturesDescription: "前往设置，自由选择需要的功能",
   configureMoreFeatures: "配置更多功能",
+  adaptationImport: "导入小说改剧本",
   newBook: "新建书籍",
   agentTeams: "智能体团队",
   deepWriteNavigationAndResources: "毛毛写作 导航与资源树",

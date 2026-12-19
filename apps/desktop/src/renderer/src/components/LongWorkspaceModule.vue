@@ -78,6 +78,7 @@ provideBookImageContext(() =>
 
 const emit = defineEmits<{
   "update:draft": [value: string];
+  composerReady: [];
   editorPortChange: [port: LongWorkspaceEditorPort | null];
   expandLeft: [];
   toggleLeft: [];
@@ -346,6 +347,7 @@ function forwardPreviewMutation(
       <AgentConversation
         v-if="conversationController && agentProfile"
         class="long-agent-conversation"
+        @composer-ready="emit('composerReady')"
         v-model:draft="conversationDraft"
         :messages="conversationController.messages.value"
         :conversation-history="conversationController.history.value"

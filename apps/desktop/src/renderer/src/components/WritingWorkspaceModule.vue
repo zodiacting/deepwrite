@@ -159,7 +159,6 @@ const emit = defineEmits<{
   adaptationDocument: [documentId: string];
   adaptationSource: [];
   restoreAdaptationSource: [];
-  configureAdaptation: [];
   configureAdaptationModels: [];
 }>();
 
@@ -236,7 +235,6 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
         @document="emit('adaptationDocument', $event)"
         @source="emit('adaptationSource')"
         @restore-source="emit('restoreAdaptationSource')"
-        @configure="emit('configureAdaptation')"
         @models="emit('configureAdaptationModels')"
         @review="conversationView?.focusWorkflowTarget('review')"
         @focus-composer="conversationView?.focusWorkflowTarget($event)"

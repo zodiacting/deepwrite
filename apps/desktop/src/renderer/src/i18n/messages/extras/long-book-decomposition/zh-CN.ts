@@ -1,4 +1,30 @@
 export default {
+  adaptationTitle: "小说改编 · 整书拆解",
+  adaptationDescription:
+    "原文和拆书成果会保存在长篇里，分集剧本另存。拆解完成后，点“进入关联剧本”开始规划。",
+  rangeWithPreface: "共 {count} 条，第 1 条是正文前内容",
+  importTitle: "导入小说改剧本",
+  importSummary:
+    "先导入原著并核对章节，再拆书、编排分集。选择文件不会调用模型。",
+  importPick: "选择原著",
+  importReturn: "返回当前拆解",
+  importHistory: "查看已保存任务",
+  importFormats:
+    "整本书选一个 TXT 文件。按章分文件的书，选择存放 TXT 或 Markdown 的文件夹。",
+  importLocked: "当前任务正在处理，请返回查看进度，结束后再导入新书。",
+  importDirty:
+    "还有未保存的章节校对。请先返回当前拆解，点“保存校对”，再导入新书。",
+  importRange: "核对章节和范围",
+  importRangeHelp:
+    "默认选整本书。也可点“前 50 章”试改，核对首尾章名，再点“确认章节与范围”。",
+  importRead: "选择模型，预估用量",
+  importReadHelp:
+    "已预选“改编模式”和“新建长篇”，用来保存原文和拆书成果。核对通读、整合模型和预估后，点“创建拆解任务”再点“开始拆解”。开始后会消耗模型额度。",
+  importScript: "进入关联剧本",
+  importScriptHelp:
+    "拆书完成后点“进入关联剧本”。在“小说改编”里查看制作设置和场例，点“整书改漫剧”，检查指令后发送。",
+  importExisting:
+    "原著已在创作空间？点长篇书名旁的“…” → “改编为剧本”，不用重新拆书。",
   createGroup: "新建素材组",
   selectGroup: "选择素材组",
   mode: "拆解模式",
@@ -33,9 +59,9 @@ export default {
     "在下方进度区点击“开始拆解”或“继续任务”，完成已有任务的剩余单元。",
   workflowDone: "来源资料已保存，选择下一步",
   workflowDoneHelp:
-    "“后续写作”选择“改编为剧本”，再点“续写或改编”；只需素材时点“转为素材库”。改编沿用原文与拆书成果，进入剧本后继续规划、写审和接受保存。",
+    "“后续写作”选择“改编为剧本”，再点“进入关联剧本”；只需素材时点“转为素材库”。改编沿用原文与拆书成果，进入剧本后继续规划、写审和接受保存。",
   destinationAdaptation:
-    "“续写或改编”将进入原书下的关联剧本，复用已有规划与资料，不会自动写正文。",
+    "“进入关联剧本”会打开原书下的剧本，复用已有规划与资料，不会自动写正文。",
   destinationContinuation:
     "“续写或改编”将进入原书对话。要改编剧本，请先把“后续写作”改为“改编为剧本”。",
   noticeMode:
@@ -64,6 +90,10 @@ export default {
   source: "确认拆解范围",
   sourceEyebrow: "章节与范围",
   range: "拆解范围",
+  rangeAll: "整本书",
+  rangeFirst50: "前 50 章",
+  rangeWithoutPreface: "跳过正文前内容",
+  rangePreview: "已选 {count} 条：{first} → {last}",
   rangeTotal: "共 {count} 章",
   rangeTo: "至",
   rangeHelp: "确认后才能创建任务；之后再校对章节或修改范围，需要重新确认。",
@@ -84,7 +114,7 @@ export default {
     "续写模式把人物、剧情、章卡和世界观写入长篇，文风画像保存在任务里；已有内容的长篇不能作为目标。",
   modeHelpMaterials: "素材模式写入素材分组，并补齐五类长篇素材库。",
   modeHelpAdaptation:
-    "与续写模式一样保留原文和拆书成果。完成后点击「续写或改编」，直接进入原书下的关联剧本对话，与编剧工作室规划、写分集；进入时不自动写正文。下方写入目标是保存原文的长篇。",
+    "与续写模式一样保留原文和拆书成果。完成后点击「进入关联剧本」，直接进入原书下的关联剧本对话，与编剧工作室规划、写分集；进入时不自动写正文。下方写入目标是保存原文的长篇。",
   concurrency: "并发智能体数",
   createLong: "新建长篇",
   selectLong: "选择已有长篇",

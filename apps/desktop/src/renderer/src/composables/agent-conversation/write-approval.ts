@@ -69,9 +69,11 @@ function proposalItems(
         !proposal.toolCallIds.some((id) => toolCallIds.has(id))
       )
         continue;
-      // A failed save still waits: the user retries it or rejects it.
+      // Manual review can retry a failed save. Automatic runs need the failure receipt now.
       const status =
-        proposal.status === "error" ? undefined : settlementStatus(proposal);
+        proposal.status === "error" && proposal.approvalMode !== "auto-approve"
+          ? undefined
+          : settlementStatus(proposal);
       const { status: _status, ...settlement } = toSettlement(
         proposal,
         status ?? "saved"
@@ -161,9 +163,18 @@ export function createWriteApprovalWatcher(
     clearGrace();
     submitting = true;
     try {
+      const report = response(list);
+      const ids = new Set(
+        list.flatMap((item) => item.result.toolCallIds ?? [])
+      );
+      const missing = request.value?.writeApproval.toolCallIds.filter(
+        (id) => !ids.has(id)
+      ).length;
+      if (ids.size && missing)
+        report.omittedCount = (report.omittedCount ?? 0) + missing;
       const ok = await options.userInput.submit(
         [{ id: WRITE_APPROVAL_QUESTION_ID, text: "settled" }],
-        response(list)
+        report
       );
       submitFailed.value = !ok;
     } finally {
@@ -190,6 +201,7 @@ export function createWriteApprovalWatcher(
           return;
         }
         if (seenRequestId !== pending.requestId) {
+          clearGrace();
           seen = new Map();
           seenRequestId = pending.requestId;
           submitFailed.value = false;
@@ -203,16 +215,24 @@ export function createWriteApprovalWatcher(
         );
         items.value = merged;
         if (submitFailed.value || submitting) return;
-        if (!merged.length) {
-          graceTimer ??= setTimeout(() => {
+        clearGrace();
+        if (merged.some(isWaiting)) return;
+        // A lazy proposal lane may arrive after an earlier write already settled.
+        const reported = new Set(
+          merged.flatMap((item) => item.result.toolCallIds ?? [])
+        );
+        if (
+          !merged.length ||
+          (reported.size &&
+            pending.writeApproval.toolCallIds.some((id) => !reported.has(id)))
+        ) {
+          graceTimer = setTimeout(() => {
             graceTimer = undefined;
-            if (request.value === pending && !items.value?.length)
-              void submit([]);
+            if (request.value === pending) void submit(merged);
           }, missingGraceMs);
           return;
         }
-        clearGrace();
-        if (!merged.some(isWaiting)) void submit(merged);
+        void submit(merged);
       },
       { immediate: true }
     );

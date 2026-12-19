@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  LONG_BOOK_LINE_FILE_ID,
   LongAgentIdSchema,
   LongBookIdSchema,
   LongChapterCardIdSchema,
@@ -23,8 +24,20 @@ const LongProposalBasePayloadSchema = z.object({
 
 export const LongMutationProposalPayloadSchema =
   LongProposalBasePayloadSchema.extend({
-    batch: LongWorkspaceOperationBatchSchema
-  });
+    batch: LongWorkspaceOperationBatchSchema,
+    // Review only. Never put the old text into the operation applied by Core.
+    bookLineBeforeText: z.string().max(1_000_000).optional()
+  }).refine(({ batch, bookLineBeforeText }) => {
+    if (bookLineBeforeText === undefined) return true;
+    const [write] = batch.documentWrites;
+    return (
+      batch.operations.length === 0 &&
+      batch.documentWrites.length === 1 &&
+      write?.fileId === LONG_BOOK_LINE_FILE_ID &&
+      write.mode === "replace" &&
+      Boolean(write.expectedSha256)
+    );
+  }, "A storyline diff requires a single versioned storyline replacement.");
 export type LongMutationProposalPayload = z.infer<
   typeof LongMutationProposalPayloadSchema
 >;

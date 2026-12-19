@@ -1,6 +1,6 @@
 import type {
   TeamOutputSettings,
-  ScriptAdaptationSource,
+  ScriptAdaptationRunSource,
   TeamResultReadQuery,
   TeamResultReadResult
 } from "@maomaoxiezuo/contracts";
@@ -79,7 +79,7 @@ export interface AgentRunInput {
   runtimeConfig?: AgentProviderRuntimeConfig;
   agentProfile?: ShortWorkspaceAgentProfile;
   scriptAgentProfile?: ScriptWorkspaceAgentProfile;
-  adaptationSource?: ScriptAdaptationSource;
+  adaptationSource?: ScriptAdaptationRunSource;
   /** The linked screenplay outline, read through the authorized Core bridge. */
   readAdaptationPlan?: (
     signal?: AbortSignal,
@@ -453,6 +453,7 @@ export type AgentRuntimeEvent =
       runId: string;
       sessionId: string;
       payload: {
+        bookLineBeforeText?: string;
         toolCallId: string;
         bookId: string;
         agentId: import("@maomaoxiezuo/contracts").LongAgentId;

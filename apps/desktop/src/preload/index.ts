@@ -20,6 +20,7 @@ import { textContextMenu } from "./text-context-menu-api";
 import { analysisApis } from "./analysis-apis";
 import { conversationExport } from "./conversation-export-api";
 import { cloudBackup } from "./cloud-backup-api";
+import { fusionLibrary } from "./fusion-library-api";
 import { deviceSync } from "./device-sync-api";
 import { fanqieApi } from "./fanqie-api";
 import { maomaoCloudSkills } from "./maomao-cloud-skills-api";
@@ -1020,6 +1021,7 @@ const api: MaomaoxiezuoApi = {
   externalControl,
   maomaoAuth,
   maomaoCloudSkills,
+  fusionLibrary,
   imageModels,
   bookIdentity,
   longMaterialPack,

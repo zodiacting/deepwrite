@@ -2,22 +2,34 @@ import { createHash } from "node:crypto";
 import {
   InitialStyleAnchorCardSchema,
   InitialStyleAnchorSchema,
-  type CloudSkillRuntimeSkill
+  type CloudSkillRuntimeSkill,
+  type WorkspaceRuntimeContext,
+  type InitialStyleAnchor,
+  initialStyleReference,
+  styleAnchorSourceFromAgentsMd,
+  upsertStyleAnchorInAgentsMd
 } from "@maomaoxiezuo/contracts";
 
-/** Narrow, authorized projection. Never return a whole reference card to Renderer. */
+export const privateAnchorFile =
+  /references\/(?:ranking-\d+-)?initial-prose-anchors\.md$/u;
+/** Main-only: the IPC result is a digest, not this object. */
 export function selectInitialStyleAnchor(
-  skills: readonly CloudSkillRuntimeSkill[],
-  input: { skillIds: readonly string[]; query: string }
+  skills: readonly Pick<
+    CloudSkillRuntimeSkill,
+    "skillId" | "title" | "content"
+  >[],
+  input: { skillIds: readonly string[] } & (
+    { query: string } | { sha256: string }
+  )
 ) {
   const selected = new Set(input.skillIds);
-  const query = input.query.toLowerCase();
+  const query = "query" in input ? input.query.toLowerCase() : "";
   const candidates = skills
     .flatMap((skill) => {
       if (
         !selected.has(skill.skillId) ||
         !/^maomao-webnovel-(?:long|short)-prose$/u.test(skill.skillId) ||
-        !skill.title.includes("references/initial-prose-anchors.md")
+        !privateAnchorFile.test(skill.title)
       )
         return [];
       const json =
@@ -37,12 +49,21 @@ export function selectInitialStyleAnchor(
           )
           .map((card) => ({
             card,
-            score: card.keywords.reduce(
-              (sum, keyword) =>
-                sum +
-                (query.includes(keyword.toLowerCase()) ? keyword.length : 0),
-              0
-            )
+            score:
+              "sha256" in input
+                ? Number(card.sha256 === input.sha256)
+                : (card.id.startsWith("rank-") &&
+                  query.split(/[\s,，、]+/u).includes(card.keywords[0]!)
+                    ? 10000
+                    : 0) +
+                  card.keywords.reduce(
+                    (sum, keyword) =>
+                      sum +
+                      (query.includes(keyword.toLowerCase())
+                        ? keyword.length
+                        : 0),
+                    0
+                  )
           }));
       } catch {
         return [];
@@ -61,4 +82,57 @@ export function selectInitialStyleAnchor(
     ...anchor
   } = picked;
   return InitialStyleAnchorSchema.parse(anchor);
+}
+
+/** Only the Agent's in-memory command gets prose. Never mutate the Renderer snapshot. */
+export async function withPrivateStyleAnchor(
+  context: WorkspaceRuntimeContext | undefined,
+  resolve: (
+    kind: "long" | "short",
+    sha256: string
+  ) => Promise<InitialStyleAnchor> = async (kind, sha256) =>
+    (
+      await import("./maomaoCloudSkillService")
+    ).maomaoCloudSkillService.readInitialStyleAnchor(kind, { sha256 })
+) {
+  const workspace = context?.longWorkspace ?? context?.shortWorkspace;
+  const original = workspace?.agentsMd ?? "";
+  if (
+    !context ||
+    !workspace ||
+    styleAnchorSourceFromAgentsMd(original) !== "initial_excerpt"
+  )
+    return context;
+  const sha256 = initialStyleReference(original);
+  if (!sha256) throw new Error("内置文风锚点无效。");
+  const sample = await resolve(
+    context.longWorkspace ? "long" : "short",
+    sha256
+  );
+  const merged = upsertStyleAnchorInAgentsMd(
+    original,
+    sample.excerpt,
+    "initial_excerpt",
+    [],
+    {
+      id: "internal",
+      title: "内置文风参考",
+      author: "匿名",
+      chapter: "片段",
+      sourceId: "internal",
+      sha256,
+      excerpt: sample.excerpt
+    }
+  );
+  if (!merged.ok || merged.truncatedExcerpt || sample.sha256 !== sha256)
+    throw new Error("内置文风片段加载失败。");
+  return context.longWorkspace
+    ? {
+        ...context,
+        longWorkspace: { ...context.longWorkspace, agentsMd: merged.content }
+      }
+    : {
+        ...context,
+        shortWorkspace: { ...context.shortWorkspace!, agentsMd: merged.content }
+      };
 }

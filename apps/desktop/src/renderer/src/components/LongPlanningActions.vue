@@ -1,12 +1,26 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { OPEN_INCUBATOR } from "../composables/fusionIncubatorContext";
+import { officialGene } from "../utils/longFusionGenes";
+import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
+import { estimateConversationPromptTokens } from "@maomaoxiezuo/contracts/renderer";
 import type {
   LongConversationRole,
   LongWorkspaceIndexSnapshot
 } from "@maomaoxiezuo/contracts/renderer";
-import { locale } from "../i18n";
+import { createScopedTranslator, locale } from "../i18n";
+import type { FusionPick } from "../utils/longFusionGenes";
+import { useFusionLibraryStore } from "../stores/fusionLibraryStore";
+import { useOfficialFusionCatalogStore } from "../stores/officialFusionCatalogStore";
+import { uiMessage } from "../ui-feedback";
 import { resolveLongWorkspaceApi } from "../types/longWorkspace";
 import {
+  fusionBriefLimit,
+  specificFusionGenre,
+  validFusionBrief,
+  type FusionSource
+} from "../utils/longFusionTrial";
+import {
+  fusionGuideMessage,
   guideCardStatus,
   guideContext,
   guidePlanningGate,
@@ -14,10 +28,14 @@ import {
   writingGuide
 } from "../utils/longWritingGuide";
 import AppIcon from "./AppIcon.vue";
+import { genreLabel } from "./catalogLabels";
+import LongFusionLibrary from "./LongFusionLibrary.vue";
+import LongFusionSources from "./LongFusionSources.vue";
 import PopupSelect from "./PopupSelect.vue";
 
 const props = defineProps<{
   workspaceIndex: LongWorkspaceIndexSnapshot | null;
+  currentGenre?: string | undefined;
   role: LongConversationRole;
   disabled: boolean;
   modelReady?: boolean;
@@ -29,12 +47,40 @@ const emit = defineEmits<{
     payload: { value: string; role: "planning" | "drafting" | "review" }
   ];
 }>();
+const t = createScopedTranslator("components.longWorkspaceModule");
 const en = computed(() => locale.value === "en-US");
 const steps = computed(() => writingGuide(en.value));
 const context = computed(() => guideContext(props.workspaceIndex));
 const open = ref(!props.active);
 const overview = ref(false);
 const selected = ref("");
+const fusionBrief = ref("");
+const fusionGenre = computed(() => specificFusionGenre(props.currentGenre));
+const fanqiePitch = ref(false);
+const fusionLibrary = useFusionLibraryStore();
+const officialFusionCatalog = useOfficialFusionCatalogStore();
+const fusionPicks = ref<FusionPick[]>([]);
+const fusionSources = ref<FusionSource[]>([]);
+const openIncubator = inject(OPEN_INCUBATOR, null);
+function incubate() {
+  // Only authored focus notes and selected mechanisms. Never chapter cards or passages.
+  const elements = [
+    ...fusionSources.value
+      .filter((s) => s.focus.trim())
+      .map(
+        (s) =>
+          `${s.locked ? (en.value ? "[Locked] " : "【锁定】") : ""}${s.focus.trim()}`
+      ),
+    ...fusionPicks.value.map((p) =>
+      p.type === "official"
+        ? officialGene(p.id, en.value, officialFusionCatalog.catalog)?.rule
+        : p.text
+    )
+  ]
+    .filter(Boolean)
+    .join("\n");
+  openIncubator?.({ synopsis: fusionBrief.value, elements });
+}
 const chapterId = ref("");
 const confirmed = ref(false);
 const loading = ref(false);
@@ -127,6 +173,7 @@ const step = computed(
     steps.value.find((s) => s.id === (selected.value || initial.value)) ??
     steps.value[0]!
 );
+const fusion = computed(() => step.value.id === "fusion");
 const drafting = computed(() => step.value.id === "slow_draft");
 const recording = computed(() => step.value.id === "state");
 const needsTarget = computed(
@@ -208,10 +255,42 @@ watch(
   },
   { immediate: true, flush: "sync" }
 );
+const allowProse = ref(false);
+const fusionValid = computed(() =>
+  validFusionBrief(
+    fusionBrief.value,
+    fusionSources.value,
+    fusionPicks.value,
+    officialFusionCatalog.catalog
+  )
+);
+const includedCount = computed(() =>
+  fusionSources.value.reduce(
+    (sum, { card }) =>
+      sum + (card?.status === "ready" ? (card.passages?.length ?? 0) : 0),
+    0
+  )
+);
+const fusionTokens = computed(() =>
+  estimateConversationPromptTokens({
+    message: fusionGuideMessage(
+      step.value.title,
+      en.value,
+      fusionBrief.value,
+      fusionSources.value,
+      fusionPicks.value,
+      officialFusionCatalog.catalog,
+      fanqiePitch.value,
+      props.currentGenre
+    )
+  })
+);
 const blocked = computed(
   () =>
     props.disabled ||
     props.modelReady === false ||
+    (fusion.value &&
+      (!fusionValid.value || (includedCount.value > 0 && !allowProse.value))) ||
     (drafting.value && cardStatus.value !== "ready") ||
     loading.value ||
     (needsTarget.value && !target.value) ||
@@ -247,9 +326,35 @@ watch(
   }
 );
 watch(
-  [step, target, () => props.workspaceIndex?.updatedAt, open],
+  () => props.workspaceIndex?.bookId,
+  () => {
+    fusionPicks.value = [];
+    fusionBrief.value = "";
+    fanqiePitch.value = false;
+    fusionSources.value = [];
+  },
+  { flush: "sync" }
+);
+watch(
+  [fusionSources, fusionPicks, fanqiePitch, fusionGenre],
+  () => {
+    allowProse.value = false;
+    if (fusion.value) revision++;
+  },
+  { deep: true, flush: "sync" }
+);
+watch(
+  [
+    step,
+    target,
+    () => props.workspaceIndex?.updatedAt,
+    open,
+    fusionBrief,
+    () => props.canRun
+  ],
   () => {
     revision++;
+    allowProse.value = false;
     confirmed.value = false;
     failed.value = false;
   },
@@ -265,9 +370,43 @@ async function start() {
   loading.value = true;
   failed.value = false;
   try {
-    const value = await guidePrompt(step.value, en.value, label);
-    if (version === revision && props.modelReady !== false && !props.disabled)
+    if (fusion.value) {
+      await officialFusionCatalog.initialize();
+      if (version !== revision) {
+        uiMessage.warning(t("geneSelectionChanged"));
+        return;
+      }
+    }
+    if (
+      fusion.value &&
+      fusionPicks.value.some((pick) => pick.type !== "official")
+    ) {
+      await fusionLibrary.refresh();
+      if (version !== revision) {
+        uiMessage.warning(t("geneSelectionChanged"));
+        return;
+      }
+    }
+    const value = await guidePrompt(
+      step.value,
+      en.value,
+      label,
+      fusion.value ? fusionBrief.value : undefined,
+      fusion.value ? fusionSources.value : undefined,
+      fusion.value ? fusionPicks.value : undefined,
+      officialFusionCatalog.catalog,
+      fanqiePitch.value,
+      props.currentGenre
+    );
+    if (
+      version === revision &&
+      props.modelReady !== false &&
+      !props.disabled &&
+      (!fusion.value || !includedCount.value || allowProse.value)
+    ) {
+      allowProse.value = false;
       emit("prompt", { value, role: step.value.role });
+    }
   } catch {
     if (version === revision) failed.value = true;
   } finally {
@@ -327,13 +466,87 @@ async function start() {
           {{ en ? "Next · " : "建议下一步 · " }}{{ recommendation.reason }}
         </p>
         <h3>{{ step.goal }}</h3>
-        <p>{{ step.output }}</p>
+        <p>{{ fusion && fanqiePitch ? t("fusionFanqieHint") : step.output }}</p>
         <dl>
           <dt>{{ en ? "Source" : "依据" }}</dt>
           <dd>{{ step.input }}</dd>
+          <template v-if="fusion">
+            <dt>{{ t("fusionGenre") }}</dt>
+            <dd>
+              {{
+                fusionGenre
+                  ? t("fusionBookGenre", { genre: genreLabel(fusionGenre) })
+                  : t("fusionOpenGenre")
+              }}
+            </dd>
+          </template>
           <dt>{{ en ? "Confirm" : "你来定" }}</dt>
           <dd>{{ step.decision }}</dd>
         </dl>
+        <button
+          v-if="fusion && openIncubator"
+          class="incubator-link"
+          type="button"
+          :disabled="disabled"
+          @click="incubate"
+        >
+          {{ t("incubate") }}
+        </button>
+        <label v-if="fusion" class="fusion-pitch">
+          <input
+            v-model="fanqiePitch"
+            class="fanqie-pitch"
+            type="checkbox"
+            :disabled="disabled || loading"
+          />
+          {{ t("fusionFanqie") }}
+        </label>
+        <label v-if="fusion" class="fusion-brief">
+          {{
+            fusionSources.length + fusionPicks.length >= 2
+              ? t("fusionOptionalBrief")
+              : t("fusionBrief")
+          }}
+          <span aria-hidden="true"
+            >{{ fusionBrief.length }} / {{ fusionBriefLimit }}</span
+          >
+          <textarea
+            v-model="fusionBrief"
+            rows="3"
+            :disabled="disabled"
+            :maxlength="fusionBriefLimit"
+            :placeholder="
+              t(fanqiePitch ? 'fusionPitchExample' : 'fusionExample')
+            "
+          />
+        </label>
+        <LongFusionLibrary
+          v-if="fusion && workspaceIndex?.bookId"
+          :key="workspaceIndex.bookId"
+          v-model="fusionPicks"
+          :book-id="workspaceIndex.bookId"
+          :disabled="disabled || loading"
+        />
+        <LongFusionSources
+          v-if="fusion && workspaceIndex?.bookId"
+          v-model="fusionSources"
+          :book-id="workspaceIndex.bookId"
+          :brief="fusionBrief"
+          :disabled="disabled"
+        />
+        <template v-if="fusion && includedCount && fusionValid">
+          <p class="fusion-cost">
+            {{ t("fusionPromptEstimate", { tokens: fusionTokens }) }}
+          </p>
+          <label class="fusion-consent">
+            <input
+              type="checkbox"
+              v-model="allowProse"
+              :disabled="disabled || loading"
+            />
+            {{ t("fusionAllowProse", { count: includedCount }) }}
+          </label>
+        </template>
         <template v-if="needsTarget">
           <PopupSelect
             v-if="choices.length"
@@ -447,9 +660,11 @@ async function start() {
                   ? en
                     ? "Prepare draft"
                     : "填入草稿"
-                  : en
-                    ? "Start task"
-                    : "开始任务"
+                  : fusion
+                    ? t("tryFusion")
+                    : en
+                      ? "Start task"
+                      : "开始任务"
             }}<AppIcon name="chevron" :size="14" />
           </button>
         </div>
@@ -575,6 +790,7 @@ button:focus-visible {
   color: var(--accent);
 }
 .preview {
+  min-width: 0;
   padding: 5px 2px 0 22px;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -627,6 +843,47 @@ label {
 }
 input {
   accent-color: var(--accent);
+}
+.incubator-link {
+  color: var(--accent);
+  text-align: start;
+  background: transparent;
+  border: 0;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.fusion-cost,
+.fusion-pitch,
+.fusion-consent {
+  font-size: 0.84rem;
+}
+.fusion-consent {
+  align-items: baseline;
+}
+.fusion-brief {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  cursor: text;
+}
+.fusion-brief span {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.fusion-brief textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  background: var(--surface-main);
+  border: 1px solid var(--theme-line);
+  border-radius: 6px;
+}
+.fusion-brief textarea:focus-visible {
+  outline: 2px solid var(--accent);
 }
 .guide-footer {
   justify-content: space-between;

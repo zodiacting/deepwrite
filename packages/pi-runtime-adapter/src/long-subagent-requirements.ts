@@ -15,7 +15,7 @@ import {
 } from "./prompts-long-rules";
 import type { AgentRunInput } from "./runtime-types";
 import type { BuildSpawnSubagentToolInput } from "./subagent-types";
-import { writeApprovalBoundary } from "./write-approval";
+import { longWriteApprovalBoundary } from "./write-approval";
 
 /** Non-editable requirements of a team member delegated by the long-form agent. */
 export function longScreenplayRequirements(input: AgentRunInput): string {
@@ -76,7 +76,7 @@ export function longSubagentContext(
     systemPromptRequirements: async (toolNames, role) =>
       [
         buildLongWorkspaceRules(locale, toolNames),
-        writeApprovalBoundary(input.writeApprovalMode, locale),
+        longWriteApprovalBoundary(input.writeApprovalMode, locale),
         await directory(role),
         adaptationSourceRequirements(input),
         longScreenplayRequirements(input),

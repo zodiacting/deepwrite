@@ -29,6 +29,9 @@ export function longProposalEventEnvelope(
     return createEnvelope(
       "long.mutation_proposal",
       {
+        ...(event.payload.bookLineBeforeText !== undefined
+          ? { bookLineBeforeText: event.payload.bookLineBeforeText }
+          : {}),
         sessionId: event.sessionId,
         runId: event.runId,
         toolCallId: event.payload.toolCallId,

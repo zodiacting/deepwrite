@@ -2,16 +2,11 @@
   "skillId": "maomao-webnovel-long-pacing",
   "displayName": "长篇网文爽点节奏与分卷设计",
   "summary": "可选节奏规划与叙事复核，按故事决定章幅、视角、情绪变化和转折，不设固定配额",
-  "description": "长篇人物、节奏与分卷参考。按经历判断人物能做什么，按故事需要安排冲突与反馈。内容版本1.8.6，按用户选择授权调用。",
+  "description": "长篇人物、节奏与分卷参考。按经历判断人物能做什么，按故事需要安排冲突与反馈。内容版本1.8.7，按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
-  "tags": [
-    "毛毛写作",
-    "网文",
-    "长篇网文",
-    "写作技能"
-  ],
+  "tags": ["毛毛写作", "网文", "长篇网文", "写作技能"],
   "remoteDependencies": [],
   "offlineCapable": false,
-  "contentVersion": "1.8.6"
+  "contentVersion": "1.8.7"
 }

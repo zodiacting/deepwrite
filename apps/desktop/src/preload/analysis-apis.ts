@@ -1,5 +1,6 @@
 import {
   chooseLongBookAnalysisSource,
+  chooseLongBookTexts,
   listLongBookAnalysisSources,
   loadLongBookAnalysisSource,
   deleteLongBookAnalysisSource,
@@ -17,6 +18,7 @@ export const analysisApis = {
   longBookDecomposition: longBookDecompositionApi,
   longBookAnalysis: {
     chooseSource: chooseLongBookAnalysisSource,
+    chooseTexts: chooseLongBookTexts,
     sources: {
       list: listLongBookAnalysisSources,
       load: loadLongBookAnalysisSource,

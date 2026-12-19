@@ -207,9 +207,11 @@ export function createConversationPersistenceAdapter(
     ...(api.history ? { history: api.history } : {}),
     ...(api.onBeforeClose
       ? {
-          onBeforeClose: (handler: () => Promise<void>) =>
-            api.onBeforeClose!(async () => {
-              await handler();
+          onBeforeClose: (
+            handler: (mode?: "close" | "checkpoint") => Promise<void>
+          ) =>
+            api.onBeforeClose!(async (mode) => {
+              await handler(mode);
               await options.beforeClose?.();
             })
         }

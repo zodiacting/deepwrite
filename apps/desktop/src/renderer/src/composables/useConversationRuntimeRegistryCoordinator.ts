@@ -308,6 +308,10 @@ export function useConversationRuntimeRegistryCoordinator(
 
   return {
     allConversations,
+    historyReady: (controller: AgentConversationController) =>
+      !disposed &&
+      !hydratingControllers.has(controller) &&
+      !failedHydrates.has(controller),
     applyAgentRunPreferences,
     applyDefaultApprovalMode,
     applyModelSettingsToConversations,

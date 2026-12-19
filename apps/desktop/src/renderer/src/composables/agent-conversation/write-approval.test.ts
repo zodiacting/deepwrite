@@ -159,7 +159,7 @@ describe("write approval watcher", () => {
 
   it("does not resubmit by itself after a failed report", async () => {
     const { watcher, submit, update, pending } = setup([
-      proposal("a", "call_1")
+      proposal("a", "call_1", { toolCallIds: ["call_1", "call_2"] })
     ]);
     submit.mockImplementationOnce(async () => {
       // A failed submission restores the request before it returns.
@@ -178,4 +178,60 @@ describe("write approval watcher", () => {
     expect(submit).toHaveBeenCalledTimes(2);
     watcher.stop();
   });
+});
+
+it("reports failed automatic writes without waiting for manual rejection", async () => {
+  const { watcher, submit, update } = setup([
+    proposal("a", "call_1", {
+      approvalMode: "auto-approve",
+      status: "accepting"
+    }),
+    proposal("b", "call_2", {
+      approvalMode: "auto-approve",
+      status: "accepted"
+    })
+  ]);
+  expect(submit).not.toHaveBeenCalled();
+  update("a", { status: "error", statusMessage: "保存失败" });
+  await nextTick();
+  expect(submit.mock.calls[0]?.[1]?.items.map((item) => item.status)).toEqual([
+    "failed",
+    "saved"
+  ]);
+  watcher.stop();
+});
+
+it("waits for late proposal lanes and reports missing writes as unconfirmed", async () => {
+  vi.useFakeTimers();
+  const queue = ref<WriteApprovalItem[]>([]);
+  const unregister = registerWriteApprovalSource(() => queue.value);
+  try {
+    const first = setup(
+      [proposal("a", "call_1", { status: "accepted" })],
+      1000
+    );
+    expect(first.submit).not.toHaveBeenCalled();
+    queue.value = [
+      {
+        key: "long:b",
+        state: "failed",
+        result: { title: "第二份文件", toolCallIds: ["call_2"] }
+      }
+    ];
+    await nextTick();
+    expect(
+      first.submit.mock.calls[0]?.[1]?.items.map((item) => item.status)
+    ).toEqual(["saved", "failed"]);
+    first.watcher.stop();
+    queue.value = [];
+    const second = setup(
+      [proposal("a", "call_1", { status: "accepted" })],
+      1000
+    );
+    vi.advanceTimersByTime(1000);
+    expect(second.submit.mock.calls[0]?.[1]?.omittedCount).toBe(1);
+    second.watcher.stop();
+  } finally {
+    unregister();
+  }
 });

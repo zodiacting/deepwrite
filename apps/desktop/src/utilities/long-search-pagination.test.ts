@@ -16,6 +16,15 @@ import {
   type LongProjectSearchResume
 } from "./long-project-store";
 import { LongWorkspaceService } from "./long-workspace-service";
+import {
+  findFusionCards,
+  matchesFusionPreview
+} from "../renderer/src/utils/longFusionCards";
+import {
+  fusionReadingPlan,
+  readFusionPassage
+} from "../renderer/src/utils/longFusionReading";
+import { fusionCardLimit } from "../renderer/src/utils/longFusionTrial";
 
 const FIXED_NOW = "2026-07-26T12:00:00.000Z";
 const temporaryRoots: string[] = [];
@@ -177,6 +186,82 @@ describe("LongProjectStore resumable search", () => {
 });
 
 describe("LongWorkspaceService opaque search cursor", () => {
+  it("finds a fusion excerpt past the first card page without using outline or manuscript hits", async () => {
+    const root = await temporaryRoot("deepwrite-fusion-search-");
+    const service = new LongWorkspaceService({
+      userDataPath: join(root, "user-data")
+    });
+    const { book } = await service.create(root, {
+      title: "章卡选材",
+      genre: "悬疑"
+    });
+    const { card, body } = book.workspaceIndex.chapters[0]!;
+    for (const file of [body, book.workspaceIndex.bookLine]) {
+      await service.writeDocument({
+        bookId: book.id,
+        fileId: file.id,
+        content: "反转".repeat(30)
+      });
+    }
+    await service.writeDocument({
+      bookId: book.id,
+      fileId: card.id,
+      content: "😀".repeat(600) + "反转：原来代价由收款人承担。"
+    });
+    const find = (queries: { word: string; cursor?: string }[]) =>
+      findFusionCards(
+        service,
+        book.id,
+        book.workspaceIndex.plot.chapterCards,
+        queries,
+        () => true
+      );
+    const first = await find([{ word: "反转" }]);
+    expect(first?.picks).toEqual([]);
+    expect(first?.next).toHaveLength(1);
+    const second = await find(first!.next);
+    expect(second?.picks).toHaveLength(1);
+    const pick = second!.picks[0]!;
+    expect(pick.id).toBe(book.workspaceIndex.chapters[0]!.chapterCardId);
+    expect(pick.match.offset).toBeGreaterThan(0);
+    const preview = await service.readDocument({
+      bookId: book.id,
+      fileId: card.id,
+      offset: pick.match.offset,
+      maxCharacters: fusionCardLimit
+    });
+    expect(matchesFusionPreview(preview.content, pick.match)).toBe(true);
+    expect(preview.content).toContain("代价由收款人承担");
+    // The matching card window is not a coordinate in the manuscript.
+    const result = await service.getWorkspaceIndex({ bookId: book.id });
+    const plan = fusionReadingPlan(
+      {
+        bookId: book.id,
+        title: book.title,
+        focus: "",
+        locked: false,
+        updatedAt: result.workspaceIndex.updatedAt,
+        card: {
+          status: "ready",
+          id: pick.id,
+          title: pick.title,
+          updatedAt: preview.file.updatedAt,
+          excerpt: preview.content,
+          partial: true,
+          matchedOffset: pick.match.offset
+        }
+      },
+      result
+    );
+    expect(plan).toHaveLength(1);
+    expect(await readFusionPassage(service, book.id, plan[0]!)).toMatchObject({
+      number: 1,
+      relation: "anchor",
+      excerpt: "反转".repeat(30),
+      partial: false
+    });
+  });
+
   it("paginates every hit in one file and binds the cursor to its query", async () => {
     const root = await temporaryRoot("deepwrite-long-service-search-");
     const service = new LongWorkspaceService({

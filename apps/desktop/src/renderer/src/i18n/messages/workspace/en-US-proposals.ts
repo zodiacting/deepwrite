@@ -516,6 +516,8 @@ export default {
       "The library content has not changed. No save is needed."
   },
   refreshSavedLongProposal: {
+    unverified:
+      "Could not verify the file after writing. Check this book and its version history before submitting again.",
     theWorldbuildingFileWasSavedButTheInterfaceCould:
       "The worldbuilding file was saved, but the interface could not refresh. Refresh the long-form workspace manually."
   },

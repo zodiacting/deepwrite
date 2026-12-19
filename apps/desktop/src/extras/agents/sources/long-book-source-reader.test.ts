@@ -156,3 +156,34 @@ describe("long-book analysis source reader", () => {
     );
   });
 });
+
+it("keeps export metadata out of spaced chapter titles and preserves numbered body lines", () => {
+  const result = parseLongBookAnalysisTxt(
+    [
+      "作者：甲",
+      "book_id: example",
+      "2.95元的简介",
+      "5、条目",
+      "序章",
+      "故事开始",
+      "第 1章 雨 夜",
+      "1、记下名字",
+      "第2 章 遇见",
+      "重逢",
+      "第　3 章 告别",
+      "离开"
+    ].join("\n"),
+    "example.txt"
+  );
+  expect(result.chapters.map((c) => c.title)).toEqual([
+    "正文前内容",
+    "序章",
+    "第1章 雨 夜",
+    "第2章 遇见",
+    "第3章 告别"
+  ]);
+  expect(result.chapters[2]?.text).toBe("1、记下名字");
+  expect(
+    parseLongBookAnalysisTxt("1. 夜\n下雨\n2. 晨\n天亮", "numeric.txt").chapters
+  ).toHaveLength(2);
+});

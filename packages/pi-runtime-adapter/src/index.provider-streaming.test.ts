@@ -762,7 +762,9 @@ describe("毛毛写作 Pi runtime adapter: provider-streaming", () => {
         // Consume both turns before inspecting the short-agent transcript.
       }
     }
-    const shortAgent = cache.get("session_short_history:short");
+    const shortAgent = [...cache.entries()].find(([key]) =>
+      key.startsWith("session_short_history:short:context:planning:")
+    )?.[1];
     const shortUserMessages = shortAgent?.state.messages.filter(
       (message) => message.role === "user"
     );
@@ -884,9 +886,11 @@ describe("毛毛写作 Pi runtime adapter: provider-streaming", () => {
         >;
       }
     ).conversationAgents;
-    const agent = cache.get(
-      "session_world_history:long:long:longbook_world_history"
-    );
+    const agent = [...cache.entries()].find(([key]) =>
+      key.startsWith(
+        "session_world_history:long:long:longbook_world_history:context:planning:"
+      )
+    )?.[1];
     const userMessages = agent?.state.messages.filter(
       (message) => message.role === "user"
     );

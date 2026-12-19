@@ -16,7 +16,6 @@ import {
   booksWithStyleAnchor,
   booksWithLegacyAutoAnchor
 } from "../composables/bookStyleAnchorState";
-import { bookInitialStyleAnchors } from "../composables/bookStyleAnchorState";
 
 const state = vi.hoisted(() => ({
   list: vi.fn(),
@@ -37,7 +36,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   bookStyleAnchorSelections.clear();
-  bookInitialStyleAnchors.clear();
   booksWithStyleAnchor.clear();
   booksWithLegacyAutoAnchor.clear();
 });
@@ -48,7 +46,7 @@ const chapters = [1, 2].map((i) => ({
   title: `Chapter ${i}`
 }));
 
-it("shows the sourced initial passage and replaces its preview after a chapter is selected", async () => {
+it("keeps the built-in passage private while preserving manual chapter selection", async () => {
   const sample = {
     id: "fixture",
     title: "参考原书",
@@ -67,10 +65,10 @@ it("shows the sourced initial passage and replaces its preview after a chapter i
   );
   if (!initial.ok) throw new Error("fixture");
   const view = await mount(initial.content);
-  expect(label(view.root)).toContain("参考原书");
-  expect(label(view.root)).toContain("原作者");
-  expect(label(view.root)).toContain(sample.excerpt);
-  expect(label(view.root)).toContain("查看当前真实文风片段");
+  expect(label(view.root)).not.toContain("参考原书");
+  expect(label(view.root)).not.toContain("原作者");
+  expect(label(view.root)).not.toContain(sample.excerpt);
+  expect(label(view.root)).not.toContain("查看当前真实文风片段");
   const selected = upsertStyleAnchorInAgentsMd(
     initial.content,
     "Author chapter prose",
@@ -83,6 +81,7 @@ it("shows the sourced initial passage and replaces its preview after a chapter i
   expect(label(view.root)).not.toContain(sample.excerpt);
   expect(label(view.root)).toContain("Chapter 2");
 });
+
 const settle = async () => {
   for (let i = 0; i < 8; i++) {
     await Promise.resolve();

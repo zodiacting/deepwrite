@@ -49,6 +49,7 @@ export type LongAgentToolDetails =
   | { kind: "none" }
   | {
       kind: "long-mutation-proposal";
+      bookLineBeforeText?: string;
       bookId: string;
       agentId: LongAgentProfile["id"];
       batch: LongWorkspaceOperationBatch;

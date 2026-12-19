@@ -74,6 +74,13 @@ describe("LeftSidebar account controls", () => {
     expect(source).not.toContain("newConversation");
   });
 
+  it("exposes novel import next to New book, independently of optional features", () => {
+    const primary = sidebarSource.split('ref="sidebarScroll"')[0]!;
+    expect(primary).toContain('data-nav-id="adaptation-import"');
+    expect(primary).toContain(`@click="emit('openAdaptationImport')"`);
+    expect(moreFeaturesSource).not.toContain('id: "adaptation-import"');
+  });
+
   it("opens writing guide from the primary navigation", () => {
     expect(source).not.toContain('id: "agent-teams"');
     expect(source).toContain('id: "writing-guide"');

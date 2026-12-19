@@ -14,6 +14,7 @@ import AppIcon from "./AppIcon.vue";
 import { useAnnouncedVersion } from "../composables/useAnnouncedVersion";
 import { uiMessage } from "../ui-feedback";
 
+const isWeb = document.documentElement.dataset.writing === "web";
 const t = createScopedTranslator("components.sidebarProfileMenu");
 const VersionUpdateDialog = defineAsyncComponent(
   () => import("./VersionUpdateDialog.vue")
@@ -250,7 +251,12 @@ onBeforeUnmount(() => {
             <AppIcon name="bell" :size="16" />
             <span>{{ t("announcements") }}</span>
           </button>
-          <button type="button" role="menuitem" @click="openUpdateDialog">
+          <button
+            v-if="!isWeb"
+            type="button"
+            role="menuitem"
+            @click="openUpdateDialog"
+          >
             <AppIcon name="download" :size="16" />
             <span>{{ t("updates") }}</span>
             <span

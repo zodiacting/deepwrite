@@ -1,3 +1,4 @@
+import { onLongProposalDocumentRead } from "./proposal-coordinator/refresh-saved-long-proposal";
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
 import {
@@ -1032,7 +1033,42 @@ export function useLongEditorDocumentSession(options: {
     { immediate: true }
   );
 
+  // A matching Core readback can replace a stale clean cache even when the
+  // selection timestamp did not change. Never replace a draft or IME input.
+  const stopReadingProposals = onLongProposalDocumentRead(
+    ({ bookId, file, content }) => {
+      if (props.bookId !== bookId) return;
+      const key = stateKey(file.id, bookId);
+      const state = documentStates.value[key];
+      if (
+        !state ||
+        state.saving ||
+        state.content !== state.savedContent ||
+        options.readRecoveryRecord(bookId, file.id)
+      )
+        return;
+      if (
+        options.isComposing?.value &&
+        options.currentSelectionFile.value?.file.id === file.id
+      )
+        return;
+      requestClockByFile.delete(key);
+      inflightDocumentLoads.delete(key);
+      replaceDocumentState(key, {
+        bookId,
+        file,
+        content,
+        savedContent: content,
+        loaded: true,
+        loading: false,
+        saving: false,
+        loadError: null
+      });
+    }
+  );
+
   onBeforeUnmount(() => {
+    stopReadingProposals();
     disposed = true;
     deferredSelectedReload = null;
     documentLoadQueue.dispose();

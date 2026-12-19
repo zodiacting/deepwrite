@@ -159,18 +159,35 @@ export async function loadConversationHistoryRecord(
         throw new Error(t("theHistoryPaginationCursorDidNotAdvance"));
       afterPosition = page.nextPosition;
     }
+    let expectedRevision = session.revision;
+    if (
+      messages.length === session.messageCount &&
+      !session.deleted &&
+      !options.allowDeleted &&
+      Reflect.has(api, "recoverReply")
+    ) {
+      const { restoreWebReply } = await import("./webReplyRecovery");
+      const updated = await restoreWebReply(
+        api,
+        key,
+        session,
+        messages,
+        options.signal
+      );
+      if (updated) expectedRevision = updated.revision;
+    }
     const confirmed = await awaitHistoryResponse(
       api.session({ key, sessionId, maxBytes: 4096 }),
       [options.signal]
     );
     if (
       !confirmed ||
-      confirmed.revision !== session.revision ||
+      confirmed.revision !== expectedRevision ||
       confirmed.generation !== session.generation ||
       (confirmed.deleted && !options.allowDeleted)
     )
       throw new HistoryReadConflictError(
-        session.revision,
+        expectedRevision,
         confirmed?.revision ?? -1
       );
     if (messages.length !== session.messageCount)

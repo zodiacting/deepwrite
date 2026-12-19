@@ -1,6 +1,8 @@
 import { prepareScriptAdaptationWorkspace } from "./script-adaptation-preparation";
 import { prepareScriptAdaptationCreation } from "./script-adaptation-creation";
 import { withDecompositionCommands } from "./long-book-decomposition/commands";
+import { BookIdentityStore } from "./book-identity/store";
+import { createBookProjectResolver } from "./book-project-resolver";
 import { withBookIdentityCommands } from "./book-identity/commands";
 import { withLongMaterialPackCommands } from "./long-material-pack/commands";
 import { withLongBookTransformationCommands } from "./long-book-transformation/commands";
@@ -652,6 +654,12 @@ async function handleCatalogCommand(
   }
 }
 
+export const identityStore = new BookIdentityStore({
+  resolveProject: createBookProjectResolver(
+    requireCatalogStore,
+    longWorkspaceService
+  )
+});
 bootUtility("core", {
   mode: "catalog-store",
   onShutdown: conversationRuntime.close,
@@ -686,7 +694,8 @@ bootUtility("core", {
                     )
                   )
                 )
-              )
+              ),
+              identityStore
             )
           )
         )

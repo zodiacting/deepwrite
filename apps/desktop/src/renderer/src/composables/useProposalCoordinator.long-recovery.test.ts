@@ -1,3 +1,15 @@
+import {
+  LONG_BOOK_LINE_FILE_ID,
+  LongMutationProposalEventEnvelopeSchema,
+  createEnvelope
+} from "@maomaoxiezuo/contracts";
+import {
+  createDeferredApi,
+  runtime,
+  useAgentConversation
+} from "./useAgentConversation.test-support";
+import { longWorkspaceScaleFixture } from "../utils/longWorkspaceScale.test-support";
+import { fusionReviewPending } from "./agent-conversation/approvals";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentEditProposal } from "../types/conversation";
 import { parseStoredEditProposal } from "./agent-conversation/parse-proposal";
@@ -132,3 +144,160 @@ describe("long proposal dependency recovery", () => {
     }
   });
 });
+
+it.each(["reject", "accept", "conflict", "unverified"] as const)(
+  "holds the fusion storyline diff across automatic recovery and manual review: %s",
+  async (outcome) => {
+    const deferred = createDeferredApi();
+    const conversation = useAgentConversation({ api: () => deferred.api });
+    const f = createLongProposalRecoveryFixture([], conversation);
+    const { book } = longWorkspaceScaleFixture(1);
+    const bookId = book.id;
+    const updatedAt = book.updatedAt;
+    const before = "母女守店。\n旧债到期。";
+    const content = "母女守店。\n债主成了合伙人。";
+    const fileId = LONG_BOOK_LINE_FILE_ID;
+    const sessionId = conversation.sessionId.value;
+    const batch = {
+      updatedAt,
+      operations: [],
+      documentWrites: [
+        {
+          fileId,
+          updatedAt,
+          content,
+          mode: "replace",
+          expectedSha256: "a".repeat(64),
+          proposalId: "proposal_fusion",
+          reason: "修改债务走向"
+        }
+      ]
+    };
+    try {
+      conversation.conversationRole.value = "planning";
+      conversation.selectApprovalMode("auto-approve");
+      conversation.messages.value.push({
+        id: "start",
+        role: "user",
+        content: "【长篇向导 · 融梗试推】\n试推",
+        createdAt: updatedAt
+      });
+      conversation.draft.value = "确认长线，整理提案";
+      const sending = conversation.sendLongMessage({
+        bookId,
+        title: book.title,
+        activeAgentId: "long",
+        activeRoot: "plot_design",
+        navigation: book.navigation
+      });
+      await vi.waitFor(() => expect(deferred.prompts).toHaveLength(1));
+      deferred.resolveAccepted(0, {
+        sessionId,
+        runId,
+        acceptedAt: updatedAt,
+        runtime
+      });
+      await sending;
+      const event = LongMutationProposalEventEnvelopeSchema.parse(
+        createEnvelope(
+          "long.mutation_proposal",
+          {
+            sessionId,
+            runId,
+            toolCallId: "tool_fusion",
+            bookId,
+            agentId: "long",
+            summary: "确认的长线",
+            runtime,
+            bookLineBeforeText: before,
+            batch
+          },
+          { id: "event_fusion", context: { sessionId, runId } }
+        )
+      );
+      f.coordinator.stageLongPlotDesignEditProposal(event);
+      f.coordinator.resumeRecoveredAutomaticAgentEdits();
+      await f.coordinator.drain();
+      const proposal = conversation.listEditProposals(runId)[0]!;
+      expect(proposal).toMatchObject({
+        status: "pending",
+        approvalMode: "request-approval",
+        title: "全书故事线",
+        proposedText: content,
+        additions: 1,
+        deletions: 1
+      });
+      expect(proposal.hunks[0]?.lines).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ type: "deletion", text: "旧债到期。" }),
+          expect.objectContaining({
+            type: "addition",
+            text: "债主成了合伙人。"
+          })
+        ])
+      );
+      expect(f.applyOperations).not.toHaveBeenCalled();
+      const review = async (decision: "accept" | "reject") => {
+        await f.coordinator.reviewLongAgentEdit({
+          runId,
+          proposalId: proposal.id,
+          decision
+        });
+        await f.coordinator.drain();
+      };
+      const current = () => conversation.getEditProposal(runId, proposal.id)!;
+      await review("accept");
+      expect(f.previewOperations).toHaveBeenCalledOnce();
+      expect(f.applyOperations).not.toHaveBeenCalled();
+      if (outcome === "reject") {
+        await review("reject");
+        expect(current().status).toBe("rejected");
+        expect(f.applyOperations).not.toHaveBeenCalled();
+      } else {
+        if (outcome === "conflict")
+          f.applyOperations.mockRejectedValueOnce({
+            code: "long.operation.document_changed",
+            message: "已手改",
+            details: { fileId, actualSha256: "b".repeat(64) }
+          });
+        f.readDocument.mockResolvedValue({
+          bookId,
+          file: { id: fileId, updatedAt },
+          offset: 0,
+          nextOffset: null,
+          content: outcome === "unverified" ? before : content
+        });
+        await review("accept");
+        f.coordinator.resumeRecoveredAutomaticAgentEdits();
+        await f.coordinator.drain();
+        expect(f.applyOperations).toHaveBeenCalledOnce();
+        expect(f.applyOperations).toHaveBeenCalledWith(
+          expect.objectContaining({
+            bookId,
+            captureRestorePoint: true,
+            batch: expect.objectContaining(batch)
+          })
+        );
+        if (outcome === "conflict") {
+          expect(current()).toMatchObject({
+            status: "pending",
+            approvalMode: "request-approval",
+            staleBase: { currentSha256ByFileId: { [fileId]: "b".repeat(64) } }
+          });
+          expect(f.readDocument).not.toHaveBeenCalled();
+        } else {
+          expect(f.readDocument).toHaveBeenCalledOnce();
+          expect(current().status).toBe(
+            outcome === "unverified" ? "conflict" : "accepted"
+          );
+        }
+      }
+      expect(fusionReviewPending(conversation.messages.value, bookId)).toBe(
+        outcome !== "accept"
+      );
+    } finally {
+      await f.coordinator.dispose();
+      conversation.dispose();
+    }
+  }
+);

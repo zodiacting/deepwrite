@@ -37,6 +37,7 @@ const options = computed(() =>
     label: `${index + 1} · ${i.width} × ${i.height}`
   }))
 );
+const web = document.documentElement.dataset.writing === "web";
 </script>
 <template>
   <article class="identity-candidate">
@@ -102,6 +103,7 @@ const options = computed(() =>
     </details>
     <div class="identity-actions">
       <button
+        v-if="!web"
         :class="{ 'identity-save-pending': saving && !disabled && !busy }"
         :disabled="disabled || busy || saving"
         @click="emit('render')"

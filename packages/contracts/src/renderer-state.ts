@@ -129,7 +129,9 @@ export interface ConversationPersistenceApi {
   /** Incremental, paginated durable history; legacy load/save remain migration-only. */
   history?: ConversationHistoryApi;
   /** The handler resolves only after pending conversation writes reach Core. */
-  onBeforeClose?(handler: () => Promise<void>): () => void;
+  onBeforeClose?(
+    handler: (mode?: "close" | "checkpoint") => Promise<void>
+  ): () => void;
   /** Available in clients supporting book-level history migration. */
   listHistoryKeys?(): Promise<string[]>;
   /** Atomically replaces unchanged sources; false means a concurrent edit won. */

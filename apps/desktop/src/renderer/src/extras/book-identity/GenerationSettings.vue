@@ -32,6 +32,7 @@ const titleRendering = defineModel<CoverTitleRendering>("titleRendering", {
   required: true
 });
 const autoRender = defineModel<boolean>("autoRender", { required: true });
+const web = document.documentElement.dataset.writing === "web";
 </script>
 <template>
   <PresetManagerShell
@@ -72,7 +73,7 @@ const autoRender = defineModel<boolean>("autoRender", { required: true });
             :disabled="disabled || busy"
         /></label>
       </div>
-      <div v-if="field === 'cover'" class="identity-generation-grid">
+      <div v-if="field === 'cover' && !web" class="identity-generation-grid">
         <label
           >{{ t("aspectRatio")
           }}<PopupSelect

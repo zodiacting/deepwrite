@@ -28,10 +28,13 @@ export function useIdentityGenerationSettings(
       settings.value[field.value].brief = value;
     }
   });
+  const allowImages =
+    typeof document === "undefined" ||
+    document.documentElement.dataset.writing !== "web";
   const images = ref(1),
     ratio = ref<CoverAspectRatio>("3:4"),
     titleRendering = ref<CoverTitleRendering>("model"),
-    autoRender = ref(true);
+    autoRender = ref(allowImages);
   const appliedProfiles = new Map<BookIdentityField, IdentityProfile>();
   watch(
     selected,
@@ -45,7 +48,7 @@ export function useIdentityGenerationSettings(
           ? profile.aspectRatio
           : (ratios.value[0] ?? "3:4");
         titleRendering.value = profile.titleRendering;
-        autoRender.value = profile.autoRender;
+        autoRender.value = allowImages && profile.autoRender;
       }
     },
     { immediate: true }

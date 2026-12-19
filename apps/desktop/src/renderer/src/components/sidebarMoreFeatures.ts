@@ -155,6 +155,12 @@ const featureById = new Map(
 
 export function configuredMoreFeatures(settings: MoreFeaturesSettings) {
   return MoreFeaturesSettingsSchema.parse(settings).flatMap((preference) => {
+    if (
+      typeof document !== "undefined" &&
+      document.documentElement.dataset.writing === "web" &&
+      ["fanqie-download", "cloud-backup", "device-sync"].includes(preference.id)
+    )
+      return [];
     const feature = featureById.get(preference.id);
     return feature ? [{ ...preference, feature }] : [];
   });

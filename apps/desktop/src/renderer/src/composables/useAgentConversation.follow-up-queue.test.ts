@@ -23,6 +23,8 @@ const image: UserPromptAttachment = {
 };
 
 async function settle(): Promise<void> {
+  // The coordinator can await a lazy module before submitting the turn.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   for (let index = 0; index < 4; index += 1) {
     await nextTick();
     await Promise.resolve();
@@ -313,4 +315,34 @@ describe("agent conversation controller: follow-up queue", () => {
     expect(controller.followUps.enqueue([])).toBe(false);
     expect(controller.draft.value).toBe("第六条");
   });
+});
+
+it("sends one guarded turn through normal approval, without scheduling retries or clearing user text", async () => {
+  const { controller, deferred, sessionId, runId } = await startRun();
+  controller.handleEvent(completed(sessionId, runId));
+  await settle();
+  controller.draft.value = "保留";
+  expect(
+    await controller.followUps.dispatchIfIdle("第四集", () => true)
+  ).toBeUndefined();
+  expect(controller.draft.value).toBe("保留");
+  controller.draft.value = "";
+  const guard = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
+  expect(
+    await controller.followUps.dispatchIfIdle("第四集", guard)
+  ).toBeUndefined();
+  expect(deferred.prompts).toHaveLength(1);
+  const pending = controller.followUps.dispatchIfIdle("第四集", () => true);
+  await settle();
+  expect(deferred.prompts[1]?.message).toBe("第四集");
+  deferred.resolveAccepted(1, {
+    sessionId,
+    runId: "next",
+    acceptedAt: new Date().toISOString(),
+    runtime
+  });
+  expect(await pending).toBe("next");
+  expect(controller.followUps.items.value).toEqual([]);
+  controller.handleEvent(completed(sessionId, "next"));
+  controller.dispose();
 });

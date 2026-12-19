@@ -257,5 +257,18 @@ export function formLongProposal(
       file: (routed[0] as { change: LongChapterBodyChange }).change
     });
   }
-  return textResult(message, { kind: "long-mutation-proposal", ...base });
+  const [change] = input.changes;
+  const storyline =
+    ctx.input.conversationRole === "planning" &&
+    ctx.input.writeApprovalMode !== "auto-approve" &&
+    !input.operations.length &&
+    input.changes.length === 1 &&
+    change?.target.kind === "book_line" &&
+    change.operation !== "create" &&
+    change.beforeText.length <= 1_000_000;
+  return textResult(message, {
+    kind: "long-mutation-proposal",
+    ...base,
+    ...(storyline ? { bookLineBeforeText: change.beforeText } : {})
+  });
 }

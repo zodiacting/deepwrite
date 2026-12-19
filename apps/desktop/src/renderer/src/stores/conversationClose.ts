@@ -4,7 +4,8 @@ import type { AgentConversationController } from "../composables/useAgentConvers
 export async function flushConversationsBeforeClose(
   controllers: ReadonlyMap<string, AgentConversationController>,
   schedule: (key: string, snapshot: () => unknown) => void,
-  flush: () => Promise<void>
+  flush: () => Promise<void>,
+  mode: "close" | "checkpoint" = "close"
 ): Promise<void> {
   const closing = [...controllers];
   const capture = () => {
@@ -22,6 +23,8 @@ export async function flushConversationsBeforeClose(
   try {
     capture();
     await flush();
+    // Backgrounding a tab checkpoints its journal without ending server-side work.
+    if (mode === "checkpoint") return;
     const running = closing.filter(([, controller]) => controller.isBusy.value);
     if (running.length) {
       let timer: ReturnType<typeof setTimeout> | undefined;

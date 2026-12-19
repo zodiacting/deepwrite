@@ -1,3 +1,4 @@
+import { verifyLongProposalDocuments } from "./proposal-coordinator/refresh-saved-long-proposal";
 import { conversationVersionOrigin } from "./proposal-coordinator/version-origin";
 import {
   stageLibraryStructureProposal as stageLibraryStructure,
@@ -2224,8 +2225,12 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
     }
     const generation = existing ? (existing.generation ?? 1) + 1 : 1;
     const proposalId = agentEditProposalGenerationId(laneId, generation);
-    const proposalText = longPlotDesignProposalText(event.payload.batch);
-    const diff = buildAgentTextDiff("", proposalText);
+    const { bookLineBeforeText, batch } = event.payload;
+    const proposalText =
+      bookLineBeforeText !== undefined
+        ? batch.documentWrites[0]!.content
+        : longPlotDesignProposalText(batch);
+    const diff = buildAgentTextDiff(bookLineBeforeText ?? "", proposalText);
     const proposal: AgentEditProposal = {
       id: proposalId,
       laneId,
@@ -2236,7 +2241,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       workspaceId,
       stageId: "long-plot-design",
       documentId: "plot-design",
-      title: t("proposalCoordinator.plotDesignChanges"),
+      title:
+        bookLineBeforeText !== undefined
+          ? t("selection.bookStoryline")
+          : t("proposalCoordinator.plotDesignChanges"),
       summary: event.payload.summary,
       status: "pending",
       proposedText: proposalText,
@@ -3492,6 +3500,19 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       });
       applied = true;
       longBooks.value = replaceLongBookSummary(longBooks.value, result.summary);
+      if (
+        !(await verifyLongProposalDocuments(
+          api,
+          target.bookId,
+          batch,
+          conversation,
+          request,
+          uiMessage.warning
+        ))
+      ) {
+        await refreshLongProposalWorkspace(target.bookId).catch(() => false);
+        return;
+      }
       const refreshed = await refreshLongProposalWorkspace(target.bookId);
       conversation.updateEditProposal(request.runId, request.proposalId, {
         status: "accepted",
@@ -3771,6 +3792,19 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       });
       applied = true;
       longBooks.value = replaceLongBookSummary(longBooks.value, result.summary);
+      if (
+        !(await verifyLongProposalDocuments(
+          api,
+          target.bookId,
+          batch,
+          conversation,
+          request,
+          uiMessage.warning
+        ))
+      ) {
+        await refreshLongProposalWorkspace(target.bookId).catch(() => false);
+        return;
+      }
       const refreshed = await refreshLongProposalWorkspace(target.bookId);
       conversation.updateEditProposal(request.runId, request.proposalId, {
         status: "accepted",
@@ -3990,6 +4024,19 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       });
       applied = true;
       longBooks.value = replaceLongBookSummary(longBooks.value, result.summary);
+      if (
+        !(await verifyLongProposalDocuments(
+          api,
+          target.bookId,
+          batch,
+          conversation,
+          request,
+          uiMessage.warning
+        ))
+      ) {
+        await refreshLongProposalWorkspace(target.bookId).catch(() => false);
+        return;
+      }
       const refreshed = await refreshLongProposalWorkspace(target.bookId);
       conversation.updateEditProposal(request.runId, request.proposalId, {
         status: "accepted",

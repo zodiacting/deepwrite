@@ -2,16 +2,11 @@
   "skillId": "maomao-webnovel-long-prose",
   "displayName": "长篇网文商业正文与去AI味",
   "summary": "保留原书文风、心理与因果叙述；自然分段、对白与表达复核，机检只作建议，作者要求时才局部润色；包含18大网文毒点复核",
-  "description": "长篇正文与审稿参考。沿用原书声线，日常对白说得顺口，核对重复交代和履历堆砌，按作者要求局部润色。内容版本1.8.6，按用户选择授权调用。",
+  "description": "长篇正文与审稿参考。沿用原书声线，日常对白说得顺口，核对重复交代和履历堆砌，按作者要求局部润色。内容版本1.8.7，按用户选择授权调用。",
   "defaultChannel": "stable",
   "entry": "SKILL.md",
-  "tags": [
-    "毛毛写作",
-    "网文",
-    "长篇网文",
-    "写作技能"
-  ],
+  "tags": ["毛毛写作", "网文", "长篇网文", "写作技能"],
   "remoteDependencies": [],
   "offlineCapable": false,
-  "contentVersion": "1.8.6"
+  "contentVersion": "1.8.7"
 }

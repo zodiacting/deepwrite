@@ -174,3 +174,33 @@ describe("adaptation confirmation and recovery", () => {
     expect(f.guide.state.value.planConfirmed).toBe(false);
   });
 });
+
+it("keeps legacy settings until author saves and invalidates both old approvals", async () => {
+  const f = fixture();
+  await settle();
+  expect(f.guide.production.value).toMatchObject({
+    strategy: "faithful",
+    format: "classic"
+  });
+  f.book.value.draft.sections[0]!.body.contentBytes = 24;
+  f.book.value.draft.sections[0]!.characterState.contentBytes = 15;
+  f.book.value = structuredClone(f.book.value);
+  await f.guide.confirm("plan");
+  await f.guide.confirm("readThrough");
+  expect(f.guide.state.value.trialConfirmed).toBe(true);
+  const next = {
+    strategy: "commercial",
+    mode: "narrated",
+    format: "studio"
+  } as const;
+  await f.guide.confirm(next);
+  expect(readAdaptationCheckpoint(f.content())).toEqual({
+    version: 1,
+    production: next
+  });
+  expect(f.guide.state.value.planConfirmed).toBe(false);
+  expect(f.content()).toContain("作者原有记录");
+  const reopened = fixture(f.content());
+  await settle();
+  expect(reopened.guide.production.value).toEqual(next);
+});

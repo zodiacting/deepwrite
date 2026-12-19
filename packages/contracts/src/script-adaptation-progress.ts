@@ -1,3 +1,4 @@
+import { AdaptationProductionSchema } from "./script-adaptation";
 import { z } from "zod";
 import type { CatalogIndexSnapshot } from "./catalog";
 
@@ -15,6 +16,7 @@ const ConfirmationSchema = z
 export const AdaptationCheckpointSchema = z
   .object({
     version: z.literal(1),
+    production: AdaptationProductionSchema.optional(),
     plan: ConfirmationSchema.optional(),
     readThrough: ConfirmationSchema.optional()
   })

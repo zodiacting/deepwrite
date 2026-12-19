@@ -13,7 +13,7 @@ import { defineTool, textResult, stableHash } from "./shared";
 import { prepareContinuityDocuments } from "./continuity-documents";
 import { stableIdParameter, strictObject } from "./schemas";
 import type { LongToolContext } from "./context";
-import { AUTO_APPROVE_PROPOSAL_SUBMITTED } from "../write-approval";
+import { LONG_AUTO_SUBMITTED } from "../write-approval";
 import { assertDispatchWrite } from "../team-dispatch-guard";
 
 const ROLE_TITLES: Record<LongContinuityFileRole, string> = {
@@ -456,7 +456,7 @@ export function buildLedgerCommitTool(ctx: LongToolContext): AgentTool {
       const request = `${rangeTitle}的批量连续性记录请求（末章 ${continuityFiles.length} 份连续性文件）`;
       return textResult(
         input.writeApprovalMode === "auto-approve"
-          ? `已提交${request}；客户端会在本批文件卡自动保存后登记记录。${AUTO_APPROVE_PROPOSAL_SUBMITTED}`
+          ? `已提交${request}；客户端会在本批文件卡自动保存后登记记录。${LONG_AUTO_SUBMITTED}`
           : `仅已登记${request}，当前尚未保存。客户端将在文件卡全部获批后尝试保存记录。`,
         {
           kind: "long-ledger-commit-proposal",

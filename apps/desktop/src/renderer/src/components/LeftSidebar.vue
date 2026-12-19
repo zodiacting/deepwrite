@@ -35,6 +35,7 @@ const props = defineProps<{
   selectedId: string;
   longBookAnalysisRunning?: boolean;
   longBookDecompositionRunning?: boolean;
+  adaptationImportOpen?: boolean;
   shortBookAnalysisRunning?: boolean;
   revisionAnalysisRunning?: boolean;
   libraryEntryClipboardDomain?: "skill" | "material" | undefined;
@@ -56,6 +57,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   collapse: [];
   createBook: [];
+  openAdaptationImport: [];
+  openFusion: [];
+  openIncubator: [];
   openDialog: [mode: DialogMode];
   openChatAssistant: [];
   openMarketplace: [];
@@ -96,7 +100,9 @@ const emit = defineEmits<{
 
 const sidebarScrollbar = createTransientScrollbarController();
 const sidebarScroll = ref<HTMLElement | null>(null);
-const activeMoreFeature = computed(() => props.activePrimaryFeature);
+const activeMoreFeature = computed(() =>
+  props.adaptationImportOpen ? undefined : props.activePrimaryFeature
+);
 const selectionActive = computed(
   () => props.activePrimaryFeature === undefined
 );
@@ -277,6 +283,17 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
         <span>{{ newBookItem.label }}</span>
         <kbd>{{ newBookItem.shortcut }}</kbd>
       </button>
+      <button
+        class="nav-row"
+        type="button"
+        data-nav-id="adaptation-import"
+        :class="{ 'is-active': adaptationImportOpen }"
+        :aria-current="adaptationImportOpen ? 'page' : undefined"
+        @click="emit('openAdaptationImport')"
+      >
+        <AppIcon name="wand" :size="17" />
+        <span>{{ t("adaptationImport") }}</span>
+      </button>
     </nav>
 
     <div
@@ -304,6 +321,24 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
           <span>{{ item.label }}</span>
         </button>
 
+        <button
+          class="nav-row"
+          type="button"
+          data-nav-id="smart-fusion"
+          @click="emit('openFusion')"
+        >
+          <AppIcon name="book" :size="17" /><span>{{ t("smartFusion") }}</span>
+        </button>
+        <button
+          class="nav-row"
+          type="button"
+          data-nav-id="fusion-incubator"
+          @click="emit('openIncubator')"
+        >
+          <AppIcon name="sparkles" :size="17" /><span>{{
+            t("incubator")
+          }}</span>
+        </button>
         <button
           class="nav-row"
           type="button"

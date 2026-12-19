@@ -37,6 +37,7 @@ import {
   buildRuntimeUserMessageContent,
   longAgentRefreshesDesignContextOnLaterTurns
 } from "./prompts";
+import { requiredChapterWrite } from "./required-chapter-write";
 import { buildRunTools } from "./run-tools";
 import type { AgentRunInput } from "./runtime-types";
 import type { AgentToolExecutionHooks } from "./subagent-runtime";
@@ -112,7 +113,11 @@ export function planWorkspaceRun(
         ? `:context:${writingContextRole(input)}:channel:${input.conversationRole ?? "auto"}:real-style-anchor-v4`
         : ""),
     portableToolSchemaProfile,
-    pausesForWriteApproval: input.writeApprovalMode !== "auto-approve",
+    // Long writes are proposals even in automatic mode. Wait for the client's
+    // settlement so the next turn cannot mistake the overlay for saved files.
+    pausesForWriteApproval:
+      Boolean(input.workspaceContext?.longWorkspace) ||
+      input.writeApprovalMode !== "auto-approve",
     assertModelBudget: () =>
       assertConversationPromptBudget(
         { message: input.prompt, attachments: input.attachments },
@@ -146,6 +151,7 @@ export function planWorkspaceRun(
         onContextCompacted: context.onContextCompacted,
         onWriteApprovalSettled: context.onWriteApprovalSettled
       });
+      const requiredDelivery = requiredChapterWrite(input, context);
       const skillPreparation = selectedSkillPreparation(
         input,
         tools,
@@ -161,9 +167,21 @@ export function planWorkspaceRun(
           skipStyle: true
         });
       return {
-        ...(skillPreparation || stylePreparation
+        ...(requiredDelivery ? { requiredDelivery } : {}),
+        ...(skillPreparation || stylePreparation || requiredDelivery
           ? {
               prepareInstructions: async (preparation) => {
+                if (
+                  requiredDelivery &&
+                  (!input.longCommandExecutor ||
+                    !["read", "edit"].every((name) =>
+                      tools.some((tool) => tool.name === name)
+                    ))
+                ) {
+                  throw new Error(
+                    "当前工作区未加载章节读写工具，未写入。请重新打开作品后重试。"
+                  );
+                }
                 const style = stylePreparation
                   ? await stylePreparation(preparation)
                   : "";

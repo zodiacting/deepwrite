@@ -359,3 +359,34 @@ describe("long analysis source deletion", () => {
     ).toBe("accepted");
   });
 });
+
+it("imports each selected TXT as its own saved source and rejects over-limit batches before writing", async () => {
+  const { workspace, context, dialog } = await setup();
+  const paths = [join(workspace, "one.txt"), join(workspace, "two.txt")];
+  for (const [index, path] of paths.entries())
+    await writeFile(path, `第一章 风\n这是第${index + 1}本正文。`);
+  dialog.showOpenDialog.mockResolvedValue({
+    canceled: false,
+    filePaths: paths
+  });
+  const run = (multiLimit: number) =>
+    handleLongBookSourceCommands(
+      context,
+      createEnvelope("longBookAnalysis.chooseSource", {
+        kind: "txt" as const,
+        multiLimit
+      })
+    );
+  expect((await run(1))?.status).toBe("rejected");
+  const result = await run(2);
+  if (result?.status !== "accepted") throw new Error("batch failed");
+  expect(dialog.showOpenDialog).toHaveBeenLastCalledWith(
+    undefined,
+    expect.objectContaining({ properties: ["openFile", "multiSelections"] })
+  );
+  const saved = await new LongBookAnalysisSourceStore(workspace).list();
+  expect(saved.sources).toHaveLength(2);
+  expect(result.payload).toEqual(
+    expect.arrayContaining(saved.sources.map((s) => s.id))
+  );
+});

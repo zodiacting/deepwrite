@@ -5,6 +5,7 @@ import type {
 import { createPinia, setActivePinia } from "pinia";
 import { ref, shallowRef } from "vue";
 import { describe, expect, it, vi } from "vitest";
+import { useLazyLongBookDecomposition } from "./useLazyLongBookDecomposition";
 import { useSettingsStore } from "../stores/settingsStore";
 import { loadSettingsFeature } from "../components/loadSettingsFeature";
 import { buildSettingsFeatureModule } from "./settingsFeatureModule";
@@ -125,6 +126,7 @@ function createHarness(overrides: HarnessOverrides = {}) {
   } satisfies WorkspaceFeatureHostCoordinatorOptions["loaders"];
   const errors: string[] = [];
   const successes: string[] = [];
+  const longBookDecomposition = useLazyLongBookDecomposition(() => undefined);
   const coordinator = useWorkspaceFeatureHostCoordinator({
     api: () => (runtimeAvailable ? api : undefined),
     view: {
@@ -136,6 +138,7 @@ function createHarness(overrides: HarnessOverrides = {}) {
     settingsStore,
     catalogSnapshot,
     features: {
+      longBookDecomposition,
       revisionAnalysis: {
         controller: shallowRef(null),
         ensureLoaded: vi.fn(async () => {})
@@ -176,6 +179,7 @@ function createHarness(overrides: HarnessOverrides = {}) {
     ensureShortAnalysisLoaded,
     errors,
     listDirectory,
+    longBookDecomposition,
     loaders,
     marketplaceSession,
     newLongConversation,
@@ -192,6 +196,28 @@ function createHarness(overrides: HarnessOverrides = {}) {
 }
 
 describe("useWorkspaceFeatureHostCoordinator", () => {
+  it("opens the adaptation picker only after navigation succeeds and keeps normal decomposition separate", async () => {
+    const h = createHarness();
+    const host = h.coordinator;
+    const mode = "long-book-decomposition";
+    h.saveBeforeLeaving.mockResolvedValueOnce(false);
+    await host.openWorkspaceDialog(mode, "adaptation-import");
+    expect(h.longBookDecomposition.controller.value).toBeNull();
+    await host.openWorkspaceDialog(mode, "adaptation-import");
+    const controller = h.longBookDecomposition.controller.value!;
+    expect(host.workspaceFeatureModule.value?.kind).toBe(mode);
+    expect(controller.adaptationImportOpen.value).toBe(true);
+    await host.openWorkspaceDialog(mode);
+    expect(controller.adaptationImportOpen.value).toBe(false);
+    const stale = host.openWorkspaceDialog(mode, "adaptation-import");
+    host.showConversation();
+    await stale;
+    expect(controller.adaptationImportOpen.value).toBe(false);
+    expect(host.activeFeature.value).toBe("conversation");
+    h.longBookDecomposition.dispose();
+    host.dispose();
+  });
+
   it("prioritizes settings, then an open long workspace, then the selected main view", () => {
     const harness = createHarness();
 

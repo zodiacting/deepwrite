@@ -62,7 +62,7 @@ export const conversationPersistence: ConversationPersistenceApi = {
         RendererStateFlushRequestedEventEnvelopeSchema.safeParse(value);
       if (!parsed.success) return;
       void Promise.resolve()
-        .then(handler)
+        .then(() => handler())
         .then(
           () => true,
           () => false

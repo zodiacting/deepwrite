@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import agentSource from "./AgentConversation.vue?raw";
 import shellSource from "../WorkspaceShell.vue?raw";
 import editorBridgeSource from "../composables/useLongWorkspaceModuleEditorBridge.ts?raw";
 import editorPaneToggleSource from "./EditorPaneToggle.vue?raw";
@@ -25,6 +26,12 @@ describe("LongWorkspaceModule boundary", () => {
     expect(editorPaneToggleSource).toContain("expandAgentPane");
     expect(editorSource).toContain("emit('toggleRight')");
     expect(shellSource).toContain(':right-collapsed="rightCollapsed"');
+  });
+
+  it("signals when the inner input mounts, even after the workspace itself", () => {
+    expect(agentSource).toContain(`@vue:mounted="emit('composerReady')"`);
+    expect(source).toContain(`@composer-ready="emit('composerReady')"`);
+    expect(shellSource).toContain('@composer-ready="focusPlanningDraft"');
   });
 
   it("reads high-frequency conversation state below the shell boundary", () => {

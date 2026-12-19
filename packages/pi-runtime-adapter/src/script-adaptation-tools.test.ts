@@ -1,3 +1,4 @@
+import { STUDIO_SCENE_EXAMPLES } from "@maomaoxiezuo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
   adaptationSourceRequirements,
@@ -25,6 +26,12 @@ describe("screenplay adaptation runtime", () => {
       singleAgentFirst: true
     });
     for (const rule of [
+      "read_adaptation_source(mode=chapters)",
+      "【原著目录版本】",
+      "不能只替换时间",
+      "离开主角的场",
+      "终集兑现核心承诺",
+      "自检不冒充独立审稿或作者连读",
       "原著事实以实际正文为准",
       "用户明确批准的改编或事实纠正按其授权执行",
       "大纲、plan、team_result、章卡、摘要和阶段记录只作导航",
@@ -63,6 +70,40 @@ describe("screenplay adaptation runtime", () => {
       ReturnType<typeof planWorkspaceRun>["build"]
     >[0]);
     expect(assembled.systemPrompt).toContain(requirements);
+    expect(assembled.systemPrompt).toContain("（本集完）");
+    for (const [mode, cue] of [
+      ["auto", "自动推荐制作方式"],
+      ["motion", "AI动态漫"],
+      ["narrated", "解说漫剧"],
+      ["live", "AI仿真人短剧"]
+    ] as const) {
+      const studio = planWorkspaceRun(
+        {
+          ...input,
+          adaptationSource: {
+            ...input.adaptationSource!,
+            production: { strategy: "commercial", format: "studio", mode }
+          }
+        },
+        { toolExecutionHooks: {} }
+      ).build({
+        model: {},
+        runtime: {},
+        thinkingLevel: "off",
+        getParentMessages: () => []
+      } as unknown as Parameters<
+        ReturnType<typeof planWorkspaceRun>["build"]
+      >[0]);
+      for (const { body } of STUDIO_SCENE_EXAMPLES) {
+        expect(studio.systemPrompt).toContain(body);
+        expect(assembled.systemPrompt).not.toContain(body);
+      }
+      expect(studio.systemPrompt).toContain("商业改编授权");
+      expect(studio.systemPrompt).toContain(cue);
+      expect(studio.systemPrompt).not.toMatch(
+        /不得写“第1集”|（本集完）|原则上逐字保留，包括长句/u
+      );
+    }
     expect(assembled.systemPrompt).not.toMatch(
       /团队模式按当前缺口派工|pure-read|17是唯一独立审稿|团队交接/u
     );
@@ -168,6 +209,17 @@ describe("screenplay adaptation runtime", () => {
     expect(received).toBe(sourceText);
     expect(received).toContain(sms);
     expect(received).not.toContain("�");
+    const result = await reader.execute("coverage", { mode: "chapters" });
+    expect(
+      JSON.parse(
+        result.content
+          .map((part) => (part.type === "text" ? part.text : ""))
+          .join("")
+      )
+    ).toMatchObject({
+      fullTextsReturnedThisRun: 1,
+      entries: [{ position: 1, bodyFileId: file.id, nextUnreadOffset: null }]
+    });
   });
 
   it("provides the source reader to the main writer alongside proposal tools", async () => {

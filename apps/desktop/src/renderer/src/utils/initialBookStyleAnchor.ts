@@ -1,7 +1,8 @@
 import {
   initialStyleAnchorFromAgentsMd,
   styleAnchorSourceFromAgentsMd,
-  upsertStyleAnchorInAgentsMd,
+  initialStyleReference,
+  upsertInitialStyleReference,
   extractGenreSuiteBlockFromAgentsMd,
   type MaomaoxiezuoApi,
   type WorkspaceRuntimeContext
@@ -20,9 +21,12 @@ export async function ensureInitialBookStyleAnchor(
     async (content) => {
       const source = styleAnchorSourceFromAgentsMd(content);
       if (source === "initial_excerpt") {
-        if (!initialStyleAnchorFromAgentsMd(content))
+        if (initialStyleReference(content))
+          return { ok: true as const, content };
+        const legacy = initialStyleAnchorFromAgentsMd(content);
+        if (!legacy)
           throw new Error("初始文风片段不完整，请重新指定真实样章或章节锚点。");
-        return { ok: true as const, content };
+        return upsertInitialStyleReference(content, legacy.sha256);
       }
       if (source !== "none" && source !== "initial_preset")
         return { ok: true as const, content };
@@ -32,18 +36,12 @@ export async function ensureInitialBookStyleAnchor(
         );
       const anchor = await api.maomaoCloudSkills.initialStyleAnchor({
         workspaceType: book.workspaceType === "long" ? "long" : "short",
-        query: [extractGenreSuiteBlockFromAgentsMd(content), query]
+        query: [query, extractGenreSuiteBlockFromAgentsMd(content)]
           .filter(Boolean)
           .join("\n")
           .slice(0, 2000)
       });
-      return upsertStyleAnchorInAgentsMd(
-        content,
-        anchor.excerpt,
-        "initial_excerpt",
-        [],
-        anchor
-      );
+      return upsertInitialStyleReference(content, anchor.sha256);
     },
     true
   );

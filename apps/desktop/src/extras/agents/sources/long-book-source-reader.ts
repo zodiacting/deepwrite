@@ -19,7 +19,7 @@ import { createId } from "@maomaoxiezuo/shared";
 const SUPPORTED_EXTENSIONS = new Set([".txt", ".md", ".markdown"]);
 const CHINESE_NUMBER = "0-9零一二两三四五六七八九十百千万〇○";
 const CHAPTER_HEADING = new RegExp(
-  `^\\s*(第[${CHINESE_NUMBER}]+(?:章|回|节|篇))(?:[\\s:：._—-]*(.{1,80}))?\\s*$`,
+  `^\\s*(第[ \\t\\u3000]*[${CHINESE_NUMBER}]+[ \\t\\u3000]*(?:章|回|节|篇))(?:[\\s:：._—-]*(.{1,80}))?\\s*$`,
   "u"
 );
 const VOLUME_HEADING = new RegExp(
@@ -104,7 +104,7 @@ function collectHeadings(lines: readonly TextLine[]): HeadingCandidate[] {
       ? null
       : NUMERIC_HEADING.exec(cleaned);
     const title = chapterMatch
-      ? joinedHeading(chapterMatch[1]!, chapterMatch[2])
+      ? joinedHeading(chapterMatch[1]!.replace(/\s+/gu, ""), chapterMatch[2])
       : specialMatch
         ? specialMatch[1]!.trim()
         : englishMatch
@@ -122,6 +122,19 @@ function collectHeadings(lines: readonly TextLine[]): HeadingCandidate[] {
       confidence: numericMatch ? "numeric" : "strong"
     });
     pendingVolumeStart = undefined;
+  }
+  // Exported books often contain numbered blurb lists, prices and dates. Do not
+  // promote those weak matches when the export has a consistent chapter format.
+  const prefix = lines
+    .slice(0, 12)
+    .map(({ text }) => text)
+    .join("\n");
+  if (
+    /book_id/iu.test(prefix) &&
+    prefix.includes("作者") &&
+    candidates.filter(({ title }) => CHAPTER_HEADING.test(title)).length >= 3
+  ) {
+    return candidates.filter(({ confidence }) => confidence === "strong");
   }
   const numericCount = candidates.filter(
     (candidate) => candidate.confidence === "numeric"

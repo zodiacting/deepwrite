@@ -486,6 +486,8 @@ export default {
     theLibraryContentHasNotChangedNoSaveIs: "资料库内容没有实际变化，无需保存。"
   },
   refreshSavedLongProposal: {
+    unverified:
+      "写入后未能核对文件内容。请检查当前作品和版本记录，暂勿重复提交。",
     theWorldbuildingFileWasSavedButTheInterfaceCould:
       "世界观文件已保存，但界面刷新失败；请手动刷新长篇工作区。"
   },

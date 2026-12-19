@@ -173,6 +173,7 @@ export const useLongBookTransformationStore = defineStore(
       if (planDirty.value) return void uiMessage.info(t("planDirtySwitch"));
       update(await api().longBookTransformation.get({ jobId: id }));
       records.value = {};
+      void protect(() => runner.start("status"));
     }
     function newJob() {
       if (busy.value) return;

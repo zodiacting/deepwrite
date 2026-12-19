@@ -29,8 +29,9 @@ import {
   createPendingAssistantMessage,
   discardPendingAssistantMessage
 } from "./message-identity";
-import { id, rememberBounded } from "./shared";
+import { id, rememberBounded, INCUBATOR_SESSION_PREFIX } from "./shared";
 import { cloneChatTask, submitConversationTurn } from "./send-transport";
+import { fusionReviewPending } from "./approvals";
 import { collectProposalSettlements } from "./proposal-settlements";
 
 const t = createScopedTranslator("workspace.sendMessage");
@@ -118,6 +119,7 @@ export async function sendMessage(
   }
   if (
     !content ||
+    (queued?.isCurrent && !queued.isCurrent()) ||
     ctx.isBusy.value ||
     ctx.hasPendingEditReview.value ||
     ctx.deferredPersistenceSessions.value.has(ctx.sessionId.value)
@@ -181,20 +183,28 @@ export async function sendMessage(
     preparedContext instanceof Promise
       ? await preparedContext
       : preparedContext;
-  if (!resolvedContext) return;
+  if (!resolvedContext || (queued?.isCurrent && !queued.isCurrent())) return;
   const { contextSnapshot } = resolvedContext;
-  try {
-    const { prepareInitialBookStyleAnchor } =
-      await import("../../utils/initialBookStyleAnchor");
-    await prepareInitialBookStyleAnchor(api, contextSnapshot);
-  } catch (error) {
-    // Planning remains usable. The runtime's mandatory prose gate stops drafting
-    // if no real passage could be obtained; it never falls back to a slogan.
-    ctx.options.onContextWarning?.(
-      formatError(error, "真实文风片段未就绪，写正文前请指定样章或章节锚点。")
-    );
+  // Read-only extras chat has no workspace. Never load book anchors for a trial.
+  if (contextSnapshot) {
+    try {
+      const { prepareInitialBookStyleAnchor } =
+        await import("../../utils/initialBookStyleAnchor");
+      await prepareInitialBookStyleAnchor(api, contextSnapshot);
+    } catch (error) {
+      // Planning remains usable. The runtime's mandatory prose gate stops drafting
+      // if no real passage could be obtained; it never falls back to a slogan.
+      ctx.options.onContextWarning?.(
+        formatError(error, "真实文风片段未就绪，写正文前请指定样章或章节锚点。")
+      );
+    }
   }
-  if (ctx.epoch !== sendEpoch || ctx.sessionId.value !== sendSessionId) return;
+  if (
+    ctx.epoch !== sendEpoch ||
+    ctx.sessionId.value !== sendSessionId ||
+    (queued?.isCurrent && !queued.isCurrent())
+  )
+    return;
   if (
     preparedRewrite &&
     !conversationMessageRewriteIsCurrent(ctx.messages.value, preparedRewrite)
@@ -241,9 +251,21 @@ export async function sendMessage(
   ctx.unconfirmedUserMessageId = userMessage.id;
   ctx.conversationError.value = null;
   ctx.pendingAttemptId.value = attemptId;
+  // This attempt snapshot drives both the runtime request and proposal staging.
+  // Follow-up messages (including queued ones) do not repeat the guide heading.
+  const mode = ctx.nextApprovalMode ?? ctx.approvalMode.value;
+  const manualFusion =
+    mode === "auto-approve" &&
+    contextSnapshot?.longWorkspace &&
+    (ctx.sessionId.value.startsWith(`${INCUBATOR_SESSION_PREFIX}_`) ||
+      (ctx.conversationRole.value === "planning" &&
+        fusionReviewPending(
+          ctx.messages.value,
+          contextSnapshot.longWorkspace.bookId
+        )));
   ctx.approvalModeByAttempt.set(
     attemptId,
-    ctx.nextApprovalMode ?? ctx.approvalMode.value
+    manualFusion ? "request-approval" : mode
   );
   ctx.nextApprovalMode = null;
   ctx.submitting.value = true;
@@ -266,6 +288,8 @@ export async function sendMessage(
         return;
       }
     }
+    if (queued?.isCurrent && !queued.isCurrent())
+      throw new Error(t("theAgentRequestCouldNotBeAccepted"));
     ctx.unconfirmedUserMessageId = undefined;
     const selectedModel = ctx.configuredModels.value.find(
       (model) => model.id === ctx.selectedModelId.value
@@ -367,6 +391,7 @@ export async function sendMessage(
       rememberBounded(ctx.finishedRunIds, accepted.runId);
       return;
     }
+    if (queued) queued.runId = accepted.runId;
     ctx.runtime.value = accepted.runtime;
     const acceptedApprovalMode = ctx.approvalModeByAttempt.get(attemptId);
     if (acceptedApprovalMode) {
