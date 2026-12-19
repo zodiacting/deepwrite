@@ -5,7 +5,11 @@
   "version": "2.2.4",
   "title": "毛毛写作 2.2.4",
   "publishedAt": "2026-12-19T07:41:07.628Z",
-  "releaseNotes": [],
+  "releaseNotes": [
+    "新增智能融梗创作台与官方案例书架，支持选材编排、多轮试读、方案调整及长篇开局衔接。",
+    "完善长篇写作的角色隔离、规划交接、章卡/正文写入核验与恢复流程，并补强文风锚点和剧本改编。",
+    "补充 Web 工作台的导入、云端运行和回复恢复配套能力；本次仅发布桌面安装程序，不代表 Web 生产切换。"
+  ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
   "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.2.4",
