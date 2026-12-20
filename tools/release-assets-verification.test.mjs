@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { compareFeedUploads } from "../scripts/maomao-release/release-config.mjs";
 import { verifyReleaseAssets } from "../scripts/maomao-release/verify-release-assets.mjs";
 import { packagingRequire } from "../apps/desktop/scripts/package-runtime-files.mjs";
 import { packageProvenanceFixture } from "./package-provenance-fixture.mjs";
@@ -58,6 +59,25 @@ async function releaseFixture() {
 }
 
 describe("release asset content gate", () => {
+  it("uploads both binaries before the manifests and publishes update.json last", () => {
+    const files = [
+      "update.json",
+      "latest.yml",
+      "setup.exe",
+      "releases.json",
+      "setup.exe.blockmap"
+    ].map((relativePath) => ({ relativePath }));
+    expect(
+      files.sort(compareFeedUploads).map((file) => file.relativePath)
+    ).toEqual([
+      "setup.exe",
+      "setup.exe.blockmap",
+      "releases.json",
+      "latest.yml",
+      "update.json"
+    ]);
+  });
+
   it("checks the final feed's installer using the same build identity verifier", async () => {
     const f = await releaseFixture();
     await expect(f.verify()).resolves.toMatchObject({

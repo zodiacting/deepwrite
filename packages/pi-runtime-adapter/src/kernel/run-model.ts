@@ -19,6 +19,12 @@ import {
 } from "../provider-runtime";
 import type { AgentRunPlan, AgentRunTarget } from "./run-plan";
 
+export function wireUserContent(blocks: string[]) {
+  return blocks.length === 1
+    ? blocks[0]!
+    : blocks.map((text) => ({ type: "text" as const, text }));
+}
+
 export interface RunModel {
   model: Model<Api>;
   streamFn: StreamFn;
@@ -43,6 +49,12 @@ export function resolveRunModel(
       effectiveTemperature,
       configuredThinkingLevel,
       {
+        ...(target.cacheRetention
+          ? { cacheRetention: target.cacheRetention }
+          : {}),
+        ...(target.cacheSessionKey
+          ? { cacheSessionKey: target.cacheSessionKey }
+          : {}),
         portableToolSchemaProfile: plan.portableToolSchemaProfile,
         webSearchEnabled: target.webSearchEnabled === true
       }
@@ -116,12 +128,19 @@ export function restoredConversationMessages(
   target: AgentRunTarget,
   model: Model<Api>
 ): AgentMessage[] {
-  return (target.conversationHistory ?? []).map((message) => {
+  return (
+    target.wireConversationHistory ??
+    target.conversationHistory ??
+    []
+  ).map((message) => {
     const timestamp = Date.parse(message.createdAt);
     if (message.role === "user") {
       return {
         role: "user",
-        content: message.content,
+        content:
+          "blocks" in message
+            ? wireUserContent(message.blocks)
+            : message.content,
         timestamp
       } satisfies UserMessage;
     }

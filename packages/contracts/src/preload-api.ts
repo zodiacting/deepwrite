@@ -436,6 +436,7 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
     save(settings: LibraryAgentSettingsInput): Promise<LibraryAgentSettings>;
     reset(domain?: LibraryAgentDomain): Promise<LibraryAgentSettings>;
   };
+  plotFusion?: import("./extras-agent").PlotFusionApi;
   extrasAgents: import("./extras-agent").ExtrasAgentApi;
   longBookDecomposition: import("./long-book-decomposition/api").LongBookDecompositionApi;
   shortBookAnalysis: import("./short-book-analysis").ShortBookAnalysisApi;

@@ -1,6 +1,7 @@
 import type { InjectionKey } from "vue";
 import type { FusionIdeaDraft } from "@maomaoxiezuo/contracts/renderer";
 
+export type FusionLaunch = number | "blend";
 export type IncubatorSeed = Partial<
   Pick<
     FusionIdeaDraft,

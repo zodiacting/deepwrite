@@ -1,4 +1,12 @@
 import {
+  PlotFusionProfileSchema,
+  PlotFusionSliceProfileSchema,
+  PlotFusionTaskInputSchema,
+  PlotFusionSliceTaskInputSchema,
+  PlotFusionResolvedInputSchema,
+  PlotFusionSliceResolvedInputSchema
+} from "./plot-fusion";
+import {
   BookTitleDesignTaskInputSchema,
   BookSynopsisDesignTaskInputSchema,
   BookCoverDesignTaskInputSchema,
@@ -85,6 +93,8 @@ function taskVariant<A extends ExtrasAgentId, I extends z.ZodType>(
 
 /** What the Renderer asks for: an agent, a saved profile and the task input. */
 export const ExtrasAgentTaskSchema = z.discriminatedUnion("agentId", [
+  taskVariant("plot-fusion", PlotFusionTaskInputSchema),
+  taskVariant("plot-fusion-slice", PlotFusionSliceTaskInputSchema),
   taskVariant("book-title-design", BookTitleDesignTaskInputSchema),
   taskVariant("book-synopsis-design", BookSynopsisDesignTaskInputSchema),
   taskVariant("book-cover-design", BookCoverDesignTaskInputSchema),
@@ -141,6 +151,16 @@ function resolvedVariant<
 
 /** What Main hands the Agent Utility after resolving the saved profile. */
 export const ExtrasAgentResolvedTaskSchema = z.discriminatedUnion("agentId", [
+  resolvedVariant(
+    "plot-fusion",
+    PlotFusionProfileSchema,
+    PlotFusionResolvedInputSchema
+  ),
+  resolvedVariant(
+    "plot-fusion-slice",
+    PlotFusionSliceProfileSchema,
+    PlotFusionSliceResolvedInputSchema
+  ),
   resolvedVariant(
     "book-title-design",
     BookTitleDesignProfileSchema,
@@ -255,7 +275,15 @@ export const ExtrasAgentRunRequestSchema = z
     task: ExtrasAgentTaskSchema,
     conversation: ExtrasAgentConversationSchema.optional()
   })
-  .superRefine(validateConversation);
+  .superRefine(validateConversation)
+  .refine(
+    ({ task, sessionId, conversation }) =>
+      task.agentId !== "plot-fusion" ||
+      (task.input.sessionId === sessionId &&
+        !!conversation &&
+        Object.keys(conversation).every((k) => k === "message")),
+    "融梗会话必须匹配，仅接受本轮指令。历史由 Main 恢复。"
+  );
 export type ExtrasAgentRunRequest = z.infer<typeof ExtrasAgentRunRequestSchema>;
 
 /** Credentials stay in Main and the Agent Utility; never sent to Renderer. */

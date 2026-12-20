@@ -44,14 +44,37 @@ export function assertBucketPrivateForWrites(acl, policy, bucket) {
     throw new Error(
       "COS bucket ACL contains an anonymous grant; refusing publication"
     );
-  const statements = Array.isArray(policy?.Statement)
-    ? policy.Statement
-    : policy?.Statement
-      ? [policy.Statement]
+  const field = (value, name) => {
+    if (!value || typeof value !== "object") return undefined;
+    const key = Object.keys(value).find(
+      (candidate) => candidate.toLowerCase() === name.toLowerCase()
+    );
+    return key === undefined ? undefined : value[key];
+  };
+  let parsedPolicy = policy;
+  if (typeof parsedPolicy === "string" && parsedPolicy.trim()) {
+    try {
+      parsedPolicy = JSON.parse(parsedPolicy);
+    } catch {
+      throw new Error("COS bucket policy is not valid JSON; refusing publication");
+    }
+  }
+  const rawStatements = field(parsedPolicy, "Statement");
+  if (
+    policy != null &&
+    !(typeof policy === "string" && !policy.trim()) &&
+    !Array.isArray(rawStatements) &&
+    (!rawStatements || typeof rawStatements !== "object")
+  )
+    throw new Error("COS bucket policy has an unknown format; refusing publication");
+  const statements = Array.isArray(rawStatements)
+    ? rawStatements
+    : rawStatements
+      ? [rawStatements]
       : [];
   for (const statement of statements) {
-    if (String(statement?.Effect).toLowerCase() !== "allow") continue;
-    const principals = statement.Principal;
+    if (String(field(statement, "Effect")).toLowerCase() !== "allow") continue;
+    const principals = field(statement, "Principal");
     const principalList = Array.isArray(principals)
       ? principals
       : principals && typeof principals === "object"
@@ -63,9 +86,8 @@ export function assertBucketPrivateForWrites(acl, policy, bucket) {
       )
     )
       continue;
-    const actions = Array.isArray(statement.Action)
-      ? statement.Action
-      : [statement.Action];
+    const action = field(statement, "Action");
+    const actions = Array.isArray(action) ? action : [action];
     const grantsWrite = actions.some((action) => {
       const normalized = String(action).toLowerCase();
       return (
@@ -89,9 +111,8 @@ export function assertBucketPrivateForWrites(acl, policy, bucket) {
       );
     });
     if (!grantsWrite && !grantsRead) continue;
-    const resources = Array.isArray(statement.Resource)
-      ? statement.Resource
-      : [statement.Resource];
+    const resource = field(statement, "Resource");
+    const resources = Array.isArray(resource) ? resource : [resource];
     for (const resource of resources) {
       const value = String(resource ?? "");
       const targetsBucket = !value || value === "*" || value.includes(bucket);

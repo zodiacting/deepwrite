@@ -556,7 +556,9 @@ export class AgentRunKernel {
       ephemeralTurnCleanup.get(agent)?.();
       ephemeralTurnCleanup.delete(agent);
       if (createdAgent)
-        await contextManager?.restore(target.conversationHistory);
+        await contextManager?.restore(
+          target.wireConversationHistory ?? target.conversationHistory
+        );
       // Preserve the first request wrapper as the stable prefix for later
       // turns, until compaction removes it from the context.
       const persistInitialRuntimeContext =

@@ -298,6 +298,28 @@ export default {
   incSaveError: "保存失败，草稿已保留。请检查账号和安全存储空间。",
   incAIHint:
     "只在点击试推时，把所选版本和补充要求发送给所选模型。使用只读普通聊天，不写书。回复仅供挑选，不自动保存。",
+  incSampleTitle: "先读第一章",
+  incSampleHint:
+    "只把保存的融合故事和你的要求发给所选模型，不附原书。试读不会自动写进作品。",
+  incSampleRun: "试写第一章 · 1 次",
+  incSampleAdopt: "采用这版试读",
+  incSampleStart: "保存创意，先试读第一章",
+  incSampleRewrite: "保存这版，再改第一章",
+  incSampleReady: "第一章试读（可直接改，清空则不带试读）",
+  incSampleBack: "返回看故事",
+  incSampleNote: "选填，比如：从兄妹俩在码头抢船写起。",
+  incSampleFeedback:
+    "可以回答上面的问题，或说一句哪里想改。会在同一次对话里重写第一章。",
+  incSampleChange: "比如：哥哥别说教，用一个小动作让人看出他信了妹妹。",
+  incSampleSubmit: "按我的意思改第一章 · 1 次",
+  incSampleFormat:
+    "这里只采纳单章试读，首行写“第1章”，正文另起一行。可以在下面回答或让 AI 改。",
+  incSampleSpace: "原有章纲会保留，试读最多还可放 {n} 个字符。",
+  incSampleLong:
+    "试读和已有章纲一起放不下。可以让 AI 写短一点，或返回直接用原故事开书。",
+  incPreviousSample: "对比上一版试读",
+  incUsePrevious: "用上一版试读",
+  incBlendHeading: "用这个故事开新书",
   incMode_develop: "续推设定",
   incMode_remix: "重新融合",
   incSectionCheck: "检查这组衔接",
@@ -326,14 +348,14 @@ export default {
   incRunFailed: "试推未完成。请检查账号、版本和模型配置。",
   incDraftReady: "融梗方案已带入，还没发送",
   incDraftReview:
-    "核对书名和下方草稿，想改就直接改。点发送，先和 AI 定下新书最吸引人的地方。",
+    "核对书名和故事，想改就直接改。点发送后和 AI 核对剧情，作品改动由你审阅。",
   incDraftModel: "先在输入框下方选一个可用模型，再核对草稿并发送。",
   incLaunchHeading: "用第 {n} 版开新书",
   incLaunchHint:
-    "确认后会保存这份创意，创建长篇并填好规划草稿。核对后由你发送，先定设定，再推开篇和长线。不会自动写正文。",
-  incLaunchSample: "从这个开场接着写",
-  incLaunchMaterial: "查看会带过去的设定和前期故事",
-  incLaunchCreate: "保存创意并创建长篇",
+    "喜欢这个故事就能直接开书，也可以先试读。创建时保存创意，填好新书的规划草稿，由你核对发送。作品改动仍需你批准。",
+  incLaunchSample: "故事从这里开始",
+  incLaunchMaterial: "看人物关系、后续剧情和选中的看点",
+  incLaunchCreate: "保存故事并创建长篇",
   incLaunchRetry: "把草稿放回刚建的书",
   incLaunchBack: "返回看方案",
   incNewBook: "开一本新长篇",

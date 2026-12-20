@@ -30,8 +30,17 @@ import type {
   AgentUserInputRequester
 } from "../runtime-types";
 
+export type WireConversationHistory = Array<
+  { createdAt: string; runId?: string | undefined } & (
+    { role: "user"; blocks: string[] } | { role: "assistant"; content: string }
+  )
+>;
+
 /** Run identity and model settings shared by every agent domain. */
 export interface AgentRunTarget {
+  cacheRetention?: "short" | "long" | "none";
+  cacheSessionKey?: string;
+  wireConversationHistory?: WireConversationHistory;
   promptLocale?: PromptLocale;
   runId: string;
   sessionId: string;

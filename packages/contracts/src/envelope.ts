@@ -18,6 +18,11 @@ export const EnvelopeBaseSchema = z.object({
   context: EnvelopeContextSchema
 });
 
+/** Preserve the command literal when a domain registry extends this with its payload. */
+export function commandEnvelopeSchema<T extends string>(type: T) {
+  return EnvelopeBaseSchema.extend({ type: z.literal(type) });
+}
+
 export interface Envelope<TPayload, TType extends string = string> {
   protocolVersion: typeof PROTOCOL_VERSION;
   id: string;

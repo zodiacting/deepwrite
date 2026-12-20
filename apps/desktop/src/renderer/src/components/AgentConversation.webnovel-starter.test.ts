@@ -144,7 +144,7 @@ async function runTask(
 }
 describe("AgentConversation webnovel starter", () => {
   it.each([
-    ["planning-model", "核对书名和下方草稿"],
+    ["planning-model", "核对书名和故事"],
     ["", "先在输入框下方选一个可用模型"]
   ])(
     "shows the next action for a staged fusion draft with model %s",

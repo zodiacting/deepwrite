@@ -1,111 +1,33 @@
 import {
   chatAssistantProjectKey,
-  type ImageModelCapability
-} from "@maomaoxiezuo/contracts";
-import type { BookIdentityRunRegistration } from "../book-identity/run-registration";
-import { createId } from "@maomaoxiezuo/shared";
-import {
   CommandEnvelopeSchema,
   EXTRAS_AGENT_USAGE_MODULES,
   SessionPromptAcceptedPayloadSchema,
   assertExtrasAgentBudget,
   conversationPromptBudgetError,
   createEnvelope,
-  type AgentProviderRuntimeConfig,
-  type AgentRuntimeRef,
   type CommandEnvelope,
   type CommandResult,
-  type ExtrasAgentRunSpec,
-  type ExtrasAgentTask
+  type ExtrasAgentRunSpec
 } from "@maomaoxiezuo/contracts";
-import {
-  withCompactionUsageConfig,
-  type ContextCompactionRun
-} from "../../main/context-compaction-run";
+import { createId } from "@maomaoxiezuo/shared";
+import { withCompactionUsageConfig } from "../../main/context-compaction-run";
 import { resolveModelRunSettings } from "../../main/model-run-settings";
-import {
-  createUsageRunContext,
-  type UsageRunContext
-} from "../../main/usage-observation";
-import type { ChatRuntimeSources } from "./chat/runtime-snapshot";
-import type { ExtrasAgentConfigStore } from "./config-store";
-import type { ExtrasTaskResolution } from "./task-resolver";
-import { resolveExtrasTask } from "./task-resolver";
+import { createUsageRunContext } from "../../main/usage-observation";
+import { prepareExtrasTask, type ExtrasTaskResolution } from "./task-resolver";
 import { decompositionModelCapacity } from "./long-book-decomposition/model-capacity";
-import type { TransformationRunScope } from "../../main/transformation-run-scope";
-
-type ExtrasAgentRunCommand = Extract<
-  CommandEnvelope,
-  { type: "extrasAgent.run" }
->;
-
-/** The subset of Main's run registry an extras run needs. */
-export interface ExtrasAgentActiveRun {
-  transformation?: TransformationRunScope;
-  sessionId: string;
-  correlationId: string;
-  runtime: AgentRuntimeRef;
-  accepted: boolean;
-  bookIdentity?: BookIdentityRunRegistration;
-  promptRequestId?: string;
-  resourceId?: string;
-  usageContext?: UsageRunContext;
-  decompositionJobId?: string;
-  decompositionOutputVersion?: number;
-  decompositionAttemptId?: string;
-  decompositionUnitIds?: string[];
-  decompositionPhase?: string;
-}
-
-export interface ExtrasAgentRunDependencies {
-  resolveTransformation?(
-    task: Extract<ExtrasAgentTask, { agentId: "long-book-transformation" }>,
-    capacity: {
-      contextWindow?: number | undefined;
-      maxTokens?: number | undefined;
-    }
-  ): Promise<ExtrasTaskResolution>;
-  cancelTransformation?(resolution: ExtrasTaskResolution): Promise<void>;
-  evaluationMode?: boolean;
-  imageCapability?(): Promise<ImageModelCapability | undefined>;
-  configStore(): ExtrasAgentConfigStore;
-  resolveDecomposition?(
-    task: Extract<ExtrasAgentTask, { agentId: "long-book-decomposition" }>
-  ): Promise<ExtrasTaskResolution>;
-  cancelDecomposition?(
-    resolution: ExtrasTaskResolution,
-    code?: string
-  ): Promise<void>;
-  resolveLongMaterialGuide?(
-    task: Extract<ExtrasAgentTask, { agentId: "long-material-guide" }>,
-    capacity: {
-      contextWindow?: number | undefined;
-      maxTokens?: number | undefined;
-    }
-  ): Promise<ExtrasTaskResolution>;
-  chatSources: ChatRuntimeSources;
-  resolveModel(
-    modelId: string | undefined
-  ): Promise<AgentProviderRuntimeConfig | undefined>;
-  /** Search settings for one run; undefined while search is off or unconfigured. */
-  /** Compaction settings for conversations and durable decomposition tasks. */
-  resolveContextCompaction(
-    runModelId: string | undefined
-  ): Promise<ContextCompactionRun>;
-  requestAgent(command: CommandEnvelope): Promise<CommandResult>;
-  /**
-   * Holds the conversation until Agent confirms drainage; undefined while
-   * this conversation already has a prompt or a history management operation.
-   */
-  acquireConversation(
-    sessionId: string,
-    ownerId: string
-  ): (() => void) | undefined;
-  activeRuns: Map<string, ExtrasAgentActiveRun>;
-  terminalRuns: ReadonlySet<string>;
-  pendingUsageContexts: Map<string, UsageRunContext>;
-}
-
+import {
+  awaitFusionAcceptance,
+  PlotFusionTransaction
+} from "./plot-fusion/transaction";
+import type {
+  ExtrasAgentRunDependencies,
+  ExtrasAgentRunCommand
+} from "./run-types";
+export type {
+  ExtrasAgentActiveRun,
+  ExtrasAgentRunDependencies
+} from "./run-types";
 const pendingIdentityScopes = new WeakMap<object, Set<string>>();
 
 function rejected(
@@ -170,52 +92,15 @@ export async function runExtrasAgent(
       "agent.session_busy"
     );
   }
+  let finishAcceptance: (() => void) | undefined;
   let resolution: ExtrasTaskResolution | undefined;
   let acceptedRun = false;
   let keepOwnership = false;
   let startFailureCode: string | undefined;
   try {
     const runtimeConfig = await deps.resolveModel(command.payload.modelId);
-    const guideCapacity =
-      task.agentId === "long-material-guide" ||
-      task.agentId === "long-book-transformation"
-        ? runtimeConfig
-          ? await decompositionModelCapacity(
-              deps.requestAgent,
-              command,
-              runtimeConfig,
-              "guide"
-            )
-          : deps.evaluationMode
-            ? { contextWindow: 128_000, maxTokens: 8192 }
-            : undefined
-        : undefined;
-    if (
-      (task.agentId === "long-material-guide" ||
-        task.agentId === "long-book-transformation") &&
-      !guideCapacity
-    )
-      throw new Error("请选择可用模型。");
-    resolution =
-      task.agentId === "long-book-transformation" &&
-      deps.resolveTransformation &&
-      guideCapacity
-        ? await deps.resolveTransformation(task, guideCapacity)
-        : task.agentId === "long-book-decomposition" &&
-            deps.resolveDecomposition
-          ? await deps.resolveDecomposition(task)
-          : task.agentId === "long-material-guide" &&
-              deps.resolveLongMaterialGuide &&
-              guideCapacity
-            ? await deps.resolveLongMaterialGuide(task, guideCapacity)
-            : await resolveExtrasTask(
-                deps.configStore(),
-                deps.chatSources,
-                task,
-                task.agentId === "book-cover-design"
-                  ? await deps.imageCapability?.()
-                  : undefined
-              );
+    const prepared = await prepareExtrasTask(deps, command, runtimeConfig);
+    resolution = prepared.resolution;
     if (
       resolution.task.agentId === "long-book-decomposition" &&
       command.payload.modelId !== resolution.task.input.modelId
@@ -238,13 +123,11 @@ export async function runExtrasAgent(
           : deps.evaluationMode
             ? { contextWindow: 128_000, maxTokens: 8192 }
             : undefined
-        : resolution.task.agentId === "long-material-guide" ||
-            resolution.task.agentId === "long-book-transformation"
-          ? guideCapacity
-          : (runtimeConfig ??
-            (deps.evaluationMode && resolution.bookIdentity
-              ? { contextWindow: 128_000, maxTokens: 8192 }
-              : undefined));
+        : (prepared.capacity ??
+          runtimeConfig ??
+          (deps.evaluationMode && resolution.bookIdentity
+            ? { contextWindow: 128_000, maxTokens: 8192 }
+            : undefined));
     assertExtrasAgentBudget(resolution.task, budgetModel);
     if (resolution.bookIdentity && runtimeConfig)
       resolution.bookIdentity.model = {
@@ -285,7 +168,13 @@ export async function runExtrasAgent(
       ...(thinkingLevel ? { thinkingLevel } : {}),
       ...(temperature !== undefined ? { temperature } : {}),
       task: resolution.task,
-      ...(conversation ? { conversation } : {}),
+      ...(conversation
+        ? {
+            conversation: resolution.plotFusionPendingTurn?.turn.rebuiltContext
+              ? { ...conversation, historyMode: "replace" as const }
+              : conversation
+          }
+        : {}),
       ...compaction
     };
     const usageContext = createUsageRunContext(
@@ -300,6 +189,12 @@ export async function runExtrasAgent(
         context: command.context
       })
     );
+    if (resolution.plotFusionPendingTurn)
+      finishAcceptance = awaitFusionAcceptance(
+        deps.activeRuns,
+        sessionId,
+        correlationId
+      );
     keepOwnership = true;
     const result = await deps.requestAgent(internalCommand);
     if (result.status !== "accepted") {
@@ -337,6 +232,13 @@ export async function runExtrasAgent(
         ...(resolution.transformation
           ? { transformation: resolution.transformation }
           : {}),
+        ...(resolution.plotFusionPendingTurn
+          ? {
+              plotFusion: new PlotFusionTransaction(
+                resolution.plotFusionPendingTurn
+              )
+            }
+          : {}),
         ...(resolution.decompositionJobId
           ? {
               decompositionJobId: resolution.decompositionJobId,
@@ -355,6 +257,7 @@ export async function runExtrasAgent(
       error instanceof Error ? error.message : "启动智能体失败。"
     );
   } finally {
+    finishAcceptance?.();
     if (!acceptedRun && resolution?.transformation)
       await deps.cancelTransformation?.(resolution);
     if (!acceptedRun && resolution?.decompositionJobId)

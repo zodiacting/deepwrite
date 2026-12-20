@@ -251,6 +251,30 @@ export const EXTRAS_AGENT_PROFILE_CATALOGS: {
     ],
     missingProfileMessage: "仿写增强档案已不存在，请刷新后重试。"
   },
+  "plot-fusion": {
+    agentId: "plot-fusion",
+    defaults: [
+      {
+        id: "default",
+        name: "对话融梗",
+        description: "按剧情树借鉴故事张力与文风。",
+        systemPrompt: "你是作者的原创小说编辑，按要求推敲因果和节奏。"
+      }
+    ],
+    missingProfileMessage: "融梗档案不存在。"
+  },
+  "plot-fusion-slice": {
+    agentId: "plot-fusion-slice",
+    defaults: [
+      {
+        id: "default",
+        name: "故事弧切片",
+        description: "按完整事件划分章节。",
+        systemPrompt: "按铺垫、转折与兑现识别完整故事弧。"
+      }
+    ],
+    missingProfileMessage: "切片档案不存在。"
+  },
   "style-comparison": styleComparison,
   "chat-normal": chatNormal,
   "chat-project": chatProject,

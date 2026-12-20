@@ -35,6 +35,7 @@ export interface ToolCompactor {
 
 /** What the summary must keep for one kind of work. */
 export type ContextTaskKind =
+  | "plot-fusion"
   | "short-plot"
   | "short-character"
   | "short-draft"
@@ -56,6 +57,16 @@ export type ContextTaskKind =
 export interface ContextPolicy {
   settings: ContextCompactionRunSettings;
   task: ContextTaskKind;
+  /** Keep the first N non-system conversation messages verbatim, within budget. */
+  pinnedPrefixMessages?: number | undefined;
+  /** Keep selected non-prefix source messages byte-for-byte across pruning/compaction. */
+  pinnedMessageIndices?: readonly number[] | undefined;
+  isPinnedMessage?:
+    | ((
+        message: import("@earendil-works/pi-agent-core").AgentMessage,
+        index: number
+      ) => boolean)
+    | undefined;
   toolCompactors: Readonly<Record<string, ToolCompactor>>;
   /** Checkpoint persisted with the conversation, used when rebuilding it. */
   checkpoint?: ConversationCheckpoint;

@@ -331,6 +331,29 @@ export default {
     "Could not save. Check your account and secure storage. Your draft is still here.",
   incAIHint:
     "Starting a trial sends this version and your note to the chosen model in read-only general chat. No book edits or automatic saves.",
+  incSampleTitle: "Try chapter one",
+  incSampleHint:
+    "Send this saved story and your note to the selected model, not the source books. A sample is not a manuscript edit.",
+  incSampleRun: "Write chapter one · 1 call",
+  incSampleAdopt: "Use this sample",
+  incSampleStart: "Save idea and try chapter one",
+  incSampleRewrite: "Save and revise chapter one",
+  incSampleReady: "Chapter one sample · editable, clear to remove",
+  incSampleBack: "Back to the story",
+  incSampleNote: "Optional: Start with the siblings arguing over the boat.",
+  incSampleFeedback:
+    "Answer the question or describe one change. This stays in the same conversation.",
+  incSampleChange: "For example: Show trust through an action, not a speech.",
+  incSampleSubmit: "Revise chapter one · 1 call",
+  incSampleFormat:
+    "Only a single chapter starting with Chapter 1 can be used. Reply below to clarify or revise.",
+  incSampleSpace:
+    "Your outline stays in place. There is room for {n} more characters in the sample.",
+  incSampleLong:
+    "This sample will not fit alongside your outline. Ask for a shorter version or keep the story without it.",
+  incPreviousSample: "Compare the previous sample",
+  incUsePrevious: "Use the previous sample",
+  incBlendHeading: "Start from this story",
   incMode_develop: "Develop premise",
   incMode_remix: "Remix",
   incSectionCheck: "Check continuity",
@@ -361,15 +384,15 @@ export default {
   incRunFailed: "Trial failed. Check the account, version and model.",
   incDraftReady: "Fusion plan ready, not sent yet",
   incDraftReview:
-    "Check the title and edit the draft below if needed. Send it to settle the premise first.",
+    "Check the title and story, then send to review the plot. Book edits require your approval.",
   incDraftModel:
     "Choose an available model below the draft, then review and send it.",
   incLaunchHeading: "Start a novel from version {n}",
   incLaunchHint:
-    "This saves the idea, creates a novel and prepares a planning draft. You decide when to send it. Confirm the premise, opening and long arc in turn. No prose is written automatically.",
-  incLaunchSample: "Continue from this opening",
-  incLaunchMaterial: "Review the premise and early story to include",
-  incLaunchCreate: "Save idea and create novel",
+    "Start now or try the first chapter. Creating the novel saves the idea and prepares an unsent planning draft. Review any changes before accepting them.",
+  incLaunchSample: "The opening choice",
+  incLaunchMaterial: "See relationships, story and borrowed elements",
+  incLaunchCreate: "Save and create novel",
   incLaunchRetry: "Retry in the novel just created",
   incLaunchBack: "Back to the story",
   incNewBook: "Create a novel",

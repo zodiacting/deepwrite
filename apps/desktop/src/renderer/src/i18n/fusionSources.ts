@@ -1,11 +1,40 @@
 import { registerFeatureMessages } from "../i18n";
 export const sourceT = registerFeatureMessages("components.fusionSources", {
   "zh-CN": {
-    compete: "三路比选 · 最多 2 次",
+    compete: "生成三个备选分支 · 1 次",
+    plotSpine: "剧情主干",
+    plotSpineHint:
+      "按顺序连接你选中的看点；上下移动会改变 AI 融合顺序。分支方案会接在主干旁边。",
+    plotSpineEmpty: "选中至少两条看点后，这里会形成剧情主干。",
+    plotBranches: "从主干分出的备选剧情",
+    plotBranchesHint: "每个分支都是关键选择的另一种后果，不会和主线同时发生。",
+    plotCitation: "原文出处",
+    plotMoveUp: "将第 {n} 条主干素材上移",
+    plotMoveDown: "将第 {n} 条主干素材下移",
     compareCost:
-      "直融 1 次，输入约 {direct} token。三路首轮约 {first}，第二轮另计，只发匿名选材、创作要求和三条构思。",
-    drafting: "1 / 2 · 同组选材，构思反差、欲望、变异三条路",
-    judging: "2 / 2 · 隐去方向、打乱顺序，比较并展开首选",
+      "直接融合约 {direct} 输入 token，三个方向约 {first}。任选一个，点一次只生成一次。",
+    drafting: "正在构思三种不同的选择和后果",
+    judging: "正在比较并展开推荐的故事",
+    shortlist: "比较三种开场和后果",
+    decide: "你帮我选",
+    answer: "按这个回答继续 · 1 次",
+    answerHint: "说说你选哪条剧情、想怎么调整，或补充新的要求",
+    adjust: "想改哪里？",
+    adjustHint: "比如：救人的戏保留，但把代价落在哥哥身上。",
+    adjustRun: "按我的意见改故事 · 1 次",
+    answerInvalid: "请缩短意见，用自己的话说，不要贴原书段落。",
+    customize: "想指定主书或读者爱看的部分？（选填）",
+    picks: "查看或修改选中的看点",
+    preference: "作者的取舍",
+    startChosen: "试读第一章或开新书",
+    quickAdd: "加入融合",
+    quickDrop: "已选，点此移除",
+    quickLabel: "融合《{title}》",
+    quickReview: "去融合这 {n} 本书",
+    quickHint: "再选一本就能融合",
+    quickFocus: "更像《{title}》",
+    quickGuide:
+      "点「加入融合」选 2–5 本，借用各书前中后期的代表看点，不是整本原文。",
     developing: "正在展开你选的这条路",
     stageInput: "本轮输入约 {n} token",
     contrast: "反差型",
@@ -17,7 +46,7 @@ export const sourceT = registerFeatureMessages("components.fusionSources", {
     pickWinner: "推荐",
     provisional: "构思初选",
     reasons: "看三项比较、各自短板和其他写法",
-    waitingDecision: "三条构思 · 尚未选出推荐",
+    waitingDecision: "哪种开场让你想看下去？",
     rules:
       "同一模型在新会话里比较，不看方向标签。按三项多数票推荐；各得一票时优先长篇后劲。不是市场预测。",
     split: "三路各得一票，按长篇后劲选。",
@@ -27,7 +56,7 @@ export const sourceT = registerFeatureMessages("components.fusionSources", {
     developRoute: "展开{path} · 1 次",
     switchRoute: "切回{path} · 不调用模型",
     requestCost: "约 {n} 输入 token，不附原书短引。",
-    judgeAgain: "用这三条重新比选 · 1 次",
+    judgeAgain: "帮我选一个并展开 · 1 次",
     revisedRoute: "已重融，比较只针对原构思。",
     routeItem: "{path}的看点 {n} 没写进戏里、缺必现词或只列词表。没发第二轮。",
     routeMissing: "{path}漏写或重复使用了看点，没发第二轮。",
@@ -134,8 +163,7 @@ export const sourceT = registerFeatureMessages("components.fusionSources", {
     gain: "给下一步留下了什么",
     change: "这回改变了什么",
     ageIntent: "例：一家人靠裁缝手艺开店，不写悬疑。",
-    planConsent:
-      "另开会话，只发选中的必现词、写法、主书编号、用途、锁定要求、主类型、追读方向和意向，不发书名或原文。",
+    planConsent: "发送选中的看点和你的要求，不附书名或原文。",
     selectHint: "这条已单选。先取消相同看点再按书选。",
     age: "年代文",
     history: "历史权谋",
@@ -143,7 +171,7 @@ export const sourceT = registerFeatureMessages("components.fusionSources", {
     ageHint: "先看那个年头，人靠什么把日子过好。奇遇可以帮忙，不抢主线。",
     historyHint: "看主角怎样拿到实权，谁因此改了立场。",
     loveHint: "看两个人在当时的规矩下，怎样一步步选定彼此。",
-    start: "先选一本你喜欢的小说",
+    start: "选你喜欢的小说",
     startHint:
       "点书名，先看怎么开场、怎么赢第一回、接着写什么。不用填表，选书不调用模型。",
     openBook: "用这本写开头",
@@ -380,13 +408,34 @@ export const sourceT = registerFeatureMessages("components.fusionSources", {
     missing: "没有匹配到可定位的原书片段。"
   },
   "en-US": {
-    compete: "Compare three · up to 2 calls",
+    compete: "Generate three alternative branches · 1 call",
     compareCost:
-      "Direct: 1 call, about {direct} input tokens. Compare: about {first} to start, then a separate call based on route length, without excerpts.",
-    drafting:
-      "1 / 2 · Exploring contrast, desire and mutation with the same picks",
-    judging:
-      "2 / 2 · Comparing shuffled, unlabeled ideas and developing the favorite",
+      "Story: about {direct} input tokens. Three ideas: about {first}. Choose one. Each click makes one request.",
+    drafting: "Exploring three different choices and consequences",
+    judging: "Comparing and developing a recommendation",
+    shortlist: "Compare the openings and consequences",
+    decide: "Decide for me",
+    answer: "Continue with my answer · 1 call",
+    answerHint:
+      "Tell me which plot you prefer, how to change it, or add a new direction",
+    adjust: "What would you change?",
+    adjustHint:
+      "For example: Keep the rescue, but make her brother bear the cost.",
+    adjustRun: "Revise this story · 1 call",
+    answerInvalid:
+      "Please shorten the feedback or rewrite it without source passages.",
+    customize: "Optional: Choose a lead book and what keeps readers interested",
+    picks: "Review or edit selected ingredients",
+    preference: "Author preferences",
+    startChosen: "Try chapter one or start a novel",
+    quickAdd: "Add to blend",
+    quickDrop: "Selected · remove",
+    quickLabel: "Blend “{title}”",
+    quickReview: "Blend {n} books",
+    quickHint: "Pick one more book",
+    quickFocus: "Set the tone with “{title}”",
+    quickGuide:
+      "Choose 2–5 books. We use selected plot ideas, not whole manuscripts.",
     developing: "Developing your chosen route",
     stageInput: "About {n} input tokens this round",
     contrast: "Contrast",
@@ -398,7 +447,7 @@ export const sourceT = registerFeatureMessages("components.fusionSources", {
     pickWinner: "Recommended",
     provisional: "Initial pick",
     reasons: "See the three votes, weaknesses and alternative routes",
-    waitingDecision: "Three ideas · no recommendation yet",
+    waitingDecision: "Which story would you keep reading?",
     rules:
       "The same model compares unlabeled ideas in a fresh conversation. A majority wins; serial potential breaks a three-way tie. Not a market forecast.",
     split: "One vote each; serial potential broke the tie.",
@@ -408,7 +457,7 @@ export const sourceT = registerFeatureMessages("components.fusionSources", {
     developRoute: "Develop {path} · 1 call",
     switchRoute: "Return to {path} · no call",
     requestCost: "About {n} input tokens, without source excerpts.",
-    judgeAgain: "Compare these three again · 1 call",
+    judgeAgain: "Choose and develop one for me · 1 call",
     revisedRoute: "Reworked. The comparison covers only the initial ideas.",
     routeItem:
       "{path}, pick {n}: missing action or required terms. No second call.",
@@ -531,7 +580,7 @@ export const sourceT = registerFeatureMessages("components.fusionSources", {
     change: "What changed this time",
     ageIntent: "Example: A family opens a tailor shop. No mystery plot.",
     planConsent:
-      "Fresh session: required terms, selected techniques, lead number, roles, locks, genre, recurring appeal and intent only. No book titles or excerpts.",
+      "Uses your picks and preferences, without book titles or passages.",
     selectHint: "Deselect overlapping highlights before choosing by book.",
     age: "Period life",
     history: "Historical politics",
@@ -541,7 +590,7 @@ export const sourceT = registerFeatureMessages("components.fusionSources", {
     historyHint: "Watch who gains real power and whose loyalty shifts.",
     loveHint:
       "See two people choose each other under the constraints of their time.",
-    start: "Pick a novel you like",
+    start: "Pick novels you like",
     startHint:
       "Pick a title to see the first choice, payoff and next move. No forms or model calls.",
     openBook: "Start a new book",

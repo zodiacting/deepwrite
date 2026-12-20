@@ -82,7 +82,7 @@ export function actionIndex() {
 export function readRoutes(raw: string, rows: Highlight[]) {
   const data = parseObject(raw);
   if (!data) return;
-  if ("question" in data && Object.keys(data).length === 1) {
+  if ("question" in data) {
     const question = readPitch(raw, rows);
     if (typeof question === "string") return { question };
     return;

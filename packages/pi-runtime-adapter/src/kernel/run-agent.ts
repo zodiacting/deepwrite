@@ -38,6 +38,25 @@ export class ConversationAgentCache {
   /** Returns the cached agent for a keyed plan, or undefined for a fresh run. */
   select(plan: AgentRunPlan): Agent | undefined {
     if (!plan.agentKey) return undefined;
+    const cached = this.agents.get(plan.agentKey);
+    // Only committed user blocks and final answers are replayable. Never reuse a
+    // cancelled turn, a transient tool trace or a different on-disk generation.
+    if (cached && plan.target.wireConversationHistory) {
+      const actual = cached.state.messages.filter((m) => m.role !== "system");
+      const expected = restoredConversationMessages(
+        plan.target,
+        cached.state.model
+      );
+      if (
+        actual.length !== expected.length ||
+        expected.some(
+          (m, i) =>
+            m.role !== actual[i]?.role ||
+            JSON.stringify(m.content) !== JSON.stringify(actual[i]?.content)
+        )
+      )
+        return undefined;
+    }
     return selectConversationAgentForRun(
       this.agents,
       plan.agentKey,

@@ -260,23 +260,24 @@ export function fusionTrialPrompt(
   return instructions.join("\n");
 }
 
-// Selected openings use the same staged decisions and manual-only writes as
-// free exploration, without asking the author to select a direction twice.
+// Free exploration requires explicit stage decisions before a proposal.
 function fusionApprovalRules(en: boolean) {
   return en
     ? [
         'Only for a pending choice, use ask_user_question with selection_mode: "multiple" to allow combining pitches or revising them. Until the author explicitly confirms the stage-three arc, discuss only: no proposals or saves. Never draft chapter prose.',
         "After confirmation, prepare one review proposal for the active book only. A chat reply, including continue, is not permission to save. If approval is mixed with revisions or rejection, clarify before proposing. If this is a different or new book, the target is uncertain, or the approved plan is unclear, stop and clarify; do not modify the open book.",
         "Use read(id=book_line) to read the complete current storyline. If read/edit is unavailable or reading fails, report that no proposal was created and stop. Reconcile the approved premise, opening beats and long arc with the existing plan. Ask before resolving conflicts. Preserve unrelated material and omit reference excerpts and unselected ideas. If unchanged, stop. Use edit(id=book_line) once, preferring local replacements for existing text. Summarize the changes. Do not create, delete or change volumes, cards, prose or the ledger.",
-        "Only the author's manual acceptance on the proposal card authorizes saving. Report saved only after a successful write_approval receipt for this book and target. On rejection, conflict, error or missing receipt, state the actual status and stop; never retry automatically."
+        fusionManualWriteRule(en)
       ]
     : [
         '只有需要作者取舍时才用 ask_user_question，设 selection_mode: "multiple"，允许多选融合或直接改。第三阶段长线获作者明确确认前，只在对话中试推，不提交修改提案、不保存。始终不写章节正文。',
         "确认长线后，只为当前作品整理一份待审阅提案。聊天里的确认或“继续”不等于批准写入。确认与修改、否决同时出现时先澄清，不提交。意向为另开新书、目标书不明，或无法确定已确认的方案时，先停下问清，不得改动当前作品。",
         "先用 read(id=book_line) 完整读取本书《全书故事线》。缺少读取或编辑权限、读取不完整时说明未生成提案并停止。把已确认的核心设定、开篇三章要点和长线走向与原规划对照，冲突先问，保留无关内容，不带入参考原文或未选方案。没有变化则不提交。只用一次 edit(id=book_line) 提交差异，已有内容优先局部替换，摘要说明改了什么。不得新建、删除或改动分卷、章卡、正文和账本。",
-        "只有作者在提案卡手动批准后才可写入。收到本书该目标的 write_approval 成功回执后才可说已保存。拒绝、冲突、失败或无回执时据实说明并停止，不自动重试。"
+        fusionManualWriteRule(en)
       ];
 }
-export function selectedFusionStages(en: boolean) {
-  return [fusionStageGuidance(en), ...fusionApprovalRules(en)].join("\n");
+export function fusionManualWriteRule(en: boolean) {
+  return en
+    ? "Only the author's manual acceptance on the proposal card authorizes saving. Report saved only after a successful write_approval receipt for this book and target. On rejection, conflict, error or missing receipt, state the actual status and stop; never retry automatically."
+    : "只有作者在提案卡手动批准后才可写入。收到本书该目标的 write_approval 成功回执后才可说已保存。拒绝、冲突、失败或无回执时据实说明并停止，不自动重试。";
 }

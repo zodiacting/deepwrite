@@ -13,7 +13,12 @@ import {
   runtime
 } from "../composables/useAgentConversation.test-support";
 import { locale } from "../i18n";
-import { emptyIdea, incubatorHandoff } from "../utils/fusionIncubator";
+import {
+  emptyIdea,
+  isFirstChapter,
+  incubatorHandoff,
+  incubatorPrompt
+} from "../utils/fusionIncubator";
 import { fusionReviewPending } from "../composables/agent-conversation/approvals";
 import { activate, renderBindings } from "./bookBindings.test-support";
 import FusionIncubator from "./FusionIncubator.vue";
@@ -62,7 +67,7 @@ async function mount(
   shelf = initial(),
   seed = {},
   discussion: () => string[] | null = () => [],
-  launchVersion?: number
+  launchVersion?: number | "blend"
 ) {
   const chat = createDeferredApi();
   let event: (event: SystemEventEnvelope) => void = () => {};
@@ -155,10 +160,11 @@ async function mount(
   }
   await vi.waitFor(() =>
     expect(
-      launchVersion ? button("保存创意并创建长篇") : field("title")
+      launchVersion ? button("保存创意，先试读第一章") : field("title")
     ).toBeDefined()
   );
   return {
+    nodes: view.nodes,
     click,
     settings,
     books,
@@ -383,7 +389,7 @@ async function complete(
   await vi.waitFor(() => expect(ui.chat.chatRuns).toHaveLength(index + 1));
   const request = ui.chat.chatRuns[index]!;
   expect(request.task.agentId).toBe("chat-normal");
-  if (action !== "接着讨论")
+  if (action !== "接着讨论" && action !== "按我的意思改第一章 · 1 次")
     expect(request.conversation?.history).toBeUndefined();
   const sessionId = request.sessionId,
     runId = `review-run-${index}`;
@@ -711,32 +717,107 @@ const launchSeed = {
   hook: "她把剪子往桌上一撂，叫亲爹先把学费结了。",
   arc: "头一笔工钱给了闺女，第二天爹自己摆摊收徒。"
 };
-it("opens the selected version without another form, and only after explicit confirmation", async () => {
-  const ui = await mount(initial(), launchSeed, undefined, 2);
-  expect(ui.changeIdea).not.toHaveBeenCalled();
-  expect(ui.field("title")).toBeUndefined();
-  await ui.click("保存创意并创建长篇");
-  expect(ui.changeIdea).toHaveBeenCalledOnce();
-  expect(ui.createBook).toHaveBeenCalledExactlyOnceWith({
-    workspaceType: "long",
-    title: launchSeed.title,
-    genre: launchSeed.genre
-  });
-  const [book, message] = ui.stageDraft.mock.calls[0]!;
-  expect(book).toBe("book-new");
-  expect(message).toContain(`我选的开场试读\n> ${launchSeed.hook}`);
-  expect(message).toContain(`当前新书\n> ${launchSeed.title}`);
-  expect(message).toContain(`主类型\n> ${launchSeed.genre}`);
-  expect(message).toContain(`> ${launchSeed.arc}`);
-  expect(message).toContain("> 迟到三十年的系统");
-  expect(message).not.toContain('"candidate":');
-  expect(message).toContain("创作方向已选定");
-  expect(message).toContain("第三阶段长线获作者明确确认前");
-  expect(message).toContain("write_approval");
-  expect(message).not.toContain("仅供查看的聊天回复");
-  expect(ui.staged).toHaveBeenCalledExactlyOnceWith(book);
-  expect(ui.chat.chatRuns).toEqual([]);
+const sample = "第1章 借剪子\n她把剪子往桌上一撂，先把学费结了。";
+async function prepareSample(ui: Awaited<ReturnType<typeof mount>>) {
+  await ui.click("保存创意，先试读第一章");
+  const prompt = await complete(ui, "试写第一章 · 1 次", sample);
+  await ui.click("采用这版试读");
+  return prompt;
+}
+
+it.each([1, "blend"] as const)(
+  "starts from the actual story without paid planning (%s)",
+  async (source) => {
+    const ui = await mount(initial(), launchSeed, undefined, source);
+    expect(ui.changeIdea).not.toHaveBeenCalled();
+    await ui.click("保存故事并创建长篇");
+    expect(ui.chat.chatRuns).toHaveLength(0);
+    expect(ui.changeIdea).toHaveBeenCalledOnce();
+    expect(ui.createBook).toHaveBeenCalledExactlyOnceWith({
+      workspaceType: "long",
+      title: launchSeed.title,
+      genre: launchSeed.genre
+    });
+    const [book, message] = ui.stageDraft.mock.calls[0]!;
+    expect(message).toContain(launchSeed.arc);
+    expect(message).toContain(launchSeed.hook);
+    expect(message).toContain("一次只推进一章");
+    expect(message).toContain("write_approval");
+    expect(message).toContain("edit(id=book_line)");
+    expect(message).not.toMatch(
+      /先只给一版核心设定|开篇十章|已采纳|第一章试读|仅供查看的聊天回复/u
+    );
+    expect(ui.staged).toHaveBeenCalledExactlyOnceWith(book);
+  }
+);
+
+it("reads one chapter, answers in context and keeps only the approved revision beside the original outline", async () => {
+  const ui = await mount(
+    initial(),
+    { ...launchSeed, opening: "保留原章纲" },
+    undefined,
+    "blend"
+  );
+  await ui.click("保存创意，先试读第一章");
+  await ui.edit("trial-direction", "不写系统对话");
+  const prompt = await complete(
+    ui,
+    "试写第一章 · 1 次",
+    "请确认：先收钱还是先交货？"
+  );
+  expect(prompt).toContain("不写系统对话");
+  expect(prompt).toContain("只试写");
+  expect(ui.button("采用这版试读")).toBeUndefined();
+  await ui.edit("trial-follow", "先收钱");
+  const follow = await complete(ui, "按我的意思改第一章 · 1 次", sample);
+  expect(follow).toContain("先收钱");
+  expect(ui.chat.chatRuns[1]?.sessionId).toBe(ui.chat.chatRuns[0]?.sessionId);
+  await ui.edit("trial-follow", "写得更有烟火气");
+  await complete(
+    ui,
+    "按我的意思改第一章 · 1 次",
+    "第1章\n还没写完\n第2章\n错章"
+  );
+  expect(ui.button("采用这版试读")).toBeUndefined();
+  await ui.click("用上一版试读");
+  expect(ui.createBook).not.toHaveBeenCalled();
+  expect(ui.field("chapter-sample").value).toBe(sample);
+  await ui.edit("chapter-sample", "第1章");
+  expect(ui.button("保存故事并创建长篇").props.disabled).toBe(true);
+  await ui.edit("chapter-sample", sample + "父亲留下半张布票。");
+  await ui.click("保存故事并创建长篇");
+  expect(ui.changeIdea).toHaveBeenCalledTimes(2);
+  const message = ui.stageDraft.mock.calls[0]![1];
+  expect(message).toContain("保留原章纲");
+  expect(message).toContain("父亲留下半张布票");
+  expect(message).not.toMatch(/错章|先收钱还是先交货/u);
 });
+it("budgets the sample around existing material and hides malformed model data", async () => {
+  const ui = await mount(
+    initial(),
+    { ...launchSeed, opening: "甲".repeat(5000) },
+    undefined,
+    "blend"
+  );
+  await ui.click("保存创意，先试读第一章");
+  const prompt = await complete(
+    ui,
+    "试写第一章 · 1 次",
+    '{"chapter":"machine-only"}'
+  );
+  expect(prompt).toMatch(/全文控制在 29\d\d 字符以内/u);
+  expect(ui.button("采用这版试读")).toBeUndefined();
+  expect(ui.nodes().some((n) => n.text?.includes("machine-only"))).toBe(false);
+});
+it("distinguishes a question, a single sample, and normal read-only ideation", () => {
+  expect(isFirstChapter("先让谁上船？")).toBe(false);
+  expect(isFirstChapter("Chapter 1\nA choice.")).toBe(true);
+  expect(isFirstChapter("第一章\n开门。\n第二章 下雨")).toBe(false);
+  expect(incubatorPrompt(launchSeed, "develop", "", false)).not.toContain(
+    "write_approval"
+  );
+});
+
 it("returns to the story without saving, sending or asking to discard an untouched preview", async () => {
   const ui = await mount(initial(), launchSeed, undefined, 1);
   await ui.click("返回看方案");
@@ -746,15 +827,27 @@ it("returns to the story without saving, sending or asking to discard an untouch
   expect(ui.createBook).not.toHaveBeenCalled();
   expect(ui.stageDraft).not.toHaveBeenCalled();
 });
+it("asks before closing an adopted but unsaved sample", async () => {
+  const ui = await mount(initial(), launchSeed, undefined, 1);
+  await prepareSample(ui);
+  ui.confirm.mockReturnValueOnce(false);
+  await ui.dismiss();
+  expect(ui.close).not.toHaveBeenCalled();
+  expect(ui.confirm).toHaveBeenCalledOnce();
+  ui.confirm.mockReturnValueOnce(true);
+  await ui.dismiss();
+  expect(ui.close).toHaveBeenCalledOnce();
+});
 it("reuses an exact saved idea, never just the title, and retries staging without a duplicate novel", async () => {
   const shelf = initial();
   shelf.ideas[0]!.versions.at(-1)!.draft = launchSeed;
   const ui = await mount(shelf, launchSeed, undefined, 1);
   ui.stageDraft.mockResolvedValueOnce(false);
-  await ui.click("保存创意并创建长篇");
+  await prepareSample(ui);
+  await ui.click("保存故事并创建长篇");
   expect(ui.staged).not.toHaveBeenCalled();
   await ui.click("把草稿放回刚建的书");
-  expect(ui.changeIdea).not.toHaveBeenCalled();
+  expect(ui.changeIdea).toHaveBeenCalledOnce();
   expect(ui.createBook).toHaveBeenCalledOnce();
   expect(ui.stageDraft).toHaveBeenCalledTimes(2);
   expect(ui.staged).toHaveBeenCalledExactlyOnceWith("book-new");
@@ -767,13 +860,15 @@ it("never launches after a failed save or an account change during creation", as
   };
   const ui = await mount(shelf, launchSeed, undefined, 1);
   ui.changeIdea.mockRejectedValueOnce(new Error("offline"));
-  await ui.click("保存创意并创建长篇");
+  await ui.click("保存创意，先试读第一章");
   expect(ui.createBook).not.toHaveBeenCalled();
+  expect(ui.chat.chatRuns).toHaveLength(0);
   ui.createBook.mockImplementationOnce(async () => {
     ui.listIdeas.mockResolvedValue({ ...shelf, shelfKey: "x".repeat(64) });
     return "book-new";
   });
-  await ui.click("保存创意并创建长篇");
+  await prepareSample(ui);
+  await ui.click("保存故事并创建长篇");
   expect(ui.createBook).toHaveBeenCalledOnce();
   expect(ui.stageDraft).not.toHaveBeenCalled();
   expect(ui.staged).not.toHaveBeenCalled();
@@ -783,7 +878,8 @@ it("retries against the created book even while the shelf list has not hydrated"
   const ui = await mount(initial(), launchSeed, undefined, 1);
   ui.books.splice(0);
   ui.stageDraft.mockResolvedValueOnce(false);
-  await ui.click("保存创意并创建长篇");
+  await prepareSample(ui);
+  await ui.click("保存故事并创建长篇");
   await ui.click("把草稿放回刚建的书");
   expect(ui.createBook).toHaveBeenCalledOnce();
   expect(ui.stageDraft).toHaveBeenCalledTimes(2);

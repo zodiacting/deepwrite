@@ -7,14 +7,10 @@ import {
   type Api,
   type Context,
   type Model,
-  type ProviderStreams,
   type SimpleStreamOptions,
   type ThinkingLevelMap
 } from "@earendil-works/pi-ai";
-import { anthropicMessagesApi } from "@earendil-works/pi-ai/api/anthropic-messages.lazy";
-import { googleGenerativeAIApi } from "@earendil-works/pi-ai/api/google-generative-ai.lazy";
-import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
-import { openAIResponsesApi } from "@earendil-works/pi-ai/api/openai-responses.lazy";
+import { providerStreams } from "./provider-streams";
 import {
   DEFAULT_CUSTOM_MODEL_CONTEXT_WINDOW,
   DEFAULT_CUSTOM_MODEL_MAX_TOKENS,
@@ -36,84 +32,33 @@ import {
   isGeminiOpenAIConfig,
   withGeminiOpenAIToolSignatures
 } from "./gemini-openai";
-import { withGeminiCacheAnchor } from "./gemini-cache-anchor";
+import {
+  isHajimiOpenAICompatibility,
+  providerPayloadHook
+} from "./provider-payload";
 import {
   resolveOpenAICompletionsCompat,
   resolveOpenAIResponsesCompat
 } from "./provider-completions-compat";
 import { isMaomaoProvider } from "./maomao-auth-token";
 import { createMaomaoWritingFetch } from "./maomao-writing-fetch";
-import {
-  appendDeepSeekWebSearchTool,
-  isNativeDeepSeekSearch
-} from "./deepseek-web-search";
+import { isNativeDeepSeekSearch } from "./deepseek-web-search";
 import { recoverUnnamedToolCalls } from "./tool-stream";
+
+export { isHajimiOpenAICompatibility };
 
 /** Streaming requests rely on idle timers and AbortSignal rather than OpenAI SDK's 10-minute default header timeout. */
 const DEFAULT_STREAMING_HEADER_TIMEOUT_MS = 60 * 60_000;
-const HAJIMI_PROVIDER_MARKER = /hajimi|哈基米|哈吉米/iu;
+type RuntimeOptions = ProviderRuntimeCompatibilityOptions & {
+  cacheRetention?: "none" | "short" | "long";
+  cacheSessionKey?: string;
+};
 
 type ProviderStreamFn = (
   model: Model<Api>,
   context: Context,
   options?: SimpleStreamOptions
 ) => ReturnType<StreamFn>;
-
-function providerStreams(
-  api: AgentProviderRuntimeConfig["api"]
-): ProviderStreams {
-  if (api === "openai-completions") {
-    return openAICompletionsApi();
-  }
-  if (api === "openai-responses") {
-    return openAIResponsesApi();
-  }
-  if (api === "anthropic-messages") {
-    return anthropicMessagesApi();
-  }
-  return googleGenerativeAIApi();
-}
-
-type ProviderRuntimeIdentity = Pick<
-  AgentProviderRuntimeConfig,
-  "api" | "provider" | "modelId" | "baseUrl"
-> &
-  Partial<Pick<AgentProviderRuntimeConfig, "requestModelId">>;
-
-export function isHajimiOpenAICompatibility(
-  config: ProviderRuntimeIdentity
-): boolean {
-  return (
-    config.api === "openai-completions" &&
-    [
-      config.provider,
-      config.modelId,
-      config.requestModelId ?? "",
-      config.baseUrl
-    ].some((value) => HAJIMI_PROVIDER_MARKER.test(value))
-  );
-}
-
-function disableParallelToolCalls(payload: unknown): unknown {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    return payload;
-  }
-  const request = payload as Record<string, unknown>;
-  if (!Array.isArray(request.tools) || request.tools.length === 0)
-    return payload;
-  return { ...request, parallel_tool_calls: false };
-}
-
-function isOfficialGoogleEndpoint(baseUrl: string): boolean {
-  try {
-    const hostname = new URL(baseUrl).hostname.toLowerCase();
-    return (
-      hostname === "googleapis.com" || hostname.endsWith(".googleapis.com")
-    );
-  } catch {
-    return false;
-  }
-}
 
 export function toPiThinkingLevel(
   level: ConfiguredThinkingLevel
@@ -137,7 +82,7 @@ export function buildWorkspaceProviderRuntimes(
   config: AgentProviderRuntimeConfig,
   temperature?: number,
   configuredThinkingLevel?: ConfiguredThinkingLevel,
-  compatibility: ProviderRuntimeCompatibilityOptions = {}
+  compatibility: RuntimeOptions = {}
 ): {
   model: Model<Api>;
   streamFn: ProviderStreamFn;
@@ -166,7 +111,7 @@ export function buildProviderRuntime(
   config: AgentProviderRuntimeConfig,
   temperature?: number,
   configuredThinkingLevel?: ConfiguredThinkingLevel,
-  compatibility: ProviderRuntimeCompatibilityOptions = {}
+  compatibility: RuntimeOptions = {}
 ): {
   model: Model<Api>;
   streamFn: ProviderStreamFn;
@@ -224,9 +169,6 @@ export function buildProviderRuntime(
     // model is text-only; silently dropping a user image is never acceptable.
     input: builtin?.input ?? ["text", "image"],
     cost: builtin?.cost ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-    // Unknown routes inherit the GPT-5.6 Sol capacity baseline so a missing
-    // catalog entry does not unnecessarily constrain long-form writing runs.
-    // A saved custom-model override always wins over catalog and baseline.
     contextWindow:
       config.contextWindow ??
       builtin?.contextWindow ??
@@ -245,10 +187,6 @@ export function buildProviderRuntime(
   const isOllamaProvider = isOllamaProviderName(config.provider);
   const isMaomao = isMaomaoProvider(config.provider);
   const serializeHajimiToolCalls = isHajimiOpenAICompatibility(config);
-  const geminiCacheAnchor =
-    isGeminiOpenAIConfig(config) && !isOfficialGoogleEndpoint(baseUrl);
-  const nativeWebSearch =
-    compatibility.webSearchEnabled && isNativeDeepSeekSearch(config);
   const streamFn = async (
     requestModel: Model<Api>,
     context: Context,
@@ -272,7 +210,50 @@ export function buildProviderRuntime(
       requestThinkingLevel === "off" &&
       !allowOff &&
       completionsCompat?.thinkingFormat === "zai";
-    const upstreamOnPayload = options?.onPayload;
+    const { cacheRetention, cacheSessionKey } = compatibility;
+    if (cacheRetention) {
+      const explicitlySupported =
+        requestModel.compat &&
+        "supportsLongCacheRetention" in requestModel.compat
+          ? requestModel.compat.supportsLongCacheRetention
+          : undefined;
+      const modelId = requestModel.id.toLowerCase();
+      const endpointHost = (() => {
+        try {
+          return new URL(config.baseUrl).hostname.toLowerCase();
+        } catch {
+          return "";
+        }
+      })();
+      const nativeOpenAi =
+        config.provider === "openai" &&
+        endpointHost === "api.openai.com" &&
+        (config.api === "openai-responses" || config.api === "openai-completions") &&
+        /^(?:gpt-4\.1|gpt-5|o3|o4)(?:[-.]|$)/u.test(modelId);
+      const nativeAnthropic =
+        config.provider === "anthropic" &&
+        endpointHost === "api.anthropic.com" &&
+        config.api === "anthropic-messages" &&
+        /^claude-(?:sonnet-4|opus-4|haiku-4|3-7-|3-5-)/u.test(modelId);
+      const supportsLong = explicitlySupported === true || nativeOpenAi || nativeAnthropic;
+      requestModel = {
+        ...requestModel,
+        compat: {
+          ...requestModel.compat,
+          supportsLongCacheRetention: supportsLong
+        }
+      };
+      streamOptions.cacheRetention =
+        cacheRetention === "long" && !supportsLong ? "short" : cacheRetention;
+    }
+    if (cacheSessionKey !== undefined)
+      streamOptions.sessionId = cacheSessionKey;
+    const hook = providerPayloadHook(config, requestModel, streamOptions, {
+      nativeSearch:
+        !!compatibility.webSearchEnabled && isNativeDeepSeekSearch(config),
+      serialize: serializeHajimiToolCalls
+    });
+    if (hook) streamOptions.onPayload = hook;
     const openCodeHeaders = openCodeRequestHeaders(options?.sessionId);
 
     // Main resolves account credentials before crossing into the Agent process.
@@ -307,30 +288,6 @@ export function buildProviderRuntime(
           : {}),
         ...(openCodeHeaders
           ? { headers: { ...options?.headers, ...openCodeHeaders } }
-          : {}),
-        ...(nativeWebSearch || serializeHajimiToolCalls || geminiCacheAnchor
-          ? {
-              onPayload: async (payload: unknown) => {
-                const transformed = upstreamOnPayload
-                  ? await upstreamOnPayload(payload, requestModel)
-                  : undefined;
-                let nextPayload =
-                  transformed === undefined ? payload : transformed;
-                if (nativeWebSearch) {
-                  nextPayload = appendDeepSeekWebSearchTool(
-                    nextPayload,
-                    config.api
-                  );
-                }
-                if (serializeHajimiToolCalls) {
-                  nextPayload = disableParallelToolCalls(nextPayload);
-                }
-                if (geminiCacheAnchor) {
-                  nextPayload = withGeminiCacheAnchor(nextPayload);
-                }
-                return nextPayload;
-              }
-            }
           : {}),
         ...(mandatoryZaiThinkingFallback ? { reasoning: "low" } : {}),
         ...(effectiveTemperature !== undefined

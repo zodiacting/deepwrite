@@ -16,6 +16,8 @@ export const EXTRAS_AGENT_IDS = [
   "long-book-transformation",
   "long-material-guide",
   "style-comparison",
+  "plot-fusion",
+  "plot-fusion-slice",
   "chat-normal",
   "chat-project",
   "chat-roleplay"
@@ -29,6 +31,7 @@ export type ExtrasAgentId = z.infer<typeof ExtrasAgentIdSchema>;
  * The other agents run one self-contained task per run.
  */
 export const EXTRAS_CONVERSATION_AGENT_IDS = [
+  "plot-fusion",
   "chat-normal",
   "chat-project",
   "chat-roleplay"
@@ -53,6 +56,8 @@ export const EXTRAS_AGENT_USAGE_MODULES = {
   "long-book-transformation": "long-book-transformation",
   "long-material-guide": "long-material-pack",
   "style-comparison": "style-comparison",
+  "plot-fusion": "assistant-chat",
+  "plot-fusion-slice": "assistant-chat",
   "chat-normal": "assistant-chat",
   "chat-project": "assistant-chat",
   "chat-roleplay": "assistant-chat"

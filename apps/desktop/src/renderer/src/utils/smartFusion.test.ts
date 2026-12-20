@@ -869,3 +869,22 @@ it("checks all independent removal verdicts against this story, not the synopsis
     expect(read([{ ...a, ...bad }, b])).toBeUndefined();
   expect(read([a])).toBeUndefined();
 });
+
+it("treats the author's selected material order as the causal plot spine", () => {
+  const a = { ...bookSelection(shelfBooks[0]!.workId)!, selected: true };
+  const b = { ...bookSelection(shelfBooks[1]!.workId)!, selected: true };
+  const c = { ...bookSelection(shelfBooks[2]!.workId)!, selected: true };
+  const forward = blendPrompt([a, b, c], "年代文", "", false)!;
+  const reordered = blendPrompt([c, a, b], "年代文", "", false)!;
+  expect(forward.data.ingredients.map((item) => item.focus)).toEqual([
+    a.focus,
+    b.focus,
+    c.focus
+  ]);
+  expect(reordered.data.ingredients.map((item) => item.focus)).toEqual([
+    c.focus,
+    a.focus,
+    b.focus
+  ]);
+  expect(reordered.message).toContain("必须保留列表顺序");
+});

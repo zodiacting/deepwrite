@@ -13,7 +13,9 @@ import {
   runtime
 } from "../composables/useAgentConversation.test-support";
 import { activate, renderBindings } from "./bookBindings.test-support";
-import SmartFusion from "./SmartFusion.vue";
+import FusionProgressPanel from "./FusionProgress.vue";
+import { savedReference } from "../utils/fusionEvidence";
+import type { LongBookAnalysisSource } from "@maomaoxiezuo/contracts/renderer";
 vi.mock("./PopupSelect.vue", () => ({
   default: {
     inheritAttrs: false,
@@ -106,9 +108,16 @@ async function mount() {
     })),
     defaultModelId: "saved"
   });
-  const view = renderBindings(SmartFusion, {
+  const add = vi.fn();
+  const view = renderBindings(FusionProgressPanel, {
     api,
-    books: [],
+    onAdd: add,
+    blocked: false,
+    rows: [],
+    shelfKey: "a".repeat(64),
+    books: books.map((book) =>
+      savedReference(book as unknown as LongBookAnalysisSource)
+    ),
     settings
   });
   cleanup.push(() => view.app.unmount());
@@ -175,14 +184,10 @@ async function mount() {
     for (const fn of listeners) fn(event);
     await nextTick();
   }
-  expect(button("多选 TXT（最多 5 本）")).toBeUndefined();
-  await click("用自己的书");
-  expect(button("让 AI 从书里找梗")).toBeUndefined();
-  await click("多选 TXT（最多 5 本）");
-  await click("让 AI 从书里找梗");
   await vi.waitFor(() => expect(button(start)).toBeDefined());
   return {
     view,
+    add,
     settings,
     button,
     field,
@@ -216,20 +221,13 @@ it("requires one scoped confirmation, pauses after the in-flight page, then resu
   await ui.finish(1, findings[1]);
   expect((await ui.waitRun(2)).conversation?.message).toContain("后文第0册");
   await ui.click(take);
-  expect(ui.button("融合成新故事").props.disabled).toBe(true);
-  await ui.click("选用");
-  await ui.click("锁定，必须保留");
-  await ui.click("选用");
+  await vi.waitFor(() => expect(ui.add).toHaveBeenCalledTimes(2));
+  expect(ui.add.mock.calls.map(([row]) => row.clip.text)).toEqual(
+    expect.arrayContaining(texts)
+  );
   await ui.finish(2, {});
   await ui.finish(3, {});
   await vi.waitFor(() => expect(ui.saved.get("book_1")?.completed).toBe(2));
-  expect(ui.button("解锁")).toBeDefined();
-  expect(ui.button("融合成新故事").props.disabled).toBe(true);
-  const genre = ui.field("genre");
-  genre.value = "年代文";
-  genre.dispatchEvent(new Event("input"));
-  await nextTick();
-  expect(ui.button("融合成新故事").props.disabled).toBe(false);
   expect(ui.chat.chatRuns).toHaveLength(4);
 });
 it("stops at a one-request budget, does not checkpoint unsupported quotations, and does not silently retry", async () => {

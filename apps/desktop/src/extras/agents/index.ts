@@ -14,6 +14,14 @@ import { ExtrasAgentConfigStore } from "./config-store";
 import { runExtrasAgent, type ExtrasAgentRunDependencies } from "./run-service";
 import { handleLongBookSourceCommands } from "./sources/long-book-source-commands";
 import { handleShortBookSourceCommands } from "./sources/short-book-source-commands";
+import { PlotFusionSessionStore } from "./plot-fusion/session-store";
+import { handlePlotFusionCommands } from "./plot-fusion/commands";
+import { PlotFusionSourceReader } from "./plot-fusion/source-reader";
+import {
+  PlotFusionReferenceLibrary,
+  type AuthService
+} from "./plot-fusion/reference-library";
+import { registerPlotFusionRuntimeCache } from "./plot-fusion/runtime-cache";
 
 export interface ExtrasAgentCommandContext extends Omit<
   ExtrasAgentRunDependencies,
@@ -64,8 +72,25 @@ async function handleConfigCommand(
  * Main-side entry of the "更多功能" agent service: profile settings, runs,
  * and the source imports the analyses read from.
  */
-export function createExtrasAgentService(userDataPath: string) {
+export function createExtrasAgentService(
+  userDataPath: string,
+  options: {
+    auth?: AuthService;
+    getAccountId?: () => Promise<string | null>;
+  } = {}
+) {
+  const getAccountId = options.getAccountId ?? (async () => null);
   const configStore = new ExtrasAgentConfigStore(userDataPath);
+  const plotFusionStore = new PlotFusionSessionStore(
+    userDataPath,
+    getAccountId
+  );
+  const plotFusionLibrary = new PlotFusionReferenceLibrary(userDataPath, {
+    getAccountId,
+    ...(options.auth ? { auth: options.auth } : {})
+  });
+  registerPlotFusionRuntimeCache(plotFusionStore);
+  registerPlotFusionRuntimeCache(plotFusionLibrary);
   return {
     configStore,
     async handle(
@@ -77,6 +102,11 @@ export function createExtrasAgentService(userDataPath: string) {
           {
             ...context,
             configStore: () => configStore,
+            plotFusionStore,
+            plotFusionReader: new PlotFusionSourceReader(
+              context,
+              plotFusionLibrary
+            ),
             resolveDecomposition: (task) =>
               resolveDecompositionTask(context, command, task),
             resolveTransformation: (task, capacity) =>
@@ -115,6 +145,12 @@ export function createExtrasAgentService(userDataPath: string) {
         );
       }
       return (
+        (await handlePlotFusionCommands(
+          context,
+          plotFusionStore,
+          command,
+          plotFusionLibrary
+        )) ??
         (await handleLongMaterialPackCommands(context, command)) ??
         (await handleTransformationCommands(context, command)) ??
         (await handleDecompositionCommands(context, configStore, command)) ??

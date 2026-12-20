@@ -1,3 +1,5 @@
+export * from "./plot-fusion";
+export * from "./plot-fusion-api";
 export * from "./api";
 export * from "./budget";
 export * from "./chat";
@@ -6,3 +8,4 @@ export * from "./ids";
 export * from "./outputs";
 export * from "./profiles";
 export * from "./tasks";
+export * from "./plot-fusion-reference";

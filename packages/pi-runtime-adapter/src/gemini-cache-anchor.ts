@@ -102,6 +102,36 @@ export function withGeminiCacheAnchor(payload: unknown): unknown {
     }
   ];
 
+  const first = record(messages[firstUserIndex]);
+  const parts = first?.content;
+  const head = Array.isArray(parts) ? record(parts[0]) : undefined;
+  if (
+    first &&
+    Array.isArray(parts) &&
+    parts.length > 1 &&
+    head?.type === "text" &&
+    typeof head.text === "string" &&
+    /^\s*<fusion_source_corpus(?=[\s>])/u.test(head.text) &&
+    parts.slice(1).every((part) => {
+      const block = record(part);
+      return (
+        (block?.type === "text" && typeof block.text === "string") ||
+        block?.type === "image_url"
+      );
+    })
+  ) {
+    return {
+      ...request,
+      messages: [
+        ...messages.slice(0, firstUserIndex),
+        { ...first, content: [head] },
+        ...anchorMessages,
+        { ...first, content: parts.slice(1) },
+        ...messages.slice(firstUserIndex + 1)
+      ]
+    };
+  }
+
   return {
     ...request,
     messages: [

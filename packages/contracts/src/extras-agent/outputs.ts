@@ -1,3 +1,4 @@
+import { PlotFusionSliceCatalogSchema } from "./plot-fusion";
 import {
   BookIdentityFieldSchema,
   BookIdentityIdSchema
@@ -21,8 +22,14 @@ import { ExtrasAgentIdSchema } from "./ids";
 
 const UnitIdSchema = z.string().trim().min(1).max(120);
 
+export const PlotFusionSliceOutputSchema = z.strictObject({
+  kind: z.literal("plot-fusion-slice"),
+  catalog: PlotFusionSliceCatalogSchema,
+  truncated: z.boolean().optional()
+});
 /** A structured result an extras agent hands back for the user to review. */
 export const ExtrasAgentOutputSchema = z.discriminatedUnion("kind", [
+  PlotFusionSliceOutputSchema,
   z
     .object({
       kind: z.literal("long-book-transformation"),

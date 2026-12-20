@@ -100,6 +100,17 @@ const teams = new AgentTeamConfigStore(
 const activeRuns = new Map(),
   terminalRuns = new Set(),
   pendingUsageContexts = new Map();
+export function assertWebAgentAllowed(command) {
+  const agentId =
+    command?.payload?.task?.agentId ??
+    command?.payload?.agentId ??
+    command?.payload?.profileId;
+  if (
+    ["extrasAgent.run", "extrasAgentConfig.list", "extrasAgentConfig.save", "extrasAgentConfig.reset"].includes(command?.type) &&
+    ["plot-fusion", "plot-fusion-slice"].includes(agentId)
+  )
+    throw new Error("融梗智能体仅限桌面端使用，Web Worker 已拒绝该请求。");
+}
 const analysis = backgroundAnalysis(api, directory);
 const decomposition = backgroundDecomposition(api);
 const transformation = backgroundTransformation(api);
@@ -188,6 +199,7 @@ function broadcastEvent(raw) {
 }
 async function requestCommand(name, raw) {
   const command = CommandEnvelopeSchema.parse(raw);
+  assertWebAgentAllowed(command);
   if (name === "agent" && !services.has("agent"))
     await import("../../src/utilities/agent-entry.ts");
   const service = services.get(name);

@@ -1,0 +1,456 @@
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { gunzipSync } from "node:zlib";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  assertBucketPrivateForWrites,
+  assertObjectAclPrivate,
+  assertAnonymous403,
+  orderPublishObjects,
+  parseArgs,
+  publishFusionReference
+} from "../../../../scripts/maomao-release/publish-fusion-reference-cos.mjs";
+import { assertBucketPrivateForWrites } from "../../../../scripts/maomao-release/publish-fusion-library-cos.mjs";
+import {
+  buildBookObject,
+  sha256
+} from "../../../../scripts/maomao-release/fusion-reference-package.mjs";
+
+let root;
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  if (root) await rm(root, { recursive: true, force: true });
+});
+
+async function fixture() {
+  root = await mkdtemp(join(tmpdir(), "fusion-reference-publish-test-"));
+  const booksDir = join(root, "books");
+  await mkdir(booksDir);
+  await writeFile(join(booksDir, "测试书.txt"), "fixture book");
+  const sourceScenes = { books: [] };
+  const runtime = {
+    readSource: async (path) => ({
+      name: path.split("/").at(-1),
+      chapters: [
+        {
+          order: 1,
+          title: "第一章",
+          text: "一段用于测试的书稿。",
+          charCount: 11
+        }
+      ]
+    }),
+    getEditionId: () => "edition-test"
+  };
+  return { booksDir, sourceScenes, runtime };
+}
+
+it("dry-run builds and validates the package without constructing COS", async () => {
+  const f = await fixture();
+  const createCos = vi.fn(() => {
+    throw new Error("dry-run must not construct COS");
+  });
+  const loadCosEnv = vi.fn();
+  const output = vi.fn();
+  vi.stubEnv(
+    "MAOMAO_FUSION_REFERENCE_COS_PREFIX",
+    "private/fusion-reference-library/v1"
+  );
+
+  const result = await publishFusionReference(
+    ["--books-dir", f.booksDir, "--version", "1.0.0", "--dry-run"],
+    {
+      sourceScenes: f.sourceScenes,
+      runtime: f.runtime,
+      createCos,
+      loadCosEnv,
+      log: output
+    }
+  );
+
+  expect(result.stats).toMatchObject({
+    bookCount: 1,
+    chapters: 1,
+    uniqueBlobs: 1
+  });
+  expect(result.manifest).toMatchObject({
+    schemaVersion: 1,
+    releaseSeq: 1,
+    bookCount: 1
+  });
+  expect(
+    result.objects.every((object) => object.key.startsWith("private/"))
+  ).toBe(true);
+  expect(createCos).not.toHaveBeenCalled();
+  expect(loadCosEnv).not.toHaveBeenCalled();
+  expect(output).toHaveBeenCalledOnce();
+});
+
+it("rejects public or unsafe prefixes and orders immutable uploads by dependency", () => {
+  expect(() => parseArgs(["--books-dir"])).toThrow();
+  expect(parseArgs(["--concurrency", "1"]).concurrency).toBe(1);
+  expect(() => parseArgs(["--concurrency", "33"])).toThrow(/1 到 32/);
+  vi.stubEnv("MAOMAO_FUSION_REFERENCE_COS_PREFIX", "updates/public");
+  expect(() => parseArgs(["--dry-run"])).not.toThrow();
+  const objects = [
+    { key: "private/fusion-reference-library/v1/catalogs/1-a.json.gz" },
+    { key: "private/fusion-reference-library/v1/books/b/e/index.json.gz" },
+    { key: "private/fusion-reference-library/v1/blobs/ch/a.txt.gz" }
+  ];
+  expect(
+    orderPublishObjects(objects, "private/fusion-reference-library/v1").map(
+      (row) => row.key
+    )
+  ).toEqual([objects[2].key, objects[1].key, objects[0].key]);
+  expect(() => orderPublishObjects(objects, "updates/public")).toThrow(/私有/);
+});
+
+it("rejects anonymous bucket writes in lowercase policy fields and private-prefix escapes", async () => {
+  expect(() => assertBucketPrivateForWrites(
+    { ACL: "private", Grants: [] },
+    JSON.stringify({ statement: [{ effect: "Allow", principal: "*", action: "cos:PutObject", resource: "*" }] }),
+    "fixture-bucket"
+  )).toThrow(/anonymous write/);
+  expect(() => assertBucketPrivateForWrites({ ACL: "private", Grants: [] }, "not-json", "fixture-bucket")).toThrow(/JSON/);
+  expect(() => assertObjectAclPrivate({ Grants: [{ Grantee: { URI: "http://.../AllUsers" } }] }, "private/key")).toThrow(/公开 ACL/);
+  vi.stubEnv("MAOMAO_FUSION_REFERENCE_COS_PREFIX", "private/other/v1");
+  const f = await fixture();
+  await expect(publishFusionReference(["--books-dir", f.booksDir, "--version", "1.0.0", "--dry-run"], {
+    sourceScenes: f.sourceScenes, runtime: f.runtime, log: vi.fn()
+  })).rejects.toThrow(/必须位于 private/);
+});
+
+it("requires an anonymous GET to fail with exactly 403", async () => {
+  const fetcher = vi.fn(async () => new Response(null, { status: 403 }));
+  await expect(
+    assertAnonymous403("https://example.test/private/object", fetcher)
+  ).resolves.toBe(true);
+  expect(fetcher).toHaveBeenCalledWith(
+    "https://example.test/private/object",
+    expect.objectContaining({
+      method: "GET",
+      redirect: "error",
+      cache: "no-store"
+    })
+  );
+  await expect(
+    assertAnonymous403(
+      "https://example.test/private/object",
+      async () => new Response(null, { status: 200 })
+    )
+  ).rejects.toThrow(/403/);
+});
+
+it("uploads blobs, indexes and catalog as private objects, then switches the manifest last", async () => {
+  const f = await fixture();
+  vi.stubEnv(
+    "MAOMAO_FUSION_REFERENCE_COS_PREFIX",
+    "private/fusion-reference-library/v1"
+  );
+  const stored = new Map();
+  const putOrder = [];
+  let deleteCalls = 0;
+  let transientHeadFailures = 1;
+  const missing = () =>
+    Object.assign(new Error("missing"), { statusCode: 404, code: "NoSuchKey" });
+  const cos = {
+    getBucketAcl(_params, callback) {
+      callback(null, { ACL: "private", Grants: [] });
+    },
+    getBucketPolicy(_params, callback) {
+      callback(null, { Policy: { Statement: [] } });
+    },
+    getObject({ Key }, callback) {
+      const body = stored.get(Key);
+      callback(body ? null : missing(), body ? { Body: body } : undefined);
+    },
+    headObject({ Key }, callback) {
+      if (transientHeadFailures-- > 0) {
+        callback(
+          Object.assign(new Error("temporary network reset"), {
+            code: "ECONNRESET"
+          })
+        );
+        return;
+      }
+      callback(
+        stored.has(Key) ? null : missing(),
+        stored.has(Key) ? {} : undefined
+      );
+    },
+    putObject({ Key, Body, ACL, Headers }, callback) {
+      putOrder.push({ key: Key, acl: ACL, headers: Headers });
+      if (Headers?.["If-None-Match"] === "*" && stored.has(Key)) {
+        callback(Object.assign(new Error("precondition failed"), { statusCode: 412, code: "PreconditionFailed" }));
+        return;
+      }
+      stored.set(Key, Buffer.from(Body));
+      callback(null, {});
+    },
+    deleteObject({ Key }, callback) {
+      deleteCalls += 1;
+      stored.delete(Key);
+      callback(null, {});
+    }
+  };
+  const result = await publishFusionReference(
+    ["--books-dir", f.booksDir, "--version", "1.0.0"],
+    {
+      sourceScenes: f.sourceScenes,
+      runtime: f.runtime,
+      credentials: {
+        secretId: "invalid-test-id",
+        secretKey: "invalid-test-key"
+      },
+      config: { bucket: "fixture-bucket", region: "test-region" },
+      createCos: () => cos,
+      fetcher: async () => new Response(null, { status: 403 }),
+      concurrency: 1,
+      log: vi.fn()
+    }
+  );
+
+  expect(putOrder.at(-1)?.key).toBe(
+    "private/fusion-reference-library/v1/manifest.json"
+  );
+  expect(putOrder.every((row) => row.acl === "private")).toBe(true);
+  const claimRow = putOrder.find((row) => row.key.endsWith("/releases/1.claim.json"));
+  expect(claimRow).toMatchObject({
+    acl: "private",
+    headers: { "If-None-Match": "*" }
+  });
+  expect(JSON.parse(stored.get(claimRow.key).toString("utf8"))).toMatchObject({
+    releaseSeq: 1,
+    version: "1.0.0",
+    catalogKey: expect.stringContaining("/catalogs/"),
+    catalogSha256: expect.any(String),
+    claimToken: expect.any(String),
+    claimedAt: expect.any(String)
+  });
+  expect(putOrder.find((row) => row.key.endsWith("/manifest.json"))?.headers).toEqual({ "If-None-Match": "*" });
+  expect(deleteCalls).toBe(0);
+  const immutable = putOrder
+    .map((row) => row.key)
+    .filter((key) => key.includes("/blobs/ch/") || key.includes("/books/") || key.includes("/catalogs/"));
+  expect(immutable.findIndex((key) => key.includes("/books/"))).toBeGreaterThan(
+    immutable.findIndex((key) => key.includes("/blobs/ch/"))
+  );
+  expect(immutable.at(-1)).toContain("/catalogs/");
+  expect(
+    JSON.parse(
+      stored.get("private/fusion-reference-library/v1/manifest.json").toString()
+    ).catalogSha256
+  ).toBe(result.manifest.catalogSha256);
+});
+
+
+it("atomically claims a release sequence so a concurrent publisher cannot overwrite the manifest", async () => {
+  const f = await fixture();
+  vi.stubEnv("MAOMAO_FUSION_REFERENCE_COS_PREFIX", "private/fusion-reference-library/v1");
+  const stored = new Map();
+  const missing = () => Object.assign(new Error("missing"), { statusCode: 404, code: "NoSuchKey" });
+  let firstManifestStarted;
+  const manifestStarted = new Promise((resolvePromise) => { firstManifestStarted = resolvePromise; });
+  let releaseManifest;
+  const manifestGate = new Promise((resolvePromise) => { releaseManifest = resolvePromise; });
+  let gatedManifest = false;
+  let claimAttempts = 0;
+  let deleteCalls = 0;
+  const cos = {
+    getBucketAcl(_p, cb) { cb(null, { ACL: "private", Grants: [] }); },
+    getBucketPolicy(_p, cb) { cb(null, { Policy: { Statement: [] } }); },
+    getObject({ Key }, cb) {
+      const body = stored.get(Key);
+      cb(body ? null : missing(), body ? { Body: body } : undefined);
+    },
+    headObject({ Key }, cb) { cb(stored.has(Key) ? null : missing(), stored.has(Key) ? {} : undefined); },
+    getObjectAcl(_p, cb) { cb(null, { Grants: [] }); },
+    putObject({ Key, Body, Headers }, cb) {
+      if (Key.endsWith(".claim.json")) claimAttempts += 1;
+      if (Headers?.["If-None-Match"] === "*" && stored.has(Key)) {
+        cb(Object.assign(new Error("precondition failed"), { statusCode: 412, code: "PreconditionFailed" }));
+        return;
+      }
+      if (Key.endsWith("/manifest.json") && !gatedManifest) {
+        gatedManifest = true;
+        firstManifestStarted();
+        void manifestGate.then(() => {
+          stored.set(Key, Buffer.from(Body));
+          cb(null, {});
+        });
+        return;
+      }
+      stored.set(Key, Buffer.from(Body));
+      cb(null, {});
+    },
+    deleteObject({ Key }, cb) { deleteCalls += 1; stored.delete(Key); cb(null, {}); }
+  };
+  const dependencies = {
+    sourceScenes: f.sourceScenes,
+    runtime: f.runtime,
+    credentials: { secretId: "invalid-test-id", secretKey: "invalid-test-key" },
+    config: { bucket: "fixture-bucket", region: "test-region" },
+    createCos: () => cos,
+    fetcher: async () => new Response(null, { status: 403 }),
+    concurrency: 1,
+    log: vi.fn()
+  };
+  const first = publishFusionReference(["--books-dir", f.booksDir, "--version", "1.0.0"], dependencies);
+  await manifestStarted;
+  const second = publishFusionReference(["--books-dir", f.booksDir, "--version", "2.0.0"], dependencies);
+  await expect(second).rejects.toThrow(/并发发布冲突.*releaseSeq.*认领/);
+  releaseManifest();
+  const firstResult = await first;
+  const manifestKey = "private/fusion-reference-library/v1/manifest.json";
+  expect(JSON.parse(stored.get(manifestKey).toString("utf8"))).toMatchObject({
+    releaseSeq: firstResult.manifest.releaseSeq,
+    version: "1.0.0"
+  });
+  expect(claimAttempts).toBe(2);
+  expect(stored.has("private/fusion-reference-library/v1/releases/1.claim.json")).toBe(true);
+  expect(deleteCalls).toBe(0);
+});
+
+it("refuses to switch the manifest when a skipped object has a public ACL", async () => {
+  const f = await fixture();
+  vi.stubEnv("MAOMAO_FUSION_REFERENCE_COS_PREFIX", "private/fusion-reference-library/v1");
+  const missing = Object.assign(new Error("missing"), { statusCode: 404, code: "NoSuchKey" });
+  const puts = [];
+  const cos = {
+    getBucketAcl(_p, cb) { cb(null, { ACL: "private", Grants: [] }); },
+    getBucketPolicy(_p, cb) { cb(null, { Policy: { Statement: [] } }); },
+    getObject({ Key }, cb) { cb(Key.endsWith("manifest.json") ? missing : null, {}); },
+    headObject(_p, cb) { cb(null, {}); },
+    getObjectAcl(_p, cb) { cb(null, { Grants: [{ Grantee: { URI: "http://.../AllUsers" } }] }); },
+    putObject({ Key }, cb) { puts.push(Key); cb(null, {}); }
+  };
+  await expect(publishFusionReference(["--books-dir", f.booksDir, "--version", "1.0.0"], {
+    sourceScenes: f.sourceScenes,
+    runtime: f.runtime,
+    credentials: { secretId: "invalid-test-id", secretKey: "invalid-test-key" },
+    config: { bucket: "fixture-bucket", region: "test-region" },
+    createCos: () => cos,
+    log: vi.fn()
+  })).rejects.toThrow(/公开 ACL/);
+  expect(puts).not.toContain("private/fusion-reference-library/v1/manifest.json");
+});
+
+it("matches scene cards only to the same edition and verifies code-point ranges", async () => {
+  root = await mkdtemp(join(tmpdir(), "fusion-reference-scenes-test-"));
+  const editionId = "edition-test";
+  const workId = `src-${createHash("sha256").update(`shelf:${editionId}`).digest("hex").slice(0, 20)}`;
+  const text = "🐈前置行动和账本。尾声";
+  const quote = "行动和账本";
+  const start = Array.from(text.slice(0, text.indexOf(quote))).length;
+  const scenes = {
+    books: [
+      {
+        workId,
+        title: "测试书",
+      chapters: 3,
+        traces: [
+          {
+            label: "拆账",
+            move: "分清收入和成本",
+          steps: [
+            { n: 1, quote, event: "分账", start },
+            { n: 3, quote: "末章证据", event: "收束", start: 0 }
+          ]
+          }
+      ],
+      episodes: { label: "末章兑现", steps: [{ n: 3, quote: "末章证据", event: "落账", start: 0 }] }
+      }
+    ]
+  };
+  const book = {
+    title: "测试书",
+    author: "测试作者",
+    genre: "测试",
+    editionId,
+    chapters: [
+      { order: 1, title: "第一章", text, charCount: Array.from(text).length },
+      { order: 2, title: "第二章", text: "中间", charCount: 3 },
+      { order: 3, title: "末章", text: "末章证据", charCount: 4 }
+    ]
+  };
+  await mkdir(join(root, "objects"), { recursive: true });
+  await mkdir(join(root, "other"), { recursive: true });
+  await mkdir(join(root, "misaligned"), { recursive: true });
+  const built = await buildBookObject(
+    book,
+    "private/fusion-reference-library/v1",
+    join(root, "objects"),
+    scenes
+  );
+  expect(built.cardCount).toBe(2);
+  const indexObject = built.objectRows.find((object) =>
+    object.key.includes("/books/")
+  );
+  const index = JSON.parse(
+    gunzipSync(await readFile(indexObject.path)).toString("utf8")
+  );
+  expect(index.cards[0].ranges[0]).toMatchObject({
+    chapterId: index.chapters[0].chapterId,
+    startCodePoint: start,
+    endCodePoint: start + Array.from(quote).length,
+    sha256: sha256(quote)
+  });
+  expect(index.cards[0].ranges[1].chapterId).toBe(index.chapters[2].chapterId);
+  expect(index.cards[1].ranges[0].chapterId).toBe(index.chapters[2].chapterId);
+  const wrongEdition = await buildBookObject(
+    { ...book, editionId: "other-edition" },
+    "private/fusion-reference-library/v1",
+    join(root, "other"),
+    scenes
+  );
+  expect(wrongEdition.cardCount).toBe(0);
+
+  const sourceBook = scenes.books[0];
+  const sourceTrace = sourceBook.traces[0];
+  const misaligned = {
+    books: [
+      {
+        ...sourceBook,
+        traces: [
+          {
+            ...sourceTrace,
+            steps: [{ n: 1, quote, event: "分账", start: start + 1 }]
+          }
+        ]
+      }
+    ]
+  };
+  const rejected = await buildBookObject(
+    book,
+    "private/fusion-reference-library/v1",
+    join(root, "misaligned"),
+    misaligned
+  );
+  expect(rejected.cardCount).toBe(1);
+  expect(rejected.unmatchedCards).toBe(1);
+});
+
+it("maps one-based printed chapters across an explicit synthetic preface", async () => {
+  root = await mkdtemp(join(tmpdir(), "fusion-reference-preface-test-"));
+  const editionId = "edition-preface";
+  const workId = `src-${createHash("sha256").update(`shelf:${editionId}`).digest("hex").slice(0, 20)}`;
+  const quote = "第1章里的唯一证据";
+  const text = `开头${quote}结尾`;
+  const start = Array.from(text.slice(0, text.indexOf(quote))).length;
+  await mkdir(join(root, "objects"), { recursive: true });
+  const built = await buildBookObject({
+    title: "带前言的测试书", author: "测试作者", genre: "测试", editionId,
+    chapters: [
+      { order: 1, title: "正文前内容", text: "前言内容", charCount: 4 },
+      { order: 2, title: "第1章 正文", text, charCount: Array.from(text).length }
+    ]
+  }, "private/fusion-reference-library/v1", join(root, "objects"), {
+    books: [{ workId, title: "带前言的测试书", chapters: 1, scenes: [["1", "第1章 正文", start, quote, 0, 0, 0, 1, "early", "测试卡"]], words: [] }]
+  });
+  const indexObject = built.objectRows.find((object) => object.key.includes("/books/"));
+  const index = JSON.parse(gunzipSync(await readFile(indexObject.path)).toString("utf8"));
+  expect(index.cards).toHaveLength(1);
+  expect(index.cards[0].ranges[0].chapterId).toBe(index.chapters[1].chapterId);
+});

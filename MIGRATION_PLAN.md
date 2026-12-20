@@ -1,5 +1,88 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+<a id="fusion-225"></a>
+
+## 2026-12-20 毛毛写作 2.2.5 · Windows x64 桌面发布
+
+- **范围**：以 2.2.4 为回退基线，提交当前对话式融梗、剧情树与当前稿、授权和多轮上下文保护，以及配套测试和工具。只更新既有桌面 COS 源，不推送 Git，不部署 Web、技能或参考书库，不操作用户作品与登录资料。下文“未发布”标记保留各阶段当时状态。
+- **发布与核验**：沿用 [Windows 发布手册](scripts/maomao-release/README.md) 的默认构建、预算、安装包内容和 SHA 校验，不启用全量测试。安装包和差分文件先传，`update.json` 最后切换；核对公网文件与本地一致后再单独提交清单。同步 [Web 迁移基线](docs/migration/web-migration-checklist.md)。
+- **发布前证据**：类型、Renderer 边界与本地化检查通过，前次记录的 `compact.ts` 类型错误未复现。融梗和缓存等 26 个文件 194 项、发布流程 2 个文件 19 项通过。缓存测试使用内置模型目录和模拟请求，不向模型服务发起真实请求。
+- **人工验收与回退**：Windows 旧版发现更新、安装重启、真实模型多轮改稿和作者连续体验另验。若分发异常，核实 2.2.4 安装包仍可下载后恢复其三份 COS 清单以暂停分发；已升级设备不自动降级。保留用户会话与作品。
+
+## 2026-12-19 对话融梗独立审计修复（v2.2.4 工作树，未发布）
+
+- **来源与范围**：按只读审计 P1-01/02/03/07/08/09、P2-01～06、07 文案及 10a/c，在现有 Main、contracts、扩展输出与工作台内修复。无新增依赖、IPC 或 Web 能力；不涉及发布器、模型内核和服务端部署。
+- **数据边界**：认证服务统一通知登录、换号与自然过期。异步读写绑定账号代次；明确拒绝中断请求，清除该账号参考数据及私有重放，不以缓存替代授权。章节签发按每批 8 本/64 键，兼容摘要索引。公开历史与 `wire-cache` 分离；原会话读时剥离旧重放字段，缺少可信重放数据则下一轮重建，不清作者历史。无安全存储时私有内容只驻内存。
+- **作者侧**：树授权统一按祖先及互斥分支判断；按实际版次和章节合并重叠正文，保留情节点身份。预算按代，切片截断保留原回答并可重试。改稿按会话、版本和轮次锁定目标，收到保存回执后才结束替换。文件计数与迁移边界见 [Web 迁移账本](docs/migration/web-migration-checklist.md) §0.4、§1.2、§2.3、§4.2。
+- **2026-12-20 本轮复核**：指定契约、Main、Preload、扩展输出、工作台及 Web 迁移 Vitest 共 16 个文件、112 项通过；`pnpm lint:boundary`、`pnpm lint:i18n`、定向 ESLint、`git diff --check` 通过。`pnpm typecheck` 在并行内核 `kernel/context/compact.ts:200` 报 TS2345，需内核负责人修复后复核；独立 contracts、shared 类型检查通过。
+- **回退与验收**：仅逐文件撤回本轮增量，保留可见会话和其他在途工作；不得将私有重放回填明文，旧版如依赖该字段需停用重放并重新授权。自动回归使用隔离目录、虚构账号与 Vue 组件；真实桌面、线上签发、模型缓存命中与作者连续体验待人工验收。
+
+## 2026-12-19 对话融梗加固、当前稿与私有参考书库（v2.2.4 工作树，未发布）
+
+- **范围与缺陷闭环**：补齐上一阶段验收中发现的类型与回归缺口。修复参考书库模块导入时的 Electron 副作用（鉴权 Main 注入、`safeStorage` 按需导入）；保证无变化追问仅发送指令块、不重发 L1；保留重建前可见轮次并仅按 `contextGeneration` 过滤模型上下文；修正账号子目录断言。同步更新切片 `jobId`、工具注册为空、generation/profile hash 缓存隔离、14 个 `plotFusion` 契约与 Preload 双向校验、严格非法载荷校验，以及四个 provider 的无邻章工具断言。
+- **当前稿与官方书库**：接通右侧「当前稿」版本选择、采纳回复、段落局部改写目标、修改前后预览及作者确认后的本地无损替换；选材池纳入官方参考书目录刷新与筛选、后台预取就绪度、缺章提示/重试。增加按同版工作识别并精确对齐剧情卡、code point 范围核验的私有 COS 发布器和 `fusion-reference:publish` 命令。对象仅允许 `private/fusion-reference-library/v1` 前缀并显式 `ACL: private`；本轮只做本地 dry-run 与测试，未执行真实 COS 上传或公开发布。
+- **迁移与安全边界**：继续由 `SmartFusion.vue` 单入口承载，不恢复 `FusionIncubator*`/`FusionFactory.vue` 以外的业务入口，不新增 Web 路由；`plotFusion` Preload 从 12 增至 14，桌面 Preload 叶方法总量更新为 306。参考书签名 URL、令牌不进入 Renderer 日志或模型；仅按作者授权向模型发送所选原文；账号分区缓存及缺章状态留在现有 Main/Preload 契约内。详细登记见 `docs/migration/web-migration-checklist.md` §0.4、§1.2、§2.3、§4.2。
+- **验证**：定向 Plot Fusion / 契约 / 缓存 / Preload / 发布器 / Web migration 测试 19 个文件、110 项通过；类型检查、边界/i18n 与格式/ESLint、生产构建结果以本节最终回归命令完成后的结果补记。真实桌面、在线模型、实际 COS 读写与作者连续体验仍须在授权环境中单独验收。
+- **回退**：仅回退本阶段涉及的 `plot-fusion` 工作台、契约、Main/Preload、运行时缓存保护、发布器和迁移文档增量；保留已有 `README.md`、`FusionIncubator*`、`FusionFactory.vue` 及其他工作区修改，不使用整仓重置。不得删除用户缓存或运行真实 COS 写入作为回退手段。
+
+## 2026-12-19 对话融梗工作台阶段二（v2.2.4 工作树，未发布）
+
+- **范围与入口**：按工作台方案以 `components/SmartFusion.vue` 直接导出 `extras/plot-fusion/PlotFusionWorkbench.vue`，不提供旧版切换。保留 Shell 的 props、事件和 `.smart-fusion` 焦点恢复标记。五类来源经阶段一 API 预览和选取；左侧对话、右侧选材/剧情树可调宽，窄屏切换。选中已提交回复与当前启用节点构造 `IncubatorSeed`，仍由 Shell 打开孵化器；不改工厂、孵化器、作品文件、Main 或 Web 白名单。
+- **复用与取舍**：核对阶段一契约、Vue 官方安全渲染和异步清理说明、W3C APG 分隔条模式及 MDN 输入法事件。沿用项目 Vue、PopupSelect、uiMessage、主题与 `createPanePointerCapture`；渲染纯文本，不解析不可信 HTML，不新增拖拽库、运行时依赖或许可证。`extras/agent-runtime/extrasAgentTask.ts` 仅为融梗对话复用持久会话 ID，等待受理后按运行 ID 过滤早到事件；继续走实际 `agent.message_delta`、`agent.thinking_delta`、`tool.call_requested`、`tool.execution_completed` 与用量/完成/错误/结构化输出事件。
+- **持久化与风险**：防抖合并补丁，按序写入，切换、发送和关闭前等待；只认可 Main 回读的已提交轮次。默认仅发梗概、长缓存；重建须确认，在下一轮成功时替换历史。切片样本独立授权、按版次和区间复用。超窗预检、未命中缓存与已删块重建提示属于估算，真实缓存用量以服务端回执为准。细节及构建指标见[网页迁移清单](docs/migration/web-migration-checklist.md) §0.4、§1.2、§2.3、§4.2。
+- **验证**：`pnpm exec vitest run fusion provider-cache.test.ts pinned-prefix.test.ts gemini-cache-anchor.test.ts extras-agent.test.ts extrasAgentTask.test.ts tools/web-migration.test.mjs` 通过 64 个文件、461 项，含新版 SmartFusion 组件、树与预算、独立 FusionProgress、孵化器、契约、Main/Preload 和三端内核。`pnpm typecheck`、`pnpm lint:boundary`、`pnpm lint:i18n`、改动文件 ESLint / Prettier 与 `pnpm build`（性能预算、构建溯源）通过。浏览器宿主不可用，未做真实 Electron、在线模型及跨天人工连续体验；需复核浅/深色、强调色、大字号、窄屏拖动与开书往返。
+- **回退**：只撤回本阶段的 SmartFusion 入口和测试、FusionProgress 测试解耦、共享运行器增量、新增 `extras/plot-fusion/` 及两份文档的对应段落。使用实施前工作树副本而非整目录重置，保留阶段一与其他未提交工作；不删除本地持久会话或切片。
+
+## 2026-12-19 对话融梗工作台阶段一（v2.2.4 工作树，未发布）
+
+- **范围**：按工作台方案新增 `plot-fusion` 对话及 `plot-fusion-slice` 切片契约、运行时、Main 会话和来源读取、Preload 与单测。不改现有融梗 UI、作品文件、登录服务或 Web 白名单。
+- **依据与取舍**：核对仓库锁定的 pi-ai、OpenAI / Anthropic / Gemini 官方缓存文档与 Node 文件 API。沿用 SDK、Envelope、Core 只读桥和配置锁，不增依赖。Main 冻结首轮语料并只追加变化，完成事件前提交，失败不推进已发清单。相邻章按本轮授权读取；跨天恢复的是已提交消息，不是服务端缓存期限。
+- **验收**：新增 9 个测试文件 52 项通过；含契约、三端请求、压缩保护、来源、事务、Preload 和 Web 接口清单的定向回归 50 个文件 307 项通过。`pnpm typecheck`、`pnpm lint:boundary`、`pnpm build` 及性能预算通过。两包扩大回归 2,524 通过 / 12 失败，桌面扩查另有 `session-prompt-ownership` 中 1 项团队输出设置断言失败，均在隔离 `6b32c83a` 复现。真实在线缓存读写量、桌面重启与连续创作体验留待联调和人工验收。
+- **回退**：仅撤出本轮两个智能体、接口注册及内核接线，保留独立 `plot-fusion/` 数据目录和现有作品，不覆盖工作区其他改动。见 `docs/migration/web-migration-checklist.md` §0.4、§1.2、§2.3、§4.2。
+
+<details>
+<summary>阶段一文件清单：新增 34 个 TypeScript 文件，修改 36 个 TypeScript 文件及 2 份迁移文档</summary>
+
+| 目录 | 新增 | 修改 |
+| :--- | :--- | :--- |
+| `apps/desktop/src/extras/agents/` | `run-types.ts` | `index.ts`、`profile-catalogs.ts`、`run-service.ts`、`task-resolver.ts` |
+| `apps/desktop/src/extras/agents/plot-fusion/` | `block-identity.ts`、`commands.ts`、`decomposition.ts`、`neighbor-bridge.ts`、`session-files.ts`、`session-store.test.ts`、`session-store.ts`、`shelf.ts`、`source-core.ts`、`source-reader.test.ts`、`source-reader.ts`、`task-resolution.ts`、`transaction.test.ts`、`transaction.ts`、`wire.ts` | — |
+| `apps/desktop/src/main/` | `plot-fusion-preload-api.test.ts` | `index.ts`、`internal-command-authorizer.ts`、`raw-modules.d.ts` |
+| `apps/desktop/src/main/ipc/` | — | `forbidden-commands.ts` |
+| `apps/desktop/src/preload/` | `plot-fusion-api.ts` | `index.ts` |
+| `apps/desktop/src/utilities/` | `agent-plot-fusion-service.ts` | `agent-entry.ts`、`long-book-analysis-sources.ts` |
+| `packages/contracts/src/` | — | `envelope.ts`、`preload-api.ts`、`renderer.ts` |
+| `packages/contracts/src/extras-agent/` | `plot-fusion-api.ts`、`plot-fusion.test.ts`、`plot-fusion.ts` | `api.ts`、`budget.ts`、`commands.ts`、`ids.ts`、`index.ts`、`outputs.ts`、`profiles.ts`、`tasks.ts` |
+| `packages/pi-runtime-adapter/src/` | `plot-fusion-prefix.test.ts`、`provider-cache.test-support.ts`、`provider-cache.test.ts`、`provider-payload.ts`、`provider-streams.ts` | `gemini-cache-anchor.ts`、`provider-runtime.ts` |
+| `packages/pi-runtime-adapter/src/extras/` | `final-output.ts` | `definition.ts`、`run-plan.ts` |
+| `packages/pi-runtime-adapter/src/extras/agents/` | `plot-fusion-slice.ts`、`plot-fusion.test.ts`、`plot-fusion.ts` | — |
+| `packages/pi-runtime-adapter/src/kernel/` | — | `run-agent.ts`、`run-kernel.ts`、`run-model.ts`、`run-plan.ts` |
+| `packages/pi-runtime-adapter/src/kernel/context/` | `checkpoint.ts`、`compaction-executor.ts`、`pinned-prefix.test.ts` | `compact.ts`、`cut-point.ts`、`manager.ts`、`prune.ts`、`summary-prompts.ts`、`types.ts` |
+| 仓库文档 | — | `MIGRATION_PLAN.md`、`docs/migration/web-migration-checklist.md` |
+
+</details>
+
+
+## 2026-12-19 智能融梗 · 对话内选材与可编排剧情主干（工作区候选，未发布）
+
+- **任务契约**：将选书后的拆解看点、出处/原文核验和剧情编排放回同一融合对话；移除模型建议回答按钮，不另建按钮选项式对话流程。作者可以重排素材形成因果主干，备选剧情作为互斥分支由 AI 按该结构改写。不改书籍权限、版本复核、原文发送授权、存储/IPC/Preload、模型调用轮数或已发布版本。
+- **依据与取舍**：复用已有 Vue 组件、原生 `<details>/<summary>`、`fusionEvidence.ts` 的书籍版次/章节/原文范围定位及发送前复核；没有添加依赖。剧情排序采用现有 `selected` 看点列表顺序，不另建树存储协议，分支仍使用现有三路方案表示，避免引入新状态机。
+- **实现**：融合界面内折叠浏览书库/个人书籍与原文出处；新增 `FusionPlotSpine` 展示每条主干素材的书名、版本、章节、原文位置及可展开原文，并可上下移动。提示词按作者排列顺序发送；自由输入保留，移除建议答案按钮。来源首次展开时按需加载，已打开来源保留组件状态。
+- **验收**：5 个相关测试文件 91 项通过；Renderer 类型检查、改动文件 ESLint/Prettier、i18n 与 Renderer 边界通过；`pnpm build` 通过，strict initial 181,060 B raw / 69,516 B gzip、app-ready 1,277,652 B raw / 410,124 B gzip、语言数据 913,490 B，SmartFusion 异步 JS 9,355,710 B。新增一个 Renderer 组件及测试，并同步调整规划草稿提示的测试断言；无新增依赖、IPC、Preload 或存储字段。未做人工连续体验、真实模型长程/作者连读验收，未安装或发布；这些仍需人工 Gate。
+
+
+
+<a id="fusion-choices"></a>
+## 2026-12-19 智能融梗 · 先选故事，再试读或开书（beta.50 本机内测已安装，未发布）
+
+- **任务契约**：让第一次写书的人从 2–5 本参考书选出喜欢的原创故事，能看懂几条剧情怎么相互影响、用一句话调整，愿意再试读一章。取消先出十章的门槛，保留主书开局、详细挑梗和高级孵化；不改变官方库、不随包新增原书、不上传 COS、不自动发送规划或批准作品写入。
+- **调研与取舍**：参考 Microsoft Research《Guidelines for Human-AI Interaction》关于用户控制和纠正结果的建议、Anthropic《Building effective agents》关于拆分步骤、按需反馈的做法。已有 Vue 三路比选、`useIncubatorChat`、素材版本核对和私人创意架能够承担这一流程。复用现有聊天、结构检查与审批比引入编排框架或绑定单一厂商输出协议更适合多模型客户端，不新增依赖、许可、特权接口或维护服务。长组件沿用原有界面与会话边界，避免增加第二套工作流。
+- **实现**：`SmartFusion` 首页直接选多本书，取各书跨阶段代表看点；混合题材可点书定基调。直接融合或先看三种困境和后果，每次只跑用户点的动作。问题支持二选一、自由答或委托；回答、选案展开和修改不再附原书短引。`useFusionContest` 缓存各路展开稿，`useSmartFusion` 分开共享选择和单案反馈；`FusionPitch` 先显示故事、收获和后续变化。展开时核对选案、必现词与影响关系；模型负责时间、信息、动机和资源连贯性，程序不能证明文学质量。
+- **保存与权限**：`FusionIncubator` 可以直接保存故事并创建长篇，也可先存创意、按偏好试读第一章，在同一对话回答问题或改稿。单章格式、剩余容量检查后由作者采用和编辑，试读以标签附在既有 `opening` 章纲后，未采纳稿不进入规划。目标书草稿带入人物、故事、选择、因果和采纳的试读；仍由用户发送、审核 `book_line` 提案，以 `write_approval` 回执为准，未改正文写入机制。
+- **验收**：7 个定向测试文件 135 项通过；类型、改动文件 ESLint / Prettier、双语、Renderer 边界、生产构建预算与溯源通过。45 本库内书的 990 种两两组合均可构造请求，非 990 次模型测试。应用外用三份虚构素材实际生成三案、展开与试读：《我家头班船，阿满说让就让》三个看点和三条联系通过结构检查。Chrome 临时离线挂载实际 Vue 组件，重放三份回答，选反差型、采纳第一章（4,654 字符）后核对模拟创意架两个版本、建书和规划交接；没有调用真实登录通道或写入用户书库。体积见 Web 清单 §1.2。
+- **本机更新（2026-12-19）**：旧进程退出后，复用「启动智能融梗.command」冷启动锁、原内测程序及资料目录，从 beta.47 原位升级。仅合入融梗相关 Renderer、测试与两个内测版本号，未带入其他工作区功能。原入口在首次安装时消费绑定旧构建摘要的一次性更新请求。构建预算、溯源、四个融梗 JS/CSS 摘要与 beta.47 的 454 个恢复文件核对通过。启动记录 `renderer.loaded` 为 `2.2.4-beta.50`，与唯一内测主进程、程序路径和原资料目录一致。未切换正式客户端或发布。
+- **待验与回退**：登录客户端在线生成、不同题材长程稳定性、人工连续操作与追读感待验。先另存各版进度，任务结束后正常退出，原入口传 `--rollback-beta50` 回 beta.47，再双击使用；如要重装，beta.47 下传 `--offer-beta50`。保留 beta.47 自身的恢复点，不能跨级回退。未在真实资料上执行降级。
+
 ## 2026-12-19 智能融梗 · 生成结果结构化恢复与用户可用性修复（beta.49 工作区候选）
 
 - **本轮任务契约**：阻断“生成失败后把 JSON/代码直接展示给用户”的问题。目标是：失败回复不得以机器格式作为用户结果；先给可读预览，保留原稿不写入，并提供用户主动触发的“整理为可用方案”单次修复入口；修复成功后按原有严格校验进入版本，失败仍留在可读预览，不自动写入。范围仅限智能融梗的开头/前期方案，不改变其他生成链路、写入门槛、作品格式或权限。

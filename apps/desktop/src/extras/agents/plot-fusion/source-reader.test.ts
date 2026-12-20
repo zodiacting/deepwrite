@@ -1,0 +1,303 @@
+import { mkdtemp, realpath, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { it, expect, vi, afterEach } from "vitest";
+import type {
+  CommandEnvelope,
+  CommandResult,
+  PlotFusionSourceRef
+} from "@maomaoxiezuo/contracts";
+import { decompositionFixture } from "../../../utilities/long-book-decomposition/test-support";
+import { LongWorkspaceService } from "../../../utilities/long-workspace-service";
+import { withLongBookAnalysisSources } from "../../../utilities/long-book-analysis-sources";
+import { uniqueSourceText } from "./wire-coverage";
+import { PlotFusionSourceReader } from "./source-reader";
+import { blockIdFor, digest } from "./block-identity";
+import { resolvePlotFusionSliceTask } from "./task-resolution";
+import { ExtrasAgentConfigStore } from "../config-store";
+vi.setConfig({ testTimeout: 30000 });
+let root: string;
+afterEach(async () => {
+  if (root) await rm(root, { recursive: true, force: true });
+});
+it("pins the revision for saved and chronicle sources, validates IDs and bounds adjacent evidence", async () => {
+  const f = await decompositionFixture("materials", 4);
+  root = f.root;
+  const { source } = f;
+  const unitId = "chronicle:1";
+  const next = source.chapters[3]!;
+  const reading = `reading:${next.id}`;
+  const chunkId = f.job.chunks.find((c) => c.chapterIds.includes(next.id))!.id;
+  const job = {
+    ...f.job,
+    status: "completed",
+    units: {
+      [reading]: {
+        phase: "read",
+        status: "done",
+        attempts: 1,
+        inputRevision: "reading",
+        updatedAt: f.job.updatedAt
+      },
+      [unitId]: {
+        phase: "integrate",
+        status: "done",
+        attempts: 1,
+        inputRevision: "input",
+        updatedAt: f.job.updatedAt
+      }
+    }
+  };
+  const point = {
+    title: "铜铃现身",
+    summary: "从寻找到发现。",
+    startOrder: 2,
+    endOrder: 3
+  };
+  const core = vi.fn(
+    withLongBookAnalysisSources(
+      async (command: CommandEnvelope): Promise<CommandResult> => {
+        if (command.type !== "longBookDecomposition.coreAccess")
+          throw new Error("unexpected read");
+        const p = command.payload;
+        expect(p.jobId).toBe(job.id);
+        if (p.operation === "get") {
+          expect(p.recover).toBe(false);
+          return { status: "accepted", requestId: command.id, payload: job };
+        }
+        expect(p.operation).toBe("unit");
+        if (p.unitId === reading)
+          return {
+            status: "accepted",
+            requestId: command.id,
+            payload: {
+              unitId: reading,
+              refs: [],
+              records: [
+                {
+                  unitId: reading,
+                  data: {
+                    kind: "reading",
+                    card: {
+                      chunkId,
+                      chapters: [
+                        {
+                          chapterId: next.id,
+                          order: 4,
+                          title: next.title,
+                          summary: "旅客抵达渡口。",
+                          events: [],
+                          characters: []
+                        }
+                      ],
+                      characters: [],
+                      world: [],
+                      plot: { events: [], foreshadowing: [] },
+                      style: {
+                        notes: [],
+                        excerpts: [
+                          { chapterOrder: 4, text: next.text, why: "文风" }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          };
+        expect(p.unitId).toBe(unitId);
+        return {
+          status: "accepted",
+          requestId: command.id,
+          payload: {
+            unitId,
+            refs: [],
+            records: [
+              {
+                unitId,
+                data: {
+                  kind: "asset",
+                  asset: { kind: "chronicle", summary: "旅途", points: [point] }
+                }
+              }
+            ]
+          }
+        };
+      }
+    )
+  );
+  const context = { core, getWorkspaceDirectory: async () => root };
+  const reader = new PlotFusionSourceReader(context);
+  const saved: PlotFusionSourceRef = {
+    kind: "saved",
+    sourceId: source.id,
+    sourceName: source.name,
+    revision: 1,
+    fingerprint: source.fingerprint!,
+    startChapterIndex: 1,
+    endChapterIndex: 2,
+    chapterIds: source.chapters.slice(1, 3).map((c) => c.id),
+    chapterLabel: "二至三章"
+  };
+  const old = source.chapters
+    .slice(1, 3)
+    .map((c) => c.text)
+    .join("\n\n");
+  const chapters = source.chapters.map((c) => ({
+    ...c,
+    text: "新版",
+    charCount: 2
+  }));
+  await f.sources.saveChapters({
+    sourceId: source.id,
+    baseRevision: 1,
+    chapters
+  });
+  expect(
+    await reader.listChapters({ kind: "saved", sourceId: source.id })
+  ).toMatchObject({ revision: 2 });
+  const a = await reader.previewBlock({ sourceRef: saved });
+  expect(a.text).toBe(old);
+  expect(a.contentHash).toBe(digest(old));
+  const renamed = { ...saved, sourceName: "改名", chapterLabel: "2-3" };
+  expect(blockIdFor(renamed)).toBe(a.block.blockId);
+  await expect(
+    reader.previewBlock({
+      sourceRef: { ...saved, fingerprint: "0".repeat(64) }
+    })
+  ).rejects.toThrow(/指纹/);
+  await expect(
+    reader.previewBlock({
+      sourceRef: { ...saved, chapterIds: [...saved.chapterIds].reverse() }
+    })
+  ).rejects.toThrow(/顺序/);
+  const blocks = await reader.listDecompositionBlocks(job.id);
+  expect(blocks).toHaveLength(1);
+  const [b] = blocks;
+  expect(b).toMatchObject({
+    title: point.title,
+    summary: point.summary,
+    sourceRef: {
+      kind: "decomposition",
+      unitId,
+      startOrder: 2,
+      endOrder: 3,
+      sourceId: source.id
+    }
+  });
+  const ref = b!.sourceRef;
+  if (ref.kind !== "decomposition") throw new Error("wrong ref");
+  const decomposed = await reader.previewBlock({ sourceRef: ref });
+  expect(decomposed.text).toBe(old);
+  expect(decomposed.segments).toHaveLength(2);
+  expect(blockIdFor({ ...ref, pointId: "another" })).not.toBe(b!.blockId);
+  expect(blockIdFor({ ...ref, unitId: "other-unit" })).not.toBe(b!.blockId);
+  const coverage = new Map<string, [number, number][]>();
+  expect(
+    uniqueSourceText(decomposed.block, decomposed, coverage).charCount
+  ).toBeGreaterThan(0);
+  expect(uniqueSourceText(a.block, a, coverage).charCount).toBe(0);
+  expect(
+    uniqueSourceText(decomposed.block, decomposed, coverage).charCount
+  ).toBe(0);
+  await expect(
+    reader.previewBlock({ sourceRef: { ...ref, endOrder: 4 } })
+  ).rejects.toThrow(/情节点/);
+  await expect(
+    reader.previewBlock({ sourceRef: { ...ref, sourceId: "other" } })
+  ).rejects.toThrow(/来源/);
+  const slice = {
+    agentId: "plot-fusion-slice" as const,
+    profileId: "default",
+    input: {
+      sourceId: source.id,
+      revision: 1,
+      startChapterIndex: 1,
+      endChapterIndex: 2
+    }
+  };
+  const profiles = new ExtrasAgentConfigStore(root);
+  const result = await resolvePlotFusionSliceTask(reader, profiles, slice, {
+    contextWindow: 16000
+  });
+  expect(result.task.input).toMatchObject({
+    revision: 1,
+    chapters: [
+      { index: 1, sample: source.chapters[1]!.text },
+      { index: 2, sample: source.chapters[2]!.text }
+    ]
+  });
+  await expect(
+    resolvePlotFusionSliceTask(reader, profiles, slice, { contextWindow: 50 })
+  ).rejects.toThrow(/模型窗口/);
+  await expect(
+    reader.sliceInput({ ...slice.input, endChapterIndex: 4 })
+  ).rejects.toThrow(/超出/);
+});
+it("pages the real long body, not its card, using only Core read commands and a stable version", async () => {
+  root = await realpath(await mkdtemp(join(tmpdir(), "pf-long-")));
+  const longs = new LongWorkspaceService({ userDataPath: join(root, "data") });
+  const { book } = await longs.create(root, { title: "小城", genre: "悬疑" });
+  const chapter = book.workspaceIndex.chapters[0]!;
+  const text = "原稿🏮。".repeat(7800);
+  await longs.writeDocument({
+    bookId: book.id,
+    fileId: chapter.body.id,
+    content: text
+  });
+  const core = vi.fn(
+    async (command: CommandEnvelope): Promise<CommandResult> => {
+      let payload: unknown;
+      if (command.type === "long.getWorkspaceIndex")
+        payload = await longs.getWorkspaceIndex(command.payload);
+      else if (command.type === "long.readDocument") {
+        expect(command.payload.fileId).toBe(chapter.body.id);
+        payload = await longs.readDocument({
+          ...command.payload,
+          maxCharacters: 4000
+        });
+      } else if (command.type === "long.list") payload = await longs.list();
+      else throw new Error("unexpected core write");
+      return { status: "accepted", requestId: command.id, payload };
+    }
+  );
+  const reader = new PlotFusionSourceReader({
+    core,
+    getWorkspaceDirectory: async () => null
+  });
+  const catalog = await reader.listChapters({ kind: "long", bookId: book.id });
+  expect(catalog.chapters[0]?.id).toBe(chapter.chapterCardId);
+  const sourceRef: PlotFusionSourceRef = {
+    kind: "long",
+    bookId: book.id,
+    chapterCardIds: [chapter.chapterCardId],
+    bookTitle: book.title,
+    bookUpdatedAt: catalog.bookUpdatedAt!,
+    chapterLabel: "第一章"
+  };
+  expect((await reader.previewBlock({ sourceRef })).text).toBe(text);
+  expect(
+    core.mock.calls.filter(([c]) => c.type === "long.readDocument").length
+  ).toBeGreaterThan(1);
+  await expect(
+    reader.previewBlock({
+      sourceRef: { ...sourceRef, chapterCardIds: ["wrong"] }
+    })
+  ).rejects.toThrow(/顺序/);
+  await expect(
+    reader.previewBlock({
+      sourceRef: { ...sourceRef, bookUpdatedAt: "2020-01-01T00:00:00.000Z" }
+    })
+  ).rejects.toThrow(/版次/);
+  const sources = await reader.listSources();
+  expect(sources.some((s) => s.kind === "long" && s.id === book.id)).toBe(true);
+  const workId = sources.find((s) => s.kind === "shelf")!.id;
+  const shelf = await reader.listChapters({ kind: "shelf", workId });
+  const ref = shelf.blocks![0]!.sourceRef;
+  if (ref.kind !== "shelf") throw new Error("wrong ref");
+  const proof = await reader.previewBlock({
+    sourceRef: { ...ref, passages: ["伪造引文"] }
+  });
+  expect(proof.text).toBe(ref.passages.join("\n"));
+  expect(proof.text).not.toContain("伪造引文");
+});

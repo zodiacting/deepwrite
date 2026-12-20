@@ -128,6 +128,9 @@ export {
   LONG_MATERIAL_SECTIONS
 } from "./long-material-pack/constants";
 export type * from "./extras-agent";
+export * from "./extras-agent/plot-fusion";
+export * from "./extras-agent/plot-fusion-api";
+export type * from "./extras-agent/plot-fusion-reference";
 // Use the defining modules: the extras-agent barrel also evaluates its tasks.
 export { ExtrasAgentSettingsInputSchema } from "./extras-agent/profiles";
 export { assertExtrasAgentBudget } from "./extras-agent/budget";

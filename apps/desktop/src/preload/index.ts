@@ -21,6 +21,7 @@ import { analysisApis } from "./analysis-apis";
 import { conversationExport } from "./conversation-export-api";
 import { cloudBackup } from "./cloud-backup-api";
 import { fusionLibrary } from "./fusion-library-api";
+import { plotFusion } from "./plot-fusion-api";
 import { deviceSync } from "./device-sync-api";
 import { fanqieApi } from "./fanqie-api";
 import { maomaoCloudSkills } from "./maomao-cloud-skills-api";
@@ -1022,6 +1023,7 @@ const api: MaomaoxiezuoApi = {
   maomaoAuth,
   maomaoCloudSkills,
   fusionLibrary,
+  plotFusion,
   imageModels,
   bookIdentity,
   longMaterialPack,

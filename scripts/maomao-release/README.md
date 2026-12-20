@@ -12,8 +12,8 @@
 3. electron-builder 生成 Windows x64 NSIS 安装包。
 4. `release:prepare:win` 生成 `latest.yml`、`update.json`、`releases.json`。
 5. `release:verify:assets` 校验 SHA-512、清单、ASAR 内容与构建溯源。
-6. `release:publish:cos` 上传 COS，保留最近 5 个安装包，并校验公网安装包 SHA-256。
-7. 把 `release-assets/update.json` 写回仓库根目录。
+6. 把 `release-assets/update.json` 写回仓库根目录。
+7. `release:publish:cos` 先上传安装包和 `.blockmap`，再依次上传 `releases.json`、`latest.yml`、`update.json`，保留最近 5 个安装包，并校验公网安装包 SHA-256。
 
 ## 常用参数
 

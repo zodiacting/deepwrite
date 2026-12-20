@@ -1,3 +1,4 @@
+import { dispatchFusionEvent } from "../extras/agents/plot-fusion/transaction";
 import { rejectLocalSkillCommand } from "./cloud-only-skill-policy";
 import {
   installBookImageProtocolHandler,
@@ -571,6 +572,17 @@ function handleUtilityEvent(
   const validated = publicSubagentCallEvent(
     SystemEventEnvelopeSchema.parse(event) as SystemEventEnvelope
   );
+  if (worker === "agent") {
+    dispatchFusionEvent(activeRuns, validated, (next) =>
+      deliverUtilityEvent(next, worker)
+    );
+  } else deliverUtilityEvent(validated, worker);
+}
+
+function deliverUtilityEvent(
+  validated: SystemEventEnvelope,
+  worker: UtilityWorkerName
+): void {
   aiDiagnostics.event(validated);
   if (
     validated.type === "subagent.activity" &&
@@ -685,6 +697,11 @@ function handleUtilityEvent(
 function handleUnexpectedExit(worker: UtilityWorkerName, reason: string): void {
   if (worker === "agent") {
     for (const [runId, run] of activeRuns) {
+      if (run.plotFusion?.committing) {
+        teamPromptReviews.clear(runId);
+        rememberTerminalRun(runId);
+        continue;
+      }
       releaseTransformationRun(runId, "failed");
       const event = SystemEventEnvelopeSchema.parse(
         createEnvelope(

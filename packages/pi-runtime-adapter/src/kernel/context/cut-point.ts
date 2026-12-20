@@ -1,6 +1,58 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import { estimateMessageTokens } from "./token-count";
 
+/** Never insert a checkpoint between a pinned tool call and its results. */
+export function pinnedPrefixEnd(
+  messages: readonly AgentMessage[],
+  count = 0,
+  summary?: AgentMessage
+): number {
+  let remaining = Math.trunc(count);
+  if (!(remaining > 0)) return 0;
+  let end = 0;
+  while (end < messages.length && remaining > 0) {
+    const message = messages[end++]!;
+    if (message.role !== "system" && message !== summary) remaining--;
+  }
+  while (messages[end]?.role === "toolResult") end++;
+  return end;
+}
+
+export function pinnedMessageIndices(
+  messages: readonly AgentMessage[],
+  options: {
+    pinnedPrefixMessages?: number | undefined;
+    pinnedMessageIndices?: readonly number[] | undefined;
+    isPinnedMessage?:
+      ((message: AgentMessage, index: number) => boolean) | undefined;
+    summary?: AgentMessage | undefined;
+  } = {}
+): Set<number> {
+  const result = new Set<number>();
+  const prefixEnd = pinnedPrefixEnd(
+    messages,
+    options.pinnedPrefixMessages,
+    options.summary
+  );
+  for (let index = 0; index < prefixEnd; index += 1) result.add(index);
+  for (const index of options.pinnedMessageIndices ?? [])
+    if (Number.isInteger(index) && index >= 0 && index < messages.length)
+      result.add(index);
+  if (options.isPinnedMessage)
+    messages.forEach((message, index) => {
+      if (options.isPinnedMessage!(message, index)) result.add(index);
+    });
+  return result;
+}
+
+export function pinnedMessagesEnd(
+  messages: readonly AgentMessage[],
+  options: Parameters<typeof pinnedMessageIndices>[1] = {}
+): number {
+  const pins = pinnedMessageIndices(messages, options);
+  return pins.size ? Math.max(...pins) + 1 : 0;
+}
+
 export interface CutPoint {
   /** First message kept verbatim. */
   firstKeptIndex: number;
@@ -21,8 +73,10 @@ export function findCutPoint(
   keepRecentTokens: number,
   isRunStart: (message: AgentMessage) => boolean,
   allowSplitTurn: boolean,
-  isMidRunMessage: (message: AgentMessage) => boolean = () => false
+  isMidRunMessage: (message: AgentMessage) => boolean = () => false,
+  pinnedPrefixMessages = 0
 ): CutPoint | undefined {
+  start = Math.max(start, pinnedPrefixEnd(messages, pinnedPrefixMessages));
   if (messages.length - start < 2) return undefined;
   // A steering message is a user message inside a run, not a run start.
   const boundary = (message: AgentMessage): boolean =>

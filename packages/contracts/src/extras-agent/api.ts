@@ -1,3 +1,8 @@
+import type {
+  PlotFusionMethod,
+  PlotFusionRequest,
+  PlotFusionResponse
+} from "./plot-fusion-api";
 import type { SessionPromptAcceptedPayload } from "../session/commands";
 import type { ExtrasAgentId } from "./ids";
 import type {
@@ -24,3 +29,12 @@ export interface ExtrasAgentApi {
     ): Promise<ExtrasAgentSettingsOf<A>>;
   };
 }
+
+/** Desktop session, source and slice operations. Agent runs still use ExtrasAgentApi. */
+export type PlotFusionApi = {
+  [K in PlotFusionMethod]: (
+    ...args: K extends "listSessions" | "listSources" | "createSession"
+      ? [input?: PlotFusionRequest<K>]
+      : [input: PlotFusionRequest<K>]
+  ) => Promise<PlotFusionResponse<K>>;
+};

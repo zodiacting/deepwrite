@@ -10,11 +10,18 @@ import PopupSelect from "./PopupSelect.vue";
 
 const props = defineProps<{
   locked: boolean;
+  existingBooks: string[];
+  selectedBooks: string[];
+  unavailable: string[];
+  full: boolean;
   current: string | undefined;
   opening?: boolean;
   counts: Record<string, number>;
 }>();
-const emit = defineEmits<{ choose: [id: string, opening?: boolean] }>();
+const emit = defineEmits<{
+  toggle: [id: string];
+  choose: [id: string, opening?: boolean];
+}>();
 const query = ref("");
 const genre = ref("");
 const list = ref<HTMLElement>();
@@ -65,7 +72,7 @@ function reset() {
   <section class="sf-start">
     <div class="sf-welcome">
       <h3>{{ t("start") }}</h3>
-      <small>{{ t("startHint") }}</small>
+      <small>{{ t("quickGuide") }}</small>
       <button
         v-if="existing"
         class="new sf-continue"
@@ -91,7 +98,12 @@ function reset() {
       <small role="status">{{ t("bookCount", { n: matches.length }) }}</small>
     </div>
     <div ref="list" class="sf-cards transient-scrollbar">
-      <article v-for="book in matches" :key="book.id" class="sf-book">
+      <article
+        v-for="book in matches"
+        :key="book.id"
+        class="sf-book"
+        :class="{ picked: selectedBooks.includes(book.id) }"
+      >
         <button
           class="sf-title"
           :disabled="locked"
@@ -111,7 +123,20 @@ function reset() {
         <small v-if="book.reward">{{ book.reward }}</small>
         <div class="choices sf-actions">
           <button
-            class="primary"
+            :class="selectedBooks.includes(book.id) ? 'new' : 'primary'"
+            :aria-label="t('quickLabel', { title: book.title })"
+            :aria-pressed="selectedBooks.includes(book.id)"
+            :disabled="
+              locked ||
+              unavailable.includes(book.id) ||
+              (full && !existingBooks.includes(book.id))
+            "
+            @click="emit('toggle', book.id)"
+          >
+            {{ t(selectedBooks.includes(book.id) ? "quickDrop" : "quickAdd") }}
+          </button>
+          <button
+            class="new"
             :disabled="locked"
             @click="emit('choose', book.id, true)"
           >

@@ -7,6 +7,15 @@ export const DEFAULT_COS_REGION = "ap-guangzhou";
 export const DEFAULT_COS_PREFIX = "updates/maomaoxiezuo";
 export const DEFAULT_KEEP_RELEASES = 5;
 
+// The desktop checks update.json before it reads the generic updater feed.
+const manifestOrder = ["releases.json", "latest.yml", "update.json"];
+export function compareFeedUploads(left, right) {
+  return (
+    manifestOrder.indexOf(left.relativePath) -
+    manifestOrder.indexOf(right.relativePath)
+  );
+}
+
 const trim = (value) => String(value ?? "").trim();
 
 export const normalizeUrl = (base, suffix = "") => {

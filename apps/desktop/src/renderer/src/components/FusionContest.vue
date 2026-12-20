@@ -43,7 +43,7 @@ const axes = { first: "click", next: "stay", later: "series" } as const;
         >{{ sourceT(vote.criterion) }}</span
       >
     </div>
-    <strong v-else>{{
+    <strong v-else-if="!active">{{
       sourceT(board.judging ? "comparing" : "waitingDecision")
     }}</strong>
     <div v-if="active">
@@ -59,9 +59,9 @@ const axes = { first: "click", next: "stay", later: "series" } as const;
       :open="!active && !board.judging"
       :key="(winner ?? 'unranked') + board.active"
     >
-      <summary>{{ sourceT("reasons") }}</summary>
+      <summary>{{ sourceT(board.decision ? "reasons" : "shortlist") }}</summary>
       <div class="sf-stack">
-        <small>{{ sourceT("rules") }}</small>
+        <small v-if="board.decision">{{ sourceT("rules") }}</small>
         <template v-if="board.decision">
           <div
             v-for="v in board.decision.votes"
@@ -95,19 +95,6 @@ const axes = { first: "click", next: "stay", later: "series" } as const;
               ></strong
             >
             <b>{{ r.premise }}</b>
-            <div v-for="k in steps" :key="k">
-              <small>{{ sourceT(axes[k]) }} · </small>{{ r[k] }}
-            </div>
-            <div v-if="board.decision">
-              <strong>{{ sourceT("risk") }} · </strong
-              >{{ board.decision.risks[r.path] }}
-            </div>
-            <details>
-              <summary>{{ sourceT("moves") }}</summary>
-              <div v-for="(move, i) in r.moves" :key="i">
-                #{{ i + 1 }} · {{ move }}
-              </div>
-            </details>
             <template v-if="r.path !== board.active">
               <button
                 class="new"
@@ -127,6 +114,19 @@ const axes = { first: "click", next: "stay", later: "series" } as const;
                 sourceT("requestCost", { n: board.cost[r.path] })
               }}</small>
             </template>
+            <div v-for="k in steps" :key="k">
+              <small>{{ sourceT(axes[k]) }} · </small>{{ r[k] }}
+            </div>
+            <div v-if="board.decision">
+              <strong>{{ sourceT("risk") }} · </strong
+              >{{ board.decision.risks[r.path] }}
+            </div>
+            <details>
+              <summary>{{ sourceT("moves") }}</summary>
+              <div v-for="(move, i) in r.moves" :key="i">
+                #{{ i + 1 }} · {{ move }}
+              </div>
+            </details>
           </article>
         </div>
       </div>

@@ -283,6 +283,9 @@ export function blendPrompt(
   const message = [
     serialBrief(data.genre, en),
     ...(episodeNote ? [episodeNote] : []),
+    en
+      ? "The selected ingredients are an author-arranged plot spine, in their exact listed order. Preserve that order as cause and consequence; do not silently reorder or drop nodes. If alternative branches are requested, treat each branch as a different outcome from its stated decision point, not as simultaneous facts."
+      : "选中的看点按作者排列顺序构成剧情主干。必须保留列表顺序，把相邻节点写成前因后果，不得擅自换序或丢弃。若要求备选分支，每条分支都从指定选择点导向不同后果，不可把互斥分支同时写成事实。",
     ...(repair
       ? [
           en
@@ -382,10 +385,32 @@ function contributions(input: unknown, count: number) {
     mapped: [...byItem.values()].sort((a, b) => a.item - b.item)
   };
 }
+// Optional suggested answers are untrusted text, not actions or instructions.
+export function fusionChoices(raw: string, rows: Highlight[]) {
+  const values = parseObject(raw)?.choices;
+  if (
+    !Array.isArray(values) ||
+    values.length !== 2 ||
+    !values.every(
+      (s) => typeof s === "string" && normalize(s) && s.length <= 120
+    )
+  )
+    return [];
+  const choices = values.map((s: string) => s.trim());
+  return normalize(choices[0]!) !== normalize(choices[1]!) &&
+    !copiesEvidence(rows, choices.join("\n"))
+    ? choices
+    : [];
+}
+
 export function readPitch(raw: string, rows: Highlight[]) {
   const data = parseObject(raw);
   if (!data) return;
   if ("question" in data) {
+    if (
+      Object.keys(data).some((key) => key !== "question" && key !== "choices")
+    )
+      return;
     const question = parseFields(data, { question: 600 })?.question;
     return question && !copiesEvidence(rows, question) ? question : undefined;
   }

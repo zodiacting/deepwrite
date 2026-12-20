@@ -1,3 +1,4 @@
+import { invalidatePlotFusionRuntimeCaches } from "../extras/agents/plot-fusion/runtime-cache";
 import { MaomaoCloudTeamCatalog } from "./services/maomaoCloudTeamCatalog";
 import { maomaoCloudSkillService } from "./services/maomaoCloudSkillService";
 import type { CommandEnvelope, CommandResult } from "@maomaoxiezuo/contracts";
@@ -18,6 +19,7 @@ import { LibraryAgentConfigStore } from "./library-agent-config-store";
 import { LongAgentConfigStore } from "./long-agent-config-store";
 import { ModelConfigStore } from "./model-config-store";
 import { maomaoWritingModelService } from "./services/maomaoWritingModelService";
+import { maomaoAuthService } from "./services/maomaoAuthService";
 import { ModelUsageStore } from "./model-usage-store";
 import { SoftwareTokenUsageReporter } from "./software-token-usage-reporter";
 import type { StartupLog } from "./startup-log";
@@ -38,6 +40,7 @@ interface DesktopServiceOptions {
 
 /** Construction has no network dependency; optional refreshes start separately. */
 export function createDesktopServices(options: DesktopServiceOptions) {
+  maomaoAuthService.onSessionChange(invalidatePlotFusionRuntimeCaches);
   const { userDataPath, command } = options;
   const modelConfigStore = new ModelConfigStore(userDataPath, {
     appVersion: options.appVersion,
@@ -77,7 +80,13 @@ export function createDesktopServices(options: DesktopServiceOptions) {
     agentTeamConfigStore,
     libraryAgentConfigStore: new LibraryAgentConfigStore(userDataPath),
     longAgentConfigStore: new LongAgentConfigStore(userDataPath),
-    extrasAgentService: createExtrasAgentService(userDataPath),
+    extrasAgentService: createExtrasAgentService(userDataPath, {
+      auth: maomaoAuthService,
+      getAccountId: async () => {
+        const status = await maomaoAuthService.getStatus();
+        return status.authenticated ? (status.user?.id ?? null) : null;
+      }
+    }),
     workspaceDirectoryStore,
     appearanceService: new AppearanceService(userDataPath),
     generalSettingsStore: new GeneralSettingsStore(userDataPath),

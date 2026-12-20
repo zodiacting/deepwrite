@@ -1,4 +1,8 @@
 import {
+  PlotFusionProfileSchema,
+  PlotFusionSliceProfileSchema
+} from "./plot-fusion";
+import {
   BookTitleDesignProfileSchema,
   BookSynopsisDesignProfileSchema,
   BookCoverDesignProfileSchema
@@ -57,6 +61,8 @@ export type LongMaterialGuideProfile = z.infer<
  * Tools and the non-editable run boundary stay in the agent definition.
  */
 export const EXTRAS_AGENT_PROFILE_SCHEMAS = {
+  "plot-fusion-slice": PlotFusionSliceProfileSchema,
+  "plot-fusion": PlotFusionProfileSchema,
   "book-title-design": BookTitleDesignProfileSchema,
   "book-synopsis-design": BookSynopsisDesignProfileSchema,
   "book-cover-design": BookCoverDesignProfileSchema,
@@ -75,6 +81,8 @@ export type ExtrasAgentProfile<A extends ExtrasAgentId = ExtrasAgentId> =
   z.infer<(typeof EXTRAS_AGENT_PROFILE_SCHEMAS)[A]>;
 
 export const EXTRAS_AGENT_MAX_PROFILES: Record<ExtrasAgentId, number> = {
+  "plot-fusion-slice": 20,
+  "plot-fusion": 20,
   "book-title-design": 20,
   "book-synopsis-design": 20,
   "book-cover-design": 20,
@@ -127,6 +135,8 @@ function settingsVariant<
 }
 
 export const ExtrasAgentSettingsSchema = z.discriminatedUnion("agentId", [
+  settingsVariant("plot-fusion-slice", PlotFusionSliceProfileSchema),
+  settingsVariant("plot-fusion", PlotFusionProfileSchema),
   settingsVariant("book-title-design", BookTitleDesignProfileSchema),
   settingsVariant("book-synopsis-design", BookSynopsisDesignProfileSchema),
   settingsVariant("book-cover-design", BookCoverDesignProfileSchema),
@@ -178,6 +188,14 @@ function settingsInputVariant<
 
 const withoutBuiltin = { builtin: true } as const;
 export const ExtrasAgentSettingsInputSchema = z.discriminatedUnion("agentId", [
+  settingsInputVariant(
+    "plot-fusion-slice",
+    PlotFusionSliceProfileSchema.omit(withoutBuiltin)
+  ),
+  settingsInputVariant(
+    "plot-fusion",
+    PlotFusionProfileSchema.omit(withoutBuiltin)
+  ),
   settingsInputVariant(
     "book-title-design",
     BookTitleDesignProfileSchema.omit(withoutBuiltin)

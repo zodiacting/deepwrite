@@ -1,3 +1,14 @@
+import type {
+  ExtrasAgentRunCommand,
+  ExtrasAgentRunDependencies
+} from "./run-types";
+import { decompositionModelCapacity } from "./long-book-decomposition/model-capacity";
+import {
+  resolvePlotFusionTask,
+  resolvePlotFusionSliceTask,
+  type Capacity
+} from "./plot-fusion/task-resolution";
+import type { AgentProviderRuntimeConfig } from "@maomaoxiezuo/contracts";
 import { resolveBookIdentityTask } from "./book-identity-resolution";
 import type { TransformationRunScope } from "../../main/transformation-run-scope";
 import type { ImageModelCapability } from "@maomaoxiezuo/contracts";
@@ -27,6 +38,7 @@ export interface ExtrasTaskResolution {
   decompositionAttemptId?: string;
   decompositionUnitIds?: string[];
   decompositionPhase?: string;
+  plotFusionPendingTurn?: import("./plot-fusion/task-resolution").PendingTurn;
 }
 
 /**
@@ -83,6 +95,9 @@ export async function resolveExtrasTask(
           : {})
       };
     }
+    case "plot-fusion":
+    case "plot-fusion-slice":
+      throw new Error("融梗会话与证据必须由 Main 读取。");
     case "long-book-transformation":
       throw new Error("改编任务的版本与证据必须由 Main 从 Core 读取。");
     case "long-material-guide":
@@ -96,4 +111,85 @@ export async function resolveExtrasTask(
         })
       };
   }
+}
+
+/** Resolve actual provider limits before reading potentially large source ranges. */
+export async function prepareExtrasTask(
+  deps: ExtrasAgentRunDependencies,
+  command: ExtrasAgentRunCommand,
+  runtimeConfig?: AgentProviderRuntimeConfig
+): Promise<{ resolution: ExtrasTaskResolution; capacity?: Capacity }> {
+  const { task } = command.payload;
+  if (task.agentId === "long-book-decomposition" && deps.resolveDecomposition)
+    return { resolution: await deps.resolveDecomposition(task) };
+  if (
+    task.agentId === "plot-fusion" ||
+    task.agentId === "plot-fusion-slice" ||
+    task.agentId === "long-material-guide" ||
+    task.agentId === "long-book-transformation"
+  ) {
+    const capacity = runtimeConfig
+      ? await decompositionModelCapacity(
+          deps.requestAgent,
+          command,
+          runtimeConfig,
+          "guide"
+        )
+      : deps.evaluationMode
+        ? { contextWindow: 128000, maxTokens: 8192 }
+        : undefined;
+    if (!capacity) throw new Error("请选择可用模型。");
+    switch (task.agentId) {
+      case "plot-fusion":
+        if (deps.plotFusionStore && deps.plotFusionReader)
+          return {
+            capacity,
+            resolution: await resolvePlotFusionTask(
+              deps.plotFusionStore,
+              deps.plotFusionReader,
+              deps.configStore(),
+              command.payload,
+              capacity
+            )
+          };
+        break;
+      case "plot-fusion-slice":
+        if (deps.plotFusionReader)
+          return {
+            capacity,
+            resolution: await resolvePlotFusionSliceTask(
+              deps.plotFusionReader,
+              deps.configStore(),
+              task,
+              capacity
+            )
+          };
+        break;
+      case "long-material-guide":
+        if (deps.resolveLongMaterialGuide)
+          return {
+            capacity,
+            resolution: await deps.resolveLongMaterialGuide(task, capacity)
+          };
+        break;
+      case "long-book-transformation":
+        if (deps.resolveTransformation)
+          return {
+            capacity,
+            resolution: await deps.resolveTransformation(task, capacity)
+          };
+        break;
+    }
+    throw new Error("任务缺少 Main 权威来源。");
+  }
+  return {
+    resolution: await resolveExtrasTask(
+      deps.configStore(),
+      deps.chatSources,
+      task,
+      task.agentId === "book-cover-design"
+        ? await deps.imageCapability?.()
+        : undefined
+    )
+  };
 }

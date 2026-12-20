@@ -10,8 +10,16 @@ import {
 import { createScopedTranslator, locale } from "../i18n";
 import { uiMessage } from "../ui-feedback";
 import { useFusionIncubator } from "../composables/useFusionIncubator";
-import type { IncubatorSeed } from "../composables/fusionIncubatorContext";
-import { incubatorHandoff, ideaFields } from "../utils/fusionIncubator";
+import type {
+  IncubatorSeed,
+  FusionLaunch
+} from "../composables/fusionIncubatorContext";
+import {
+  chapterLabel,
+  isFirstChapter,
+  incubatorHandoff,
+  ideaFields
+} from "../utils/fusionIncubator";
 import type { CreateCreativeBookPayload } from "./WorkspaceDialogLayer.types";
 import PopupSelect from "./PopupSelect.vue";
 import AppIcon from "./AppIcon.vue";
@@ -23,7 +31,7 @@ import type { ReadingNotes } from "../utils/fusionEvaluation";
 import FusionIncubatorTrial from "./FusionIncubatorTrial.vue";
 const props = defineProps<{
   seed: IncubatorSeed;
-  launchVersion?: number | undefined;
+  launchVersion?: FusionLaunch | undefined;
   reply: string;
   discussion?: () => string[] | null;
   books: readonly LongBookSummary[];
@@ -79,11 +87,35 @@ const notes = new Map<string, ReadingNotes>();
 const pages = ["edit", "memory", "trial", "evaluate", "use"] as const;
 const page = ref<(typeof pages)[number]>("edit");
 const launch = ref(!!props.launchVersion);
+const reading = ref(false);
+const originalOpening = props.seed.opening ?? "";
+const sample = computed({
+  get: () =>
+    draft.value.opening === originalOpening
+      ? ""
+      : draft.value.opening.slice(samplePrefix.length),
+  set: (value: string) => {
+    draft.value.opening = value ? samplePrefix + value : originalOpening;
+  }
+});
+const adopted = ref(false);
+const label = chapterLabel(locale.value === "en-US");
+const samplePrefix =
+  [originalOpening, label].filter(Boolean).join("\n\n") + "\n\n";
+const available = FUSION_IDEA_LIMITS.opening - samplePrefix.length;
+const invalidSample = computed(
+  () =>
+    !!sample.value &&
+    (!isFirstChapter(sample.value) || sample.value.length > available)
+);
+const trial = ref<InstanceType<typeof FusionIncubatorTrial>>();
 const destination = ref(launch.value ? "new" : "");
 const createdBook = ref<{ id: string; title: string; genre: string }>();
 const heading = computed(() =>
   launch.value
-    ? t("incLaunchHeading", { n: props.launchVersion! })
+    ? props.launchVersion === "blend"
+      ? t("incBlendHeading")
+      : t("incLaunchHeading", { n: props.launchVersion! })
     : t("incTitle")
 );
 const trialTurns = ref<string[]>([]);
@@ -151,7 +183,14 @@ async function saveReview(review: ReviewedIdea) {
   if (await save(review)) page.value = "edit";
 }
 function close() {
-  if (canLeave() && (launch.value || !hasChanges())) emit("close");
+  if (!canLeave()) return;
+  if (
+    launch.value &&
+    (trial.value?.unsaved || (dirty.value && adopted.value)) &&
+    !window.confirm(t("incDiscard"))
+  )
+    return;
+  if (launch.value || !hasChanges()) emit("close");
 }
 function choose(next?: FusionIdea, id?: string) {
   if (!canLeave() || hasChanges()) return;
@@ -175,10 +214,37 @@ function apply(key: keyof FusionIdeaDraft, text: string) {
   page.value = "edit";
   destination.value = "";
 }
+async function ensureSaved() {
+  if (saved.value) return true;
+  if (!idea.value && !version.value && draft.value.opening === originalOpening)
+    return saveForBook();
+  if (!version.value || !idea.value) return false;
+  return !!(await save());
+}
+async function readChapter() {
+  if (locked.value || invalidSample.value) return;
+  if (available <= 0) return uiMessage.warning(t("incSampleLong"));
+  if (!(await ensureSaved())) return;
+  reading.value = true;
+}
+function backFromSample() {
+  if (
+    !locked.value &&
+    (!trial.value?.unsaved || window.confirm(t("incDiscard")))
+  )
+    reading.value = false;
+}
+function adoptChapter(text: string) {
+  if (!isFirstChapter(text) || text.length > available) return;
+  adopted.value = true;
+  sample.value = text;
+  reading.value = false;
+}
 async function transfer() {
   const selected = destination.value;
   if (
     locked.value ||
+    (launch.value && (reading.value || invalidSample.value)) ||
     (!launch.value && !saved.value) ||
     !selected ||
     (selected === "new" && !draft.value.genre.trim())
@@ -187,7 +253,7 @@ async function transfer() {
   transferring.value = true;
   let created = false;
   try {
-    if (launch.value && !(await saveForBook())) return;
+    if (launch.value && !(await ensureSaved())) return;
     if (!(await verifyVersion())) throw new Error();
     const candidate = { ...draft.value };
     let id = selected;
@@ -233,9 +299,11 @@ function keys(event: KeyboardEvent) {
     close();
   }
   if (event.key !== "Tab") return;
-  const items = root.value?.querySelectorAll<HTMLElement>(
-    "button:enabled,input:enabled,textarea:enabled,summary"
-  );
+  const items = Array.from(
+    root.value?.querySelectorAll<HTMLElement>(
+      "button:enabled,input:enabled,textarea:enabled,summary"
+    ) ?? []
+  ).filter((el) => el.getClientRects().length);
   if (!items?.length) return;
   const first = items[0];
   const last = items[items.length - 1];
@@ -275,15 +343,34 @@ function keys(event: KeyboardEvent) {
         </button>
       </div>
       <section v-else-if="launch" class="main">
-        <div class="content transient-scrollbar launch-preview">
+        <div
+          v-show="!reading"
+          class="content transient-scrollbar launch-preview"
+        >
           <h3>{{ draft.title }} · {{ draft.genre }}</h3>
           <p>{{ draft.synopsis }}</p>
           <b>{{ t("incLaunchSample") }}</b>
           <p class="output">{{ draft.hook }}</p>
+          <label v-if="adopted" class="plan-editor">
+            {{ t("incSampleReady") }}
+            <textarea
+              v-model="sample"
+              name="chapter-sample"
+              :disabled="locked"
+              :maxlength="available"
+              rows="12"
+            />
+          </label>
+          <p v-if="invalidSample">{{ t("incSampleFormat") }}</p>
           <details>
             <summary>{{ t("incLaunchMaterial") }}</summary>
             <template
-              v-for="key in ['conflict', 'relationships'] as const"
+              v-for="key in [
+                'conflict',
+                'relationships',
+                'arc',
+                'elements'
+              ] as const"
               :key="key"
             >
               <template v-if="draft[key]">
@@ -291,22 +378,49 @@ function keys(event: KeyboardEvent) {
                 <div class="output">{{ draft[key] }}</div>
               </template>
             </template>
-            <div class="output">{{ draft.elements }}</div>
-            <div class="output">{{ draft.arc }}</div>
-            <div v-if="draft.opening" class="output">{{ draft.opening }}</div>
+            <div v-if="originalOpening" class="output">
+              {{ originalOpening }}
+            </div>
           </details>
-          <p>
-            {{ t(destination === "new" ? "incLaunchHint" : "incCreatedOnly") }}
-          </p>
+          <p>{{ t("incLaunchHint") }}</p>
         </div>
-        <footer>
+        <div v-if="reading" class="content transient-scrollbar launch-plan">
+          <h3>{{ t("incSampleTitle") }}</h3>
+          <FusionIncubatorTrial
+            ref="trial"
+            :draft="draft"
+            :decisions="decisions"
+            :settings="settings"
+            :verify="verifyVersion"
+            :sample-limit="available"
+            @busy="running = $event"
+            @sample="adoptChapter"
+          />
+        </div>
+        <footer v-if="!reading">
           <button :disabled="locked" @click="close">
             {{ t("incLaunchBack") }}
           </button>
-          <button class="primary" :disabled="locked" @click="transfer">
+          <button
+            class="new"
+            :disabled="locked || invalidSample"
+            @click="readChapter"
+          >
+            {{ t(sample ? "incSampleRewrite" : "incSampleStart") }}
+          </button>
+          <button
+            class="primary"
+            :disabled="locked || invalidSample"
+            @click="transfer"
+          >
             {{
               t(destination === "new" ? "incLaunchCreate" : "incLaunchRetry")
             }}
+          </button>
+        </footer>
+        <footer v-else>
+          <button :disabled="locked" @click="backFromSample">
+            {{ t("incSampleBack") }}
           </button>
         </footer>
       </section>
@@ -463,6 +577,18 @@ function keys(event: KeyboardEvent) {
   }
   & .output {
     white-space: pre-wrap;
+  }
+}
+.launch-plan {
+  line-height: 1.6;
+}
+.plan-editor {
+  display: grid;
+  gap: 8px;
+  & textarea {
+    width: 100%;
+    min-height: 280px;
+    resize: vertical;
   }
 }
 </style>

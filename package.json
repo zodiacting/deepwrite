@@ -41,7 +41,8 @@
     "release:verify:assets": "node scripts/maomao-release/verify-release-assets.mjs",
     "release:publish:cos": "node scripts/maomao-release/publish-update-feed-cos.mjs",
     "release:win:full": "node scripts/maomao-release/release-win-full.mjs",
-    "fusion-library:publish": "node scripts/maomao-release/publish-fusion-library-cos.mjs"
+    "fusion-library:publish": "node scripts/maomao-release/publish-fusion-library-cos.mjs",
+    "fusion-reference:publish": "node scripts/maomao-release/publish-fusion-reference-cos.mjs"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

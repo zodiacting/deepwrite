@@ -202,16 +202,36 @@ class MaomaoAuthService {
     }
   }
 
+  private readonly sessionListeners = new Set<
+    (previousAccount?: string) => void | Promise<void>
+  >();
+  onSessionChange(
+    listener: (previousAccount?: string) => void | Promise<void>
+  ) {
+    this.sessionListeners.add(listener);
+    return () => this.sessionListeners.delete(listener);
+  }
   private async saveSession(
-    session: MaomaoStoredSession | null
+    session: MaomaoStoredSession | null,
+    login = false
   ): Promise<void> {
+    const previousAccount = this.session?.user?.id;
     this.session = session;
+    const cleanup =
+      !session || login || previousAccount !== session.user.id
+        ? Promise.allSettled(
+            [...this.sessionListeners].map((listener) =>
+              listener(previousAccount)
+            )
+          )
+        : undefined;
     const previous = this.persistence;
     let finish!: () => void;
     this.persistence = new Promise<void>((resolve) => {
       finish = resolve;
     });
     await previous;
+    await cleanup;
     try {
       if (session && safeStorage.isEncryptionAvailable()) {
         const json = JSON.stringify(session);
@@ -341,7 +361,7 @@ class MaomaoAuthService {
 
     const session = this.mapLoginPayload(baseUrl, payload);
     this.sessionId = randomUUID();
-    await this.saveSession(session);
+    await this.saveSession(session, true);
     return this.toStatus(session);
   }
 

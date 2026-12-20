@@ -14,7 +14,10 @@ import { buildSpawnSubagentTool } from "../subagent-runtime";
 import type { AgentRunBuildContext } from "../kernel/run-plan";
 import { rawUserMessageContent } from "../prompts-user-message";
 import { buildCloudWebSearchTools } from "../maomao-web-search-tool";
-import type { AgentRuntimeEvent } from "../runtime-types";
+import { finalOutputEvents } from "./final-output";
+import { plotFusionAgent, plotFusionRunOptions } from "./agents/plot-fusion";
+import { plotFusionSliceAgent } from "./agents/plot-fusion-slice";
+import { wireUserContent } from "../kernel/run-model";
 import { chatNormalAgent } from "./agents/chat-normal";
 import { chatProjectAgent } from "./agents/chat-project";
 import { chatRoleplayAgent } from "./agents/chat-roleplay";
@@ -29,7 +32,6 @@ import {
   bindExtrasAgent,
   bindExtrasConversationAgent,
   type BoundExtrasAgent,
-  type BoundExtrasTaskAgent,
   type ExtrasAgentRunServices
 } from "./definition";
 
@@ -70,58 +72,16 @@ export function resolveExtrasAgent(
       return bindExtrasAgent(longMaterialGuideAgent, task);
     case "style-comparison":
       return bindExtrasAgent(styleComparisonAgent, task);
+    case "plot-fusion":
+      return bindExtrasConversationAgent(plotFusionAgent, task);
+    case "plot-fusion-slice":
+      return bindExtrasAgent(plotFusionSliceAgent, task);
     case "chat-normal":
       return bindExtrasConversationAgent(chatNormalAgent, task);
     case "chat-project":
       return bindExtrasConversationAgent(chatProjectAgent, task);
     case "chat-roleplay":
       return bindExtrasConversationAgent(chatRoleplayAgent, task);
-  }
-}
-
-type CompletedEvent = Extract<AgentRuntimeEvent, { type: "agent.completed" }>;
-
-function finalOutputEvents(
-  agent: BoundExtrasTaskAgent,
-  completed: CompletedEvent
-): AgentRuntimeEvent[] {
-  const { runId, sessionId, payload } = completed;
-  if (!agent.finalOutput || payload.stopReason === "aborted") return [];
-  const failure = (code: string, message: string): AgentRuntimeEvent => ({
-    type: "agent.error",
-    runId,
-    sessionId,
-    payload: { code, message, runtime: payload.runtime }
-  });
-  if (payload.stopReason === "length") {
-    return [
-      failure(
-        "extras_agent.output_truncated",
-        agent.truncatedOutputMessage ?? "模型输出达到长度上限，结果不完整。"
-      )
-    ];
-  }
-  try {
-    return [
-      {
-        type: "extras_agent.output_updated",
-        runId,
-        sessionId,
-        payload: {
-          agentId: agent.agentId,
-          jobId: agent.jobId,
-          output: agent.finalOutput(payload.content),
-          runtime: payload.runtime
-        }
-      }
-    ];
-  } catch (error: unknown) {
-    return [
-      failure(
-        "extras_agent.invalid_output",
-        error instanceof Error ? error.message : "模型未返回有效结果。"
-      )
-    ];
   }
 }
 
@@ -256,6 +216,8 @@ export function planExtrasRun(input: ExtrasAgentRunInput): AgentRunPlan {
         : {})
     };
   }
+  const fusion =
+    spec.task.agentId === "plot-fusion" ? spec.task.input : undefined;
   const turn = spec.conversation;
   if (!turn)
     throw new Error("Conversation agents require the conversation turn.");
@@ -264,7 +226,17 @@ export function planExtrasRun(input: ExtrasAgentRunInput): AgentRunPlan {
   const contextPolicy: ContextPolicy | undefined =
     spec.contextCompactionSettings && {
       settings: spec.contextCompactionSettings,
-      task: spec.task.agentId === "chat-roleplay" ? "roleplay" : "chat",
+      task: fusion
+        ? "plot-fusion"
+        : spec.task.agentId === "chat-roleplay"
+          ? "roleplay"
+          : "chat",
+      ...(fusion
+        ? {
+            pinnedPrefixMessages: plotFusionRunOptions(fusion).pinned,
+            isPinnedMessage: plotFusionRunOptions(fusion).isPinnedMessage
+          }
+        : {}),
       toolCompactors: {},
       ...(turn.checkpoint ? { checkpoint: turn.checkpoint } : {}),
       ...(turn.compaction ? { manual: turn.compaction } : {})
@@ -273,9 +245,13 @@ export function planExtrasRun(input: ExtrasAgentRunInput): AgentRunPlan {
     ...shared,
     target: {
       ...target,
+      ...(fusion ? plotFusionRunOptions(fusion).target : {}),
       ...(turn.history?.length ? { conversationHistory: turn.history } : {}),
-      ...(turn.historyMode
-        ? { conversationHistoryMode: turn.historyMode }
+      ...(turn.historyMode === "replace"
+        ? { conversationHistoryMode: "replace" as const }
+        : {}),
+      ...(fusion?.historyMode === "replace"
+        ? { conversationHistoryMode: "replace" as const }
         : {}),
       ...(turn.attachments?.length ? { attachments: turn.attachments } : {}),
       ...(agent.webSearchEnabled ? { webSearchEnabled: true } : {}),
@@ -288,9 +264,11 @@ export function planExtrasRun(input: ExtrasAgentRunInput): AgentRunPlan {
     fauxResponses: (thinkingLevel) =>
       agent.faux({ message: turn.message, thinking: thinkingLevel !== "off" }),
     userMessageContent: () =>
-      rawUserMessageContent({
-        prompt: turn.message,
-        ...(turn.attachments ? { attachments: turn.attachments } : {})
-      })
+      fusion
+        ? wireUserContent(fusion.userWireBlocks)
+        : rawUserMessageContent({
+            prompt: turn.message,
+            ...(turn.attachments ? { attachments: turn.attachments } : {})
+          })
   };
 }

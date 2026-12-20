@@ -42,7 +42,7 @@ export function withLongBookAnalysisSources(
             await store.save(source);
             payload = await store.load(source.id);
           } else if (operation === "load" && sourceId)
-            payload = await store.load(sourceId);
+            payload = await store.load(sourceId, sourceRevision);
           else if (operation === "delete" && sourceId)
             payload = await store.remove(sourceId);
           else if (

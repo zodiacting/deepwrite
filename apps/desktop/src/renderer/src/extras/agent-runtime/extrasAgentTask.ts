@@ -21,6 +21,13 @@ export interface ExtrasAgentTaskCallbacks {
   onTurnStarted?(attempt: number): void;
   onRetryScheduled?(delayMs: number): void;
   onThinking?(): void;
+  onThinkingDelta?(delta: string): void;
+  onUsage?(
+    payload: Extract<
+      SystemEventEnvelope,
+      { type: "agent.usage_observed" }
+    >["payload"]
+  ): void;
   onDelta?(delta: string): void;
   onToolRequested?(toolName: string): void;
   onToolCompleted?(toolName: string, isError: boolean): void;
@@ -45,6 +52,7 @@ export type ExtrasAgentTaskOutcome =
 
 export interface ExtrasAgentTaskHandle {
   readonly sessionId: string;
+  readonly runId?: string | undefined;
   /** Resolves when the run completes or stops; rejects with a user message. */
   readonly outcome: Promise<ExtrasAgentTaskOutcome>;
   handleEvent(event: SystemEventEnvelope): void;
@@ -64,9 +72,16 @@ export function startExtrasAgentTask(
   request: Omit<ExtrasAgentRunRequest, "sessionId">,
   callbacks: ExtrasAgentTaskCallbacks = {}
 ): ExtrasAgentTaskHandle {
-  const sessionId = createId(
-    `${request.task.agentId.replaceAll("-", "_")}_session`
-  );
+  // Persistent conversations reuse a Main-owned ID. Buffer early events until
+  // acceptance identifies this run, rather than trusting a previous run's tail.
+  const persistent =
+    request.task.agentId === "plot-fusion"
+      ? request.task.input.sessionId
+      : undefined;
+  const early: SystemEventEnvelope[] = [];
+  const sessionId =
+    persistent ??
+    createId(`${request.task.agentId.replaceAll("-", "_")}_session`);
   const outputs: ExtrasAgentOutput[] = [];
   let runId: string | undefined;
   let stopping = false;
@@ -119,6 +134,8 @@ export function startExtrasAgentTask(
       if (settled) return;
       runId = accepted.runId;
       callbacks.onAccepted?.();
+      for (const event of early.splice(0)) handleEvent(event);
+      if (settled) return;
       if (!stopping) return;
       try {
         await abortAccepted();
@@ -148,6 +165,10 @@ export function startExtrasAgentTask(
       event.payload.sessionId !== sessionId
     )
       return;
+    if (persistent && !runId) {
+      early.push(event);
+      return;
+    }
     if ("runId" in event.payload) {
       if (runId && event.payload.runId !== runId) return;
       runId = event.payload.runId;
@@ -175,6 +196,10 @@ export function startExtrasAgentTask(
         break;
       case "agent.thinking_delta":
         callbacks.onThinking?.();
+        callbacks.onThinkingDelta?.(event.payload.delta);
+        break;
+      case "agent.usage_observed":
+        callbacks.onUsage?.(event.payload);
         break;
       case "agent.message_delta":
         callbacks.onDelta?.(event.payload.delta);
@@ -211,6 +236,9 @@ export function startExtrasAgentTask(
 
   return {
     sessionId,
+    get runId() {
+      return runId;
+    },
     outcome,
     handleEvent,
     async stop() {

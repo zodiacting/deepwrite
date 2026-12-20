@@ -47,6 +47,7 @@ const LONG_QUERY_COMMAND_TYPES = new Set<string>(
 );
 
 export interface MainInternalCommandActiveRun {
+  plotFusion?: import("../extras/agents/plot-fusion/transaction").PlotFusionTransaction;
   transformation?: TransformationRunScope;
   sessionId: string;
   /** Present only for a long-form run accepted from Main's session.prompt. */

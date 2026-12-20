@@ -2,7 +2,8 @@
 import { authorTurns } from "./utils/fusionDecisions";
 import {
   OPEN_INCUBATOR,
-  type IncubatorSeed
+  type IncubatorSeed,
+  type FusionLaunch
 } from "./composables/fusionIncubatorContext";
 import { createDecompositionWritingContinuation } from "./composables/decompositionWritingContinuation";
 import { createScriptAdaptationHandoff } from "./composables/scriptAdaptationHandoff";
@@ -2373,7 +2374,7 @@ const decompositionWorkspace = createDecompositionWorkspaceBridge({
 });
 const incubator = shallowRef<{
   seed: IncubatorSeed;
-  launchVersion?: number | undefined;
+  launchVersion?: FusionLaunch | undefined;
   reply: string;
   discussion: () => string[] | null;
 } | null>(null);
@@ -2394,7 +2395,7 @@ function openFusion() {
   void loadModelSettings().catch(() => undefined);
   void loadLongBookList().catch(() => undefined);
 }
-function incubateFusion(seed: IncubatorSeed, launchVersion?: number) {
+function incubateFusion(seed: IncubatorSeed, launchVersion?: FusionLaunch) {
   // The source reader must never inherit the active book's planning transcript.
   incubator.value = { seed, launchVersion, reply: "", discussion: () => [] };
 }

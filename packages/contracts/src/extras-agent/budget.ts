@@ -1,3 +1,8 @@
+import { resolveEffectivePlotNodeIds } from "./plot-fusion";
+import {
+  estimateTextTokens,
+  CONSERVATIVE_TEXT_TOKEN_WEIGHTS
+} from "../token-estimate";
 import { assertRevisionAnalysisBudget } from "../revision-analysis-budget";
 import { assertShortAnalysisBudget } from "../short-book-analysis-budget";
 import { assertStyleComparisonBudget } from "../style-comparison";
@@ -24,7 +29,11 @@ export function assertExtrasAgentBudget(
         ExtrasAgentTask,
         {
           agentId:
-            "book-title-design" | "book-synopsis-design" | "book-cover-design";
+            | "plot-fusion"
+            | "plot-fusion-slice"
+            | "book-title-design"
+            | "book-synopsis-design"
+            | "book-cover-design";
         }
       >,
   model: ModelCapacity | undefined
@@ -35,6 +44,56 @@ export function assertExtrasAgentBudget(
     case "book-cover-design":
       if (!model) throw new Error("请选择可用模型。");
       return;
+    case "plot-fusion":
+    case "plot-fusion-slice": {
+      if (!model?.contextWindow)
+        throw new Error("请选择有明确上下文窗口的模型。");
+      const text = (s: string) =>
+        estimateTextTokens(s, CONSERVATIVE_TEXT_TOKEN_WEIGHTS);
+      const input = task.input;
+      let tokens = 2048 + Math.min(model.maxTokens ?? 4096, 8192);
+      if ("profile" in task) tokens += text(task.profile.systemPrompt);
+      if ("userWireBlocks" in input) {
+        for (const message of input.wireHistory)
+          tokens +=
+            16 +
+            text(
+              message.role === "assistant"
+                ? message.content
+                : message.blocks.join("")
+            );
+        tokens += text(input.userWireBlocks.join(""));
+      } else if ("chapters" in input)
+        tokens += text(JSON.stringify(input.chapters));
+      else if ("tree" in input) {
+        const effective = resolveEffectivePlotNodeIds(input.tree);
+        const ids = new Set<string>();
+        for (const n of input.tree)
+          if (effective.has(n.nodeId)) {
+            const b = input.blocks[n.blockId];
+            if (!b) continue;
+            if (!ids.has(b.blockId)) tokens += text(b.summary);
+            ids.add(b.blockId);
+            tokens += text(n.instruction);
+          }
+        for (const key of ids)
+          if (
+            input.tree.some(
+              (n) =>
+                effective.has(n.nodeId) &&
+                n.blockId === key &&
+                (n.rawTextOverride === "force_on" ||
+                  (n.rawTextOverride === "inherit" && input.includeRawText))
+            )
+          )
+            tokens += input.blocks[key]!.estimatedTokens;
+      }
+      if (tokens > model.contextWindow)
+        throw new Error(
+          `融梗内容预计需 ${tokens} token，超过模型窗口 ${model.contextWindow}。请缩小章节范围、减少原文、重建上下文或换用更大窗口的模型。`
+        );
+      return;
+    }
     case "revision-analysis":
       if (!model) throw new Error("请选择可用模型。");
       assertRevisionAnalysisBudget(task.input, task.profile, model);

@@ -6,6 +6,7 @@ import type {
   ToolResultMessage,
   UserMessage
 } from "@earendil-works/pi-ai";
+import { pinnedMessageIndices } from "./cut-point";
 import type { ConversationContextState } from "./state";
 import type { ToolCompactor } from "./types";
 
@@ -133,8 +134,17 @@ export function pruneMessages(
   messages: readonly AgentMessage[],
   protectFrom: number,
   compactors: Readonly<Record<string, ToolCompactor>>,
-  state: ConversationContextState
+  state: ConversationContextState,
+  pinnedPrefixMessages = 0,
+  explicitPins?: readonly number[],
+  isPinnedMessage?: (message: AgentMessage, index: number) => boolean
 ): PruneResult {
+  const pinned = pinnedMessageIndices(messages, {
+    pinnedPrefixMessages,
+    pinnedMessageIndices: explicitPins,
+    isPinnedMessage,
+    summary: state.summaryMessage
+  });
   const calls = toolCallsById(messages);
   const successfulCalls = new Set(
     messages.flatMap((message) =>
@@ -146,7 +156,8 @@ export function pruneMessages(
   let changed = false;
   let snapshotStubbed = false;
   const next = messages.map((message, index) => {
-    if (index >= protectFrom || state.pruned.has(message)) return message;
+    if (pinned.has(index) || index >= protectFrom || state.pruned.has(message))
+      return message;
     if (message === state.summaryMessage) return message;
     let replacement: AgentMessage | undefined;
     if (message.role === "user") {

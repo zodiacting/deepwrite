@@ -43,6 +43,7 @@ export function useFusionContest(ctx: {
   en: Readonly<Ref<boolean>>;
   pitch: Ref<ReturnType<typeof readPitch>>;
   problem: Ref<string>;
+  askAuthor: (question: string, raw: string, action?: ContestAction) => void;
   sendChecked: (
     message: string,
     points: Highlight[],
@@ -81,7 +82,6 @@ export function useFusionContest(ctx: {
   let epoch = 0;
   function reset() {
     epoch++;
-    if (active.value) pitch.value = undefined;
     routes.value = [];
     decision.value = undefined;
     active.value = undefined;
@@ -105,7 +105,11 @@ export function useFusionContest(ctx: {
   onBeforeUnmount(() => {
     epoch++;
   });
-  async function start(action?: ContestAction) {
+  async function start(
+    action?: ContestAction,
+    clarification = "",
+    answering = false
+  ) {
     const p = plan.value;
     if (!p || phase.value || runtime.busy.value) return;
     const chosen = routes.value.find((r) => r.path === action);
@@ -129,8 +133,12 @@ export function useFusionContest(ctx: {
       chat.selectedModelId.value === model &&
       plan.value?.message === p.message;
     async function ask(message: string) {
-      stageCost.value = estimate(message);
-      if (!valid() || !(await ctx.sendChecked(message, points, valid))) return;
+      stageCost.value = estimate(clarification + message);
+      if (
+        !valid() ||
+        !(await ctx.sendChecked(clarification + message, points, valid))
+      )
+        return;
       // A stop can arrive before the transport has a run id. Abort on acceptance too.
       if (!valid()) {
         abortCurrent();
@@ -147,7 +155,9 @@ export function useFusionContest(ctx: {
     try {
       if (!action) {
         phase.value = "drafting";
-        const raw = await ask(prompt.value);
+        const raw = await ask(
+          answering ? routePrompt(p, en.value, false) : prompt.value
+        );
         if (!valid()) return;
         const result = raw ? readRoutes(raw, points) : undefined;
         if (!result || result.issue) {
@@ -162,8 +172,12 @@ export function useFusionContest(ctx: {
           return;
         }
         if (result.question) {
+          if (pitch.value && typeof pitch.value !== "string") {
+            problem.value = result.question;
+            return;
+          }
           reset();
-          pitch.value = result.question;
+          ctx.askAuthor(result.question, raw!);
           return;
         }
         if (!result.routes) return;
@@ -172,12 +186,21 @@ export function useFusionContest(ctx: {
         saved.value = {};
         decision.value = undefined;
         routes.value = result.routes;
+        // A shortlist is a result, not permission to pay for another turn.
+        return;
       }
       if (!valid()) return;
       phase.value = chosen ? "developing" : "judging";
       const order = chosen ? [chosen] : shuffled(routes.value);
       const raw = await ask(developPrompt(p, order, en.value));
       if (!valid()) return;
+      const clarificationQuestion = raw && readRoutes(raw, points)?.question;
+      if (clarificationQuestion) {
+        // The previously developed route remains available in saved.
+        active.value = undefined;
+        ctx.askAuthor(clarificationQuestion, raw!, action);
+        return;
+      }
       const ranked =
         !chosen && raw ? readDecision(raw, order, points) : undefined;
       const route =
@@ -193,7 +216,12 @@ export function useFusionContest(ctx: {
         points,
         p.data.genre
       );
-      if (!story || (pitch.value && serialIssue(story, p.data.genre))) {
+      if (
+        !story ||
+        (pitch.value &&
+          typeof pitch.value !== "string" &&
+          serialIssue(story, p.data.genre))
+      ) {
         if (!problem.value && !chat.conversationError.value)
           uiMessage.warning(sourceT("badDevelopment"));
         return;

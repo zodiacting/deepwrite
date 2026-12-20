@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { join, relative, resolve, sep } from "node:path";
 import {
+  compareFeedUploads,
   loadCosEnv,
   normalizeUrl,
   resolveReleaseConfig
@@ -178,7 +179,7 @@ async function main() {
       `[maomao-xiezuo] COS env source: ${envResult.source}${envResult.sourceKind === "external-env" ? " (project-external fallback)" : ""}`
     );
   const config = resolveReleaseConfig(process.env);
-  const files = await walk(feedDir);
+  const files = (await walk(feedDir)).sort(compareFeedUploads);
   if (!files.length) throw new Error(`feed directory is empty: ${feedDir}`);
   const secretId = trim(process.env.COS_SECRET_ID);
   const secretKey = trim(process.env.COS_SECRET_KEY);

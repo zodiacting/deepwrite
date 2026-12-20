@@ -1,3 +1,4 @@
+import { PlotFusionCommandSchemas } from "./plot-fusion-api";
 import { z } from "zod";
 import { EnvelopeBaseSchema } from "../envelope";
 import { ExtrasAgentIdSchema } from "./ids";
@@ -35,6 +36,7 @@ export const AgentExtrasRunCommandEnvelopeSchema = EnvelopeBaseSchema.extend({
 }).superRefine(matchesPayloadSession);
 
 export const ExtrasAgentCommandSchemas = [
+  ...PlotFusionCommandSchemas,
   ExtrasAgentRunCommandEnvelopeSchema,
   AgentExtrasRunCommandEnvelopeSchema,
   EnvelopeBaseSchema.extend({

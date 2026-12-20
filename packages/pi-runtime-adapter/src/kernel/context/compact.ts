@@ -1,11 +1,14 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import type { UserMessage } from "@earendil-works/pi-ai";
 import type {
   AgentContextCompactionReason,
   ConversationCheckpoint
 } from "@maomaoxiezuo/contracts";
 import type { ContextBudget } from "./budget";
-import { findCutPoint } from "./cut-point";
+import {
+  findCutPoint,
+  pinnedMessageIndices,
+  pinnedPrefixEnd
+} from "./cut-point";
 import {
   summarizeInPlace,
   type InPlaceSummaryTarget
@@ -19,24 +22,14 @@ import {
   type SummaryUsage
 } from "./summarize";
 import { estimateMessagesTokens } from "./token-count";
-import type {
-  ContextCompactionOutcome,
-  ContextPolicy,
-  ContextRefs
-} from "./types";
+import type { ContextCompactionOutcome, ContextPolicy } from "./types";
 
-const REFS_PER_KIND_IN_SUMMARY = 40;
-const REF_LABELS: Record<keyof ContextRefs, string> = {
-  read: "已完整读取",
-  proposed: "已提交修改",
-  skills: "已加载技能",
-  materials: "已查阅素材"
-};
-
-export const CHECKPOINT_PREFIX =
-  "【较早对话的压缩检查点】\n以下是本会话较早轮次的结构化摘要，由系统生成。作品正文、设定与结构以作品当前内容为准；压缩前读取过的正文已不在上下文中，修改已有内容前请重新读取。\n\n<summary>\n";
-export const CHECKPOINT_SUFFIX = "\n</summary>";
-
+import { checkpointMessage, withoutRefsBlock } from "./checkpoint";
+export {
+  CHECKPOINT_PREFIX,
+  CHECKPOINT_SUFFIX,
+  checkpointMessage
+} from "./checkpoint";
 export interface CompactionRequest {
   messages: readonly AgentMessage[];
   state: ConversationContextState;
@@ -88,51 +81,6 @@ export function collectRefs(
   }
 }
 
-function refsBlock(refs: ContextRefs): string {
-  const lines = (Object.keys(REF_LABELS) as Array<keyof ContextRefs>).flatMap(
-    (kind) => {
-      const values = refs[kind].slice(-REFS_PER_KIND_IN_SUMMARY);
-      return values.length ? [`${REF_LABELS[kind]}：${values.join("、")}`] : [];
-    }
-  );
-  return lines.length
-    ? `\n\n<系统追踪的引用>\n${lines.join("\n")}\n</系统追踪的引用>`
-    : "";
-}
-
-/** Strips a previous refs block so iterative updates do not nest them. */
-function withoutRefsBlock(summary: string): string {
-  return summary.replace(
-    /\n*<系统追踪的引用>[\s\S]*?<\/系统追踪的引用>\s*$/,
-    ""
-  );
-}
-
-export function checkpointMessage(
-  checkpoint: ConversationCheckpoint,
-  rehydration: string | undefined,
-  timestamp: number
-): UserMessage {
-  return {
-    role: "user",
-    content: [
-      {
-        type: "text",
-        text: `${CHECKPOINT_PREFIX}${checkpoint.summary}${CHECKPOINT_SUFFIX}${checkpoint.refs ? refsBlock(checkpoint.refs) : ""}`
-      },
-      ...(rehydration
-        ? [
-            {
-              type: "text" as const,
-              text: `【压缩后恢复的参考内容（系统从技能库与作品中重新读取，不是对话记录）】\n${rehydration}`
-            }
-          ]
-        : [])
-    ],
-    timestamp
-  };
-}
-
 function runIdFrom(
   messages: readonly AgentMessage[],
   index: number,
@@ -160,7 +108,10 @@ export async function compactMessages(
     messages,
     request.protectFrom,
     policy.toolCompactors,
-    state
+    state,
+    policy.pinnedPrefixMessages,
+    policy.pinnedMessageIndices,
+    policy.isPinnedMessage
   );
   if (pruned.snapshotStubbed) state.markFixedContextStale();
   const saved =
@@ -186,13 +137,28 @@ export async function compactMessages(
   const summaryIndex = state.summaryMessage
     ? pruned.messages.indexOf(state.summaryMessage)
     : -1;
-  const start = summaryIndex + 1;
+  const pinnedSet = pinnedMessageIndices(messages, {
+    pinnedPrefixMessages: policy.pinnedPrefixMessages,
+    pinnedMessageIndices: policy.pinnedMessageIndices,
+    isPinnedMessage: policy.isPinnedMessage,
+    summary: state.summaryMessage
+  });
+  const pinned = pinnedPrefixEnd(
+    messages,
+    policy.pinnedPrefixMessages,
+    state.summaryMessage
+  );
+  const start = Math.max(pinned, summaryIndex + 1);
   const cut = findCutPoint(
     pruned.messages,
     start,
     Math.min(
       budget.keepRecentTokens,
-      Math.floor(estimateMessagesTokens(pruned.messages) * 0.5)
+      Math.floor(
+        estimateMessagesTokens(
+          pinned ? pruned.messages.slice(start) : pruned.messages
+        ) * 0.5
+      )
     ),
     (message) => state.isRunStart(message),
     request.allowSplitTurn,
@@ -217,7 +183,28 @@ export async function compactMessages(
     : undefined;
   // Summary sees original messages; L1 stubs must not erase decisions before
   // the summary has had a chance to preserve them.
-  const history = messages.slice(start, historyEnd);
+  const history = messages
+    .slice(start, historyEnd)
+    .map((message, offset) => {
+      const index = start + offset;
+      if (!policy.isPinnedMessage?.(message, index)) return message;
+      const stripCorpus = (text: string) =>
+        text.replace(
+          /<(fusion_source_corpus|corpus_append)\b[^>]*>[\s\S]*?<\/\1\s*>/giu,
+          ""
+        );
+      if (typeof message.content === "string") {
+        const content = stripCorpus(message.content);
+        return content.trim() ? { ...message, content } : undefined;
+      }
+      const content = message.content
+        .map((part) =>
+          part.type === "text" ? { ...part, text: stripCorpus(part.text) } : part
+        )
+        .filter((part) => part.type !== "text" || part.text.trim().length > 0);
+      return content.length ? { ...message, content } : undefined;
+    })
+    .filter((message): message is AgentMessage => message !== undefined);
   request.onSummaryStart();
   let summary = history.length
     ? await summarizeMessages(
@@ -233,8 +220,9 @@ export async function compactMessages(
     const prefix = messages.slice(cut.turnStartIndex + 1, cut.firstKeptIndex);
     // Without earlier history the turn so far is exactly what the run sent,
     // so an in-place summary can reuse the provider's cached prefix.
+    const hasNonPrefixPins = [...pinnedSet].some((index) => index >= pinned);
     const inPlace =
-      request.inPlace && !history.length
+      request.inPlace && !pinned && !hasNonPrefixPins && !history.length
         ? await summarizeInPlace(
             request.summaryModel,
             request.inPlace,
@@ -295,7 +283,13 @@ export async function compactMessages(
   state.summaryMessage = message;
   state.pruned.add(message);
   state.markFixedContextStale();
-  const next = [message, ...kept];
+  const prefix = messages
+    .slice(0, pinned)
+    .filter((_, index) => index !== summaryIndex);
+  const retainedPins = pruned.messages.filter(
+    (_, index) => index >= start && index < historyEnd && pinnedSet.has(index)
+  );
+  const next = [...prefix, message, ...retainedPins, ...kept];
   return {
     messages: next,
     outcome: {
