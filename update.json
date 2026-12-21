@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.2.7",
-  "title": "毛毛写作 2.2.7",
-  "publishedAt": "2026-12-21T07:31:40.565Z",
+  "version": "2.2.8",
+  "title": "毛毛写作 2.2.8",
+  "publishedAt": "2026-12-21T08:49:44.177Z",
   "releaseNotes": [
-    "融梗工作台改为主工作区布局，可在同一栏中对话、选材并编排剧情树。",
-    "官方参考书库沿用当前登录账号授权，修复目录兼容和登录过期后的刷新重试。",
-    "区分书库加载失败、无匹配结果和空目录提示。"
+    "智能融梗改为按事件选材，可直接拖入完整事件。",
+    "拖入事件时自动携带关联章节正文，跨章内容按章节顺序合并并去重。",
+    "融梗回复生成期间可继续编辑下一条输入。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.2.7",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.2.8",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
