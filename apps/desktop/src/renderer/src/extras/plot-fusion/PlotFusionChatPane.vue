@@ -25,6 +25,7 @@ const state = props.state;
 const {
   session,
   locked,
+  composerDisabled,
   message,
   run,
   rebuild,
@@ -303,7 +304,7 @@ function enter(event: KeyboardEvent) {
             :maxlength="SESSION_PROMPT_MAX_MESSAGE_LENGTH"
             :aria-label="t('message')"
             :placeholder="t('placeholder')"
-            :disabled="locked"
+            :disabled="composerDisabled"
             @keydown="enter"
           />
           <div class="composer-toolbar">

@@ -43,6 +43,49 @@ type ReferenceCacheLike = Pick<
 > &
   Partial<Pick<PlotFusionReferenceCache, "clearAccount">>;
 
+export type ReferenceTextSegment = {
+  chapterId: string;
+  startCodePoint: number;
+  endCodePoint: number;
+  text: string;
+};
+
+/** Keep event evidence ordered and remove duplicate/overlapping ranges. */
+export function mergeReferenceTextSegments(
+  segments: readonly ReferenceTextSegment[],
+  chapters: readonly Pick<
+    PlotFusionReferenceBookIndex["chapters"][number],
+    "chapterId"
+  >[]
+) {
+  const chapterOrder = new Map(
+    chapters.map((chapter, position) => [chapter.chapterId, position])
+  );
+  const merged: ReferenceTextSegment[] = [];
+  for (const current of [...segments].sort(
+    (a, b) =>
+      (chapterOrder.get(a.chapterId) ?? Number.MAX_SAFE_INTEGER) -
+        (chapterOrder.get(b.chapterId) ?? Number.MAX_SAFE_INTEGER) ||
+      a.startCodePoint - b.startCodePoint ||
+      a.endCodePoint - b.endCodePoint
+  )) {
+    const previous = merged.at(-1);
+    if (!previous || previous.chapterId !== current.chapterId) {
+      merged.push({ ...current });
+      continue;
+    }
+    if (current.startCodePoint >= previous.endCodePoint) {
+      merged.push({ ...current });
+      continue;
+    }
+    if (current.endCodePoint <= previous.endCodePoint) continue;
+    const overlap = previous.endCodePoint - current.startCodePoint;
+    previous.endCodePoint = current.endCodePoint;
+    previous.text += Array.from(current.text).slice(overlap).join("");
+  }
+  return merged;
+}
+
 export class PlotFusionReferenceLibrary {
   private epoch = 0;
   private controller = new AbortController();
@@ -416,12 +459,7 @@ export class PlotFusionReferenceLibrary {
     this.check(ctx);
     const index = await this.index(ctx, ref.catalogBookId, ref.editionId);
     this.check(ctx);
-    const segments: Array<{
-      chapterId: string;
-      startCodePoint: number;
-      endCodePoint: number;
-      text: string;
-    }> = [];
+    const rawSegments: ReferenceTextSegment[] = [];
     for (const range of ref.ranges) {
       const chapter = index.chapters.find(
         (item) => item.chapterId === range.chapterId
@@ -442,13 +480,14 @@ export class PlotFusionReferenceLibrary {
         throw new Error(
           `《${index.title}》${chapter.title}选区摘要不匹配，请重新选择。`
         );
-      segments.push({
+      rawSegments.push({
         chapterId: chapter.chapterId,
         startCodePoint: range.startCodePoint,
         endCodePoint: range.endCodePoint,
         text
       });
     }
+    const segments = mergeReferenceTextSegments(rawSegments, index.chapters);
     return {
       index,
       segments,

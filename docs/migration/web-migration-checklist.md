@@ -2,7 +2,9 @@
 
 > **基线增量**：`v2.2.3`（2026-12-15 本地融梗提示新增智能自适应策略：按作者硬约束和锁定看点选择保留、重构体验、有限比较或衍生机制，并按决策价值自适应给一至三案；选定方向后按作者确认逐阶段生成核心设定、前三章规划与长线大纲；不静默舍弃，未锁定素材暂舍须先征求同意；本地未发布。另含融梗试读室历史权谋、年代文、古风言情独立原创试读、可选番茄长篇选题试推及题材提示、整书改漫剧、制作方式、样稿预览与章序检查）。
 
-> **基线版本**：`v2.2.7`（桌面 Windows x64 stable 已于 2026-12-21 发布；在 `v2.2.6` 基础上纳入融梗主工作区右栏、当前登录账号官方参考书库授权/目录兼容修复；构建溯源 `531ba4ed4740b91b8bb3388bfa2962ad6866c58bb91d2b3b680a7ec4d2860a93`，安装包 110,424,292 B，457 项内容校验通过，COS 公网回读通过）；官方私有参考书库 `1.1.0`（2026-12-21，独立数据更新，45 本跨章事件卡纳入涉及章节全文；不更新桌面安装包、不部署 Web 或云端技能）。本地 beta.50 实测登录账号可同步 45 本并读取章节/剧情块；版本范围及核验口径见 §0.4、§1.2。
+> **基线版本**：`v2.2.9`（桌面 Windows x64 stable 已于 2026-12-21 发布；在 `v2.2.8` 基础上修正官方参考目录的数据粒度：只发布 573 张事件卡（559 张跨章事件 + 14 张人工核验单章事件），不再把 20,565 个章节场景锚点作为独立卡片；事件卡携带关联章节整章正文；构建溯源 `3a14da6c934301b9b333c54d38278b67af35e39289d50a09496eca98e505a7e3`，安装包 110,425,171 B，457 项内容校验通过，COS 公网回读通过。`update.json`、`latest.yml`、`releases.json` 均已上传并回读校验，安装包 SHA-256 `ab9a96223951cbd77dcf8b79e9d73ee3c673f3b685a52e94c81a84e66c27a1c9`；更新仍为非强制。官方私有参考书库 `1.2.1` 为独立数据更新，不更新 Web 或云端技能；旧 `1.2.0` / `1.1.0` 数据仍保留作回退。版本范围及核验口径见 §0.4、§1.2。）
+
+> **本轮修正登记**：官方参考卡生成器改为事件组为唯一卡片单位；Renderer 只消费聚合后的 `ranges[]`，不在客户端猜测事件关系。dry-run：45 本、20,033 章、573 卡、573 匹配、0 未匹配、1,864 个跨章整章范围。
 
 > 2026-12-21 融梗主工作区右栏候选：复用现有 desktop-shell 三栏网格、layoutStore 与右栏分隔条；SmartFusion 仍独立管理会话，右栏宽度另存 `smart-fusion` 偏好键，切走后恢复当前作品原偏好与折叠状态。无 Renderer 源文件数、IPC、Preload、作品格式、模型协议或依赖变化。5 个融梗相关 Vitest 文件 32 项，另有 `layoutStore` / `WorkspacePaneResizer` 2 个文件 13 项，共 7 个文件 45 项；类型、boundary、i18n、改动文件 ESLint / Prettier 与 `pnpm build` 通过。工作树构建 strict initial 181,075 B raw / 69,518 B gzip，app-ready 1,278,798 B raw / 410,512 B gzip，语言数据 913,490 B，总计 2,192,288 B；SmartFusion chunk 90,792 B JS / 20,707 B CSS。未运行全量测试或发布，人工连续体验仍待作者 Gate。
 
@@ -52,11 +54,14 @@
 ---
 
 ### 0.4 迁移前变更登记表（Pre-Migration Change Log）
+| `2026-12-21` | 桌面 `v2.2.9`（Windows x64 stable 已发布） | `scripts/maomao-release/fusion-reference-package.mjs`、官方参考发布器测试 | 修正官方素材包的数据单位：章节场景锚点不再作为独立官方剧情卡，发布目录只保留 573 张事件卡；每张卡的 `ranges[]` 携带关联章节整章正文。无 IPC、Preload、作品格式、依赖或 Web 路由变化 | §1.2 / §2.3 / §4.2；dry-run 45 本、20,033 章、573 卡、1,864 个整章范围、0 未匹配；参考库 `1.2.1` 已完成私有 COS 上传与逐对象 SHA-256 回读，旧 `1.2.0` / `1.1.0` 对象保留回退；Windows x64 发布包已上传并回读校验；本机 macOS 未做 Windows 实机安装。 |
 
 > **维护规则**：每次桌面版本更新或发布前，必须同步将顶部「基线版本」更新为目标版本，并在此表追加一行记录该版本相对上一基线的契约、存储、Preload、Renderer 预算或智能体运行时变化（即使纯文案/技能微调也须登记版本基线，由 `pnpm release:win:full` 自动核验）。
 
 | 日期 | 版本 / Commit | 改动模块与文件 | 契约 / 存储变更摘要 | 对 Web 迁移清单的影响与同步动作 |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-21` | 桌面 `v2.2.8`（Windows x64 stable 已发布） | `PlotFusionPickerPane.vue`、`plotFusionTree.ts`、`reference-library.ts`、融梗双语文案与定向测试 | 官方参考书从章节导向改为事件目录；一个事件卡携带其 `ranges[]` 关联正文，加入剧情树默认发送原文；重复/重叠证据范围合并。无 IPC、Preload、作品格式、存储字段、依赖或 Web 路由变化 | §1.2 / §2.3 / §4.2；复用既有 reference card、Reader 与原生拖放，桌面定向 52 项、类型检查、改动范围 ESLint、Renderer boundary、i18n、`pnpm build` 与发布包审计通过；`RELEASE_INSTALLER_CONTENT_OK` 457 项，sourceDigest `5304e769a67f7460b4f937b50c780d115e3640f4ebde77398795579ad0fff4b`，安装包 110,424,901 B，COS 公网回读通过；Windows 实机安装与连续拖动、正文顺序、预算和窄栏体验仍待人工 Gate。 |
+| `2026-12-21` | 桌面 `v2.2.8`（Windows x64 stable 已发布） | `usePlotFusionRun.ts`、`usePlotFusionSession.ts`、`PlotFusionChatPane.vue`、`SmartFusion.test.ts` | 融梗对齐主对话框 request-accept 生命周期：Main 接受前禁用输入，接受后可编辑下一条但不排队/插入当前回答；重复发送与上下文编辑仍锁定。提交后只清除原发送快照，保留新草稿，启动失败或停止时恢复原文。无 IPC、Preload、存储、依赖或新 Renderer 文件 | §1.2 / §2.3 / §4.2；输入仅用已有 UI 状态与会话协议，构建预算及文件/IPC 数不变。SmartFusion 定向 22 项覆盖接受前/后、完成、启动失败和停止；类型、boundary、i18n、格式、差异检查及 `pnpm build` 通过。完整工作树构建 strict initial 181,075 B raw / 69,516 B gzip，app-ready 1,278,798 B raw / 410,511 B gzip，语言数据 913,490 B，总计 2,192,288 B，SmartFusion chunk 93,665 B JS / 20,930 B CSS；2.2.8 发布包审计和 COS 公网回读通过。Windows 实机安装与连续输入体验仍待作者 Gate。 |
 | `2026-12-21` | 桌面 `v2.2.7`（Windows x64 stable 已发布） | `WorkspaceShell.vue`、`PlotFusionWorkbench.vue`、`PlotFusionPickerPane.vue`、融梗工作区样式/测试、`reference-transport.ts` 与 contracts | 融梗在主工作区呈现，对话、选材/剧情块与剧情树同栏；书库沿用当前登录账号，目录统计字段兼容，401 最多刷新重试一次；无新增 IPC、Preload、依赖或作品存储字段 | §1.2 / §2.3 / §4.2；Renderer 文件数、IPC 数与存储格式不变。融梗工作台及布局 45 项、书库授权/contracts 28 项定向测试此前通过；类型、boundary、i18n、改动文件格式、生产构建、`RELEASE_INSTALLER_CONTENT_OK`（457 项，sourceDigest `531ba4ed4740b91b8bb3388bfa2962ad6866c58bb91d2b3b680a7ec4d2860a93`）通过。110,424,292 B Windows x64 安装包 SHA-256 与公网回读一致；`update.json`、`latest.yml`、`releases.json` 均 HTTP 200 且与本地逐字节一致。全量测试未运行；Windows 实机安装与连续体验仍待人工 Gate。 |
 | `2026-12-21` | 桌面 `v2.2.6`（融梗当前账号授权与官方目录兼容，工作树 / beta.50 内测验证，未发布） | `reference-transport.ts`、`reference-library.test.ts`、`packages/contracts/src/extras-agent/plot-fusion-reference.ts`、`plot-fusion.test.ts`、融梗选材栏及双语文案 | 复用现有 Main 登录账号及凭证；官方 API 401 最多刷新/重试一次，403 撤权不变。官方目录两项章节全文覆盖统计字段可选读取，兼容既有 schemaVersion 1 目录；无新 IPC、Preload、存储、依赖或云端变更 | §2.3 / §4.2 继续由 Main 管理授权、目录与私有对象；桌面 beta.50 实测官方目录 45 本、章节和剧情块可读，精选书架来源保持独立。参考库/授权与 contracts 定向 28 项、类型、boundary、i18n、改动文件格式及构建/溯源通过；未运行全量测试或发布。Renderer 文件数、IPC 数不变；当前工作树布局/预算记录见本页顶部。 |
 | `2026-12-21` | 桌面 `v2.2.6`（工作树候选，未发布） | `WorkspaceShell.vue`、`WorkspacePaneResizer.vue`、`PlotFusionWorkbench.vue`、融梗 CSS 与 `SmartFusion.test.ts` | 新指示重新开启旧嵌入方向：对话位于主栏，选材/剧情块与剧情树位于右栏；停放时保留会话并恢复原右栏折叠状态；右栏宽度单独按融梗偏好保存，不改当前作品宽度；发送键回到工具栏右侧。无模型、IPC、Preload、存储/作品协议、依赖或 Web 路由变化 | §1.2、§2.3、§4.2；复用现有 Shell 三栏网格和右栏宽度/分隔条；桌面 Renderer 纯呈现调整，发布版仍为已发布 `v2.2.6`，5 个融梗相关 Vitest 文件 32 项，另有 `layoutStore` / `WorkspacePaneResizer` 2 个文件 13 项，共 7 个文件 45 项；类型检查、Renderer boundary、i18n、改动文件 ESLint / Prettier 与生产构建通过；未运行全量测试、未发布；连续交互体验待作者 Gate。 |
@@ -252,6 +257,9 @@
 
 ### 1.2 代码规模与边界量化基线（`v2.2.6` 桌面版，文件计数含网页联调工作树）
 
+> 2026-12-21 `v2.2.8` Windows x64 stable 发布构建：`pnpm release:win:full -- --version 2.2.8 --keep-installers=5` 通过；Renderer strict initial 181,075 B raw / 69,514 B gzip，app-ready 1,278,798 B raw / 410,509 B gzip，语言数据 913,490 B，总计 2,192,288 B。安装包内容检查 457 项通过，sourceDigest `5304e769a67f7460b4f937b50c780d115e3640f4ebde77398795579ad0fff4b4`；110,424,901 B 安装包及 `update.json`、`latest.yml`、`releases.json` 已上传并公网回读校验通过。
+
+> 2026-12-21 融梗回复期间输入候选（完整工作树构建，含其他未提交融梗候选）：Renderer 文件数保持 1,807 个 `.ts`（含 598 个 `.test.ts`）、410 个 `.vue`，生产 `.ts` + `.vue` 为 1,619 个。`pnpm build` 通过，strict initial 181,075 B raw / 69,516 B gzip，app-ready 1,278,798 B raw / 410,511 B gzip，语言数据 913,490 B，总计 2,192,288 B；SmartFusion chunk 93,665 B JS / 20,930 B CSS。该总量不能单独归因输入状态改动。
 > 2026-12-21 融梗官方书库账号授权/目录兼容候选（工作树，beta.50 内测）：Renderer 文件数、IPC 数不变。`pnpm build` 实测 strict initial 181,075 B raw / 69,519 B gzip，app-ready 1,278,798 B raw / 410,516 B gzip，语言数据 913,490 B，总计 2,192,288 B；Renderer 预算与 build provenance 通过。SmartFusion 异步 chunk 约 91.6 kB JS；本次改动复用既有模块，不新增入口依赖。定向参考库/授权与 contracts 28 项通过，未运行全量测试或发布。
 
 > 2026-12-21 `v2.2.6` Windows x64 正式发布构建：`pnpm release:win:full --version 2.2.6` 完成，Renderer 预算 strict initial 181,114 B raw / 69,535 B gzip，app-ready 1,278,555 B raw / 410,606 B gzip，语言数据 913,490 B，总计 2,192,045 B。安装包内容检查 458 项通过，sourceDigest `df153f11db179bd4716dd45aecafe50ab12adbde12fadd22681ebe546ca81ce8`；110,412,760 B 安装包与 `update.json`、`latest.yml`、`releases.json` 已上传至既有 stable 更新源并公网回读校验通过。已安装的 Windows 稳定版在启动时检查更新并提示用户选择安装；未强制升级。macOS 本机未执行 Windows 安装/真实运行。

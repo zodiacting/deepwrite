@@ -1,11 +1,37 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+## 2026-12-21 智能融梗官方库修正为真正的事件卡（v2.2.9）
+
+- **问题复盘**：v2.2.8 的界面文案和拖放协议已经按“事件”命名，但官方索引仍把 20,565 个章节场景锚点作为独立卡片发布，所以用户实际仍会看到“第 8 章 · 利益博弈”这类章节卡；这不符合“一个事件一张卡”。
+- **实现**：发布阶段只从已有 `traces / episodes / threads / extra` 事件组生成官方卡，章节场景锚点不再进入官方事件目录。每个事件组仍复用 `ranges[]`，跨章事件按章节顺序携带所有关联章节整章正文；Renderer 不做标题相似度或模糊语义合并。
+- **结果**：官方参考书库 `1.2.1` 从 21,853 张混合卡收敛为 573 张事件卡，45 本、20,033 章；其中 559 张跨章事件卡携带 1,864 个整章范围，另有 14 张人工核验单章事件卡，未匹配 0。真实本机预览已确认列表显示事件名、关联章节数和“整章全文”，加入剧情树后为 1 个节点且原文就绪。
+- **验证与回退**：发布器定向 12 项、Plot Fusion / Reader / Tree / SmartFusion 定向共 68 项通过，`pnpm typecheck` 通过，`fusion-reference:publish --version 1.2.1` 已上传并逐对象 SHA-256 回读；旧 `1.2.0`、`1.1.0` 对象保留，可回切 manifest。执行 `pnpm release:win:full -- --version 2.2.9 --keep-installers=5` 完成发布；Windows x64 安装包 110,425,171 B，SHA-256 `ab9a96223951cbd77dcf8b79e9d73ee3c673f3b685a52e94c81a84e66c27a1c9`，`RELEASE_INSTALLER_CONTENT_OK` 457 项、sourceDigest `3a14da6c934301b9b333c54d38278b67af35e39289d50a09496eca98e505a7e3`，更新源资源上传并回读校验通过。仅本机 macOS，仍不作 Windows 实机安装结论。
+
+## 2026-12-21 毛毛写作 2.2.8 · Windows x64 stable 桌面发布
+
+- **范围**：智能融梗官方来源改为按事件选材；拖入事件自动携带关联章节正文，跨章正文按章节顺序合并并去重；融梗回复生成期间可继续编辑下一条输入。不改 IPC、Preload、作品存储格式、模型协议或依赖，不部署 Web 或云端技能。
+- **构建与验收**：执行 `pnpm release:win:full -- --version 2.2.8 --keep-installers=5`；生产构建与 Renderer 预算通过（strict initial 181,075 B raw / 69,514 B gzip；app-ready 1,278,798 B raw / 410,509 B gzip；语言数据 913,490 B；总计 2,192,288 B）。`RELEASE_INSTALLER_CONTENT_OK checkedContentFiles=457`，sourceDigest `5304e769a67f7460b4f937b50c780d115e3640f4ebde77398795579ad0fff4b4`。
+- **COS 公网回读**：Windows x64 安装包 `毛毛写作-2.2.8-win-x64-test.exe`，110,424,901 B，SHA-256 `3e6b42d990e23006dfb693cb50e9c6b360bc6d8a0c8acad94ad78b994f170596`；安装包、`update.json`、`latest.yml`、`releases.json` 上传成功并逐字节回读一致，更新源返回 HTTP 200。更新为非强制，保留最近 5 个安装包策略实际删除 1 个过期安装包。
+- **未闭合 Gate / 回退**：按仓库固定发布流程未运行全量测试；本机 macOS，未做 Windows 实机安装与连续拖拽体验验收。桌面客户端更新仍为非强制提示；如需回退，更新源可回退到 `v2.2.7`。
+
 ## 2026-12-21 毛毛写作 2.2.7 · Windows x64 stable 桌面发布
 
 - **范围**：融梗主工作区右栏布局、当前登录账号官方参考书库授权/目录兼容修复及失败状态文案；不更改官方私有书库对象、后端服务或 Web 发布。
 - **构建与验收**：执行 `pnpm release:win:full -- --version 2.2.7`；生产构建预算、构建溯源与安装包内容审计通过。`RELEASE_INSTALLER_CONTENT_OK checkedContentFiles=457`，sourceDigest `531ba4ed4740b91b8bb3388bfa2962ad6866c58bb91d2b3b680a7ec4d2860a93`。
 - **COS 公网回读**：Windows x64 安装包 `毛毛写作-2.2.7-win-x64-test.exe`，110,424,292 B，SHA-256 `cdab3f48d576de82237aa80ab05ac7b44dc10e7350bc9a45569c78cf00297ba1`；上传后公网回读哈希一致。`update.json`、`latest.yml`、`releases.json` 均 HTTP 200 且与本地发布资产逐字节一致；版本与根/desktop package.json 均为 `2.2.7`。仅在 `updates/maomaoxiezuo` 项目前缀按既有保留策略删除 1 个过期安装包。
 - **未闭合 Gate / 回退**：按仓库固定发布流程未运行全量测试；本机 macOS，未做 Windows 实机安装与连续交互体验验收。桌面客户端更新仍为非强制提示；不改登录账号凭证、官方私有素材对象或用户资料。
+
+## 2026-12-21 智能融梗生成期间输入可继续编辑（纳入 v2.2.8 stable）
+
+- **问题与目标**：融梗输入框复用整页 `locked` 状态，回答生成期间被禁用，不同于主工作区可边等回复边起草下一条；完成后清空输入还可能误删生成期间新写的草稿。
+- **实现与边界**：对照主对话框的 request-accept 生命周期：Main 尚未接受请求时禁用输入，避免起送竞态；`extrasAgents.run` 返回已接受后开放下一条草稿，但不让它影响正在运行的本轮，也不新增队列或插话语义。重复发送、剧情/模型上下文修改继续锁定，停止按钮按主对话框位置显示，关闭继续受忙状态保护。发送时暂存已提交文字并清空输入；成功确认提交仅清除原发送快照，保留生成期间新写内容；启动失败/停止且没有新草稿时恢复原文。复用现有 Vue 状态和会话协议，无新依赖、IPC、存储字段或 Web 功能。
+- **验收 / 回退**：`SmartFusion.test.ts` 回归生成期间输入和新草稿保留、失败恢复；SmartFusion 定向 22 项、`pnpm typecheck`、改动文件 ESLint / Prettier、Renderer boundary、i18n 与 `git diff --check` 通过；`pnpm build` 通过，工作树 Renderer 预算及溯源通过；SmartFusion 93,665 B JS / 20,930 B CSS。该构建含其他未提交工作树改动，包体差异不单独归因本轮。连续输入体验由作者验收。回退限于输入框状态、发送快照清理逻辑及对应测试/记录。
+
+## 2026-12-21 智能融梗按事件选材并携带事件正文（纳入 v2.2.8 stable）
+
+- **问题与目标**：官方参考书此前仍以章节导向的选材入口呈现，作者难以找到一个完整事件并一次拖入剧情树。改为事件卡作为唯一操作单位；章节只作为事件证据范围展示和筛选条件。
+- **实现与边界**：复用既有 reference card 的 `ranges[]`、版本指纹和 Reader 拼接，不新增 IPC、Preload、作品格式、模型协议或依赖。官方来源改为事件目录，隐藏起始章/结束章手动切片；卡片支持按事件名、梗概和章节筛选。事件加入剧情树默认 `force_on`，携带事件关联的单章核验范围或跨章整章正文；Reader 合并同章重复/重叠范围，避免证据重复，树内仍可切换为仅梗概。
+- **验收 / 回退**：参考库、Reader、剧情树和 SmartFusion 定向 4 个文件 52 项通过；`pnpm typecheck`、改动范围 ESLint、Renderer boundary、i18n、`git diff --check` 与 `pnpm build` 通过，构建溯源和 Renderer budget 通过。已由 `pnpm release:win:full -- --version 2.2.8 --keep-installers=5` 生成并审计 Windows x64 安装包，`RELEASE_INSTALLER_CONTENT_OK`（457 项，sourceDigest `5304e769a67f7460b4f937b50c780d115e3640f4ebde77398795579ad0fff4b4`）通过并已上传 COS；本机 macOS 不做 Windows 实机安装和连续拖拽体验结论。回退限于事件目录 UI、官方事件默认原文开关、范围合并逻辑及对应测试/记录。
 
 <a id="fusion-reference-auth-contract"></a>
 

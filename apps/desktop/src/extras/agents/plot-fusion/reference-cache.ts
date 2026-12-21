@@ -159,6 +159,40 @@ export class PlotFusionReferenceCache {
       if (this.pendingKeys.get(dir) === task) this.pendingKeys.delete(dir);
     }
   }
+  private async createKey(dir: string, check: () => void) {
+    const path = join(dir, "data-key.enc");
+    const key = randomBytes(32);
+    try {
+      const encrypted = await this.secureStorage.encrypt(
+        key.toString("base64")
+      );
+      check();
+      await safeDirectory(this.userDataPath, dir, false);
+      check();
+      await writeFile(path, encrypted, { mode: 0o600, flag: "wx" });
+      check();
+      return key;
+    } catch (error) {
+      key.fill(0);
+      throw error;
+    }
+  }
+
+  /**
+   * Reference blobs are a disposable cache. If the OS safe-storage key was
+   * rotated (for example after switching between a packaged build and the
+   * local Electron preview), the encrypted per-account cache key cannot be
+   * recovered. Drop only this account's cache and recreate its key instead of
+   * surfacing the low-level safeStorage error as an authorization failure.
+   */
+  private async resetIncompatibleKey(dir: string, check: () => void) {
+    await safeDirectory(this.userDataPath, dir, false);
+    check();
+    await rm(join(dir, "data-key.enc"), { force: true });
+    await rm(join(dir, "objects"), { recursive: true, force: true });
+    check();
+  }
+
   private async loadKey(dir: string, check: () => void) {
     const available = await this.secureStorage.isAvailable().catch(() => false);
     check();
@@ -174,19 +208,18 @@ export class PlotFusionReferenceCache {
       });
       check();
       if (file !== null) {
-        key = Buffer.from(await this.secureStorage.decrypt(file), "base64");
-        check();
-        if (key.length !== 32) throw new Error("参考缓存密钥损坏。");
+        try {
+          key = Buffer.from(await this.secureStorage.decrypt(file), "base64");
+          check();
+          if (key.length !== 32) throw new Error("参考缓存密钥损坏。");
+        } catch {
+          key?.fill(0);
+          key = undefined;
+          await this.resetIncompatibleKey(dir, check);
+          key = await this.createKey(dir, check);
+        }
       } else {
-        key = randomBytes(32);
-        const encrypted = await this.secureStorage.encrypt(
-          key.toString("base64")
-        );
-        check();
-        await safeDirectory(this.userDataPath, dir, false);
-        check();
-        await writeFile(path, encrypted, { mode: 0o600, flag: "wx" });
-        check();
+        key = await this.createKey(dir, check);
       }
       this.keys.set(dir, key);
       return key;

@@ -5,7 +5,7 @@ import {
 } from "@maomaoxiezuo/contracts/renderer";
 import { moveNode, editNode, treeRows, incubatorSeed } from "./plotFusionTree";
 import { corpusState } from "./plotFusionBudget";
-import { session, hash, turn, raw } from "./plotFusion.test-support";
+import { session, hash, turn, raw, block } from "./plotFusion.test-support";
 
 it("moves whole subtrees between siblings, promotes on removal and refuses ancestor drops", () => {
   const s = session("s", ["A", "B", "C", "D"]);
@@ -151,6 +151,40 @@ it("supports precise before, child, after placement and child relation defaults"
     "after"
   ]);
   expect(describeBlockChapters(source).count).toBeGreaterThanOrEqual(1);
+});
+
+it("makes an official event carry its verified source text by default", async () => {
+  const { addBlock } = await import("./plotFusionTree");
+  const s = session("official", []);
+  const official = {
+    ...block("official-event"),
+    title: "渡口封锁",
+    sourceRef: PlotFusionSourceRefSchema.parse({
+      kind: "reference",
+      catalogBookId: "book",
+      editionId: "edition",
+      bookTitle: "测试书",
+      cardId: "event-1",
+      blockRevision: 1,
+      chapterLabel: "第12–13章 · 共2章 · 整章全文",
+      ranges: [
+        {
+          chapterId: "c12",
+          startCodePoint: 0,
+          endCodePoint: 2,
+          sha256: "a".repeat(64)
+        },
+        {
+          chapterId: "c13",
+          startCodePoint: 0,
+          endCodePoint: 2,
+          sha256: "b".repeat(64)
+        }
+      ]
+    })
+  };
+  const result = addBlock(s, official);
+  expect(result.tree[0]?.rawTextOverride).toBe("force_on");
 });
 
 it("keeps drag placement when crossing card descendants and clears when leaving the card", async () => {

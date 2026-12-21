@@ -60,7 +60,15 @@ export function fusionApi(existing = false) {
     { kind: "saved", id: "b", title: "乙书" },
     { kind: "long", id: "l", title: "在写" },
     { kind: "shelf", id: "w", title: "精选" },
-    { kind: "decomposition", id: "job", title: "拆书" }
+    { kind: "decomposition", id: "job", title: "拆书" },
+    {
+      kind: "reference",
+      id: "official-book",
+      title: "官方事件书",
+      catalogBookId: "official-book",
+      editionId: "official-edition",
+      chapterCount: 2
+    }
   ]);
   const listChapters = vi.fn(async (p: PlotFusionRequest<"listChapters">) => ({
     revision: 1,
@@ -91,7 +99,38 @@ export function fusionApi(existing = false) {
               }
             }
           ]
-        : []
+        : p.kind === "reference"
+          ? [
+              {
+                ...block("official-event"),
+                title: "渡口封锁",
+                summary: "发现封锁后，主角被迫改变路线。",
+                sourceRef: {
+                  kind: "reference",
+                  catalogBookId: p.catalogBookId,
+                  editionId: p.editionId,
+                  bookTitle: "官方事件书",
+                  cardId: "event-1",
+                  blockRevision: 1,
+                  chapterLabel: "第1–2章 · 共2章 · 整章全文",
+                  ranges: [
+                    {
+                      chapterId: "c0",
+                      startCodePoint: 0,
+                      endCodePoint: 10,
+                      sha256: hash
+                    },
+                    {
+                      chapterId: "c1",
+                      startCodePoint: 0,
+                      endCodePoint: 10,
+                      sha256: hash
+                    }
+                  ]
+                }
+              }
+            ]
+          : []
   }));
   const previewBlock = vi.fn(
     async (request: PlotFusionRequest<"previewBlock">) => {

@@ -210,7 +210,13 @@ export function addBlock(
           : "sub_arc"
         : "sequence",
     enabled: true,
-    rawTextOverride: "inherit",
+    // Official reference cards are event cards, not chapter labels. Their
+    // ranges already carry the verified event evidence (including every
+    // chapter of a cross-chapter event), so adding one must opt that evidence
+    // into the next model context by default. The tree still lets the author
+    // switch an individual event back to summary-only.
+    rawTextOverride:
+      block.sourceRef.kind === "reference" ? "force_on" : "inherit",
     styleAnchor: false,
     instruction: ""
   };

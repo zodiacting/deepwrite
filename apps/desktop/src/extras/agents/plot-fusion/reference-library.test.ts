@@ -6,7 +6,10 @@ import { gzipSync } from "node:zlib";
 import { vi, afterEach, describe, expect, it } from "vitest";
 import type { PlotFusionReferenceRange } from "@maomaoxiezuo/contracts";
 import { ReferenceTransport, signBatches } from "./reference-transport";
-import { PlotFusionReferenceLibrary } from "./reference-library";
+import {
+  PlotFusionReferenceLibrary,
+  mergeReferenceTextSegments
+} from "./reference-library";
 import {
   PlotFusionReferenceCache,
   type PlotFusionSecureStorage
@@ -17,6 +20,22 @@ const sha = (value: Uint8Array | string) =>
 let root: string;
 afterEach(async () => {
   if (root) await rm(root, { recursive: true, force: true });
+});
+
+it("merges duplicate and overlapping ranges without repeating event evidence", () => {
+  const merged = mergeReferenceTextSegments(
+    [
+      { chapterId: "c2", startCodePoint: 0, endCodePoint: 3, text: "乙丙丁" },
+      { chapterId: "c1", startCodePoint: 1, endCodePoint: 3, text: "一二三" },
+      { chapterId: "c1", startCodePoint: 1, endCodePoint: 3, text: "一二三" },
+      { chapterId: "c1", startCodePoint: 2, endCodePoint: 5, text: "三四五" }
+    ],
+    [{ chapterId: "c1" }, { chapterId: "c2" }]
+  );
+  expect(merged).toEqual([
+    { chapterId: "c1", startCodePoint: 1, endCodePoint: 5, text: "一二三四五" },
+    { chapterId: "c2", startCodePoint: 0, endCodePoint: 3, text: "乙丙丁" }
+  ]);
 });
 
 function fixture(
@@ -419,6 +438,53 @@ describe("encrypted per-account reference cache", () => {
     expect(
       await readFile(join(accountDir, "data-key.enc"), "utf8")
     ).not.toContain("cipher:");
+  });
+
+  it("rebuilds a cache whose safe-storage key belongs to an older app instance", async () => {
+    root = await mkdtemp(join(tmpdir(), "pf-reference-cache-key-rotation-"));
+    const accountId = "account-a";
+    const firstSecure: PlotFusionSecureStorage = {
+      async isAvailable() {
+        return true;
+      },
+      async encrypt(value) {
+        return Buffer.from(`old:${value}`).toString("base64");
+      },
+      async decrypt(value) {
+        return Buffer.from(value, "base64").toString().slice("old:".length);
+      }
+    };
+    const oldCache = new PlotFusionReferenceCache(
+      root,
+      () => accountId,
+      firstSecure
+    );
+    await oldCache.set("chapter-key", Buffer.from("old private chapter"));
+
+    const rotatedSecure: PlotFusionSecureStorage = {
+      async isAvailable() {
+        return true;
+      },
+      async encrypt(value) {
+        return Buffer.from(`new:${value}`).toString("base64");
+      },
+      async decrypt() {
+        throw new Error(
+          "Error while decrypting the ciphertext provided to safeStorage.decryptStringAsync."
+        );
+      }
+    };
+    const cache = new PlotFusionReferenceCache(
+      root,
+      () => accountId,
+      rotatedSecure
+    );
+
+    expect(await cache.get("chapter-key")).toBeNull();
+    await cache.set("chapter-key", Buffer.from("new private chapter"));
+    expect((await cache.get("chapter-key"))?.toString()).toBe(
+      "new private chapter"
+    );
   });
 
   it("degrades to process-memory-only storage when safe storage is unavailable", async () => {

@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.2.8",
-  "title": "毛毛写作 2.2.8",
-  "publishedAt": "2026-12-21T08:49:44.177Z",
+  "version": "2.2.9",
+  "title": "毛毛写作 2.2.9",
+  "publishedAt": "2026-12-21T10:57:28.616Z",
   "releaseNotes": [
-    "智能融梗改为按事件选材，可直接拖入完整事件。",
-    "拖入事件时自动携带关联章节正文，跨章内容按章节顺序合并并去重。",
-    "融梗回复生成期间可继续编辑下一条输入。"
+    "官方融梗改为一个事件一张卡，不再把章节场景锚点当成独立剧情块。",
+    "事件卡携带关联章节正文，跨章内容按章节顺序合并；加入剧情树后只生成一个事件节点。",
+    "修复官方书库缓存密钥轮换导致的“没有授权”误报。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.2.8",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.2.9",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }

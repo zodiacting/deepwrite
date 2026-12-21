@@ -38,7 +38,8 @@ export function usePlotFusionRun(api: MaomaoxiezuoApi) {
 
   async function execute(
     request: Omit<ExtrasAgentRunRequest, "sessionId">,
-    model: ModelConfig
+    model: ModelConfig,
+    onAccepted?: () => void
   ) {
     if (disposed) return;
     if (handle.value) throw new Error(t("busy"));
@@ -56,6 +57,7 @@ export function usePlotFusionRun(api: MaomaoxiezuoApi) {
     slicing.value = task.agentId === "plot-fusion-slice";
     try {
       const active = startExtrasAgentTask(api, request, {
+        ...(onAccepted ? { onAccepted } : {}),
         onThinkingDelta(delta) {
           live.value.thinking += delta;
         },
@@ -104,7 +106,8 @@ export function usePlotFusionRun(api: MaomaoxiezuoApi) {
     message: string,
     model: ModelConfig,
     thinkingLevel: string,
-    temperature?: number
+    temperature?: number,
+    onAccepted?: () => void
   ) {
     return execute(
       {
@@ -114,7 +117,8 @@ export function usePlotFusionRun(api: MaomaoxiezuoApi) {
         task: { agentId: "plot-fusion", profileId: "default", input },
         conversation: { message }
       },
-      model
+      model,
+      onAccepted
     );
   }
   async function slice(input: PlotFusionSliceTaskInput, model: ModelConfig) {

@@ -31,8 +31,11 @@ export function usePlotFusionSession(props: {
   const run = usePlotFusionRun(api);
   const busy = ref(false);
   const syncRun = ref("");
+  const acceptedRun = ref(false);
   const locked = computed(() => busy.value || !!syncRun.value);
+  const composerDisabled = computed(() => busy.value && !acceptedRun.value);
   const message = ref("");
+  let pendingSubmittedMessage: string | undefined;
   const drafts = new Map<string, string>();
   const summary = ref("");
   const rebuild = ref(false);
@@ -239,41 +242,61 @@ export function usePlotFusionSession(props: {
     );
     if (committed?.uiBadge.profilePromptChanged)
       uiMessage.info(t("profileRebuilt"));
-    message.value = "";
+    if (message.value === pendingSubmittedMessage) message.value = "";
+    pendingSubmittedMessage = undefined;
     if (rebuild.value) summary.value = "";
     rebuild.value = false;
     syncRun.value = "";
   }
   function send() {
     if (locked.value || !message.value.trim()) return;
+    const submittedMessage = message.value;
     return guard(async () => {
       const s = session.value;
       if (!s || !model.value || !budget.value) throw new Error(t("noWindow"));
       requireBudget(budget.value);
       const { sessionId, tree, blocks, includeRawText, cacheRetention } = s;
-      const result = await run.chat(
-        {
-          sessionId,
-          blocks,
-          tree,
-          includeRawText,
-          cacheRetention,
-          ...(rebuild.value
-            ? { rebuildContext: true, draftSummary: summary.value }
-            : {}),
-          ...(draftState.draftTarget.value
-            ? { draftTarget: draftState.draftTarget.value }
-            : {})
-        },
-        message.value.trim(),
-        model.value,
-        thinking.value,
-        temperature.value
-      );
-      if (!result) return;
-      if (!result.runId) throw new Error(t("notCommitted"));
-      syncRun.value = result.runId;
-      await refresh();
+      pendingSubmittedMessage = submittedMessage;
+      acceptedRun.value = false;
+      message.value = "";
+      try {
+        const result = await run.chat(
+          {
+            sessionId,
+            blocks,
+            tree,
+            includeRawText,
+            cacheRetention,
+            ...(rebuild.value
+              ? { rebuildContext: true, draftSummary: summary.value }
+              : {}),
+            ...(draftState.draftTarget.value
+              ? { draftTarget: draftState.draftTarget.value }
+              : {})
+          },
+          submittedMessage.trim(),
+          model.value,
+          thinking.value,
+          temperature.value,
+          () => {
+            acceptedRun.value = true;
+          }
+        );
+        if (!result) {
+          if (!message.value) message.value = submittedMessage;
+          pendingSubmittedMessage = undefined;
+          return;
+        }
+        if (!result.runId) throw new Error(t("notCommitted"));
+        syncRun.value = result.runId;
+        await refresh();
+      } catch (error) {
+        if (!message.value) message.value = submittedMessage;
+        if (!syncRun.value) pendingSubmittedMessage = undefined;
+        throw error;
+      } finally {
+        acceptedRun.value = false;
+      }
     });
   }
   async function slice(input: PlotFusionSliceTaskInput) {
@@ -293,6 +316,7 @@ export function usePlotFusionSession(props: {
     unsaved,
     busy,
     locked,
+    composerDisabled,
     models,
     model,
     levels,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type {
   MaomaoxiezuoApi,
   PlotFusionBlock,
@@ -59,6 +59,10 @@ const featuredKinds = ["shelf", "reference"] as const;
 const canReslice = computed(
   () => !!(slices.value.length || sliceRawText.value || sliceTruncated.value)
 );
+const eventQuery = ref("");
+watch(source, () => {
+  eventQuery.value = "";
+});
 function chapterOrder(row: PlotFusionBlock | PlotFusionSliceItem) {
   if (!("sourceRef" in row))
     return [row.startChapterIndex, row.endChapterIndex, 1] as const;
@@ -74,8 +78,13 @@ function chapterOrder(row: PlotFusionBlock | PlotFusionSliceItem) {
   const first = Number(ref.chapterLabel.match(/第(\d+)/u)?.[1] ?? 999999);
   return [first, first, 0] as const;
 }
-const rows = computed(() =>
-  [...blocks.value, ...slices.value].sort((a, b) => {
+const rows = computed(() => {
+  const all = [...blocks.value, ...slices.value];
+  // Official cards are already returned in canonical event order (first
+  // occurrence, then event range). Do not reframe them as chapter slices in
+  // the UI; chapters are evidence attached to an event card.
+  if (kind.value === "reference") return all;
+  return all.sort((a, b) => {
     const left = chapterOrder(a);
     const right = chapterOrder(b);
     return (
@@ -84,8 +93,19 @@ const rows = computed(() =>
       left[2] - right[2] ||
       a.title.localeCompare(b.title, "zh-CN")
     );
-  })
-);
+  });
+});
+const visibleRows = computed(() => {
+  if (kind.value !== "reference" || !eventQuery.value.trim()) return rows.value;
+  const needle = eventQuery.value.trim().toLocaleLowerCase("zh-CN");
+  return rows.value.filter((row) => {
+    const label = "sourceRef" in row ? row.sourceRef.chapterLabel : "";
+    return [row.title, row.summary, label]
+      .join("\n")
+      .toLocaleLowerCase("zh-CN")
+      .includes(needle);
+  });
+});
 const limit = ref(40);
 function startBlockDrag(
   event: DragEvent,
@@ -146,8 +166,12 @@ function addOrInspect(
     <div class="pf-stack">
       <div class="pf-pane-heading">
         <div>
-          <strong>{{ t("picker") }}</strong>
-          <small>{{ t("pickerHint") }}</small>
+          <strong>{{
+            t(kind === "reference" ? "eventPicker" : "picker")
+          }}</strong>
+          <small>{{
+            t(kind === "reference" ? "eventPickerHint" : "pickerHint")
+          }}</small>
         </div>
         <span class="pf-drag-hint">↗ {{ t("dragToTree") }}</span>
       </div>
@@ -249,14 +273,25 @@ function addOrInspect(
         </div>
         <div v-if="source" class="pf-source-heading">
           <h3>{{ source.title }}</h3>
-          <small v-if="blocks.length">{{ t("orderedByChapter") }}</small>
+          <small v-if="blocks.length">
+            {{
+              t(kind === "reference" ? "orderedByEvent" : "orderedByChapter")
+            }}
+          </small>
         </div>
+        <input
+          v-if="kind === 'reference' && source && blocks.length"
+          v-model="eventQuery"
+          type="search"
+          :placeholder="t('filterEvents')"
+          :aria-label="t('filterEvents')"
+        />
         <small v-if="loading">{{ t("loading") }}</small>
         <small v-else-if="source && !chapters.length && !blocks.length">{{
           t("noChapters")
         }}</small>
       </template>
-      <div v-if="chapters.length" class="pf-row">
+      <div v-if="chapters.length && kind !== 'reference'" class="pf-row">
         <PopupSelect
           class="pf-grow"
           :disabled="checking"
@@ -278,7 +313,10 @@ function addOrInspect(
           @update:model-value="end = Number($event)"
         />
       </div>
-      <div v-if="kind === 'paste' || chapters.length" class="pf-card pf-stack">
+      <div
+        v-if="kind === 'paste' || (chapters.length && kind !== 'reference')"
+        class="pf-card pf-stack"
+      >
         <input
           v-model="title"
           maxlength="1024"
@@ -322,6 +360,13 @@ function addOrInspect(
       <small v-if="sliceRawText" class="pf-card pf-prose">{{
         sliceRawText
       }}</small>
+      <small
+        v-if="
+          kind === 'reference' && source && blocks.length && !visibleRows.length
+        "
+      >
+        {{ t("noEventMatches") }}
+      </small>
       <template v-if="kind === 'saved' && chapters.length">
         <button
           class="pf-pill"
@@ -333,7 +378,7 @@ function addOrInspect(
         <small>{{ t("sliceHint", { range }) }}</small>
       </template>
       <article
-        v-for="row in rows.slice(0, limit)"
+        v-for="row in visibleRows.slice(0, limit)"
         :key="
           'blockId' in row
             ? row.blockId
@@ -350,6 +395,9 @@ function addOrInspect(
             describeBlockChapters(row).type
           }}</span>
           <span>{{ describeBlockChapters(row).range }}</span>
+          <span v-if="kind === 'reference'" class="pf-meta-pill">
+            {{ t("eventTextAttached") }}
+          </span>
           <span v-if="describeBlockChapters(row).chapterCount">
             {{
               t("chapterCount", {
@@ -377,7 +425,7 @@ function addOrInspect(
           </button>
         </div>
       </article>
-      <button v-if="rows.length > limit" @click="limit += 40">
+      <button v-if="visibleRows.length > limit" @click="limit += 40">
         {{ t("more") }}
       </button>
     </div>

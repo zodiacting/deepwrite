@@ -23,7 +23,7 @@ function shelfWorkId(editionId) {
   return `src-${sha256(`shelf:${editionId}`).slice(0, 20)}`;
 }
 
-function sceneCards(book, scenes) {
+function eventCards(book, scenes) {
   const match = scenes.books.find(
     (item) =>
       item.workId === shelfWorkId(book.editionId) &&
@@ -97,7 +97,7 @@ function sceneCards(book, scenes) {
     const passage =
       scene && scenePassage(first.text, anchors[0], scene, annotation);
     const firstEventStartCodePoint = resolved[0].range.startCodePoint;
-    const fullChapterEvent = !scene && orders.length > 1;
+    const fullChapterEvent = orders.length > 1;
     let ranges = anchors;
     if (fullChapterEvent) {
       const chapters = [
@@ -151,16 +151,13 @@ function sceneCards(book, scenes) {
     cards.push({
       blockId: slug(
         "card",
-        `${match.workId}:${label}:${JSON.stringify(ranges)}${passage ? `:${scene[0]}` : ""}`
+        `${match.workId}:${label}:${JSON.stringify(ranges)}${scene ? `:${scene[0]}` : ""}`
       ),
       blockRevision: passage || fullChapterEvent ? 2 : 1,
-      title:
-        kind === "reviewed-scene"
-          ? `${firstTitle}${label ? ` · ${label}` : ""}`
-          : label,
+      title: label || firstTitle,
       summary,
-      kind: passage ? (annotation ? "reviewed-event" : "scene-context") : kind,
-      chapterLabel: `${chapterLabel} · ${fullChapterEvent ? "整章全文" : annotation ? "事件原文" : passage ? "场景选段" : "原文摘句"}`,
+      kind: passage ? "reviewed-event" : kind,
+      chapterLabel: `${chapterLabel} · ${fullChapterEvent ? "整章全文" : "事件原文"}`,
       ranges,
       firstOrder: first.order,
       firstStartCodePoint: fullChapterEvent
@@ -173,6 +170,10 @@ function sceneCards(book, scenes) {
       )
     });
   }
+
+  // The official picker is event-first. A source scene is only a chapter-local
+  // anchor and must not become an independent card; it remains represented by
+  // the steps attached to a trace/episode event below.
   for (const trace of match.traces ?? []) {
     const eventSummary = trace.steps
       .map((step) => step.event)
@@ -208,20 +209,21 @@ function sceneCards(book, scenes) {
       ,
       kind
     ] = scene;
-    const event = reviewed.get(id)?.event ?? match.words[eventId];
-    const isEvent =
-      reviewed.has(id) || (scene.length === 13 && scene[10] === null);
+    if (!reviewed.has(id)) continue;
+    const annotation = reviewed.get(id);
+    const event = annotation?.event ?? match.words[eventId];
     const summary = [
-      event && (isEvent ? event : `看点：${event}`),
+      event,
       match.words[appealId] && `写法：${match.words[appealId]}`,
+      kind && `分类：${kind}`,
       match.words[focusId]
     ]
       .filter((text) => typeof text === "string" && text.trim())
       .join("\n");
     card(
-      kind || chapterTitle || `场景 ${id}`,
+      event || kind || chapterTitle || `事件 ${id}`,
       summary,
-      "reviewed-scene",
+      "reviewed-event",
       [{ n, quote, start }],
       scene
     );
@@ -231,9 +233,7 @@ function sceneCards(book, scenes) {
   const kindRank = {
     "reviewed-episode": 0,
     "reviewed-arc": 1,
-    "reviewed-event": 2,
-    "scene-context": 3,
-    "reviewed-scene": 4
+    "reviewed-event": 2
   };
   cards.sort(
     (a, b) =>
@@ -250,7 +250,7 @@ function sceneCards(book, scenes) {
   }
   if (totalCards >= 20 && unmatchedCards / totalCards > 0.1)
     throw new Error(
-      `《${book.title}》剧情卡未匹配率 ${((unmatchedCards / totalCards) * 100).toFixed(1)}%（${unmatchedCards}/${totalCards}）超过 10%，阻断发布。`
+      `《${book.title}》事件卡未匹配率 ${((unmatchedCards / totalCards) * 100).toFixed(1)}%（${unmatchedCards}/${totalCards}）超过 10%，阻断发布。`
     );
   return { legacyWorkIds: [match.workId], cards, unmatchedCards, totalCards };
 }
@@ -259,7 +259,7 @@ function headerValue(text, pattern, fallback) {
   return text.match(pattern)?.[1]?.trim() || fallback;
 }
 
-export { sceneCards };
+export { eventCards };
 
 export async function buildBookObject(book, prefix, stagingDir, scenes) {
   if (book.chapters.length === 0) throw new Error("单本参考书没有章节。");
@@ -328,7 +328,7 @@ export async function buildBookObject(book, prefix, stagingDir, scenes) {
       chapterId: chapters[index].chapterId
     }))
   };
-  const matched = sceneCards(sceneBook, scenes);
+  const matched = eventCards(sceneBook, scenes);
   const index = {
     schemaVersion: 1,
     catalogBookId,
@@ -432,7 +432,7 @@ export async function stagePackage({
   const books = [];
   const objects = new Map();
   let unmatchedCards = 0;
-  let totalSceneCards = 0;
+  let totalEventCards = 0;
   let fullChapterCards = 0;
   let fullChapterRanges = 0;
   for (const name of names) {
@@ -461,7 +461,7 @@ export async function stagePackage({
       scenes
     );
     unmatchedCards += book.unmatchedCards;
-    totalSceneCards += book.totalCards;
+    totalEventCards += book.totalCards;
     fullChapterCards += book.fullChapterCardCount;
     fullChapterRanges += book.fullChapterRangeCount;
     for (const row of book.objectRows)
@@ -471,9 +471,9 @@ export async function stagePackage({
     delete book.totalCards;
     books.push(book);
   }
-  if (totalSceneCards >= 20 && unmatchedCards / totalSceneCards > 0.02)
+  if (totalEventCards >= 20 && unmatchedCards / totalEventCards > 0.02)
     throw new Error(
-      `全局剧情卡未匹配率 ${((unmatchedCards / totalSceneCards) * 100).toFixed(1)}%（${unmatchedCards}/${totalSceneCards}）超过 2%，阻断发布。`
+      `全局剧情卡未匹配率 ${((unmatchedCards / totalEventCards) * 100).toFixed(1)}%（${unmatchedCards}/${totalEventCards}）超过 2%，阻断发布。`
     );
   const catalog = {
     schemaVersion: 1,
@@ -494,7 +494,7 @@ export async function stagePackage({
     stats: {
       bookCount: books.length,
       chapters: books.reduce((n, book) => n + book.chapterCount, 0),
-      cards: totalSceneCards,
+      cards: totalEventCards,
       matchedCards: books.reduce((n, book) => n + book.cardCount, 0),
       fullChapterCards,
       fullChapterRanges,

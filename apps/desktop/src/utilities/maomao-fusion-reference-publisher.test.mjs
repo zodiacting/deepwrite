@@ -619,11 +619,7 @@ it("maps one-based printed chapters across an explicit synthetic preface", async
   const index = JSON.parse(
     gunzipSync(await readFile(indexObject.path)).toString("utf8")
   );
-  expect(index.cards).toHaveLength(2);
-  expect(
-    index.cards.find((card) => card.kind === "reviewed-scene").ranges[0]
-      .chapterId
-  ).toBe(index.chapters[1].chapterId);
+  expect(index.cards).toHaveLength(1);
   const arc = index.cards.find((card) => card.kind === "reviewed-arc");
   expect(arc.chapterLabel).toBe("第15–17章 · 共3章 · 整章全文");
   expect(arc.blockRevision).toBe(2);
@@ -730,23 +726,17 @@ it("sorts official cards by chapter and labels spans clearly", async () => {
     gunzipSync(await readFile(indexObject.path)).toString("utf8")
   );
   expect(index.cards.map((card) => card.ranges[0].chapterId)).toEqual(
-    [1, 4, 15, 53, 53].map(
+    [15, 53].map(
       (n) => index.chapters.find((chapter) => chapter.order === n).chapterId
     )
   );
   expect(index.cards.map((card) => card.title)).toEqual([
-    "第1章 标题1 · 场景1",
-    "第4章 标题4 · 场景4",
     "十五至十七章事件弧",
-    "第五十三章兑现",
-    "第53章 标题53 · 场景53"
+    "第五十三章兑现"
   ]);
   expect(index.cards.map((card) => card.chapterLabel)).toEqual([
-    "第1章 标题1（共1章） · 原文摘句",
-    "第4章 标题4（共1章） · 原文摘句",
     "第15–17章 · 共3章 · 整章全文",
-    "第53章 标题53（共1章） · 原文摘句",
-    "第53章 标题53（共1章） · 原文摘句"
+    "第53章 标题53（共1章） · 事件原文"
   ]);
   await expect(
     buildBookObject(
@@ -824,4 +814,105 @@ it("keeps verified event ranges distinct from automatically selected context", (
   expect(() =>
     scenePassage(text, anchor, scene, { chapter: 2, start: 3, end: 20 })
   ).toThrow(/不包含/);
+});
+
+it("publishes one event card instead of chapter-local scene cards", async () => {
+  const f = await fixture();
+  const chapterTexts = [
+    "开头。第一事件锚点。结尾。",
+    "开头。第二事件锚点。结尾。",
+    "开头。第三事件锚点。结尾。"
+  ];
+  const editionId = "edition-event-test";
+  const workId = `src-${createHash("sha256")
+    .update(`shelf:${editionId}`)
+    .digest("hex")
+    .slice(0, 20)}`;
+  f.runtime.readSource = async () => ({
+    name: "测试书.txt",
+    chapters: chapterTexts.map((text, index) => ({
+      order: index + 1,
+      title: `第${index + 1}章`,
+      text,
+      charCount: Array.from(text).length
+    }))
+  });
+  f.runtime.getEditionId = () => editionId;
+  f.sourceScenes.books = [
+    {
+      workId,
+      title: "测试书",
+      traces: [
+        {
+          label: "同一件事从试探到兑现",
+          move: "先试探，再兑现，最后让旁观者看见结果。",
+          steps: [
+            { n: 1, quote: "第一事件锚点。", start: 3, event: "先试探" },
+            { n: 2, quote: "第二事件锚点。", start: 3, event: "再推进" },
+            { n: 3, quote: "第三事件锚点。", start: 3, event: "兑现结果" }
+          ]
+        }
+      ],
+      episodes: {
+        label: "不应出现的章节场景",
+        steps: [{ n: 1, quote: "第一事件锚点。", start: 3 }],
+        extra: [],
+        threads: []
+      },
+      scenes: [
+        [
+          "scene-1",
+          "第1章",
+          3,
+          "第一事件锚点。",
+          0,
+          0,
+          0,
+          1,
+          "early",
+          "人物动机",
+          null,
+          "章节锚点",
+          "章节锚点不应独立成为官方事件卡。"
+        ]
+      ]
+    }
+  ];
+  const book = await buildBookObject(
+    {
+      title: "测试书",
+      author: "测试作者",
+      genre: "测试",
+      chapters: chapterTexts.map((text, index) => ({
+        order: index + 1,
+        title: `第${index + 1}章`,
+        text,
+        charCount: Array.from(text).length
+      })),
+      editionId
+    },
+    "private/test",
+    root,
+    f.sourceScenes
+  );
+  const index = JSON.parse(
+    (await gunzipSync(await readFile(book.objectRows.at(-1).path))).toString(
+      "utf8"
+    )
+  );
+  expect(index.cards).toHaveLength(2);
+  expect(index.cards.map((card) => card.title)).toEqual([
+    "不应出现的章节场景",
+    "同一件事从试探到兑现"
+  ]);
+  const event = index.cards.find(
+    (card) => card.title === "同一件事从试探到兑现"
+  );
+  expect(event.chapterLabel).toBe("第1–3章 · 共3章 · 整章全文");
+  expect(event.ranges).toHaveLength(3);
+  expect(event.ranges.map((range) => range.startCodePoint)).toEqual([0, 0, 0]);
+  expect(event.ranges.map((range) => range.endCodePoint)).toEqual(
+    chapterTexts.map((text) => Array.from(text).length)
+  );
+  expect(index.cards.some((card) => card.title.includes("第1章"))).toBe(false);
 });

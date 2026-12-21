@@ -307,6 +307,69 @@ it("selects ranges across two novels, streams only this run and hands off the co
     })
   );
 });
+it("keeps the composer editable during a reply and preserves the next draft", async () => {
+  const ui = await mount();
+  await ui.input("融梗指令", "第一条指令");
+  await ui.click("发送");
+  expect(ui.request()!.conversation?.message).toBe("第一条指令");
+  expect(ui.field("融梗指令").props.disabled).not.toBe(true);
+  expect(ui.field("融梗指令").value).toBe("");
+
+  await ui.input("融梗指令", "下一条指令");
+  ui.db.get("work0")!.turns = [turn("work0")];
+  ui.event("agent.message_completed", { content: "本轮完成" });
+  await tick();
+
+  expect(ui.field("融梗指令").value).toBe("下一条指令");
+  expect(ui.button("发送")?.props.disabled).toBe(false);
+});
+it("keeps the composer locked until the run is accepted, then unlocks it", async () => {
+  const ui = await mount();
+  let accept!: (value: Awaited<ReturnType<typeof ui.run>>) => void;
+  ui.run.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        accept = resolve;
+      })
+  );
+  await ui.input("融梗指令", "第一条指令");
+  await ui.click("发送");
+  expect(ui.field("融梗指令").props.disabled).toBe(true);
+
+  accept({
+    sessionId: "work0",
+    runId: "work0-run",
+    acceptedAt: new Date().toISOString(),
+    runtime: { provider: "test", model: "test", mode: "provider" }
+  });
+  await tick();
+  expect(ui.field("融梗指令").props.disabled).not.toBe(true);
+  expect(ui.button("停止")).toBeDefined();
+});
+it("restores the submitted text when run acceptance fails", async () => {
+  const ui = await mount();
+  await ui.input("融梗指令", "启动失败后恢复");
+  ui.run.mockRejectedValueOnce(new Error("启动失败"));
+  await ui.click("发送");
+  await tick();
+  expect(ui.field("融梗指令").value).toBe("启动失败后恢复");
+  expect(ui.field("融梗指令").props.disabled).not.toBe(true);
+});
+it("restores the submitted text when generation is stopped", async () => {
+  const ui = await mount();
+  await ui.input("融梗指令", "停止后恢复");
+  await ui.click("发送");
+  await ui.click("停止");
+  expect(ui.field("融梗指令").value).toBe("停止后恢复");
+});
+it("restores the sent draft when a reply fails unless a newer draft exists", async () => {
+  const ui = await mount();
+  await ui.input("融梗指令", "待重试指令");
+  ui.run.mockRejectedValueOnce(new Error("网络中断"));
+  await ui.click("发送");
+  expect(ui.field("融梗指令").value).toBe("待重试指令");
+  expect(ui.field("融梗指令").props.disabled).not.toBe(true);
+});
 it("uses cached slices only for the same range and saves completed slice output", async () => {
   const ui = await mount(),
     api = ui.plotFusion;
@@ -431,6 +494,28 @@ it("imports TXT and folders and resolves the versioned block for every source ty
     chapterLabel: "序章",
     text: "启程。"
   });
+});
+it("shows official material as event cards and adds the event with its chapter evidence", async () => {
+  const ui = await mount();
+  await ui.click("官方参考书库");
+  await ui.click("官方事件书");
+  expect(ui.text()).toContain("官方事件目录");
+  expect(ui.text()).toContain("渡口封锁");
+  expect(ui.text()).toContain("事件正文随卡携带");
+  expect(ui.text()).not.toContain("起始章");
+  expect(ui.text()).not.toContain("结束章");
+  await ui.click("加入剧情树");
+  await ui.click("新建");
+  const saved = ui.db.get("work0")!;
+  const official = Object.values(saved.blocks).find(
+    (item) => item.sourceRef.kind === "reference"
+  );
+  expect(official?.sourceRef).toMatchObject({
+    kind: "reference",
+    ranges: [{ chapterId: "c0" }, { chapterId: "c1" }]
+  });
+  expect(saved.tree[0]?.rawTextOverride).toBe("force_on");
+  expect(ui.plotFusion.previewBlock).toHaveBeenCalledTimes(1);
 });
 it("rejects an old run before acceptance and aborts only the accepted conversation", async () => {
   const ui = await mount();
