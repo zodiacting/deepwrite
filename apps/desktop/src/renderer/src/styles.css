@@ -263,6 +263,18 @@ html[data-platform="darwin"] .desktop-shell {
   grid-template-columns: 0 minmax(var(--center-pane-min), 1fr) 0;
 }
 
+.desktop-shell.is-smart-fusion-open {
+  grid-template-columns:
+    var(--left-pane-width) minmax(var(--center-pane-min), 1fr)
+    var(--right-pane-width);
+}
+
+.desktop-shell.is-left-collapsed.is-smart-fusion-open {
+  grid-template-columns:
+    0 minmax(var(--center-pane-min), 1fr)
+    var(--right-pane-width);
+}
+
 .agent-team-main-view,
 .workspace-settings-main-view {
   position: relative;
@@ -4543,6 +4555,22 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb {
   }
 
   .context-caption {
+    display: none;
+  }
+}
+
+@media (max-width: 920px) {
+  .desktop-shell.is-smart-fusion-open {
+    grid-template-columns:
+      var(--left-pane-width) minmax(var(--center-pane-min), 1fr)
+      0;
+  }
+
+  .desktop-shell.is-left-collapsed.is-smart-fusion-open {
+    grid-template-columns: 0 minmax(var(--center-pane-min), 1fr) 0;
+  }
+
+  .desktop-shell.is-smart-fusion-open > .pane-resizer-right {
     display: none;
   }
 }

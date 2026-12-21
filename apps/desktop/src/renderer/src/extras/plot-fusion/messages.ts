@@ -40,16 +40,18 @@ export const t = registerFeatureMessages("extras.plotFusion", {
     long: "创作空间长篇",
     shelf: "精选书架",
     reference: "官方参考书库",
-    referenceReady: "官方书库已同步：{n} 本",
-    referenceUnavailable:
-      "登录并连接毛毛云端后可同步私有参考书库；本地来源仍可使用。",
+    referenceReady: "已使用当前登录账号同步官方书库：{n} 本",
+    referenceAccount: "使用当前登录账号授权，不需要单独连接账号。",
+    referenceUnavailable: "当前登录账号无法访问官方参考书库。",
+    referenceCatalogEmpty: "官方书库当前没有可用书目。",
+    referenceNoMatches: "没有找到匹配此筛选条件的官方书目。",
     referenceProgress: "原文已就绪 {ready}/{total} 章",
     referenceRetry: "重试下载",
     referenceRetryChapter: "重试此章",
     referenceUseSummary: "改用梗概",
     referenceSummaryFallback: "已将包含该章的选材块切换为梗概。",
     referenceMissing: "部分章节尚未就绪；原文发送会阻止，重试后再继续。",
-    referenceRefreshing: "正在刷新私有书库…",
+    referenceRefreshing: "正在使用当前登录账号刷新官方书库…",
     profileRebuilt: "融梗档案提示词已更新，本轮已安全重建上下文。",
     paste: "手动粘贴",
     txt: "+ 导入 TXT",
@@ -263,9 +265,15 @@ export const t = registerFeatureMessages("extras.plotFusion", {
     long: "Workspace novels",
     shelf: "Curated shelf",
     reference: "Official reference library",
-    referenceReady: "Official library synced: {n} books",
+    referenceReady:
+      "Official library synced with the current account: {n} books",
+    referenceAccount:
+      "Using the current login account; no separate connection is needed.",
     referenceUnavailable:
-      "Sign in and connect to Maomao Cloud to sync the private reference library; local sources remain available.",
+      "The current login account cannot access the official reference library.",
+    referenceCatalogEmpty:
+      "The official reference library has no available books.",
+    referenceNoMatches: "No official books match this filter.",
     referenceProgress: "Source text ready: {ready}/{total} chapters",
     referenceRetry: "Retry download",
     referenceRetryChapter: "Retry chapter",
@@ -273,7 +281,8 @@ export const t = registerFeatureMessages("extras.plotFusion", {
     referenceSummaryFallback: "The selected block now uses its summary.",
     referenceMissing:
       "Some chapters are unavailable. Source-text sending is blocked until retry succeeds.",
-    referenceRefreshing: "Refreshing the private library…",
+    referenceRefreshing:
+      "Refreshing the official library with the current account…",
     profileRebuilt:
       "The fusion profile prompt changed; this turn safely rebuilt its context.",
     paste: "Paste text",

@@ -12,6 +12,8 @@ import {
   PlotFusionRequests,
   PlotFusionResponses,
   PlotFusionReferenceBookIndexSchema,
+  PlotFusionReferenceCatalogBookSchema,
+  PlotFusionReferenceCatalogSchema,
   EXTRAS_AGENT_USAGE_MODULES
 } from "../index";
 const sessionId = "pf-test";
@@ -144,6 +146,42 @@ it("accepts only reference source identities and verified range metadata, never 
   };
   expect(PlotFusionRequests.saveSlices.parse(catalog)).toEqual(catalog);
 });
+it("accepts official catalog coverage metrics while keeping them optional", async () => {
+  const book = {
+    catalogBookId: "book",
+    legacyWorkIds: [],
+    editionId: "edition",
+    title: "测试书",
+    author: "测试作者",
+    genre: "测试题材",
+    chapterCount: 1,
+    totalChars: 10,
+    cardCount: 2,
+    fullChapterCardCount: 1,
+    fullChapterRangeCount: 1,
+    indexKey: "books/book/edition/index.json.gz",
+    indexSha256: "a".repeat(64),
+    indexBytes: 1
+  };
+  const catalog = {
+    schemaVersion: 1,
+    releaseSeq: 1,
+    version: "1.0.0",
+    publishedAt: date,
+    books: [book]
+  };
+  expect(PlotFusionReferenceCatalogBookSchema.safeParse(book).success).toBe(
+    true
+  );
+  expect(PlotFusionReferenceCatalogSchema.safeParse(catalog).success).toBe(
+    true
+  );
+  const { fullChapterCardCount, fullChapterRangeCount, ...legacyBook } = book;
+  expect(
+    PlotFusionReferenceCatalogBookSchema.safeParse(legacyBook).success
+  ).toBe(true);
+});
+
 it("requires positive, unique chapter orders in reference book indexes", () => {
   const chapter = (chapterId: string, order: number) => ({
     chapterId,

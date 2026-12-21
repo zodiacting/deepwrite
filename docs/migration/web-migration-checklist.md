@@ -2,7 +2,9 @@
 
 > **基线增量**：`v2.2.3`（2026-12-15 本地融梗提示新增智能自适应策略：按作者硬约束和锁定看点选择保留、重构体验、有限比较或衍生机制，并按决策价值自适应给一至三案；选定方向后按作者确认逐阶段生成核心设定、前三章规划与长线大纲；不静默舍弃，未锁定素材暂舍须先征求同意；本地未发布。另含融梗试读室历史权谋、年代文、古风言情独立原创试读、可选番茄长篇选题试推及题材提示、整书改漫剧、制作方式、样稿预览与章序检查）。
 
-> **基线版本**：`v2.2.6`（桌面，2026-12-21，Windows x64 stable 已发布；原对话弹窗内的融梗工作台、剧情块与剧情树编排、文风选择和融合改写指令）；官方私有参考书库 `1.1.0`（2026-12-21，独立数据更新，跨章事件卡纳入涉及章节全文；不更新桌面安装包、不部署 Web 或云端技能）。版本范围及核验口径见 §0.4、§1.2。
+> **基线版本**：`v2.2.7`（桌面 Windows x64 stable 已于 2026-12-21 发布；在 `v2.2.6` 基础上纳入融梗主工作区右栏、当前登录账号官方参考书库授权/目录兼容修复；构建溯源 `531ba4ed4740b91b8bb3388bfa2962ad6866c58bb91d2b3b680a7ec4d2860a93`，安装包 110,424,292 B，457 项内容校验通过，COS 公网回读通过）；官方私有参考书库 `1.1.0`（2026-12-21，独立数据更新，45 本跨章事件卡纳入涉及章节全文；不更新桌面安装包、不部署 Web 或云端技能）。本地 beta.50 实测登录账号可同步 45 本并读取章节/剧情块；版本范围及核验口径见 §0.4、§1.2。
+
+> 2026-12-21 融梗主工作区右栏候选：复用现有 desktop-shell 三栏网格、layoutStore 与右栏分隔条；SmartFusion 仍独立管理会话，右栏宽度另存 `smart-fusion` 偏好键，切走后恢复当前作品原偏好与折叠状态。无 Renderer 源文件数、IPC、Preload、作品格式、模型协议或依赖变化。5 个融梗相关 Vitest 文件 32 项，另有 `layoutStore` / `WorkspacePaneResizer` 2 个文件 13 项，共 7 个文件 45 项；类型、boundary、i18n、改动文件 ESLint / Prettier 与 `pnpm build` 通过。工作树构建 strict initial 181,075 B raw / 69,518 B gzip，app-ready 1,278,798 B raw / 410,512 B gzip，语言数据 913,490 B，总计 2,192,288 B；SmartFusion chunk 90,792 B JS / 20,707 B CSS。未运行全量测试或发布，人工连续体验仍待作者 Gate。
 
 > 2026-12-21 融梗对话精简候选：对话中移除“更多”缓存设置、缓存/用量/预算读数和长缓存回执文案；保留长缓存请求、既有会话值、超窗预检/预算保护及独立重建图标。无生产文件新增、IPC、存储字段、依赖或模型轮次变化。SmartFusion 定向 16 项、`pnpm typecheck`、i18n / boundary、`pnpm build` 通过；Renderer 指标见下方 §1.2 实测，连续桌面体验仍待人工确认，未发布。
 
@@ -55,6 +57,9 @@
 
 | 日期 | 版本 / Commit | 改动模块与文件 | 契约 / 存储变更摘要 | 对 Web 迁移清单的影响与同步动作 |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-21` | 桌面 `v2.2.7`（Windows x64 stable 已发布） | `WorkspaceShell.vue`、`PlotFusionWorkbench.vue`、`PlotFusionPickerPane.vue`、融梗工作区样式/测试、`reference-transport.ts` 与 contracts | 融梗在主工作区呈现，对话、选材/剧情块与剧情树同栏；书库沿用当前登录账号，目录统计字段兼容，401 最多刷新重试一次；无新增 IPC、Preload、依赖或作品存储字段 | §1.2 / §2.3 / §4.2；Renderer 文件数、IPC 数与存储格式不变。融梗工作台及布局 45 项、书库授权/contracts 28 项定向测试此前通过；类型、boundary、i18n、改动文件格式、生产构建、`RELEASE_INSTALLER_CONTENT_OK`（457 项，sourceDigest `531ba4ed4740b91b8bb3388bfa2962ad6866c58bb91d2b3b680a7ec4d2860a93`）通过。110,424,292 B Windows x64 安装包 SHA-256 与公网回读一致；`update.json`、`latest.yml`、`releases.json` 均 HTTP 200 且与本地逐字节一致。全量测试未运行；Windows 实机安装与连续体验仍待人工 Gate。 |
+| `2026-12-21` | 桌面 `v2.2.6`（融梗当前账号授权与官方目录兼容，工作树 / beta.50 内测验证，未发布） | `reference-transport.ts`、`reference-library.test.ts`、`packages/contracts/src/extras-agent/plot-fusion-reference.ts`、`plot-fusion.test.ts`、融梗选材栏及双语文案 | 复用现有 Main 登录账号及凭证；官方 API 401 最多刷新/重试一次，403 撤权不变。官方目录两项章节全文覆盖统计字段可选读取，兼容既有 schemaVersion 1 目录；无新 IPC、Preload、存储、依赖或云端变更 | §2.3 / §4.2 继续由 Main 管理授权、目录与私有对象；桌面 beta.50 实测官方目录 45 本、章节和剧情块可读，精选书架来源保持独立。参考库/授权与 contracts 定向 28 项、类型、boundary、i18n、改动文件格式及构建/溯源通过；未运行全量测试或发布。Renderer 文件数、IPC 数不变；当前工作树布局/预算记录见本页顶部。 |
+| `2026-12-21` | 桌面 `v2.2.6`（工作树候选，未发布） | `WorkspaceShell.vue`、`WorkspacePaneResizer.vue`、`PlotFusionWorkbench.vue`、融梗 CSS 与 `SmartFusion.test.ts` | 新指示重新开启旧嵌入方向：对话位于主栏，选材/剧情块与剧情树位于右栏；停放时保留会话并恢复原右栏折叠状态；右栏宽度单独按融梗偏好保存，不改当前作品宽度；发送键回到工具栏右侧。无模型、IPC、Preload、存储/作品协议、依赖或 Web 路由变化 | §1.2、§2.3、§4.2；复用现有 Shell 三栏网格和右栏宽度/分隔条；桌面 Renderer 纯呈现调整，发布版仍为已发布 `v2.2.6`，5 个融梗相关 Vitest 文件 32 项，另有 `layoutStore` / `WorkspacePaneResizer` 2 个文件 13 项，共 7 个文件 45 项；类型检查、Renderer boundary、i18n、改动文件 ESLint / Prettier 与生产构建通过；未运行全量测试、未发布；连续交互体验待作者 Gate。 |
 | `2026-12-21` | 桌面 `v2.2.6`（Windows x64 stable 已发布） | 原融梗对话弹窗、`PlotFusionWorkbench`、选材/剧情树、提示菜单、文风选择、官方剧情块全文预览与发送 | 复用现有 plot-fusion 会话与来源授权；支持多范围整章读取/预览、融合改写指令及拖放层级提示；无新 IPC、Preload、作品文件格式或依赖 | §1.2、§2.3、§4.2；`pnpm release:win:full --version 2.2.6` 通过；`RELEASE_INSTALLER_CONTENT_OK` 458 个内容文件，sourceDigest `df153f11db179bd4716dd45aecafe50ab12adbde12fadd22681ebe546ca81ce8`；110,412,760 B Windows x64 安装包公网回读验证通过，`update.json` / `latest.yml` / `releases.json` 均指向 2.2.6。私有素材书正文未进入安装包或公开更新源；Windows 实机安装及连续拖放体验待人工 Gate。 |
 | `2026-12-21` | 桌面 `v2.2.5`（官方融梗素材包 `1.1.0`，独立数据更新） | `fusion-reference-package.mjs`、`fusion-reference-passages.mjs`、版次绑定事件范围、跨章整章全文及预览类型 | 45 本、20,033 章、21,853 张匹配剧情卡；其中 559 个跨章事件块覆盖 1,864 个完整章节范围并按章序排列。单章核验事件、上下文选段和短摘句仍区分标记；不更改作品文件、IPC、Preload 或桌面版本 | 私有索引与正文仅在 `private/`；发布前 dry-run、范围/哈希校验及 36 项定向测试通过；线上 `1.1.0 / releaseSeq 4` 已切换，20,079 个对象回读校验通过，抽样检查整章范围及 SHA-256 正确，目录/索引/正文匿名 GET 均为 403；旧对象保留可回退。细节见 `scripts/maomao-release/README.md` 与 `MIGRATION_PLAN.md`。 |
 | `2026-12-20` | `v2.2.5`（融梗对抗审查修复，工作树未发布） | `plotFusionTree`、结构化提示、工作台/拖放、参考书发布与读取、组件卸载和提示菜单；contracts long sourceRef 及定向回归 | 章节显示按来源类型读取真实索引/范围，长篇新引用记录 0-based 起止索引（旧会话字段可缺省）；树提示与顶栏只计有效节点；发布/读取排序章节与 ranges 并拒绝无效/重复 order；拖放 schema 校验并始终清理全局状态 | §1.2 当前 Renderer 精确计数为 1,807 个 `.ts`（含 598 个 `.test.ts`）、410 个 `.vue`，非测试 `.ts` + `.vue` 为 1,619；不新增 IPC/Preload 方法、依赖或本地作品格式。桌面生产构建和指定回归待本轮实跑，未执行真实 COS 上传。 |
@@ -246,6 +251,8 @@
 4. **核心 AI 与商业规则已在毛毛云端闭环**：登录鉴权、写作模型目录与代理（生产态 `ModelConfigStore` 已强制仅允许 `maomao-writing` 云端模型）、云端技能包与原生团队配置均已走毛毛云端 API。
 
 ### 1.2 代码规模与边界量化基线（`v2.2.6` 桌面版，文件计数含网页联调工作树）
+
+> 2026-12-21 融梗官方书库账号授权/目录兼容候选（工作树，beta.50 内测）：Renderer 文件数、IPC 数不变。`pnpm build` 实测 strict initial 181,075 B raw / 69,519 B gzip，app-ready 1,278,798 B raw / 410,516 B gzip，语言数据 913,490 B，总计 2,192,288 B；Renderer 预算与 build provenance 通过。SmartFusion 异步 chunk 约 91.6 kB JS；本次改动复用既有模块，不新增入口依赖。定向参考库/授权与 contracts 28 项通过，未运行全量测试或发布。
 
 > 2026-12-21 `v2.2.6` Windows x64 正式发布构建：`pnpm release:win:full --version 2.2.6` 完成，Renderer 预算 strict initial 181,114 B raw / 69,535 B gzip，app-ready 1,278,555 B raw / 410,606 B gzip，语言数据 913,490 B，总计 2,192,045 B。安装包内容检查 458 项通过，sourceDigest `df153f11db179bd4716dd45aecafe50ab12adbde12fadd22681ebe546ca81ce8`；110,412,760 B 安装包与 `update.json`、`latest.yml`、`releases.json` 已上传至既有 stable 更新源并公网回读校验通过。已安装的 Windows 稳定版在启动时检查更新并提示用户选择安装；未强制升级。macOS 本机未执行 Windows 安装/真实运行。
 
@@ -679,6 +686,8 @@
 >
 > `sessions/<id>.json` 与公开接口不保存或返回 `userWireBlocks`；旧格式在读取时剥离并重写。Main 的 `wire-cache` 仅存当前代，按账号用 safeStorage 封装 AES-256-GCM 密钥，不可用时仅驻内存。重建、撤权、换号或过期即失效；缺失时重建而不删除气泡。预算只计当前代；同父备选分支互斥，祖先停用级联到发送、预算、文风和孵化。第 401 轮在模型前阻断；切片每文件 8 MiB，截断可重切。改稿按会话、版本、区间摘要与回复轮次核对后另存。
 >
+> 官方参考书库目录兼容：桌面严格校验官方 manifest/catalog；发布端增加 catalog book 的 `fullChapterCardCount` 与 `fullChapterRangeCount` 后，contracts 需将其声明为可选字段，保持旧 `schemaVersion: 1` 目录可读。鉴权沿用 `maomaoAuthService` 当前用户与 bootstrap credential；仅在 API 返回 401 时，按拒绝 token 刷新并重试一次，403 仍是权限拒绝并清账号缓存。Renderer 不持有令牌，也不提供重复登录入口。
+
 > 官方参考书库：Main 经同源 `fusion-library/manifest` 和 `sign` 获取临时地址，验签名对象的压缩及正文摘要，按码点选区。按账号隔离的 `ref-cache` 用 safeStorage 封装 AES-GCM 密钥，不可用时仅内存；内存 LRU 上限 64 MiB/200 项。切号中止请求，401/403 或明确撤权清账号缓存；仅瞬时网络故障可用未过期的离线目录，截止不晚于目录签名到期或成功获取后 15 分钟。章节签发附去重 `bookIds`（每批 ≤8 本、≤64 键），兼容带摘要和旧版索引键。Web 不接收签名地址、令牌或桌面密钥。仅发布脚本可写 `private/`，不得放入公开更新源。
 
 > 阶段二工作台：`plot-fusion` 运行 ID 与持久会话 ID 分开核对。恢复最近会话，选材和模型参数防抖保存，切换、发送、交接与关闭前等待写入。指令与 `uiBadge` 用于展示，私有 `userWireBlocks` 不进入公开会话或孵化种子。总开关默认关，按启用节点覆写；75% 以上仅提示，超过窗口则阻止发送。显式重建随下一轮提交，失败或停止保留历史；完成后重读 Main，回读失败只同步、不重发。`plot-fusion-slice` 按来源、版次和范围命中时复用结果；未命中或主动重切会独立发送各章样本，和对话原文总开关分开。云端迁移须保持同等隔离、授权提示和失败语义。

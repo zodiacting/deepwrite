@@ -139,7 +139,12 @@ async function mount(existing = false, contextWindow = 128000) {
   const request = () => run.mock.calls.at(-1)![0];
   const event = (type: string, payload: Record<string, unknown>) =>
     emit(runEvent(type, request(), payload));
-  const dialog = () => nodes().find((n) => n.props.role === "dialog")!;
+  const workbench = () =>
+    nodes().find(
+      (n) =>
+        n.props.role === "region" &&
+        String(n.props.class).split(/\s+/).includes("smart-fusion")
+    )!;
   await tick();
   return {
     nodes,
@@ -150,7 +155,7 @@ async function mount(existing = false, contextWindow = 128000) {
     field,
     toggle,
     request,
-    dialog,
+    workbench,
     run,
     event,
     emit,
@@ -192,16 +197,15 @@ it("restores the latest committed conversation and flushes edits on switch, dele
   await click("删除");
   expect(api.deleteSession).toHaveBeenCalledWith({ sessionId: "work2" });
   await click("风雪渡", "融梗会话");
-  activate(ui.dialog(), "onKeydown", { key: "Escape" });
+  activate(ui.workbench(), "onKeydown", { key: "Escape" });
   await tick();
   expect(ui.onClose).toHaveBeenCalledTimes(1);
 });
 it("selects ranges across two novels, streams only this run and hands off the committed response", async () => {
   const ui = await mount();
   const { click, plotFusion: api } = ui;
-  expect(ui.dialog().props["aria-modal"]).toBe(true);
-  expect(ui.dialog().props.class).toContain("smart-fusion");
-  expect(ui.nodes().some((n) => n.props.role === "separator")).toBe(true);
+  expect(ui.workbench().props["aria-modal"]).toBeUndefined();
+  expect(ui.nodes().some((n) => n.props["aria-valuemin"] === 34)).toBe(false);
   expect(api.createSession).toHaveBeenCalledWith({
     includeRawText: false,
     cacheRetention: "long"
@@ -213,6 +217,11 @@ it("selects ranges across two novels, streams only this run and hands off the co
   await click("3. 章3", "结束章");
   await ui.input("梗概", "过河");
   await click("查看剧情与原文");
+  expect(
+    ui
+      .nodes()
+      .some((n) => n.props.role === "dialog" && n.props["aria-modal"] === true)
+  ).toBe(true);
   expect(ui.text()).toContain(raw);
   await click("关闭");
   await click("加入剧情树");
@@ -267,7 +276,7 @@ it("selects ranges across two novels, streams only this run and hands off the co
   });
   expect(JSON.stringify(req)).not.toContain(raw);
   expect(req.conversation).toEqual({ message: "融合指令" });
-  activate(ui.dialog(), "onKeydown", { key: "Escape" });
+  activate(ui.workbench(), "onKeydown", { key: "Escape" });
   expect(ui.onClose).not.toHaveBeenCalled();
   ui.event("agent.message_delta", { runId: "stale", delta: "旧请求" });
   ui.event("agent.thinking_delta", { delta: "思考片段" });
@@ -608,7 +617,7 @@ it("closes the prompt menu on Escape without closing the fusion workspace", asyn
   await tick();
   expect(details.open).toBe(false);
   expect(ui.onClose).not.toHaveBeenCalled();
-  expect(ui.nodes().some((node) => node.props.role === "dialog")).toBe(true);
+  expect(ui.workbench().props.role).toBe("region");
 });
 
 it("handles malformed block drop JSON without throwing and clears shared drag state", async () => {

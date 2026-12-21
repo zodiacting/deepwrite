@@ -1,5 +1,20 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+## 2026-12-21 毛毛写作 2.2.7 · Windows x64 stable 桌面发布
+
+- **范围**：融梗主工作区右栏布局、当前登录账号官方参考书库授权/目录兼容修复及失败状态文案；不更改官方私有书库对象、后端服务或 Web 发布。
+- **构建与验收**：执行 `pnpm release:win:full -- --version 2.2.7`；生产构建预算、构建溯源与安装包内容审计通过。`RELEASE_INSTALLER_CONTENT_OK checkedContentFiles=457`，sourceDigest `531ba4ed4740b91b8bb3388bfa2962ad6866c58bb91d2b3b680a7ec4d2860a93`。
+- **COS 公网回读**：Windows x64 安装包 `毛毛写作-2.2.7-win-x64-test.exe`，110,424,292 B，SHA-256 `cdab3f48d576de82237aa80ab05ac7b44dc10e7350bc9a45569c78cf00297ba1`；上传后公网回读哈希一致。`update.json`、`latest.yml`、`releases.json` 均 HTTP 200 且与本地发布资产逐字节一致；版本与根/desktop package.json 均为 `2.2.7`。仅在 `updates/maomaoxiezuo` 项目前缀按既有保留策略删除 1 个过期安装包。
+- **未闭合 Gate / 回退**：按仓库固定发布流程未运行全量测试；本机 macOS，未做 Windows 实机安装与连续交互体验验收。桌面客户端更新仍为非强制提示；不改登录账号凭证、官方私有素材对象或用户资料。
+
+<a id="fusion-reference-auth-contract"></a>
+
+## 2026-12-21 官方参考书库当前账号授权与目录契约修复（纳入 v2.2.7 stable）
+
+- **问题与目标**：登录用户在智能融梗中看不到官方书目。实测 Main 的融梗请求使用现有登录服务，但登录接口首次返回旧 access token 时没有按现有云端模型/技能服务的模式刷新重试；此外，官方发布目录的 book entry 已带 `fullChapterCardCount` / `fullChapterRangeCount`，客户端严格 schema 未声明字段而整份 45 本目录被拒绝。UI 又把目录失败表现成普通空列表，造成“还要单独连接云端”的误导。
+- **实现与边界**：参考库沿用 `maomaoAuthService.getBootstrapCredential()` 和登录用户 ID，不新建登录、授权、token 或账号设置；仅对 401 触发一次携带 `rejectedAccessToken` 的现有服务刷新/重试，403 继续撤权并清理账号缓存，账号不匹配继续拒绝。contracts 将两个发布统计字段设为可选以兼容旧 schemaVersion 1 目录；融梗栏说明复用当前登录账号并显示目录具体错误。无新 IPC、Preload、作品存储字段、依赖或私有书库内容变更。
+- **验收证据**：定向参考库/授权及 contracts 回归 28 项通过；`pnpm typecheck`、Renderer boundary、i18n、改动代码 ESLint/Prettier、`pnpm build` 与构建溯源通过。按原 beta.50 测试客户端同步并重建后，实际登录账号界面显示“已使用当前登录账号同步官方书库：45 本”；打开首本后可见章节与官方剧情块（含跨章整章全文卡），切至精选书架仍显示独立数据集。已随 `v2.2.7` Windows x64 stable 发布；安装包 110,424,292 B，457 项内容校验及 sourceDigest `531ba4ed4740b91b8bb3388bfa2962ad6866c58bb91d2b3b680a7ec4d2860a93` 通过，安装包公网 SHA-256 回读一致。未运行全量测试；在线登录凭证权限以各账号为准，作者连续选材/拖放/阅读体验仍由用户验收。
+
 <a id="fusion-226"></a>
 
 ## 2026-12-21 毛毛写作 2.2.6 · Windows x64 stable 桌面发布
@@ -9,6 +24,12 @@
 - **自动验收**：融梗/参考库与启动更新流程 Vitest 共 11 个文件、105 项通过；类型检查、Renderer boundary、i18n、差异空白及格式检查通过。生产构建预算通过；安装包内容审计 458 项通过，sourceDigest 为 `df153f11db179bd4716dd45aecafe50ab12fadd22681ebe546ca81ce8`。
 - **线上回读**：2026-12-21 stable manifest / updater / release index 均为 `2.2.6`；安装包 `毛毛写作-2.2.6-win-x64-test.exe` 大小 `110,412,760 B`，公网回读校验通过；旧版仍在保留窗口中。客户端启动时会检查新版并由用户确认下载/安装，不强制升级。
 - **未闭合 Gate / 回退**：本机为 macOS，按发布手册未做 Windows 实机安装与连续拖放/阅读体验验收；当前运行中的开发实例和用户资料未重启或触碰。遇到分发问题，按现有流程以仍保留的 2.2.5 安装包恢复 stable 清单；不删除私有书库或用户数据。
+
+## 2026-12-21 智能融梗工作区右栏布局（纳入 v2.2.7 stable）
+
+- **新任务契约 / 决策**：作者明确要求融梗使用自己的主工作区栏位，而非独立窗口或全屏遮罩。此次新指示重新开启旧“嵌入主工作区”候选的方向，覆盖其 2026-12-20 回退决定；旧记录仅保留历史。对话占主栏，选材剧情块与剧情树占现有右栏；离开时暂存整个融梗工作台，返回可恢复，并恢复作者离开前的右栏折叠状态。修正发送键留在输入工具栏右侧。
+- **实现与取舍**：复用 Vue 3、`desktop-shell` 三栏网格、`layoutStore` 和 `WorkspacePaneResizer`；融梗右栏宽度使用独立的 `smart-fusion` 偏好键，切走/关闭时恢复当前作品原偏好及折叠状态。移除 `SmartFusion` 外层 `Teleport` 与全屏模态层；普通工作区保留挂载但设为 inert。工作台宿主脱离桌面壳的网格行流，绝对铺满左栏之后的主区域，避免被原工作区内容挤成半屏；内部仍按主栏 + 右栏分区。外层改为非模态工作区 region，移除外层焦点圈禁；剧情块预览继续使用独立模态抽屉。无新依赖、路由、IPC、Preload、模型协议、会话或数据字段。
+- **验收 / 回退**：融梗工作台 5 个 Vitest 文件 32 项，加 `layoutStore` / `WorkspacePaneResizer` 2 个文件 13 项，共 7 个文件 45 项通过；`pnpm typecheck`、Renderer boundary、i18n、改动文件 ESLint / Prettier、`git diff --check` 和 `pnpm build` 均通过。发布构建预算 strict initial 181,075 B raw / 69,519 B gzip，app-ready 1,278,798 B raw / 410,516 B gzip，语言数据 913,490 B，总计 2,192,288 B；SmartFusion 异步 chunk 91,630 B JS / 20,707 B CSS。`v2.2.7` Windows x64 stable 已发布，完整安装包和 COS 回读校验通过；未运行全量测试。作者连续操作、窄窗口下可读性与拖动手感保留人工体验 Gate。回退仅撤销 Shell 承载/右栏独立偏好及临时展开/恢复、工作台语义/布局和 composer 排列，不动独立 plot-fusion 会话、历史或作品数据；已发布 `v2.2.6` 仍是前一版本回退点。
 
 <a id="fusion-225"></a>
 

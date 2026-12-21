@@ -85,10 +85,14 @@ export class ReferenceTransport {
       throw error;
     }
     this.check(ctx);
-    if ([401, 403].includes(response.status)) {
+    // A 401 can mean the current desktop access token has just expired. The
+    // caller owns the bounded refresh-and-retry once; a 403 is a real access
+    // denial and must revoke the cached private reference state immediately.
+    if (response.status === 403) {
       void response.body?.cancel().catch(() => undefined);
       return this.revoke(ctx);
     }
+    if (response.status === 401) return response;
     if (!response.ok) {
       const body: unknown = await response.json().catch(() => null);
       this.check(ctx);
@@ -104,47 +108,60 @@ export class ReferenceTransport {
     path: string,
     init: RequestInit = {}
   ) {
-    this.check(ctx);
-    const credential = await this.auth
-      ?.getBootstrapCredential({ forceRefresh: false })
-      .catch((error) => {
-        this.check(ctx);
-        if (denied(error)) return this.revoke(ctx);
-        throw error;
-      });
-    this.check(ctx);
-    if (
-      !credential?.accessToken ||
-      (credential.userId && credential.userId !== ctx.accountId)
-    )
-      return this.revoke(ctx);
-    const base = credential.baseUrl.replace(/\/+$/u, "");
-    const target = new URL(path, `${base}/`);
-    if (
-      target.origin !== new URL(base).origin ||
-      !/^\/api\/desktop\/fusion-library\/(?:manifest|sign)$/u.test(
-        target.pathname
+    let rejectedAccessToken: string | undefined;
+    for (const forceRefresh of [false, true]) {
+      this.check(ctx);
+      const credential = await this.auth
+        ?.getBootstrapCredential({
+          forceRefresh,
+          ...(rejectedAccessToken ? { rejectedAccessToken } : {})
+        })
+        .catch((error) => {
+          this.check(ctx);
+          if (denied(error)) return this.revoke(ctx);
+          throw error;
+        });
+      this.check(ctx);
+      if (
+        !credential?.accessToken ||
+        (credential.userId && credential.userId !== ctx.accountId)
       )
-    )
-      throw new Error("参考书库请求路径无效。");
-    const response = await this.send(
-      ctx,
-      target,
-      {
-        ...init,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${credential.accessToken}`,
-          ...credential.headers
-        }
-      },
-      20000
-    );
-    this.check(ctx);
-    const result: unknown = await response.json();
-    this.check(ctx);
-    if (denied(result)) return this.revoke(ctx);
-    return result as T;
+        return this.revoke(ctx);
+      const base = credential.baseUrl.replace(/\/+$/u, "");
+      const target = new URL(path, `${base}/`);
+      if (
+        target.origin !== new URL(base).origin ||
+        !/^\/api\/desktop\/fusion-library\/(?:manifest|sign)$/u.test(
+          target.pathname
+        )
+      )
+        throw new Error("参考书库请求路径无效。");
+      const response = await this.send(
+        ctx,
+        target,
+        {
+          ...init,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${credential.accessToken}`,
+            ...credential.headers
+          }
+        },
+        20000
+      );
+      this.check(ctx);
+      if (response.status === 401) {
+        void response.body?.cancel().catch(() => undefined);
+        if (forceRefresh) return this.revoke(ctx);
+        rejectedAccessToken = credential.accessToken;
+        continue;
+      }
+      const result: unknown = await response.json();
+      this.check(ctx);
+      if (denied(result)) return this.revoke(ctx);
+      return result as T;
+    }
+    return this.revoke(ctx);
   }
   async download(ctx: ReferenceContext, url: string, maxBytes: number) {
     const parsed = new URL(url);

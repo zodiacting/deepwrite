@@ -35,6 +35,7 @@ import type {
   BookTransferDialogMode
 } from "./components/BookTransferDialog.vue";
 import LeftSidebar from "./components/LeftSidebar.vue";
+import WorkspacePaneResizer from "./components/WorkspacePaneResizer.vue";
 import ToastHost from "./components/ToastHost.vue";
 import { useWebnovelPolishActions } from "./composables/useWebnovelPolishActions";
 import type { UserPromptAttachment } from "@maomaoxiezuo/contracts/renderer";
@@ -2380,6 +2381,7 @@ const incubator = shallowRef<{
 } | null>(null);
 // A successful transfer leaves the author's other versions in this window.
 const smartFusion = ref<"closed" | "open" | "parked">("closed");
+let fusionRestorePaneLayout: { collapsed: boolean } | undefined;
 function focusFusion() {
   if (smartFusion.value !== "open" || incubator.value) return;
   const panel = document.querySelector<HTMLElement>(".smart-fusion");
@@ -2390,6 +2392,10 @@ function openFusion() {
   if (!desktopApi.value)
     return uiMessage.warning(t("theTargetEntryNoLongerExists"));
   const resume = smartFusion.value === "parked";
+  if (smartFusion.value !== "open")
+    fusionRestorePaneLayout = { collapsed: rightCollapsed.value };
+  layoutStore.setActiveRightPanePreferenceKey("smart-fusion");
+  layoutStore.setPaneCollapsed("right", false);
   if (chatAssistant.active.value) chatAssistant.minimize();
   smartFusion.value = "open";
   if (resume) void nextTick(focusFusion);
@@ -2398,6 +2404,7 @@ function openFusion() {
 }
 function closeFusion() {
   smartFusion.value = "closed";
+  restoreFusionPaneLayout();
   void nextTick(() => {
     document
       .querySelector<HTMLElement>('[data-nav-id="smart-fusion"]')
@@ -2405,7 +2412,18 @@ function closeFusion() {
   });
 }
 function parkFusion() {
-  if (smartFusion.value === "open") smartFusion.value = "parked";
+  if (smartFusion.value !== "open") return;
+  smartFusion.value = "parked";
+  restoreFusionPaneLayout();
+}
+function restoreFusionPaneLayout() {
+  const previous = fusionRestorePaneLayout;
+  if (!previous) return;
+  layoutStore.setActiveRightPanePreferenceKey(
+    activeRightPanePreferenceKey.value
+  );
+  layoutStore.setPaneCollapsed("right", previous.collapsed);
+  fusionRestorePaneLayout = undefined;
 }
 function incubateFusion(seed: IncubatorSeed, launchVersion?: FusionLaunch) {
   // The source reader must never inherit the active book's planning transcript.
@@ -2471,7 +2489,7 @@ function focusPlanningDraft() {
   field.focus();
 }
 function showIncubatorDraft(bookId: string) {
-  if (smartFusion.value === "open") smartFusion.value = "parked";
+  parkFusion();
   incubator.value = null;
   if (!isLongWorkspaceActive.value || activeLongBookId.value !== bookId) return;
   if (generalSettings.value.workspacePaneLayout === "editor-agent")
@@ -3045,7 +3063,10 @@ async function refreshWorkspaceOnWindowFocus(): Promise<void> {
 }
 watch(
   activeRightPanePreferenceKey,
-  (key) => layoutStore.setActiveRightPanePreferenceKey(key),
+  (key) => {
+    if (smartFusion.value !== "open")
+      layoutStore.setActiveRightPanePreferenceKey(key);
+  },
   {
     flush: "sync",
     immediate: true
@@ -3207,7 +3228,8 @@ onBeforeUnmount(() => {
       shellClasses,
       {
         'is-editor-agent-layout':
-          generalSettings.workspacePaneLayout === 'editor-agent'
+          generalSettings.workspacePaneLayout === 'editor-agent',
+        'is-smart-fusion-open': smartFusion === 'open' && !incubator
       }
     ]"
     :style="shellStyle"
@@ -3475,9 +3497,7 @@ onBeforeUnmount(() => {
         @keydown="handleResizeKeydown('left', $event)"
       />
     </div>
-  </div>
 
-  <Teleport to="body">
     <SmartFusion
       v-if="smartFusion !== 'closed' && desktopApi"
       v-show="smartFusion === 'open' && !incubator"
@@ -3487,6 +3507,10 @@ onBeforeUnmount(() => {
       @close="closeFusion"
       @incubate="incubateFusion"
     />
+    <WorkspacePaneResizer v-if="smartFusion === 'open' && !incubator" />
+  </div>
+
+  <Teleport to="body">
     <FusionIncubator
       v-if="incubator"
       :seed="incubator.seed"

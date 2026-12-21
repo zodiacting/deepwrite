@@ -205,8 +205,8 @@ button.pf-context-chip {
 }
 .pf-composer-native .composer-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 7px;
   padding: 7px 10px 9px;
   border-top: 1px solid var(--theme-line-soft);
@@ -221,9 +221,9 @@ button.pf-context-chip {
   align-content: center;
 }
 .pf-composer-native .composer-actions {
-  width: 100%;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  width: auto;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
 }
 .pf-composer-native .pf-prompt-menu {
   display: block;

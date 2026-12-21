@@ -197,6 +197,64 @@ function reference(ranges: PlotFusionReferenceRange[]) {
   };
 }
 
+it("refreshes the current login token once after a manifest 401", async () => {
+  root = await mkdtemp(join(tmpdir(), "pf-reference-refresh-"));
+  const f = fixture(1);
+  const authCalls: Array<{
+    forceRefresh?: boolean;
+    rejectedAccessToken?: string;
+  }> = [];
+  const auth = {
+    async getBootstrapCredential(options: {
+      forceRefresh?: boolean;
+      rejectedAccessToken?: string;
+    }) {
+      authCalls.push(options);
+      const accessToken = options.forceRefresh
+        ? "fresh-token"
+        : "expired-token";
+      return {
+        accessToken,
+        baseUrl: "https://example.test",
+        sessionId: "fixture-session",
+        userId: "fixture-account",
+        headers: {}
+      };
+    }
+  };
+  const manifestTokens: string[] = [];
+  const fetcher: typeof fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/api/desktop/fusion-library/manifest") {
+      manifestTokens.push(
+        new Headers(init?.headers).get("authorization") || ""
+      );
+      if (manifestTokens.length === 1)
+        return Response.json(
+          { code: "DESKTOP_AUTH_REAUTH_REQUIRED" },
+          { status: 401 }
+        );
+    }
+    return f.fetcher(input, init);
+  };
+  const client = new PlotFusionReferenceLibrary(root, {
+    auth,
+    fetcher,
+    getAccountId: () => "fixture-account",
+    cache: f.cache
+  });
+
+  expect((await client.refreshCatalog(true)).ready).toBe(true);
+  expect(manifestTokens).toEqual([
+    "Bearer expired-token",
+    "Bearer fresh-token"
+  ]);
+  expect(authCalls).toEqual([
+    { forceRefresh: false },
+    { forceRefresh: true, rejectedAccessToken: "expired-token" }
+  ]);
+});
+
 it("verifies gzip and SHA-256 for index and chapter text", async () => {
   root = await mkdtemp(join(tmpdir(), "pf-reference-client-"));
   const f = fixture(2);
@@ -420,11 +478,13 @@ it.each([401, 403, "UNAUTHORIZED", "FORBIDDEN_REFERENCE_KEY"])(
     ]);
     expect((await client.readBlock(ref)).text).toBe(f.chapterText[0]);
     const reads = vi.spyOn(cache, "get");
-    fetcher.mockResolvedValueOnce(
+    const deniedResponse =
       typeof denial === "number"
         ? new Response(null, { status: denial })
-        : Response.json({ error: { code: denial } })
-    );
+        : Response.json({ error: { code: denial } });
+    fetcher.mockResolvedValueOnce(deniedResponse);
+    if (denial === 401)
+      fetcher.mockResolvedValueOnce(new Response(null, { status: 401 }));
     expect(await client.refreshCatalog(true)).toMatchObject({
       ready: false,
       message: expect.stringMatching(/UNAUTHORIZED/)

@@ -185,13 +185,20 @@ function addOrInspect(
           {{ t(featuredKind) }}
         </button>
       </div>
-      <small v-if="kind === 'reference'">
+      <small v-if="kind === 'reference'" class="pf-reference-status">
+        {{ t("referenceAccount") }}
+      </small>
+      <small
+        v-if="kind === 'reference' && referenceStatus"
+        class="pf-reference-status"
+        :class="{ 'is-error': !referenceStatus.ready }"
+      >
         {{
-          referenceStatus?.ready
+          referenceStatus.ready
             ? t("referenceReady", {
                 n: referenceStatus.catalog?.books.length ?? 0
               })
-            : t("referenceUnavailable")
+            : referenceStatus.message || t("referenceUnavailable")
         }}
       </small>
       <small v-if="kind === 'reference' && checking">{{
@@ -225,7 +232,20 @@ function addOrInspect(
               t("chapters", { n: book.chapterCount })
             }}</small>
           </button>
-          <small v-if="!filtered.length">{{ t("emptyBooks") }}</small>
+          <small
+            v-if="
+              kind === 'reference' && referenceStatus?.ready && !filtered.length
+            "
+          >
+            {{
+              referenceStatus.catalog?.books.length
+                ? t("referenceNoMatches")
+                : t("referenceCatalogEmpty")
+            }}
+          </small>
+          <small v-else-if="kind !== 'reference' && !filtered.length">{{
+            t("emptyBooks")
+          }}</small>
         </div>
         <div v-if="source" class="pf-source-heading">
           <h3>{{ source.title }}</h3>

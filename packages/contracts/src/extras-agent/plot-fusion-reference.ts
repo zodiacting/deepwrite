@@ -43,6 +43,10 @@ export const PlotFusionReferenceCatalogBookSchema = z.strictObject({
   chapterCount: count,
   totalChars: count,
   cardCount: count,
+  // Added by the official reference publisher for full-chapter coverage
+  // metrics. Keep optional so older schemaVersion 1 catalogs remain readable.
+  fullChapterCardCount: count.optional(),
+  fullChapterRangeCount: count.optional(),
   indexKey: z.string().min(1).max(2048),
   indexSha256: hash,
   indexBytes: count
