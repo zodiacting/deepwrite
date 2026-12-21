@@ -64,14 +64,23 @@ export const PlotFusionSourceRefSchema = z.discriminatedUnion("kind", [
       chapterLabel
     })
     .refine((r) => !!(r.unitId || r.pointId) && r.startOrder <= r.endOrder),
-  z.strictObject({
-    kind: z.literal("long"),
-    bookId: id,
-    bookTitle: title,
-    bookUpdatedAt: z.string().datetime(),
-    chapterCardIds: z.array(id).min(1).max(20000),
-    chapterLabel
-  }),
+  z
+    .strictObject({
+      kind: z.literal("long"),
+      bookId: id,
+      bookTitle: title,
+      bookUpdatedAt: z.string().datetime(),
+      chapterCardIds: z.array(id).min(1).max(20000),
+      startChapterIndex: count.optional(),
+      endChapterIndex: count.optional(),
+      chapterLabel
+    })
+    .refine(
+      (r) =>
+        r.startChapterIndex === undefined ||
+        r.endChapterIndex === undefined ||
+        r.startChapterIndex <= r.endChapterIndex
+    ),
   PlotFusionReferenceSourceRefSchema,
   z.strictObject({
     kind: z.literal("shelf"),

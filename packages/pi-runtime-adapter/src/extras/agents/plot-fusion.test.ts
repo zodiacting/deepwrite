@@ -69,6 +69,10 @@ it("pins real corpus messages, composes static rules and registers no tools", as
   const bound = resolveExtrasAgent(task);
   expect(bound.systemPrompt).toEqual(resolveExtrasAgent(empty).systemPrompt);
   expect(bound.tools({ runId: "r", sessionId })).toEqual([]);
+  expect(bound.systemPrompt).toContain("统一人物关系与时间／筹码／代价账本");
+  expect(bound.systemPrompt).toContain("同一核心冲突中交错互咬");
+  expect(bound.systemPrompt).toContain("拒绝按来源分段拼接");
+  expect(bound.systemPrompt).toContain("不照抄原句");
 });
 it("isolates both agent and provider keys by generation and resolved profile hash", () => {
   const plan = (contextGeneration: number, hash: string) =>

@@ -304,6 +304,7 @@ export function usePlotFusionSession(props: {
     budget,
     patch,
     adding: storage.adding,
+    addResolvedBlock: storage.addResolvedBlock,
     ...referenceState,
     ...draftState,
     edit,

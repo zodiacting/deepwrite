@@ -231,6 +231,35 @@ it("verifies gzip and SHA-256 for index and chapter text", async () => {
   );
 });
 
+it("reads every full chapter in one multi-chapter event block in chapter order", async () => {
+  root = await mkdtemp(join(tmpdir(), "pf-reference-full-arc-"));
+  const f = fixture(3);
+  const client = new PlotFusionReferenceLibrary(root, {
+    auth: f.auth as never,
+    fetcher: f.fetcher,
+    getAccountId: () => "fixture-account",
+    cache: f.cache
+  });
+  await client.refreshCatalog(true);
+  const index = await client.getBookIndex("book-test", "edition-test");
+  const ranges = [...index.chapters]
+    .sort((a, b) => a.order - b.order)
+    .map((chapter) => {
+      const text = f.chapterText[chapter.order - 1]!;
+      return {
+        chapterId: chapter.chapterId,
+        startCodePoint: 0,
+        endCodePoint: Array.from(text).length,
+        sha256: sha(text)
+      };
+    });
+  const result = await client.readBlock(reference(ranges));
+  expect(result.segments.map((segment) => segment.chapterId)).toEqual(
+    ranges.map((range) => range.chapterId)
+  );
+  expect(result.text).toBe(f.chapterText.join("\n\n"));
+});
+
 it("reports corrupt catalogs and missing chapter blobs instead of returning partial text", async () => {
   root = await mkdtemp(join(tmpdir(), "pf-reference-integrity-"));
   const badCatalog = fixture(1, { badCatalog: true });

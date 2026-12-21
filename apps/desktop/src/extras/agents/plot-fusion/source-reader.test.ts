@@ -15,6 +15,7 @@ import { PlotFusionSourceReader } from "./source-reader";
 import { blockIdFor, digest } from "./block-identity";
 import { resolvePlotFusionSliceTask } from "./task-resolution";
 import { ExtrasAgentConfigStore } from "../config-store";
+import type { PlotFusionReferenceLibrary } from "./reference-library";
 vi.setConfig({ testTimeout: 30000 });
 let root: string;
 afterEach(async () => {
@@ -300,4 +301,179 @@ it("pages the real long body, not its card, using only Core read commands and a 
   });
   expect(proof.text).toBe(ref.passages.join("\n"));
   expect(proof.text).not.toContain("伪造引文");
+});
+
+it.each([
+  { label: "zero order", orders: [0] },
+  { label: "duplicate order", orders: [1, 2, 2] }
+])("rejects reference chapters with $label", async ({ orders }) => {
+  const index = {
+    catalogBookId: "book",
+    editionId: "edition",
+    title: "测试书",
+    author: "测试作者",
+    genre: "测试题材",
+    chapters: orders.map((order, position) => ({
+      chapterId: `c${position + 1}`,
+      order,
+      title: `第${order}章`,
+      charCount: 1,
+      codePointLength: 1,
+      blobKey: "blob",
+      blobSha256: "a".repeat(64),
+      blobBytes: 1,
+      textSha256: "b".repeat(64)
+    })),
+    cards: []
+  };
+  const reader = new PlotFusionSourceReader(
+    {
+      core: vi.fn(async (command: CommandEnvelope): Promise<CommandResult> => ({
+        status: "accepted",
+        requestId: command.id,
+        payload: {}
+      })),
+      getWorkspaceDirectory: async () => null
+    },
+    { getBookIndex: async () => index } as unknown as PlotFusionReferenceLibrary
+  );
+  await expect(
+    reader.listChapters({
+      kind: "reference",
+      catalogBookId: "book",
+      editionId: "edition"
+    })
+  ).rejects.toThrow("参考书章节序号");
+});
+
+it("returns shelf and reference blocks in strict chapter order", async () => {
+  const reader = new PlotFusionSourceReader(
+    {
+      core: vi.fn(async (command: CommandEnvelope): Promise<CommandResult> => ({
+        status: "accepted",
+        requestId: command.id,
+        payload: { updatedAt: "2026-12-20T00:00:00.000Z", books: [] }
+      })),
+      getWorkspaceDirectory: async () => null
+    },
+    {
+      listSources: async () => [],
+      getBookIndex: async () => ({
+        catalogBookId: "book",
+        editionId: "edition",
+        title: "测试书",
+        author: "测试",
+        genre: "测试",
+        chapters: [
+          ...Array.from({ length: 17 }, (_, index) => ({
+            chapterId: `c${index + 2}`,
+            order: index + 2,
+            title: `第${index + 1}章`,
+            charCount: 1,
+            codePointLength: 1,
+            blobKey: "blob",
+            blobSha256: "a".repeat(64),
+            blobBytes: 1,
+            textSha256: "b".repeat(64)
+          })).reverse(),
+          {
+            chapterId: "c1",
+            order: 1,
+            title: "正文前内容",
+            charCount: 1,
+            codePointLength: 1,
+            blobKey: "blob",
+            blobSha256: "a".repeat(64),
+            blobBytes: 1,
+            textSha256: "b".repeat(64)
+          }
+        ],
+        cards: [
+          ...[4, 1, 3, 2].map((order) => ({
+            blockId: `b${order}`,
+            blockRevision: 1,
+            title: `卡${order}`,
+            summary: "摘要",
+            kind: "reviewed-scene",
+            chapterLabel: `第${order}章 · 共1章`,
+            ranges: [
+              {
+                chapterId: `c${order + 1}`,
+                startCodePoint: 0,
+                endCodePoint: 1,
+                sha256: "c".repeat(64)
+              }
+            ],
+            charCount: 1
+          })),
+          ...[
+            { title: "旧卡", chapterLabel: "第16–18章" },
+            { title: "新卡", chapterLabel: "第15–17章 · 共3章（发布标注）" }
+          ].map(({ title, chapterLabel }) => ({
+            blockId: title,
+            blockRevision: 1,
+            title,
+            summary: "摘要",
+            kind: "reviewed-arc",
+            chapterLabel,
+            ranges: [18, 16, 17].map((order) => ({
+              chapterId: `c${order}`,
+              startCodePoint: 0,
+              endCodePoint: 1,
+              sha256: "d".repeat(64)
+            })),
+            charCount: 3
+          }))
+        ]
+      }),
+      refreshCatalog: async () => ({ ready: true, message: "ok" }),
+      prefetch: async () => ({
+        readyChapters: 0,
+        totalChapters: 0,
+        missingChapters: []
+      }),
+      readBlock: async () => ({ text: "证据", segments: [] })
+    } as unknown as PlotFusionReferenceLibrary
+  );
+  const sources = await reader.listSources();
+  const shelfSource = sources.find((source) => source.kind === "shelf");
+  if (shelfSource?.kind !== "shelf") throw new Error("missing shelf");
+  const shelf = await reader.listChapters({
+    kind: "shelf",
+    workId: shelfSource.id
+  });
+  const chapterOf = (block: NonNullable<typeof shelf.blocks>[number]) =>
+    Number(block.sourceRef.chapterLabel.match(/第(\d+)/u)?.[1]);
+  expect(shelf.blocks?.map(chapterOf)).toEqual(
+    [...shelf.blocks!].map(chapterOf).sort((a, b) => a - b)
+  );
+  const reference = await reader.listChapters({
+    kind: "reference",
+    catalogBookId: "book",
+    editionId: "edition"
+  });
+  expect(reference.chapters.map((chapter) => chapter.title)).toEqual([
+    "正文前内容",
+    ...Array.from({ length: 17 }, (_, index) => `第${index + 1}章`)
+  ]);
+  expect(reference.blocks?.map((block) => block.title)).toEqual([
+    "卡1",
+    "卡2",
+    "卡3",
+    "卡4",
+    "旧卡",
+    "新卡"
+  ]);
+  const legacyLabel = reference.blocks?.find(
+    (block) => block.title === "旧卡"
+  )?.sourceRef;
+  const currentLabel = reference.blocks?.find(
+    (block) => block.title === "新卡"
+  )?.sourceRef;
+  expect(legacyLabel?.chapterLabel).toBe("第15–17章 · 共3章");
+  expect(currentLabel?.chapterLabel).toBe("第15–17章 · 共3章（发布标注）");
+  expect(
+    currentLabel?.kind === "reference" &&
+      currentLabel.ranges.map((range) => range.chapterId)
+  ).toEqual(["c16", "c17", "c18"]);
 });

@@ -1,0 +1,270 @@
+.pf-chat-pane {
+  grid-column: auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  background: var(--surface-main);
+}
+.pf-conversation-header {
+  min-height: 54px;
+  padding: 6px 9px 6px 14px;
+  background: var(--surface-main);
+}
+.pf-conversation-header .conversation-heading-start {
+  flex: 1 1 auto;
+}
+.pf-conversation-header .conversation-header-actions {
+  flex: 0 0 auto;
+  gap: 4px;
+}
+.pf-conversation-header .popup-select {
+  max-width: min(320px, 42vw);
+}
+.pf-session-select .popup-select-trigger {
+  min-height: 30px;
+  border: 0;
+  background: transparent;
+  font-weight: 620;
+}
+.pf-conversation-header .header-icon-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: var(--text-secondary);
+}
+.pf-conversation-header .header-icon-button:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.pf-conversation-header .header-text-button {
+  min-height: 30px;
+}
+.pf-title-edit {
+  width: min(250px, 40vw) !important;
+  padding: 4px 7px !important;
+}
+.pf-unsaved {
+  color: var(--text-tertiary);
+  font-size: 0.76rem;
+}
+.pf-message-user {
+  justify-content: flex-end;
+  margin-bottom: 18px;
+}
+.pf-message-user .message-body {
+  width: auto;
+  max-width: min(82%, 650px);
+  padding: 11px 14px;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 16px 16px 5px 16px;
+  background: color-mix(in srgb, var(--accent-soft) 24%, var(--surface-muted));
+}
+.pf-message-assistant {
+  margin-bottom: 24px;
+}
+.pf-message-assistant .message-body {
+  display: grid;
+  gap: 8px;
+}
+.pf-message-assistant .message-content {
+  color: var(--text-primary);
+}
+.pf-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.pf-message-actions small {
+  margin-right: auto;
+  color: var(--text-tertiary);
+}
+.pf-message-actions button {
+  min-height: 28px;
+  padding: 3px 8px !important;
+  border-radius: 7px !important;
+  color: var(--text-secondary) !important;
+  font-size: 0.78rem !important;
+}
+.pf-receipt {
+  margin-top: 8px;
+}
+.pf-receipt summary {
+  width: fit-content;
+}
+.pf-receipt small {
+  display: block;
+  margin-top: 5px;
+}
+.pf-thinking {
+  padding: 7px 10px;
+  border-left: 2px solid var(--theme-line);
+  background: var(--surface-muted);
+  border-radius: 0 8px 8px 0;
+}
+.pf-fusion-empty {
+  padding: 30px 0 54px;
+}
+.pf-fusion-empty h1 {
+  margin-top: 12px;
+}
+.pf-fusion-starters {
+  display: grid;
+  width: min(540px, 100%);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: start;
+}
+.pf-fusion-starters button {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-height: 76px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  text-align: start;
+}
+.pf-fusion-starters button strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.pf-fusion-starters button small {
+  color: var(--text-tertiary);
+  line-height: 1.45;
+}
+.pf-composer-wrap {
+  padding: 10px clamp(12px, 2vw, 24px) 12px;
+  background: linear-gradient(to bottom, transparent, var(--surface-main) 18px);
+}
+.pf-composer-native .composer-input-surface {
+  padding-top: 3px;
+  border-radius: 17px;
+  border-color: var(--theme-line-soft);
+  box-shadow: 0 8px 22px
+    color-mix(in srgb, var(--theme-foreground) 8%, transparent);
+}
+.pf-composer-input {
+  display: block;
+  width: 100%;
+  min-height: 76px;
+  max-height: 200px;
+  resize: vertical;
+  padding: 9px 13px 4px;
+  border: 0 !important;
+  outline: 0;
+  background: transparent !important;
+  color: var(--text-primary);
+  font: inherit;
+  line-height: 1.55;
+}
+.pf-composer-input:focus {
+  box-shadow: none;
+}
+.pf-context-chips {
+  min-height: 31px;
+  padding: 8px 12px 0;
+}
+.pf-context-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 23px;
+  overflow: hidden;
+  padding: 2px 8px;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 12px;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.pf-context-chip {
+  cursor: pointer;
+}
+.pf-target-chip {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--theme-line));
+  color: var(--text-primary);
+}
+.pf-rebuild-chip {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+.pf-raw-toggle {
+  min-height: 27px;
+  padding: 2px 9px !important;
+  border: 1px solid var(--theme-line-soft) !important;
+  border-radius: 15px !important;
+  color: var(--text-secondary) !important;
+  font-size: 0.72rem !important;
+  white-space: nowrap;
+}
+.pf-raw-toggle[aria-pressed="true"] {
+  background: var(--surface-selected) !important;
+  color: var(--text-primary) !important;
+}
+.pf-composer-native .composer-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 7px;
+  padding: 7px 10px 9px;
+  border-top: 1px solid var(--theme-line-soft);
+}
+.pf-composer-native .composer-tools,
+.pf-composer-native .composer-actions {
+  gap: 6px;
+}
+.pf-composer-native .composer-tools {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-content: center;
+}
+.pf-composer-native .composer-actions {
+  width: 100%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pf-composer-native .pf-prompt-menu {
+  display: block;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: max-content;
+}
+.pf-composer-native .pf-prompt-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  min-width: max-content;
+  white-space: nowrap;
+}
+.pf-composer-native .pf-raw-toggle {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.pf-prompt-menu > summary {
+  list-style: none;
+}
+.pf-prompt-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.pf-prompt-menu .pf-prompt-options {
+  inset-block-end: calc(100% + 10px);
+}
+@container composer (max-width: min(32rem, 560px)) {
+  .pf-composer-native .composer-tools,
+  .pf-composer-native .composer-actions {
+    gap: 4px;
+  }
+  .pf-composer-native .composer-toolbar {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 620px) {
+  .pf-fusion-starters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-conversation-header .pf-unsaved {
+    display: none;
+  }
+}

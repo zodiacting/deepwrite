@@ -65,7 +65,20 @@ export async function decompositionBlocks(
       }
     }
   }
-  return blocks;
+  // Unit/object iteration order is an implementation detail of the analysis
+  // store. The picker is a reading surface, so expose every book's blocks in
+  // chapter order with a stable title tie-breaker instead of leaking that order.
+  return blocks.sort((left, right) => {
+    const a = left.sourceRef.kind === "decomposition" ? left.sourceRef : null;
+    const b = right.sourceRef.kind === "decomposition" ? right.sourceRef : null;
+    return (
+      (a?.startOrder ?? Number.MAX_SAFE_INTEGER) -
+        (b?.startOrder ?? Number.MAX_SAFE_INTEGER) ||
+      (a?.endOrder ?? Number.MAX_SAFE_INTEGER) -
+        (b?.endOrder ?? Number.MAX_SAFE_INTEGER) ||
+      left.title.localeCompare(right.title, "zh-CN")
+    );
+  });
 }
 
 /** Return only the facing edge's reading summary, never a card's quotes or other chapters. */

@@ -11,6 +11,7 @@ import {
   assertExtrasAgentBudget,
   PlotFusionRequests,
   PlotFusionResponses,
+  PlotFusionReferenceBookIndexSchema,
   EXTRAS_AGENT_USAGE_MODULES
 } from "../index";
 const sessionId = "pf-test";
@@ -143,6 +144,45 @@ it("accepts only reference source identities and verified range metadata, never 
   };
   expect(PlotFusionRequests.saveSlices.parse(catalog)).toEqual(catalog);
 });
+it("requires positive, unique chapter orders in reference book indexes", () => {
+  const chapter = (chapterId: string, order: number) => ({
+    chapterId,
+    order,
+    title: `第${order}章`,
+    charCount: 1,
+    codePointLength: 1,
+    blobKey: "chapter",
+    blobSha256: "a".repeat(64),
+    textSha256: "b".repeat(64),
+    blobBytes: 1
+  });
+  const index = {
+    schemaVersion: 1,
+    catalogBookId: "book",
+    editionId: "edition",
+    title: "测试书",
+    author: "测试作者",
+    genre: "测试题材",
+    chapters: [chapter("one", 1), chapter("two", 2)],
+    cards: []
+  };
+  expect(
+    PlotFusionReferenceBookIndexSchema.safeParse({
+      ...index,
+      chapters: [chapter("zero", 0)]
+    }).success
+  ).toBe(false);
+  expect(
+    PlotFusionReferenceBookIndexSchema.safeParse({
+      ...index,
+      chapters: [chapter("one", 1), chapter("two", 2), chapter("duplicate", 2)]
+    }).success
+  ).toBe(false);
+  expect(PlotFusionReferenceBookIndexSchema.safeParse(index).success).toBe(
+    true
+  );
+});
+
 it("only main resolves history, profile and injected corpus; slice is not conversational", () => {
   const parsed = ExtrasAgentRunRequestSchema.parse(request);
   expect(parsed.task.input).toMatchObject({

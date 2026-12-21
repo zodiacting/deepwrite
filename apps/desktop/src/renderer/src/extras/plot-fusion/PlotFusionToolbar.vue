@@ -1,33 +1,29 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
 import PopupSelect from "../../components/PopupSelect.vue";
+import AppIcon from "../../components/AppIcon.vue";
 import { uiMessage } from "../../ui-feedback";
-import { compact } from "./plotFusionBudget";
 import { t } from "./messages";
 import type { FusionController } from "./usePlotFusionSession";
-const { state } = defineProps<{ state: FusionController }>();
-const {
-  locked,
-  session,
-  sessions,
-  model,
-  models,
-  levels,
-  temperatures,
-  temperature,
-  thinking,
-  rebuild,
-  run
-} = state;
+const props = defineProps<{
+  state: FusionController;
+  compact?: boolean;
+  showClose?: boolean;
+}>();
+const emit = defineEmits<{ toggleRight: []; close: [] }>();
+const state = props.state;
+const { locked, session, sessions } = state;
 const s = computed(() => session.value!);
-const usage = computed(() =>
-  run.running.value && !run.slicing.value
-    ? run.usage.value
-    : s.value.turns.at(-1)?.usage
-);
 const editing = ref(false),
   name = ref("");
 const field = ref<HTMLInputElement>();
+const options = computed(() =>
+  sessions.value.map((row) => ({
+    value: row.sessionId,
+    label: row.sessionId === s.value.sessionId ? s.value.title : row.title,
+    description: `${t("turns", { n: row.turnCount })} · ${new Date(row.updatedAt).toLocaleString()}`
+  }))
+);
 async function rename() {
   name.value = s.value.title;
   editing.value = true;
@@ -40,113 +36,94 @@ function save() {
   state.patch({ title: name.value.trim() });
   editing.value = false;
 }
-const options = computed(() =>
-  sessions.value.map((row) => ({
-    value: row.sessionId,
-    label: row.sessionId === s.value.sessionId ? s.value.title : row.title,
-    description: `${new Date(row.updatedAt).toLocaleString()} · ${t("turns", { n: row.turnCount })}`
-  }))
-);
 </script>
 <template>
-  <div class="pf-bar pf-stack">
-    <div v-if="editing" class="pf-row">
-      <input
-        ref="field"
-        v-model="name"
-        class="pf-grow"
-        :aria-label="t('rename')"
-        maxlength="1024"
-        @keydown.enter.prevent="!$event.isComposing && save()"
-        @keydown.esc.stop="editing = false"
-      />
-      <button class="pf-solid" :disabled="locked" @click="save">
-        {{ t("save") }}
-      </button>
-      <button @click="editing = false">{{ t("cancel") }}</button>
+  <header class="conversation-header pf-conversation-header">
+    <div class="conversation-heading-start">
+      <template v-if="editing">
+        <input
+          ref="field"
+          v-model="name"
+          class="pf-title-edit"
+          :aria-label="t('rename')"
+          maxlength="1024"
+          @keydown.enter.prevent="!$event.isComposing && save()"
+          @keydown.esc.stop="editing = false"
+        />
+        <button
+          class="header-icon-button"
+          :aria-label="t('save')"
+          :disabled="locked"
+          @click="save"
+        >
+          <AppIcon name="check" :size="15" />
+        </button>
+        <button
+          class="header-icon-button"
+          :aria-label="t('cancel')"
+          @click="editing = false"
+        >
+          <AppIcon name="close" :size="15" />
+        </button>
+      </template>
+      <template v-else>
+        <PopupSelect
+          class="pf-session-select"
+          size="small"
+          variant="compact"
+          :accessible-label="t('sessions')"
+          :model-value="s.sessionId"
+          :options="options"
+          :disabled="locked"
+          @update:model-value="state.load(String($event))"
+        />
+        <button
+          class="header-icon-button"
+          :aria-label="t('rename')"
+          :title="t('rename')"
+          :disabled="locked"
+          @click="rename"
+        >
+          <AppIcon name="edit" :size="14" />
+        </button>
+      </template>
     </div>
-    <div v-else class="pf-row">
-      <PopupSelect
-        class="pf-grow"
-        :disabled="locked"
-        :accessible-label="t('sessions')"
-        :model-value="s.sessionId"
-        :options="options"
-        @update:model-value="state.load(String($event))"
-      />
-      <button :disabled="locked" @click="state.create">
-        {{ t("create") }}
-      </button>
-      <button :disabled="locked" @click="rename">{{ t("rename") }}</button>
-      <button :disabled="locked" class="pf-danger" @click="state.remove">
-        {{ t("delete") }}
-      </button>
-    </div>
-    <div class="pf-row">
-      <PopupSelect
-        class="pf-grow"
-        size="small"
-        :disabled="locked"
-        :accessible-label="t('model')"
-        :model-value="model?.id ?? ''"
-        :placeholder="t('model')"
-        :options="models.map((m) => ({ value: m.id, label: m.label }))"
-        @update:model-value="state.selectModel(String($event))"
-      />
-      <PopupSelect
-        size="small"
-        :disabled="locked || levels.length === 1"
-        :accessible-label="t('depth')"
-        :options="
-          levels.map((value) => ({
-            value,
-            label: value === 'off' ? t('off') : t('level', { value })
-          }))
-        "
-        :model-value="thinking"
-        @update:model-value="state.patch({ thinkingLevel: String($event) })"
-      />
-      <PopupSelect
-        v-if="temperature !== undefined"
-        size="small"
-        :disabled="locked"
-        :accessible-label="t('temperature')"
-        :model-value="temperature"
-        :options="
-          temperatures.map((value) => ({ value, label: t('temp', { value }) }))
-        "
-        @update:model-value="state.patch({ temperature: Number($event) })"
-      />
-      <PopupSelect
-        size="small"
-        :disabled="locked"
-        :accessible-label="t('cache')"
-        :model-value="s.cacheRetention"
-        :options="[
-          { value: 'long', label: t('longCache') },
-          { value: 'short', label: t('shortCache') }
-        ]"
-        @update:model-value="
-          state.patch({ cacheRetention: $event === 'long' ? 'long' : 'short' })
-        "
-      />
-    </div>
-    <div class="pf-row">
-      <small class="pf-grow">{{
-        usage
-          ? t("hit", {
-              read: compact(usage.cacheReadTokens),
-              input: compact(usage.inputTokens)
-            })
-          : t("hitEmpty")
-      }}</small>
+    <div class="conversation-header-actions">
+      <span v-if="state.unsaved.value" class="pf-unsaved">{{
+        t("unsaved")
+      }}</span>
       <button
-        :disabled="locked || !s.turns.length"
-        :aria-pressed="rebuild"
-        @click="state.toggleRebuild"
+        class="header-text-button"
+        :disabled="locked"
+        @click="state.create"
       >
-        {{ t(rebuild ? "cancelRebuild" : "rebuild") }}
+        <AppIcon name="plus" :size="15" />{{ t("create") }}
+      </button>
+      <button
+        class="header-icon-button"
+        :aria-label="t('delete')"
+        :title="t('delete')"
+        :disabled="locked"
+        @click="state.remove"
+      >
+        <AppIcon name="trash" :size="15" />
+      </button>
+      <button
+        class="header-icon-button"
+        :aria-label="t('materials')"
+        :title="t('materials')"
+        @click="emit('toggleRight')"
+      >
+        <AppIcon name="panel-right" :size="15" />
+      </button>
+      <button
+        v-if="showClose"
+        class="header-icon-button"
+        :aria-label="t('close')"
+        @click="emit('close')"
+      >
+        <AppIcon name="close" :size="15" />
       </button>
     </div>
-  </div>
+  </header>
 </template>

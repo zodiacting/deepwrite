@@ -8,12 +8,13 @@ import {
   shallowRef,
   watch
 } from "vue";
-import type {
-  LongBookSummary,
-  MaomaoxiezuoApi,
-  ModelSettings,
-  PlotFusionRequest,
-  PlotFusionResponse
+import {
+  resolveEffectivePlotNodeIds,
+  type LongBookSummary,
+  type MaomaoxiezuoApi,
+  type ModelSettings,
+  type PlotFusionRequest,
+  type PlotFusionResponse
 } from "@maomaoxiezuo/contracts/renderer";
 import type {
   IncubatorSeed,
@@ -23,13 +24,16 @@ import AppIcon from "../../components/AppIcon.vue";
 import { createPanePointerCapture } from "../../utils/panePointerCapture";
 import { usePlotFusionSession } from "./usePlotFusionSession";
 import { report } from "./usePlotFusionRun";
-import { incubatorSeed, sourceLabel } from "./plotFusionTree";
+import { incubatorSeed, isExcerptBlock, sourceLabel } from "./plotFusionTree";
+import { clearPlotFusionDrag } from "./plotFusionDrag";
 import PlotFusionChatPane from "./PlotFusionChatPane.vue";
 import PlotFusionTreePane from "./PlotFusionTreePane.vue";
 import PlotFusionPickerPane from "./PlotFusionPickerPane.vue";
 import PlotFusionDraftPane from "./PlotFusionDraftPane.vue";
 import { t } from "./messages";
 import "./plot-fusion.css";
+import "./plot-fusion-layout.css";
+import "./plot-fusion-chat.css";
 
 const props = defineProps<{
   api: MaomaoxiezuoApi;
@@ -43,8 +47,7 @@ const emit = defineEmits<{
 const state = usePlotFusionSession(props);
 const { session, busy, locked, guard } = state;
 const root = ref<HTMLElement>();
-const split = ref(58);
-const tree = ref(false);
+const split = ref(46);
 const draftsTab = ref(false);
 const right = ref(false);
 const preview = shallowRef<PlotFusionResponse<"previewBlock">>();
@@ -53,17 +56,19 @@ const drag = ref<number>();
 const capture = createPanePointerCapture(stopDrag);
 let origin: HTMLElement | null = null;
 let sequence = 0;
-const count = computed(() => session.value?.tree.length ?? 0);
+const count = computed(() =>
+  session.value ? resolveEffectivePlotNodeIds(session.value.tree).size : 0
+);
 watch(
   () => session.value?.sessionId,
   () => {
     sequence++;
     preview.value = undefined;
-    tree.value = !!count.value;
   }
 );
 onMounted(() => root.value?.focus());
 onBeforeUnmount(() => {
+  clearPlotFusionDrag();
   sequence++;
   stopDrag();
 });
@@ -72,7 +77,7 @@ function stopDrag() {
   capture.release();
 }
 function resize(n: number) {
-  split.value = Math.max(35, Math.min(70, Math.round(n)));
+  split.value = Math.max(34, Math.min(66, Math.round(n)));
 }
 function move(event: PointerEvent) {
   if (drag.value !== event.pointerId || !root.value) return;
@@ -125,6 +130,7 @@ function keys(e: KeyboardEvent) {
   if (e.isComposing || e.defaultPrevented) return;
   if (e.key === "Escape") {
     e.stopPropagation();
+    if (busy.value || state.run.running.value) return;
     if (preview.value) hidePreview();
     else if (right.value) right.value = false;
     else close();
@@ -152,17 +158,23 @@ function keys(e: KeyboardEvent) {
       class="pf smart-fusion"
       tabindex="-1"
       role="dialog"
-      aria-modal="true"
+      :aria-modal="true"
       :aria-label="t('title')"
       @keydown="keys"
     >
-      <header class="pf-row pf-bar" :inert="!!preview">
-        <AppIcon name="book" />
-        <h2>{{ t("title") }}</h2>
-        <button class="pf-switch" @click="right = !right">
+      <header class="pf-row pf-bar pf-modal-header" :inert="!!preview">
+        <div class="pf-modal-title">
+          <span class="pf-modal-title-icon"><AppIcon name="book" /></span>
+          <div>
+            <h2>{{ t("title") }}</h2>
+            <small>{{ t(right ? "materials" : "chat") }}</small>
+          </div>
+        </div>
+        <button class="pf-switch pf-header-switch" @click="right = !right">
           {{ t(right ? "chat" : "materials") }}
         </button>
-        <small class="pf-grow" aria-live="polite">{{
+        <span class="pf-grow" />
+        <small class="pf-modal-status" aria-live="polite">{{
           session && state.unsaved.value ? t("unsaved") : ""
         }}</small>
         <button :aria-label="t('close')" :disabled="busy" @click="close">
@@ -176,15 +188,21 @@ function keys(e: KeyboardEvent) {
         :style="{ '--pf-left': `${split}%` }"
         :inert="!!preview"
       >
-        <PlotFusionChatPane :state="state" @incubate="incubate" />
+        <PlotFusionChatPane
+          :state="state"
+          show-close
+          @incubate="incubate"
+          @toggle-right="right = !right"
+          @close="close"
+        />
         <div
           class="pf-grip"
           tabindex="0"
           role="separator"
           aria-orientation="vertical"
           :aria-label="t('resize')"
-          :aria-valuemin="35"
-          :aria-valuemax="70"
+          :aria-valuemin="34"
+          :aria-valuemax="66"
           :aria-valuenow="split"
           @pointerdown.prevent="startDrag"
           @pointermove="move"
@@ -193,50 +211,31 @@ function keys(e: KeyboardEvent) {
           @keydown.left.prevent="resize(split - 2)"
           @keydown.right.prevent="resize(split + 2)"
         />
-        <aside class="pf-col">
-          <nav class="pf-row pf-bar">
-            <button
-              :aria-pressed="!tree && !draftsTab"
-              @click="
-                tree = false;
-                draftsTab = false;
-              "
-            >
-              {{ t("picker") }}
-            </button>
-            <button
-              :aria-pressed="tree && !draftsTab"
-              @click="
-                tree = true;
-                draftsTab = false;
-              "
-            >
-              {{ t("tree") }} · {{ count }}
-            </button>
-            <button :aria-pressed="draftsTab" @click="draftsTab = true">
-              {{ t("drafts") }}
-            </button>
-            <button v-if="state.run.slicing.value" @click="state.run.stop">
-              {{ t("stop") }}
-            </button>
+        <aside class="pf-col pf-materials-pane">
+          <nav class="pf-row pf-bar pf-materials-header">
+            <div class="pf-materials-heading-copy">
+              <strong>{{ t(draftsTab ? "drafts" : "materials") }}</strong>
+              <small v-if="!draftsTab">{{ t("tree") }} · {{ count }}</small>
+            </div>
+            <div class="pf-materials-header-actions">
+              <button :aria-pressed="draftsTab" @click="draftsTab = !draftsTab">
+                {{ t(draftsTab ? "materials" : "drafts") }}
+              </button>
+              <button v-if="state.run.slicing.value" @click="state.run.stop">
+                {{ t("stop") }}
+              </button>
+            </div>
           </nav>
-          <PlotFusionPickerPane
-            v-show="!tree && !draftsTab"
-            :key="session.sessionId"
-            :api="api"
-            :state="state"
-            @inspect="inspect"
-          />
-          <PlotFusionTreePane
-            v-show="tree && !draftsTab"
-            :state="state"
-            @inspect="inspect"
-          />
-          <PlotFusionDraftPane
-            v-show="draftsTab"
-            :state="state"
-            @incubate="incubate"
-          />
+          <div v-if="!draftsTab" class="pf-materials-pair">
+            <PlotFusionPickerPane
+              :key="session.sessionId"
+              :api="api"
+              :state="state"
+              @inspect="inspect"
+            />
+            <PlotFusionTreePane :state="state" @inspect="inspect" />
+          </div>
+          <PlotFusionDraftPane v-else :state="state" @incubate="incubate" />
         </aside>
       </div>
       <div v-else class="pf-empty">
@@ -251,20 +250,41 @@ function keys(e: KeyboardEvent) {
         v-if="preview"
         ref="drawer"
         role="dialog"
-        aria-modal="true"
+        :aria-modal="true"
         tabindex="-1"
         class="pf-preview pf-col"
         :aria-label="t('preview')"
       >
         <header class="pf-bar pf-row">
-          <strong class="pf-grow">{{ sourceLabel(preview.block) }}</strong>
+          <div class="pf-grow pf-preview-heading">
+            <strong>{{ preview.block.title }}</strong>
+            <small>{{ sourceLabel(preview.block) }}</small>
+          </div>
           <small>{{
             t("chars", { n: preview.block.charCount.toLocaleString() })
           }}</small>
           <button @click="hidePreview">{{ t("close") }}</button>
         </header>
-        <div class="pf-scroll transient-scrollbar pf-prose">
-          {{ preview.text }}
+        <div class="pf-scroll transient-scrollbar pf-preview-content">
+          <section v-if="preview.block.summary" class="pf-preview-event">
+            <small>{{ t("previewPlot") }}</small>
+            <p>{{ preview.block.summary }}</p>
+          </section>
+          <section class="pf-preview-source">
+            <div class="pf-preview-source-heading">
+              <strong>{{
+                t(
+                  isExcerptBlock(preview.block)
+                    ? "previewExcerpt"
+                    : "previewSource"
+                )
+              }}</strong>
+              <small v-if="isExcerptBlock(preview.block)">
+                {{ t("previewExcerptNote") }}
+              </small>
+            </div>
+            <div class="pf-prose">{{ preview.text }}</div>
+          </section>
         </div>
       </aside>
     </section>

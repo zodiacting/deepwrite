@@ -10,8 +10,16 @@ import { t } from "./messages";
 
 type Tree = PlotTreeNode[];
 type Parent = string | null;
+export type TreePlacement =
+  | { targetNodeId: string; position: "before" | "child" | "after" }
+  | { position: "root_end" };
 export type TreeMove =
-  "up" | "down" | "indent" | "outdent" | "remove" | { target: string };
+  | "up"
+  | "down"
+  | "indent"
+  | "outdent"
+  | "remove"
+  | { target: string; position?: "before" | "child" | "after" };
 
 function childrenByParent(tree: Tree) {
   const groups = new Map<Parent, Tree>();
@@ -28,6 +36,7 @@ function flatten(groups: Map<Parent, Tree>) {
   const rows: {
     node: PlotTreeNode;
     number: string;
+    parentNumber?: string;
     depth: number;
     first: boolean;
     last: boolean;
@@ -45,6 +54,7 @@ function flatten(groups: Map<Parent, Tree>) {
     rows.push({
       node,
       number,
+      ...(frame.prefix ? { parentNumber: frame.prefix.slice(0, -1) } : {}),
       depth: frame.depth,
       first: frame.index === 1,
       last: frame.index === siblings!.length
@@ -96,11 +106,25 @@ export function moveNode(tree: Tree, id: string, action: TreeMove): Tree {
         cursor = cursor.parentId ? byId.get(cursor.parentId) : undefined
       )
         if (cursor.nodeId === id) return tree;
-      parent = target.parentId;
-      position = groups.get(parent)!.indexOf(target);
+      const placement = action.position ?? "before";
+      if (placement === "child") {
+        parent = target.nodeId;
+        position = groups.get(parent)?.length ?? 0;
+      } else {
+        parent = target.parentId;
+        position =
+          groups.get(parent)!.indexOf(target) + (placement === "after" ? 1 : 0);
+      }
     }
     siblings.splice(index, 1);
     if (!groups.has(parent)) groups.set(parent, []);
+    // Recompute same-parent target index after removing the dragged node.
+    if (typeof action === "object" && action.position !== "child") {
+      const target = groups
+        .get(parent)!
+        .findIndex((row) => row.nodeId === action.target);
+      position = target + (action.position === "after" ? 1 : 0);
+    }
     groups.get(parent)!.splice(position, 0, node);
   }
   for (const [parentId, group] of groups)
@@ -140,26 +164,159 @@ export function editNode(
           : n
   );
 }
-export function addBlock(s: PlotFusionSession, block: PlotFusionBlock) {
+export function addBlock(
+  s: PlotFusionSession,
+  block: PlotFusionBlock,
+  placement?: TreePlacement
+) {
   if (s.tree.length >= 2048) throw new Error(t("treeLimit"));
+  const target =
+    placement && "targetNodeId" in placement
+      ? s.tree.find((n) => n.nodeId === placement.targetNodeId)
+      : undefined;
+  const parentId =
+    placement?.position === "root_end"
+      ? null
+      : placement && "targetNodeId" in placement && target
+        ? placement.position === "child"
+          ? target.nodeId
+          : target.parentId
+        : null;
+  const siblings = s.tree
+    .filter((n) => n.parentId === parentId)
+    .sort((a, b) => a.order - b.order);
+  const targetIndex =
+    placement && "targetNodeId" in placement
+      ? siblings.findIndex((n) => n.nodeId === placement.targetNodeId)
+      : -1;
+  const insertAt =
+    placement?.position === "root_end" ||
+    !target ||
+    !placement ||
+    !("targetNodeId" in placement)
+      ? siblings.length
+      : placement.position === "child"
+        ? siblings.length
+        : targetIndex + (placement.position === "after" ? 1 : 0);
   const node: PlotTreeNode = {
     nodeId: crypto.randomUUID(),
     blockId: block.blockId,
-    parentId: null,
-    order: s.tree.reduce(
-      (next, n) => (n.parentId === null ? Math.max(next, n.order + 1) : next),
-      0
-    ),
-    relation: "sequence",
+    parentId,
+    order: Math.max(0, insertAt),
+    relation:
+      placement && "targetNodeId" in placement && placement.position === "child"
+        ? target?.relation === "fusion_group"
+          ? "fusion_group"
+          : "sub_arc"
+        : "sequence",
     enabled: true,
     rawTextOverride: "inherit",
     styleAnchor: false,
     instruction: ""
   };
+  const tree = [...s.tree];
+  const shifted = tree.map((existing) =>
+    existing.parentId === parentId && existing.order >= node.order
+      ? { ...existing, order: existing.order + 1 }
+      : existing
+  );
+  shifted.push(node);
   return {
-    tree: [...s.tree, node],
+    tree: shifted,
     blocks: { ...s.blocks, [block.blockId]: s.blocks[block.blockId] ?? block }
   };
+}
+
+export function describeBlockChapters(
+  block:
+    | PlotFusionBlock
+    | {
+        sourceRef?: PlotFusionBlock["sourceRef"];
+        chapterLabel?: string;
+        charCount?: number;
+      }
+) {
+  const source = "sourceRef" in block ? block.sourceRef : undefined;
+  const rangeFor = (start: number, end: number) =>
+    start === end ? `第${start}章` : `第${start}–${end}章`;
+  let count = 0;
+  let range = "自选片段";
+  if (source?.kind === "saved") {
+    count = source.endChapterIndex - source.startChapterIndex + 1;
+    range = rangeFor(source.startChapterIndex + 1, source.endChapterIndex + 1);
+  } else if (source?.kind === "long") {
+    count =
+      source.endChapterIndex !== undefined &&
+      source.startChapterIndex !== undefined
+        ? source.endChapterIndex - source.startChapterIndex + 1
+        : source.chapterCardIds.length;
+    if (
+      source.startChapterIndex !== undefined &&
+      source.endChapterIndex !== undefined
+    )
+      range = rangeFor(
+        source.startChapterIndex + 1,
+        source.endChapterIndex + 1
+      );
+    else {
+      const start = source.chapterLabel.match(/^第(\d+)/u)?.[1];
+      range = start
+        ? rangeFor(Number(start), Number(start) + count - 1)
+        : source.chapterLabel;
+    }
+  } else if (source?.kind === "decomposition") {
+    count = source.endOrder - source.startOrder + 1;
+    range = rangeFor(source.startOrder, source.endOrder);
+  } else if (source?.kind === "reference") {
+    count = new Set(source.ranges.map((item) => item.chapterId)).size;
+    range = source.chapterLabel;
+    if (!/(?:共|跨)\d+章/u.test(range) && count) range += ` · 共${count}章`;
+  } else if (source?.kind === "shelf") {
+    count = source.passages.length;
+    range = source.chapterLabel;
+  } else if (source?.kind === "paste") {
+    count = 1;
+    range = "自定义片段";
+  } else if ("chapterLabel" in block && block.chapterLabel) {
+    range = block.chapterLabel;
+  }
+  const type =
+    source?.kind === "paste"
+      ? t("blockTypePaste")
+      : source?.kind === "shelf"
+        ? t("blockTypeShelf")
+        : source?.kind === "reference" && source.cardId
+          ? t("blockTypeReference")
+          : source?.kind === "decomposition"
+            ? t("blockTypeDecomposition")
+            : count > 1
+              ? t("blockTypeSourceRange")
+              : t("blockTypeSourceChapter");
+  return {
+    count,
+    chapterCount: count,
+    range,
+    type,
+    chars: block.charCount ?? 0,
+    badge:
+      source?.kind === "paste" ||
+      source?.kind === "reference" ||
+      source?.kind === "shelf"
+        ? range
+        : count
+          ? `${range} · 共${count}章`
+          : range
+  };
+}
+export function isExcerptBlock(block: Pick<PlotFusionBlock, "sourceRef">) {
+  const source = block.sourceRef;
+  return (
+    source.kind === "shelf" ||
+    (source.kind === "reference" &&
+      Boolean(source.cardId) &&
+      !source.chapterLabel.endsWith(" · 事件原文") &&
+      !source.chapterLabel.endsWith(" · 整章全文"))
+  );
 }
 export function sourceLabel({ sourceRef: r }: PlotFusionBlock) {
   const book =

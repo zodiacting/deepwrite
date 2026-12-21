@@ -175,6 +175,10 @@ ol {
   transition: grid-template-columns 180ms ease;
 }
 
+.workspace-surface-content {
+  display: contents;
+}
+
 html[data-platform="darwin"] .desktop-shell {
   border-top: 0;
 }
@@ -388,18 +392,27 @@ html[data-platform="darwin"] .desktop-shell {
   font-size: 1rem;
 }
 
-.desktop-shell.is-editor-agent-layout > .conversation-pane,
-.desktop-shell.is-editor-agent-layout > .long-agent-column {
+.desktop-shell.is-editor-agent-layout
+  > .workspace-surface-content
+  > .conversation-pane,
+.desktop-shell.is-editor-agent-layout
+  > .workspace-surface-content
+  > .long-agent-column {
   grid-row: 1;
   grid-column: 3;
   border-left: 1px solid var(--line);
 }
 
-.desktop-shell.is-editor-agent-layout > .editor-pane,
 .desktop-shell.is-editor-agent-layout
+  > .workspace-surface-content
+  > .editor-pane,
+.desktop-shell.is-editor-agent-layout
+  > .workspace-surface-content
   > .long-workspace-editor-host
   > .long-workspace-editor,
-.desktop-shell.is-editor-agent-layout > .long-workspace-editor-loading-state {
+.desktop-shell.is-editor-agent-layout
+  > .workspace-surface-content
+  > .long-workspace-editor-loading-state {
   grid-row: 1;
   grid-column: 2;
   border-left: 0;

@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import type {
   MaomaoxiezuoApi,
+  PlotFusionBlock,
   PlotFusionRequest,
   PlotFusionSliceItem
 } from "@maomaoxiezuo/contracts/renderer";
 import PopupSelect from "../../components/PopupSelect.vue";
 import { t } from "./messages";
+import { describeBlockChapters } from "./plotFusionTree";
 import { kinds, usePlotFusionPicker } from "./usePlotFusionPicker";
 import type { FusionController } from "./usePlotFusionSession";
 import { report } from "./usePlotFusionRun";
+import { draggingItem, clearPlotFusionDrag } from "./plotFusionDrag";
 const { api, state } = defineProps<{
   api: MaomaoxiezuoApi;
   state: FusionController;
 }>();
+onBeforeUnmount(() => clearPlotFusionDrag());
 const emit = defineEmits<{
   inspect: [input: PlotFusionRequest<"previewBlock">, add?: boolean];
 }>();
@@ -51,14 +55,87 @@ const addingDisabled = computed(() => locked.value || !!state.adding.value);
 const choices = computed(() =>
   kinds.map((value) => ({ value, label: t(value) }))
 );
+const featuredKinds = ["shelf", "reference"] as const;
 const canReslice = computed(
   () => !!(slices.value.length || sliceRawText.value || sliceTruncated.value)
 );
-const rows = computed(() => [...blocks.value, ...slices.value]);
+function chapterOrder(row: PlotFusionBlock | PlotFusionSliceItem) {
+  if (!("sourceRef" in row))
+    return [row.startChapterIndex, row.endChapterIndex, 1] as const;
+  const ref = row.sourceRef;
+  if (ref.kind === "saved" || ref.kind === "long")
+    return [
+      ref.startChapterIndex ?? 0,
+      ref.endChapterIndex ?? ref.startChapterIndex ?? 0,
+      0
+    ] as const;
+  if (ref.kind === "decomposition")
+    return [ref.startOrder, ref.endOrder, 0] as const;
+  const first = Number(ref.chapterLabel.match(/第(\d+)/u)?.[1] ?? 999999);
+  return [first, first, 0] as const;
+}
+const rows = computed(() =>
+  [...blocks.value, ...slices.value].sort((a, b) => {
+    const left = chapterOrder(a);
+    const right = chapterOrder(b);
+    return (
+      left[0] - right[0] ||
+      left[1] - right[1] ||
+      left[2] - right[2] ||
+      a.title.localeCompare(b.title, "zh-CN")
+    );
+  })
+);
 const limit = ref(40);
+function startBlockDrag(
+  event: DragEvent,
+  row: PlotFusionBlock | PlotFusionSliceItem
+) {
+  if (locked.value) {
+    event.preventDefault();
+    return;
+  }
+  try {
+    const input: PlotFusionRequest<"previewBlock"> =
+      "sourceRef" in row
+        ? { sourceRef: row.sourceRef, title: row.title, summary: row.summary }
+        : request(row);
+    if ("blockId" in row) {
+      draggingItem.value = { kind: "block", block: row };
+      event.dataTransfer?.setData(
+        "application/x-plot-fusion-resolved-block",
+        JSON.stringify(row)
+      );
+    } else {
+      draggingItem.value = { kind: "picker", title: row.title, request: input };
+      event.dataTransfer?.setData(
+        "application/x-plot-fusion-block",
+        JSON.stringify(input)
+      );
+    }
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = "copy";
+  } catch (error) {
+    event.preventDefault();
+    report(error);
+  }
+}
 function inspect(add: boolean, item?: PlotFusionSliceItem) {
   try {
     emit("inspect", request(item), add);
+  } catch (error) {
+    report(error);
+  }
+}
+function addOrInspect(
+  row: PlotFusionBlock | PlotFusionSliceItem,
+  add: boolean
+) {
+  try {
+    const input: PlotFusionRequest<"previewBlock"> =
+      "sourceRef" in row
+        ? { sourceRef: row.sourceRef, title: row.title, summary: row.summary }
+        : request(row);
+    emit("inspect", input, add);
   } catch (error) {
     report(error);
   }
@@ -67,6 +144,13 @@ function inspect(add: boolean, item?: PlotFusionSliceItem) {
 <template>
   <section class="pf-scroll transient-scrollbar" :aria-label="t('picker')">
     <div class="pf-stack">
+      <div class="pf-pane-heading">
+        <div>
+          <strong>{{ t("picker") }}</strong>
+          <small>{{ t("pickerHint") }}</small>
+        </div>
+        <span class="pf-drag-hint">↗ {{ t("dragToTree") }}</span>
+      </div>
       <div class="pf-row">
         <PopupSelect
           v-model="kind"
@@ -83,6 +167,22 @@ function inspect(add: boolean, item?: PlotFusionSliceItem) {
           "
         >
           {{ t("refresh") }}
+        </button>
+      </div>
+      <div
+        class="pf-row pf-source-shortcuts"
+        role="group"
+        :aria-label="t('featuredSources')"
+      >
+        <button
+          v-for="featuredKind in featuredKinds"
+          :key="featuredKind"
+          type="button"
+          :aria-pressed="kind === featuredKind"
+          :disabled="importing || checking"
+          @click="kind = featuredKind"
+        >
+          {{ t(featuredKind) }}
         </button>
       </div>
       <small v-if="kind === 'reference'">
@@ -127,7 +227,10 @@ function inspect(add: boolean, item?: PlotFusionSliceItem) {
           </button>
           <small v-if="!filtered.length">{{ t("emptyBooks") }}</small>
         </div>
-        <h3 v-if="source">{{ source.title }}</h3>
+        <div v-if="source" class="pf-source-heading">
+          <h3>{{ source.title }}</h3>
+          <small v-if="blocks.length">{{ t("orderedByChapter") }}</small>
+        </div>
         <small v-if="loading">{{ t("loading") }}</small>
         <small v-else-if="source && !chapters.length && !blocks.length">{{
           t("noChapters")
@@ -210,39 +313,45 @@ function inspect(add: boolean, item?: PlotFusionSliceItem) {
         <small>{{ t("sliceHint", { range }) }}</small>
       </template>
       <article
-        v-for="(row, i) in rows.slice(0, limit)"
-        :key="i"
-        class="pf-card pf-stack"
+        v-for="row in rows.slice(0, limit)"
+        :key="
+          'blockId' in row
+            ? row.blockId
+            : `${row.title}:${row.startChapterIndex}:${row.endChapterIndex}`
+        "
+        class="pf-card pf-stack pf-picker-block"
+        :draggable="!locked"
+        @dragstart="startBlockDrag($event, row)"
+        @dragend="clearPlotFusionDrag"
       >
         <strong>{{ row.title }}</strong>
-        <small
-          >{{
-            "sourceRef" in row ? row.sourceRef.chapterLabel : row.chapterLabel
-          }}
-          <template v-if="row.charCount"
-            >· {{ t("chars", { n: row.charCount.toLocaleString() }) }}</template
-          ></small
-        >
-        <p>{{ row.summary }}</p>
+        <div class="pf-block-meta">
+          <span class="pf-meta-pill pf-meta-kind">{{
+            describeBlockChapters(row).type
+          }}</span>
+          <span>{{ describeBlockChapters(row).range }}</span>
+          <span v-if="describeBlockChapters(row).chapterCount">
+            {{
+              t("chapterCount", {
+                n: describeBlockChapters(row).chapterCount
+              })
+            }}
+          </span>
+          <span v-if="row.charCount">
+            {{ t("chars", { n: row.charCount.toLocaleString() }) }}
+          </span>
+        </div>
+        <p class="pf-block-summary">
+          <span class="pf-summary-label">{{ t("plot") }}：</span
+          >{{ row.summary || t("noSummary") }}
+        </p>
         <div class="pf-row">
           <button
             v-for="add in [false, true]"
             :key="String(add)"
             :disabled="add && addingDisabled"
             :class="{ 'pf-solid': add }"
-            @click="
-              'sourceRef' in row
-                ? $emit(
-                    'inspect',
-                    {
-                      sourceRef: row.sourceRef,
-                      title: row.title,
-                      summary: row.summary
-                    },
-                    add
-                  )
-                : inspect(add, row)
-            "
+            @click="addOrInspect(row, add)"
           >
             {{ t(add ? "add" : "preview") }}
           </button>

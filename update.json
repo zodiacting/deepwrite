@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.2.5",
-  "title": "毛毛写作 2.2.5",
-  "publishedAt": "2026-12-20T10:00:51.060Z",
+  "version": "2.2.6",
+  "title": "毛毛写作 2.2.6",
+  "publishedAt": "2026-12-21T02:51:52.183Z",
   "releaseNotes": [
-    "智能融梗改为对话工作台，可从章节中选材，在剧情树里编排主线和分支，再通过多轮对话完善故事。",
-    "新增「当前稿」：可采纳回复、选段改写，对照修改前后再确认保存为新版本，也可将选定方案送入开书或孵化流程。",
-    "加强账号间的会话隔离，改进长对话的上下文保留与重建。默认只发送标题和梗概，原文由你选择是否附带。"
+    "优化原有智能融梗对话窗口：剧情材料与剧情树相邻展示，剧情块明确标出剧情和章节数，可拖放到指定层级；新增清晰的文风选择与多剧情块融合改写指令。",
+    "官方剧情块按章节顺序排列；跨章事件作为一个剧情块，可按顺序预览并在用户授权后发送涉及章节的整章全文。",
+    "官方融梗私有素材包升级至 1.1.0；小说正文继续只从私有参考书库按需读取，不随安装包分发。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.2.5",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.2.6",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }

@@ -64,7 +64,7 @@ export type PlotFusionReferenceCatalog = z.infer<
 
 export const PlotFusionReferenceChapterSchema = z.strictObject({
   chapterId: id,
-  order: count,
+  order: z.number().int().positive(),
   volume: title.optional(),
   title,
   charCount: count,
@@ -92,16 +92,29 @@ export type PlotFusionReferenceCard = z.infer<
   typeof PlotFusionReferenceCardSchema
 >;
 
-export const PlotFusionReferenceBookIndexSchema = z.strictObject({
-  schemaVersion: z.literal(1),
-  catalogBookId: id,
-  editionId: id,
-  title,
-  author: z.string().trim().min(1).max(512),
-  genre: z.string().trim().min(1).max(256),
-  chapters: z.array(PlotFusionReferenceChapterSchema).max(20000),
-  cards: z.array(PlotFusionReferenceCardSchema).max(50000)
-});
+export const PlotFusionReferenceBookIndexSchema = z
+  .strictObject({
+    schemaVersion: z.literal(1),
+    catalogBookId: id,
+    editionId: id,
+    title,
+    author: z.string().trim().min(1).max(512),
+    genre: z.string().trim().min(1).max(256),
+    chapters: z.array(PlotFusionReferenceChapterSchema).max(20000),
+    cards: z.array(PlotFusionReferenceCardSchema).max(50000)
+  })
+  .superRefine((index, context) => {
+    const seenOrders = new Set<number>();
+    index.chapters.forEach((chapter, chapterIndex) => {
+      if (seenOrders.has(chapter.order))
+        context.addIssue({
+          code: "custom",
+          path: ["chapters", chapterIndex, "order"],
+          message: "参考书章节序号不能重复。"
+        });
+      seenOrders.add(chapter.order);
+    });
+  });
 export type PlotFusionReferenceBookIndex = z.infer<
   typeof PlotFusionReferenceBookIndexSchema
 >;

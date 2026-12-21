@@ -10,7 +10,30 @@ import {
 import { raw, turn } from "../extras/plot-fusion/plotFusion.test-support";
 import { uiMessage } from "../ui-feedback";
 import SmartFusion from "./SmartFusion.vue";
+import { draggingItem } from "../extras/plot-fusion/plotFusionDrag";
 
+vi.mock("./StreamedContent.vue", () => ({
+  default: {
+    props: ["content", "format", "streaming"],
+    template: '<div class="mock-streamed-content">{{ content }}</div>'
+  }
+}));
+vi.mock("./ConversationModelConfigSelect.vue", () => ({
+  default: {
+    props: [
+      "selectedModelId",
+      "modelOptions",
+      "thinkingLevel",
+      "thinkingOptions",
+      "temperature",
+      "temperatureOptions",
+      "showsTemperature",
+      "hidesWebSearch"
+    ],
+    template:
+      '<div class="conversation-model-config-test" :data-hides-web-search="hidesWebSearch"><button type="button">模型配置 · {{modelOptions[0]?.label}}</button><button v-for="item in temperatureOptions" type="button" @click="$emit(&quot;selectTemperature&quot;, item.value)">温度 {{item.value}}</button><button v-for="item in thinkingOptions" type="button" @click="$emit(&quot;selectThinking&quot;, item.value)">思考 · {{item.value}}</button></div>'
+  }
+}));
 vi.mock("./PopupSelect.vue", () => ({
   default: {
     inheritAttrs: false,
@@ -42,7 +65,8 @@ async function mount(existing = false, contextWindow = 128000) {
   const onIncubate = vi.fn(),
     onClose = vi.fn();
   const confirm = vi.fn(() => true);
-  vi.stubGlobal("window", { confirm });
+  const win = Object.assign(new EventTarget(), { confirm });
+  vi.stubGlobal("window", win);
   vi.stubGlobal("document", new EventTarget());
   vi.stubGlobal("Document", class {});
   vi.stubGlobal("ShadowRoot", class {});
@@ -75,11 +99,17 @@ async function mount(existing = false, contextWindow = 128000) {
       .join("\n");
   }
   function button(label: string, scope?: string) {
-    return nodes().find(
-      (n) =>
-        n.tag === "button" &&
-        (!scope || n.props["aria-label"] === scope) &&
-        (n.text === label || n.children.some((c) => c.text.trim() === label))
+    const candidates = nodes().filter((node) => node.tag === "button");
+    const textMatches = (node: (typeof candidates)[number]) =>
+      label === "" ||
+      node.text === label ||
+      node.children.some((child) => child.text.trim() === label);
+    return (
+      candidates.find(
+        (node) =>
+          (!scope || node.props["aria-label"] === scope) && textMatches(node)
+      ) ??
+      candidates.find((node) => !scope && node.props["aria-label"] === label)
     );
   }
   async function click(label: string, scope?: string) {
@@ -143,16 +173,15 @@ it("restores the latest committed conversation and flushes edits on switch, dele
   expect(ui.text()).not.toContain(raw);
   await click("old", "融梗会话");
   expect(ui.text()).not.toContain(turn().assistantContent);
-  await click("重命名");
+  await click("", "重命名");
   await ui.input("重命名", "风雪渡");
   await click("保存");
-  await click("标准缓存");
   await click("温度 1");
   await click("思考 · medium");
   await click("新建");
   expect(ui.db.get("old")).toMatchObject({
     title: "风雪渡",
-    cacheRetention: "short",
+    cacheRetention: "long",
     temperature: 1,
     thinkingLevel: "medium"
   });
@@ -170,24 +199,26 @@ it("restores the latest committed conversation and flushes edits on switch, dele
 it("selects ranges across two novels, streams only this run and hands off the committed response", async () => {
   const ui = await mount();
   const { click, plotFusion: api } = ui;
-  expect(ui.dialog().props["aria-modal"]).toBe("true");
+  expect(ui.dialog().props["aria-modal"]).toBe(true);
   expect(ui.dialog().props.class).toContain("smart-fusion");
   expect(ui.nodes().some((n) => n.props.role === "separator")).toBe(true);
   expect(api.createSession).toHaveBeenCalledWith({
     includeRawText: false,
     cacheRetention: "long"
   });
+  expect(ui.button("更多聊天设置")).toBeUndefined();
+  expect(ui.text()).not.toContain("请求长缓存");
+  expect(ui.text()).not.toContain("上下文预算");
   await click("甲书");
   await click("3. 章3", "结束章");
   await ui.input("梗概", "过河");
-  await click("预览原文");
+  await click("查看剧情与原文");
   expect(ui.text()).toContain(raw);
   await click("关闭");
   await click("加入剧情树");
   await click("乙书");
   await click("7. 章7", "起始章");
   await click("加入剧情树");
-  await click("剧情树 · 2");
   const rawToggle = () =>
     ui.nodes().find((n) => n.props.name === "includeRawText")!;
   expect(rawToggle().props.checked).toBe(false);
@@ -251,14 +282,14 @@ it("selects ranges across two novels, streams only this run and hands off the co
   expect(ui.text()).toContain("思考片段");
   expect(ui.text()).not.toContain("旧请求");
   expect(ui.text()).not.toContain("正在查看相邻章节");
-  expect(ui.text()).toContain("实际缓存读取 42.3k");
+  expect(ui.text()).not.toContain("实际缓存读取");
   ui.db.get("work0")!.turns = [turn("work0")];
   ui.event("agent.message_completed", { content: "最终响应" });
   await tick();
   expect(api.getSession).toHaveBeenCalledWith({ sessionId: "work0" });
   expect(ui.text()).not.toContain(raw);
   expect(ui.text()).not.toContain("初稿片段");
-  expect(ui.text()).toContain("实际缓存读取 42.3k · 输入 1.2k · 输出 1.8k");
+  expect(ui.text()).not.toContain("实际缓存读取");
   await click("送入开书/孵化");
   expect(ui.onIncubate).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -316,7 +347,7 @@ it("stages rebuild without deleting history, keeps failed instructions and preve
   const ui = await mount(true);
   await ui.click("设为重建摘要");
   await ui.click("重建干净缓存");
-  await ui.click("检查因果与反转节奏");
+  await ui.click("因果与爽点体检");
   await ui.click("发送");
   expect(ui.request().task.input).toMatchObject({
     draftSummary: turn().assistantContent,
@@ -407,7 +438,7 @@ it("rejects an old run before acceptance and aborts only the accepted conversati
           });
       })
   );
-  await ui.click("精修冲突与对白质感");
+  await ui.click("局部重写与加码反转");
   await ui.click("发送");
   ui.event("agent.message_completed", { runId: "old", content: "旧消息" });
   ui.event("agent.message_delta", { runId: "current", delta: "当前回复" });
@@ -424,19 +455,18 @@ it("rejects an old run before acceptance and aborts only the accepted conversati
 });
 it("keeps unsaved edits after a failed flush and retries them before navigating", async () => {
   const ui = await mount();
-  await ui.click("标准缓存");
+  await ui.click("温度 1");
   ui.plotFusion.updateSession.mockRejectedValueOnce(new Error("磁盘忙"));
   await ui.click("新建");
   expect(ui.db.size).toBe(1);
-  expect(ui.button("标准缓存")?.props["aria-pressed"]).toBe(true);
   await ui.click("新建");
   expect(ui.db.size).toBe(2);
-  expect(ui.db.get("work0")?.cacheRetention).toBe("short");
+  expect(ui.db.get("work0")?.cacheRetention).toBe("long");
 });
 it("resolves missing capacity through the runtime catalog before sending", async () => {
   const ui = await mount(false, 0);
   expect(ui.models.resolveCapacity).toHaveBeenCalledTimes(1);
-  await ui.click("按剧情树融合10章细纲");
+  await ui.click("深度融合剧情树");
   await ui.click("发送");
   expect(ui.run).toHaveBeenCalledTimes(1);
   await ui.click("停止");
@@ -444,10 +474,11 @@ it("resolves missing capacity through the runtime catalog before sending", async
 it("retains a dirty manual edit across a delayed unrelated save and session round-trip", async () => {
   const ui = await mount(true);
   await ui.click("采纳为当前稿");
+  await ui.click("当前稿");
   await ui.click("手动微调");
   await ui.input("当前稿正文", "手动微调，尚未保存。");
   const editor = ui.field("当前稿正文");
-  await ui.click("标准缓存");
+  await ui.click("温度 1");
   await vi.waitFor(() =>
     expect(ui.plotFusion.updateSession).toHaveBeenCalled()
   );
@@ -470,6 +501,7 @@ it("locks A while generating, uses the reply snapshot after clicking B, keeps pr
   await ui.click("old", "融梗会话");
   await ui.click("recent", "融梗会话");
   await ui.click("采纳为当前稿");
+  await ui.click("当前稿");
   const paragraph = (name: string) =>
     ui.nodes().find((n) => n.tag === "p" && n.text === name)!;
   activate(paragraph("段落A"));
@@ -547,3 +579,51 @@ it.each([true, false])(
     expect(ui.plotFusion.getSlices).toHaveBeenCalledOnce();
   }
 );
+
+it("inserts a structured prompt without sending and toggles original text from composer", async () => {
+  const ui = await mount();
+  expect(
+    ui
+      .nodes()
+      .some((node) => node.props.class === "conversation-model-config-test")
+  ).toBe(true);
+  expect(ui.button("更多聊天设置")).toBeUndefined();
+  expect(ui.text()).not.toContain("请求长缓存");
+  expect(ui.text()).not.toContain("实际缓存读取");
+  // The test renderer exposes disclosure contents directly; activate the option without browser details toggling.
+  await ui.click("深度融合剧情树");
+  expect(ui.field("融梗指令").value).toContain("统一主角目标");
+  expect(ui.run).not.toHaveBeenCalled();
+  await ui.click("原文：关");
+  await vi.waitFor(() => expect(ui.db.get("work0")?.includeRawText).toBe(true));
+});
+
+it("closes the prompt menu on Escape without closing the fusion workspace", async () => {
+  const ui = await mount();
+  const menu = ui.nodes().find((node) => node.tag === "details");
+  expect(menu).toBeDefined();
+  const details = menu as unknown as { open: boolean };
+  details.open = true;
+  activate(menu!, "onKeydown", { key: "Escape", currentTarget: details });
+  await tick();
+  expect(details.open).toBe(false);
+  expect(ui.onClose).not.toHaveBeenCalled();
+  expect(ui.nodes().some((node) => node.props.role === "dialog")).toBe(true);
+});
+
+it("handles malformed block drop JSON without throwing and clears shared drag state", async () => {
+  const ui = await mount();
+  await ui.click("甲书");
+  await ui.click("加入剧情树");
+  const card = ui
+    .nodes()
+    .find((node) => node.tag === "article" && node.props.onDrop);
+  expect(card).toBeDefined();
+  draggingItem.value = { kind: "node", nodeId: "dragged", title: "拖动中" };
+  expect(() =>
+    activate(card!, "onDrop", {
+      dataTransfer: { getData: () => "{invalid" }
+    })
+  ).not.toThrow();
+  expect(draggingItem.value).toBeUndefined();
+});

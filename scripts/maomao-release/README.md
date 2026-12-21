@@ -78,3 +78,11 @@ git commit --only -m "chore: update release manifest to v<版本>" -- update.jso
 - 发布器先写入版本化 JSON 对象，再写稳定 `manifest.json`；两个对象都单独设置 `public-read`，目录以外的桶权限不改。版本化对象设置一年 immutable 缓存，manifest 禁止缓存；上传后公网逐字节回读。
 - 发布凭据只用于发布端，应用 Renderer、Main 和 Web Worker 都不含 COS 写入密钥。公开对象只含原创/授权官方卡，不含私人收藏、作品收藏或用户提交。
 - COS 桶 ACL 必须保持 `private`、桶策略不得开放匿名写；发布器会先只读检查 Bucket ACL / Policy，检查失败即停止，不会改动桶策略或 ACL。发布后桌面 Main 与 Web Worker 按 manifest、SHA-256、版本和 JSON schema 校验读取，网络失败沿用客户端内置目录。Web 端由 Worker 读取，不需要浏览器到 COS 的 CORS 规则。
+
+## 私有官方参考书库（融梗素材包）
+
+- 线上参考书库由 `scripts/maomao-release/publish-fusion-reference-cos.mjs` 单独发布；它与桌面安装包 `update.json` 分离。只发布到脚本限定的 `private/fusion-reference-library/`，不得把小说正文复制到公开创意目录或公开更新源。
+- 发布前必须先运行 `pnpm fusion-reference:publish --dry-run --version <新版本>`。通过后才运行 `pnpm fusion-reference:publish --version <同一版本>`；发布器会沿用当前线上 `releaseSeq`，先上传/回读不可变私有对象、抽查匿名 GET 为 403，再以 manifest 最后切换线上目录。失败不得手改 ACL 或清理既有对象。
+- `scripts/maomao-release/fusion-reference-events.json` 只保存编辑核对过的版次、码点范围、SHA-256 与事件梗概；来源版次变化时旧范围必须重核，不能挪用到新版本。`fusion-reference-passages.mjs` 生成的「场景选段」只是受章节边界限制的阅读上下文，不是已验证的事件边界；只有带「事件原文」标记的范围可称完整事件原文。没有把握时保留「原文摘句」。
+- 一个跨章官方事件保留为单个剧情块；对其锚点涉及的每个不同章节，范围必须覆盖该章全文（0 至码点长度），并按章节顺序附该章 SHA-256。剧情块标为「整章全文」，不能把每章的短锚点冒充事件原文；Reader 预览和发送应按顺序拼出全部章节。单章场景继续使用经核验事件范围、上下文选段或摘句，不把整章全文泛化给所有单章卡。
+- 发布不删除旧版本 blobs、索引或 catalog。回退应保留出错 release 的记录并将 manifest 指回已知良好的旧版，不覆盖用户缓存或删除账号数据。线上旧包切换后仍需用登录桌面客户端验证章节、选区及权限行为。

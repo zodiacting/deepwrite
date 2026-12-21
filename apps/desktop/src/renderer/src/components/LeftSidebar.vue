@@ -48,6 +48,7 @@ const props = defineProps<{
     | "device-sync"
     | "zhuque-detection"
     | "fanqie-download"
+    | "smart-fusion"
     | undefined;
   marketplaceDisplayName?: string | undefined;
   longTreeActionsDisabled?: boolean;
@@ -55,6 +56,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+  beforeNavigate: [];
   collapse: [];
   createBook: [];
   openAdaptationImport: [];
@@ -125,8 +127,29 @@ function handleSidebarScroll(event: Event): void {
   if (element instanceof HTMLElement) sidebarScrollbar.reveal(element);
 }
 onBeforeUnmount(() => sidebarScrollbar.dispose());
-function openSettings(): void {
-  emit("openSettings");
+function openSettings(category?: string): void {
+  emit("beforeNavigate");
+  emit("openSettings", category);
+}
+
+function openAdaptationImport(): void {
+  emit("beforeNavigate");
+  emit("openAdaptationImport");
+}
+
+function openMarketplace(): void {
+  emit("beforeNavigate");
+  emit("openMarketplace");
+}
+
+function openIncubator(): void {
+  emit("beforeNavigate");
+  emit("openIncubator");
+}
+
+function openWebnovelOnboarding(): void {
+  emit("beforeNavigate");
+  emit("openWebnovelOnboarding");
 }
 
 const newBookItem = {
@@ -180,6 +203,7 @@ function activateMoreFeature(
     | "fanqie-download"
     | "runtime"
 ): void {
+  emit("beforeNavigate");
   if (id === "chat-assistant") {
     emit("openChatAssistant");
     return;
@@ -232,10 +256,11 @@ function activateMoreFeature(
     emit("openFanqieDownload");
     return;
   }
-  openSettings();
+  emit("openSettings");
 }
 
 function activateNav(id: "create-book" | PrimaryFeatureId): void {
+  emit("beforeNavigate");
   if (id === "create-book") {
     emit("createBook");
     return;
@@ -289,7 +314,7 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
         data-nav-id="adaptation-import"
         :class="{ 'is-active': adaptationImportOpen }"
         :aria-current="adaptationImportOpen ? 'page' : undefined"
-        @click="emit('openAdaptationImport')"
+        @click="openAdaptationImport"
       >
         <AppIcon name="wand" :size="17" />
         <span>{{ t("adaptationImport") }}</span>
@@ -323,8 +348,14 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
 
         <button
           class="nav-row"
+          :class="{
+            'is-active': props.activePrimaryFeature === 'smart-fusion'
+          }"
           type="button"
           data-nav-id="smart-fusion"
+          :aria-current="
+            props.activePrimaryFeature === 'smart-fusion' ? 'page' : undefined
+          "
           @click="emit('openFusion')"
         >
           <AppIcon name="book" :size="17" /><span>{{ t("smartFusion") }}</span>
@@ -333,7 +364,7 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
           class="nav-row"
           type="button"
           data-nav-id="fusion-incubator"
-          @click="emit('openIncubator')"
+          @click="openIncubator"
         >
           <AppIcon name="sparkles" :size="17" /><span>{{
             t("incubator")
@@ -346,7 +377,7 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
           :class="{
             'is-active': props.activePrimaryFeature === 'skill-marketplace'
           }"
-          @click="emit('openMarketplace')"
+          @click="openMarketplace"
         >
           <AppIcon name="globe" :size="17" /><span>{{ t("cloudSkills") }}</span>
         </button>
@@ -426,7 +457,7 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
             data-more-features-settings
             :aria-label="t('configureMoreFeatures')"
             :title="t('configureMoreFeatures')"
-            @click="emit('openSettings', 'more-features')"
+            @click="openSettings('more-features')"
           >
             <span class="more-feature-icon"
               ><AppIcon name="more" :size="15"
@@ -477,8 +508,8 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
 
     <SidebarProfileMenu
       :marketplace-display-name="marketplaceDisplayName"
-      @open-settings="emit('openSettings')"
-      @open-webnovel-onboarding="emit('openWebnovelOnboarding')"
+      @open-settings="openSettings"
+      @open-webnovel-onboarding="openWebnovelOnboarding"
     />
   </aside>
 </template>

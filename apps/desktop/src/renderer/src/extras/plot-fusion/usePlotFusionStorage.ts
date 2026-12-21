@@ -2,13 +2,14 @@ import { onBeforeUnmount, ref, shallowRef } from "vue";
 import { resolveEffectivePlotNodeIds } from "@maomaoxiezuo/contracts/renderer";
 import type {
   PlotFusionApi,
+  PlotFusionBlock,
   PlotFusionPatch,
   PlotFusionRequest,
   PlotFusionSession,
   PlotFusionSessionSummary
 } from "@maomaoxiezuo/contracts/renderer";
 import { uiMessage } from "../../ui-feedback";
-import { addBlock } from "./plotFusionTree";
+import { addBlock, type TreePlacement } from "./plotFusionTree";
 import { report } from "./usePlotFusionRun";
 import { t } from "./messages";
 
@@ -61,20 +62,31 @@ export function usePlotFusionStorage(api: PlotFusionApi) {
   }
   // A range is not a block until Main returns its versioned identity and size.
   // Only lock the add action; sends and navigation flush this read in order.
-  function add(input: PlotFusionRequest<"previewBlock">) {
+  function add(
+    input: PlotFusionRequest<"previewBlock">,
+    placement?: TreePlacement
+  ) {
     if (adding.value || !session.value) return;
     const id = session.value.sessionId;
     adding.value = api
       .previewBlock(input)
       .then(({ block }) => {
         if (disposed || session.value?.sessionId !== id) return;
-        patch(addBlock(session.value, block));
+        patch(addBlock(session.value, block, placement));
         uiMessage.success(t("added", { name: block.title }));
       })
       .finally(() => {
         adding.value = undefined;
       });
     void adding.value.catch(report);
+  }
+  // Source lists already contain validated, versioned blocks. Reuse them directly
+  // so dragging an existing block into the tree is immediate and never waits for
+  // a second preview IPC round-trip.
+  function addResolvedBlock(block: PlotFusionBlock, placement?: TreePlacement) {
+    if (!session.value) return;
+    patch(addBlock(session.value, block, placement));
+    uiMessage.success(t("added", { name: block.title }));
   }
   async function flush() {
     if (adding.value) await adding.value;
@@ -149,6 +161,7 @@ export function usePlotFusionStorage(api: PlotFusionApi) {
     sessions,
     adding,
     add,
+    addResolvedBlock,
     unsaved,
     load,
     create,

@@ -16,6 +16,22 @@ import { decompositionBlocks } from "./decomposition";
 import type { PlotFusionReferenceLibrary } from "./reference-library";
 
 type Preview = PlotFusionRequest<"previewBlock">;
+
+function referenceChapterLabel(orders: number[]) {
+  const unique = [...new Set(orders)].sort((a, b) => a - b);
+  const count = unique.length;
+  const first = unique[0]!;
+  const last = unique.at(-1)!;
+  if (count === 1) return `第${first}章 · 共1章`;
+  if (
+    unique.every(
+      (order, index) => index === 0 || order === unique[index - 1]! + 1
+    )
+  )
+    return `第${first}–${last}章 · 共${count}章`;
+  if (count <= 5) return `第${unique.join("、")}章 · 跨${count}章`;
+  return `第${unique.slice(0, 4).join("、")}…${last}章 · 跨${count}章`;
+}
 // One instance per command/run. Reuse the same validated revision across multiple blocks.
 function chapterSegment(chapterId: string, text: string) {
   return {
@@ -85,33 +101,82 @@ export class PlotFusionSourceReader {
         ref.catalogBookId,
         ref.editionId
       );
-      const blocks = index.cards.map((card) => {
-        const sourceRef: PlotFusionReferenceSourceRef = {
-          kind: "reference",
-          catalogBookId: index.catalogBookId,
-          editionId: index.editionId,
-          bookTitle: index.title,
-          chapterLabel: card.chapterLabel,
-          ranges: card.ranges,
-          cardId: card.blockId,
-          blockRevision: card.blockRevision
-        };
-        return {
-          blockId: blockFor(sourceRef, card.title, card.summary, "").blockId,
-          sourceRef,
-          title: card.title,
-          summary: card.summary,
-          charCount: card.charCount,
-          estimatedTokens:
-            estimateTextTokens(card.summary) + Math.ceil(card.charCount / 3)
-        };
-      });
+      const seenChapterOrders = new Set<number>();
+      for (const chapter of index.chapters) {
+        if (!Number.isInteger(chapter.order) || chapter.order < 1)
+          throw new Error("参考书章节序号必须是正整数。");
+        if (seenChapterOrders.has(chapter.order))
+          throw new Error("参考书章节序号不能重复。");
+        seenChapterOrders.add(chapter.order);
+      }
+      const orderedChapters = [...index.chapters].sort(
+        (a, b) => a.order - b.order
+      );
+      const chapterOrder = new Map(
+        orderedChapters.map((chapter) => [chapter.chapterId, chapter.order])
+      );
+      const orderFor = (
+        range: (typeof index.cards)[number]["ranges"][number]
+      ) => chapterOrder.get(range.chapterId) ?? Number.MAX_SAFE_INTEGER;
+      const firstKey = (card: (typeof index.cards)[number]) =>
+        [...card.ranges]
+          .map((range) => ({
+            order: orderFor(range),
+            start: range.startCodePoint
+          }))
+          .sort((a, b) => a.order - b.order || a.start - b.start)[0]!;
+      const lastOrder = (card: (typeof index.cards)[number]) =>
+        Math.max(...card.ranges.map(orderFor));
+      const blocks = [...index.cards]
+        .sort((a, b) => {
+          const left = firstKey(a);
+          const right = firstKey(b);
+          return (
+            left.order - right.order ||
+            left.start - right.start ||
+            lastOrder(a) - lastOrder(b)
+          );
+        })
+        .map((card) => {
+          const ranges = [...card.ranges].sort(
+            (a, b) =>
+              orderFor(a) - orderFor(b) || a.startCodePoint - b.startCodePoint
+          );
+          const orders = ranges.map((range) => {
+            const order = orderFor(range);
+            return orderedChapters[0]?.title === "正文前内容" && order > 1
+              ? order - 1
+              : order;
+          });
+          const chapterLabel = /(?:共|跨)\d+章/u.test(card.chapterLabel)
+            ? card.chapterLabel
+            : referenceChapterLabel(orders);
+          const sourceRef: PlotFusionReferenceSourceRef = {
+            kind: "reference",
+            catalogBookId: index.catalogBookId,
+            editionId: index.editionId,
+            bookTitle: index.title,
+            chapterLabel,
+            ranges,
+            cardId: card.blockId,
+            blockRevision: card.blockRevision
+          };
+          return {
+            blockId: blockFor(sourceRef, card.title, card.summary, "").blockId,
+            sourceRef,
+            title: card.title,
+            summary: card.summary,
+            charCount: card.charCount,
+            estimatedTokens:
+              estimateTextTokens(card.summary) + Math.ceil(card.charCount / 3)
+          };
+        });
       return {
         catalogBookId: index.catalogBookId,
         editionId: index.editionId,
-        chapters: index.chapters.map((chapter, index) => ({
+        chapters: orderedChapters.map((chapter, position) => ({
           id: chapter.chapterId,
-          index,
+          index: position,
           title: chapter.title,
           charCount: chapter.charCount,
           codePointLength: chapter.codePointLength,

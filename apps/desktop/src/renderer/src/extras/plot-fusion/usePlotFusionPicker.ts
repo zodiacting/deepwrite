@@ -95,6 +95,7 @@ export function usePlotFusionPicker(
     () => {
       query.value = "";
       reset();
+      if (kind.value === "reference") void refresh();
     },
     { flush: "sync" }
   );
@@ -282,6 +283,8 @@ export function usePlotFusionPicker(
               bookTitle: book.title,
               bookUpdatedAt: data.bookUpdatedAt!,
               chapterCardIds: ids,
+              startChapterIndex,
+              endChapterIndex,
               chapterLabel
             }
           : {

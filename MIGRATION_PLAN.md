@@ -1,5 +1,15 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+<a id="fusion-226"></a>
+
+## 2026-12-21 毛毛写作 2.2.6 · Windows x64 stable 桌面发布
+
+- **范围**：发布现有融梗对话弹窗改进、剧情块/剧情树相邻编排、拖放层级提示、文风选择和融合改写指令；同步官方私有参考书库 1.1.0 的跨章整章读取与预览能力。复用已有 plot-fusion 会话与原文授权，不部署 Web、不发布云端技能、不把小说正文放入安装包或公开更新源。
+- **方案与发布**：沿用 Electron Builder Windows x64 NSIS 及现有 COS stable 更新源；官方私有书库继续走独立私有前缀。执行 `pnpm release:win:full --version 2.2.6`，未运行全量测试。更新包先上传，清单最后切换；只在本项目更新前缀内按保留策略清理过期安装包。
+- **自动验收**：融梗/参考库与启动更新流程 Vitest 共 11 个文件、105 项通过；类型检查、Renderer boundary、i18n、差异空白及格式检查通过。生产构建预算通过；安装包内容审计 458 项通过，sourceDigest 为 `df153f11db179bd4716dd45aecafe50ab12fadd22681ebe546ca81ce8`。
+- **线上回读**：2026-12-21 stable manifest / updater / release index 均为 `2.2.6`；安装包 `毛毛写作-2.2.6-win-x64-test.exe` 大小 `110,412,760 B`，公网回读校验通过；旧版仍在保留窗口中。客户端启动时会检查新版并由用户确认下载/安装，不强制升级。
+- **未闭合 Gate / 回退**：本机为 macOS，按发布手册未做 Windows 实机安装与连续拖放/阅读体验验收；当前运行中的开发实例和用户资料未重启或触碰。遇到分发问题，按现有流程以仍保留的 2.2.5 安装包恢复 stable 清单；不删除私有书库或用户数据。
+
 <a id="fusion-225"></a>
 
 ## 2026-12-20 毛毛写作 2.2.5 · Windows x64 桌面发布
@@ -8,6 +18,29 @@
 - **发布与核验**：沿用 [Windows 发布手册](scripts/maomao-release/README.md) 的默认构建、预算、安装包内容和 SHA 校验，不启用全量测试。安装包和差分文件先传，`update.json` 最后切换；核对公网文件与本地一致后再单独提交清单。同步 [Web 迁移基线](docs/migration/web-migration-checklist.md)。
 - **发布前证据**：类型、Renderer 边界与本地化检查通过，前次记录的 `compact.ts` 类型错误未复现。融梗和缓存等 26 个文件 194 项、发布流程 2 个文件 19 项通过。缓存测试使用内置模型目录和模拟请求，不向模型服务发起真实请求。
 - **人工验收与回退**：Windows 旧版发现更新、安装重启、真实模型多轮改稿和作者连续体验另验。若分发异常，核实 2.2.4 安装包仍可下载后恢复其三份 COS 清单以暂停分发；已升级设备不自动降级。保留用户会话与作品。
+
+## 2026-12-20 智能融梗原窗口与剧情树交互收口（v2.2.5 工作树追加，未发布）
+
+- **任务契约**：恢复智能融梗原有居中弹窗，不改变普通工作区；让选材与剧情树在弹窗内相邻可见，剧情块可直接拖入指定层级；补清剧情块的剧情摘要、章节范围和章节数；提供“深度融合剧情树”推荐指令，明确多块融合、层级落地和改写输出步骤；官方书源剧情块按章节顺序稳定排列。本轮不改账号、作品格式、IPC、Preload、Web 或模型协议。
+- **方案调研与取舍**：复用项目现有 Vue 3、原生 HTML5 Drag and Drop、`PlotFusionRequests` 校验和剧情树操作，不引入拖拽库；拖动过程用 `requestAnimationFrame` 合帧，已有后端返回的已校验剧情块直接入树，避免二次预览 IPC。
+- **验收 / 回滚**：`pnpm typecheck`、融梗相关 11 个 Vitest 文件（68 项）通过；后续需人工连续拖动多个剧情块、核对 L1/L2/L3 嵌入提示、阅读多块改写结果与官方书源章序。回滚仅撤销本条涉及的弹窗、拖放、排序和指令增量，保留其他工作树改动。
+
+## 2026-12-20 智能融梗独立对抗审查修复（v2.2.5 工作树追加，未发布）
+
+- **任务契约与范围**：逐项修复 6 个 P1、2 个 P2 缺陷，补齐来源章节标签、有效树节点、窄屏互斥、参考书排序、卸载拖拽清理、Escape 菜单关闭和非法拖放载荷回归；不触碰无关在途改动，不执行真实 COS 上传。
+- **实现与取舍**：沿用 contracts 的 `resolveEffectivePlotNodeIds`、`PlotFusionRequests.previewBlock.safeParse` 与 Vue `onBeforeUnmount`；章节范围按来源 discriminator 读取，长篇新选材携带 0-based 起止索引且允许历史会话缺省；发布端拒绝非正整数/重复章节序号，读取端排序目录和 ranges。没有新增依赖、IPC 或 Preload 方法。
+- **迁移统计**：实时递归统计 `apps/desktop/src/renderer/src` 得 1,807 个 `.ts`（含 598 个 `.test.ts`）、410 个 `.vue`，非测试 `.ts` + `.vue` 共 1,619 个；已同步 [Web 迁移清单](docs/migration/web-migration-checklist.md) §0.4 与 §1.2。
+- **验收 / 回滚**：`pnpm typecheck`、`pnpm lint:boundary && pnpm lint:i18n && git diff --check`、改动文件 Prettier、指定六文件 Vitest（40 项）、`pnpm fusion-reference:publish --dry-run` 与 `pnpm build` 全部通过。dry-run 统计 45 本、20,033 章、21,857 张卡（21,853 匹配、4 未匹配），没有执行 COS 上传；生产构建 strict initial 181,114 B raw / 69,537 B gzip，app-ready 1,278,624 B raw / 410,658 B gzip，语言数据 913,490 B，合计 2,192,114 B。人工连续体验仍保留 Gate。回滚仅撤销本轮上述文件增量，保留其他预存工作树修改及会话/作品资料。
+
+## 2026-12-20 智能融梗嵌入主工作区（v2.2.5 工作树追加，未发布）
+
+> **状态修正（2026-12-20）**：该候选呈现方案已按作者反馈回退；当前以“原窗口与剧情树交互收口”条目为准，保留独立会话和弹窗内相邻选材/剧情树，不再将融梗宿主移入普通工作区。
+
+- **任务契约**：将智能融梗从全屏模态层移入现有主聊天工作区，作者可从侧栏进入、关闭或切换到别的功能；离开后普通聊天和编辑器保持原状态。融梗会话、历史和授权上下文继续使用独立的 `plot-fusion` 管理，不拼接普通聊天记录。选材区显出「精选书架」和「官方参考书库」快捷入口，实际目录仍按现有授权服务读取。本轮不改存储、账号或书源发布。
+- **调研与取舍**：核对现有 `WorkspaceShell`、懒加载 `SmartFusion`、双栏工作台和独立会话实现，并查阅 Vue `Teleport` 与 HTML `inert` 官方文档。沿用 Vue、桌面壳和原工作台；将模态层改为 Shell 网格内宿主，以 `inert` 暂停底层交互并保留挂载状态。无需新增依赖、路由、IPC、Preload 方法或数据字段。
+- **实现**：保留侧栏状态和焦点恢复；从侧栏切换功能时暂存工作台状态，重新点击融梗可恢复；官方参考书快捷入口触发既有目录刷新。真实网格定位放在 `.smart-fusion-workspace-host` 宿主上，内层组件只承担填充尺寸。
+- **验收**：`pnpm typecheck`、Renderer boundary、i18n、改动文件 ESLint、Prettier 和 `pnpm build` 通过；构建溯源与 Renderer 性能预算通过。实测 strict initial 181,114 B raw / 69,533 B gzip，app-ready 1,278,574 B raw / 410,592 B gzip，双语数据 913,490 B、总量 2,192,064 B。`SmartFusion` 异步 JS 64,909 B / CSS 5,588 B（gzip 22,582 / 1,836 B）；不含共享依赖，不代表交互耗时。按项目约定未运行测试套件。作者连续操作、切回状态和官方书库授权下的实际内容待人工体验；未安装或发布。
+- **回退**：仅撤销 Shell 内嵌呈现、侧栏停放、来源快捷入口及迁移记录；不改 `plot-fusion` 会话、融梗历史、作品文件或版本号。保留工作区已有 `package.json` 版本号改动。
 
 ## 2026-12-19 对话融梗独立审计修复（v2.2.4 工作树，未发布）
 
@@ -29,7 +62,7 @@
 
 - **范围与入口**：按工作台方案以 `components/SmartFusion.vue` 直接导出 `extras/plot-fusion/PlotFusionWorkbench.vue`，不提供旧版切换。保留 Shell 的 props、事件和 `.smart-fusion` 焦点恢复标记。五类来源经阶段一 API 预览和选取；左侧对话、右侧选材/剧情树可调宽，窄屏切换。选中已提交回复与当前启用节点构造 `IncubatorSeed`，仍由 Shell 打开孵化器；不改工厂、孵化器、作品文件、Main 或 Web 白名单。
 - **复用与取舍**：核对阶段一契约、Vue 官方安全渲染和异步清理说明、W3C APG 分隔条模式及 MDN 输入法事件。沿用项目 Vue、PopupSelect、uiMessage、主题与 `createPanePointerCapture`；渲染纯文本，不解析不可信 HTML，不新增拖拽库、运行时依赖或许可证。`extras/agent-runtime/extrasAgentTask.ts` 仅为融梗对话复用持久会话 ID，等待受理后按运行 ID 过滤早到事件；继续走实际 `agent.message_delta`、`agent.thinking_delta`、`tool.call_requested`、`tool.execution_completed` 与用量/完成/错误/结构化输出事件。
-- **持久化与风险**：防抖合并补丁，按序写入，切换、发送和关闭前等待；只认可 Main 回读的已提交轮次。默认仅发梗概、长缓存；重建须确认，在下一轮成功时替换历史。切片样本独立授权、按版次和区间复用。超窗预检、未命中缓存与已删块重建提示属于估算，真实缓存用量以服务端回执为准。细节及构建指标见[网页迁移清单](docs/migration/web-migration-checklist.md) §0.4、§1.2、§2.3、§4.2。
+- **持久化与风险**：防抖合并补丁，按序写入，切换、发送和关闭前等待；只认可 Main 回读的已提交轮次。默认仅发梗概、长缓存；重建须确认，在下一轮成功时替换历史。聊天区不再展示缓存策略、用量读数和预算估值，重建保留为独立图标入口；超窗预检仍生效。切片样本独立授权、按版次和区间复用。真实缓存用量仍以服务端回执为准。细节及构建指标见[网页迁移清单](docs/migration/web-migration-checklist.md) §0.4、§1.2、§2.3、§4.2。
 - **验证**：`pnpm exec vitest run fusion provider-cache.test.ts pinned-prefix.test.ts gemini-cache-anchor.test.ts extras-agent.test.ts extrasAgentTask.test.ts tools/web-migration.test.mjs` 通过 64 个文件、461 项，含新版 SmartFusion 组件、树与预算、独立 FusionProgress、孵化器、契约、Main/Preload 和三端内核。`pnpm typecheck`、`pnpm lint:boundary`、`pnpm lint:i18n`、改动文件 ESLint / Prettier 与 `pnpm build`（性能预算、构建溯源）通过。浏览器宿主不可用，未做真实 Electron、在线模型及跨天人工连续体验；需复核浅/深色、强调色、大字号、窄屏拖动与开书往返。
 - **回退**：只撤回本阶段的 SmartFusion 入口和测试、FusionProgress 测试解耦、共享运行器增量、新增 `extras/plot-fusion/` 及两份文档的对应段落。使用实施前工作树副本而非整目录重置，保留阶段一与其他未提交工作；不删除本地持久会话或切片。
 
@@ -2152,3 +2185,21 @@ M vitest.config.ts
 - 回滚只撤本轮增量，不 reset 工作区、不改真实作品；无发布、云端更新或用户数据迁移。最终测试及范围限制见上述既有方案。
 
 - 最终验证：4 套件/13 包、i18n、完整 typecheck/lint 通过；15 文件147项定向通过。全量8129项为8072通过/56失败/1跳过；50项修改前复现，2项本轮断言已修复，4项I/O串行复跑通过。全仓未全绿，详细失败清单和复测证据见既有方案文档。
+
+
+## 2026-12-20 智能融梗 · 原生对话与剧情树拖放 UI 候选（未发布）
+
+- **目标与边界**：复用现有融梗会话、授权和树状态，改善回复 Markdown 呈现、材料/剧情树相邻浏览、结构化指令插入与节点层级拖动。不改 Main/Utility/Agent、contracts、IPC、持久化协议或依赖；保留用户发送控制和原文显式授权。
+- **实现**：新增 `plotFusionPrompts.ts` 与 `PlotFusionPromptMenu.vue`，六类提示读取已启用树节点与文风锚点，仅填入不自动发送；对话回复使用原生 `StreamedContent`；窄屏材料区提供并排/上下响应式布局；树节点可按卡片垂直落点 before/child/after 拖动，新增树节点关系默认逻辑和章节摘要辅助函数。记录 `messages.ts` 双语文案。
+- **回归**：新增提示生成测试，扩展树插入与 SmartFusion 对话操作测试。完整结果以本轮实际命令输出为准；若全仓类型检查受本轮范围外既有源码阻断，单独记录阻断文件，不越界修改。
+- **本轮 UI 收尾**：顶栏与消息/输入区改用原生对话设计及 `ConversationModelConfigSelect`、`ComposerMoreSettings`；三条起手卡和六条结构化指令保留仅填入不自动发送。树区摘要压为紧凑两行，拖放状态由选材区与剧情树共享，子元素 dragleave 不清落点，dragend 全局复位；before/child/after 展示对应层级预览。样式分为主题变量驱动的 base/layout/chat 三个 CSS 文件，均不超过 350 行。
+- **验证**：`pnpm typecheck`、`pnpm lint:boundary`、`pnpm lint:i18n`、`git diff --check`、改动范围 Prettier 检查通过；指定 Vitest 6 套件 / 29 项通过；`pnpm build` 通过（strict initial 181,114 B raw / 69,534 B gzip，app-ready 1,278,574 B raw / 410,596 B gzip，语言数据 913,490 B，SmartFusion async JS/CSS 78,960 / 13,267 B）。
+- **未完成/人工 Gate**：提示效果、拖动命中区、窄屏可读性、浅深色与自定义强调色、连续操作手感及用户是否愿意持续使用，仍需真实桌面人工体验确认；构建通过不代表已安装或发布。回滚时仅撤本条注明的 Renderer 与迁移文档改动，不动其他工作树文件。
+
+## 2026-12-21 官方融梗素材包 1.1.0 · 跨章事件纳入整章全文（已上线）
+
+- **任务契约**：一个跨章事件仍对应一个官方剧情块；事件锚点涉及的每一章都必须纳入全文，不能只用各章一句短引文代替。目标是线上私有官方参考书库，不升级桌面安装包、不部署 Web/云端技能、不改作品文件或公共 API。风险是块原文/发送上下文会变长；按用户明确要求优先保全章节全文。
+- **调研与取舍**：复核仓库已有 reference card 多范围 schema、章节私有 blob、Reader `readBlock` 及 COS 发布器。它们已能逐范围 SHA-256 校验并按序组合多个章节，因此复用现有机制，不引入新依赖或另造内容协议；只让跨章事件卡的每个不同锚点章节覆盖 `0..codePointLength`。核对腾讯云 COS 官方对象写入与私有访问文档，仍用当前仅限私有前缀、不可变对象先上传、manifest 最后切换的发布流程。
+- **实现**：`fusion-reference-package.mjs` 为跨章事件卡生成每涉章完整范围、逐章正文摘要和完整章节数标记，并保留事件锚点的章序排序依据；`plotFusionTree.ts` 与双语提示将「整章全文」预览视为原文正文。单章事件/选段/摘句规则不扩大。`AGENTS.md`、发布 README 与 Web 迁移账本记下此约束。
+- **验证**：定向测试覆盖跨章完整范围、码点/哈希、章节顺序与 Reader 拼接；当前 staging 45 本、20,033 章、21,853 个匹配剧情卡，559 个跨章块有 1,864 个完整章范围，4 项未匹配（低于既有 2% 发布阈值）。`fusion-reference:publish --dry-run --version 1.1.0` 已通过；定向测试 3 套件 / 36 项、类型检查、i18n、Renderer boundary、改动范围 ESLint、Prettier 与 `git diff --check` 通过。
+- **线上状态与回滚**：先中断旧上传进程并核对旧 manifest 为 `1.0.2 / releaseSeq 3`；随后 `pnpm fusion-reference:publish --version 1.1.0` 成功切换为 `1.1.0 / releaseSeq 4`。发布器对 20,079 个对象逐项回读 SHA-256，通过后才切换 manifest；另行认证回读新 manifest、45 本目录和索引，抽样确认「整章全文」卡的 3 个范围均从码点 0 覆盖至章节末端且哈希与章节摘要相同，匿名 GET 对目录、索引、正文对象均为 403。旧 `1.0.2 / seq 3` 对象未删除，仍可通过 manifest 回退。

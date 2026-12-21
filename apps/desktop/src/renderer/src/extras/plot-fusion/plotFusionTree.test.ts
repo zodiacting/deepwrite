@@ -1,5 +1,8 @@
 import { it, expect } from "vitest";
-import { PlotFusionSessionSchema } from "@maomaoxiezuo/contracts/renderer";
+import {
+  PlotFusionSessionSchema,
+  PlotFusionSourceRefSchema
+} from "@maomaoxiezuo/contracts/renderer";
 import { moveNode, editNode, treeRows, incubatorSeed } from "./plotFusionTree";
 import { corpusState } from "./plotFusionBudget";
 import { session, hash, turn, raw } from "./plotFusion.test-support";
@@ -110,4 +113,153 @@ it("shares mutually exclusive branches and ancestor disabling with the budget an
   s.tree = editNode(s.tree, right!.nodeId, { enabled: false });
   expect(corpusState(s).rawCount).toBe(0);
   expect(incubatorSeed(s, "reply").elements).toBe("");
+});
+
+it("supports precise before, child, after placement and child relation defaults", async () => {
+  const { addBlock, describeBlockChapters } = await import("./plotFusionTree");
+  const s = session("place", ["Parent", "Tail"]);
+  const [parent, tail] = s.tree;
+  const source = s.blocks[parent!.blockId]!;
+  const inserted = (id: string) => ({ ...source, blockId: id, title: id });
+  let result = addBlock(s, inserted("child"), {
+    targetNodeId: parent!.nodeId,
+    position: "child"
+  });
+  s.tree = result.tree;
+  s.blocks = result.blocks;
+  expect(treeRows(s.tree).map((row) => row.number)).toEqual(["1", "1.1", "2"]);
+  expect(s.tree.find((node) => node.blockId === "child")).toMatchObject({
+    parentId: parent!.nodeId,
+    relation: "sub_arc"
+  });
+  result = addBlock(s, inserted("before"), {
+    targetNodeId: tail!.nodeId,
+    position: "before"
+  });
+  s.tree = result.tree;
+  s.blocks = result.blocks;
+  result = addBlock(s, inserted("after"), {
+    targetNodeId: tail!.nodeId,
+    position: "after"
+  });
+  s.tree = result.tree;
+  expect(treeRows(s.tree).map((row) => row.node.blockId)).toEqual([
+    "Parent",
+    "child",
+    "before",
+    "Tail",
+    "after"
+  ]);
+  expect(describeBlockChapters(source).count).toBeGreaterThanOrEqual(1);
+});
+
+it("keeps drag placement when crossing card descendants and clears when leaving the card", async () => {
+  const { isLeavingPlotFusionDropTarget } = await import("./plotFusionDrag");
+  const inside = {} as Node;
+  const outside = {} as Node;
+  const target = { contains: (node: Node | null) => node === inside };
+  expect(isLeavingPlotFusionDropTarget(target, inside)).toBe(false);
+  expect(isLeavingPlotFusionDropTarget(target, outside)).toBe(true);
+  expect(isLeavingPlotFusionDropTarget(null, outside)).toBe(true);
+});
+
+it("describes chapter ranges from source-specific metadata without title-number pollution", async () => {
+  const { describeBlockChapters, isExcerptBlock } =
+    await import("./plotFusionTree");
+  const describe = (sourceRef: unknown) =>
+    describeBlockChapters({
+      sourceRef: PlotFusionSourceRefSchema.parse(sourceRef)
+    });
+  const reference = (chapterLabel: string, chapterIds: string[]) => ({
+    kind: "reference",
+    catalogBookId: "book",
+    editionId: "edition",
+    bookTitle: "测试书",
+    chapterLabel,
+    ranges: chapterIds.map((chapterId) => ({
+      chapterId,
+      startCodePoint: 0,
+      endCodePoint: 1,
+      sha256: "a".repeat(64)
+    }))
+  });
+  const single = describe(reference("第53章 标题53（共1章）", ["ch53"]));
+  expect(single.count).toBe(1);
+  expect(single.chapterCount).toBe(1);
+  expect(single.range).toBe("第53章 标题53（共1章）");
+  expect(single.badge).toBe(single.range);
+  expect(single.type).toBe("单章素材");
+  const eventCard = describe({
+    ...reference("第53章 标题53（共1章）", ["ch53"]),
+    cardId: "official-event-1"
+  });
+  expect(eventCard.type).toBe("官方事件卡");
+  expect(
+    isExcerptBlock({
+      sourceRef: PlotFusionSourceRefSchema.parse(
+        reference("第53章（共1章）", ["ch53"])
+      )
+    })
+  ).toBe(false);
+  expect(
+    isExcerptBlock({
+      sourceRef: PlotFusionSourceRefSchema.parse({
+        ...reference("第53章（共1章）", ["ch53"]),
+        cardId: "official-event-1"
+      })
+    })
+  ).toBe(true);
+  expect(
+    isExcerptBlock({
+      sourceRef: PlotFusionSourceRefSchema.parse({
+        ...reference("第53章（共1章）", ["ch53"]),
+        cardId: "official-event-2",
+        chapterLabel: "第53章（共1章） · 事件原文"
+      })
+    })
+  ).toBe(false);
+  expect(
+    isExcerptBlock({
+      sourceRef: PlotFusionSourceRefSchema.parse({
+        ...reference("第15–17章 · 共3章", ["ch15", "ch16", "ch17"]),
+        cardId: "official-arc-1",
+        chapterLabel: "第15–17章 · 共3章 · 整章全文"
+      })
+    })
+  ).toBe(false);
+  const consecutive = describe(
+    reference("第15–17章 · 共3章", ["ch15", "ch16", "ch17"])
+  );
+  expect(consecutive.count).toBe(3);
+  expect(consecutive.chapterCount).toBe(3);
+  expect(consecutive.range).toBe("第15–17章 · 共3章");
+  const cross = describe(reference("跨3章", ["ch15", "ch16", "ch17"]));
+  expect(cross.count).toBe(3);
+  expect(cross.range).toBe("跨3章");
+  const long = describe({
+    kind: "long",
+    bookId: "book",
+    bookTitle: "长篇",
+    bookUpdatedAt: "2026-12-18T10:00:00.000Z",
+    chapterCardIds: ["15", "16", "17"],
+    startChapterIndex: 14,
+    endChapterIndex: 16,
+    chapterLabel: "第15章 标题53"
+  });
+  expect(long.count).toBe(3);
+  expect(long.chapterCount).toBe(3);
+  expect(long.range).toBe("第15–17章");
+  expect(long.type).toBe("多章素材");
+  const saved = describe({
+    kind: "saved",
+    sourceId: "source",
+    sourceName: "导入小说",
+    revision: 1,
+    fingerprint: "a".repeat(64),
+    startChapterIndex: 0,
+    endChapterIndex: 0,
+    chapterIds: ["chapter-1"],
+    chapterLabel: "第1章"
+  });
+  expect(saved.type).toBe("单章素材");
 });

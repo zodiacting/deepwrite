@@ -15,6 +15,7 @@ import type {
   PlotFusionSession
 } from "@maomaoxiezuo/contracts/renderer";
 import { report } from "./usePlotFusionRun";
+import type { TreePlacement } from "./plotFusionTree";
 
 type MissingChapter = PlotFusionPrefetchStatus["missingChapters"][number];
 
@@ -22,7 +23,10 @@ export function usePlotFusionReferences(
   api: MaomaoxiezuoApi,
   session: ShallowRef<PlotFusionSession | undefined>,
   locked: ComputedRef<boolean>,
-  addToTree: (input: PlotFusionRequest<"previewBlock">) => void
+  addToTree: (
+    input: PlotFusionRequest<"previewBlock">,
+    placement?: TreePlacement
+  ) => void
 ) {
   const referencePrefetch = shallowRef<PlotFusionPrefetchStatus>();
   const referencePrefetching = shallowRef(false);
@@ -89,8 +93,11 @@ export function usePlotFusionReferences(
       if (requestTicket === ticket) referencePrefetching.value = false;
     }
   }
-  function add(input: PlotFusionRequest<"previewBlock">) {
-    if (!locked.value) addToTree(input);
+  function add(
+    input: PlotFusionRequest<"previewBlock">,
+    placement?: TreePlacement
+  ) {
+    if (!locked.value) addToTree(input, placement);
   }
   function retryReferencePrefetch() {
     return prefetchReferences();
