@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.2.9",
-  "title": "毛毛写作 2.2.9",
-  "publishedAt": "2026-12-21T10:57:28.616Z",
+  "version": "2.3.0",
+  "title": "毛毛写作 2.3.0",
+  "publishedAt": "2026-12-22T07:56:06.392Z",
   "releaseNotes": [
-    "官方融梗改为一个事件一张卡，不再把章节场景锚点当成独立剧情块。",
-    "事件卡携带关联章节正文，跨章内容按章节顺序合并；加入剧情树后只生成一个事件节点。",
-    "修复官方书库缓存密钥轮换导致的“没有授权”误报。"
+    "新增全局「剧情块库」：长篇拆解自动产出关联正文的剧情块（新增「仅拆剧情块 · 轻拆」模式），跨章事件自动携带参与章节全文，单章多事件支持按段落切分、合并与原文高亮检视。",
+    "打通剧情块三端联动：支持从剧情块库一键送入智能融梗、直接发起商业剧本改编（移除原著覆盖率强门禁与忠实档，聚焦商业节奏），或挂载到长篇工作区按块参考重写。",
+    "官方参考书库补齐连续事件时间线与第 X–Y 章全文兜底选择；短剧/漫剧写作统一采用 studio 样稿风格基线。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.2.9",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.0",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
