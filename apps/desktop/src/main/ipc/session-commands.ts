@@ -15,6 +15,7 @@ import {
   type AgentTeamCatalogSnapshot,
   type CommandEnvelope,
   type CommandResult
+  ,LongWorkspaceIndexResultSchema
 } from "@maomaoxiezuo/contracts";
 import {
   resolveContextCompactionRun,
@@ -41,6 +42,7 @@ export async function handleSessionCommands(
     | "requireAgentTeamConfigStore"
     | "requireLibraryAgentConfigStore"
     | "requireGeneralSettingsStore"
+    | "requireWorkspaceDirectoryStore"
   >,
   command: CommandEnvelope
 ): Promise<CommandResult | undefined> {
@@ -167,6 +169,9 @@ export async function handleSessionCommands(
         );
         const coreRequest = (query: CommandEnvelope) =>
           ctx.supervisor.requestCommand("core", query, 60_000);
+        const sourceWorkspaceDirectory = (scriptWorkspace || longWorkspace)
+          ? (await ctx.requireWorkspaceDirectoryStore().list()).path
+          : undefined;
         const needsTeamSnapshotForManagement = Boolean(
           command.payload.workspaceContext?.longWorkspace ||
           command.payload.workspaceContext?.scriptWorkspace ||
@@ -214,6 +219,27 @@ export async function handleSessionCommands(
                   : {})
               }
             : (baseWorkspaceContext ?? cloudSkillWorkspaceContext);
+        let authoritativeWorkspaceContext = workspaceContext;
+        if (authoritativeWorkspaceContext?.longWorkspace) {
+          const indexResult = await coreRequest(
+            createEnvelope(
+              "long.getWorkspaceIndex",
+              { bookId: authoritativeWorkspaceContext.longWorkspace.bookId },
+              { id: `${ownerId}-rewrite-source`, context: { sessionId: command.payload.sessionId, resourceId: authoritativeWorkspaceContext.longWorkspace.bookId } }
+            )
+          );
+          if (indexResult.status === "rejected") throw new Error(indexResult.error.message);
+          const index = LongWorkspaceIndexResultSchema.parse(indexResult.payload);
+          if (index.bookId !== authoritativeWorkspaceContext.longWorkspace.bookId)
+            throw new Error("长篇工作区索引与当前作品不符。");
+          authoritativeWorkspaceContext = {
+            ...authoritativeWorkspaceContext,
+            longWorkspace: {
+              ...authoritativeWorkspaceContext.longWorkspace,
+              rewriteSource: sourceWorkspaceDirectory ? index.workspaceIndex.rewriteSource : undefined
+            }
+          };
+        }
         const internalCommand = CommandEnvelopeSchema.parse(
           createEnvelope(
             "agent.prompt",
@@ -225,7 +251,7 @@ export async function handleSessionCommands(
               ...(workspaceContext
                 ? {
                     workspaceContext:
-                      await withPrivateStyleAnchor(workspaceContext)
+                      await withPrivateStyleAnchor(authoritativeWorkspaceContext)
                   }
                 : {}),
               ...(thinkingLevel ? { thinkingLevel } : {}),
@@ -333,7 +359,15 @@ export async function handleSessionCommands(
               usageContext,
               ...(adaptationSource
                 ? {
-                    adaptationSourceBookId: adaptationSource.bookId,
+                    ...(adaptationSource.bookId
+                      ? { adaptationSourceBookId: adaptationSource.bookId }
+                      : {}),
+                    ...(adaptationSource.storyBlockPackId
+                      ? { adaptationSourceStoryBlockPackId: adaptationSource.storyBlockPackId }
+                      : {}),
+                    ...(adaptationSource.storyBlockPackId && sourceWorkspaceDirectory
+                      ? { adaptationSourceWorkspaceDirectory: sourceWorkspaceDirectory }
+                      : {}),
                     adaptationTargetBookId: scriptWorkspace!.id,
                     ...(adaptationSource.sessionIds
                       ? {
@@ -349,6 +383,12 @@ export async function handleSessionCommands(
                   }
                 : {}),
               ...(longWorkspace ? { resourceId: longWorkspace.bookId } : {})
+              ,...(authoritativeWorkspaceContext?.longWorkspace?.rewriteSource
+                ? {
+                    rewriteSourceStoryBlockPackId: authoritativeWorkspaceContext.longWorkspace.rewriteSource.packId,
+                    ...(sourceWorkspaceDirectory ? { rewriteSourceWorkspaceDirectory: sourceWorkspaceDirectory } : {})
+                  }
+                : {})
             });
           }
           ctx.pendingUsageContexts.delete(command.context.correlationId);

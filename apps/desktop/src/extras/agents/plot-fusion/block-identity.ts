@@ -27,6 +27,22 @@ export function blockIdFor(ref: PlotFusionSourceRef) {
     case "long":
       key = [ref.bookId, ref.bookUpdatedAt, ref.chapterCardIds];
       break;
+    case "story_block_pack":
+      key = [
+        ref.packId,
+        ref.packRevision,
+        ref.blockId,
+        ref.blockRevision,
+        ref.ranges.map(
+          ({ chapterId, startCodePoint, endCodePoint, sha256 }) => [
+            chapterId,
+            startCodePoint,
+            endCodePoint,
+            sha256
+          ]
+        )
+      ];
+      break;
     case "reference":
       key = [
         ref.catalogBookId,

@@ -6,8 +6,6 @@ export default {
   batchHelp:
     "Each episode uses model quota and the current approval settings. Stop the current turn at the composer.",
   batchStopped: "Batch stopped. Check this turn and its proposals.",
-  batchMap:
-    "Check the full outline against the latest source index and resolve missing or overlapping chapters.",
   batchEvidence:
     "Saved scope or approvals changed. Check the plan, order, pages and end states.",
   batchPages:
@@ -16,11 +14,10 @@ export default {
   batchDone:
     "Saved through episode {episode}. Read the batch before continuing.",
   batchPrompt:
-    "Write episode {episode} only. Check the approved outline, prior promises and end states, reread source passages and follow this book's production settings. Show the lead's choices and consequences. Propose a complete body and end state only for this empty episode, appending one if needed. Change no other files. Pause for missing evidence, unplanned episodes, major decisions or an ending. Only if this episode is complete, checked on the same version, more approved story remains and no decision is pending, end your chat reply with 【{episode}·OK】 on its own line. Never put it in the pages or state.",
+    "Write episode {episode} only. Check the approved outline, prior promises and end states. Browse the linked story-block events or long-book chapters according to the source type, and refer to available linked material as needed. Show the lead's choices and consequences. Propose a complete body and end state only for this empty episode, appending one if needed. Change no other files. Pause for work beyond the approved plan, author decisions or an ending. Only if this episode is complete, checked on the same version, more approved story remains and no decision is pending, end your chat reply with 【{episode}·OK】 on its own line. Never put it in the pages or state.",
 
   production: "Production settings",
   commercial: "Commercial",
-  faithful: "Faithful",
   mode: "Production mode",
   strategy: "Adaptation scope",
   format: "Script layout",
@@ -32,8 +29,6 @@ export default {
   classic: "Classic",
   commercialHelp:
     "Keep the leads, story world, signature scenes and ending. Shorten subplots, combine minor roles, reorder events and heighten existing conflict.",
-  faithfulHelp:
-    "Keep original order and effective dialogue. Ask before cutting, merging or reordering.",
   saveSettings: "Apply to this book",
   settingsHelp:
     "Changes reset plan and trial confirmations. Existing pages stay intact.",
@@ -119,13 +114,13 @@ export default {
     "Read the relevant saved files before confirming. Confirmation covers this version, not the entire season.",
   sourceStep: "1. Carry over sources",
   sourceStepHelp:
-    "Check source mappings, character cards and adaptation progress. Source copies await adaptation decisions; original text is read from the linked novel.",
+    "Check the event list, character cards and adaptation progress. Refer to source text as needed.",
   planStep: "2. Plan and save",
   planStepHelp:
     "Agree on boundaries, character handling, plot, setups and episode mappings. Accept changes, inspect the saved files, then confirm this scope’s plan.",
   writeStep: "3. Write and review",
   writeStepHelp:
-    "Check exact source passages and context. Check viewpoint, visible action and continuity in the same draft after revisions. Continue by complete scenes when capacity is limited.",
+    "Refer to linked events or source passages as needed. Check viewpoint, visible action and continuity in the same draft after revisions.",
   saveStep: "4. Accept and check files",
   saveStepHelp:
     "Read and accept the changes. Each episode has separate text and end-state files. Chat replies and pending proposals are not saved work.",
@@ -148,27 +143,19 @@ export default {
     "The source changed after preparation. Compare affected content and approve synchronization; manual edits are never silently replaced.",
   recoveryTitle: "How to resume",
   recoveryHelp:
-    "Pending changes: inspect and accept/reject. Model or quota: change the composer model or check settings. Missing source: restore the novel. File conflict: preserve edits and compare again. After reopening, prepare continuation to read saved files; no new decomposition is required.",
+    "Pending changes: inspect and accept/reject. Model or quota: change the composer model or check settings. Unavailable source: open the story-block library or restore the linked novel. File conflict: preserve edits and compare again. After reopening, prepare continuation to read saved files; no new decomposition is required.",
   skills:
     "Suggested manual selections: Story Development and Episodes, Screenplay and Dialogue, Independent Review. Reuse authorized bindings; skills are not selected automatically.",
   wholeAction: "Plan a full-book comic drama",
   wholeHelp:
     "Review the request before sending. Full-book plans include seasons and scenes for the first three episodes.",
-  coverage: "Source chapter coverage",
-  checkMap: "Check outline against chapter list",
-  mapCount:
-    "Mapped {mapped}/{total} chapters, with {overlaps} overlaps and {invalid} invalid entries. Mapping does not verify the text or indicate completed episodes.",
-  mapGaps: "Unmapped book positions ({count} ranges, up to 20 shown): {ranges}",
-  stale: "The source and outline versions differ. Recheck chapter order.",
-  unmarked: "The outline lacks a source index version. Coverage is unknown.",
-  mapRepair: "Prepare gap review",
-  mapPrompt:
-    "Check only source mappings in the saved outline. Compare the whole index, outline and original in batches. Check version, omissions, overlaps and misplaced chapters. Preserve approved plans and manual edits, propose version and mapping annotations, and leave unknowns pending. Only propose outline changes. Do not draft.",
   wholePrompt:
-    "Adapt the linked novel as a free serial comic drama for Hongguo. Plan only. Resume saved decisions and progress, check the novel by volume and report verified passages, gaps and the next batch. Recommend a viewpoint, audience promise, goal, opposition, stakes and ending. Map the source to seasons by choices and consequences. Detail the first three episodes or next unit with viewpoint, visible conflict, reactions, payoff and handoff. Flag costly scenes and alternatives. Apply the saved production settings, split by action, document tradeoffs and ask about changes outside the approved scope. Propose saves to the existing character, plot, setup and outline files. Do not draft yet.",
+    "Adapt the linked story-block events into a commercial comic drama. Read progress and linked materials, browse the event list and refer to source text as needed. Choose events to retain, merge, reorder or cut. Aim for strong pacing, frequent hooks, clear motives and coherent causality. Detail the first three episodes or current unit. List each episode’s core events and major trade-offs for quick review. Adjust transitions, supporting roles and dialogue for screen playability. Save to existing character, plot, setup and outline files. Do not draft yet.",
+  wholeLongPrompt:
+    "Adapt the linked novel into a commercial comic drama. Read progress and linked materials, browse long-book chapters and event references as needed. Choose events to retain, merge, reorder or cut. Aim for strong pacing, frequent hooks, clear motives and coherent causality. Detail the first three episodes or current unit. List each episode’s core events and major trade-offs for quick review. Adjust transitions, supporting roles and dialogue for screen playability. Save to existing character, plot, setup and outline files. Do not draft yet.",
   preflight: "Pre-production checks",
   preflightHelp:
-    "Local format checks do not assess story, performance or pacing.",
+    "Local format checks do not assess story, performance or pacing; style hints are review prompts, not quality judgments.",
   checkAction: "Check saved episodes",
   stopCheck: "Stop check ({count} read)",
   checked:
@@ -180,6 +167,7 @@ export default {
   noWarning: "No formatting issues found by these checks.",
   moreWarnings:
     "{count} more issues. Check again after fixing the earlier lines.",
+  styleHintLabel: "Style hint: ",
   lineWarning: "Line {line} · {message}",
   episodeTitle: "Use 第1集 or 第一集 for Studio, 第一集 for Classic.",
   sceneHeading:
@@ -196,11 +184,11 @@ export default {
   episodeEnd: "Only Classic needs a single final （本集完） line.",
   auditAction: "Prepare story and continuity review",
   auditPrompt:
-    "Review only, without edits. Compare the approved story, original passages, saved episodes and end states in sequence and in batches through the latest episode. Check choices, consequences, viewpoint shifts, who knows what, payoffs, prop locations, entrances, exits and playable action and speech. Prioritize issues by impact, with episode, scene, evidence, likely misunderstanding and minimal fix. Identify reviewed and unread ranges. At the finale check the main story, emotional promise, orphaned setups and unmapped passages.",
+    "Review only, without edits. Compare the approved story, selected event references, saved episodes and end states through the latest episode. Check choices, consequences, viewpoint shifts, who knows what, payoffs, prop locations, entrances, exits and playable action and speech. Prioritize issues by impact, with episode, scene, evidence, likely misunderstanding and minimal fix. At the finale check the main story, emotional promise and unresolved setups.",
   planPrompt:
-    "Read adaptation progress, existing plans and relevant original passages. Confirm format, audience and trial scope with me; propose options for unspecified requirements and group major decisions. Use the saved adaptation permissions and production mode. Fill only this scope’s character, plot, setup and episode mappings; do not draft yet. Reuse approved plans and propose saves to native documents for my acceptance.",
+    "Read adaptation progress and linked materials. Browse the event list and refer to source passages as needed. Choose events to retain, merge, reorder or cut. Plan clear motives, commercial pacing, the main story and setups. List each episode’s core events and main trade-offs for quick review. Do not draft yet. Reuse approved plans and propose saves to native documents for acceptance.",
   writePrompt:
-    "Write the full first episode for the agreed scope. Check exact source passages, context and character knowledge; do not substitute summaries. Preserve effective lines, information, emotional actions and reactions. Follow the saved production mode and script layout with full action and dialogue. Check choices, consequences, visible evidence, the opening problem, payoff and handoff after revisions. Keep review and source notes separate. Propose saves to episode text and end state for my acceptance. Continue by complete scenes if capacity runs out.",
+    "Write the full first episode for the agreed scope. Read the event summary and needed references, then clarify character motives and knowledge. Follow the saved production mode and script layout. Strengthen playability through coherent transitions, consolidated roles and refined dialogue. Check choices, consequences, the opening problem, payoff and handoff after revisions. Keep review and source notes separate. Propose saves to episode text and end state for acceptance.",
   continuePrompt:
     "Read adaptation progress, accepted settings, episode plan, saved episode text and end states. Continue from the last saved scope; finish incomplete scenes first and preserve accepted text. Fill only required gaps and ask about major changes. Keep exact source checks, complete writing, scene checks for viewpoint, prior promises and new outcomes, and proposal-based saving.",
   statesPrompt:

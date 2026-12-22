@@ -10,6 +10,8 @@ export async function planDecompositionTopic(
   catalog?: FolderCatalogStore
 ) {
   const job = await state.load(input.jobId);
+  if (job.mode === "story-blocks")
+    throw new Error("仅拆剧情块模式不登记专题。");
   if (
     job.status !== "running" ||
     job.activeAttemptId !== input.attemptId ||

@@ -1,4 +1,7 @@
-import { STUDIO_SCENE_EXAMPLES } from "@maomaoxiezuo/contracts/renderer";
+import {
+  FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR,
+  STUDIO_SCENE_EXAMPLES
+} from "@maomaoxiezuo/contracts/renderer";
 import { describe, expect, it } from "vitest";
 import { checkScreenplay } from "./screenplayCheck";
 
@@ -103,4 +106,37 @@ it("resolves recorded voices against the named cast without accepting absent spe
 录像里的阿明VO：还早。
 录像里的阿青：等等。`);
   expect(report.warnings.map((w) => w.line)).toEqual([6, 7]);
+});
+
+it("accepts the complete episode style anchor without mechanical warnings", () => {
+  const report = checkScreenplay(
+    FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR.split("\n\n第1集")[1]!.replace(
+      /^/,
+      "第1集\n"
+    )
+  );
+  expect(report).toMatchObject({
+    format: "studio",
+    episode: 1,
+    scenes: 6,
+    warnings: []
+  });
+});
+
+it("emits non-blocking style hints for long dialogue runs and abstract action", () => {
+  const report = checkScreenplay(`第1集
+场1-1 日 内 客厅
+人物：甲 乙
+△气氛十分紧张。
+甲：一句。
+乙：二句。
+甲：三句。
+乙：四句。
+甲：五句。
+乙：六句。`);
+  expect(report.warnings).toEqual([]);
+  expect(report.styleHints.map(({ code }) => code)).toEqual([
+    "abstractAction",
+    "dialogueRun"
+  ]);
 });

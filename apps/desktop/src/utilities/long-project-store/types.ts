@@ -13,6 +13,7 @@ import {
   type LongWorkspaceOperationBatch,
   type LongWorkspaceOperationResult,
   type LongWriteChapterInput
+  ,type LongRewriteSource
 } from "@maomaoxiezuo/contracts";
 import type {
   CreateWriteClawLongImportPlanOptions,
@@ -123,6 +124,8 @@ export interface UpdateLongBookBindingsInput {
   linkedSkillIdsByKind: LongProjectManifest["linkedSkillIdsByKind"];
   linkedResourceStageScopes?: LongProjectManifest["linkedResourceStageScopes"];
 }
+export interface UpdateRewriteSourceInput { packId: string; packTitle: string; linkedAt: string; }
+export interface UpdateRewriteBlockStateInput { blockId: string; status?: LongRewriteSource["blockStatuses"][string]; note?: string; }
 
 export interface RenameLongBookInput {
   title: string;

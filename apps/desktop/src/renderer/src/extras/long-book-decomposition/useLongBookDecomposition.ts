@@ -3,10 +3,14 @@ import { computed, ref, shallowRef, watch } from "vue";
 import {
   DEFAULT_DECOMPOSITION_PROFILE,
   splitDecompositionChunks,
+  splitDecompositionChronicles,
+  chronicleStitchBoundariesPerUnit,
   decompositionInputBudget,
   estimateDecomposition,
   type MaomaoxiezuoApi,
   type ModelConfig,
+  type DecompositionMode,
+  type StoryBlockPackSummary,
   type ThinkingLevel,
   type LongBookDecompositionProfile,
   type DecompositionSourceConfirmation,
@@ -65,6 +69,7 @@ export function useLongBookDecomposition(options: {
   const integrationThinkingLevel = ref<ThinkingLevel>("off");
   const loading = ref(false);
   const writingIntentSaving = ref(false);
+  const entryStoryBlocks = ref(false);
   const entryWritingIntent = ref<DecompositionWritingIntent | null>(null);
   // A cancelled or stale file selection must not replace the open job or its corrections.
   const adaptationImportOpen = ref(false);
@@ -209,13 +214,31 @@ export function useLongBookDecomposition(options: {
       throw cause;
     }
     entryWritingIntent.value = null;
+    entryStoryBlocks.value = false;
     await inspect();
     if (engine.job.value?.lastError)
       throw new Error(engine.job.value.lastError);
   }
+  async function listStoryBlockTargets(range: {
+    start: number;
+    end: number;
+  }): Promise<StoryBlockPackSummary[]> {
+    const confirmed = confirmation.value;
+    if (
+      !confirmed ||
+      confirmed.range.start !== range.start ||
+      confirmed.range.end !== range.end
+    )
+      return [];
+    const packs = (await options.api()?.storyBlockLibrary?.listPacks()) ?? [];
+    return confirmation.value === confirmed
+      ? matchingStoryBlockTargets(packs, confirmed)
+      : [];
+  }
   function estimate(
     range: { start: number; end: number },
-    concurrency?: number
+    concurrency?: number,
+    mode?: DecompositionMode
   ) {
     const source = sources.source.value;
     const model = configuredModels.value.find(
@@ -232,11 +255,22 @@ export function useLongBookDecomposition(options: {
       capacity,
       selectedProfile.value.systemPrompt.length
     );
+    const integrationModel = configuredModels.value.find(
+      ({ id }) => id === integrationModelId.value
+    );
+    const integration = integrationModel
+      ? engine.modelCapacity(integrationModel)
+      : undefined;
     return estimateDecomposition(
       chapters.length,
       chapters.reduce((sum, { charCount }) => sum + charCount, 0),
       chunks.length,
-      concurrency
+      concurrency,
+      mode,
+      integration
+        ? splitDecompositionChronicles(chunks, integration).length
+        : undefined,
+      integration ? chronicleStitchBoundariesPerUnit(integration) : undefined
     );
   }
   return {
@@ -252,6 +286,7 @@ export function useLongBookDecomposition(options: {
     loading,
     writingIntentSaving,
     entryWritingIntent,
+    entryStoryBlocks,
     adaptationImportOpen,
     importLocked,
     createAdaptationPicker,
@@ -289,6 +324,8 @@ export function useLongBookDecomposition(options: {
     },
     inspect,
     estimate,
+    listStoryBlockTargets,
+    supportsStoryBlockTargets: () => !!options.api()?.storyBlockLibrary,
     handleEvent(event: SystemEventEnvelope) {
       engine.handleEvent(event);
       creationRecovery.handleEvent(event);
@@ -388,3 +425,18 @@ export function useLongBookDecomposition(options: {
 export type LongBookDecompositionController = ReturnType<
   typeof useLongBookDecomposition
 >;
+
+function matchingStoryBlockTargets(
+  packs: StoryBlockPackSummary[],
+  confirmed: DecompositionSourceConfirmation
+) {
+  return packs.filter(
+    (pack) =>
+      pack.sourceKind === "analysis_source" &&
+      pack.sourceId === confirmed.sourceId &&
+      pack.sourceRevision === confirmed.sourceRevision &&
+      pack.fingerprint === confirmed.fingerprint &&
+      pack.range?.start === confirmed.range.start &&
+      pack.range.end === confirmed.range.end
+  );
+}

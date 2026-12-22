@@ -3,6 +3,7 @@ import type { MaterialQueryRunner } from "../material-query-runtime";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import type {
   AgentWriteApprovalMode,
+  CommandEnvelope,
   CommandResult,
   LongAgentProfile,
   LongConversationRole,
@@ -29,6 +30,7 @@ import { buildEditTool } from "./tool-edit";
 import { buildDeleteTool } from "./tool-delete";
 import { buildLedgerCommitTool } from "./ledger-tools";
 import { buildAskUserQuestionTool } from "./tool-ask-user-question";
+import { buildRewriteSourceTool } from "./rewrite-source-tool";
 import type { AgentUserInputRequester } from "../runtime-types";
 import type { LongWorkspaceToolSharedState } from "./proposal-overlay";
 import type { TeamDispatchToolsInput } from "../team-dispatch-guard";
@@ -115,6 +117,10 @@ export interface BuildLongWorkspaceToolsInput extends TeamDispatchToolsInput {
   attachedMaterials?: WorkspaceRuntimeContext["attachedMaterials"];
   queryMaterials?: MaterialQueryRunner | undefined;
   executor?: LongCommandExecutor;
+  rewriteSourceBlockExecutor?: (
+    command: Extract<CommandEnvelope, { type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText" }>,
+    signal?: AbortSignal
+  ) => Promise<CommandResult>;
   requestUserInput?: AgentUserInputRequester;
   includeAskUserQuestion?: boolean;
   sharedState?: LongWorkspaceToolSharedState;
@@ -148,6 +154,8 @@ export function buildLongWorkspaceTools(
   if (ctx.capabilities.has("commit_ledger")) {
     tools.push(buildLedgerCommitTool(ctx));
   }
+  const rewriteTool = buildRewriteSourceTool({ workspace: input.workspace, sessionId: input.sessionId, runId: input.runId, ...(input.rewriteSourceBlockExecutor ? { executor: input.rewriteSourceBlockExecutor } : {}) });
+  if (rewriteTool) tools.push(rewriteTool);
   return input.conversationRole && input.conversationRole !== "auto"
     ? scopedWritingTools(tools, input.conversationRole)
     : tools;

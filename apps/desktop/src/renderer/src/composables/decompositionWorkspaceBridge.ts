@@ -1,6 +1,7 @@
 import type {
   DecompositionContentRef,
-  DecompositionTarget
+  DecompositionTarget,
+  LongWorkspaceIndexSnapshot
 } from "@maomaoxiezuo/contracts/renderer";
 import type { Ref } from "vue";
 import type { ResourceTreeNode, WorkspaceDocument } from "../types/workspace";
@@ -13,6 +14,9 @@ export function createDecompositionWorkspaceBridge(ports: {
   loadBooks(): Promise<unknown>;
   refreshBook(bookId: string): Promise<boolean>;
   activeBookId: Readonly<Ref<string | null>>;
+  workspaceIndex: Readonly<
+    Ref<Pick<LongWorkspaceIndexSnapshot, "bookId"> | null>
+  >;
   navigate(target: ApprovalNavigationTarget): Promise<boolean>;
   find(
     predicate: (node: ResourceTreeNode) => boolean
@@ -20,6 +24,7 @@ export function createDecompositionWorkspaceBridge(ports: {
   select(node: ResourceTreeNode): Promise<unknown>;
   documentForResourceId(id: string): WorkspaceDocument | undefined;
   unavailable(): void;
+  openStoryBlockPack?(packId: string): void | Promise<void>;
 }) {
   function openingDocument(
     node: ResourceTreeNode | undefined
@@ -53,7 +58,10 @@ export function createDecompositionWorkspaceBridge(ports: {
     );
     if (node) {
       await ports.select(node);
-      return ports.activeBookId.value === bookId;
+      return (
+        ports.activeBookId.value === bookId &&
+        ports.workspaceIndex.value?.bookId === bookId
+      );
     }
     ports.unavailable();
     return false;
@@ -87,6 +95,10 @@ export function createDecompositionWorkspaceBridge(ports: {
     openLongBook,
     openGroup,
     openEntry,
+    async openStoryBlockPack(packId: string): Promise<void> {
+      if (ports.openStoryBlockPack) await ports.openStoryBlockPack(packId);
+      else ports.unavailable();
+    },
     async openRef(ref: DecompositionContentRef): Promise<void> {
       await ports.loadCatalog();
       if (ref.fileId) {
@@ -106,7 +118,8 @@ export function createDecompositionWorkspaceBridge(ports: {
       }
     },
     async openTarget(target: DecompositionTarget): Promise<void> {
-      if (target.kind !== "long") return openGroup(target.groupId);
+      if (target.kind === "story-blocks") return;
+      if (target.kind === "material-group") return openGroup(target.groupId);
       await ports.loadCatalog();
       await openLongBook(target.bookId);
     }

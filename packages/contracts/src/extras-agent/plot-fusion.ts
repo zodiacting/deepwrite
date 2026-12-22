@@ -4,6 +4,12 @@ import { TemperatureSchema, ThinkingLevelSchema } from "../models";
 import { ExtrasAgentProfileIdSchema } from "./ids";
 import { PlotFusionReferenceRangeSchema } from "./plot-fusion-reference";
 
+import {
+  StoryBlockMetaSchema,
+  StoryBlockPackIdSchema,
+  StoryBlockScopeKindSchema
+} from "../story-blocks/schema";
+
 export const PlotFusionCacheRetentionSchema = z
   .enum(["long", "short"])
   .default("long");
@@ -37,6 +43,17 @@ export const PlotFusionReferenceSourceRefSchema = z.strictObject({
 export type PlotFusionReferenceSourceRef = z.infer<
   typeof PlotFusionReferenceSourceRefSchema
 >;
+export const PlotFusionStoryBlockPackSourceRefSchema = z.strictObject({
+  kind: z.literal("story_block_pack"),
+  packId: StoryBlockPackIdSchema,
+  packRevision: revision,
+  blockId: id,
+  blockRevision: revision,
+  packTitle: title,
+  chapterLabel,
+  scopeKind: StoryBlockScopeKindSchema,
+  ranges: z.array(PlotFusionReferenceRangeSchema).min(1).max(20000)
+});
 export const PlotFusionSourceRefSchema = z.discriminatedUnion("kind", [
   z
     .strictObject({
@@ -82,6 +99,7 @@ export const PlotFusionSourceRefSchema = z.discriminatedUnion("kind", [
         r.startChapterIndex <= r.endChapterIndex
     ),
   PlotFusionReferenceSourceRefSchema,
+  PlotFusionStoryBlockPackSourceRefSchema,
   z.strictObject({
     kind: z.literal("shelf"),
     workId: id,
@@ -107,7 +125,8 @@ export const PlotFusionBlockSchema = z.strictObject({
   title,
   summary,
   charCount: count,
-  estimatedTokens: count
+  estimatedTokens: count,
+  meta: StoryBlockMetaSchema.optional()
 });
 export type PlotFusionBlock = z.infer<typeof PlotFusionBlockSchema>;
 export const PlotTreeRelationSchema = z.enum([

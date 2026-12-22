@@ -29,6 +29,7 @@ const emit = defineEmits<{
   ];
   view: [unitId: string, title: string];
   openTarget: [target: DecompositionTarget];
+  openStoryBlockPack: [packId: string];
   openMaterials: [target: DecompositionTarget];
   run: [];
   stop: [];
@@ -103,9 +104,19 @@ watch(
         <p class="analysis-eyebrow">{{ t("jobEyebrow") }}</p>
         <h2>{{ t("progress") }}</h2>
       </div>
+      <p v-if="job.storyBlockPackId" class="analysis-help">
+        {{ t("storyBlocksSaved") }}
+      </p>
       <div class="analysis-run-actions">
         <button
-          v-if="job.target"
+          v-if="job.status === 'completed' && job.storyBlockPackId"
+          type="button"
+          @click="emit('openStoryBlockPack', job.storyBlockPackId)"
+        >
+          {{ t("openStoryBlockPack") }}
+        </button>
+        <button
+          v-if="job.target && job.target.kind !== 'story-blocks'"
           type="button"
           :disabled="
             taskPending ||
@@ -130,6 +141,7 @@ watch(
           v-if="
             finished &&
             job.target &&
+            job.target.kind !== 'story-blocks' &&
             (job.target.kind === 'long' || job.status === 'completed')
           "
           type="button"

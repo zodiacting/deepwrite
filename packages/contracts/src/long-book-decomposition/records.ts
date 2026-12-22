@@ -106,6 +106,10 @@ export function decompositionAssetProse(asset: DecompositionAssetData): string {
           )
           .join("\n\n")
       );
+    case "chronicle-stitch":
+      return asset.merges
+        .map(({ title, summary }) => `### ${title}\n\n${summary}`)
+        .join("\n\n");
     case "book-line":
       return asset.content + "\n\n" + asset.gimmick;
     case "character":

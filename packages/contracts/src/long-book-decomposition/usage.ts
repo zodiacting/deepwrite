@@ -1,3 +1,7 @@
+import {
+  chronicleStitchBoundariesPerUnit,
+  splitDecompositionChronicles
+} from "./chunking";
 import { estimateDecomposition } from "./estimate";
 import type { LongBookDecompositionJob } from "./job";
 import { DECOMPOSITION_USAGE_LIMIT_FACTOR } from "./limits";
@@ -33,7 +37,12 @@ export function decompositionUsageLimit(job: LongBookDecompositionJob): number {
   const estimate = estimateDecomposition(
     job.source.chapterCount,
     job.source.characterCount,
-    job.chunks.length
+    job.chunks.length,
+    job.maxConcurrency,
+    job.mode,
+    job.chronicleSegments.length ||
+      splitDecompositionChronicles(job.chunks, job.models.integration).length,
+    chronicleStitchBoundariesPerUnit(job.models.integration)
   );
   return Math.ceil(
     (estimate.inputTokens[1] + estimate.outputTokens[1]) *

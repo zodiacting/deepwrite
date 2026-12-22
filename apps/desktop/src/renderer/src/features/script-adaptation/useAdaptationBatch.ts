@@ -5,7 +5,6 @@ import {
 } from "@maomaoxiezuo/contracts/renderer";
 import type { AgentConversationController } from "../../composables/useAgentConversation";
 import { scriptAdaptationGuideState } from "../../utils/scriptAdaptationGuide";
-import { adaptationCoverage } from "./adaptationCoverage";
 import { checkScreenplay } from "./screenplayCheck";
 import { adaptationGuideT as t } from "./labels";
 
@@ -19,7 +18,6 @@ type Ports = {
   sourceAvailable: boolean;
   readSaved: (book: Book, id: string) => Promise<string>;
   refresh: () => Promise<unknown>;
-  source: (id: string) => Promise<{ version: string; total: number }>;
 };
 function episodeStamps(book: Book) {
   return book.draft.sections.map((s) =>
@@ -100,6 +98,8 @@ export function useAdaptationBatch(ports: Ports) {
     return JSON.stringify([
       ports.book.id,
       ports.book.adaptationSource?.bookId,
+      ports.book.adaptationSource?.storyBlockPackId,
+      ports.book.adaptationSource?.preparedPackRevision,
       c.sessionId.value,
       c.selectedModelId.value,
       c.approvalMode.value
@@ -164,30 +164,11 @@ export function useAdaptationBatch(ports: Ports) {
       (s) => s.body.contentBytes
     ).length;
     end.value = saved + count;
-    let checkpoint = "",
-      version = "";
+    let checkpoint = "";
     async function verify(book: Book, n: number, initialCheck = false) {
-      const [progress, outline, source] = await Promise.all([
-        ports.readSaved(book, "adaptation_progress"),
-        ports.readSaved(book, "outline"),
-        ports.source(book.adaptationSource!.bookId)
-      ]);
+      const progress = await ports.readSaved(book, "adaptation_progress");
       const record = readAdaptationCheckpoint(progress);
       const state = scriptAdaptationGuideState(book, record);
-      const coverage = adaptationCoverage(
-        outline,
-        source.total,
-        source.version
-      );
-      if (
-        !source.total ||
-        coverage.status !== "current" ||
-        coverage.gaps.length ||
-        coverage.overlaps ||
-        coverage.invalid ||
-        (version && source.version !== version)
-      )
-        throw new BatchPause(t("batchMap"));
       if (
         !state.prepared ||
         !state.planConfirmed ||
@@ -199,7 +180,6 @@ export function useAdaptationBatch(ports: Ports) {
         book.draft.sections.slice(0, n).some((s) => !s.body.contentBytes)
       )
         throw new BatchPause(t("batchEvidence"));
-      version = source.version;
       checkpoint = JSON.stringify(record);
       // Verify the actual pages, including trial evidence at the first handoff.
       const indices = initialCheck ? [...new Set([1, 2, 3, n])] : [n];

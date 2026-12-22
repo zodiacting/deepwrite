@@ -33,17 +33,7 @@ const { status, episode, end, canStart, running, start, stop } =
       return props.sourceAvailable;
     },
     readSaved: props.readSaved,
-    refresh: props.refresh,
-    async source(bookId) {
-      const result = await window.maomaoxiezuo!.long.getWorkspaceIndex({
-        bookId
-      });
-      if (result.workspaceIndex.bookId !== bookId) throw new Error();
-      return {
-        total: result.workspaceIndex.plot.chapterCards.length,
-        version: result.workspaceIndex.updatedAt
-      };
-    }
+    refresh: props.refresh
   });
 </script>
 <template>

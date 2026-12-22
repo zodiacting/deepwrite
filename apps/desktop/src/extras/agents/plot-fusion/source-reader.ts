@@ -12,6 +12,7 @@ import {
 } from "@maomaoxiezuo/contracts";
 import { blockFor, digest } from "./block-identity";
 import { FusionCore, type SourceContext } from "./source-core";
+import { listPackBlocks, previewPackBlock } from "./story-block-pack";
 import { decompositionBlocks } from "./decomposition";
 import type { PlotFusionReferenceLibrary } from "./reference-library";
 
@@ -62,7 +63,13 @@ export class PlotFusionSourceReader {
     return [
       ...(await this.core.sources()),
       ...(await import("./shelf")).shelfSources(),
-      ...reference
+      ...reference,
+      ...(await this.core.storyBlockPacks()).map((pack) => ({
+        kind: "story_block_pack" as const,
+        id: pack.packId,
+        title: pack.title,
+        chapterCount: pack.chapterCount
+      }))
     ];
   }
   refreshReferenceCatalog(force = false) {
@@ -95,6 +102,8 @@ export class PlotFusionSourceReader {
   async listChapters(
     ref: PlotFusionRequest<"listChapters">
   ): Promise<PlotFusionResponse<"listChapters">> {
+    if (ref.kind === "story_block_pack")
+      return listPackBlocks(this.core, ref.packId);
     if (ref.kind === "reference") {
       if (!this.referenceLibrary) throw new Error("官方参考书库暂不可用。");
       const index = await this.referenceLibrary.getBookIndex(
@@ -308,6 +317,8 @@ export class PlotFusionSourceReader {
   }: Preview): Promise<
     PlotFusionResponse<"previewBlock"> & { sourceEdition?: readonly unknown[] }
   > {
+    if (ref.kind === "story_block_pack")
+      return previewPackBlock(this.core, ref, title, summary);
     let sourceEdition: readonly unknown[] | undefined;
     let text: string;
     let segments:

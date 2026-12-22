@@ -1,11 +1,17 @@
 import { z } from "zod";
+import { StoryBlockPackIdSchema } from "../story-blocks/schema";
 import { DecompositionIdSchema } from "./limits";
 
 export const DecompositionTargetSelectionSchema = z.union([
   z.object({
     action: z.literal("create"),
-    kind: z.enum(["long", "material-group"]),
+    kind: z.enum(["long", "material-group", "story-blocks"]),
     title: z.string().trim().min(1).max(120)
+  }),
+  z.object({
+    action: z.literal("select"),
+    kind: z.literal("story-blocks"),
+    packId: StoryBlockPackIdSchema
   }),
   z.object({
     action: z.literal("select"),
@@ -27,6 +33,12 @@ export const DecompositionTargetSchema = z
     z.object({
       kind: z.literal("long"),
       bookId: DecompositionIdSchema,
+      baseRevision: z.number().int().nonnegative(),
+      state
+    }),
+    z.object({
+      kind: z.literal("story-blocks"),
+      packId: StoryBlockPackIdSchema,
       baseRevision: z.number().int().nonnegative(),
       state
     }),

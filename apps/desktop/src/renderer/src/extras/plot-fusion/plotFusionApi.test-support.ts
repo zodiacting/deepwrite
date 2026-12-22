@@ -5,10 +5,30 @@ import {
   PlotFusionRequests,
   PlotFusionSessionSchema,
   PlotFusionSessionSummarySchema,
+  type PlotFusionBlock,
   type PlotFusionRequest,
   type PlotFusionSliceCatalog,
   type SystemEventEnvelope
 } from "@maomaoxiezuo/contracts/renderer";
+const packBlock: PlotFusionBlock = {
+  ...block("pack-fusion-block"),
+  title: "地方剧情块",
+  summary: "主人公开门",
+  meta: { characters: ["门卫"], tags: ["登场"], conflict: "门锁被换" },
+  sourceRef: {
+    kind: "story_block_pack",
+    packId: "private-pack",
+    packTitle: "我的剧情块集",
+    packRevision: 4,
+    blockId: "original-block",
+    blockRevision: 1,
+    chapterLabel: "第1章",
+    scopeKind: "single_chapter_segment",
+    ranges: [
+      { chapterId: "c0", startCodePoint: 0, endCodePoint: 2, sha256: hash }
+    ]
+  }
+};
 export function fusionApi(existing = false) {
   const { extrasAgents, run } = createExtrasAgentsFake();
   const abort = vi.fn(async () => {}),
@@ -57,6 +77,12 @@ export function fusionApi(existing = false) {
   );
   const listSources = vi.fn(async () => [
     { kind: "saved", id: "a", title: "甲书" },
+    {
+      kind: "story_block_pack",
+      id: "private-pack",
+      title: "我的剧情块集",
+      chapterCount: 1
+    },
     { kind: "saved", id: "b", title: "乙书" },
     { kind: "long", id: "l", title: "在写" },
     { kind: "shelf", id: "w", title: "精选" },
@@ -71,7 +97,7 @@ export function fusionApi(existing = false) {
     }
   ]);
   const listChapters = vi.fn(async (p: PlotFusionRequest<"listChapters">) => ({
-    revision: 1,
+    revision: p.kind === "story_block_pack" ? 4 : 1,
     fingerprint: hash,
     bookUpdatedAt: "2026-12-18T10:00:00.000Z",
     chapters: Array.from(
@@ -80,62 +106,69 @@ export function fusionApi(existing = false) {
         index,
         id: `c${index}`,
         title: `章${index + 1}`,
-        charCount: 10
+        charCount: 10,
+        ...(p.kind === "reference"
+          ? { codePointLength: 10, textSha256: hash }
+          : {})
       })
     ),
     blocks:
-      p.kind === "shelf"
-        ? [
-            {
-              ...block("group"),
-              title: "剧情组",
-              sourceRef: {
-                kind: "shelf",
-                workId: p.workId,
-                title: "精选",
-                chapterLabel: "序章",
-                episodeKey: "group",
-                passages: ["短引"]
-              }
-            }
-          ]
-        : p.kind === "reference"
+      p.kind === "story_block_pack"
+        ? [packBlock]
+        : p.kind === "shelf"
           ? [
               {
-                ...block("official-event"),
-                title: "渡口封锁",
-                summary: "发现封锁后，主角被迫改变路线。",
+                ...block("group"),
+                title: "剧情组",
                 sourceRef: {
-                  kind: "reference",
-                  catalogBookId: p.catalogBookId,
-                  editionId: p.editionId,
-                  bookTitle: "官方事件书",
-                  cardId: "event-1",
-                  blockRevision: 1,
-                  chapterLabel: "第1–2章 · 共2章 · 整章全文",
-                  ranges: [
-                    {
-                      chapterId: "c0",
-                      startCodePoint: 0,
-                      endCodePoint: 10,
-                      sha256: hash
-                    },
-                    {
-                      chapterId: "c1",
-                      startCodePoint: 0,
-                      endCodePoint: 10,
-                      sha256: hash
-                    }
-                  ]
+                  kind: "shelf",
+                  workId: p.workId,
+                  title: "精选",
+                  chapterLabel: "序章",
+                  episodeKey: "group",
+                  passages: ["短引"]
                 }
               }
             ]
-          : []
+          : p.kind === "reference"
+            ? [
+                {
+                  ...block("official-event"),
+                  title: "渡口封锁",
+                  summary: "发现封锁后，主角被迫改变路线。",
+                  sourceRef: {
+                    kind: "reference",
+                    catalogBookId: p.catalogBookId,
+                    editionId: p.editionId,
+                    bookTitle: "官方事件书",
+                    cardId: "event-1",
+                    blockRevision: 1,
+                    chapterLabel: "第1–2章 · 共2章 · 整章全文",
+                    ranges: [
+                      {
+                        chapterId: "c0",
+                        startCodePoint: 0,
+                        endCodePoint: 10,
+                        sha256: hash
+                      },
+                      {
+                        chapterId: "c1",
+                        startCodePoint: 0,
+                        endCodePoint: 10,
+                        sha256: hash
+                      }
+                    ]
+                  }
+                }
+              ]
+            : []
   }));
   const previewBlock = vi.fn(
     async (request: PlotFusionRequest<"previewBlock">) => {
       const { sourceRef, title, summary } =
         PlotFusionRequests.previewBlock.parse(request);
+      if (sourceRef.kind === "story_block_pack")
+        return { block: packBlock, text: raw, contentHash: hash };
       const id =
         sourceRef.kind === "saved" ? sourceRef.sourceId : sourceRef.kind;
       return {

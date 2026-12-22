@@ -1,4 +1,6 @@
 import type {
+  CommandEnvelope,
+  CommandResult,
   TeamOutputSettings,
   ScriptAdaptationRunSource,
   TeamResultReadQuery,
@@ -81,6 +83,14 @@ export interface AgentRunInput {
   scriptAgentProfile?: ScriptWorkspaceAgentProfile;
   adaptationSource?: ScriptAdaptationRunSource;
   /** The linked screenplay outline, read through the authorized Core bridge. */
+  adaptationBlockExecutor?: (
+    command: Extract<CommandEnvelope, { type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText" }>,
+    signal?: AbortSignal
+  ) => Promise<CommandResult>;
+  rewriteSourceBlockExecutor?: (
+    command: Extract<CommandEnvelope, { type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText" }>,
+    signal?: AbortSignal
+  ) => Promise<CommandResult>;
   readAdaptationPlan?: (
     signal?: AbortSignal,
     documentId?: string

@@ -22,6 +22,7 @@ export function longWorkspaceSummaryFromIndex(
   return {
     ...book,
     updatedAt: workspaceIndex.updatedAt,
-    navigation: createLongWorkspaceNavigationSnapshot(workspaceIndex)
+    navigation: createLongWorkspaceNavigationSnapshot(workspaceIndex),
+    rewriteSource: workspaceIndex.rewriteSource
   };
 }

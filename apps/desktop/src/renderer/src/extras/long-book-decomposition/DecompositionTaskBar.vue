@@ -56,7 +56,10 @@ async function setIntent(value: string | number) {
       />
     </label>
     <label
-      v-if="controller.job.value?.status === 'completed'"
+      v-if="
+        controller.job.value?.status === 'completed' &&
+        controller.job.value.mode !== 'story-blocks'
+      "
       class="decomposition-taskbar-field decomposition-writing-intent"
     >
       <span class="setup-field-label">{{ t("writingIntent") }}</span>

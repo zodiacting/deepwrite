@@ -52,7 +52,9 @@ export function decompositionTargetEvent(
         projectIds:
           target.kind === "long"
             ? [target.bookId]
-            : Object.values(target.libraryIds)
+            : target.kind === "material-group"
+              ? Object.values(target.libraryIds)
+              : [target.packId]
       },
       { id: `${command.id}-target`, context: command.context }
     )

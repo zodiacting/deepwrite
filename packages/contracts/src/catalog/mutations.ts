@@ -131,6 +131,7 @@ export type CreateShortBookAtPathInput = z.infer<
 
 export const CreateScriptBookAtPathInputSchema = z.object({
   parentDirectory: z.string().trim().min(1),
+  workspaceDirectory: z.string().min(1).max(4096).optional(),
   input: CreateScriptBookInputSchema
 });
 export type CreateScriptBookAtPathInput = z.infer<

@@ -9,6 +9,8 @@ import {
   SaveLongBookSourceInputSchema
 } from "./source-confirmation";
 import {
+  DecompositionModeSchema,
+  decompositionTargetKind,
   DecompositionWritingIntentSchema,
   DecompositionTaskInputSchema,
   LongBookDecompositionJobSchema
@@ -27,7 +29,7 @@ export const CreateDecompositionJobInputSchema = z
   .object({
     confirmation: DecompositionSourceConfirmationSchema,
     profileId: DecompositionIdSchema,
-    mode: z.enum(["continuation", "materials"]),
+    mode: DecompositionModeSchema,
     writingIntent: DecompositionWritingIntentSchema.optional(),
     targetSelection: DecompositionTargetSelectionSchema,
     models: z.object({
@@ -48,8 +50,7 @@ export const CreateDecompositionJobInputSchema = z
   })
   .refine(
     (input) =>
-      input.targetSelection.kind ===
-      (input.mode === "continuation" ? "long" : "material-group"),
+      input.targetSelection.kind === decompositionTargetKind[input.mode],
     "目标类型与模式不一致。"
   );
 export type CreateDecompositionJobInput = z.infer<

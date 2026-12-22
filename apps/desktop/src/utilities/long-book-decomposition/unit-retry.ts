@@ -1,3 +1,4 @@
+import { isChronicleStitchUnit } from "@maomaoxiezuo/contracts";
 import type { LongBookDecompositionJob } from "@maomaoxiezuo/contracts";
 
 /** Keep prior refs for CAS while regenerating the evidence-dependent stages. */
@@ -10,6 +11,11 @@ export function requeueDecompositionUnit(
   const suffix = `:retry:${Date.now()}`;
   const stages = ["read", "registry", "integrate", "review", "finalize"];
   const changed = new Set([unitId]);
+  for (const [id, candidate] of Object.entries(job.units))
+    if (isChronicleStitchUnit(id) && candidate.dependencies.includes(unitId)) {
+      changed.add(id);
+      delete candidate.stitchBatch;
+    }
   if (unitId.startsWith("reading:")) {
     for (const [id, candidate] of Object.entries(job.units))
       if (candidate.dependencies.includes(unitId)) changed.add(id);
@@ -20,6 +26,8 @@ export function requeueDecompositionUnit(
       stages.indexOf(candidate.phase) > stages.indexOf(phase)
     ) {
       candidate.status = "pending";
+      if (isChronicleStitchUnit(id) && id !== unitId)
+        delete candidate.stitchBatch;
       candidate.attempts = 0;
       candidate.inputRevision =
         candidate.inputRevision.split(":retry:")[0]! + suffix;

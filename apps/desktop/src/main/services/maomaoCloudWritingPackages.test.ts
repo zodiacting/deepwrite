@@ -511,7 +511,7 @@ describe("short drama cloud writing delivery", () => {
       { purpose: "team", count: 4 },
       { purpose: "market", count: 3 },
       { purpose: "story", count: 35 },
-      { purpose: "screenplay", count: 9 },
+      { purpose: "screenplay", count: 13 },
       { purpose: "review", count: 6 }
     ]);
     const fourWritingPackageResources = runtimeCounts
@@ -521,11 +521,11 @@ describe("short drama cloud writing delivery", () => {
       (total, bundle) => total + bundle.count,
       0
     );
-    expect(fourWritingPackageResources).toBe(54);
+    expect(fourWritingPackageResources).toBe(58);
     expect(fourWritingPackageResources).toBeLessThanOrEqual(
       ATTACHED_CONTEXT_MAX_ITEMS
     );
-    expect(allPackageResources).toBe(57);
+    expect(allPackageResources).toBe(61);
     expect(allPackageResources).toBeLessThanOrEqual(ATTACHED_CONTEXT_MAX_ITEMS);
   });
 
@@ -559,6 +559,36 @@ describe("short drama cloud writing delivery", () => {
       }
     }
     expect(manifest.copiedFiles).toHaveLength(27);
+    expect(manifest.localCandidate).toMatchObject({
+      status: "not-published",
+      files: expect.arrayContaining([
+        expect.objectContaining({
+          bundle: "maomao-drama-screenplay",
+          path: "references/screenplay-full-episode-anchor.md"
+        }),
+        expect.objectContaining({
+          bundle: "maomao-drama-screenplay",
+          path: "references/screenplay-micro-examples.md"
+        }),
+        expect.objectContaining({
+          bundle: "maomao-drama-screenplay",
+          path: "references/screenplay-style-profile.md"
+        }),
+        expect.objectContaining({
+          bundle: "maomao-drama-screenplay",
+          path: "references/screenplay-anti-patterns.md"
+        })
+      ])
+    });
+    for (const candidate of manifest.localCandidate.files) {
+      expect(
+        digest(
+          await readFile(
+            join(cloudWritingSource, candidate.bundle, candidate.path)
+          )
+        )
+      ).toBe(candidate.adaptedSha256);
+    }
     for (const copy of manifest.copiedFiles) {
       const source = manifest.sources.find(
         (item: { id: string }) => item.id === copy.source

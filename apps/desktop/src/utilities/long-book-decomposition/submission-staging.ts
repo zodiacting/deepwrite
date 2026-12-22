@@ -8,6 +8,7 @@ import {
   type DecompositionSubmissionData,
   type LongBookDecompositionJob
 } from "@maomaoxiezuo/contracts";
+import { resolveChronicleEventRefs } from "./chronicle-event-refs";
 import { readDecompositionCards } from "./query-records";
 import { registryMentionItems, registryPartItems } from "./registry-mentions";
 import { registryMergeInput } from "./registry-merge";
@@ -141,6 +142,10 @@ export async function stageDecompositionPart(
   if (!checked.success || JSON.stringify(merged).length > 200_000)
     throw new Error(
       "暂存的条目已达到单个成品上限（200,000 字或条目数上限），请精简后用最后一批完成提交。"
+    );
+  if (checked.data.kind === "chronicle")
+    await resolveChronicleEventRefs(job, unitId, checked.data.points, (id) =>
+      service.reader.record(job, id)
     );
   await service.records.saveDraft(job, unitId, checked.data);
   return {

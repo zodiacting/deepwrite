@@ -1,4 +1,6 @@
 import {
+  CHRONICLE_STITCH_UNIT,
+  isChronicleStitchUnit,
   decompositionReadingUnitId,
   splitDecompositionChronicles,
   normalizeDecompositionRegistry,
@@ -8,6 +10,11 @@ import {
   type DecompositionReadingCard,
   type DecompositionUnit
 } from "@maomaoxiezuo/contracts";
+import {
+  planChronicleStitchBatches,
+  readChronicleSegments
+} from "./chronicle-stitch";
+import type { DecompositionRecordsReader } from "./records-reader";
 import { decompositionSha } from "./content-guard";
 import { planCharacterBiographies } from "./character-biographies";
 import {
@@ -147,6 +154,10 @@ export function planDecompositionIntegration(
   );
   const chronicles = job.chronicleSegments.map(({ id }) => id);
   chronicles.forEach((id) => addDecompositionUnit(job, id, "integrate"));
+  if (job.mode === "story-blocks") {
+    job.phase = "integrate";
+    return;
+  }
   addDecompositionUnit(job, "plot:book-line", "integrate", chronicles);
   addDecompositionUnit(job, "plot:foreshadowing", "integrate", chronicles);
   if (job.mode === "materials")
@@ -210,6 +221,55 @@ export function planDecompositionIntegration(
     ]);
   job.phase = "integrate";
 }
+/** Split only once the exact boundary excerpts are available. */
+export async function prepareChronicleStitchBatches(
+  job: LongBookDecompositionJob,
+  reader: DecompositionRecordsReader
+) {
+  if (job.phase !== "integrate" && job.phase !== "review") return false;
+  const chronicles = job.chronicleSegments.map(({ id }) => id);
+  if (
+    chronicles.length < 2 ||
+    chronicles.some(
+      (id) => !["done", "skipped"].includes(job.units[id]?.status ?? "")
+    )
+  )
+    return false;
+  const existing = Object.keys(job.units).filter(isChronicleStitchUnit);
+  if (
+    existing.length &&
+    existing.every((id) => {
+      const unit = job.units[id]!;
+      return (
+        unit.stitchBatch || unit.status === "done" || unit.status === "skipped"
+      );
+    })
+  )
+    return false;
+
+  const segments = await readChronicleSegments(job, async (id) => {
+    const { data } = await reader.record(job, id);
+    return data.kind === "asset" ? data.asset : undefined;
+  });
+  const batches = planChronicleStitchBatches(job, segments);
+  const next = new Set<string>();
+  for (const [index, batch] of batches.entries()) {
+    const id =
+      batches.length === 1
+        ? CHRONICLE_STITCH_UNIT
+        : `${CHRONICLE_STITCH_UNIT}:${index + 1}`;
+    next.add(id);
+    addDecompositionUnit(job, id, job.phase, chronicles);
+    const unit = job.units[id]!;
+    unit.inputRevision = decompositionSha(
+      JSON.stringify({ previous: unit.inputRevision, batch })
+    );
+    unit.stitchBatch = batch;
+  }
+  for (const id of existing) if (!next.has(id)) delete job.units[id];
+  return true;
+}
+
 export function planDecompositionReview(job: LongBookDecompositionJob) {
   for (const domain of [
     "character",

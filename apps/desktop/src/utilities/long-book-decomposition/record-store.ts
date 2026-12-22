@@ -1,6 +1,7 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  isChronicleStitchUnit,
   DecompositionDraftFileSchema,
   DecompositionRecordFileSchema,
   DECOMPOSITION_RECORD_MAX_BYTES,
@@ -42,6 +43,7 @@ export function decompositionUnitIsRecordOnly(
   const unit = job.units[unitId];
   if (/^(?:chunk|registry|review):/u.test(unitId) || unit?.biography)
     return true;
+  if (job.mode === "story-blocks" || isChronicleStitchUnit(unitId)) return true;
   if (unitId.startsWith("reading:")) return job.mode === "materials";
   if (job.mode === "materials") return false;
   // Long books have no slot for style or non-world topics; they stay viewable in the task.

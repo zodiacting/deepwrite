@@ -1,0 +1,91 @@
+.long-rewrite-source-drawer {
+  min-width: 0;
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border-top: 1px solid var(--theme-line-soft);
+  font-size: 0.85em;
+}
+
+.long-rewrite-source-bar,
+.long-rewrite-source-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.long-rewrite-source-bar {
+  min-height: 34px;
+  padding: 4px 12px;
+}
+
+.long-rewrite-source-bar span {
+  flex: 1;
+}
+
+.long-rewrite-source-list {
+  max-height: min(320px, 40vh);
+  overflow: auto;
+  padding: 8px 12px;
+}
+
+.long-rewrite-source-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  border-bottom: 1px solid var(--theme-line-soft);
+  padding: 8px 0;
+}
+
+.long-rewrite-source-detail small {
+  display: block;
+  color: var(--text-secondary);
+}
+
+.long-rewrite-source-detail p {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.long-rewrite-source-list input:not([type="checkbox"]) {
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--theme-line);
+  border-radius: 5px;
+  background: var(--surface-main);
+  color: var(--text-primary);
+}
+
+.long-rewrite-source-drawer button:not(.popup-select-trigger) {
+  border: 1px solid var(--theme-line);
+  border-radius: 5px;
+  padding: 4px 7px;
+  background: var(--surface-main);
+  color: var(--text-primary);
+}
+
+.long-rewrite-source-drawer button:disabled {
+  color: var(--text-tertiary);
+}
+
+.long-rewrite-source-preview {
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--theme-line);
+  border-radius: 6px;
+  background: var(--surface-muted);
+}
+
+.long-rewrite-source-preview pre {
+  max-height: 160px;
+  margin: 8px 0 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.long-rewrite-source-list footer {
+  padding-top: 8px;
+}

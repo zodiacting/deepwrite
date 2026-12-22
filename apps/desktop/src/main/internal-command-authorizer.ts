@@ -29,6 +29,8 @@ export const AGENT_CORE_QUERY_COMMANDS = [
   "catalog.readWritingWorkspace",
   "catalog.queryMaterials",
   "catalog.readDocument",
+  "storyBlockLibrary.getPack",
+  "storyBlockLibrary.readBlockText",
   "catalog.queryLibraryManagement",
   "catalog.previewLibraryStructure",
   "catalog.readLibraryAgentLibrary",
@@ -54,6 +56,10 @@ export interface MainInternalCommandActiveRun {
   resourceId?: string;
   /** Saved source association resolved from Core for a screenplay run. */
   adaptationSourceBookId?: string;
+  adaptationSourceStoryBlockPackId?: string;
+  adaptationSourceWorkspaceDirectory?: string;
+  rewriteSourceStoryBlockPackId?: string;
+  rewriteSourceWorkspaceDirectory?: string;
   adaptationTargetBookId?: string;
   adaptationSourceSessionId?: string;
   adaptationSourceSessionIds?: string[];
@@ -75,6 +81,20 @@ export interface MainInternalCommandActiveRun {
   decompositionAttemptId?: string;
   decompositionUnitIds?: string[];
   decompositionPhase?: string;
+}
+
+export function resolveStoryBlockRunDirectory(
+  run: MainInternalCommandActiveRun | undefined,
+  command: Extract<CommandEnvelope, { type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText" }>
+): string | null {
+  if (!run?.accepted) return null;
+  const { packId } = command.payload;
+  const { resourceId } = command.context;
+  if (resourceId && resourceId === run.adaptationTargetBookId && packId === run.adaptationSourceStoryBlockPackId && run.adaptationSourceWorkspaceDirectory)
+    return run.adaptationSourceWorkspaceDirectory;
+  if (resourceId && resourceId === run.resourceId && packId === run.rewriteSourceStoryBlockPackId)
+    return run.rewriteSourceWorkspaceDirectory ?? null;
+  return null;
 }
 
 function denied(
@@ -145,6 +165,27 @@ export function authorizeMainInternalCommand(
       );
     return true;
   }
+  if (
+    message.command.type === "storyBlockLibrary.getPack" ||
+    message.command.type === "storyBlockLibrary.readBlockText"
+  ) {
+    const command = message.command;
+    const run = command.context.runId
+      ? activeRuns.get(command.context.runId)
+      : undefined;
+    if (
+      message.target !== "core" ||
+      !run?.promptRequestId ||
+      message.parentRequestId !== run.promptRequestId ||
+      command.context.sessionId !== run.sessionId ||
+      !resolveStoryBlockRunDirectory(run, command)
+    )
+      return denied(
+        "main.adaptation_pack_not_authorized",
+        "只能读取当前运行绑定的剧情块集。"
+      );
+    return true;
+  }
   if (message.command.type === "catalog.readDocument") {
     const command = message.command;
     const run = command.context.runId
@@ -152,7 +193,7 @@ export function authorizeMainInternalCommand(
       : undefined;
     if (
       !run?.accepted ||
-      !run.adaptationSourceBookId ||
+      !(run.adaptationSourceBookId || run.adaptationSourceStoryBlockPackId) ||
       !run.adaptationTargetBookId ||
       message.parentRequestId !== run.promptRequestId ||
       !run.promptRequestId ||

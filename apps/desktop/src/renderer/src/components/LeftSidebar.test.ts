@@ -77,8 +77,15 @@ describe("LeftSidebar account controls", () => {
   it("exposes novel import next to New book, independently of optional features", () => {
     const primary = sidebarSource.split('ref="sidebarScroll"')[0]!;
     expect(primary).toContain('data-nav-id="adaptation-import"');
-    expect(primary).toContain(`@click="emit('openAdaptationImport')"`);
+    expect(primary).toContain('@click="openAdaptationImport"');
+    expect(primary).toMatch(/function openAdaptationImport\(\): void \{\s*emit\("beforeNavigate"\);\s*emit\("openAdaptationImport"\);/u);
     expect(moreFeaturesSource).not.toContain('id: "adaptation-import"');
+  });
+
+  it("opens the story block library from primary navigation", () => {
+    expect(sidebarSource).toContain('id: "story-block-library"');
+    expect(sidebarSource).toContain("@click=\"activateNav(item.id)\"");
+    expect(moreFeaturesSource).not.toContain('id: "story-block-library"');
   });
 
   it("opens writing guide from the primary navigation", () => {

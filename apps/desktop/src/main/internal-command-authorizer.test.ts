@@ -106,6 +106,74 @@ function acceptedScriptRun(
 }
 
 describe("linked screenplay source authority", () => {
+  it("allows only same-pack story-block reads for an accepted screenplay run", () => {
+    const runs = acceptedScriptRun({
+      adaptationTargetBookId: "script-target",
+      adaptationSourceStoryBlockPackId: "pack-current",
+      adaptationSourceWorkspaceDirectory: "/trusted/source-workspace"
+    });
+    const command = (
+      type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText",
+      packId: string
+    ) =>
+      CommandEnvelopeSchema.parse(
+        createEnvelope(
+          type,
+          type === "storyBlockLibrary.getPack"
+            ? { packId }
+            : { packId, blockId: "block-one" },
+          {
+            id: `read-${type}`,
+            context: {
+              runId: RUN_ID,
+              sessionId: SESSION_ID,
+              resourceId: "script-target"
+            }
+          }
+        )
+      );
+    for (const type of [
+      "storyBlockLibrary.getPack",
+      "storyBlockLibrary.readBlockText"
+    ] as const)
+      expect(
+        authorizeMainInternalCommand(
+          authorizationContext(command(type, "pack-current")),
+          runs
+        )
+      ).toBe(true);
+    for (const type of [
+      "storyBlockLibrary.getPack",
+      "storyBlockLibrary.readBlockText"
+    ] as const)
+      expect(
+        authorizeMainInternalCommand(
+          authorizationContext(command(type, "pack-other")),
+          runs
+        )
+      ).toMatchObject({ authorized: false });
+    const write = CommandEnvelopeSchema.parse(
+      createEnvelope(
+        "storyBlockLibrary.deletePack",
+        { packId: "pack-current", expectedRevision: 1 },
+        { id: "write-pack" }
+      )
+    );
+    expect(
+      authorizeMainInternalCommand(authorizationContext(write), runs)
+    ).toMatchObject({ authorized: false });
+    const missingWorkspace = acceptedScriptRun({
+      adaptationTargetBookId: "script-target",
+      adaptationSourceStoryBlockPackId: "pack-current"
+    });
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(command("storyBlockLibrary.getPack", "pack-current")),
+        missingWorkspace
+      )
+    ).toMatchObject({ authorized: false });
+  });
+
   it("reads only the current screenplay outline, source handoff and progress through the adaptation bridge", () => {
     const runs = acceptedScriptRun({
       adaptationSourceBookId: BOOK_ID,

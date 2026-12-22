@@ -1,4 +1,10 @@
-/** Mechanical checks for studio and classic screenplays. Never infer story quality. */
+/** Mechanical checks plus non-blocking style hints for studio and classic screenplays. */
+export type ScriptStyleHint = {
+  line: number;
+  code: "abstractAction" | "dialogueRun";
+  detail: string;
+};
+
 export type ScriptWarning = {
   line: number;
   code:
@@ -44,6 +50,9 @@ export function checkScreenplay(text: string) {
     .map((raw, i) => ({ line: i + 1, value: raw.trim() }))
     .filter((row) => row.value);
   const warnings: ScriptWarning[] = [];
+  const styleHints: ScriptStyleHint[] = [];
+  const hint = (line: number, code: ScriptStyleHint["code"], detail: string) =>
+    styleHints.push({ line, code, detail });
   const warn = (line: number, code: ScriptWarning["code"], detail = "") =>
     warnings.push({ line, code, detail });
   const studio = lines.some(({ value }) => /^场\s*\d+\s*[-—－]/u.test(value));
@@ -60,8 +69,30 @@ export function checkScreenplay(text: string) {
   const characters = new Set<string>();
   let scenes = 0,
     dialogue = 0;
-  let scene: { line: number; cast: Set<string>; visible: boolean } | undefined;
+  let scene:
+    | {
+        line: number;
+        cast: Set<string>;
+        visible: boolean;
+        dialogueRunStart: number | undefined;
+        dialogueRunLength: number;
+      }
+    | undefined;
+  function finishDialogueRun() {
+    if (scene && scene.dialogueRunLength >= 5 && scene.dialogueRunStart) {
+      hint(
+        scene.dialogueRunStart,
+        "dialogueRun",
+        "连续对白较长，请复查是否需要补入听者反应、动作变化或道具变化；这只是风格提示，不是质量判定。"
+      );
+    }
+    if (scene) {
+      scene.dialogueRunStart = undefined;
+      scene.dialogueRunLength = 0;
+    }
+  }
   function finishScene() {
+    finishDialogueRun();
     if (scene && !scene.visible) warn(scene.line, "noAction");
   }
   for (let i = title ? 1 : 0; i < lines.length; i++) {
@@ -112,7 +143,13 @@ export function checkScreenplay(text: string) {
         }
         i++;
       } else warn(line, "castLine");
-      scene = { line, cast, visible: false };
+      scene = {
+        line,
+        cast,
+        visible: false,
+        dialogueRunStart: undefined,
+        dialogueRunLength: 0
+      };
       continue;
     }
     if (!scene) {
@@ -120,7 +157,19 @@ export function checkScreenplay(text: string) {
       continue;
     }
     if (/^(?:【[^】]+】)*△\s*\S/u.test(value)) {
+      finishDialogueRun();
       scene.visible = true;
+      if (
+        /^(?:【[^】]+】)*△\s*(?:气氛|情绪|她|他|众人)?(?:十分|非常|极其|无比)?(?:紧张|伤心|痛苦|绝望|震惊|愤怒|害怕|悲伤)/u.test(
+          value
+        )
+      ) {
+        hint(
+          line,
+          "abstractAction",
+          "动作包含较强抽象情绪词，请复查能否改成具体可见的表情、停顿、声音、移动或道具变化。"
+        );
+      }
       continue;
     }
     if (
@@ -128,15 +177,19 @@ export function checkScreenplay(text: string) {
       /^(?:字幕|音效|音响|特效|特写|画面文字|短信|屏幕文字)[：:]\s*\S/u.test(
         value
       )
-    )
+    ) {
+      finishDialogueRun();
       continue;
+    }
     if (
       studio &&
-      /^(?:【|（)?(?:闪回|闪出|闪回结束|回到现实|闪回入|闪回出)(?:】|）)?$/u.test(
+      /^(?:【|（)?(?:闪回|幻境|梦境)(?:结束)?(?:，[^】）]+)?(?:】|）)?$/u.test(
         value
       )
-    )
+    ) {
+      finishDialogueRun();
       continue;
+    }
     const voice = value.startsWith("【VO】");
     const spoken = voice ? value.slice(4) : value;
     const speech = (
@@ -173,6 +226,8 @@ export function checkScreenplay(text: string) {
       if ((voice || marks.includes("VO")) && marks.includes("OS"))
         warn(line, "mixedVoice");
       if (!speech[3]?.trim()) warn(line, "missingLine");
+      if (!scene.dialogueRunLength) scene.dialogueRunStart = line;
+      scene.dialogueRunLength++;
       dialogue++;
     } else if (!/^【(?:VO】.+|字幕：.+】|[^】]+】$)/u.test(value))
       warn(line, "bodyLine");
@@ -188,6 +243,7 @@ export function checkScreenplay(text: string) {
     locations: locations.size,
     characters: characters.size,
     dialogue,
-    warnings
+    warnings,
+    styleHints
   };
 }

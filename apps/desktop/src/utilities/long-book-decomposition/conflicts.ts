@@ -34,7 +34,9 @@ export async function resolveDecompositionConflict(
   const projects =
     job.target.kind === "long"
       ? [job.target.bookId]
-      : Object.values(job.target.libraryIds);
+      : job.target.kind === "material-group"
+        ? Object.values(job.target.libraryIds)
+        : [];
   if (unit.outputRefs.some(({ projectId }) => !projects.includes(projectId)))
     throw new Error("复用的来源记录不能在当前任务中覆盖，请回到原目标修复。");
   if (job.phase === "done" && choice === "regenerate")

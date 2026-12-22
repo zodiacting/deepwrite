@@ -21,6 +21,10 @@ import {
   LongRenameBookInputSchema,
   LongSearchInputSchema,
   LongUpdateBindingsInputSchema,
+  LongBindRewriteSourceInputSchema,
+  LongBindRewriteSourceResolvedInputSchema,
+  LongUnbindRewriteSourceInputSchema,
+  LongUpdateRewriteBlockStateInputSchema,
   LongWriteAgentsMdInputSchema,
   LongWriteDocumentInputSchema
 } from "./long-workspace-api";
@@ -113,6 +117,9 @@ export const LongUpdateBindingsCommandEnvelopeSchema =
     type: z.literal("long.updateBindings"),
     payload: LongUpdateBindingsInputSchema
   });
+export const LongBindRewriteSourceCommandEnvelopeSchema = EnvelopeBaseSchema.extend({ type: z.literal("long.bindRewriteSource"), payload: LongBindRewriteSourceInputSchema });
+export const LongUnbindRewriteSourceCommandEnvelopeSchema = EnvelopeBaseSchema.extend({ type: z.literal("long.unbindRewriteSource"), payload: LongUnbindRewriteSourceInputSchema });
+export const LongUpdateRewriteBlockStateCommandEnvelopeSchema = EnvelopeBaseSchema.extend({ type: z.literal("long.updateRewriteBlockState"), payload: LongUpdateRewriteBlockStateInputSchema });
 export const LongOpenBookAtPathCommandEnvelopeSchema =
   EnvelopeBaseSchema.extend({
     type: z.literal("long.openAtPath"),
@@ -205,6 +212,10 @@ export const LongWorkspaceCommandSchemas = [
   LongOpenBookCommandEnvelopeSchema,
   LongRenameBookCommandEnvelopeSchema,
   LongUpdateBindingsCommandEnvelopeSchema,
+  LongBindRewriteSourceCommandEnvelopeSchema,
+  EnvelopeBaseSchema.extend({ type: z.literal("long.bindRewriteSourceResolved"), payload: LongBindRewriteSourceResolvedInputSchema }),
+  LongUnbindRewriteSourceCommandEnvelopeSchema,
+  LongUpdateRewriteBlockStateCommandEnvelopeSchema,
   LongOpenExistingBookCommandEnvelopeSchema,
   LongOpenBookAtPathCommandEnvelopeSchema,
   LongUnregisterBookCommandEnvelopeSchema,

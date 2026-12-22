@@ -1,5 +1,9 @@
 export * from "./long-conversation-role";
-export { STUDIO_SCENE_EXAMPLES } from "./screenplay-example";
+export {
+  STUDIO_SCENE_EXAMPLES,
+  FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR,
+  SCREENPLAY_STYLE_MICRO_EXAMPLES
+} from "./screenplay-example";
 export { ExternalRunRecoverySchema } from "./external-control/run-tools";
 export { AppAlertManifestSchema, AppAlertSnapshotSchema } from "./app-alert";
 export { ModelCallTraceSchema } from "./session/subagent";
@@ -75,6 +79,9 @@ export {
 } from "./long-book-decomposition/profile";
 export {
   splitDecompositionChunks,
+  splitDecompositionChronicles,
+  chronicleStitchBoundariesPerUnit,
+  isChronicleStitchUnit,
   decompositionInputBudget
 } from "./long-book-decomposition/chunking";
 export { estimateDecomposition } from "./long-book-decomposition/estimate";
@@ -113,6 +120,8 @@ export {
   isLongChapterContinuityReadOnly
 } from "./long-workspace/latest-continuity";
 export type * from "./long-material-pack";
+export type * from "./story-blocks";
+export type { LongPreloadApi } from "./long-preload-api";
 export type * from "./library-package";
 export {
   assignLibraryPackageGroup,
@@ -363,6 +372,8 @@ export {
 } from "./long-workspace-limits";
 export { LONG_BOOK_GENRES, LongBookGenreSchema } from "./long-book-genres";
 export { LongWorkspaceRuntimeContextSchema } from "./long-workspace-runtime/context";
+export { LongRewriteBlockStatusSchema, LongRewriteSourceSchema } from "./long-workspace/rewrite-source";
+export type { LongRewriteBlockStatus, LongRewriteSource } from "./long-workspace/rewrite-source";
 export {
   LongWorkspaceImpactConfirmationSchema,
   LongWorkspaceOperationBatchSchema,

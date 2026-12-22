@@ -33,6 +33,9 @@ export async function handleLongWorkspaceCommands(
     command.type === "long.duplicateBook" ||
     command.type === "long.rename" ||
     command.type === "long.updateBindings" ||
+    command.type === "long.bindRewriteSource" ||
+    command.type === "long.unbindRewriteSource" ||
+    command.type === "long.updateRewriteBlockState" ||
     command.type === "long.getWorkspaceIndex" ||
     command.type === "long.readDocument" ||
     command.type === "long.readAgentsMd" ||
@@ -67,6 +70,9 @@ export async function handleLongWorkspaceCommands(
         case "long.duplicateBook":
         case "long.rename":
         case "long.updateBindings":
+        case "long.bindRewriteSource":
+        case "long.unbindRewriteSource":
+        case "long.updateRewriteBlockState":
           payload = LongOpenBookResultSchema.parse(result.payload);
           break;
         case "long.getWorkspaceIndex":

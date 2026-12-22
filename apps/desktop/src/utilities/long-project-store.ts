@@ -12,6 +12,8 @@ import {
   readDocument,
   renameBook,
   updateBindings,
+  updateRewriteSource,
+  updateRewriteBlockState,
   writeAgentsMd,
   writeDocument
 } from "./long-project-store/documents";
@@ -43,6 +45,8 @@ import type {
   StoreDeleteLongLedgerCommitInput,
   StoreWriteLongChapterInput,
   UpdateLongBookBindingsInput,
+  UpdateRewriteSourceInput,
+  UpdateRewriteBlockStateInput,
   WriteLongDocumentInput
 } from "./long-project-store/types";
 import { writeChapter } from "./long-project-store/write-chapter";
@@ -144,6 +148,8 @@ export class LongProjectStore {
   ) {
     return await updateBindings(this.context, projectDirectory, input);
   }
+  async updateRewriteSource(projectDirectory: string, input: UpdateRewriteSourceInput | null) { return updateRewriteSource(this.context, projectDirectory, input); }
+  async updateRewriteBlockState(projectDirectory: string, input: UpdateRewriteBlockStateInput) { return updateRewriteBlockState(this.context, projectDirectory, input); }
 
   async renameBook(projectDirectory: string, input: RenameLongBookInput) {
     return await renameBook(this.context, projectDirectory, input);

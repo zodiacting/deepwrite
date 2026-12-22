@@ -1,4 +1,5 @@
 import {
+  isChronicleStitchUnit,
   decompositionReadingUnitId,
   normalizeDecompositionRegistry,
   type LongBookDecompositionJob,
@@ -99,32 +100,34 @@ export function assertDecompositionSubmission(
     // A staged batch is checked like the asset it belongs to.
     const asset = data.asset;
     const expected =
-      asset.kind === "chronicle"
-        ? unitId.startsWith("chronicle:")
-        : asset.kind === "book-line"
-          ? unitId === "plot:book-line"
-          : asset.kind === "foreshadowing"
-            ? unitId === "plot:foreshadowing"
-            : asset.kind === "opening"
-              ? unitId === "plot:opening"
-              : asset.kind === "character-volume"
-                ? unitId.startsWith("character-volume:") &&
-                  JSON.stringify(unit.biography) ===
-                    JSON.stringify({
-                      registryId: asset.registryId,
-                      volume: asset.volume,
-                      startOrder: asset.startOrder,
-                      endOrder: asset.endOrder
-                    })
-                : asset.kind === "character"
-                  ? unitId === `character:${asset.registryId}`
-                  : asset.kind === "world"
-                    ? unitId === `world:${asset.categoryId}`
-                    : asset.kind === "style"
-                      ? unitId === "style:profile"
-                      : asset.kind === "continuity"
-                        ? unitId === "continuity:latest"
-                        : unitId.startsWith("topic:");
+      asset.kind === "chronicle-stitch"
+        ? isChronicleStitchUnit(unitId)
+        : asset.kind === "chronicle"
+          ? unitId.startsWith("chronicle:") && !isChronicleStitchUnit(unitId)
+          : asset.kind === "book-line"
+            ? unitId === "plot:book-line"
+            : asset.kind === "foreshadowing"
+              ? unitId === "plot:foreshadowing"
+              : asset.kind === "opening"
+                ? unitId === "plot:opening"
+                : asset.kind === "character-volume"
+                  ? unitId.startsWith("character-volume:") &&
+                    JSON.stringify(unit.biography) ===
+                      JSON.stringify({
+                        registryId: asset.registryId,
+                        volume: asset.volume,
+                        startOrder: asset.startOrder,
+                        endOrder: asset.endOrder
+                      })
+                  : asset.kind === "character"
+                    ? unitId === `character:${asset.registryId}`
+                    : asset.kind === "world"
+                      ? unitId === `world:${asset.categoryId}`
+                      : asset.kind === "style"
+                        ? unitId === "style:profile"
+                        : asset.kind === "continuity"
+                          ? unitId === "continuity:latest"
+                          : unitId.startsWith("topic:");
     if (!expected) throw new Error("成品键与结构不匹配。");
     if (
       asset.kind === "topic" &&

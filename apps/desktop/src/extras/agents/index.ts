@@ -2,6 +2,7 @@ import { handleDecompositionCommands } from "./long-book-decomposition/commands"
 import { controlWithUsage } from "./long-book-decomposition/core-bridge";
 import { resolveDecompositionTask } from "./long-book-decomposition/task-resolution";
 import { handleLongMaterialPackCommands } from "./long-material-pack/commands";
+import { handleStoryBlockLibraryCommands } from "./story-block-library/commands";
 import { resolveLongMaterialGuideTask } from "./long-material-pack/task-resolution";
 import {
   handleTransformationCommands,
@@ -152,6 +153,7 @@ export function createExtrasAgentService(
           plotFusionLibrary
         )) ??
         (await handleLongMaterialPackCommands(context, command)) ??
+        (await handleStoryBlockLibraryCommands(context, command)) ??
         (await handleTransformationCommands(context, command)) ??
         (await handleDecompositionCommands(context, configStore, command)) ??
         (await handleConfigCommand(configStore, command)) ??

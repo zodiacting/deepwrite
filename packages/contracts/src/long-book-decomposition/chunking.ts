@@ -68,6 +68,22 @@ export function decompositionEvidenceBudget(
     )
   );
 }
+export const CHRONICLE_STITCH_UNIT = "chronicle:stitch";
+
+export function isChronicleStitchUnit(unitId: string): boolean {
+  return /^chronicle:stitch(?::[1-9]\d*)?$/u.test(unitId);
+}
+
+/** Reserve tokens for four capped point excerpts plus their chapter and unit labels. */
+export function chronicleStitchBoundariesPerUnit(
+  model: DecompositionModelCapacity
+) {
+  return Math.max(
+    1,
+    Math.floor((decompositionEvidenceBudget(model) - 100) / 2000)
+  );
+}
+
 /** Child compaction starts only near the window, in proportion to it. */
 export function decompositionChildContextBudget(
   model: DecompositionModelCapacity

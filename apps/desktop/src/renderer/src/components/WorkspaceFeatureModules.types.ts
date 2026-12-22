@@ -116,6 +116,7 @@ export interface FanqieDownloadFeatureModule {
 }
 
 export type WorkspaceFeatureModule =
+  | { kind: "story-block-library" }
   | {
       kind: "long-book-decomposition";
       controller:

@@ -15,6 +15,9 @@ import {
   LongRemoveBookResultSchema,
   LongRenameBookInputSchema,
   LongUpdateBindingsInputSchema,
+  LongBindRewriteSourceInputSchema,
+  LongUnbindRewriteSourceInputSchema,
+  LongUpdateRewriteBlockStateInputSchema,
   createEnvelope,
   type CreateLongBookInput,
   type LongApplyLegacySyncInput,
@@ -31,7 +34,10 @@ import {
   type LongRemoveBookInput,
   type LongRemoveBookResult,
   type LongRenameBookInput,
-  type LongUpdateBindingsInput
+  type LongUpdateBindingsInput,
+  type LongBindRewriteSourceInput,
+  type LongUnbindRewriteSourceInput,
+  type LongUpdateRewriteBlockStateInput
 } from "@maomaoxiezuo/contracts";
 
 import { browserId, invokeCommand } from "./invoke";
@@ -84,6 +90,21 @@ export async function updateLongBookBindings(
       })
     )
   );
+}
+export async function bindLongRewriteSource(rawInput: LongBindRewriteSourceInput): Promise<LongOpenBookResult> {
+  const input = LongBindRewriteSourceInputSchema.parse(rawInput);
+  const id = browserId("cmd_long_bind_rewrite_source");
+  return LongOpenBookResultSchema.parse(await invokeCommand<LongOpenBookResult>(createEnvelope("long.bindRewriteSource", input, { id, correlationId: id, context: { resourceId: input.bookId } })));
+}
+export async function unbindLongRewriteSource(rawInput: LongUnbindRewriteSourceInput): Promise<LongOpenBookResult> {
+  const input = LongUnbindRewriteSourceInputSchema.parse(rawInput);
+  const id = browserId("cmd_long_unbind_rewrite_source");
+  return LongOpenBookResultSchema.parse(await invokeCommand<LongOpenBookResult>(createEnvelope("long.unbindRewriteSource", input, { id, correlationId: id, context: { resourceId: input.bookId } })));
+}
+export async function updateLongRewriteBlockState(rawInput: LongUpdateRewriteBlockStateInput): Promise<LongOpenBookResult> {
+  const input = LongUpdateRewriteBlockStateInputSchema.parse(rawInput);
+  const id = browserId("cmd_long_update_rewrite_block_state");
+  return LongOpenBookResultSchema.parse(await invokeCommand<LongOpenBookResult>(createEnvelope("long.updateRewriteBlockState", input, { id, correlationId: id, context: { resourceId: input.bookId } })));
 }
 export async function renameLongBook(
   rawInput: LongRenameBookInput

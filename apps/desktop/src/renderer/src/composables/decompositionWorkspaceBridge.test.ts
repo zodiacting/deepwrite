@@ -68,10 +68,14 @@ function fixture() {
   const group = projection.resourceSections.find(
     (section) => section.id === "material"
   )!.nodes[0]!;
-  const overview = group.children![1]!.children![0]!;
+  const overview = group.children!.find(
+    ({ libraryId }) => libraryId === "library_fixture"
+  )!;
   const nodes = [
     group,
-    group.children![1]!.children![1]!,
+    overview.children!.find(
+      ({ catalogEntryId }) => catalogEntryId === "entry_fixture"
+    )!,
     {
       id: "long-book:book_fixture",
       label: "合成长篇作品",
@@ -84,6 +88,7 @@ function fixture() {
     loadBooks: vi.fn(async () => undefined),
     refreshBook: vi.fn(async () => true),
     activeBookId: ref<string | null>("book_fixture"),
+    workspaceIndex: ref<{ bookId: string } | null>({ bookId: "book_fixture" }),
     navigate: vi.fn(async () => true),
     find: (predicate: (node: ResourceTreeNode) => boolean) =>
       nodes.find(predicate),
@@ -102,6 +107,19 @@ function fixture() {
     bridge: createDecompositionWorkspaceBridge(ports)
   };
 }
+
+it("only confirms navigation after the selected book's workspace loads", async () => {
+  const { ports, bridge } = fixture();
+  ports.workspaceIndex.value = null;
+  await expect(bridge.openLongBook("book_fixture")).resolves.toBe(false);
+  ports.workspaceIndex.value = { bookId: "another_book" };
+  await expect(bridge.openLongBook("book_fixture")).resolves.toBe(false);
+  ports.select.mockImplementationOnce(async () => {
+    ports.workspaceIndex.value = { bookId: "book_fixture" };
+  });
+  await expect(bridge.openLongBook("book_fixture")).resolves.toBe(true);
+  bridge.dispose();
+});
 
 it("成果引用打开实际长篇文档或素材条目，目标入口打开所属作品", async () => {
   const { ports, nodes, overview, bridge } = fixture();
@@ -145,7 +163,9 @@ it("素材分组不存在或没有可打开的成员时提示，不选择目录�
     groupId: "group_fixture"
   } as Extract<DecompositionTarget, { kind: "material-group" }>;
   // Keep only the missing member from the real catalog projection.
-  nodes[0]!.children!.splice(1);
+  nodes[0]!.children = nodes[0]!.children!.filter(
+    ({ libraryId }) => libraryId !== "library_fixture"
+  );
   await bridge.openTarget(target);
   expect(ports.select).not.toHaveBeenCalled();
   expect(ports.unavailable).toHaveBeenCalledTimes(1);
@@ -239,5 +259,24 @@ it("刷新期间到达的回执保留最后一次同步，包括停止前的最�
   await last;
   expect(ports.refreshBook).toHaveBeenCalledTimes(2);
   expect(ports.loadBooks).not.toHaveBeenCalled();
+  bridge.dispose();
+});
+
+it("passes the saved story block pack ID to the library navigation hook", async () => {
+  const { ports, bridge } = fixture();
+  const openStoryBlockPack = vi.fn();
+  const connected = createDecompositionWorkspaceBridge({
+    ...ports,
+    openStoryBlockPack
+  });
+  await connected.openStoryBlockPack("story_block_pack_fixture");
+  expect(openStoryBlockPack).toHaveBeenCalledExactlyOnceWith(
+    "story_block_pack_fixture"
+  );
+  expect(ports.navigate).not.toHaveBeenCalled();
+  expect(ports.loadCatalog).not.toHaveBeenCalled();
+  await bridge.openStoryBlockPack("story_block_pack_fixture");
+  expect(ports.unavailable).toHaveBeenCalledTimes(1);
+  connected.dispose();
   bridge.dispose();
 });

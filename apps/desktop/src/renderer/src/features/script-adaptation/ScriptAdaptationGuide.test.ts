@@ -11,7 +11,6 @@ import {
 } from "../../components/bookBindings.test-support";
 import { locale } from "../../i18n";
 import ScriptAdaptationGuide from "./ScriptAdaptationGuide.vue";
-import { adaptationCoverage } from "./adaptationCoverage";
 import zh from "./zh-CN";
 
 vi.mock("../../components/PopupSelect.vue", async () => {
@@ -46,14 +45,10 @@ afterEach(() => {
 function text(node: BindingNode): string {
   return node.text + node.children.map(text).join("");
 }
-const outline = `【原著目录版本】v1
-【原著章序1-3】→第1集：当面拒绝
-【原著章序3-4】→第2集：拿回退件
-【原著章序6】→第二单元：找出错误
-【原著章序8-7】→倒序
-【原著章序7】→待定`;
-async function mount(saved = false) {
+const outline = "第一单元：追查遗失物";
+async function mount(saved = false, packBound = false) {
   const book = reactive(guideBook());
+  if (packBound) book.adaptationSource!.storyBlockPackId = "pack_test";
   if (saved)
     for (const i of [0, 2]) book.draft.sections[i]!.body.contentBytes = 120;
   const readDocument = vi.fn(
@@ -127,36 +122,27 @@ async function mount(saved = false) {
     content: () => text(view.root)
   };
 }
-it("offers whole-book planning as an editable request and checks only saved mappings", async () => {
+it("offers commercial whole-book planning without a coverage panel", async () => {
   const f = await mount();
+  f.press("整书改漫剧");
+  expect(f.onPrompt).toHaveBeenCalledWith(zh.wholeLongPrompt);
+  expect(f.getWorkspaceIndex).not.toHaveBeenCalled();
+  expect(f.content()).not.toMatch(/17号|配置团队/u);
+  expect(f.content()).not.toMatch(/覆盖率|原著章序/u);
+  expect(
+    f
+      .nodes()
+      .some(
+        (node) =>
+          node.tag === "button" && text(node).includes("核对大纲与原著目录")
+      )
+  ).toBe(false);
+});
+it("uses the story-block planning prompt for a pack-bound screenplay", async () => {
+  const f = await mount(false, true);
   f.press("整书改漫剧");
   expect(f.onPrompt).toHaveBeenCalledWith(zh.wholePrompt);
   expect(f.getWorkspaceIndex).not.toHaveBeenCalled();
-  expect(f.content()).not.toMatch(/17号|配置团队/u);
-  await f.press("核对大纲与原著目录");
-  await nextTick();
-  expect(f.getWorkspaceIndex).toHaveBeenCalledWith({ bookId: "source_test" });
-  expect(f.content()).toContain("5/8");
-  expect(f.content()).toContain("5, 7-8");
-  f.press("准备核对缺口");
-  expect(f.onPrompt).toHaveBeenLastCalledWith(zh.mapPrompt);
-  expect(f.saveDocument).not.toHaveBeenCalled();
-  locale.value = "en-US";
-  await nextTick();
-  expect(f.content()).toContain("Mapped 5/8");
-});
-it("never certifies unmarked, stale, duplicated or malformed mappings", () => {
-  expect(adaptationCoverage("旧稿", 8, "v1").status).toBe("unmarked");
-  expect(adaptationCoverage(outline, 8, "v2").status).toBe("stale");
-  expect(adaptationCoverage(outline + "\n" + outline, 8, "v1").status).toBe(
-    "stale"
-  );
-  expect(adaptationCoverage(outline, 8, "v1")).toMatchObject({
-    mapped: 5,
-    overlaps: 1,
-    invalid: 2,
-    gaps: ["5", "7-8"]
-  });
 });
 it("reports the exact saved episode and line without sending a model request or editing text", async () => {
   const f = await mount(true);
@@ -207,7 +193,7 @@ it.each(["stop", "switch"])("discards late checks after %s", async (action) => {
 it("previews studio layout and production choices without applying a draft selection", async () => {
   const f = await mount();
   expect(f.content()).toContain(zh.classicExample);
-  for (const choice of [zh.commercial, zh.narrated, zh.studio]) f.press(choice);
+  for (const choice of [zh.auto, zh.narrated, zh.studio]) f.press(choice);
   await nextTick();
   expect(f.content()).toContain(zh.settingsHelp);
   for (const { key, body } of STUDIO_SCENE_EXAMPLES) {

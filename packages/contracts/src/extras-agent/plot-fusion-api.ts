@@ -15,6 +15,8 @@ import {
   PlotFusionPrefetchStatusSchema,
   PlotFusionReferenceCatalogLoadSchema
 } from "./plot-fusion-reference";
+import { StoryBlockPackIdSchema } from "../story-blocks/schema";
+
 const session = z.strictObject({ sessionId: PlotFusionKeySchema });
 const empty = z.strictObject({});
 const id = z.string().min(1).max(256);
@@ -55,6 +57,10 @@ export const PlotFusionRequests = {
   listChapters: z.discriminatedUnion("kind", [
     ...chapterRequest.options,
     z.strictObject({
+      kind: z.literal("story_block_pack"),
+      packId: StoryBlockPackIdSchema
+    }),
+    z.strictObject({
       kind: z.literal("reference"),
       catalogBookId: id,
       editionId: id
@@ -69,6 +75,21 @@ export const PlotFusionRequests = {
   getSlices: PlotFusionSliceKeySchema,
   saveSlices: PlotFusionSliceCatalogSchema
 };
+export const PlotFusionSourceSummarySchema = z.object({
+  kind: z.enum([
+    "saved",
+    "decomposition",
+    "long",
+    "shelf",
+    "reference",
+    "story_block_pack"
+  ]),
+  id,
+  title: z.string(),
+  chapterCount: z.number().int().nonnegative().optional(),
+  catalogBookId: id.optional(),
+  editionId: id.optional()
+});
 export const PlotFusionResponses = {
   listSessions: z.array(PlotFusionSessionSummarySchema),
   getSession: PlotFusionSessionSchema,
@@ -76,16 +97,7 @@ export const PlotFusionResponses = {
   updateSession: PlotFusionSessionSchema,
   deleteSession: z.boolean(),
   rebuildContext: PlotFusionSessionSchema,
-  listSources: z.array(
-    z.object({
-      kind: z.enum(["saved", "decomposition", "long", "shelf", "reference"]),
-      id,
-      title: z.string(),
-      chapterCount: z.number().int().nonnegative().optional(),
-      catalogBookId: id.optional(),
-      editionId: id.optional()
-    })
-  ),
+  listSources: PlotFusionSourceSummarySchema.array(),
   refreshReferenceCatalog: PlotFusionReferenceCatalogLoadSchema,
   prefetchReferenceBlocks: PlotFusionPrefetchStatusSchema,
   listChapters: z.object({

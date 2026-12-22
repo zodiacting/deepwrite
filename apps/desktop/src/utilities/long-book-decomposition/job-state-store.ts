@@ -35,6 +35,7 @@ export interface TargetPreparation {
 }
 export interface DecompositionCompletion {
   commitId?: string | undefined;
+  storyBlockSyncError?: string | undefined;
   finalized?: boolean | undefined;
   postCommitRefs?: Record<string, DecompositionContentRef[]> | undefined;
 }

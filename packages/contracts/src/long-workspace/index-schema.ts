@@ -22,6 +22,7 @@ import {
   LongWorldbuildingCategorySchema,
   LongWorkspaceFeatureSettingsSchema
 } from "./worldbuilding";
+import { LongRewriteSourceSchema } from "./rewrite-source";
 
 export const LongWorkspaceIndexSnapshotObjectSchema = z
   .object({
@@ -53,7 +54,8 @@ export const LongWorkspaceIndexSnapshotObjectSchema = z
     characterFiles: z.array(LongCharacterFileIndexEntrySchema).max(100_000),
     plot: LongPlotIndexSchema,
     chapters: z.array(LongChapterFileIndexEntrySchema).max(100_000),
-    ledger: LongLedgerCommitIndexSchema
+    ledger: LongLedgerCommitIndexSchema,
+    rewriteSource: LongRewriteSourceSchema.optional()
   })
   .strict();
 

@@ -32,6 +32,7 @@ import {
   FanqieDownloadPage,
   LongBookAnalysisPage,
   LongBookDecompositionPage,
+  StoryBlockLibraryPage,
   LongBookTransformationPage,
   LongMaterialPackPage,
   ShortBookAnalysisPage,
@@ -48,6 +49,7 @@ import WorkspaceFeatureFrame from "./WorkspaceFeatureFrame.vue";
 
 const t = createScopedTranslator("components.workspaceFeatureModules");
 const identityT = createScopedTranslator("extras.bookIdentity");
+const storyBlockT = createScopedTranslator("extras.storyBlockLibrary");
 const decompositionT = createScopedTranslator("extras.longBookDecomposition");
 const packT = createScopedTranslator("extras.longMaterialPack");
 const fanqieT = createScopedTranslator("extras.fanqieDownload");
@@ -55,6 +57,9 @@ const fanqieT = createScopedTranslator("extras.fanqieDownload");
 defineProps<{
   module: WorkspaceFeatureModule;
   leftCollapsed: boolean;
+  storyBlockApi?:
+    import("@maomaoxiezuo/contracts/renderer").MaomaoxiezuoApi | undefined;
+  storyBlockPack?: { packId: string; token: number } | undefined;
   writableBooks?: readonly WritableBook[] | undefined;
   activeBookKey?: string | undefined;
 }>();
@@ -68,6 +73,17 @@ const emit = defineEmits<{
   openDecompositionRef: [
     ref: import("@maomaoxiezuo/contracts").DecompositionContentRef
   ];
+  openStoryBlockPack: [packId: string];
+  fuseStoryBlockPack: [
+    input: { packId: string; packRevision: number; blockIds?: string[] }
+  ];
+  adaptStoryBlockPack: [
+    pack: import("@maomaoxiezuo/contracts/renderer").StoryBlockPackSummary
+  ];
+  rewriteStoryBlockPack: [
+    pack: import("@maomaoxiezuo/contracts/renderer").StoryBlockPackSummary
+  ];
+  decomposeStoryBlocks: [];
   openDecompositionTarget: [
     target: import("@maomaoxiezuo/contracts").DecompositionTarget
   ];
@@ -373,6 +389,24 @@ const emit = defineEmits<{
   </WorkspaceFeatureFrame>
 
   <WorkspaceFeatureFrame
+    v-else-if="module.kind === 'story-block-library'"
+    class="story-block-library-frame"
+    :left-collapsed="leftCollapsed"
+    expand-button-class="workspace-settings-expand-sidebar"
+    :label="storyBlockT('title')"
+    @expand-left="emit('expandLeft')"
+  >
+    <StoryBlockLibraryPage
+      :api="storyBlockApi"
+      :initial-pack="storyBlockPack"
+      @fuse-pack="emit('fuseStoryBlockPack', $event)"
+      @adapt-pack="emit('adaptStoryBlockPack', $event)"
+      @rewrite-pack="emit('rewriteStoryBlockPack', $event)"
+      @decompose="emit('decomposeStoryBlocks')"
+    />
+  </WorkspaceFeatureFrame>
+
+  <WorkspaceFeatureFrame
     v-else-if="module.kind === 'long-book-decomposition'"
     class="long-book-analysis-main-view"
     :left-collapsed="leftCollapsed"
@@ -388,6 +422,7 @@ const emit = defineEmits<{
       @refresh-catalog="emit('refreshCatalog')"
       @open="emit('openDecompositionRef', $event)"
       @open-target="emit('openDecompositionTarget', $event)"
+      @open-story-block-pack="emit('openStoryBlockPack', $event)"
       @open-material-pack="emit('openMaterialPack', $event)"
       @continue-writing="emit('continueWriting', $event)"
       @open-legacy-transformation="emit('openLegacyTransformation')"

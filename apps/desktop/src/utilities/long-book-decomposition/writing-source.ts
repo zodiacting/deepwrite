@@ -61,6 +61,8 @@ async function replayWritingSource(
       writingIntent: original.writingIntent
     };
   }
+  if (original.target.kind === "story-blocks")
+    throw new Error("仅拆剧情块的任务请在剧情块库中使用。");
   const root = service.state.directory(jobId);
   await recoverProjectTransaction(root, maxBytes);
   let snapshot: Snapshot | undefined;

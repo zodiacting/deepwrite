@@ -9,7 +9,6 @@ import {
   LongPreviewContinuationImportAtPathResultSchema,
   LongPreviewLegacySyncAtPathResultSchema,
   LongListBooksResultSchema,
-  LongOpenBookResultSchema,
   LongPreviewOperationsResultSchema,
   LongReadDocumentResultSchema,
   LongReadAgentsMdResultSchema,
@@ -19,6 +18,7 @@ import {
   LongWriteChapterResultSchema,
   LongWriteDocumentResultSchema,
   LongWriteAgentsMdResultSchema,
+  LongOpenBookResultSchema,
   type CommandEnvelope,
   type CommandResult
 } from "@maomaoxiezuo/contracts";
@@ -157,6 +157,9 @@ export async function handleLongCoreCommand(
       )
     };
   }
+  if (command.type === "long.bindRewriteSourceResolved") return { status: "accepted", requestId: command.id, payload: LongOpenBookResultSchema.parse(await service.bindRewriteSource(command.payload)) };
+  if (command.type === "long.unbindRewriteSource") return { status: "accepted", requestId: command.id, payload: LongOpenBookResultSchema.parse(await service.unbindRewriteSource(command.payload)) };
+  if (command.type === "long.updateRewriteBlockState") return { status: "accepted", requestId: command.id, payload: LongOpenBookResultSchema.parse(await service.updateRewriteBlockState({ bookId: command.payload.bookId, blockId: command.payload.blockId, ...(command.payload.status ? { status: command.payload.status } : {}), ...(command.payload.note !== undefined ? { note: command.payload.note } : {}) })) };
   if (command.type === "long.getWorkspaceIndex") {
     return {
       status: "accepted",

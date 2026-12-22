@@ -283,7 +283,7 @@ describe("毛毛 cloud skill preparation", () => {
       .filter((entry: { purpose: string }) => entry.purpose !== "market")
       .map((entry: { skillId: string }) => entry.skillId);
     const fourPackages = await service.readRuntimeSkills(writingIds);
-    expect(fourPackages.skills).toHaveLength(54);
+    expect(fourPackages.skills).toHaveLength(58);
     expect(fourPackages.notices).toEqual([]);
     for (const skillId of writingIds)
       expect(
@@ -298,7 +298,7 @@ describe("毛毛 cloud skill preparation", () => {
       (entry: { skillId: string }) => entry.skillId
     );
     const allPackages = await service.readRuntimeSkills(allPackageIds);
-    expect(allPackages.skills).toHaveLength(57);
+    expect(allPackages.skills).toHaveLength(61);
     expect(allPackages.notices).toEqual([]);
     expect(
       allPackages.skills.some(

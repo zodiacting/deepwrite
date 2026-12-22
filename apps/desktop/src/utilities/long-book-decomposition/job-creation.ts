@@ -46,7 +46,8 @@ export async function createDecompositionJob(
     initializeDecompositionReading(job);
     for (const [id, unit] of Object.entries(reusable.units)) {
       if (
-        (unit.phase === "read" || id.startsWith("registry:")) &&
+        (unit.phase === "read" ||
+          (job.mode !== "story-blocks" && id.startsWith("registry:"))) &&
         unit.status === "done"
       ) {
         reused.set(id, (await service.reader.record(reusable, id)).data);
@@ -73,7 +74,8 @@ export async function createDecompositionJob(
       source.chapters.filter(
         ({ order }) =>
           order >= job.source.range.start && order <= job.source.range.end
-      )
+      ),
+      service.storyBlocks
     );
     await copyReusedDecompositionRecords(
       job,

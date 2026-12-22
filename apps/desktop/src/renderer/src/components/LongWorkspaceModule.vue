@@ -44,6 +44,8 @@ import LongWorkspaceEditor from "./LongWorkspaceEditor.vue";
 import LongWorkspaceLoading from "./LongWorkspaceLoading.vue";
 import LongWorkspacePanePlaceholder from "./LongWorkspacePanePlaceholder.vue";
 import WorkspacePaneResizer from "./WorkspacePaneResizer.vue";
+import LongRewriteSourceDrawer from "../features/long-workspace/LongRewriteSourceDrawer.vue";
+import type { LongPreloadApi, StoryBlockLibraryApi } from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("components.longWorkspaceModule");
 
@@ -68,6 +70,9 @@ const props = defineProps<{
   defaultTextViewMode: TextViewMode;
   autoSaveEnabled: boolean;
   rightCollapsed: boolean;
+  longApi?: LongPreloadApi | undefined;
+  storyBlockApi?: StoryBlockLibraryApi | undefined;
+  rewriteSourceLaunch?: { bookId: string; token: number } | undefined;
 }>();
 
 provideBookImageContext(() =>
@@ -89,6 +94,7 @@ const emit = defineEmits<{
   ];
   openDrafting: [];
   openRoleConversation: [role: "planning" | "drafting"];
+  rewriteSourceUpdated: [index: LongWorkspaceIndexSnapshot];
   workflowPrompt: [
     payload: {
       prompt: string;
@@ -329,6 +335,7 @@ function forwardPreviewMutation(
 </script>
 
 <template>
+  <LongRewriteSourceDrawer :book="book" :workspace-index="workspaceIndex" :long-api="longApi" :story-block-api="storyBlockApi" :launch="rewriteSourceLaunch" @rewrite-source-updated="emit('rewriteSourceUpdated', $event)" @workflow-prompt="emit('workflowPrompt', $event)" />
   <template v-if="book">
     <div
       v-show="paneLayout === 'agent-editor' || !rightCollapsed"

@@ -173,6 +173,9 @@ export function buildRunTools(
           ...(input.longCommandExecutor
             ? { executor: input.longCommandExecutor }
             : {}),
+          ...(input.rewriteSourceBlockExecutor
+            ? { rewriteSourceBlockExecutor: input.rewriteSourceBlockExecutor }
+            : {}),
           requestUserInput,
           ...(onContextCompacted ? { onContextCompacted } : {}),
           ...(longToolSharedState ? { sharedState: longToolSharedState } : {})

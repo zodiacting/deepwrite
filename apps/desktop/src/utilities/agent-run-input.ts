@@ -36,7 +36,9 @@ export function createCoreCommandExecutor(
             | "catalog.readLibraryAgentLibrary"
             | "catalog.readDocument"
             | "catalog.previewLibraryStructure"
-            | "rendererState.history.teamResult";
+            | "rendererState.history.teamResult"
+            | "storyBlockLibrary.getPack"
+            | "storyBlockLibrary.readBlockText";
         }
       >
     | Parameters<LongCommandExecutor>[0]
@@ -140,6 +142,12 @@ export function createAgentRunInput(
       : {}),
     ...(payload.adaptationSource
       ? { adaptationSource: payload.adaptationSource }
+      : {}),
+    ...(payload.adaptationSource?.storyBlockPackId && context
+      ? { adaptationBlockExecutor: createCoreCommandExecutor(context) }
+      : {}),
+    ...(payload.workspaceContext?.longWorkspace?.rewriteSource && context
+      ? { rewriteSourceBlockExecutor: createCoreCommandExecutor(context) }
       : {}),
     ...(payload.adaptationSource &&
     payload.workspaceContext?.scriptWorkspace &&

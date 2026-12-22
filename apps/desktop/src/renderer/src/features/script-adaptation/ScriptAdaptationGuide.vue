@@ -9,7 +9,6 @@ import { adaptationGuideT as t } from "./labels";
 import AdaptationBatch from "./AdaptationBatch.vue";
 import ProductionSettings from "./ProductionSettings.vue";
 import ScreenplayCheck from "./ScreenplayCheck.vue";
-import AdaptationCoverage from "./AdaptationCoverage.vue";
 import "./guide.css";
 
 const props = defineProps<{
@@ -91,6 +90,13 @@ const action = computed(
     )[phase.value]
 );
 const steps = ["source", "plan", "write", "save", "trial"] as const;
+const wholePrompt = computed(() =>
+  t(
+    props.book.adaptationSource?.storyBlockPackId
+      ? "wholePrompt"
+      : "wholeLongPrompt"
+  )
+);
 const files = computed(() =>
   (
     [
@@ -130,7 +136,7 @@ function primary() {
       void guide.refresh();
       break;
     case "plan":
-      emit("prompt", t("wholePrompt"));
+      emit("prompt", wholePrompt.value);
       break;
     case "planChanged":
       prepare("plan");
@@ -192,7 +198,7 @@ function primary() {
         type="button"
         :disabled="loading || saving"
         @click="
-          phase === 'plan' ? prepare('plan') : emit('prompt', t('wholePrompt'))
+          phase === 'plan' ? prepare('plan') : emit('prompt', wholePrompt)
         "
       >
         {{ phase === "plan" ? t("planAction") : t("wholeAction") }}
@@ -246,15 +252,6 @@ function primary() {
         !unavailable
       "
     />
-    <AdaptationCoverage
-      v-if="sourceAvailable && state.hasPlan && state.prepared"
-      :book="book"
-      :blocked="blocked() || loading || saving"
-      :source-changed="sourceChanged"
-      :read-saved="guide.readSaved"
-      @document="emit('document', $event)"
-      @prompt="emit('prompt', $event)"
-    />
     <ScreenplayCheck
       v-if="state.saved.length"
       :book="book"
@@ -295,7 +292,7 @@ function primary() {
                   saving ||
                   unavailable
                 "
-                @click="emit('prompt', t('wholePrompt'))"
+                @click="emit('prompt', wholePrompt)"
               >
                 {{ t("wholeAction") }}
               </button>

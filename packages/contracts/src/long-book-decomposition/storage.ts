@@ -51,6 +51,7 @@ export const DecompositionTargetPreparationSchema = z
 export const DecompositionCompletionSchema = z
   .object({
     commitId: DecompositionIdSchema.optional(),
+    storyBlockSyncError: z.string().max(1000).optional(),
     finalized: z.boolean().optional(),
     postCommitRefs: z
       .record(

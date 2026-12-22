@@ -26,6 +26,7 @@ import {
   type LongWorkspaceRoot
 } from "./agents";
 import { LongTimestampSchema, LongTitleSchema } from "./primitives";
+import { LongRewriteSourceSchema } from "./rewrite-source";
 
 const LongResourceStageListSchema = z
   .array(LongWorkspaceRootSchema)
@@ -78,6 +79,7 @@ const LongBookSharedShape = {
   linkedMaterialIdsByKind: LinkedMaterialIdsByKindSchema,
   linkedSkillIdsByKind: LinkedSkillIdsByKindSchema,
   linkedResourceStageScopes: LongLinkedResourceStageScopesSchema.optional(),
+  rewriteSource: LongRewriteSourceSchema.optional(),
   createdAt: LongTimestampSchema,
   updatedAt: LongTimestampSchema
 } as const;
@@ -148,6 +150,7 @@ export function createLongBookMetadata(book: LongBook): LongBookMetadata {
     linkedMaterialIdsByKind: book.linkedMaterialIdsByKind,
     linkedSkillIdsByKind: book.linkedSkillIdsByKind,
     linkedResourceStageScopes: book.linkedResourceStageScopes,
+    ...(book.workspaceIndex.rewriteSource ? { rewriteSource: book.workspaceIndex.rewriteSource } : {}),
     createdAt: book.createdAt,
     updatedAt: book.updatedAt
   });

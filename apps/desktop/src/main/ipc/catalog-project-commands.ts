@@ -98,6 +98,7 @@ export async function handleCatalogProjectCommands(
                 "catalog.createScriptBookAtPath",
                 {
                   parentDirectory: selectedPath,
+                  ...(command.payload.adaptation?.source.storyBlockPackId ? { workspaceDirectory } : {}),
                   input: command.payload
                 },
                 { id: command.id, context: command.context }

@@ -1,6 +1,7 @@
 export type AppView = "workspace" | "settings";
 
 export type WorkspaceMainView =
+  | "story-block-library"
   | "conversation"
   | "directory"
   | "long-book-analysis"
@@ -19,6 +20,7 @@ export type WorkspaceMainView =
   | "fanqie-download";
 
 export type PrimaryFeature =
+  | "story-block-library"
   | "directory"
   | "long-book-analysis"
   | "long-book-decomposition"
@@ -48,6 +50,7 @@ export function primaryFeatureForView(
     case "cloud-backup":
     case "zhuque-detection":
     case "fanqie-download":
+    case "story-block-library":
     case "directory":
     case "long-book-analysis":
     case "long-book-decomposition":

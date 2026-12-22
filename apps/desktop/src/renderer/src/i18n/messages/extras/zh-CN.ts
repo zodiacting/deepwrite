@@ -1,9 +1,11 @@
+import storyBlockLibrary from "./story-block-library/zh-CN";
 import bookIdentity from "./book-identity/zh-CN";
 import externalControl from "./external-control/zh-CN";
 import deviceSyncService from "../../../../../localization/device-sync/zh-CN";
 import longBookDecomposition from "./long-book-decomposition/zh-CN";
 import longMaterialPack from "./long-material-pack/zh-CN";
 export default {
+  storyBlockLibrary,
   webnovelPolish: {
     chapterAnchorOther:
       "当前使用手动、预设或旧版锚点；选择章节会替换它，也可直接清空。",

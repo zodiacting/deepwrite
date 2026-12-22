@@ -8,6 +8,7 @@ import {
   listLongWorkspaceFiles,
   type LongWorkspaceIndexSnapshot
 } from "@maomaoxiezuo/contracts";
+import { adaptationStoryBlockOverview, readAdaptationStoryBlockPack, type AdaptationStoryBlockReader } from "./script-adaptation-story-blocks";
 import type { FolderCatalogStore } from "./folder-catalog-store";
 import type { LongWorkspaceService } from "./long-workspace-service";
 import type { ProjectTransactionFileOperation } from "./project-transaction";
@@ -65,28 +66,22 @@ const stableId = (sourceId: string) =>
   "adaptation_character_" +
   createHash("sha256").update(sourceId).digest("hex").slice(0, 24);
 
-/** One source snapshot, one recoverable Core transaction; no model or agent writes. */
-export async function prepareScriptAdaptationWorkspace(
-  catalog: Pick<FolderCatalogStore, "indexSnapshot" | "transactManagedBook">,
-  longs: Pick<LongWorkspaceService, "getWorkspaceIndex" | "readDocument">,
-  bookId: string
-): Promise<void> {
-  const script = (await catalog.indexSnapshot()).books.find(
-    (book) => book.id === bookId
-  );
-  if (script?.bookType !== "script" || !script.adaptationSource)
-    throw new Error("当前作品没有关联的改编原书。");
-  if (script.adaptationSource.preparedAt) return;
-  const source = script.adaptationSource;
+type LongSourceReader = Pick<LongWorkspaceService, "getWorkspaceIndex" | "readDocument">;
+
+async function readSupplementarySource(
+  longs: LongSourceReader,
+  sourceBookId: string,
+  title: string
+) {
   const { workspaceIndex: index } = await longs.getWorkspaceIndex({
-    bookId: source.bookId
+    bookId: sourceBookId
   });
   const read = async (fileId: string) => {
     let content = "",
       offset = 0;
     for (;;) {
       const page = await longs.readDocument({
-        bookId: source.bookId,
+        bookId: sourceBookId,
         fileId,
         offset,
         maxCharacters: 12000
@@ -100,7 +95,7 @@ export async function prepareScriptAdaptationWorkspace(
       offset = page.nextOffset;
     }
   };
-  const header = `来源：《${source.title}》 · ${source.bookId}\n\n这是原著拆书资料的承接副本，尚待改编确认。原著的状态和章节位置不代表剧本已写、已铺设或已回收；逐字原文仍从关联原书读取。`;
+  const header = `来源：《${title}》 · ${sourceBookId}\n\n这是原著拆书资料的承接副本，尚待改编确认。原著的状态和章节位置不代表剧本已写、已铺设或已回收；原文可在创作时按需参考。`;
   const characters: { id: string; title: string; content: string }[] = [];
   for (const character of index.characters) {
     const files = index.characterFiles.find(
@@ -120,7 +115,7 @@ export async function prepareScriptAdaptationWorkspace(
       content: parts.join("\n\n")
     });
   }
-  const records = ["# 原著资料与改编映射", header, "## 原著人物资料"];
+  const records = ["## 原著人物资料"];
   for (const character of characters) records.push(character.content);
   for (const [kind, title] of Object.entries(sections)) {
     const values = index.plot[kind as keyof LongWorkspaceIndexSnapshot["plot"]];
@@ -131,22 +126,73 @@ export async function prepareScriptAdaptationWorkspace(
     if (root !== "plot_design" && root !== "worldbuilding") continue;
     records.push(`## ${title}\n\n来源文件ID：${file.id}`, await read(file.id));
   }
-  records.push(
-    "## 剧本改编决定与分集映射（待确认）\n\n原著人物/情节点/伏笔ID → 剧本人物/集场 → 保留或调整决定 → 作者确认依据 → 已保存文档：待编剧室与作者完善。"
-  );
-  const latest = (await longs.getWorkspaceIndex({ bookId: source.bookId }))
+  const latest = (await longs.getWorkspaceIndex({ bookId: sourceBookId }))
     .workspaceIndex;
   if (JSON.stringify(latest) !== JSON.stringify(index))
     throw new Error("承接期间原著资料有更新，未写入剧本，请重试。");
 
+  return { index, records, characters };
+}
+
+/** One source snapshot, one recoverable Core transaction; no model or agent writes. */
+export async function prepareScriptAdaptationWorkspace(
+  catalog: Pick<FolderCatalogStore, "indexSnapshot" | "transactManagedBook">,
+  longs: Pick<LongWorkspaceService, "getWorkspaceIndex" | "readDocument">,
+  bookId: string,
+  storyBlocks?: AdaptationStoryBlockReader
+): Promise<void> {
+  const script = (await catalog.indexSnapshot()).books.find(
+    (book) => book.id === bookId
+  );
+  if (script?.bookType !== "script" || !script.adaptationSource)
+    throw new Error("当前作品没有关联的改编来源。");
+  const source = script.adaptationSource;
+  if (
+    source.preparedAt &&
+    (!source.bookId || source.preparedSourceUpdatedAt)
+  )
+    return;
+  const pack = source.storyBlockPackId
+    ? await readAdaptationStoryBlockPack(source.storyBlockPackId, storyBlocks)
+    : undefined;
+  const supplementary = source.bookId
+    ? await readSupplementarySource(longs, source.bookId, source.title).catch((error: unknown) => {
+        if (!pack) throw error;
+        return undefined;
+      })
+    : undefined;
+  if (source.preparedAt && !supplementary) return;
+  const { characters = [], index } = supplementary ?? {};
+  const header = `来源：《${source.title}》。承接资料用于商业改编参考，等待作者确认。`;
+  const fallback = source.bookId && !supplementary
+    ? "补充长篇暂不可读，已承接剧情块事件。需要补充人物或世界观时，请重新打开原长篇。"
+    : "";
+  const records = [
+    "# 改编来源与事件取舍",
+    header,
+    ...(pack ? [adaptationStoryBlockOverview(pack)] : []),
+    ...(supplementary?.records ?? []),
+    fallback,
+    "## 分集事件取舍（待确认）\n\n在大纲记录各集采用的核心事件和主要保留、合并、重排或删减决定。"
+  ].filter(Boolean);
+  if (pack && (await readAdaptationStoryBlockPack(pack.packId, storyBlocks)).revision !== pack.revision)
+    throw new Error("承接期间剧情块集已更新，请重试。");
+
   await catalog.transactManagedBook(bookId, async (_root, manifest) => {
     if (
       manifest.bookType !== "script" ||
-      manifest.adaptationSource?.bookId !== source.bookId
+      !manifest.adaptationSource ||
+      manifest.adaptationSource.bookId !== source.bookId ||
+      manifest.adaptationSource.storyBlockPackId !== source.storyBlockPackId
     )
       throw new Error("剧本来源已变化，请重新打开。");
-    if (manifest.adaptationSource.preparedAt)
+    if (
+      manifest.adaptationSource.preparedSourceUpdatedAt ||
+      (manifest.adaptationSource.preparedAt && !supplementary)
+    )
       return { operations: [], result: undefined };
+    const completingSupplementarySource =
+      Boolean(manifest.adaptationSource.preparedAt && supplementary);
     const now = new Date().toISOString();
     const operations: ProjectTransactionFileOperation[] = [];
     const addDocument = (id: string, title: string, content: string) => {
@@ -175,22 +221,38 @@ export async function prepareScriptAdaptationWorkspace(
       addDocument(character.id, character.title, character.content);
       items.push({ id: character.id, title: character.title, order: ++order });
     }
-    manifest.characterStructure = { format: "list", items };
+    if (characters.length) manifest.characterStructure = { format: "list", items };
     const overview = manifest.documents.find(
       (document) => document.id === "character_design"
     );
-    if (overview) overview.title = "概览";
-    const stages = [
-      {
-        id: SCRIPT_ADAPTATION_RECORDS_ID,
-        title: "原著资料与改编映射",
-        content: records.join("\n\n")
-      },
-      {
-        id: SCRIPT_ADAPTATION_PROGRESS_ID,
-        title: "改编进度",
-        content: writeAdaptationCheckpoint(
-          `# 改编进度\n\n${header}\n\n## 已承接\n\n人物卡 ${characters.length} 份；情节点 ${index.plot.arcs.length}；伏笔 ${index.plot.foreshadowing.length}；章卡 ${index.plot.chapterCards.length}。\n\n来源版本时间：${index.updatedAt}\n\n## 下一步\n\n承接已有大纲规划，核对本次目标集所需人设、情节点与伏笔；将确认结果保存到人物设计、剧情设计、剧情细化和大纲，再保存分集正文及人物状态。已有规划可直接使用，不必重新拆书。\n\n## 已确认与已保存\n\n记录目标范围、确认依据、对应文档及下一步；当前仅完成资料承接，未自动确认改编方案、铺设/回收伏笔或生成剧集。`,
+    if (overview && characters.length) overview.title = "概览";
+    if (completingSupplementarySource) {
+      const supplementaryId = "adaptation_sources_long_book";
+      if (!manifest.documents.some((document) => document.id === supplementaryId))
+        addDocument(
+          supplementaryId,
+          "补充原长篇承接",
+          [header, ...(supplementary?.records ?? [])].join("\n\n")
+        );
+    } else {
+      const stages = [
+        {
+          id: SCRIPT_ADAPTATION_RECORDS_ID,
+          title: "改编来源与事件取舍",
+          content: records.join("\n\n")
+        },
+        {
+          id: SCRIPT_ADAPTATION_PROGRESS_ID,
+          title: "改编进度",
+          content: writeAdaptationCheckpoint(
+          [
+            "# 改编进度", header, "## 已承接",
+            pack ? `剧情块 ${pack.blocks.length} 个，修订 ${pack.revision}。` : "",
+            index ? `人物卡 ${characters.length} 份；情节点 ${index.plot.arcs.length}；伏笔 ${index.plot.foreshadowing.length}；章卡 ${index.plot.chapterCards.length}。\n\n来源版本时间：${index.updatedAt}` : "",
+            fallback,
+            "## 下一步\n\n承接已有规划。围绕目标集选择核心事件及主要取舍，并将确认结果保存至对应原生文档。",
+            "## 已确认与已保存\n\n当前完成资料承接。后续记录目标范围、确认依据、保存文档及下一步。"
+          ].filter(Boolean).join("\n\n"),
           script.draft.sections.some(({ body }) => body.contentBytes)
             ? { version: 1 }
             : {
@@ -201,23 +263,24 @@ export async function prepareScriptAdaptationWorkspace(
                   format: "studio"
                 }
               }
+          )
+        }
+      ];
+      for (const stage of stages) {
+        if (
+          manifest.plotStages.some(
+            (item) => item.id === stage.id || item.title === stage.title
+          )
         )
+          throw new Error("改编资料阶段与现有阶段重名，已保留现有内容。");
+        manifest.plotStages.push({
+          id: stage.id,
+          title: stage.title,
+          enabled: true,
+          description: "原著改编资料与确认结果；由编剧室通过现有提案更新。"
+        });
+        addDocument(stage.id, stage.title, stage.content);
       }
-    ];
-    for (const stage of stages) {
-      if (
-        manifest.plotStages.some(
-          (item) => item.id === stage.id || item.title === stage.title
-        )
-      )
-        throw new Error("改编资料阶段与现有阶段重名，已保留现有内容。");
-      manifest.plotStages.push({
-        id: stage.id,
-        title: stage.title,
-        enabled: true,
-        description: "原著改编资料与确认结果；由编剧室通过现有提案更新。"
-      });
-      addDocument(stage.id, stage.title, stage.content);
     }
     if (
       manifest.plotStages.length > CREATIVE_PLOT_STAGE_MAX_COUNT ||
@@ -227,8 +290,9 @@ export async function prepareScriptAdaptationWorkspace(
       throw new Error("剧本资料数量已达上限，未改动现有内容，请整理后重试。");
     manifest.adaptationSource = {
       ...manifest.adaptationSource,
-      preparedAt: now,
-      preparedSourceUpdatedAt: index.updatedAt
+      preparedAt: manifest.adaptationSource.preparedAt ?? now,
+      ...(index ? { preparedSourceUpdatedAt: index.updatedAt } : {}),
+      ...(pack ? { preparedPackRevision: pack.revision } : {})
     };
     return { operations, result: undefined };
   });

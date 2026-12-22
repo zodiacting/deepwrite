@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { describeSpan, validateTimeline } from "./generate-run-events.mjs";
 import { reviewedScenes, scenePassage } from "./fusion-reference-passages.mjs";
 
 export const sha256 = (data) => createHash("sha256").update(data).digest("hex");
@@ -38,6 +39,7 @@ function eventCards(book, scenes) {
   );
   const hasSyntheticPreface = book.chapters[0]?.title === "正文前内容";
   const cardKeys = new Set();
+  const coveredChapters = new Set();
   let unmatchedCards = 0;
   let totalCards = 0;
   function resolveChapter(step) {
@@ -52,7 +54,7 @@ function eventCards(book, scenes) {
       ? afterPreface
       : direct;
   }
-  function card(label, summary, kind, steps, scene) {
+  function card(label, summary, kind, steps, scene, options = {}) {
     totalCards += 1;
     const resolved = [];
     let valid = Array.isArray(steps) && steps.length > 0;
@@ -97,14 +99,33 @@ function eventCards(book, scenes) {
     const passage =
       scene && scenePassage(first.text, anchors[0], scene, annotation);
     const firstEventStartCodePoint = resolved[0].range.startCodePoint;
-    const fullChapterEvent = orders.length > 1;
+    const fullChapterEvent =
+      options.completeRange === true || orders.length > 1;
     let ranges = anchors;
     if (fullChapterEvent) {
-      const chapters = [
-        ...new Map(
-          resolved.map(({ chapter }) => [chapter.chapterId, chapter])
-        ).values()
-      ].sort((a, b) => a.order - b.order);
+      const selectedOrders = resolved.map(({ chapter }) => chapter.order);
+      const firstOrder = Math.min(...selectedOrders);
+      const lastOrder = Math.max(...selectedOrders);
+      const chapters =
+        options.completeRange === true
+          ? [...chaptersByOrder.values()]
+              .filter(
+                (chapter) =>
+                  chapter.order >= firstOrder && chapter.order <= lastOrder
+              )
+              .sort((a, b) => a.order - b.order)
+          : [
+              ...new Map(
+                resolved.map(({ chapter }) => [chapter.chapterId, chapter])
+              ).values()
+            ].sort((a, b) => a.order - b.order);
+      if (options.completeRange === true) {
+        const printedStart = hasSyntheticPreface ? firstOrder - 1 : firstOrder;
+        const printedEnd = hasSyntheticPreface ? lastOrder - 1 : lastOrder;
+        orders.length = 0;
+        for (let order = printedStart; order <= printedEnd; order += 1)
+          orders.push(order);
+      }
       ranges = chapters.map((chapter) => {
         const endCodePoint = Array.from(chapter.text).length;
         if (endCodePoint === 0) throw new Error("跨章事件不能引用空章节全文。");
@@ -136,6 +157,8 @@ function eventCards(book, scenes) {
         }
       ];
     }
+    if (!scene)
+      for (const range of ranges) coveredChapters.add(range.chapterId);
     const consecutive = orders.every(
       (order, index) => index === 0 || order === orders[index - 1] + 1
     );
@@ -148,6 +171,15 @@ function eventCards(book, scenes) {
             ? `第${orders.join("、")}章 · 跨${orders.length}章`
             : `第${orders.slice(0, 4).join("、")}…${orders.at(-1)}章 · 跨${orders.length}章`;
     const firstTitle = first.title || `第${first.order}章`;
+    const textLabel = fullChapterEvent
+      ? "整章全文"
+      : scene && annotation
+        ? "事件原文"
+        : scene
+          ? passage
+            ? "场景选段"
+            : "原文摘句"
+          : "事件原文";
     cards.push({
       blockId: slug(
         "card",
@@ -156,8 +188,8 @@ function eventCards(book, scenes) {
       blockRevision: passage || fullChapterEvent ? 2 : 1,
       title: label || firstTitle,
       summary,
-      kind: passage ? "reviewed-event" : kind,
-      chapterLabel: `${chapterLabel} · ${fullChapterEvent ? "整章全文" : "事件原文"}`,
+      kind: scene ? (annotation ? "reviewed-event" : "scene-event") : kind,
+      chapterLabel: `${chapterLabel} · ${textLabel}`,
       ranges,
       firstOrder: first.order,
       firstStartCodePoint: fullChapterEvent
@@ -171,30 +203,96 @@ function eventCards(book, scenes) {
     });
   }
 
-  // The official picker is event-first. A source scene is only a chapter-local
-  // anchor and must not become an independent card; it remains represented by
-  // the steps attached to a trace/episode event below.
+  // Publish the curated long-running events first. A source scene that is not
+  // covered by one of those events is still a real, selectable event; it must
+  // not disappear just because the book has only a few cross-chapter groups.
   for (const trace of match.traces ?? []) {
     const eventSummary = trace.steps
       .map((step) => step.event)
       .filter(Boolean)
       .join("\n");
-    const summary =
-      trace.move?.trim().length >= 24
-        ? trace.move
-        : [trace.move, eventSummary].filter(Boolean).join("\n");
+    const summary = eventSummary || trace.move;
     card(trace.label, summary, "reviewed-arc", trace.steps);
   }
   for (const episode of [
     match.episodes,
     ...(match.episodes?.extra ?? []),
+    ...(match.episodes?.curated ?? []),
+    ...(match.episodes?.auto ?? []),
     ...(match.episodes?.threads ?? [])
-  ].filter(Boolean)) {
-    const summary = episode.steps
-      .map((step) => step.event)
-      .filter(Boolean)
-      .join("\n");
-    card(episode.label, summary, "reviewed-episode", episode.steps);
+  ].filter((row) => row?.steps?.length)) {
+    const summary =
+      episode.summary ||
+      episode.steps
+        .map((step) => step.event)
+        .filter(Boolean)
+        .join("\n");
+    card(
+      episode.label,
+      summary,
+      match.episodes?.auto?.includes(episode)
+        ? "auto-episode"
+        : "reviewed-episode",
+      episode.steps,
+      undefined,
+      { completeRange: episode.completeRange === true }
+    );
+  }
+  const timeline = match.episodes?.timeline;
+  if (timeline) {
+    const body = book.chapters.slice(hasSyntheticPreface ? 1 : 0);
+    validateTimeline(timeline, body.length);
+    const witnesses = new Map();
+    for (const [, , start, quote, , , , n] of match.scenes) {
+      if (
+        !witnesses.has(n) &&
+        body[n - 1] &&
+        startMatches(body[n - 1].text, quote, start)
+      )
+        witnesses.set(n, { n, quote, start });
+    }
+    // An existing continuous story with exactly the same full chapters is
+    // already selectable. Preserve its identity for previously saved trees.
+    const fullKeys = new Set(
+      cards
+        .filter((c) => c.chapterLabel.endsWith("整章全文"))
+        .map((c) => c.ranges.map((r) => r.chapterId).join(":"))
+    );
+    for (const { from, to, label, summary } of timeline) {
+      const span = body.slice(from - 1, to);
+      if (fullKeys.has(span.map((c) => c.chapterId).join(":"))) continue;
+      const steps = [...new Set([from, to])].map((n) => {
+        const hit = witnesses.get(n);
+        if (hit) return hit;
+        const chapter = body[n - 1];
+        if (!chapter || !chapter.text)
+          throw new Error(`《${book.title}》事件边界无法核对：${from}–${to}`);
+        return { n, quote: chapter.text, start: 0 };
+      });
+      const before = cards.length;
+      card(
+        label,
+        summary || describeSpan(span).summary,
+        summary ? "editorial-episode" : "auto-episode",
+        steps,
+        undefined,
+        { completeRange: true }
+      );
+      const item = cards.at(-1);
+      if (
+        cards.length !== before + 1 ||
+        !item.summary ||
+        item.ranges.length !== span.length ||
+        item.ranges.some(
+          (r, i) =>
+            r.chapterId !== span[i].chapterId ||
+            r.startCodePoint !== 0 ||
+            r.endCodePoint !== Array.from(span[i].text).length ||
+            r.sha256 !== sha256(utf8(span[i].text))
+        )
+      )
+        throw new Error(`《${book.title}》完整事件正文缺失：${from}–${to}`);
+    }
   }
   for (const scene of match.scenes ?? []) {
     const [
@@ -209,8 +307,11 @@ function eventCards(book, scenes) {
       ,
       kind
     ] = scene;
-    if (!reviewed.has(id)) continue;
+    const chapter = resolveChapter({ n, quote, start });
     const annotation = reviewed.get(id);
+    // Keep independently verified single events. Do not republish every
+    // chapter's local scene once the full episode already contains it.
+    if (!annotation && coveredChapters.has(chapter?.chapterId)) continue;
     const event = annotation?.event ?? match.words[eventId];
     const summary = [
       event,
@@ -222,8 +323,8 @@ function eventCards(book, scenes) {
       .join("\n");
     card(
       event || kind || chapterTitle || `事件 ${id}`,
-      summary,
-      "reviewed-event",
+      summary || "原书事件证据",
+      annotation ? "reviewed-event" : "scene-event",
       [{ n, quote, start }],
       scene
     );
@@ -231,9 +332,12 @@ function eventCards(book, scenes) {
   if (reviewed.size)
     throw new Error("部分已核对的事件缺少原始引文或章节，阻断发布。");
   const kindRank = {
+    "auto-episode": 0,
+    "editorial-episode": 0,
     "reviewed-episode": 0,
     "reviewed-arc": 1,
-    "reviewed-event": 2
+    "reviewed-event": 2,
+    "scene-event": 3
   };
   cards.sort(
     (a, b) =>
@@ -429,6 +533,20 @@ export async function stagePackage({
   if (names.length > 10_000)
     throw new Error("单次发布书目不能超过 10,000 本。");
   await mkdir(stagingDir, { recursive: true, mode: 0o700 });
+  if (
+    scenes.books.some((b) => b.episodes?.timeline) &&
+    (scenes.books.length !== names.length ||
+      scenes.books.some(
+        (b) =>
+          !b.episodes?.timeline?.length ||
+          !names.some(
+            (name) =>
+              basename(name, extname(name)).normalize("NFC") ===
+              b.title.normalize("NFC")
+          )
+      ))
+  )
+    throw new Error("官方时间线未覆盖全书目，阻断发布。");
   const books = [];
   const objects = new Map();
   let unmatchedCards = 0;

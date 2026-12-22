@@ -41,6 +41,14 @@ export const t = registerFeatureMessages("extras.plotFusion", {
     long: "创作空间长篇",
     shelf: "精选书架",
     reference: "官方参考书库",
+    story_block_pack: "剧情块库",
+    packFullChapter: "整章全文",
+    packEvent: "事件片段",
+    packExcerpt: "原文选段",
+    packUnavailable: "找不到该剧情块集，请刷新后重试。",
+    packBlocksAdded: "已加入 {count} 个剧情块。",
+    packBlocksUnavailable: "部分选中的剧情块已不在当前版次中，请刷新选材。",
+    packLaunchRevisionChanged: "剧情块集已更新，请确认最新内容后再加入。",
     referenceReady: "已使用当前登录账号同步官方书库：{n} 本",
     referenceAccount: "使用当前登录账号授权，不需要单独连接账号。",
     referenceUnavailable: "当前登录账号无法访问官方参考书库。",
@@ -223,8 +231,13 @@ export const t = registerFeatureMessages("extras.plotFusion", {
     dragToTree: "拖到右侧剧情树",
     orderedByChapter: "已按章节顺序排列",
     orderedByEvent: "按事件顺序排列；章节仅作为事件正文证据",
+    eventCount: "共 {n} 个完整剧情事件；每个事件已关联正文",
     filterEvents: "按事件名称、梗概或章节筛选",
     eventTextAttached: "事件正文随卡携带",
+    chapterFallback: "按章节范围兜底",
+    chapterFallbackHint:
+      "没有合适的事件卡时，选择第 X–Y 章，拖入或加入剧情树；会携带所选章节全文。",
+    chapterFallbackText: "所选章节全文随卡携带",
     noEventMatches: "没有找到匹配的事件。",
     chapterCount: "{n} 章",
     treeLevel: "第 {n} 层",
@@ -272,6 +285,17 @@ export const t = registerFeatureMessages("extras.plotFusion", {
     long: "Workspace novels",
     shelf: "Curated shelf",
     reference: "Official reference library",
+    story_block_pack: "Story block library",
+    packFullChapter: "Full chapter text",
+    packEvent: "Event segment",
+    packExcerpt: "Excerpt",
+    packUnavailable:
+      "This story block pack could not be found. Refresh and try again.",
+    packBlocksAdded: "Added {count} story blocks.",
+    packLaunchRevisionChanged:
+      "This pack has changed. Review the current blocks before adding them.",
+    packBlocksUnavailable:
+      "Some selected blocks are absent from the current revision. Refresh your selection.",
     referenceReady:
       "Official library synced with the current account: {n} books",
     referenceAccount:
@@ -478,8 +502,13 @@ export const t = registerFeatureMessages("extras.plotFusion", {
     orderedByChapter: "Sorted by chapter order",
     orderedByEvent:
       "Sorted by event order; chapters are evidence attached to the event",
+    eventCount: "{n} complete plot events; source text attached to each",
     filterEvents: "Filter by event, summary or chapter",
     eventTextAttached: "Event text attached",
+    chapterFallback: "Use a chapter range",
+    chapterFallbackHint:
+      "If no event card fits, choose chapters X–Y and drag or add them to the tree with their full text.",
+    chapterFallbackText: "Full selected chapters attached",
     noEventMatches: "No matching events.",
     chapterCount: "{n} chapters",
     treeLevel: "Level {n}",

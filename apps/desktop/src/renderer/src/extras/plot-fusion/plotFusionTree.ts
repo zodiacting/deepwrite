@@ -216,7 +216,10 @@ export function addBlock(
     // into the next model context by default. The tree still lets the author
     // switch an individual event back to summary-only.
     rawTextOverride:
-      block.sourceRef.kind === "reference" ? "force_on" : "inherit",
+      block.sourceRef.kind === "reference" ||
+      block.sourceRef.kind === "story_block_pack"
+        ? "force_on"
+        : "inherit",
     styleAnchor: false,
     instruction: ""
   };
@@ -273,6 +276,9 @@ export function describeBlockChapters(
   } else if (source?.kind === "decomposition") {
     count = source.endOrder - source.startOrder + 1;
     range = rangeFor(source.startOrder, source.endOrder);
+  } else if (source?.kind === "story_block_pack") {
+    count = new Set(source.ranges.map((item) => item.chapterId)).size;
+    range = source.chapterLabel;
   } else if (source?.kind === "reference") {
     count = new Set(source.ranges.map((item) => item.chapterId)).size;
     range = source.chapterLabel;
@@ -287,17 +293,26 @@ export function describeBlockChapters(
     range = block.chapterLabel;
   }
   const type =
-    source?.kind === "paste"
-      ? t("blockTypePaste")
-      : source?.kind === "shelf"
-        ? t("blockTypeShelf")
-        : source?.kind === "reference" && source.cardId
-          ? t("blockTypeReference")
-          : source?.kind === "decomposition"
-            ? t("blockTypeDecomposition")
-            : count > 1
-              ? t("blockTypeSourceRange")
-              : t("blockTypeSourceChapter");
+    source?.kind === "story_block_pack"
+      ? t(
+          source.scopeKind === "single_chapter_full" ||
+            source.scopeKind === "cross_chapter_full"
+            ? "packFullChapter"
+            : source.scopeKind === "excerpt"
+              ? "packExcerpt"
+              : "packEvent"
+        )
+      : source?.kind === "paste"
+        ? t("blockTypePaste")
+        : source?.kind === "shelf"
+          ? t("blockTypeShelf")
+          : source?.kind === "reference" && source.cardId
+            ? t("blockTypeReference")
+            : source?.kind === "decomposition"
+              ? t("blockTypeDecomposition")
+              : count > 1
+                ? t("blockTypeSourceRange")
+                : t("blockTypeSourceChapter");
   return {
     count,
     chapterCount: count,
@@ -318,6 +333,7 @@ export function isExcerptBlock(block: Pick<PlotFusionBlock, "sourceRef">) {
   const source = block.sourceRef;
   return (
     source.kind === "shelf" ||
+    (source.kind === "story_block_pack" && source.scopeKind === "excerpt") ||
     (source.kind === "reference" &&
       Boolean(source.cardId) &&
       !source.chapterLabel.endsWith(" · 事件原文") &&
@@ -334,7 +350,9 @@ export function sourceLabel({ sourceRef: r }: PlotFusionBlock) {
           ? r.jobName
           : r.kind === "reference"
             ? r.bookTitle
-            : r.title;
+            : r.kind === "story_block_pack"
+              ? r.packTitle
+              : r.title;
   return `${book} · ${r.chapterLabel}`;
 }
 export function incubatorSeed(

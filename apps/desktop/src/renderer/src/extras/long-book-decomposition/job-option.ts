@@ -16,10 +16,11 @@ export function decompositionJobOption(
   const title =
     (target?.kind === "long"
       ? books.find(({ id }) => id === target.bookId)?.title
-      : catalog?.materialGroups.find(({ id }) => id === target?.groupId)
-          ?.title) ??
-    (job.targetSelection.action === "create"
-      ? job.targetSelection.title
+      : target?.kind === "material-group"
+        ? catalog?.materialGroups.find(({ id }) => id === target.groupId)?.title
+        : undefined) ??
+    (job.targetSelection?.action === "create"
+      ? job.targetSelection.title.trim() || job.source.title
       : job.source.title);
   const date = new Date(job.createdAt).toLocaleString(locale.value, {
     dateStyle: "short",
@@ -27,7 +28,7 @@ export function decompositionJobOption(
   });
   return {
     value: job.id,
-    label: `${title} · ${date} · ${job.mode === "materials" ? t("materials") : job.writingIntent === "screenplay_adaptation" ? t("adaptation") : t("continuation")}`,
+    label: `${title} · ${date} · ${job.mode === "story-blocks" ? t("storyBlocks") : job.mode === "materials" ? t("materials") : job.writingIntent === "screenplay_adaptation" ? t("adaptation") : t("continuation")}`,
     description: `${job.source.title} · ${job.phase === "registry" ? t("registryPhase") : t(job.phase)}`
   };
 }

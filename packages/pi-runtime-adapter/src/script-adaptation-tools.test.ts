@@ -1,4 +1,8 @@
-import { STUDIO_SCENE_EXAMPLES } from "@maomaoxiezuo/contracts";
+import {
+  FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR,
+  STUDIO_SCENE_EXAMPLES,
+  type StoryBlockPack
+} from "@maomaoxiezuo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
   adaptationSourceRequirements,
@@ -12,7 +16,156 @@ import { assertProviderToolParameterSchema } from "./provider-tool-schema-compat
 import { planWorkspaceRun } from "./workspace-run-plan";
 
 describe("screenplay adaptation runtime", () => {
-  it("preserves source fidelity and proposal rules in single-agent adaptation", async () => {
+  it("filters and pages block catalogs, then pages associated block text", async () => {
+    const now = "2026-12-21T00:00:00.000Z";
+    const hash = "a".repeat(64);
+    const blocks = Array.from({ length: 31 }, (_, index) => ({
+      blockId: `block-${index + 1}`,
+      revision: 1,
+      order: index + 1,
+      title: `事件 ${index + 1}`,
+      summary: index === 30 ? "船夫救下青龙" : `摘要 ${index + 1}`,
+      scopeKind: "single_chapter_segment" as const,
+      chapterLabel: "第一章 · 事件片段",
+      ranges: [
+        {
+          chapterId: "chapter-1",
+          chapterOrder: 1,
+          startCodePoint: 0,
+          endCodePoint: 3,
+          sha256: hash,
+          coverage: "verified_event" as const
+        }
+      ],
+      charCount: 3,
+      estimatedTokens: 1,
+      meta: {
+        characters: index === 30 ? ["青龙"] : [],
+        tags: index === 30 ? ["反转"] : []
+      },
+      origin: "manual" as const,
+      createdAt: now,
+      updatedAt: now
+    }));
+    const pack: StoryBlockPack = {
+      schemaVersion: 1,
+      packId: "pack_1",
+      revision: 4,
+      title: "事件集",
+      tags: [],
+      source: {
+        kind: "analysis_source",
+        fingerprint: hash,
+        range: { start: 1, end: 1 },
+        chapterCount: 1
+      },
+      chapters: [
+        {
+          chapterId: "chapter-1",
+          order: 1,
+          title: "第一章",
+          charCount: 3,
+          codePointLength: 3,
+          textSha256: hash
+        }
+      ],
+      blocks,
+      createdAt: now,
+      updatedAt: now
+    };
+    const readPackText = {
+      packId: pack.packId,
+      packRevision: pack.revision,
+      block: blocks[30]!,
+      text: "起🐉终",
+      contentHash: hash,
+      segments: [
+        {
+          chapterId: "chapter-1",
+          chapterOrder: 1,
+          chapterTitle: "第一章",
+          startCodePoint: 0,
+          endCodePoint: 3,
+          chapterCodePointLength: 3,
+          coverage: "verified_event" as const,
+          sha256: hash,
+          text: "起🐉终"
+        }
+      ]
+    };
+    const adaptationBlockExecutor = vi.fn(async (command) => ({
+      status: "accepted" as const,
+      requestId: command.id,
+      payload:
+        command.type === "storyBlockLibrary.getPack" ? pack : readPackText
+    }));
+    const reader = buildScriptAdaptationTools({
+      sessionId: "script",
+      runId: "block-run",
+      prompt: "规划事件",
+      workspaceContext: { scriptWorkspace: screenplayWorkspace() },
+      adaptationSource: { storyBlockPackId: pack.packId, title: pack.title },
+      adaptationBlockExecutor,
+      longCommandExecutor: vi.fn()
+    })[0]!;
+    const readJson = async (id: string, params: Record<string, unknown>) => {
+      const result = await reader.execute(id, params);
+      const text = result.content.find((part) => part.type === "text");
+      if (!text || text.type !== "text")
+        throw new Error("Expected JSON text result");
+      return JSON.parse(text.text);
+    };
+    const first = await readJson("blocks", { mode: "blocks" });
+    expect(first).toMatchObject({
+      total: 31,
+      blocks: expect.arrayContaining([
+        expect.objectContaining({ blockId: "block-1" })
+      ]),
+      nextOffset: 30
+    });
+    const filtered = await readJson("filtered", {
+      mode: "blocks",
+      query: "青龙",
+      offset: 0
+    });
+    expect(
+      filtered.blocks.map((block: { blockId: string }) => block.blockId)
+    ).toEqual(["block-31"]);
+    expect(filtered.nextOffset).toBeNull();
+    const page = await readJson("block-page", {
+      mode: "read_block",
+      id: "block-31",
+      offset: 1,
+      max_characters: 1
+    });
+    expect(page).toMatchObject({
+      packRevision: 4,
+      blockRevision: 1,
+      block: { blockId: "block-31" },
+      content: "🐉",
+      offset: 1,
+      totalCharacters: 3,
+      nextOffset: 2
+    });
+    readPackText.packRevision = 5;
+    await expect(
+      reader.execute("changed-revision", {
+        mode: "read_block",
+        id: "block-31",
+        offset: 2,
+        max_characters: 1
+      })
+    ).rejects.toThrow("剧情块在分页读取期间已更新");
+    expect(
+      adaptationBlockExecutor.mock.calls.map(([command]) => command.type)
+    ).toEqual([
+      "storyBlockLibrary.getPack",
+      "storyBlockLibrary.getPack",
+      "storyBlockLibrary.readBlockText",
+      "storyBlockLibrary.readBlockText"
+    ]);
+  });
+  it("provides commercial adaptation guidance without coverage or verbatim gates", async () => {
     const input: AgentRunInput = {
       sessionId: "script-session",
       runId: "script-run",
@@ -26,38 +179,18 @@ describe("screenplay adaptation runtime", () => {
       singleAgentFirst: true
     });
     for (const rule of [
-      "read_adaptation_source(mode=chapters)",
-      "【原著目录版本】",
-      "不能只替换时间",
-      "离开主角的场",
-      "终集兑现核心承诺",
-      "自检不冒充独立审稿或作者连读",
-      "原著事实以实际正文为准",
-      "用户明确批准的改编或事实纠正按其授权执行",
-      "大纲、plan、team_result、章卡、摘要和阶段记录只作导航",
-      "目标章节/段落与必要上下文",
-      "同一版本的逐字原文若已完整出现在当前上下文，可直接复用",
-      "直到目标范围及必要上下文完整覆盖",
-      "nextOffset 非空只表示该文件仍有其他未读内容",
-      "无需读取无关全文",
-      "短信、通知、病历、日历、请柬、新闻/字幕",
-      "原著可演的对白原句原则上逐字保留，包括长句",
-      "叙述层可轻删同义解释",
-      "指代或可演性确需改词时",
-      "不以句长、节奏或改编量为由改写对白语义",
-      "标待用户确认；已授权则按授权执行",
-      "观众在具体集场看见或听见的来源事实",
-      "判断强度不得超过来源证据",
-      "角色推测不得升格为客观事实",
-      "不得为闭环补造原著没有且未经用户批准的证据",
-      "不混入剧本正文",
+      "read_adaptation_source(mode=blocks)",
+      "mode=read_block",
+      "节奏强、钩子密、人物动机清、因果顺畅",
+      "围绕事件自主保留、合并、重排与删减",
+      "大纲清楚写明每集采用的核心事件",
       "read_adaptation_source(mode=workspace)",
-      "候选和待确认明确标注",
-      "已有规划先承接",
-      "待审批提案算作落盘完成",
-      "没有保存成功证据时只能说待保存/待审批"
+      "没有保存回执只报告待保存或待审批"
     ])
       expect(requirements).toContain(rule);
+    expect(requirements).not.toMatch(
+      /原著目录版本|原著章序|覆盖率|逐字原文|忠实改编/u
+    );
 
     const assembled = planWorkspaceRun(input, {
       toolExecutionHooks: {}
@@ -96,18 +229,25 @@ describe("screenplay adaptation runtime", () => {
       >[0]);
       for (const { body } of STUDIO_SCENE_EXAMPLES) {
         expect(studio.systemPrompt).toContain(body);
-        expect(assembled.systemPrompt).not.toContain(body);
+        expect(assembled.systemPrompt).toContain(body);
       }
-      expect(studio.systemPrompt).toContain("商业改编授权");
-      expect(studio.systemPrompt).toContain(cue);
-      expect(studio.systemPrompt).not.toMatch(
-        /不得写“第1集”|（本集完）|原则上逐字保留，包括长句/u
+      expect(studio.systemPrompt).toContain(
+        FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR
       );
+      expect(assembled.systemPrompt).toContain(
+        FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR
+      );
+      expect(studio.systemPrompt).toContain("商业改编");
+      expect(studio.systemPrompt).toContain(cue);
+      expect(studio.systemPrompt).toContain("样稿版不机械追加");
+      expect(studio.systemPrompt).not.toContain("不得写“第1集”");
     }
     expect(assembled.systemPrompt).not.toMatch(
       /团队模式按当前缺口派工|pure-read|17是唯一独立审稿|团队交接/u
     );
-    expect(adaptationSourceRequirements(input)).toContain("按当前任务阶段推进");
+    expect(adaptationSourceRequirements(input)).toContain(
+      "规划阶段整理已确认的剧情文档"
+    );
     expect(adaptationSourceRequirements(input)).not.toMatch(
       /团队模式|pure-read|0[1-4]处理/
     );

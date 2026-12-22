@@ -286,6 +286,7 @@ export interface ResourceTreeNode {
   longBookId?: string;
   /** Nest this screenplay under its original novel in Creation Space. */
   adaptationSourceBookId?: string;
+  adaptationSourceStoryBlockPackId?: string;
   /** Long-form navigation nodes reuse the standard resource tree styling. */
   longWorkspaceSelection?: LongWorkspaceSelection;
   /** Identifies one of the fixed long-form character folders. */
@@ -382,6 +383,7 @@ export interface EditorDraftState {
 }
 
 export type DialogMode =
+  | "story-block-library"
   | "directory"
   | "long-book-analysis"
   | "long-book-decomposition"

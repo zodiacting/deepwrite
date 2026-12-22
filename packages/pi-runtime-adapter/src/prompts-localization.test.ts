@@ -84,11 +84,11 @@ describe("system prompt language", () => {
       scriptScreenplayFormatRequirements("en-US").trim()
     );
     for (const marker of [
-      "第一集",
-      "出场人物：",
-      "【字幕：",
+      "第1集",
+      "人物：",
+      "△字幕：",
       "【VO】",
-      "（本集完）"
+      "完整剧本风格锚点"
     ])
       expect(scriptScreenplayFormatRequirements("en-US")).toContain(marker);
     const workData = [

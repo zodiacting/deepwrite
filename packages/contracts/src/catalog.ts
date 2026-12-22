@@ -1994,7 +1994,9 @@ export type CreateShortBookAtPathInput = z.infer<
 >;
 
 export const CreateScriptBookAtPathInputSchema =
-  /* @__PURE__ */ createBookAtPathSchema(CreateScriptBookInputSchema);
+  /* @__PURE__ */ createBookAtPathSchema(CreateScriptBookInputSchema).extend({
+    workspaceDirectory: z.string().min(1).max(4096).optional()
+  });
 export type CreateScriptBookAtPathInput = z.infer<
   typeof CreateScriptBookAtPathInputSchema
 >;
@@ -2828,6 +2830,12 @@ export const CatalogPrepareScriptAdaptationCommandEnvelopeSchema =
     payload: z.object({ bookId: CatalogIdSchema }).strict()
   });
 
+export const CatalogPrepareScriptAdaptationAtWorkspaceCommandEnvelopeSchema =
+  EnvelopeBaseSchema.extend({
+    type: z.literal("catalog.prepareScriptAdaptationAtWorkspace"),
+    payload: z.object({ bookId: CatalogIdSchema, workspaceDirectory: z.string().min(1).max(4096) }).strict()
+  });
+
 export const CatalogUpdateBookCommandEnvelopeSchema = EnvelopeBaseSchema.extend(
   {
     type: z.literal("catalog.updateBook"),
@@ -2968,7 +2976,7 @@ export const CatalogCommandEnvelopeSchema =
     CatalogCreateLibraryAtPathCommandEnvelopeSchema,
     CatalogCreateLibraryGroupAtPathCommandEnvelopeSchema,
     CatalogOpenProjectAtPathCommandEnvelopeSchema,
-    CatalogPrepareScriptAdaptationCommandEnvelopeSchema,
+    CatalogPrepareScriptAdaptationCommandEnvelopeSchema,    CatalogPrepareScriptAdaptationAtWorkspaceCommandEnvelopeSchema,
     CatalogUpdateBookCommandEnvelopeSchema,
     CatalogMutatePlotStructureCommandEnvelopeSchema,
     CatalogMutateCharacterStructureCommandEnvelopeSchema,

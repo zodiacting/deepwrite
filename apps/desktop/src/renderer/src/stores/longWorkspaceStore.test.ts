@@ -11,6 +11,47 @@ import { useLongWorkspaceStore } from "./longWorkspaceStore";
 
 const NOW = "2026-08-14T03:00:00.000Z";
 
+it("applies rewrite source receipts immediately to active and inactive books", () => {
+  setActivePinia(createPinia());
+  const store = useLongWorkspaceStore();
+  store.publishBookList(
+    listResult(summary("longbook_active"), summary("longbook_background"))
+  );
+  store.publishBook(summary("longbook_active"), index("longbook_active"));
+  const rewriteSource = {
+    packId: "pack_1",
+    packTitle: "剧情集",
+    linkedAt: NOW,
+    blockStatuses: { block_1: "used" as const },
+    blockNotes: {}
+  };
+  store.publishRewriteSourceIndex({
+    ...index("longbook_background"),
+    rewriteSource
+  });
+  expect(store.workspaceIndex?.bookId).toBe("longbook_active");
+  expect(
+    store.longBooks.find(({ id }) => id === "longbook_background")
+      ?.rewriteSource
+  ).toEqual(rewriteSource);
+  store.publishRewriteSourceIndex({
+    ...index("longbook_active"),
+    rewriteSource
+  });
+  expect(store.workspaceIndex?.rewriteSource).toEqual(rewriteSource);
+  expect(store.activeBookSummary?.rewriteSource).toEqual(rewriteSource);
+  store.publishRewriteSourceIndex({
+    ...index("longbook_active"),
+    updatedAt: "2026-08-14T03:01:00.000Z"
+  });
+  store.publishRewriteSourceIndex({
+    ...index("longbook_active"),
+    rewriteSource
+  });
+  expect(store.workspaceIndex?.rewriteSource).toBeUndefined();
+  expect(store.activeBookSummary?.rewriteSource).toBeUndefined();
+});
+
 function summary(
   bookId: string,
   _sequence = 1,

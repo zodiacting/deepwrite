@@ -132,6 +132,14 @@ async function scan() {
       <p v-if="row.check.warnings.length > 8">
         {{ t("moreWarnings", { count: row.check.warnings.length - 8 }) }}
       </p>
+      <div v-if="row.check.styleHints.length" class="adaptation-check-hints">
+        <p>{{ t("styleHintLabel") }}</p>
+        <ul>
+          <li v-for="(hint, i) in row.check.styleHints.slice(0, 6)" :key="i">
+            {{ t("lineWarning", { line: hint.line, message: hint.detail }) }}
+          </li>
+        </ul>
+      </div>
     </div>
   </details>
 </template>

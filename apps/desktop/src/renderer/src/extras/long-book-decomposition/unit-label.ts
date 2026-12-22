@@ -1,3 +1,4 @@
+import { isChronicleStitchUnit } from "@maomaoxiezuo/contracts/renderer";
 import type {
   LongBookDecompositionJob,
   DecompositionRegistry
@@ -42,6 +43,12 @@ export function decompositionUnitLabel(
         ? ` · ${chunk.segment.index}/${chunk.segment.count}`
         : ""
     });
+  }
+  if (isChronicleStitchUnit(id)) {
+    const batch = id.split(":")[2];
+    return batch
+      ? `${t("unitChronicleStitch")} #${batch}`
+      : t("unitChronicleStitch");
   }
   const segment = job.chronicleSegments?.find((segment) => segment.id === id);
   if (segment)

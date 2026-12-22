@@ -1,4 +1,5 @@
 export default {
+  storyBlockLibrary: "剧情块库",
   smartFusion: "智能融梗",
   incubator: "创意孵化器",
   writingGuide: "写作引导",

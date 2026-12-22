@@ -299,14 +299,14 @@ describe("complete team delivery", () => {
   it("gives the parent and both member modes the same screenplay example without changing ordinary novel tasks", async () => {
     const script = scriptScreenplayFormatRequirements("zh-CN");
     for (const marker of [
-      "出场人物：沈宁，周成，保安",
-      "第一集",
-      "1-1 社区服务站门口 日 外",
-      "1-2 服务站受理窗口 日 内",
-      "（本集完）",
-      "沈宁（看着周成）：",
+      "人物：胡玫玫 北辰",
+      "第1集",
+      "场1-1 夜 内 滨城/胡玫玫公寓·卧室",
+      "场1-2 夜 外 深山/密林（雨）",
+      "样稿版不机械追加",
+      "胡玫玫（眼波流转，笑）：",
       "△",
-      "不代表整集长度"
+      "完整单集必须交齐约定场景"
     ])
       expect(script).toContain(marker);
     const run = { subagentDefinitions: [definition] } as AgentRunInput;

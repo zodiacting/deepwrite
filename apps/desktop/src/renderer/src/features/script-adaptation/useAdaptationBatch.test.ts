@@ -43,8 +43,6 @@ function fixture(issue = "") {
   let n = 3;
   const readSaved = vi.fn(async (_: AdaptationGuideBook, id: string) => {
     if (id === "adaptation_progress") return progress;
-    if (id === "outline")
-      return "【原著目录版本】v1\n【原著章序1-5】→第一单元：追查遗失物";
     if (id.endsWith("state"))
       return issue === "blank" && id === "section_4_state"
         ? "  "
@@ -114,10 +112,6 @@ function fixture(issue = "") {
       dirty: false,
       sourceAvailable: true,
       readSaved,
-      source: async () => ({
-        version: issue === "stale" ? "v2" : "v1",
-        total: 5
-      }),
       refresh: async () => {
         if (issue !== "unsaved") save(n);
         if (issue === "extra") save(n + 1);
@@ -167,14 +161,17 @@ it.each([
   expect(f.send).toHaveBeenCalledOnce();
   expect(f.batch.running.value).toBe(false);
 });
-it.each(["stale", "one"])(
-  "requires current full coverage and three consecutive approved episodes: %s",
-  async (issue) => {
-    const f = fixture(issue);
-    await f.batch.start(3);
-    expect(f.send).not.toHaveBeenCalled();
-  }
-);
+it("continues from saved episodes without a coverage gate", async () => {
+  const f = fixture("stale");
+  await f.batch.start(1);
+  expect(f.send).toHaveBeenCalledOnce();
+  expect(f.send.mock.calls[0]?.[0]).toContain("本轮只写第4集。");
+});
+it("still requires the initial three-episode trial evidence", async () => {
+  const f = fixture("one");
+  await f.batch.start(1);
+  expect(f.send).not.toHaveBeenCalled();
+});
 it.each(["stop", "switch", "draft", "dispose"])(
   "cancels a pending handoff on %s",
   async (issue) => {

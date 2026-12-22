@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { StoryBlockPackIdSchema } from "../story-blocks/schema";
 import { ThinkingLevelSchema } from "../models";
 import { decompositionInputBudget, DecompositionChunkSchema } from "./chunking";
 import {
@@ -68,6 +69,12 @@ export const DecompositionUnitSchema = z.object({
       title: z.string().min(1).max(120)
     })
     .optional(),
+  stitchBatch: z
+    .object({
+      startBoundary: z.number().int().nonnegative(),
+      endBoundary: z.number().int().positive()
+    })
+    .optional(),
   /** Names of a registry part, by the numbers its evidence pack shows. */
   registryRefs: z.array(DecompositionIdSchema).max(5000).optional()
 });
@@ -86,17 +93,30 @@ export const DecompositionWritingIntentSchema = z.enum([
 export type DecompositionWritingIntent = z.infer<
   typeof DecompositionWritingIntentSchema
 >;
+export const DecompositionModeSchema = z.enum([
+  "continuation",
+  "materials",
+  "story-blocks"
+]);
+export type DecompositionMode = z.infer<typeof DecompositionModeSchema>;
+export const decompositionTargetKind = {
+  continuation: "long",
+  materials: "material-group",
+  "story-blocks": "story-blocks"
+} as const;
+
 export const LongBookDecompositionJobSchema = z
   .object({
     schemaVersion: z.literal(1),
     id: DecompositionIdSchema,
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
-    mode: z.enum(["continuation", "materials"]),
+    mode: DecompositionModeSchema,
     writingIntent: DecompositionWritingIntentSchema.optional(),
     outputVersion: z.number().int().positive(),
     targetSelection: DecompositionTargetSelectionSchema,
     target: DecompositionTargetSchema.optional(),
+    storyBlockPackId: StoryBlockPackIdSchema.optional(),
     source: DecompositionSourceRefSchema,
     profile: LongBookDecompositionProfileSchema,
     models: z.object({ reading: model, integration: model }),
@@ -125,7 +145,7 @@ export const LongBookDecompositionJobSchema = z
     usageLimitTokens: z.number().int().positive().optional()
   })
   .superRefine((job, ctx) => {
-    const kind = job.mode === "continuation" ? "long" : "material-group";
+    const kind = decompositionTargetKind[job.mode];
     if (
       job.targetSelection.kind !== kind ||
       (job.target && job.target.kind !== kind)
@@ -151,7 +171,7 @@ export const DecompositionResolvedInputSchema =
   DecompositionTaskInputSchema.safeExtend({
     outputVersion: z.number().int().positive(),
     attemptId: DecompositionIdSchema,
-    mode: z.enum(["continuation", "materials"]),
+    mode: DecompositionModeSchema,
     modelId: z.string().min(1),
     thinkingLevel: ThinkingLevelSchema,
     inputBudget: z.number().int().positive(),

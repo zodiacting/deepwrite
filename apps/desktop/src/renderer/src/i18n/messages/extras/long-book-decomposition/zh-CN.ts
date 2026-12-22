@@ -112,6 +112,17 @@ export default {
   setupEyebrow: "拆解任务",
   modeHelpContinuation:
     "续写模式把人物、剧情、章卡和世界观写入长篇，文风画像保存在任务里；已有内容的长篇不能作为目标。",
+  storyBlocks: "仅拆剧情块（轻拆）",
+  createStoryBlocks: "新建剧情块集",
+  selectStoryBlocks: "更新已有剧情块集",
+  storyBlocksTitle: "剧情块集名称",
+  existingStoryBlocks: "选择剧情块集",
+  modeHelpStoryBlocks:
+    "只通读和整理剧情块，跨段时检查缝合。更新已有集需使用同一来源版次与章节范围。",
+  storyBlocksLoadFailed: "无法读取剧情块集",
+  unitChronicleStitch: "跨段剧情缝合",
+  storyBlocksSaved: "已保存到剧情块库",
+  openStoryBlockPack: "查看剧情块集",
   modeHelpMaterials: "素材模式写入素材分组，并补齐五类长篇素材库。",
   modeHelpAdaptation:
     "与续写模式一样保留原文和拆书成果。完成后点击「进入关联剧本」，直接进入原书下的关联剧本对话，与编剧工作室规划、写分集；进入时不自动写正文。下方写入目标是保存原文的长篇。",

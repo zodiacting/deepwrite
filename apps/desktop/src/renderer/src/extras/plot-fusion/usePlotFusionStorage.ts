@@ -1,5 +1,8 @@
 import { onBeforeUnmount, ref, shallowRef } from "vue";
-import { resolveEffectivePlotNodeIds } from "@maomaoxiezuo/contracts/renderer";
+import {
+  PlotFusionPatchSchema,
+  resolveEffectivePlotNodeIds
+} from "@maomaoxiezuo/contracts/renderer";
 import type {
   PlotFusionApi,
   PlotFusionBlock,
@@ -88,6 +91,16 @@ export function usePlotFusionStorage(api: PlotFusionApi) {
     patch(addBlock(session.value, block, placement));
     uiMessage.success(t("added", { name: block.title }));
   }
+  function addResolvedBlocks(blocks: readonly PlotFusionBlock[]) {
+    const current = session.value;
+    if (!current || !blocks.length) return;
+    let next = current;
+    for (const block of blocks) next = { ...next, ...addBlock(next, block) };
+    patch(
+      PlotFusionPatchSchema.parse({ tree: next.tree, blocks: next.blocks })
+    );
+    uiMessage.success(t("packBlocksAdded", { count: blocks.length }));
+  }
   async function flush() {
     if (adding.value) await adding.value;
     clearTimeout(timer);
@@ -162,6 +175,7 @@ export function usePlotFusionStorage(api: PlotFusionApi) {
     adding,
     add,
     addResolvedBlock,
+    addResolvedBlocks,
     unsaved,
     load,
     create,

@@ -46,6 +46,7 @@ const emit = defineEmits<{
   refreshCatalog: [];
   open: [ref: DecompositionContentRef];
   openTarget: [target: DecompositionTarget];
+  openStoryBlockPack: [packId: string];
   openMaterialPack: [bookId: string];
   continueWriting: [request: WritingContinuationRequest];
   openLegacyTransformation: [];
@@ -263,6 +264,7 @@ onMounted(() => {
         @control="control"
         @view="(unitId, title) => (viewing = { unitId, title })"
         @open-target="openWritingTarget"
+        @open-story-block-pack="emit('openStoryBlockPack', $event)"
         @open-materials="openMaterials"
         @run="controller.run()"
         @stop="action(() => controller.stop())"

@@ -550,6 +550,78 @@ it("matches scene cards only to the same edition and verifies code-point ranges"
   expect(rejected.unmatchedCards).toBe(1);
 });
 
+it("publishes run-derived auto events across every chapter in the run", async () => {
+  root = await mkdtemp(join(tmpdir(), "fusion-reference-auto-test-"));
+  const editionId = "edition-auto";
+  const workId = `src-${createHash("sha256").update(`shelf:${editionId}`).digest("hex").slice(0, 20)}`;
+  const scenes = {
+    books: [
+      {
+        workId,
+        title: "自动书",
+        chapters: 3,
+        scenes: [],
+        traces: [],
+        episodes: {
+          label: "基础",
+          steps: [],
+          acts: {},
+          checks: {},
+          extra: [],
+          auto: [
+            {
+              label: "第1–3章：连续推进",
+              summary: "从起因推进到结果",
+              completeRange: true,
+              steps: [
+                { n: 1, quote: "第一章证据", event: "起因", start: 0 },
+                { n: 3, quote: "第三章证据", event: "结果", start: 0 }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  };
+  const book = {
+    title: "自动书",
+    author: "测试作者",
+    genre: "测试",
+    editionId,
+    chapters: [1, 2, 3].map((order) => ({
+      order,
+      title: `第${order}章`,
+      text: `${order === 1 ? "第一章证据" : order === 3 ? "第三章证据" : "第二章正文"}`,
+      charCount: 5
+    }))
+  };
+  await mkdir(join(root, "objects"), { recursive: true });
+  const built = await buildBookObject(
+    book,
+    "private/fusion-reference-library/v1",
+    join(root, "objects"),
+    scenes
+  );
+  const indexObject = built.objectRows.find((object) =>
+    object.key.includes("/books/")
+  );
+  const index = JSON.parse(
+    gunzipSync(await readFile(indexObject.path)).toString("utf8")
+  );
+  expect(index.cards).toHaveLength(1);
+  expect(index.cards[0].chapterLabel).toBe("第1–3章 · 共3章 · 整章全文");
+  expect(
+    index.cards[0].ranges.map((range) => [
+      range.startCodePoint,
+      range.endCodePoint
+    ])
+  ).toEqual([
+    [0, 5],
+    [0, 5],
+    [0, 5]
+  ]);
+});
+
 it("maps one-based printed chapters across an explicit synthetic preface", async () => {
   root = await mkdtemp(join(tmpdir(), "fusion-reference-preface-test-"));
   const editionId = "edition-preface";
@@ -619,7 +691,9 @@ it("maps one-based printed chapters across an explicit synthetic preface", async
   const index = JSON.parse(
     gunzipSync(await readFile(indexObject.path)).toString("utf8")
   );
-  expect(index.cards).toHaveLength(1);
+  expect(
+    index.cards.filter((card) => card.kind === "reviewed-arc")
+  ).toHaveLength(1);
   const arc = index.cards.find((card) => card.kind === "reviewed-arc");
   expect(arc.chapterLabel).toBe("第15–17章 · 共3章 · 整章全文");
   expect(arc.blockRevision).toBe(2);
@@ -725,19 +799,23 @@ it("sorts official cards by chapter and labels spans clearly", async () => {
   const index = JSON.parse(
     gunzipSync(await readFile(indexObject.path)).toString("utf8")
   );
-  expect(index.cards.map((card) => card.ranges[0].chapterId)).toEqual(
+  const grouped = index.cards.filter((card) => card.kind !== "scene-event");
+  expect(grouped.map((card) => card.ranges[0].chapterId)).toEqual(
     [15, 53].map(
       (n) => index.chapters.find((chapter) => chapter.order === n).chapterId
     )
   );
-  expect(index.cards.map((card) => card.title)).toEqual([
+  expect(grouped.map((card) => card.title)).toEqual([
     "十五至十七章事件弧",
     "第五十三章兑现"
   ]);
-  expect(index.cards.map((card) => card.chapterLabel)).toEqual([
+  expect(grouped.map((card) => card.chapterLabel)).toEqual([
     "第15–17章 · 共3章 · 整章全文",
     "第53章 标题53（共1章） · 事件原文"
   ]);
+  expect(
+    index.cards.filter((card) => card.kind === "scene-event")
+  ).toHaveLength(2);
   await expect(
     buildBookObject(
       {
@@ -915,4 +993,28 @@ it("publishes one event card instead of chapter-local scene cards", async () => 
     chapterTexts.map((text) => Array.from(text).length)
   );
   expect(index.cards.some((card) => card.title.includes("第1章"))).toBe(false);
+});
+
+it("keeps a contiguous full-book event timeline for every official book", async () => {
+  const source = JSON.parse(
+    await readFile(
+      join(process.cwd(), "resources/creative-library/source-scenes.json"),
+      "utf8"
+    )
+  );
+  expect(source.books).toHaveLength(45);
+  for (const book of source.books) {
+    let next = 1;
+    const labels = new Set();
+    expect(book.episodes?.timeline?.length).toBeGreaterThan(0);
+    for (const event of book.episodes.timeline) {
+      expect(event.from).toBe(next);
+      expect(event.to).toBeGreaterThanOrEqual(event.from);
+      expect(event.to).toBeLessThanOrEqual(book.chapters);
+      expect(labels.has(event.label)).toBe(false);
+      labels.add(event.label);
+      next = event.to + 1;
+    }
+    expect(next).toBe(book.chapters + 1);
+  }
 });

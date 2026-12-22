@@ -38,7 +38,14 @@ import LeftSidebar from "./components/LeftSidebar.vue";
 import WorkspacePaneResizer from "./components/WorkspacePaneResizer.vue";
 import ToastHost from "./components/ToastHost.vue";
 import { useWebnovelPolishActions } from "./composables/useWebnovelPolishActions";
-import type { UserPromptAttachment } from "@maomaoxiezuo/contracts/renderer";
+import AdaptStoryBlockDialog from "./features/story-block-library/AdaptStoryBlockDialog.vue";
+import RewriteStoryBlockDialog from "./features/story-block-library/RewriteStoryBlockDialog.vue";
+import { mountRewriteStoryBlockPack } from "./features/story-block-library/mountRewriteStoryBlockPack";
+import type { StoryBlockPackLaunch } from "./extras/plot-fusion/usePlotFusionPicker";
+import type {
+  StoryBlockPackSummary,
+  UserPromptAttachment
+} from "@maomaoxiezuo/contracts/renderer";
 import type { WritableBook } from "./utils/bookAgentsMd";
 import WritingWorkspaceModule from "./components/WritingWorkspaceModule.vue";
 import { registerWorkspaceSystemEventRoutes } from "./events/registerWorkspaceSystemEventRoutes";
@@ -173,6 +180,9 @@ const selectedResourceId = ref("");
 const leftSidebar = ref<InstanceType<typeof LeftSidebar> | null>(null);
 const activeCreationResourceId = ref("");
 const webnovelOnboardingOpen = ref(false);
+const rewritePackDialog = ref<StoryBlockPackSummary | null>(null);
+const rewritePackBusy = ref(false);
+const rewriteSourceLaunch = shallowRef<{ bookId: string; token: number }>();
 // Catalog documents are immutable snapshots replaced as a unit. Avoid creating
 // deep reactive proxies for every document body in a potentially large library.
 const documents = shallowRef<WorkspaceDocument[]>([
@@ -2362,15 +2372,145 @@ const approvalNavigation = useLazyApprovalNavigationCoordinator({
 });
 
 const navigateToApprovalTarget = approvalNavigation.navigateToTarget;
+const storyBlockT = createScopedTranslator("extras.storyBlockLibrary");
+const storyBlockPack = shallowRef<{ packId: string; token: number }>();
+const fusionPackLaunch = shallowRef<StoryBlockPackLaunch>();
+const adaptationPackDialog = shallowRef<StoryBlockPackSummary>();
+const adaptationPackBusy = ref(false);
+let storyBlockLaunchToken = 0;
+async function openStoryBlockPack(packId: string) {
+  await featureHost.openWorkspaceDialog("story-block-library");
+  if (activeFeature.value === "story-block-library")
+    storyBlockPack.value = { packId, token: ++storyBlockLaunchToken };
+}
+function fuseStoryBlockPack(input: Omit<StoryBlockPackLaunch, "token">) {
+  if (!desktopApi.value?.plotFusion) {
+    uiMessage.warning(storyBlockT("fusionUnavailable"));
+    return;
+  }
+  fusionPackLaunch.value = { ...input, token: ++storyBlockLaunchToken };
+  openFusion();
+}
+function adaptStoryBlockPack(pack: StoryBlockPackSummary) {
+  adaptationPackDialog.value = pack;
+}
+async function createCommercialScript(title: string) {
+  const pack = adaptationPackDialog.value;
+  const api = window.maomaoxiezuo;
+  if (!pack || !api || adaptationPackBusy.value) return;
+  adaptationPackBusy.value = true;
+  try {
+    const book = await api.catalog.createScriptBook({
+      title,
+      genre: "其他",
+      adaptation: {
+        source: {
+          storyBlockPackId: pack.packId,
+          title: pack.title.slice(0, 300),
+          ...(pack.supplementaryLongBookId
+            ? { bookId: pack.supplementaryLongBookId }
+            : {})
+        },
+        planningNotes: ""
+      }
+    });
+    if (!book) return;
+    await loadCatalogSnapshot();
+    const opened = await transformationWorkspace.openTarget({
+      kind: "script",
+      bookId: book.id,
+      title: book.title
+    });
+    if (!opened) {
+      uiMessage.warning("剧本已创建，当前页面未切换。可从作品目录打开该剧本。");
+      return;
+    }
+    adaptationPackDialog.value = undefined;
+    uiMessage.success("商业剧本已创建并打开");
+  } catch (error) {
+    uiMessage.error(formatError(error, "创建商业剧本失败"));
+  } finally {
+    adaptationPackBusy.value = false;
+  }
+}
+async function openPackBoundScript(
+  book: import("@maomaoxiezuo/contracts").ScriptBook
+) {
+  const api = window.maomaoxiezuo;
+  if (!api || adaptationPackBusy.value) return;
+  adaptationPackBusy.value = true;
+  try {
+    await api.catalog.prepareScriptAdaptation({ bookId: book.id });
+    const opened = await transformationWorkspace.openTarget({
+      kind: "script",
+      bookId: book.id,
+      title: book.title
+    });
+    if (!opened) return;
+    adaptationPackDialog.value = undefined;
+  } catch (error) {
+    uiMessage.error(formatError(error, "打开改编剧本失败"));
+  } finally {
+    adaptationPackBusy.value = false;
+  }
+}
+const storyBlockLibraryApi = computed(
+  () => desktopApi.value?.storyBlockLibrary
+);
+function handleRewriteSourceUpdated(
+  index: import("@maomaoxiezuo/contracts").LongWorkspaceIndexSnapshot
+) {
+  longWorkspaceStore.publishRewriteSourceIndex(index);
+}
+async function rewriteStoryBlockPack(pack: StoryBlockPackSummary) {
+  if (pack.blockCount === 0) return;
+  rewritePackDialog.value = pack;
+}
+async function submitRewritePack(input: {
+  mode: "new" | "existing";
+  title?: string;
+  bookId?: string;
+}) {
+  const pack = rewritePackDialog.value;
+  if (!pack || rewritePackBusy.value) return;
+  rewritePackBusy.value = true;
+  try {
+    const api = resolveLongWorkspaceApi();
+    if (!api) throw new Error("桌面运行时不可用。");
+    if (input.mode === "new" && !(await saveActiveLongEditorBeforeLeaving()))
+      return;
+    const bound = await mountRewriteStoryBlockPack(api, pack, input);
+    if (!bound) return;
+    const bookId = bound.book.id;
+    longWorkspaceStore.publishRewriteSourceIndex(
+      bound.book.workspaceIndex,
+      bound.summary
+    );
+    const opened = await decompositionWorkspace.openLongBook(bookId);
+    if (!opened) {
+      uiMessage.warning("剧情块集已挂载，请从作品目录打开该长篇。");
+      return;
+    }
+    rewriteSourceLaunch.value = { bookId, token: ++storyBlockLaunchToken };
+    rewritePackDialog.value = null;
+    uiMessage.success("已挂载参考剧情块集。");
+  } catch (error) {
+    uiMessage.error(formatError(error, "挂载参考剧情块失败"));
+  } finally {
+    rewritePackBusy.value = false;
+  }
+}
 const decompositionWorkspace = createDecompositionWorkspaceBridge({
   loadCatalog: loadCatalogSnapshot,
   loadBooks: () => loadLongBookList({ force: true }),
   refreshBook: refreshLongWorkspaceAfterBackgroundWrite,
   activeBookId: activeLongBookId,
+  workspaceIndex: activeLongWorkspaceIndex,
   navigate: navigateToApprovalTarget,
   find: findResourceNodeWhere,
   select: selectResource,
   documentForResourceId,
+  openStoryBlockPack,
   unavailable: () => uiMessage.warning(t("theTargetEntryNoLongerExists"))
 });
 const incubator = shallowRef<{
@@ -2404,6 +2544,7 @@ function openFusion() {
 }
 function closeFusion() {
   smartFusion.value = "closed";
+  fusionPackLaunch.value = undefined;
   restoreFusionPaneLayout();
   void nextTick(() => {
     document
@@ -2775,6 +2916,35 @@ const adaptationOriginal = computed(() =>
   longBooks.value.find(
     ({ id }) => id === activeAdaptationBook.value?.adaptationSource?.bookId
   )
+);
+const adaptationPackAvailable = ref(false);
+let adaptationSourceCheck = 0;
+watch(
+  () =>
+    [
+      activeAdaptationBook.value?.id,
+      activeAdaptationBook.value?.adaptationSource?.storyBlockPackId,
+      desktopApi.value
+    ] as const,
+  async ([, packId, api]) => {
+    const request = ++adaptationSourceCheck;
+    adaptationPackAvailable.value = false;
+    if (!packId || !api?.storyBlockLibrary) return;
+    try {
+      const packs = await api.storyBlockLibrary.listPacks();
+      if (request === adaptationSourceCheck)
+        adaptationPackAvailable.value = packs.some(
+          (pack) => pack.packId === packId
+        );
+    } catch {
+      if (request === adaptationSourceCheck)
+        adaptationPackAvailable.value = false;
+    }
+  },
+  { immediate: true }
+);
+const adaptationSourceAvailable = computed(
+  () => adaptationPackAvailable.value || Boolean(adaptationOriginal.value)
 );
 const adaptationDirty = computed(() =>
   documents.value.some(
@@ -3305,6 +3475,8 @@ onBeforeUnmount(() => {
         :active-book-key="activeWritableBookKey"
         v-if="workspaceFeatureModule"
         :module="workspaceFeatureModule"
+        :story-block-api="desktopApi"
+        :story-block-pack="storyBlockPack"
         :left-collapsed="leftCollapsed"
         @expand-left="leftCollapsed = false"
         @retry-agent-team="loadAgentTeamSettings"
@@ -3328,6 +3500,16 @@ onBeforeUnmount(() => {
         @create-identity-book="featureHost.showConversation"
         @open-decomposition-ref="decompositionWorkspace.openRef"
         @open-decomposition-target="decompositionWorkspace.openTarget"
+        @open-story-block-pack="decompositionWorkspace.openStoryBlockPack"
+        @fuse-story-block-pack="fuseStoryBlockPack"
+        @adapt-story-block-pack="adaptStoryBlockPack"
+        @rewrite-story-block-pack="rewriteStoryBlockPack"
+        @decompose-story-blocks="
+          featureHost.openWorkspaceDialog(
+            'long-book-decomposition',
+            'story-blocks'
+          )
+        "
         @continue-writing="writingContinuation.start"
         @decompose-for-writing="
           featureHost.openWorkspaceDialog('long-book-decomposition')
@@ -3369,6 +3551,10 @@ onBeforeUnmount(() => {
         :pane-layout="generalSettings.workspacePaneLayout"
         :default-text-view-mode="generalSettings.defaultTextViewMode"
         :auto-save-enabled="editorAutoSaveEnabled"
+        :long-api="resolveLongWorkspaceApi()"
+        :story-block-api="storyBlockLibraryApi"
+        :rewrite-source-launch="rewriteSourceLaunch"
+        @rewrite-source-updated="handleRewriteSourceUpdated"
         @update:draft="updateLongComposerDraft"
         @editor-port-change="updateLongWorkspaceEditorPort"
         @expand-left="leftCollapsed = false"
@@ -3418,6 +3604,15 @@ onBeforeUnmount(() => {
         @mutation="handleActiveLongStructureMutation"
       />
 
+      <RewriteStoryBlockDialog
+        v-if="rewritePackDialog"
+        :pack="rewritePackDialog"
+        :books="longBooks"
+        :busy="rewritePackBusy"
+        @close="rewritePackDialog = null"
+        @submit="submitRewritePack"
+      />
+
       <WritingWorkspaceModule
         v-if="activeFeature === 'conversation'"
         :conversation-controller="activeConversation"
@@ -3428,7 +3623,7 @@ onBeforeUnmount(() => {
         :right-collapsed="rightCollapsed"
         :pane-layout="generalSettings.workspacePaneLayout"
         :adaptation-book="activeAdaptationBook"
-        :adaptation-source-available="Boolean(adaptationOriginal)"
+        :adaptation-source-available="adaptationSourceAvailable"
         :adaptation-source-changed="
           Boolean(
             adaptationOriginal &&
@@ -3441,10 +3636,15 @@ onBeforeUnmount(() => {
         :refresh-adaptation="loadCatalogSnapshot"
         @adaptation-document="openAdaptationDocument"
         @adaptation-source="
-          activeAdaptationBook?.adaptationSource &&
-          decompositionWorkspace.openLongBook(
-            activeAdaptationBook.adaptationSource.bookId
-          )
+          adaptationPackAvailable &&
+          activeAdaptationBook?.adaptationSource?.storyBlockPackId
+            ? openStoryBlockPack(
+                activeAdaptationBook.adaptationSource.storyBlockPackId
+              )
+            : activeAdaptationBook?.adaptationSource?.bookId &&
+              decompositionWorkspace.openLongBook(
+                activeAdaptationBook.adaptationSource.bookId
+              )
         "
         @restore-adaptation-source="openExistingSource"
         @configure-adaptation-models="featureHost.openSettings('custom-models')"
@@ -3504,6 +3704,7 @@ onBeforeUnmount(() => {
       :api="desktopApi"
       :books="longBooks"
       :settings="modelSettings"
+      :initial-pack-launch="fusionPackLaunch"
       @close="closeFusion"
       @incubate="incubateFusion"
     />
@@ -3535,6 +3736,20 @@ onBeforeUnmount(() => {
       @minimize="chatAssistant.minimize"
     />
   </Teleport>
+
+  <AdaptStoryBlockDialog
+    v-if="adaptationPackDialog"
+    :pack="adaptationPackDialog"
+    :scripts="
+      (catalogSnapshot?.books ?? []).filter(
+        (book) => book.bookType === 'script'
+      )
+    "
+    :busy="adaptationPackBusy"
+    @close="adaptationPackDialog = undefined"
+    @create="createCommercialScript"
+    @open="openPackBoundScript"
+  />
 
   <BookBindingsDialog
     v-if="bookBindingsTarget"

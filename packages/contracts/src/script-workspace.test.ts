@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  AdaptationProductionSchema,
   AgentPromptCommandPayloadSchema,
   CreativeWorkspaceSnapshotSchema,
   DEFAULT_SCRIPT_AGENT_READ_ACCESS,
   DEFAULT_SCRIPT_WORKSPACE_AGENT_PROFILES,
   DEFAULT_SCRIPT_WORKSPACE_AGENT_SETTINGS,
   DEFAULT_SHORT_WORKSPACE_AGENT_PROFILES,
+  LEGACY_ADAPTATION_PRODUCTION,
   SCRIPT_AGENT_SYSTEM_PROMPTS,
   SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS,
   scriptScreenplayFormatRequirements,
@@ -15,6 +17,7 @@ import {
   ScriptWorkspaceAgentSettingsInputSchema,
   ScriptWorkspaceAgentSettingsSchema,
   ScriptWorkspaceSnapshotSchema,
+  ScriptAdaptationSourceSchema,
   WorkspaceAgentProfileSchema,
   WorkspaceAgentSettingsInputSchema,
   WorkspaceAgentSettingsSchema,
@@ -29,6 +32,40 @@ import {
   resolveScriptWorkspaceAgentIdForStage,
   resolveScriptWorkspaceConversationLaneIdForStage
 } from "./index";
+
+it("supports pack-only and combined screenplay sources and normalizes legacy production", () => {
+  expect(
+    ScriptAdaptationSourceSchema.parse({
+      title: "事件集",
+      storyBlockPackId: "pack_1"
+    })
+  ).toMatchObject({
+    title: "事件集",
+    storyBlockPackId: "pack_1"
+  });
+  expect(
+    ScriptAdaptationSourceSchema.parse({
+      title: "完整来源",
+      storyBlockPackId: "pack_1",
+      bookId: "long_1",
+      preparedPackRevision: 2
+    })
+  ).toMatchObject({
+    bookId: "long_1",
+    preparedPackRevision: 2
+  });
+  expect(
+    ScriptAdaptationSourceSchema.parse({ title: "旧剧本", bookId: "long_1" })
+  ).toMatchObject({ bookId: "long_1" });
+  expect(
+    AdaptationProductionSchema.parse({
+      strategy: "faithful",
+      mode: "auto",
+      format: "classic"
+    }).strategy
+  ).toBe("commercial");
+  expect(LEGACY_ADAPTATION_PRODUCTION.strategy).toBe("commercial");
+});
 
 function scriptDraftFile(documentId: string, title: string, content: string) {
   return {
@@ -118,17 +155,17 @@ describe("script workspace contracts", () => {
 
   it("exports one screenplay-format contract bound to the current draft tools", () => {
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain(
-      "集号-场号 地点 时间 内外景"
+      "场集号-场号 时间 内外景 地点"
     );
-    expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("“△”开头");
+    expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain(
+      "动作和可见反应独立成行"
+    );
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("OS");
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("VO");
-    expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain(
-      "开始、结束和返回位置"
-    );
+    expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("闪回、幻境、梦境");
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("edit");
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("edit");
-    expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("Markdown 表格");
+    expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("Markdown表格");
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("分析标题");
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).toContain("格式讲解");
     expect(SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS).not.toContain(
@@ -143,13 +180,12 @@ describe("script workspace contracts", () => {
 
     const english = scriptScreenplayFormatRequirements("en-US");
     for (const marker of [
-      "第一集",
-      "出场人物：",
-      "（本集完）",
+      "第1集",
+      "人物：",
       "△",
       "OS",
       "VO",
-      "Markdown tables"
+      "full Chinese episode"
     ]) {
       expect(english).toContain(marker);
     }

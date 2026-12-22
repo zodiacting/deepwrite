@@ -219,6 +219,7 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
   bookImages: import("./book-images").BookImagesApi;
   bookIdentity: import("./book-identity").BookIdentityApi;
   longMaterialPack: import("./long-material-pack").LongMaterialPackApi;
+  storyBlockLibrary?: import("./story-blocks").StoryBlockLibraryApi;
   longBookTransformation: import("./long-book-transformation").LongBookTransformationApi;
   libraryPackage: import("./library-package").LibraryPackageApi;
   imageModels: import("./image-models").ImageModelsApi;

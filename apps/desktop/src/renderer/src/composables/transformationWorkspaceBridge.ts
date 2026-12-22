@@ -25,7 +25,7 @@ export function createTransformationWorkspaceBridge(ports: {
   }
 
   return {
-    async openTarget(target: TransformationTarget): Promise<void> {
+    async openTarget(target: TransformationTarget): Promise<boolean> {
       if (target.kind === "long") {
         await ports.loadLongBooks();
         const node = ports.find(
@@ -35,9 +35,11 @@ export function createTransformationWorkspaceBridge(ports: {
             !candidate.unavailable &&
             !candidate.missing
         );
-        if (node) await ports.select(node);
-        else ports.unavailable();
-        return;
+        if (!node) {
+          ports.unavailable();
+          return false;
+        }
+        return (await ports.select(node)) !== false;
       }
 
       await ports.loadCatalog();
@@ -48,8 +50,11 @@ export function createTransformationWorkspaceBridge(ports: {
           candidate.id === target.bookId
       );
       const node = firstReadableDocument(root);
-      if (node) await ports.select(node);
-      else ports.unavailable();
+      if (!node) {
+        ports.unavailable();
+        return false;
+      }
+      return (await ports.select(node)) !== false;
     }
   };
 }

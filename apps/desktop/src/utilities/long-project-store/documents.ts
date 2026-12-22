@@ -37,6 +37,8 @@ import {
   type ReadLongDocumentResult,
   type RenameLongBookInput,
   type UpdateLongBookBindingsInput,
+  type UpdateRewriteSourceInput,
+  type UpdateRewriteBlockStateInput,
   LongDocumentConflictError,
   type WriteLongDocumentInput,
   type WriteLongDocumentResult
@@ -103,6 +105,49 @@ export async function updateBindings(
       ],
       maxFileBytes: MAX_LEDGER_RECORD_BYTES
     });
+    const next = await loadProject(ctx, loaded.projectDirectory);
+    return { book: next.book, summary: next.summary };
+  });
+}
+
+export async function updateRewriteSource(ctx: LongProjectStoreContext, projectDirectory: string, input: UpdateRewriteSourceInput | null): Promise<OpenedLongBook> {
+  const canonical = await secureDirectory(projectDirectory, "长篇项目目录");
+  return await ctx.runExclusive(canonical, async () => {
+    const loaded = await loadProject(ctx, canonical);
+    const current = loaded.index.rewriteSource;
+    const nextSource = input === null ? undefined : {
+      packId: input.packId,
+      packTitle: input.packTitle,
+      linkedAt: current?.packId === input.packId ? current.linkedAt : input.linkedAt,
+      blockStatuses: current?.packId === input.packId ? current.blockStatuses : {},
+      blockNotes: current?.packId === input.packId ? current.blockNotes : {}
+    };
+    const timestamp = ctx.timestamp();
+    const nextIndex = LongWorkspaceIndexSnapshotSchema.parse({ ...loaded.index, updatedAt: timestamp, ...(nextSource ? { rewriteSource: nextSource } : { rewriteSource: undefined }) });
+    const nextManifest = LongProjectManifestSchema.parse({ ...loaded.manifest, updatedAt: timestamp, workspaceIndexFile: { ...loaded.manifest.workspaceIndexFile, updatedAt: timestamp } });
+    await commitLongProjectTransaction({ projectRoot: loaded.projectDirectory, operations: [{ path: LONG_WORKSPACE_INDEX_PATH, content: serializeJson(nextIndex) }, { path: MANIFEST_PATH, content: serializeJson(nextManifest) }], maxFileBytes: MAX_LEDGER_RECORD_BYTES });
+    const next = await loadProject(ctx, loaded.projectDirectory);
+    return { book: next.book, summary: next.summary };
+  });
+}
+
+export async function updateRewriteBlockState(ctx: LongProjectStoreContext, projectDirectory: string, input: UpdateRewriteBlockStateInput): Promise<OpenedLongBook> {
+  const canonical = await secureDirectory(projectDirectory, "长篇项目目录");
+  return await ctx.runExclusive(canonical, async () => {
+    const loaded = await loadProject(ctx, canonical);
+    if (!loaded.index.rewriteSource) throw new Error("当前长篇未挂载参考剧情块集。");
+    const source = loaded.index.rewriteSource;
+    const blockStatuses = { ...source.blockStatuses };
+    const blockNotes = { ...source.blockNotes };
+    if (input.status) blockStatuses[input.blockId] = input.status;
+    if (input.note !== undefined) {
+      if (input.note === "") delete blockNotes[input.blockId];
+      else blockNotes[input.blockId] = input.note;
+    }
+    const timestamp = ctx.timestamp();
+    const nextIndex = LongWorkspaceIndexSnapshotSchema.parse({ ...loaded.index, updatedAt: timestamp, rewriteSource: { ...source, blockStatuses, blockNotes } });
+    const nextManifest = LongProjectManifestSchema.parse({ ...loaded.manifest, updatedAt: timestamp, workspaceIndexFile: { ...loaded.manifest.workspaceIndexFile, updatedAt: timestamp } });
+    await commitLongProjectTransaction({ projectRoot: loaded.projectDirectory, operations: [{ path: LONG_WORKSPACE_INDEX_PATH, content: serializeJson(nextIndex) }, { path: MANIFEST_PATH, content: serializeJson(nextManifest) }], maxFileBytes: MAX_LEDGER_RECORD_BYTES });
     const next = await loadProject(ctx, loaded.projectDirectory);
     return { book: next.book, summary: next.summary };
   });

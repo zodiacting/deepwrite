@@ -179,6 +179,9 @@ export const BookIdentityPage = lazyFeature((features) =>
   features.loadBookIdentityPage()
 );
 
+export const StoryBlockLibraryPage = lazyFeature((features) =>
+  features.loadStoryBlockLibraryPage()
+);
 export const SmartFusion = lazyFeature((features) =>
   features.loadSmartFusion()
 );

@@ -1,3 +1,9 @@
+import { StoryBlockLibraryService } from "../story-block-library/service";
+import {
+  chroniclePointKey,
+  readChronicleSegments,
+  validateChronicleStitch
+} from "./chronicle-stitch";
 import { recoverDecompositionJob } from "./job-recovery";
 import { saveDecompositionRegistry } from "./job-registry";
 import { controlDecompositionJob } from "./job-control";
@@ -11,6 +17,7 @@ import { createDecompositionJob } from "./job-creation";
 import {
   DecompositionResolvedInputSchema,
   decompositionInputBudget,
+  isChronicleStitchUnit,
   type LongBookDecompositionJob,
   type DecompositionSubmitInput,
   type DecompositionTaskInput,
@@ -35,6 +42,7 @@ import {
   readyDecompositionUnits
 } from "./workflow";
 import { assertDecompositionSubmission } from "./submission-validation";
+import { resolveChronicleEventRefs } from "./chronicle-event-refs";
 import { canonicalDecompositionEvidence } from "./evidence-validation";
 import {
   markDecompositionUnitDone,
@@ -45,6 +53,7 @@ import {
 import { decompositionErrorMessage } from "./error-message";
 
 export class DecompositionService {
+  readonly storyBlocks: StoryBlockLibraryService;
   readonly state: DecompositionJobStateStore;
   readonly records: DecompositionRecordStore;
   readonly reader: DecompositionRecordsReader;
@@ -53,6 +62,10 @@ export class DecompositionService {
     readonly longs: LongWorkspaceService,
     readonly catalog: FolderCatalogStore
   ) {
+    this.storyBlocks = new StoryBlockLibraryService({
+      workspaceDirectory,
+      longs
+    });
     this.state = new DecompositionJobStateStore(workspaceDirectory);
     this.records = new DecompositionRecordStore((id) =>
       this.state.directory(id)
@@ -207,6 +220,49 @@ export class DecompositionService {
       if (!receipt) throw new Error("完成单元的持久化回执缺失。");
       return receipt;
     }
+    if (
+      input.data.kind === "asset" &&
+      input.data.asset.kind === "chronicle-stitch"
+    ) {
+      const segments = await readChronicleSegments(
+        job,
+        async (id) => {
+          const record = await this.reader.record(job, id);
+          return record.data.kind === "asset" ? record.data.asset : undefined;
+        },
+        input.unitId
+      );
+      const used = new Set<string>();
+      const batch = unit.stitchBatch;
+      for (const [id, other] of Object.entries(job.units)) {
+        if (
+          id === input.unitId ||
+          !isChronicleStitchUnit(id) ||
+          other.status !== "done"
+        )
+          continue;
+        // Only the shared segment between neighboring batches can share points.
+        if (
+          batch &&
+          other.stitchBatch &&
+          (batch.endBoundary < other.stitchBatch.startBoundary ||
+            other.stitchBatch.endBoundary < batch.startBoundary)
+        )
+          continue;
+        const { data } = await this.reader.record(job, id);
+        if (data.kind === "asset" && data.asset.kind === "chronicle-stitch")
+          for (const { pointRefs } of data.asset.merges)
+            pointRefs.forEach((ref) => used.add(chroniclePointKey(ref)));
+      }
+      validateChronicleStitch(segments, input.data.asset, used);
+    }
+    if (input.data.kind === "asset" && input.data.asset.kind === "chronicle")
+      await resolveChronicleEventRefs(
+        job,
+        input.unitId,
+        input.data.asset.points,
+        (id) => this.reader.record(job, id)
+      );
     if (input.data.kind === "asset-part")
       return stageDecompositionPart(this, job, input.unitId, input.data.asset);
     const prepared = prepareDecompositionUnit(
@@ -233,6 +289,22 @@ export class DecompositionService {
             target.attempts = 0;
             target.inputRevision += `:review:${issue.id}`;
             delete target.attemptId;
+            for (const [id, stitch] of Object.entries(job.units)) {
+              if (
+                !isChronicleStitchUnit(id) ||
+                !issue.unitId ||
+                !stitch.dependencies.includes(issue.unitId)
+              )
+                continue;
+              delete stitch.stitchBatch;
+              if (stitch.status === "pending") continue;
+              stitch.phase = "review";
+              stitch.status = "pending";
+              stitch.attempts = 0;
+              stitch.inputRevision += `:review:${issue.id}`;
+              delete stitch.requiredReceiptIds;
+              delete stitch.attemptId;
+            }
           }
         }
       await this.state.save(job);

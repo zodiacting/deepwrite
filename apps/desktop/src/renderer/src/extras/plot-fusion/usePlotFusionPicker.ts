@@ -13,6 +13,10 @@ import type {
   PlotFusionResponse,
   PlotFusionSliceItem
 } from "@maomaoxiezuo/contracts/renderer";
+import {
+  plotFusionChapterRequest,
+  plotFusionPasteRequest
+} from "./plotFusionPickerRequest";
 import { t } from "./messages";
 import { report } from "./usePlotFusionRun";
 import type { FusionController } from "./usePlotFusionSession";
@@ -23,14 +27,22 @@ export const kinds = [
   "long",
   "shelf",
   "reference",
+  "story_block_pack",
   "paste"
 ] as const;
 type Source = PlotFusionResponse<"listSources">[number];
 type Chapters = PlotFusionResponse<"listChapters">;
+export type StoryBlockPackLaunch = {
+  packId: string;
+  packRevision?: number;
+  blockIds?: string[];
+  token: number;
+};
 type Preview = PlotFusionRequest<"previewBlock">;
 export function usePlotFusionPicker(
   api: MaomaoxiezuoApi,
-  state: FusionController
+  state: FusionController,
+  initialPack?: () => StoryBlockPackLaunch | undefined
 ) {
   const bridge = api.plotFusion!;
   const kind = ref<(typeof kinds)[number]>("saved");
@@ -61,15 +73,6 @@ export function usePlotFusionPicker(
     )
   );
   const chapters = computed(() => catalog.value?.chapters ?? []);
-  const options = computed(() =>
-    chapters.value.map((c) => ({
-      value: c.index,
-      label: `${c.index + 1}. ${c.title}`
-    }))
-  );
-  const range = computed(() =>
-    t("range", { first: start.value + 1, last: end.value + 1 })
-  );
   let generation = 0,
     listing = 0,
     sliceVersion = 0;
@@ -93,6 +96,7 @@ export function usePlotFusionPicker(
   watch(
     kind,
     () => {
+      listing++;
       query.value = "";
       reset();
       if (kind.value === "reference") void refresh();
@@ -133,7 +137,9 @@ export function usePlotFusionPicker(
                   catalogBookId: book.catalogBookId!,
                   editionId: book.editionId!
                 }
-              : { kind: "shelf", workId: id }
+              : kind === "story_block_pack"
+                ? { kind, packId: id }
+                : { kind: "shelf", workId: id }
       );
       if (ticket !== generation) return;
       catalog.value = result;
@@ -160,11 +166,25 @@ export function usePlotFusionPicker(
       );
       if (selected) await select(selected);
       else if (source.value) reset();
+      return rows;
     } catch (error) {
       if (token === listing) report(error);
     }
   }
-  onMounted(() => void refresh());
+  onMounted(() => {
+    if (!initialPack?.()) void refresh();
+  });
+  async function selectPack(packId: string) {
+    kind.value = "story_block_pack";
+    const rows = await refresh(packId);
+    if (!rows || kind.value !== "story_block_pack") return;
+    if (
+      !rows.some((row) => row.kind === "story_block_pack" && row.id === packId)
+    )
+      throw new Error(t("packUnavailable"));
+    if (source.value?.id === packId && catalog.value)
+      return { blocks: blocks.value, revision: catalog.value.revision };
+  }
   async function importBook(directory: boolean) {
     if (importing.value) return;
     importing.value = true;
@@ -232,80 +252,22 @@ export function usePlotFusionPicker(
     }
   }
   function request(item?: PlotFusionSliceItem): Preview {
-    if (kind.value === "paste") {
-      if (!text.value.trim() || !title.value.trim())
-        throw new Error(t("pasteMissing"));
-      return {
-        title: title.value,
-        summary: summary.value,
-        sourceRef: {
-          kind: "paste",
-          pasteId: crypto.randomUUID(),
-          title: title.value,
-          chapterLabel: label.value.trim() || t("paste"),
-          text: text.value
-        }
-      };
-    }
-    const book = source.value!,
-      data = catalog.value!;
-    const startChapterIndex = item?.startChapterIndex ?? start.value,
-      endChapterIndex = item?.endChapterIndex ?? end.value;
-    const selected = chapters.value.slice(
-      startChapterIndex,
-      endChapterIndex + 1
-    );
-    const ids = selected.map((c) => c.id);
-    const chapterLabel = item?.chapterLabel ?? range.value;
-    const sourceRef =
-      book.kind === "reference"
-        ? {
-            kind: "reference" as const,
-            catalogBookId: book.catalogBookId!,
-            editionId: book.editionId!,
-            bookTitle: book.title,
-            chapterLabel,
-            ranges: selected.map((chapter) => {
-              if (chapter.codePointLength === undefined || !chapter.textSha256)
-                throw new Error("参考书章节索引缺少完整性信息，请刷新目录。");
-              return {
-                chapterId: chapter.id,
-                startCodePoint: 0,
-                endCodePoint: chapter.codePointLength,
-                sha256: chapter.textSha256
-              };
-            })
-          }
-        : book.kind === "long"
-          ? {
-              kind: "long" as const,
-              bookId: book.id,
-              bookTitle: book.title,
-              bookUpdatedAt: data.bookUpdatedAt!,
-              chapterCardIds: ids,
-              startChapterIndex,
-              endChapterIndex,
-              chapterLabel
-            }
-          : {
-              kind: "saved" as const,
-              sourceId: book.id,
-              sourceName: book.title,
-              revision: data.revision!,
-              fingerprint: data.fingerprint!,
-              startChapterIndex,
-              endChapterIndex,
-              chapterIds: ids,
-              chapterLabel
-            };
-    return {
-      sourceRef,
-      title:
-        item?.title ??
-        (title.value.trim() ||
-          `${book.title} · ${chapterLabel}`.slice(0, 1024)),
-      summary: item?.summary ?? summary.value.trim()
-    };
+    if (kind.value === "paste")
+      return plotFusionPasteRequest(
+        title.value,
+        summary.value,
+        label.value,
+        text.value
+      );
+    return plotFusionChapterRequest({
+      book: source.value!,
+      data: catalog.value!,
+      start: start.value,
+      end: end.value,
+      title: title.value,
+      summary: summary.value,
+      item
+    });
   }
   return {
     kind,
@@ -318,8 +280,6 @@ export function usePlotFusionPicker(
     blocks,
     slices,
     chapters,
-    options,
-    range,
     start,
     end,
     title,
@@ -332,8 +292,11 @@ export function usePlotFusionPicker(
     refresh,
     refreshReferenceCatalog: (force = true) => refresh(undefined, force),
     select,
+    selectPack,
     importBook,
     slice,
     request
   };
 }
+
+export type PlotFusionPicker = ReturnType<typeof usePlotFusionPicker>;

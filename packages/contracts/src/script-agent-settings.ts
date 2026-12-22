@@ -13,33 +13,34 @@ import { DEFAULT_SCRIPT_SYSTEM_PROMPT } from "./writing-agent-prompts";
 import {
   STUDIO_SCENE_EXAMPLES,
   SCREENPLAY_DELIVERY_EXAMPLE,
-  SCREENPLAY_DELIVERY_EXAMPLE_EN
+  SCREENPLAY_DELIVERY_EXAMPLE_EN,
+  FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR,
+  SCREENPLAY_STYLE_MICRO_EXAMPLES
 } from "./screenplay-example";
 import type { PromptLocale } from "./prompt-locale";
 import {
   STUDIO_DRAMA_BODY_REQUIREMENTS,
-  AI_DRAMA_BODY_REQUIREMENTS,
+  CLASSIC_DRAMA_BODY_REQUIREMENTS,
   AI_DRAMA_DELIVERY_SCOPE
 } from "./screenplay-delivery";
 
 export { DEFAULT_SCRIPT_SYSTEM_PROMPT } from "./writing-agent-prompts";
 
 /** Hard constraints appended after every customizable script prompt. */
-export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS = AI_DRAMA_BODY_REQUIREMENTS;
+export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS =
+  STUDIO_DRAMA_BODY_REQUIREMENTS;
 
 /** English counterpart of {@link SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS}. */
-export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN = `Screenplay pages must follow this format exactly:
-- UI language does not change the requested Chinese AI-drama syntax. Put a Chinese-numeral episode heading on its own line ("第一集"), then a separate scene heading ("1-1 地点 日 外"), then "出场人物：甲，乙" with Chinese commas and no final full stop. Number scenes from 1 within each episode; the scene episode number matches its title. Start a new scene whenever location, time or interior/exterior changes. Include every on-screen or speaking character, including OS and VO voices; list individual speakers separately from groups.
-- Action and visual description go on their own lines starting with "△", and describe only what the camera can show.
-- Introduce each major character with brief visual details and a name subtitle ("【字幕：人物名】") on the same action line. Use one main action, dialogue or sound per line.
-- Write each spoken line in full after the character’s name and a colon, with necessary performance cues in parentheses. Alternate dialogue with concrete action, reactions, blocking and prop changes. Do not replace key exchanges with a synopsis such as "they argue".
-- A requested complete episode requires all its scenes and word-for-word dialogue. Follow the density of the original sample below without copying its characters or story. Duration requires reading and performance checks; do not pad to a mechanical word count.
-- Use "人物（OS）：inner monologue" for a named inner voice; "【VO】人物（低声）：dialogue" for a named off-screen voice; "【VO】sound" for environmental sound. Identify system/phone/broadcast sources. Never use an anonymous OS marker or mix OS and VO on one line.
-- Temporary flashbacks and dreams use clear, paired start and end markers and identify the return location. After a subjective view or black screen, make the return clear when resuming the current scene; an episode-ending black screen need not add another scene.
-- Use full-width Chinese technical brackets only when narratively needed, e.g. "【快闪】△...", without shot lists, camera plans or production notes. Subtitles use "【字幕：内容】" and only appear once per fact. Carry only one to three necessary lines over from the previous episode; ordinary within-scene actions do not need transition labels.
-- End every episode with the exact separate line "（本集完）", never an English equivalent. Finish on a clear action, danger, reveal or relationship development; keep the agreed finale instead of adding a new subplot just to force a hook.
-- When writing document=body through edit, never use Markdown tables, analysis headings or format explanations; write only screenplay text ready for the final draft.
-- New pages and final submissions follow the requested template. For local edits to old pages, protect everything outside the authorized scope; use ordinary proposals for whole-draft format changes.
+export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN = `All new screenplay pages must use the Chinese studio layout below, regardless of UI language:
+- Put 第1集 on its own line, then scene headings in the form 场1-1 夜 内 地点, with consecutive scene numbers.
+- Put 人物：甲 乙 immediately below each scene heading, using space-separated names.
+- Put visible action and reactions on their own lines beginning with △. Legacy ▲ may be read but new output must use △.
+- Write complete dialogue as 角色（short cue）：台词. Keep full exchanges and the listener's reaction; never replace a scene with “they argue”.
+- Use named 人物（OS）：... for inner voice and 【VO】人物：... for off-screen voice. Identify the source of phone, system and broadcast voices.
+- Use subtitles, sound and flashback markers only when needed, and make flashback return locations clear.
+- End on a playable action or line showing danger, reveal, unfinished choice or relationship movement. Do not add a routine end marker to studio pages.
+- A complete episode means all agreed scenes, actions and dialogue, not an outline, placeholder or abbreviated sample.
+- The full episode reference below teaches layout and density only. Never copy its names, setting, props, events, dialogue or distinctive wording.
 `;
 
 const AI_DRAMA_DELIVERY_SCOPE_EN = `AI-drama manuscript scope: implement the screenplay-body rules from the supplied template. Each episode body contains only that episode's pages. Do not display or require title/IP details, synopsis, outline or character biographies in every episode. Missing IP identifiers or synopsis cannot block an otherwise supported episode-writing task. Assemble front matter only when the user explicitly requests a full submission attachment.
@@ -47,22 +48,35 @@ Episode writing, local dialogue edits and reviews keep their authorized scope; d
 
 export function scriptScreenplayFormatRequirements(
   locale: PromptLocale | undefined,
-  format: "studio" | "classic" = "classic"
+  format: "studio" | "classic" = "studio"
 ): string {
   if (format === "studio")
     return [
       locale === "en-US" ? AI_DRAMA_DELIVERY_SCOPE_EN : AI_DRAMA_DELIVERY_SCOPE,
       locale === "en-US"
-        ? "Studio layout only. Use the actual episode number in 第1集, then 场1-1 time 内/外 place with consecutive scene numbers, 人物： and space-separated names, △ for visible actions, 角色（表演）：台词 for dialogue, 角色OS or 角色VO for inner/offscreen speech. Use 字幕：音效：旁白： only when needed. End on action or dialogue without a routine end marker. Do not reuse sample content."
+        ? SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN
         : STUDIO_DRAMA_BODY_REQUIREMENTS,
       locale === "en-US"
-        ? "Three unrelated reference scenes show a probing question after a reveal, a VO flashback returning to an interrupted gesture, and subtext in a final action. Follow their line breaks and pacing only. Do not import names, props, plot, lines, example numbers or labels."
-        : "以下为三个独立改写场例，依次示范听到称呼后试探、VO带出闪回并接回未完动作、用动作揭穿嘴硬。参考换行和对手戏密度，不照搬人名、道具、剧情、台词、集号或示例标签。按本书的需要选择写法。",
+        ? "Use the following full Chinese episode as a private style anchor. Learn only its structure, action-dialogue-reaction density and scene endings; never copy its names, setting, props, events, dialogue or distinctive wording."
+        : "以下完整一集是私有风格锚点，只学习场景组织、动作—对白—反应密度、OS/VO、闪回进出和集末落点；不得复制姓名、设定、道具、事件、台词或独特句式。",
+      FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR,
+      locale === "en-US"
+        ? "The following positive examples are normalized craft references. Use only the indicated technique and do not import their story facts."
+        : "以下是从优秀范例中摘录并按当前制式规范化的正确写法，只学习对应技巧，不带入人物、剧情和台词事实。",
+      ...SCREENPLAY_STYLE_MICRO_EXAMPLES.map(
+        ({ title, body, note }) => `【${title}】\n${body}\n说明：${note}`
+      ),
       ...STUDIO_SCENE_EXAMPLES.map(({ body }) => `\n${body}\n`)
     ].join("\n");
-  return locale === "en-US"
-    ? `${AI_DRAMA_DELIVERY_SCOPE_EN}\n${SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN}\n${SCREENPLAY_DELIVERY_EXAMPLE_EN}`
-    : `${AI_DRAMA_DELIVERY_SCOPE}\n${SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS}\n${SCREENPLAY_DELIVERY_EXAMPLE}`;
+  return [
+    locale === "en-US" ? AI_DRAMA_DELIVERY_SCOPE_EN : AI_DRAMA_DELIVERY_SCOPE,
+    locale === "en-US"
+      ? "Legacy classic layout only. Use 第一集, 1-1 地点 日 内, 出场人物：甲，乙 and (本集完). Do not use this layout for new output unless the existing manuscript is already classic or the user explicitly requests it."
+      : CLASSIC_DRAMA_BODY_REQUIREMENTS,
+    locale === "en-US"
+      ? SCREENPLAY_DELIVERY_EXAMPLE_EN
+      : `${SCREENPLAY_DELIVERY_EXAMPLE}`
+  ].join("\n");
 }
 
 export const DEFAULT_SCRIPT_WORKSPACE_AGENT_SYSTEM_PROMPTS: Record<

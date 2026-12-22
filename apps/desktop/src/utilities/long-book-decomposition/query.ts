@@ -7,6 +7,7 @@ import {
   readDecompositionRegistry
 } from "./query-records";
 import {
+  isChronicleStitchUnit,
   DECOMPOSITION_QUERY_CHARACTERS,
   decompositionEvidenceBudget,
   decompositionInputBudget,
@@ -44,12 +45,13 @@ async function querySnapshot(
   request: DecompositionQuery
 ): Promise<DecompositionQueryResult> {
   const store = new LongBookAnalysisSourceStore(workspaceDirectory);
-  const needsChapters = [
-    "brief",
-    "chunkText",
-    "searchSource",
-    "samplePassages"
-  ].includes(request.kind);
+  const needsChapters =
+    ["brief", "chunkText", "searchSource", "samplePassages"].includes(
+      request.kind
+    ) &&
+    !(
+      request.kind === "brief" && request.unitIds?.every(isChronicleStitchUnit)
+    );
   const source = needsChapters
     ? await store.load(job.source.sourceId, job.source.sourceRevision)
     : undefined;

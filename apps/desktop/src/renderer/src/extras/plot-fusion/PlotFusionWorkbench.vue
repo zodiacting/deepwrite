@@ -30,6 +30,7 @@ import PlotFusionTreePane from "./PlotFusionTreePane.vue";
 import PlotFusionPickerPane from "./PlotFusionPickerPane.vue";
 import PlotFusionDraftPane from "./PlotFusionDraftPane.vue";
 import { t } from "./messages";
+import type { StoryBlockPackLaunch } from "./usePlotFusionPicker";
 import "./plot-fusion.css";
 import "./plot-fusion-layout.css";
 import "./plot-fusion-chat.css";
@@ -38,6 +39,7 @@ const props = defineProps<{
   api: MaomaoxiezuoApi;
   books: readonly LongBookSummary[];
   settings: ModelSettings | null;
+  initialPackLaunch?: StoryBlockPackLaunch | undefined;
 }>();
 const emit = defineEmits<{
   close: [];
@@ -48,6 +50,22 @@ const { session, busy, locked, guard } = state;
 const root = ref<HTMLElement>();
 const draftsTab = ref(false);
 const right = ref(false);
+const handledPackLaunch = ref<number>();
+const pendingPackLaunch = computed(() =>
+  props.initialPackLaunch?.token === handledPackLaunch.value
+    ? undefined
+    : props.initialPackLaunch
+);
+watch(
+  pendingPackLaunch,
+  (launch) => {
+    if (launch) {
+      draftsTab.value = false;
+      right.value = true;
+    }
+  },
+  { immediate: true }
+);
 const preview = shallowRef<PlotFusionResponse<"previewBlock">>();
 const drawer = ref<HTMLElement>();
 let origin: HTMLElement | null = null;
@@ -190,6 +208,8 @@ function keys(e: KeyboardEvent) {
             :key="session.sessionId"
             :api="api"
             :state="state"
+            :initial-pack-launch="pendingPackLaunch"
+            @pack-launch-handled="handledPackLaunch = $event"
             @inspect="inspect"
           />
           <PlotFusionTreePane :state="state" @inspect="inspect" />

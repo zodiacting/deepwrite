@@ -1,4 +1,7 @@
-import type { ExtrasAgentResolvedTaskOf } from "@maomaoxiezuo/contracts";
+import {
+  isChronicleStitchUnit,
+  type ExtrasAgentResolvedTaskOf
+} from "@maomaoxiezuo/contracts";
 import { decompositionRole, type DecompositionRole } from "./roles";
 
 type Task = ExtrasAgentResolvedTaskOf<"long-book-decomposition">;
@@ -7,6 +10,7 @@ export const roleSubmissionTools: Record<DecompositionRole, string[]> = {
   reader: ["submit_chapter_reading"],
   registrar: ["submit_registry_part"],
   chronicler: ["write_chronicle"],
+  stitcher: ["write_chronicle_stitch"],
   plot_architect: ["write_book_line", "write_foreshadowing", "write_opening"],
   character_archivist: ["write_character_dossier", "write_character_biography"],
   world_archivist: ["write_world_category"],
@@ -17,6 +21,7 @@ export const roleSubmissionTools: Record<DecompositionRole, string[]> = {
 };
 export const assetKinds: Record<string, string> = {
   write_chronicle: "chronicle",
+  write_chronicle_stitch: "chronicle-stitch",
   write_book_line: "book-line",
   write_foreshadowing: "foreshadowing",
   write_opening: "opening",
@@ -73,6 +78,7 @@ export function submissionUnitIds(
     .filter(([id, unit]) => {
       if (unit.status === "done" || decompositionRole(id) !== role)
         return false;
+      if (kind === "chronicle-stitch") return isChronicleStitchUnit(id);
       if (kind === "reading") return id.startsWith("reading:");
       if (kind === "registry-plan") return id.startsWith("registry:");
       if (["book-line", "foreshadowing", "opening"].includes(kind))

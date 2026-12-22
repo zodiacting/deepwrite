@@ -1,12 +1,16 @@
 import { expect, it, vi } from "vitest";
-import { createSSRApp } from "vue";
+import { createSSRApp, effectScope, nextTick, ref } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
   DEFAULT_DECOMPOSITION_PROFILE,
   type MaomaoxiezuoApi,
   type LongBookDecompositionJob,
+  type StoryBlockPackSummary,
   type ModelConfig
 } from "@maomaoxiezuo/contracts/renderer";
+import { useDecompositionStoryBlockTargets } from "./story-block-targets";
+import { decompositionJobOption } from "./job-option";
+import DecompositionTaskBar from "./DecompositionTaskBar.vue";
 import { useLongBookDecomposition } from "./useLongBookDecomposition";
 import DecompositionProgress from "./DecompositionProgress.vue";
 import { createScopedTranslator } from "../../i18n";
@@ -173,6 +177,148 @@ it("创建超时后工作台保留原任务入口，点击继续恢复原任务�
     expect(controller.error.value).toBeNull();
     expect(control).toHaveBeenCalledTimes(1);
     expect(createJob).toHaveBeenCalledTimes(1);
+  } finally {
+    controller.dispose();
+  }
+});
+
+it("filters existing packs by exact confirmed source revision and range", async () => {
+  const now = new Date().toISOString();
+  const confirmed = {
+    id: "confirmation_test",
+    sourceId: "long_book_analysis_source_test",
+    sourceRevision: 2,
+    fingerprint: "b".repeat(64),
+    range: { start: 2, end: 5 },
+    confirmedAt: now
+  };
+  const match: StoryBlockPackSummary = {
+    packId: "pack_match",
+    revision: 1,
+    title: "合成剧情块集",
+    sourceKind: "analysis_source",
+    sourceId: confirmed.sourceId,
+    sourceRevision: confirmed.sourceRevision,
+    fingerprint: confirmed.fingerprint,
+    range: confirmed.range,
+    blockCount: 1,
+    chapterCount: 4,
+    totalChars: 100,
+    tags: [],
+    updatedAt: now
+  };
+  const listPacks = vi.fn(async () => [
+    match,
+    { ...match, packId: "pack_other_source", sourceId: "other" },
+    { ...match, packId: "pack_other_revision", sourceRevision: 1 },
+    { ...match, packId: "pack_other_fingerprint", fingerprint: "c".repeat(64) },
+    { ...match, packId: "pack_other_range", range: { start: 1, end: 5 } },
+    { ...match, packId: "pack_long_book", sourceKind: "long_book" },
+    { ...match, packId: "pack_legacy_without_metadata", range: undefined }
+  ]);
+  const controller = useLongBookDecomposition({
+    api: () =>
+      ({ storyBlockLibrary: { listPacks } }) as unknown as MaomaoxiezuoApi
+  });
+  try {
+    controller.confirmation.value = confirmed;
+    expect(await controller.listStoryBlockTargets(confirmed.range)).toEqual([
+      match
+    ]);
+    expect(
+      await controller.listStoryBlockTargets({ start: 1, end: 5 })
+    ).toEqual([]);
+    const pending = controller.listStoryBlockTargets(confirmed.range);
+    controller.confirmation.value = null;
+    expect(await pending).toEqual([]);
+    controller.confirmation.value = confirmed;
+    const selectedId = ref(match.packId);
+    const range = ref({ ...confirmed.range });
+    const scope = effectScope();
+    try {
+      const targets = scope.run(() =>
+        useDecompositionStoryBlockTargets({
+          enabled: () => true,
+          confirmation: () => controller.confirmation.value,
+          range: () => range.value,
+          list: (range) => controller.listStoryBlockTargets(range),
+          selectedId,
+          onError: vi.fn()
+        })
+      )!;
+      await vi.waitFor(() => expect(targets.value).toEqual([match]));
+      expect(selectedId.value).toBe(match.packId);
+      range.value.end++;
+      await nextTick();
+      expect(targets.value).toEqual([]);
+      expect(selectedId.value).toBe("");
+    } finally {
+      scope.stop();
+    }
+  } finally {
+    controller.dispose();
+  }
+});
+
+it("renders the pack action and hides the writing selector for completed light jobs", async () => {
+  const job = {
+    id: "ldjob_light",
+    phase: "done",
+    status: "completed",
+    mode: "story-blocks",
+    source: { title: "测试书", range: { start: 1, end: 1 } },
+    target: {
+      kind: "story-blocks",
+      state: "completed",
+      packId: "pack_fixture",
+      baseRevision: 2
+    },
+    targetSelection: {
+      action: "create",
+      kind: "story-blocks",
+      title: "测试剧情块集"
+    },
+    storyBlockPackId: "pack_fixture",
+    units: {},
+    createdAt: new Date().toISOString()
+  } as LongBookDecompositionJob;
+  const controller = useLongBookDecomposition({ api: () => undefined });
+  try {
+    controller.job.value = job;
+    controller.jobs.value = [job];
+    const taskBar = await renderToString(
+      createSSRApp(DecompositionTaskBar, {
+        controller,
+        catalog: null,
+        disabled: false
+      })
+    );
+    const progress = await renderToString(
+      createSSRApp(DecompositionProgress, {
+        controller,
+        disabled: false
+      })
+    );
+    const t = createScopedTranslator("extras.longBookDecomposition");
+    expect(taskBar).not.toContain("decomposition-writing-intent");
+    expect(decompositionJobOption(job, [], null).label).toMatch(
+      /^测试剧情块集 · /u
+    );
+    expect(
+      decompositionJobOption(
+        {
+          ...job,
+          targetSelection: {
+            action: "select",
+            kind: "story-blocks",
+            packId: "pack_fixture"
+          }
+        },
+        [],
+        null
+      ).label
+    ).toMatch(/^测试书 · /u);
+    expect(progress).toContain(t("openStoryBlockPack"));
   } finally {
     controller.dispose();
   }

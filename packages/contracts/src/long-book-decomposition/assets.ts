@@ -1,5 +1,10 @@
 import { z } from "zod";
 import {
+  StoryBlockMetaSchema,
+  StoryBlockRangeSchema,
+  StoryBlockScopeKindSchema
+} from "../story-blocks/schema";
+import {
   DecompositionBeatTypeSchema,
   DecompositionReadingCardSchema,
   DecompositionReadingToolCardSchema
@@ -15,11 +20,41 @@ import {
 } from "./registry";
 
 const chapterOrder = z.number().int().min(1).max(DECOMPOSITION_MAX_CHAPTERS);
-const chroniclePoint = z.object({
+const chronicleToolPoint = z.object({
   title: z.string().min(1).max(120),
   summary: DecompositionTextSchema,
   startOrder: chapterOrder,
-  endOrder: chapterOrder
+  endOrder: chapterOrder,
+  chapterOrders: z.array(chapterOrder).max(1000).optional(),
+  sourceEventRefs: z.array(z.string().min(3).max(256)).max(1000).optional(),
+  meta: StoryBlockMetaSchema.optional()
+});
+const chroniclePoint = chronicleToolPoint.extend({
+  blockId: DecompositionIdSchema.optional(),
+  ranges: z.array(StoryBlockRangeSchema).max(1000).optional(),
+  scopeKind: StoryBlockScopeKindSchema.optional()
+});
+export type DecompositionChroniclePoint = z.infer<typeof chroniclePoint>;
+const chronicleStitch = z.object({
+  kind: z.literal("chronicle-stitch"),
+  merges: z
+    .array(
+      z.object({
+        pointRefs: z
+          .array(
+            z.object({
+              unitId: DecompositionIdSchema,
+              pointIndex: z.number().int().nonnegative()
+            })
+          )
+          .min(2)
+          .max(1000),
+        title: z.string().trim().min(1).max(120),
+        summary: z.string().trim().min(1).max(4000),
+        meta: StoryBlockMetaSchema.optional()
+      })
+    )
+    .max(1000)
 });
 const foreshadowingLine = z.object({
   key: DecompositionIdSchema,
@@ -52,6 +87,7 @@ export const DecompositionAssetSchema = z
       summary: DecompositionTextSchema,
       points: z.array(chroniclePoint).max(200)
     }),
+    chronicleStitch,
     z.object({
       kind: z.literal("book-line"),
       content: DecompositionTextSchema,
@@ -123,12 +159,13 @@ export type DecompositionAsset = z.infer<typeof DecompositionAssetSchema>;
  * until the final, complete submission arrives, so no single call has to
  * carry the whole list; the text fields may come with any batch.
  */
+const chroniclePart = z.object({
+  kind: z.literal("chronicle"),
+  summary: DecompositionTextSchema.optional(),
+  points: z.array(chroniclePoint).max(200)
+});
 export const DecompositionAssetPartSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("chronicle"),
-    summary: DecompositionTextSchema.optional(),
-    points: z.array(chroniclePoint).max(200)
-  }),
+  chroniclePart,
   z.object({
     kind: z.literal("book-line"),
     content: DecompositionTextSchema.optional(),
@@ -244,5 +281,13 @@ export const DecompositionToolJsonSchemas = {
       asset.shape.kind.value,
       toolJsonSchema(z.object({ kind: z.literal("asset"), asset }))
     ])
+  ),
+  chronicle: toolJsonSchema(
+    z.object({
+      kind: z.literal("asset"),
+      asset: chroniclePart.extend({
+        points: z.array(chronicleToolPoint).max(200)
+      })
+    })
   )
 };

@@ -2,6 +2,7 @@ import {
   decompositionAssetProse,
   decompositionChaptersPerSubmission,
   decompositionReadingUnitId,
+  isChronicleStitchUnit,
   type DecompositionAsset,
   type DecompositionAssetPart,
   type DecompositionReadingCard,
@@ -10,8 +11,14 @@ import {
   type LongBookAnalysisChapter,
   type LongBookDecompositionJob
 } from "@maomaoxiezuo/contracts";
+import {
+  stitchBoundaryLines,
+  stitchBriefTitle,
+  readChronicleSegments
+} from "./chronicle-stitch";
 import { characterBriefs, domainBriefs } from "./brief-assets";
 import {
+  briefTokens,
   chapterDigestSections,
   fitBriefSections,
   type BriefSection
@@ -166,7 +173,27 @@ async function chronicleBrief(context: BriefContext, unitId: string) {
   const cards = (await context.cards()).filter(({ chunkId }) =>
     segment.chunkIds.includes(chunkId)
   );
-  return chapterDigestSections(cards, `【${unitId} 阅读记录摘要】`);
+  const sections = chapterDigestSections(
+    cards,
+    `【${unitId} 阅读记录摘要】`,
+    true
+  );
+  return context.job.mode === "story-blocks" ? sections.slice(0, 1) : sections;
+}
+
+async function stitchBrief(
+  context: BriefContext,
+  unitId: string
+): Promise<BriefSection> {
+  const segments = await readChronicleSegments(
+    context.job,
+    context.asset,
+    unitId
+  );
+  return {
+    title: stitchBriefTitle,
+    lines: stitchBoundaryLines(segments).filter(Boolean)
+  };
 }
 
 async function plotBrief(context: BriefContext, unitId: string) {
@@ -234,6 +261,14 @@ export async function buildDecompositionBrief(
     if (unitIds.length !== 1)
       throw new Error("每个通读子任务只能处理一个阅读块。");
     return readerBrief(context, unitIds[0]!);
+  }
+  if (unitIds.some(isChronicleStitchUnit)) {
+    if (unitIds.length !== 1) throw new Error("每次只能获取一个缝合批次。");
+    const { title, lines } = await stitchBrief(context, unitIds[0]!);
+    const content = [title, ...lines].join("\n");
+    if (briefTokens(content) > budget)
+      throw new Error("缝合简报超出证据预算，无法完整提交交界内容。");
+    return content;
   }
   const sections: BriefSection[] = [];
   for (const id of unitIds) {

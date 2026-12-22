@@ -15,6 +15,7 @@ import { useWorkspaceDirectorySettings } from "./useWorkspaceDirectorySettings";
 import type { buildSettingsFeatureModule } from "./settingsFeatureModule";
 import { longMaterialPackLaunchBookId } from "../stores/longMaterialPackActivity";
 
+const storyBlockT = createScopedTranslator("extras.storyBlockLibrary");
 const t = createScopedTranslator("workspace.workspaceFeatureHostCoordinator");
 export type {
   ActiveFeature,
@@ -123,7 +124,7 @@ export function useWorkspaceFeatureHostCoordinator(
 
   async function openWorkspaceDialog(
     mode: DialogMode,
-    entry?: "adaptation-import"
+    entry?: "adaptation-import" | "story-blocks"
   ): Promise<void> {
     const generation = beginNavigation();
     if (!(await canApplyNavigation(generation))) return;
@@ -161,8 +162,18 @@ export function useWorkspaceFeatureHostCoordinator(
     if (mode === "long-book-decomposition") {
       const controller =
         options.features.longBookDecomposition?.controller.value;
-      if (controller)
+      if (controller) {
+        if (entry === "story-blocks" && controller.isBusy.value) {
+          options.notifications.error(storyBlockT("decompositionBusy"));
+          return;
+        }
         controller.adaptationImportOpen.value = entry === "adaptation-import";
+        if (entry === "story-blocks") {
+          controller.job.value = null;
+          controller.entryWritingIntent.value = null;
+          controller.entryStoryBlocks.value = true;
+        }
+      }
     }
     options.view.workspaceMain.value = mode;
     if (mode === "directory" && options.api()) {

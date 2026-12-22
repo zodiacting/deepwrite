@@ -1,5 +1,9 @@
 import {
   CommandEnvelopeSchema,
+  StoryBlockPackSchema,
+  StoryBlockPackSummarySchema,
+  StoryBlockReadResultSchema,
+  type StoryBlockLibraryCoreOperation,
   createEnvelope,
   LongListBooksResultSchema,
   LongWorkspaceIndexResultSchema,
@@ -23,7 +27,8 @@ type ReadCommand =
   | "long.getWorkspaceIndex"
   | "long.readDocument"
   | "longBookAnalysis.coreSource"
-  | "longBookDecomposition.coreAccess";
+  | "longBookDecomposition.coreAccess"
+  | "storyBlockLibrary.core";
 export class FusionCore {
   constructor(private context: SourceContext) {}
   private async request<T>(
@@ -82,6 +87,38 @@ export class FusionCore {
           chapterCount: j.source.chapterCount
         }))
     ];
+  }
+  private async storyBlockRequest<T>(
+    request: StoryBlockLibraryCoreOperation,
+    schema: { parse(raw: unknown): T }
+  ) {
+    return this.request(
+      "storyBlockLibrary.core",
+      {
+        workspaceDirectory: await this.directory(),
+        request
+      },
+      schema
+    );
+  }
+  async storyBlockPacks() {
+    if (!(await this.context.getWorkspaceDirectory())) return [];
+    return this.storyBlockRequest(
+      { operation: "listPacks" },
+      StoryBlockPackSummarySchema.array()
+    );
+  }
+  storyBlockPack(packId: string) {
+    return this.storyBlockRequest(
+      { operation: "getPack", packId },
+      StoryBlockPackSchema
+    );
+  }
+  storyBlockText(packId: string, blockId: string) {
+    return this.storyBlockRequest(
+      { operation: "readBlockText", packId, blockId },
+      StoryBlockReadResultSchema
+    );
   }
   async load(sourceId: string, sourceRevision?: number) {
     const source = await this.request(

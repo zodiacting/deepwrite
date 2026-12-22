@@ -5,6 +5,7 @@ import { BookIdentityStore } from "./book-identity/store";
 import { createBookProjectResolver } from "./book-project-resolver";
 import { withBookIdentityCommands } from "./book-identity/commands";
 import { withLongMaterialPackCommands } from "./long-material-pack/commands";
+import { createWorkspaceStoryBlockLibrary, withStoryBlockLibraryCommands } from "./story-block-library/commands";
 import { withLongBookTransformationCommands } from "./long-book-transformation/commands";
 import { withLibraryPackageCommands } from "./library-package/commands";
 import { LongLedgerAuditError } from "./long-ledger-v4-audit";
@@ -321,19 +322,36 @@ async function handleCatalogCommand(
       };
     }
     if (command.type === "catalog.createScriptBookAtPath") {
+      const storyBlocks = command.payload.workspaceDirectory
+        ? createWorkspaceStoryBlockLibrary(command.payload.workspaceDirectory, longWorkspaceService)
+        : undefined;
       const created = await catalogStore.createScriptBook(
         await prepareScriptAdaptationCreation(
           command.payload.input,
-          longWorkspaceService
+          longWorkspaceService,
+          storyBlocks
         ),
         command.payload.parentDirectory
       );
       if (created.resource.adaptationSource) {
-        await prepareScriptAdaptationWorkspace(
-          catalogStore,
-          longWorkspaceService,
-          created.resource.id
-        );
+        try {
+          await prepareScriptAdaptationWorkspace(
+            catalogStore,
+            longWorkspaceService,
+            created.resource.id,
+            storyBlocks
+          );
+        } catch (error) {
+          try {
+            await catalogStore.removeBook(created.resource.id);
+          } catch (rollbackError) {
+            throw new AggregateError(
+              [error, rollbackError],
+              "剧本承接失败，且无法回滚新建作品。"
+            );
+          }
+          throw error;
+        }
       }
       const book = created.resource.adaptationSource
         ? (await catalogStore.openBookProject(created.projectDirectory, false))
@@ -393,11 +411,16 @@ async function handleCatalogCommand(
         })
       };
     }
-    if (command.type === "catalog.prepareScriptAdaptation") {
+    if (command.type === "catalog.prepareScriptAdaptation" ||
+        command.type === "catalog.prepareScriptAdaptationAtWorkspace") {
+      const storyBlocks = command.type === "catalog.prepareScriptAdaptationAtWorkspace"
+        ? createWorkspaceStoryBlockLibrary(command.payload.workspaceDirectory, longWorkspaceService)
+        : undefined;
       await prepareScriptAdaptationWorkspace(
         catalogStore,
         longWorkspaceService,
-        command.payload.bookId
+        command.payload.bookId,
+        storyBlocks
       );
       const book = (await catalogStore.indexSnapshot()).books.find(
         (item) => item.id === command.payload.bookId
@@ -675,27 +698,30 @@ bootUtility("core", {
           withLongMaterialPackCommands(
             requireCatalogStore,
             longWorkspaceService,
-            withBookIdentityCommands(
-              requireCatalogStore,
+            withStoryBlockLibraryCommands(
               longWorkspaceService,
-              withDeviceSyncCommands(
-                resolvedUserDataPath,
+              withBookIdentityCommands(
                 requireCatalogStore,
                 longWorkspaceService,
-                withDecompositionCommands(
+                withDeviceSyncCommands(
                   resolvedUserDataPath,
                   requireCatalogStore,
                   longWorkspaceService,
-                  withLongBookTransformationCommands(
+                  withDecompositionCommands(
+                    resolvedUserDataPath,
                     requireCatalogStore,
                     longWorkspaceService,
-                    withLongBookAnalysisSources(
-                      withShortBookAnalysisSources(handleCatalogCommand)
+                    withLongBookTransformationCommands(
+                      requireCatalogStore,
+                      longWorkspaceService,
+                      withLongBookAnalysisSources(
+                        withShortBookAnalysisSources(handleCatalogCommand)
+                      )
                     )
                   )
-                )
-              ),
-              identityStore
+                ),
+                identityStore
+              )
             )
           )
         )

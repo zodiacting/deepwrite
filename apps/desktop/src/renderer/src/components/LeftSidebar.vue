@@ -166,7 +166,8 @@ type PrimaryFeatureId = DialogMode | "writing-guide";
 const navItems: Array<{
   id: PrimaryFeatureId;
   label: string;
-  icon: "directory" | "model" | "wand" | "message" | "brain" | "sparkles";
+  icon:
+    "directory" | "model" | "wand" | "message" | "brain" | "sparkles" | "book";
 }> = [
   {
     id: "writing-guide",
@@ -174,6 +175,13 @@ const navItems: Array<{
       return t("writingGuide");
     },
     icon: "brain"
+  },
+  {
+    id: "story-block-library",
+    get label() {
+      return t("storyBlockLibrary");
+    },
+    icon: "book"
   }
 ];
 

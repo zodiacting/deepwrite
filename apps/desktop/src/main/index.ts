@@ -1,3 +1,6 @@
+import { StoryBlockPackSchema } from "@maomaoxiezuo/contracts";
+import type { CommandEnvelope } from "@maomaoxiezuo/contracts";
+import { handleStoryBlockLibraryCommands } from "../extras/agents/story-block-library/commands";
 import { dispatchFusionEvent } from "../extras/agents/plot-fusion/transaction";
 import { rejectLocalSkillCommand } from "./cloud-only-skill-policy";
 import {
@@ -224,6 +227,7 @@ import {
 import {
   AGENT_CORE_QUERY_COMMANDS,
   authorizeMainInternalCommand,
+  resolveStoryBlockRunDirectory,
   type MainInternalCommandActiveRun
 } from "./internal-command-authorizer";
 import { WorkspaceAgentConfigStore } from "./workspace-agent-config-store";
@@ -777,6 +781,24 @@ const supervisor: UtilitySupervisor = new UtilitySupervisor({
     authorizeMainInternalCommand(context, activeRuns),
   internalCommandHandle: async (context) =>
     (await handleMaomaoCredentialCommand(context)) ??
+    (context.message.command.type === "storyBlockLibrary.getPack" ||
+    context.message.command.type === "storyBlockLibrary.readBlockText"
+      ? await handleStoryBlockLibraryCommands(
+          {
+            getWorkspaceDirectory: async () => {
+              const command = context.message.command;
+              if (command.type !== "storyBlockLibrary.getPack" && command.type !== "storyBlockLibrary.readBlockText") return null;
+              return resolveStoryBlockRunDirectory(
+                activeRuns.get(command.context.runId ?? ""),
+                command
+              );
+            },
+            core: (command) =>
+              supervisor.requestCommand("core", command, context.message.timeoutMs)
+          },
+          context.message.command
+        )
+      : undefined) ??
     (await handleTeamManagementCommand(
       context,
       activeRuns,
@@ -2120,6 +2142,9 @@ function registerIpc(): void {
         command.type === "long.duplicateBook" ||
         command.type === "long.rename" ||
         command.type === "long.updateBindings" ||
+        command.type === "long.bindRewriteSource" ||
+        command.type === "long.unbindRewriteSource" ||
+        command.type === "long.updateRewriteBlockState" ||
         command.type === "long.getWorkspaceIndex" ||
         command.type === "long.readDocument" ||
         command.type === "long.readAgentsMd" ||
@@ -2136,7 +2161,22 @@ function registerIpc(): void {
         command.type === "long.delete"
       ) {
         try {
-          const result = await supervisor.requestCommand("core", command, 0);
+          let coreCommand: CommandEnvelope = command;
+          if (command.type === "long.bindRewriteSource") {
+            const workspaceDirectory = await requireSelectedWorkspaceDirectory();
+            const result = await handleStoryBlockLibraryCommands(
+              {
+                getWorkspaceDirectory: async () => workspaceDirectory,
+                core: (request) => supervisor.requestCommand("core", request, 60_000)
+              },
+              createEnvelope("storyBlockLibrary.getPack", { packId: command.payload.packId }, { id: `${command.id}-pack` })
+            );
+            if (result?.status !== "accepted") throw new Error(result?.error.message ?? "无法读取参考剧情块集。");
+            const pack = StoryBlockPackSchema.parse(result.payload);
+            if (pack.packId !== command.payload.packId || !pack.blocks.length) throw new Error("请选择有剧情块的参考集。");
+            coreCommand = createEnvelope("long.bindRewriteSourceResolved", { ...command.payload, packTitle: pack.title }, { id: command.id, context: command.context });
+          }
+          const result = await supervisor.requestCommand("core", coreCommand, 0);
           if (result.status === "rejected") return result;
           let payload: unknown;
           switch (command.type) {
@@ -2147,6 +2187,9 @@ function registerIpc(): void {
             case "long.duplicateBook":
             case "long.rename":
             case "long.updateBindings":
+            case "long.bindRewriteSource":
+            case "long.unbindRewriteSource":
+            case "long.updateRewriteBlockState":
               payload = LongOpenBookResultSchema.parse(result.payload);
               break;
             case "long.getWorkspaceIndex":
@@ -2345,9 +2388,19 @@ function registerIpc(): void {
         command.type === "catalog.duplicateProject"
       ) {
         try {
+          const workspaceDirectory = command.type === "catalog.prepareScriptAdaptation"
+            ? (await requireWorkspaceDirectoryStore().list()).path
+            : undefined;
+          const coreCommand = workspaceDirectory && command.type === "catalog.prepareScriptAdaptation"
+            ? createEnvelope(
+                "catalog.prepareScriptAdaptationAtWorkspace",
+                { ...command.payload, workspaceDirectory },
+                { id: command.id, context: command.context }
+              )
+            : command;
           const result = await supervisor.requestCommand(
             "core",
-            command,
+            coreCommand,
             catalogCommandTimeoutMs(command.type)
           );
           if (result.status === "rejected") {
@@ -2736,7 +2789,8 @@ function registerIpc(): void {
           requireLongAgentConfigStore,
           requireAgentTeamConfigStore,
           requireLibraryAgentConfigStore,
-          requireGeneralSettingsStore
+          requireGeneralSettingsStore,
+          requireWorkspaceDirectoryStore
         },
         command
       );

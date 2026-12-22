@@ -2,6 +2,7 @@ import {
   CatalogIndexSnapshotSchema,
   CatalogReadDocumentResultSchema,
   SCRIPT_ADAPTATION_PROGRESS_ID,
+  LEGACY_ADAPTATION_PRODUCTION,
   readAdaptationCheckpoint,
   createEnvelope,
   type CommandEnvelope,
@@ -26,7 +27,8 @@ export async function prepareScriptAdaptationSource(
     (candidate) => candidate.id === id && candidate.bookType === "script"
   );
   if (book?.bookType !== "script" || !book.adaptationSource) return undefined;
-  if (!book.adaptationSource.preparedAt) return book.adaptationSource;
+  const source = { ...book.adaptationSource, production: LEGACY_ADAPTATION_PRODUCTION };
+  if (!source.preparedAt) return source;
   const documentId = SCRIPT_ADAPTATION_PROGRESS_ID;
   const page = await request(
     createEnvelope(
@@ -45,7 +47,5 @@ export async function prepareScriptAdaptationSource(
   )
     throw new Error("改编进度版本发生变化，请刷新后重试。");
   const { production } = readAdaptationCheckpoint(saved.content);
-  return production
-    ? { ...book.adaptationSource, production }
-    : book.adaptationSource;
+  return production ? { ...source, production } : source;
 }

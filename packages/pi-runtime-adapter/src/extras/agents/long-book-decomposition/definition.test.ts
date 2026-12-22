@@ -248,6 +248,39 @@ describe("decomposition child execution boundaries", () => {
     ]);
   });
 
+  it.each(["chronicle:stitch", "chronicle:stitch:2"])(
+    "gives %s only its boundary brief and merge submission tool",
+    async (stitchId) => {
+      const { task, prepareRole, query, submit } = fixture("ok");
+      task.input.mode = "story-blocks";
+      task.input.phase = "integrate";
+      task.input.unitIds = [stitchId];
+      task.input.units = {
+        [stitchId]: {
+          ...task.input.units["chunk:1"]!,
+          phase: "integrate"
+        }
+      };
+      const child = await prepareRole("stitcher", `缝合 ${stitchId}`);
+      expect(query).toHaveBeenCalledWith("job_test", {
+        kind: "brief",
+        unitIds: [stitchId]
+      });
+      expect(child.tools.map(({ name }) => name)).toEqual([
+        "write_chronicle_stitch"
+      ]);
+      const tool = toolNamed(child.tools, "write_chronicle_stitch");
+      assertProviderToolParameterSchema(tool.name, tool.parameters);
+      await tool.execute("stitch", {
+        items: [{ unitId: stitchId, data: { asset: { merges: [] } } }]
+      });
+      expect(submit.mock.calls[0]?.[0].data).toEqual({
+        kind: "asset",
+        asset: { kind: "chronicle-stitch", merges: [] }
+      });
+    }
+  );
+
   it("saves a reader's chapters in one call and closes the block", async () => {
     const { task, prepareReader, submit } = fixture("ok");
     task.input.units["chunk:1"]!.dependencies = ["reading:chapter_1"];

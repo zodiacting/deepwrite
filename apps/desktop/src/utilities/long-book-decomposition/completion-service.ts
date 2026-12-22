@@ -5,6 +5,7 @@ import { DecompositionJobStateStore } from "./job-state-store";
 import { DecompositionRecordsReader } from "./records-reader";
 import { completeDecompositionCharacterOverview } from "./completion-assets";
 import { commitDecompositionLedger } from "./completion-ledger";
+import { decompositionErrorMessage } from "./error-message";
 import { currentDecompositionRefs } from "./content-guard";
 
 export async function finalizeDecomposition(
@@ -16,7 +17,10 @@ export async function finalizeDecomposition(
   longs: LongWorkspaceService,
   catalog: FolderCatalogStore,
   reader: DecompositionRecordsReader,
-  options: { sourceOnly?: boolean } = {}
+  options: {
+    sourceOnly?: boolean;
+    completeStoryBlocks?: () => Promise<void>;
+  } = {}
 ) {
   if (!job.target) throw new Error("目标尚未绑定。");
   if (!options.sourceOnly)
@@ -79,8 +83,20 @@ export async function finalizeDecomposition(
         throw new Error("真实素材库已移除。");
     }
   }
+  let storyBlockSyncError: string | undefined;
+  try {
+    await options.completeStoryBlocks?.();
+  } catch (error) {
+    if (job.mode === "story-blocks") throw error;
+    storyBlockSyncError = decompositionErrorMessage(
+      error,
+      "剧情块同步失败。"
+    ).slice(0, 1000);
+  }
+  const finalized = await state.completion(job.id);
   await state.saveCompletion(job.id, {
-    ...(await state.completion(job.id)),
+    ...finalized,
+    ...(options.completeStoryBlocks ? { storyBlockSyncError } : {}),
     finalized: true
   });
   job.status = "completed";

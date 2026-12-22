@@ -1,9 +1,11 @@
+import storyBlockLibrary from "./story-block-library/en-US";
 import bookIdentity from "./book-identity/en-US";
 import externalControl from "./external-control/en-US";
 import deviceSyncService from "../../../../../localization/device-sync/en-US";
 import longBookDecomposition from "./long-book-decomposition/en-US";
 import longMaterialPack from "./long-material-pack/en-US";
 export default {
+  storyBlockLibrary,
   webnovelPolish: {
     chapterAnchorOther:
       "A manual, preset or legacy anchor is active. Select chapters to replace it, or clear it.",

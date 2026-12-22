@@ -25,6 +25,7 @@ import {
   LongMaterialProgressEventEnvelopeSchema,
   type LongMaterialProgressEventEnvelope
 } from "./long-material-pack/commands";
+import { StoryBlockLibraryCommandSchemas } from "./story-blocks/commands";
 import {
   DecompositionJobSettledEventSchema,
   DecompositionTargetUpdatedEventSchema,
@@ -217,7 +218,7 @@ import {
   CatalogIndexCommandEnvelopeSchema,
   CatalogReadDocumentCommandEnvelopeSchema,
   CatalogSnapshotCommandEnvelopeSchema,
-  CatalogPrepareScriptAdaptationCommandEnvelopeSchema,
+  CatalogPrepareScriptAdaptationCommandEnvelopeSchema,  CatalogPrepareScriptAdaptationAtWorkspaceCommandEnvelopeSchema,
   CatalogUpdateBookCommandEnvelopeSchema,
   CatalogMutateCharacterStructureCommandEnvelopeSchema,
   CatalogMutatePlotStructureCommandEnvelopeSchema,
@@ -295,6 +296,7 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   ...BookIdentityCommandSchemas,
   ...BookImagesCommandSchemas,
   ...LongMaterialCommandSchemas,
+  ...StoryBlockLibraryCommandSchemas,
   ...FanqieCommandSchemas,
   ...TransformationCommandSchemas,
   ...LibraryPackageCommandSchemas,
@@ -327,7 +329,7 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   CatalogCreateLibraryAtPathCommandEnvelopeSchema,
   CatalogCreateLibraryGroupAtPathCommandEnvelopeSchema,
   CatalogOpenProjectAtPathCommandEnvelopeSchema,
-  CatalogPrepareScriptAdaptationCommandEnvelopeSchema,
+  CatalogPrepareScriptAdaptationCommandEnvelopeSchema,  CatalogPrepareScriptAdaptationAtWorkspaceCommandEnvelopeSchema,
   CatalogUpdateBookCommandEnvelopeSchema,
   CatalogMutateCharacterStructureCommandEnvelopeSchema,
   CatalogMutatePlotStructureCommandEnvelopeSchema,

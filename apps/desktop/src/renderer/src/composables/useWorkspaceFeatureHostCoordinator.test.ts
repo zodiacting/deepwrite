@@ -218,6 +218,24 @@ describe("useWorkspaceFeatureHostCoordinator", () => {
     host.dispose();
   });
 
+  it("opens the story block library and preselects light extraction on the return route", async () => {
+    const h = createHarness();
+    const host = h.coordinator;
+    try {
+      await host.openWorkspaceDialog("story-block-library");
+      expect(host.workspaceFeatureModule.value?.kind).toBe("story-block-library");
+      expect(h.longBookDecomposition.controller.value).toBeNull();
+      await host.openWorkspaceDialog("long-book-decomposition", "story-blocks");
+      expect(host.workspaceFeatureModule.value?.kind).toBe("long-book-decomposition");
+      expect(h.longBookDecomposition.controller.value?.entryStoryBlocks.value).toBe(true);
+      expect(h.longBookDecomposition.controller.value?.adaptationImportOpen.value).toBe(false);
+      expect(h.longBookDecomposition.controller.value?.job.value).toBeNull();
+    } finally {
+      h.longBookDecomposition.dispose();
+      host.dispose();
+    }
+  });
+
   it("prioritizes settings, then an open long workspace, then the selected main view", () => {
     const harness = createHarness();
 

@@ -115,6 +115,17 @@ export default {
   setupEyebrow: "Decomposition task",
   modeHelpContinuation:
     "Continue writing saves characters, plot, chapter cards and worldbuilding into a novel; the style profile stays with the task. A novel that already has content cannot be the destination.",
+  storyBlocks: "Story blocks only (light)",
+  createStoryBlocks: "Create a story block pack",
+  selectStoryBlocks: "Update an existing story block pack",
+  storyBlocksTitle: "Story block pack name",
+  existingStoryBlocks: "Choose a story block pack",
+  modeHelpStoryBlocks:
+    "Read and organize story blocks, stitching across segment boundaries when needed. Updating a pack requires the same source revision and chapter range.",
+  storyBlocksLoadFailed: "Could not load story block packs",
+  unitChronicleStitch: "Stitch story blocks across segments",
+  storyBlocksSaved: "Saved to the story block library",
+  openStoryBlockPack: "View story block pack",
   modeHelpMaterials:
     "Material mode saves into a material group and fills in five novel material libraries.",
   modeHelpAdaptation:

@@ -324,6 +324,30 @@ export const useLongWorkspaceStore = defineStore("longWorkspace", () => {
     });
   }
 
+  function publishRewriteSourceIndex(
+    index: LongWorkspaceIndexSnapshot,
+    summary?: LongBookSummary
+  ): void {
+    assertActive();
+    const { bookId } = index;
+    const active = activeBookId.value === bookId;
+    const previous = longBooks.value.find(({ id }) => id === bookId);
+    const currentIndex = active ? workspaceIndex.value : null;
+    if (previous && previous.updatedAt > index.updatedAt) return;
+    if (currentIndex && currentIndex.updatedAt > index.updatedAt) return;
+    const payload = { bookId, workspaceIndex: index };
+    const metadata = summary ?? previous;
+    if (!metadata) return;
+    invalidateBookList();
+    const next = longWorkspaceSummaryFromIndex(payload, metadata);
+    if (active) {
+      invalidateWorkspace(bookId);
+      publishWorkspace({ ...payload, summary: next });
+    } else {
+      longBooks.value = replaceLongBookSummary(longBooks.value, next);
+    }
+  }
+
   function publishSelection(
     bookId: string,
     nextSelection: LongWorkspaceSelection | null
@@ -644,6 +668,7 @@ export const useLongWorkspaceStore = defineStore("longWorkspace", () => {
     activateBook,
     publishWorkspace,
     publishBook,
+    publishRewriteSourceIndex,
     publishSelection,
     publishFileContext,
     ensureBookList,

@@ -553,5 +553,44 @@ export default {
   theLatestWorkspaceIndexHasNotSyncedSendingTo:
     "The latest workspace index has not synced. Sending to the novel agent is paused.",
   syncAgain: "Sync again",
-  resizeRightPane: "Resize right pane"
+  resizeRightPane: "Resize right pane",
+  rewriteSourcePackUpdated:
+    "Story blocks were refreshed. Select a block to read its current source text.",
+  rewriteSourcePending: "Pending",
+  rewriteSourceUsed: "Used",
+  rewriteSourceSkipped: "Skipped",
+  rewriteSourceAll: "All",
+  rewriteSourcePromptBlock:
+    "Block {blockId} “{title}” · {chapterLabel}\nSummary: {summary}\nNote: {note}",
+  rewriteSourcePlanningInstruction:
+    "Use the selected story blocks to plan the new novel outline or chapter cards.",
+  rewriteSourceDraftingInstruction:
+    "Use the selected story blocks to rewrite or polish the new manuscript.",
+  rewriteSourceChange: "Change pack",
+  rewriteSourceBind: "Mount reference pack",
+  rewriteSourceFilter: "Filter by status",
+  rewriteSourceSearch: "Search story blocks",
+  rewriteSourceNoMatches: "No matching story blocks.",
+  rewriteSourceSelect: "Select {title}",
+  rewriteSourceNote: "Rewrite note",
+  rewriteSourceStatus: "Status: {title}",
+  rewriteSourceClosePreview: "Close source text",
+  rewriteSourceLoadFailed: "Could not load reference story blocks.",
+  rewriteSourceReadFailed: "Could not read source text.",
+  rewriteSourceSaveFailed: "Could not save the reference block state.",
+  rewriteSourceBound: "Reference story block pack mounted.",
+  rewriteSourceConfirmUnbind: "Unbind the current reference story block pack?",
+  rewriteSourceChoose: "Choose a story block pack",
+  rewriteSourceCancel: "Cancel",
+  rewriteSourceConfirmBind: "Mount",
+  rewriteSourceUnbound: "Reference pack unbound",
+  rewriteSourceBanner: "Reference blocks: {title} · used {used} / {total}",
+  rewriteSourceEmpty: "No reference story blocks mounted",
+  rewriteSourceExpand: "Expand",
+  rewriteSourceCollapse: "Collapse",
+  rewriteSourceUnbind: "Unbind",
+  rewriteSourceLoading: "Loading…",
+  rewriteSourceRead: "Read source",
+  rewriteSourcePlan: "Plan from selected blocks",
+  rewriteSourceDraft: "Rewrite or polish from selected blocks"
 };

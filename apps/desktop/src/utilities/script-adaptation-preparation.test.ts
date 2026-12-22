@@ -150,6 +150,185 @@ async function fixture() {
 }
 
 describe("native screenplay adaptation preparation", () => {
+  it("prepares a pack-only screenplay without requiring a supplementary long book", async () => {
+    const f = await fixture();
+    const now = new Date().toISOString();
+    const hash = "a".repeat(64);
+    const pack = {
+      schemaVersion: 1 as const,
+      packId: "adapt-pack",
+      revision: 7,
+      title: "烽火事件集",
+      tags: [],
+      source: {
+        kind: "analysis_source" as const,
+        fingerprint: hash,
+        range: { start: 1, end: 1 },
+        chapterCount: 1
+      },
+      chapters: [
+        {
+          chapterId: "chapter-1",
+          order: 1,
+          title: "第一章",
+          charCount: 10,
+          codePointLength: 10,
+          textSha256: hash
+        }
+      ],
+      blocks: [
+        {
+          blockId: "block-fire",
+          revision: 2,
+          order: 1,
+          title: "城门起火",
+          summary: "主角发现城门火势并救出守卫。",
+          scopeKind: "single_chapter_segment" as const,
+          chapterLabel: "第一章 · 片段",
+          ranges: [
+            {
+              chapterId: "chapter-1",
+              chapterOrder: 1,
+              startCodePoint: 0,
+              endCodePoint: 10,
+              sha256: hash,
+              coverage: "verified_event" as const
+            }
+          ],
+          charCount: 10,
+          estimatedTokens: 5,
+          meta: {
+            characters: ["青龙"],
+            conflict: "守卫被困",
+            hookOrPayoff: "城门背后有人",
+            turnSummary: "发现火势 → 救人 → 得知新线索",
+            tags: ["反转"]
+          },
+          origin: "manual" as const,
+          createdAt: now,
+          updatedAt: now
+        }
+      ],
+      createdAt: now,
+      updatedAt: now
+    };
+    const script = await f.catalog.createScriptBook(
+      {
+        title: "纯剧情块剧本",
+        genre: "悬疑",
+        adaptation: {
+          source: {
+            storyBlockPackId: pack.packId,
+            title: pack.title
+          },
+          planningNotes: ""
+        }
+      },
+      f.root
+    );
+    await prepareScriptAdaptationWorkspace(
+      f.catalog,
+      f.longs,
+      script.resource.id,
+      { getPack: async () => pack }
+    );
+    const prepared = (await f.catalog.snapshot()).books.find(
+      (book) => book.id === script.resource.id
+    )!;
+    expect(prepared?.bookType).toBe("script");
+    if (prepared?.bookType !== "script")
+      throw new Error("Expected script book");
+    expect(prepared.adaptationSource).toMatchObject({
+      storyBlockPackId: pack.packId,
+      preparedPackRevision: 7
+    });
+    const records = await f.catalog.readDocument({
+      projectId: script.resource.id,
+      target: "document",
+      documentId: "adaptation_sources"
+    });
+    expect(records.content).toContain("城门起火");
+    expect(records.content).toContain("青龙");
+    expect(records.content).toContain("发现火势 → 救人 → 得知新线索");
+    expect(records.content).not.toContain("第1章章卡：父女重逢。");
+  });
+
+  it("retries a temporarily unavailable long-book handoff without duplicating pack events", async () => {
+    const f = await fixture();
+    const pack = {
+      packId: "mixed-pack",
+      title: "混合来源",
+      revision: 3,
+      blocks: [],
+      source: {}
+    } as unknown as import("@maomaoxiezuo/contracts").StoryBlockPack;
+    const script = await f.catalog.createScriptBook(
+      {
+        title: "混合来源剧本",
+        genre: "悬疑",
+        adaptation: {
+          source: {
+            storyBlockPackId: pack.packId,
+            bookId: f.source.book.id,
+            title: pack.title
+          },
+          planningNotes: ""
+        }
+      },
+      f.root
+    );
+    const storyBlocks = { getPack: async () => pack };
+    await prepareScriptAdaptationWorkspace(
+      f.catalog,
+      {
+        getWorkspaceIndex: async () => {
+          throw new Error("long book unavailable");
+        },
+        readDocument: async () => {
+          throw new Error("long book unavailable");
+        }
+      },
+      script.resource.id,
+      storyBlocks
+    );
+    const partial = (await f.catalog.snapshot()).books.find(
+      (book) => book.id === script.resource.id
+    );
+    expect(partial?.bookType).toBe("script");
+    if (partial?.bookType !== "script") throw new Error("Expected script book");
+    expect(partial.adaptationSource).toMatchObject({
+      preparedPackRevision: 3
+    });
+    expect(partial.adaptationSource?.preparedSourceUpdatedAt).toBeUndefined();
+    await prepareScriptAdaptationWorkspace(
+      f.catalog,
+      f.longs,
+      script.resource.id,
+      storyBlocks
+    );
+    const completed = (await f.catalog.snapshot()).books.find(
+      (book) => book.id === script.resource.id
+    );
+    expect(completed?.bookType).toBe("script");
+    if (completed?.bookType !== "script")
+      throw new Error("Expected script book");
+    const latestSourceIndex = await f.longs.getWorkspaceIndex({
+      bookId: f.source.book.id
+    });
+    expect(completed.adaptationSource?.preparedSourceUpdatedAt).toBe(
+      latestSourceIndex.workspaceIndex.updatedAt
+    );
+    expect(completed.adaptationSource?.preparedPackRevision).toBe(3);
+    expect(completed.characterStructure.format).toBe("list");
+    const supplemental = await f.catalog.readDocument({
+      projectId: script.resource.id,
+      target: "document",
+      documentId: "adaptation_sources_long_book"
+    });
+    expect(supplemental.content).toContain("父女重逢");
+    expect(supplemental.content.match(/## 原著人物资料/gu)).toHaveLength(1);
+  });
+
   it("persists full source cards, plot, foreshadowing and chapter cards in native screenplay locations without copying prose", async () => {
     const f = await fixture();
     await f.prepare();

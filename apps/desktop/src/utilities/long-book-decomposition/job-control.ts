@@ -14,7 +14,10 @@ import { resolveDecompositionConflict } from "./conflicts";
 import type { DecompositionService } from "./service";
 import { requeueDecompositionUnit } from "./unit-retry";
 import { readDecompositionCards } from "./query-records";
-import { replanDecompositionRegistry } from "./workflow";
+import {
+  prepareChronicleStitchBatches,
+  replanDecompositionRegistry
+} from "./workflow";
 import { settleDecompositionRegistryMerge } from "./submission-staging";
 
 const tokens = (value: number) => value.toLocaleString("zh-CN");
@@ -35,7 +38,11 @@ export async function controlDecompositionJob(
 ) {
   const job = await service.state.load(input.jobId);
   if (input.action === "set-writing-intent") {
-    if (job.status !== "completed" || job.phase !== "done")
+    if (
+      job.mode === "story-blocks" ||
+      job.status !== "completed" ||
+      job.phase !== "done"
+    )
       throw new Error("请先完成拆书，再切换后续写作用途。");
     if (!input.writingIntent) throw new Error("请选择后续写作用途。");
     job.writingIntent = input.writingIntent;
@@ -77,6 +84,7 @@ export async function controlDecompositionJob(
           () => service.state.save(job)
         );
     await service.recover(job, true);
+    await prepareChronicleStitchBatches(job, service.reader);
     if (job.phase === "registry")
       replanDecompositionRegistry(
         job,
@@ -110,7 +118,8 @@ export async function controlDecompositionJob(
         source.chapters.filter(
           ({ order }) =>
             order >= job.source.range.start && order <= job.source.range.end
-        )
+        ),
+        service.storyBlocks
       );
     }
     await copyReusedDecompositionRecords(
@@ -141,6 +150,7 @@ export async function controlDecompositionJob(
         : "idle";
     if (quota) job.lastError = input.error;
     delete job.activeAttemptId;
+    await prepareChronicleStitchBatches(job, service.reader);
     pauseOverUsage(job);
   } else if (input.action === "skip" || input.action === "retry") {
     if (job.status === "running") throw new Error("请先停止任务。");

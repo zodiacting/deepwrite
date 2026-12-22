@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   DEFAULT_DECOMPOSITION_PROFILE,
+  decompositionTargetKind,
   LongBookDecompositionJobSchema,
   splitDecompositionChunks,
   type LongBookAnalysisSource,
@@ -18,7 +19,9 @@ export async function decompositionFixture(
   mode: LongBookDecompositionJob["mode"],
   chapterCount = 3,
   chapterText?: (order: number) => string,
-  profile: LongBookDecompositionProfile = DEFAULT_DECOMPOSITION_PROFILE
+  profile: LongBookDecompositionProfile = DEFAULT_DECOMPOSITION_PROFILE,
+  chapterVolume = (order: number) =>
+    `第 ${Math.floor((order - 1) / 100) + 1} 卷`
 ) {
   const root = await realpath(
     await mkdtemp(join(tmpdir(), "deepwrite-decomposition-"))
@@ -37,7 +40,7 @@ export async function decompositionFixture(
       id: `source_chapter_${index + 1}`,
       order: index + 1,
       title: `第 ${index + 1} 章`,
-      volume: `第 ${Math.floor(index / 100) + 1} 卷`,
+      volume: chapterVolume(index + 1),
       sourceName: "合成书籍.txt",
       text:
         chapterText?.(index + 1) ?? `主角在第 ${index + 1} 章继续寻找铜铃。`,
@@ -85,7 +88,7 @@ export async function decompositionFixture(
     models: { reading: model, integration: model },
     chunks: splitDecompositionChunks(saved.chapters, model),
     targetSelection: {
-      kind: mode === "continuation" ? "long" : "material-group",
+      kind: decompositionTargetKind[mode],
       action: "create",
       title: "合成书籍拆解"
     },

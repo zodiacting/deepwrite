@@ -24,6 +24,8 @@ import {
   LONG_AGENTS_MD_MAX_CHARACTERS,
   longAgentsMdCharacterCount
 } from "./long-workspace";
+import { LongRewriteBlockStatusSchema } from "./long-workspace/rewrite-source";
+import { StoryBlockPackIdSchema } from "./story-blocks/schema";
 import {
   LONG_DOCUMENT_PAGE_DEFAULT_CHARACTERS,
   LONG_DOCUMENT_PAGE_MAX_CHARACTERS
@@ -460,6 +462,22 @@ export const LongUpdateBindingsInputSchema = z
 export type LongUpdateBindingsInput = z.infer<
   typeof LongUpdateBindingsInputSchema
 >;
+
+export const LongBindRewriteSourceInputSchema = z.object({
+  bookId: LongBookIdSchema,
+  packId: StoryBlockPackIdSchema
+}).strict();
+export const LongBindRewriteSourceResolvedInputSchema = LongBindRewriteSourceInputSchema.extend({ packTitle: z.string().trim().min(1).max(300) });
+export type LongBindRewriteSourceInput = z.infer<typeof LongBindRewriteSourceInputSchema>;
+export const LongUnbindRewriteSourceInputSchema = z.object({ bookId: LongBookIdSchema }).strict();
+export type LongUnbindRewriteSourceInput = z.infer<typeof LongUnbindRewriteSourceInputSchema>;
+export const LongUpdateRewriteBlockStateInputSchema = z.object({
+  bookId: LongBookIdSchema,
+  blockId: z.string().trim().min(1).max(256),
+  status: LongRewriteBlockStatusSchema.optional(),
+  note: z.string().max(1000).optional()
+}).strict();
+export type LongUpdateRewriteBlockStateInput = z.infer<typeof LongUpdateRewriteBlockStateInputSchema>;
 
 export const LongListBooksResultSchema = z
   .object({

@@ -100,5 +100,7 @@ export const loadBookIdentityPage = () =>
 export const loadLongMaterialPackPage = () =>
   import("../extras/long-material-pack/LongMaterialPackPage.vue");
 
+export const loadStoryBlockLibraryPage = () =>
+  import("../features/story-block-library/StoryBlockLibraryPage.vue");
 export const loadSmartFusion = () => import("./SmartFusion.vue");
 export const loadFusionIncubator = () => import("./FusionIncubator.vue");

@@ -47,7 +47,7 @@ export async function recoverDecompositionJob(
           job.target.baseRevision
         );
         job.target.baseRevision = durableRevision;
-      } else {
+      } else if (job.target.kind === "material-group") {
         for (const receipt of receipts)
           for (const ref of receipt.refs) {
             const current = job.target.baseRevisions[ref.projectId] ?? 0;
@@ -61,7 +61,9 @@ export async function recoverDecompositionJob(
       const projects =
         job.target.kind === "long"
           ? [job.target.bookId]
-          : Object.values(job.target.libraryIds);
+          : job.target.kind === "material-group"
+            ? Object.values(job.target.libraryIds)
+            : [];
       for (const [id, unit] of Object.entries(job.units)) {
         const awaitingReuse =
           job.reusedFromJobId &&

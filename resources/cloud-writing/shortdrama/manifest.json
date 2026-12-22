@@ -377,5 +377,44 @@
     "maomao-drama-screenplay": "1.0.8",
     "maomao-drama-quality-review": "1.0.8"
   },
-  "cloudDefaultsVersion": "1.0.2"
+  "cloudDefaultsVersion": "1.0.2",
+  "localCandidate": {
+    "status": "not-published",
+    "date": "2026-12-21",
+    "scope": "本地候选；不改变已发布云端版本，待确认样本使用授权后再发布",
+    "files": [
+      {
+        "bundle": "maomao-drama-screenplay",
+        "path": "references/screenplay-full-episode-anchor.md",
+        "source": "user-provided-local-sample",
+        "sourcePath": "用户本机提供样本/觉醒剧情后我不再强制小男友.docx（第1集及格式整理）",
+        "adaptedSha256": "0e728f3bec30ee985ca46613bfa19fec4dae731f80f590ce2ffb9658fa8cb932",
+        "adaptation": "完整一集风格锚点；从用户提供的本机优秀样本抽取并按项目 studio 格式规范化"
+      },
+      {
+        "bundle": "maomao-drama-screenplay",
+        "path": "references/screenplay-micro-examples.md",
+        "source": "user-provided-local-sample",
+        "sourcePath": "用户本机提供样本/觉醒剧情后我不再强制小男友.docx（第1集及格式整理）",
+        "adaptedSha256": "38dd73648311dc106ceb8d5759b1f100958cfff8ef9da107c35829cf1c0311e3",
+        "adaptation": "正确微场例；从用户提供的本机优秀样本抽取并按项目 studio 格式规范化"
+      },
+      {
+        "bundle": "maomao-drama-screenplay",
+        "path": "references/screenplay-style-profile.md",
+        "source": "user-provided-local-sample",
+        "sourcePath": "用户本机提供样本/觉醒剧情后我不再强制小男友.docx（第1集及格式整理）",
+        "adaptedSha256": "bd9ccf254d93babb3252952e2f6c3e4a00e2e064bccea6f7a08939a0ccff96d3",
+        "adaptation": "样本格式画像；总结可复用的动作—对白—反应组织方式"
+      },
+      {
+        "bundle": "maomao-drama-screenplay",
+        "path": "references/screenplay-anti-patterns.md",
+        "source": "user-provided-local-sample",
+        "sourcePath": "用户本机提供样本/觉醒剧情后我不再强制小男友.docx（第1集及格式整理）",
+        "adaptedSha256": "7c2b2fc001e924701795acb5a7fe1d9519e7cf3fcc61a9cac478cd556e040a40",
+        "adaptation": "反例与对应正确写法；确保反例不脱离正确输出方向"
+      }
+    ]
+  }
 }

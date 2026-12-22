@@ -1,3 +1,4 @@
+import { isChronicleStitchUnit } from "@maomaoxiezuo/contracts";
 import type { RuntimeSubagentDefinition } from "../../../subagent-types";
 
 export const DECOMPOSITION_ROLES = {
@@ -11,7 +12,11 @@ export const DECOMPOSITION_ROLES = {
   ],
   chronicler: [
     "分卷编年员",
-    "按因果组织剧情点，给出准确章节范围，保留转折、高潮和阶段结果。"
+    "按故事主序和因果组织剧情点，给出准确章节范围与 sourceEventRefs（用材料标注的 <chapterId>:<localId>），保留转折、高潮和阶段结果。只把相邻或连续跨章的同一事件合为一块；不同事件分别记录。startOrder、endOrder 为参与章节的首尾，填 chapterOrders 时须包含两端和实际参与的章节。meta 写人物 characters、冲突 conflict、钩子或兑现 hookOrPayoff、转折 turnSummary、标签 tags。"
+  ],
+  stitcher: [
+    "编年缝合员",
+    "只依据相邻编年段的交界简报，判断同一连续事件是否因分段或分卷被截开。用 write_chronicle_stitch 提交 merges，pointRefs 沿用原始 unitId 和从 0 开始的 pointIndex；同一剧情点只能出现一次。合写标题、摘要和适用元信息。相似主题、人物或伏笔不足以证明是同一事件；无把握时提交 merges: []。"
   ],
   plot_architect: [
     "剧情架构师",
@@ -47,6 +52,7 @@ export function decompositionRole(unitId: string): DecompositionRole {
   if (unitId.startsWith("chunk:") || unitId.startsWith("reading:"))
     return "reader";
   if (unitId.startsWith("registry:")) return "registrar";
+  if (isChronicleStitchUnit(unitId)) return "stitcher";
   if (unitId.startsWith("chronicle:")) return "chronicler";
   if (unitId.startsWith("plot:")) return "plot_architect";
   if (unitId.startsWith("character:") || unitId.startsWith("character-volume:"))

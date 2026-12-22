@@ -29,6 +29,7 @@ export function decompositionOutputGuidance(
       ? "只对候选簇给出决定，一次提交。"
       : "本分片的计划一次提交，只写需要的决定，不要罗列无需处理的编号。",
     chronicler: `${perCall}剧情点多时分批：每批最多 ${Math.max(5, Math.floor(prose / 300))} 个，前几批带 batch_mode=partial，summary 放在最后一批。`,
+    stitcher: "只提交有原文简报支持的缝合决议，一次提交。",
     plot_architect: `${perCall}伏笔线每批最多 ${batch("foreshadowingLine")} 条，超过就分批：前几批带 batch_mode=partial，最后一批不带；分卷多时主线同样分批，前几批只交 volumes，content 与 gimmick 放在最后一批。`,
     character_archivist: perCall,
     world_archivist: `${perCall}设定条目每批最多 ${batch("worldItem")} 条，超过就分批：前几批带 batch_mode=partial，overview 放在最后一批。`,

@@ -1,4 +1,5 @@
 export default {
+  storyBlockLibrary: "Story block library",
   smartFusion: "Story fusion",
   incubator: "Idea incubator",
   writingGuide: "Writing guide",

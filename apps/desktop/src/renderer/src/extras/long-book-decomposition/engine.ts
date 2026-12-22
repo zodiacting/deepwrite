@@ -170,7 +170,11 @@ export function createDecompositionEngine(
         if (!unitIds.length) {
           const previous: LongBookDecompositionJob["phase"] = current.phase;
           await control("advance");
-          if (job.value?.phase === previous) break;
+          if (
+            job.value?.phase === previous &&
+            !readyDecompositionUnitIds(job.value).length
+          )
+            break;
           continue;
         }
         const phase = current.phase as

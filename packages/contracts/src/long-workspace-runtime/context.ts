@@ -15,6 +15,7 @@ import {
 } from "./worldbuilding";
 import { LongCharacterFocusSnapshotSchema } from "./character";
 import { LongPlotFocusSnapshotSchema } from "./plot";
+import { LongRewriteSourceSchema } from "../long-workspace/rewrite-source";
 
 export const LongWorkspaceRuntimeContextSchema = z
   .object({
@@ -34,6 +35,7 @@ export const LongWorkspaceRuntimeContextSchema = z
       .string()
       .max(LONG_AGENTS_MD_MAX_CHARACTERS * 2)
       .optional()
+    ,rewriteSource: LongRewriteSourceSchema.optional()
   })
   .strict()
   .superRefine((value, context) => {

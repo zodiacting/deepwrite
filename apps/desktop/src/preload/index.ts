@@ -14,6 +14,7 @@ import { imageModels } from "./image-models-api";
 import { externalControl } from "./external-control-api";
 import { bookIdentity } from "./book-identity-api";
 import { longMaterialPack } from "./long-material-pack-api";
+import { storyBlockLibrary } from "./story-block-library-api";
 import { libraryPackage } from "./library-package-api";
 import { storageSettings } from "./storage-settings-api";
 import { textContextMenu } from "./text-context-menu-api";
@@ -1027,6 +1028,7 @@ const api: MaomaoxiezuoApi = {
   imageModels,
   bookIdentity,
   longMaterialPack,
+  storyBlockLibrary,
   libraryPackage,
   storageSettings,
   voice,

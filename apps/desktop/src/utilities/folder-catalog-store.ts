@@ -1737,7 +1737,9 @@ export class FolderCatalogStore {
       if (
         input.adaptationSource &&
         (manifest.bookType !== "script" ||
-          manifest.adaptationSource?.bookId !== input.adaptationSource.bookId)
+          !manifest.adaptationSource ||
+          manifest.adaptationSource.bookId !== input.adaptationSource.bookId ||
+          manifest.adaptationSource.storyBlockPackId !== input.adaptationSource.storyBlockPackId)
       )
         throw new Error(
           "Only the saved screenplay source association can be refreshed."
@@ -1753,6 +1755,7 @@ export class FolderCatalogStore {
               adaptationSource: {
                 ...input.adaptationSource,
                 preparedAt: manifest.adaptationSource?.preparedAt,
+                preparedPackRevision: manifest.adaptationSource?.preparedPackRevision,
                 preparedSourceUpdatedAt:
                   manifest.adaptationSource?.preparedSourceUpdatedAt
               }

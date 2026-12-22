@@ -4,6 +4,7 @@ import {
   type LongBookAnalysisSource,
   type LongBookDecompositionJob
 } from "@maomaoxiezuo/contracts";
+import { resolveChapterEventRanges } from "./event-range-resolver";
 import { locateDecompositionExcerpt } from "./excerpt-match";
 
 type ReadingData = Extract<DecompositionSubmissionData, { kind: "reading" }>;
@@ -64,6 +65,20 @@ function canonicalReading(
         {
           ...reading,
           title: chapter.title,
+          chapterEvents: resolveChapterEventRanges(
+            chapter.id,
+            chapter.order,
+            chapter.text,
+            reading.chapterEvents,
+            {
+              ...(chunk.segment ? { segment: chunk.segment } : {}),
+              fallback: {
+                title:
+                  chapter.title.trim().slice(0, 120) || `第${chapter.order}章`,
+                summary: reading.summary
+              }
+            }
+          ),
           ...(chunk.segment ? { segmentIndex: chunk.segment.index } : {})
         }
       ],
@@ -118,13 +133,30 @@ export function canonicalDecompositionEvidence(
     if (
       !chunks.length ||
       asset.points.some(
-        ({ startOrder, endOrder }) =>
+        ({ startOrder, endOrder, chapterOrders }) =>
           startOrder > endOrder ||
           startOrder < chunks[0]!.startOrder ||
-          endOrder > chunks.at(-1)!.endOrder
+          endOrder > chunks.at(-1)!.endOrder ||
+          (chapterOrders?.length &&
+            (Math.min(...chapterOrders) !== startOrder ||
+              Math.max(...chapterOrders) !== endOrder))
       )
     )
       throw new Error("编年段的剧情点范围超出分配的阅读块。");
+    const points = asset.points.map(
+      ({
+        blockId: _blockId,
+        ranges: _ranges,
+        scopeKind: _scopeKind,
+        ...point
+      }) => point
+    );
+    if (data.kind === "asset-part")
+      return { kind: "asset-part", asset: { ...asset, points } };
+    return {
+      kind: "asset",
+      asset: { ...asset, summary: asset.summary!, points }
+    };
   }
   if (asset.kind === "foreshadowing") {
     for (const beat of asset.lines.flatMap(({ beats }) => beats)) {

@@ -10,6 +10,7 @@ import {
 import { raw, turn } from "../extras/plot-fusion/plotFusion.test-support";
 import { uiMessage } from "../ui-feedback";
 import SmartFusion from "./SmartFusion.vue";
+import type { StoryBlockPackLaunch } from "../extras/plot-fusion/usePlotFusionPicker";
 import { draggingItem } from "../extras/plot-fusion/plotFusionDrag";
 
 vi.mock("./StreamedContent.vue", () => ({
@@ -51,7 +52,12 @@ async function tick() {
   await new Promise((resolve) => setTimeout(resolve, 0));
   await nextTick();
 }
-async function mount(existing = false, contextWindow = 128000) {
+async function mount(
+  existing = false,
+  contextWindow = 128000,
+  initialPackLaunch?: StoryBlockPackLaunch,
+  beforeMount?: (api: ReturnType<typeof fusionApi>["plotFusion"]) => void
+) {
   const {
     api,
     run,
@@ -62,6 +68,7 @@ async function mount(existing = false, contextWindow = 128000) {
     plotFusion,
     longBookAnalysis
   } = fusionApi(existing);
+  beforeMount?.(plotFusion);
   const onIncubate = vi.fn(),
     onClose = vi.fn();
   const confirm = vi.fn(() => true);
@@ -89,7 +96,8 @@ async function mount(existing = false, contextWindow = 128000) {
     api,
     settings,
     onIncubate,
-    onClose
+    onClose,
+    initialPackLaunch
   });
   cleanup.push(() => view.app.unmount());
   const nodes = view.nodes;
@@ -495,26 +503,81 @@ it("imports TXT and folders and resolves the versioned block for every source ty
     text: "启程。"
   });
 });
-it("shows official material as event cards and adds the event with its chapter evidence", async () => {
+it("shows official event cards and adds the selected chapter range with its full-text evidence", async () => {
   const ui = await mount();
+  await ui.click("新建");
   await ui.click("官方参考书库");
   await ui.click("官方事件书");
   expect(ui.text()).toContain("官方事件目录");
   expect(ui.text()).toContain("渡口封锁");
   expect(ui.text()).toContain("事件正文随卡携带");
-  expect(ui.text()).not.toContain("起始章");
-  expect(ui.text()).not.toContain("结束章");
-  await ui.click("加入剧情树");
-  await ui.click("新建");
-  const saved = ui.db.get("work0")!;
-  const official = Object.values(saved.blocks).find(
-    (item) => item.sourceRef.kind === "reference"
+  expect(ui.text()).toContain("按章节范围兜底");
+  expect(ui.button("1. 章1", "起始章")).toBeDefined();
+  expect(ui.button("1. 章1", "结束章")).toBeDefined();
+  await ui.click("3. 章3", "起始章");
+  await ui.click("4. 章4", "结束章");
+  const fallbackCard = ui
+    .nodes()
+    .find(
+      (node) =>
+        node.tag === "article" &&
+        String(node.props.class).includes("pf-range-fallback")
+    );
+  expect(fallbackCard).toBeDefined();
+  const setData = vi.fn();
+  const transfer = { setData, effectAllowed: "" };
+  activate(fallbackCard!, "onDragstart", { dataTransfer: transfer });
+  expect(setData).toHaveBeenCalledWith(
+    "application/x-plot-fusion-block",
+    expect.stringContaining('"chapterId":"c2"')
   );
-  expect(official?.sourceRef).toMatchObject({
-    kind: "reference",
-    ranges: [{ chapterId: "c0" }, { chapterId: "c1" }]
+  expect(JSON.parse(setData.mock.calls[0]![1])).toMatchObject({
+    sourceRef: {
+      kind: "reference",
+      chapterLabel: "第3–4章",
+      ranges: [{ chapterId: "c2" }, { chapterId: "c3" }]
+    }
   });
-  expect(saved.tree[0]?.rawTextOverride).toBe("force_on");
+  activate(fallbackCard!, "onDragend");
+  expect(draggingItem.value).toBeUndefined();
+  await ui.click("加入剧情树", "按章节范围兜底");
+  expect(ui.plotFusion.previewBlock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      sourceRef: expect.objectContaining({
+        kind: "reference",
+        chapterLabel: "第3–4章",
+        ranges: [
+          {
+            chapterId: "c2",
+            startCodePoint: 0,
+            endCodePoint: 10,
+            sha256: expect.any(String)
+          },
+          {
+            chapterId: "c3",
+            startCodePoint: 0,
+            endCodePoint: 10,
+            sha256: expect.any(String)
+          }
+        ]
+      })
+    })
+  );
+  await ui.click("新建");
+  const saved = [...ui.db.values()].find((session) =>
+    Object.values(session.blocks).some(
+      (item) => item.sourceRef.kind === "reference" && !item.sourceRef.cardId
+    )
+  )!;
+  const rangeBlock = Object.values(saved.blocks).find(
+    (item) => item.sourceRef.kind === "reference" && !item.sourceRef.cardId
+  );
+  expect(rangeBlock?.sourceRef).toMatchObject({
+    kind: "reference",
+    chapterLabel: "第3–4章",
+    ranges: [{ chapterId: "c2" }, { chapterId: "c3" }]
+  });
+  expect(saved.tree).toHaveLength(1);
   expect(ui.plotFusion.previewBlock).toHaveBeenCalledTimes(1);
 });
 it("rejects an old run before acceptance and aborts only the accepted conversation", async () => {
@@ -720,4 +783,88 @@ it("handles malformed block drop JSON without throwing and clears shared drag st
     })
   ).not.toThrow();
   expect(draggingItem.value).toBeUndefined();
+});
+
+it("waits for the cold-start session before bringing selected blocks into fusion", async () => {
+  const success = vi.spyOn(uiMessage, "success");
+  let finishLoading!: () => void;
+  const sessionGate = new Promise<void>((resolve) => {
+    finishLoading = resolve;
+  });
+  const ui = await mount(
+    false,
+    128000,
+    {
+      packId: "private-pack",
+      packRevision: 4,
+      blockIds: ["original-block"],
+      token: 1
+    },
+    (api) => {
+      const listSessions = api.listSessions;
+      vi.spyOn(api, "listSessions").mockImplementation(async () => {
+        await sessionGate;
+        return listSessions();
+      });
+    }
+  );
+  expect(ui.plotFusion.listSessions).toHaveBeenCalledOnce();
+  expect(ui.plotFusion.listChapters).not.toHaveBeenCalled();
+  expect(success).not.toHaveBeenCalled();
+  finishLoading();
+  await vi.waitFor(
+    () => {
+      expect(ui.plotFusion.listChapters).toHaveBeenCalledWith({
+        kind: "story_block_pack",
+        packId: "private-pack"
+      });
+      expect(ui.text()).toContain("我的剧情块集");
+      expect(ui.text()).toContain("事件片段");
+      expect(ui.text()).toContain("门锁被换");
+      expect(ui.text()).toContain("门卫");
+      const saved = ui.db.get("work0");
+      expect(saved?.tree).toHaveLength(1);
+      expect(saved?.tree[0]).toMatchObject({
+        blockId: "pack-fusion-block",
+        rawTextOverride: "force_on"
+      });
+    },
+    { timeout: 1500 }
+  );
+  expect(ui.plotFusion.listChapters).toHaveBeenCalledOnce();
+  expect(success).toHaveBeenCalledExactlyOnceWith("已加入 1 个剧情块。");
+});
+
+it("opens the linked pack for browsing without adding blocks", async () => {
+  const success = vi.spyOn(uiMessage, "success");
+  const ui = await mount(false, 128000, { packId: "private-pack", token: 1 });
+  await vi.waitFor(() => {
+    expect(ui.button("我的剧情块集")?.props["aria-pressed"]).toBe(true);
+    expect(ui.text()).toContain("门锁被换");
+  });
+  expect(ui.plotFusion.listChapters).toHaveBeenCalledExactlyOnceWith({
+    kind: "story_block_pack",
+    packId: "private-pack"
+  });
+  expect(ui.db.get("work0")?.tree).toEqual([]);
+  expect(ui.plotFusion.updateSession).not.toHaveBeenCalled();
+  expect(success).not.toHaveBeenCalled();
+});
+
+it("opens the latest pack without adding stale selections to the tree", async () => {
+  const warning = vi.spyOn(uiMessage, "warning");
+  const ui = await mount(false, 128000, {
+    packId: "private-pack",
+    packRevision: 3,
+    blockIds: ["original-block"],
+    token: 1
+  });
+  await vi.waitFor(() => {
+    expect(ui.text()).toContain("门锁被换");
+    expect(warning).toHaveBeenCalledExactlyOnceWith(
+      "剧情块集已更新，请确认最新内容后再加入。"
+    );
+  });
+  expect(ui.db.get("work0")?.tree).toEqual([]);
+  expect(ui.plotFusion.updateSession).not.toHaveBeenCalled();
 });

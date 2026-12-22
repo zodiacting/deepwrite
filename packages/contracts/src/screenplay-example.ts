@@ -38,12 +38,151 @@ export const SCREENPLAY_DELIVERY_EXAMPLE = `【正文格式与信息密度示例
 △周成合上材料，按住封皮。
 △笔从周成手边滚到柜台边。
 周成：你先别给你爸打电话。
-（本集完）
-`;
+（本集完）`;
+
+/**
+ * A complete-episode style anchor selected from the user-provided local samples.
+ * It is a private craft reference, not story facts. The scene numbering, cast
+ * lists and voice markers are normalized to the project's studio contract while
+ * preserving the sample's action/dialogue density and reaction pattern.
+ */
+export const FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR = `【完整剧本风格锚点：仅学习写法，禁止复制内容】
+以下是一整集完整剧本参考。只学习场景组织、动作—对白—反应的展开密度、人物首次出现方式、闪回/幻境的进出、OS/VO 的使用和集末落点。
+不得复制其中的姓名、设定、地名、道具、事件、台词、集号或独特句式；当前作品的原著事实、人物状态和制作设置永远优先。
+
+第1集
+场1-1 夜 内 滨城/胡玫玫公寓·卧室
+人物：胡玫玫 北辰
+△暖黄灯光下，卧室氛围暧昧，落地窗外是滨城璀璨夜景。
+△一双白皙纤细的手，指尖轻佻地抬起男人的下巴。
+△胡玫玫明艳妩媚，头顶两只毛茸茸的狐耳，身后一条蓬松红尾；她跨坐在北辰身上，红尾得意地轻晃。
+△字幕：胡玫玫 红狐/特殊管理局外勤
+△字幕：北辰 北极白狼/北溟家族第一继承人
+胡玫玫（眼波流转，笑）：小狗狗，今晚……你可跑不掉了。
+△北辰偏过头，耳尖泛红，声音清冷。
+北辰：胡玫玫，放开。
+△胡玫玫眨了眨眼，唇角勾起，画外声响起。
+胡玫玫（OS）：我叫胡玫玫，本体红狐狸。三个月前出任务，我在山里捡到这只奄奄一息的白毛小狗。
+
+【闪回】
+场1-2 夜 外 深山/密林（雨）
+人物：胡玫玫
+△深山雨夜，电闪雷鸣，大雨倾盆，泥泞山路湿滑。
+△泥地里，一只脏兮兮、浑身是伤的白色小狗蜷缩着，气息微弱，发出低低的呜咽。
+△一束手电光扫来，胡玫玫撑伞、披着雨衣俯身，看清小狗，眼神一软。
+胡玫玫（心疼，轻声）：哎哟，怎么伤成这样……
+△她不顾泥泞，小心翼翼将小白狗抱进怀里，用雨衣裹紧，红尾在雨里焦急地甩。
+胡玫玫（抱紧，急声）：撑住，我带你回家！
+
+场1-3 夜 内 滨城/胡玫玫公寓·浴室
+人物：胡玫玫 北辰
+△浴室里水汽氤氲，温水哗哗流淌。
+△胡玫玫小心翼翼给小白狗冲洗那身打结的白毛，污泥顺着水流褪去。
+△洗干净的小白狗浑身雪白，趴在浴缸边，忽然轻轻一抖。
+△“嗡”地一道白光闪过，小狗的身形开始变化。
+△白光中，一个身形高大、俊美逼人的男人显现出来，湿漉漉的白发贴在额前。
+△胡玫玫瞪大眼睛，手里的花洒“哐当”掉在地上，红尾“唰”地整个炸开。
+胡玫玫（咽口水，搓手，坏笑）：救命之恩……当然要以身相许啦～
+
+【闪回结束，回到卧室】
+场1-4 夜 内 滨城/胡玫玫公寓·卧室
+人物：胡玫玫 北辰
+△胡玫玫跨坐在北辰身上，从枕边摸出一根小皮鞭，在掌心轻轻一敲。
+胡玫玫（凑近，气息撩人）：以前那些都腻了，今晚咱们玩点新花样，嗯？
+△北辰眸光微沉，手腕被她用丝巾松松缠着，却没有真的用力挣。
+北辰：别闹。
+胡玫玫（OS，得意）：瞧瞧，又嘴硬，半推半就，傲娇罢了，我还能不知道你？
+△她俯身，正要吻下去——突然浑身一僵，抱住头，瞳孔骤缩。
+胡玫玫：唔——！
+
+【幻境】
+场1-5 夜 内 幻境
+人物：胡玫玫 北辰 雪菲 机械音
+△一头巨大的北极白狼立于巍峨豪门之巅，仰天长啸。
+△一只优雅的雪豹缓步走来，与白狼并肩而立。
+△白狼与雪豹幻化成人，雪菲亲昵地倚在北辰怀中，北辰的手揽着她的腰肢。
+△字幕：雪菲 雪豹
+△画面急转，昏暗地下赌场里，胡玫玫被人狠狠推搡，跌倒在凌乱的床上，唇角溢血。
+【VO】机械音：胡玫玫，恶毒女配，强占男主，终被报复，扔入地下赌场，一尸两命，惨死。
+
+【幻境结束，回到卧室】
+场1-6 夜 内 滨城/胡玫玫公寓·卧室
+人物：胡玫玫 北辰
+△胡玫玫脸色惨白，冷汗涔涔，手里的皮鞭“啪”地掉在床上。
+△她低头，难以置信地看着身下的北辰，声音发颤。
+胡玫玫（OS，崩溃）：北极白狼……北溟继承人？所以他不是傲娇，是真的厌恶我，是真的……想要我的命？！
+△北辰察觉异样，微微蹙眉。
+北辰：你又在玩什么把戏？
+△胡玫玫如触电般，猛地从他身上连滚带爬地退开，连连摆手。
+胡玫玫（语无伦次）：我错了！以前都是我错了！我发誓，再也不强迫你了！
+△北辰看着她，清冷的眸子里闪过一丝不易察觉的错愕。`;
+
+/** Positive micro-examples extracted and normalized from the supplied samples. */
+export const SCREENPLAY_STYLE_MICRO_EXAMPLES = [
+  {
+    key: "firstAppearance",
+    title: "首次出场同时给出辨识信息",
+    body: `△胡玫玫明艳妩媚，头顶两只毛茸茸的狐耳，身后一条蓬松红尾；她跨坐在北辰身上，红尾得意地轻晃。\n△字幕：胡玫玫 红狐/特殊管理局外勤`,
+    note: "外形、状态、动作和必要身份在可拍画面中完成，不写完整人物小传。"
+  },
+  {
+    key: "reactionAfterDialogue",
+    title: "对白之后必须有反应",
+    body: `周成：材料留下。缺一张也办不了。\n沈宁：你当面点。\n\n△周成的笔悬在纸上。`,
+    note: "反应改变现场压力，不能只让人物轮流说话。"
+  },
+  {
+    key: "subtext",
+    title: "嘴上否认，动作暴露真实情绪",
+    body: `陶青：省了，我赶车。\n△陶青退了半步，右手背到身后，摸了两次才摸到门把。\n许朗：钥匙呢？`,
+    note: "动作不是复述对白，而是暴露人物真正的选择和情绪。"
+  },
+  {
+    key: "voiceSource",
+    title: "画外声写清声源",
+    body: `【VO】机械音：胡玫玫，恶毒女配，强占男主，终被报复。`,
+    note: "VO 必须有明确声源；环境声音可以写成【VO】急促的脚步声。"
+  },
+  {
+    key: "memoryReturn",
+    title: "回忆必须标明返回位置",
+    body: `【闪回】\n……\n【闪回结束，回到卧室】\n场1-4 夜 内 滨城/胡玫玫公寓·卧室`,
+    note: "让观众知道何时离开当前时空、何时回到当前场。"
+  },
+  {
+    key: "actionChoice",
+    title: "用动作完成选择",
+    body: `△沈宁把空白回执放在窗台上。\n沈宁（看着周成）：我不堵门。你签完，我就走。\n△周成的笔悬在纸上。`,
+    note: "动作让人物的谈判策略和对方的迟疑可见。"
+  },
+  {
+    key: "emotionAction",
+    title: "把抽象情绪改成可表演动作",
+    body: `△胡玫玫脸色惨白，冷汗涔涔，手里的皮鞭“啪”地掉在床上。`,
+    note: "不写‘她很震惊’，而是写脸色、冷汗和物件掉落。"
+  },
+  {
+    key: "completeExchange",
+    title: "关键冲突写完整来回",
+    body: `周成：今天不收材料，明天再来。\n沈宁：昨天你让我今天来。\n△周成把门边“受理截止：今日十二点”的通知翻了个面。\n沈宁：还有七分钟。你收不收，先把这句话写在回执上。`,
+    note: "冲突包含发起、反击、动作证据和新的压力。"
+  },
+  {
+    key: "episodeHook",
+    title: "集末停在关系或信息变化上",
+    body: `△北辰看着她，清冷的眸子里闪过一丝不易察觉的错愕。`,
+    note: "集末保护已发生的关系推进，不凭空新增支线。"
+  },
+  {
+    key: "subtitle",
+    title: "字幕只揭示必要信息",
+    body: `△字幕：胡玫玫 红狐/特殊管理局外勤\n△字幕：北辰 北极白狼/北溟家族第一继承人`,
+    note: "同一信息只揭示一次，不在场头、字幕和对白中重复解释。"
+  }
+] as const;
 
 /** UI locale does not select a different screenplay submission syntax. */
-export const SCREENPLAY_DELIVERY_EXAMPLE_EN = `The following original Chinese excerpt demonstrates the required submission syntax. UI language does not change its headings, cast line, subtitles or ending. It is a craft sample, not facts of the user's work or a complete-episode length target.
-${SCREENPLAY_DELIVERY_EXAMPLE}`;
+export const SCREENPLAY_DELIVERY_EXAMPLE_EN = `The following original Chinese excerpt demonstrates the required submission syntax. UI language does not change its headings, cast line, subtitles or ending. It is a craft sample, not facts of the user's work or a complete-episode length target.\n${SCREENPLAY_DELIVERY_EXAMPLE}`;
 
 /** Independent, rewritten scenes. The preview and the script agent use identical pages. */
 export const STUDIO_SCENE_EXAMPLES = [

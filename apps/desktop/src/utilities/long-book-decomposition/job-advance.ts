@@ -2,10 +2,13 @@ import type { LongBookDecompositionJob } from "@maomaoxiezuo/contracts";
 import { readDecompositionCards, readDecompositionRegistry } from "./query";
 import { assertDecompositionMaterialCapacity } from "./capacity";
 import {
+  emptyDecompositionRegistry,
   planDecompositionRegistry,
   planDecompositionIntegration,
-  planDecompositionReview
+  planDecompositionReview,
+  prepareChronicleStitchBatches
 } from "./workflow";
+import { completeStoryBlocks } from "./story-blocks-target";
 import { finalizeDecomposition } from "./completion-service";
 import type { DecompositionService } from "./service";
 import { decompositionErrorMessage } from "./error-message";
@@ -19,6 +22,10 @@ export async function advanceDecompositionJob(
   if (job.status === "running") throw new Error("请等待当前工作包结束。");
   if (job.phase === "registry")
     await settleDecompositionRegistryMerge(service, job);
+  if (await prepareChronicleStitchBatches(job, service.reader)) {
+    await service.state.save(job);
+    return job;
+  }
   const remaining = Object.values(job.units).filter(
     (unit) =>
       unit.phase === job.phase && !["done", "skipped"].includes(unit.status)
@@ -36,7 +43,9 @@ export async function advanceDecompositionJob(
       await readDecompositionRegistry(job, service.reader)
     );
   if (job.phase === "read") {
-    if (job.units["registry:merge"]?.status === "done") {
+    if (job.mode === "story-blocks")
+      planDecompositionIntegration(job, emptyDecompositionRegistry());
+    else if (job.units["registry:merge"]?.status === "done") {
       job.phase = job.autoContinue ? "integrate" : "registry_review";
       if (job.autoContinue)
         planDecompositionIntegration(
@@ -57,9 +66,11 @@ export async function advanceDecompositionJob(
         await readDecompositionRegistry(job, service.reader),
         await readDecompositionCards(job, service.reader)
       );
-  } else if (job.phase === "integrate") planDecompositionReview(job);
-  else if (job.phase === "review") job.phase = "finalize";
-  if (job.phase === "integrate")
+  } else if (job.phase === "integrate") {
+    if (job.mode === "story-blocks") job.phase = "finalize";
+    else planDecompositionReview(job);
+  } else if (job.phase === "review") job.phase = "finalize";
+  if (job.phase === "integrate" && job.mode !== "story-blocks")
     await assertDecompositionMaterialCapacity(
       job,
       service.catalog,
@@ -72,7 +83,25 @@ export async function advanceDecompositionJob(
         service.state,
         service.longs,
         service.catalog,
-        service.reader
+        service.reader,
+        {
+          completeStoryBlocks: async () => {
+            if (
+              job.mode === "story-blocks" ||
+              Object.keys(job.units).some(
+                (id) =>
+                  id.startsWith("chronicle:") &&
+                  job.units[id]?.status === "done"
+              )
+            )
+              await completeStoryBlocks(
+                job,
+                service.storyBlocks,
+                service.reader,
+                (await service.source(job)).chapters
+              );
+          }
+        }
       );
     } catch (error) {
       job.status = "failed";

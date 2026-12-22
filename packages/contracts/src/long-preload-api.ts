@@ -25,6 +25,9 @@ import type {
   LongSearchInput,
   LongSearchResult,
   LongUpdateBindingsInput,
+  LongBindRewriteSourceInput,
+  LongUnbindRewriteSourceInput,
+  LongUpdateRewriteBlockStateInput,
   LongWorkspaceIndexResult,
   LongWriteDocumentInput,
   LongWriteDocumentResult,
@@ -66,6 +69,9 @@ export interface LongPreloadApi {
   open(input: LongOpenBookInput): Promise<LongOpenBookResult>;
   rename(input: LongRenameBookInput): Promise<LongOpenBookResult>;
   updateBindings(input: LongUpdateBindingsInput): Promise<LongOpenBookResult>;
+  bindRewriteSource(input: LongBindRewriteSourceInput): Promise<LongOpenBookResult>;
+  unbindRewriteSource(input: LongUnbindRewriteSourceInput): Promise<LongOpenBookResult>;
+  updateRewriteBlockState(input: LongUpdateRewriteBlockStateInput): Promise<LongOpenBookResult>;
   openExisting(): Promise<LongOpenBookResult | null>;
   getWorkspaceIndex(
     input: LongOpenBookInput

@@ -37,6 +37,8 @@ export function buildWorkspaceFeatureModule(
         runtimeAvailable: Boolean(options.api()),
         authoring: options.features.subagentAuthoring.controller.value
       };
+    case "story-block-library":
+      return { kind: feature };
     case "directory":
       return {
         kind: "directory",

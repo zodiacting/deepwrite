@@ -1,10 +1,11 @@
 import { queryAll } from "./faux-query";
 import { Type } from "@earendil-works/pi-ai";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import type {
-  DecompositionReadingCard,
-  DecompositionSubmissionData,
-  ExtrasAgentResolvedTaskOf
+import {
+  isChronicleStitchUnit,
+  type DecompositionReadingCard,
+  type DecompositionSubmissionData,
+  type ExtrasAgentResolvedTaskOf
 } from "@maomaoxiezuo/contracts";
 import type { ExtrasAgentRunServices } from "../../definition";
 import { defineStrictTool } from "../../tools/analysis-inputs";
@@ -127,6 +128,11 @@ export function fauxDecompositionTool(
                   })),
             ignored: []
           }
+        };
+      } else if (isChronicleStitchUnit(unitId)) {
+        data = {
+          kind: "asset",
+          asset: { kind: "chronicle-stitch", merges: [] }
         };
       } else if (unitId.startsWith("review:")) {
         data = {

@@ -106,6 +106,7 @@ export * from "./window-frame";
 
 export * from "./book-identity";
 export * from "./long-material-pack";
+export * from "./story-blocks";
 export * from "./library-package";
 export * from "./image-models";
 export * from "./https-base-url";
@@ -128,11 +129,15 @@ export * from "./book-images";
 
 export {
   AI_DRAMA_DELIVERY_SCOPE,
-  AI_DRAMA_BODY_REQUIREMENTS
+  AI_DRAMA_BODY_REQUIREMENTS,
+  STUDIO_DRAMA_BODY_REQUIREMENTS,
+  CLASSIC_DRAMA_BODY_REQUIREMENTS
 } from "./screenplay-delivery";
 export {
   STUDIO_SCENE_EXAMPLES,
-  SCREENPLAY_DELIVERY_EXAMPLE
+  SCREENPLAY_DELIVERY_EXAMPLE,
+  FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR,
+  SCREENPLAY_STYLE_MICRO_EXAMPLES
 } from "./screenplay-example";
 
 export * from "./writing-context-anchors";

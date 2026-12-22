@@ -179,7 +179,8 @@ it("keeps legacy settings until author saves and invalidates both old approvals"
   const f = fixture();
   await settle();
   expect(f.guide.production.value).toMatchObject({
-    strategy: "faithful",
+    strategy: "commercial",
+    mode: "auto",
     format: "classic"
   });
   f.book.value.draft.sections[0]!.body.contentBytes = 24;

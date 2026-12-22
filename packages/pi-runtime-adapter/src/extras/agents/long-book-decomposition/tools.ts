@@ -81,6 +81,7 @@ const roleQueries: Record<DecompositionRole, string[]> = {
   reader: [],
   registrar: ["search_source"],
   chronicler: ["search_source"],
+  stitcher: [],
   plot_architect: ["read_cards", "search_source"],
   character_archivist: ["read_character_mentions", "search_source"],
   world_archivist: ["read_world_mentions", "search_source"],

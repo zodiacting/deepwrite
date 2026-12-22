@@ -41,7 +41,8 @@ export function createDecompositionTargetRefresh(ports: {
   }
   return {
     handle(event: DecompositionTargetUpdatedEvent): Promise<void> {
-      if (disposed) return Promise.resolve();
+      if (disposed || event.payload.targetKind === "story-blocks")
+        return Promise.resolve();
       if (event.payload.targetKind === "long")
         event.payload.projectIds.forEach((id) => books.add(id));
       else materials = true;

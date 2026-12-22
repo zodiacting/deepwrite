@@ -74,7 +74,9 @@ export async function executeScriptAdaptationHandoff(
     if (!isCurrent()) return;
     const existingIndex = snapshot.books.find(
       (book) =>
-        book.bookType === "script" && book.adaptationSource?.bookId === bookId
+        book.bookType === "script" &&
+        book.adaptationSource?.bookId === bookId &&
+        !book.adaptationSource.storyBlockPackId
     );
     if (existingIndex?.bookType === "script") {
       const prepared = await api.catalog.prepareScriptAdaptation({

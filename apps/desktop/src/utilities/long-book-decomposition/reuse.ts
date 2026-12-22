@@ -21,7 +21,9 @@ export async function copyReusedDecompositionRecords(
   const projects =
     job.target.kind === "long"
       ? [job.target.bookId]
-      : Object.values(job.target.libraryIds);
+      : job.target.kind === "material-group"
+        ? Object.values(job.target.libraryIds)
+        : [];
   for (const [id, unit] of Object.entries(job.units)) {
     if (
       unit.status !== "done" ||

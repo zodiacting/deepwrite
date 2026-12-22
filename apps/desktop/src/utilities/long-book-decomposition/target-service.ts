@@ -14,6 +14,8 @@ import {
 import { decompositionResourceId } from "./identity";
 import { assertDecompositionMaterialCapacity } from "./capacity";
 import { appendDecompositionSourceChapters } from "./source-chapters";
+import { StoryBlockLibraryService } from "../story-block-library/service";
+import { prepareStoryBlocksTarget } from "./story-blocks-target";
 import { resetWorldCategoriesToProfile } from "./long-world-assets";
 
 const kinds = ["character", "plot", "draft", "other", "gimmick"] as const;
@@ -73,7 +75,8 @@ export async function prepareDecompositionTarget(
   >,
   longs: LongWorkspaceService,
   catalog: FolderCatalogStore,
-  chapters: readonly LongBookAnalysisChapter[]
+  chapters: readonly LongBookAnalysisChapter[],
+  storyBlocks?: StoryBlockLibraryService
 ): Promise<void> {
   const prep = await state.readPreparation(job.id);
   const title =
@@ -86,7 +89,10 @@ export async function prepareDecompositionTarget(
       await state.savePreparation(job.id, prep);
     }
   };
-  if (job.mode === "continuation") {
+  if (job.mode === "story-blocks") {
+    if (!storyBlocks) throw new Error("剧情块库尚未初始化。");
+    await prepareStoryBlocksTarget(job, storyBlocks, chapters);
+  } else if (job.mode === "continuation") {
     if (!prep.steps.includes("created")) {
       if (job.targetSelection.action === "create") {
         const path = await longs.store.findBookDirectory(

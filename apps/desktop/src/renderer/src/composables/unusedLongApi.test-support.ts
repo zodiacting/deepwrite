@@ -18,6 +18,15 @@ export function createUnusedLongApi(): MaomaoxiezuoApi["long"] {
     updateBindings: vi.fn(async () => {
       throw new Error("Long workspace is not used by conversation tests.");
     }),
+    bindRewriteSource: vi.fn(async () => {
+      throw new Error("Long workspace is not used by conversation tests.");
+    }),
+    unbindRewriteSource: vi.fn(async () => {
+      throw new Error("Long workspace is not used by conversation tests.");
+    }),
+    updateRewriteBlockState: vi.fn(async () => {
+      throw new Error("Long workspace is not used by conversation tests.");
+    }),
     chooseLegacySyncSource: vi.fn(async () => null),
     applyLegacySync: vi.fn(async () => {
       throw new Error("Long workspace is not used by conversation tests.");

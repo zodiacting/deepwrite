@@ -12,12 +12,11 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ save: [settings: AdaptationProduction] }>();
 const options = {
-  strategy: ["commercial", "faithful"],
   mode: ["auto", "motion", "narrated", "live"],
   format: ["studio", "classic"]
 } as const;
 const draft = ref({ ...props.current });
-function choose<K extends keyof AdaptationProduction>(
+function choose<K extends keyof typeof options>(
   key: K,
   value: PopupSelectValue
 ) {
@@ -39,8 +38,7 @@ const changed = computed(() =>
 <template>
   <details class="adaptation-production">
     <summary>
-      {{ t("production") }} · {{ t(current.strategy) }} ·
-      {{ t(current.mode) }} · {{ t(current.format) }}
+      {{ t("production") }} · {{ t(current.mode) }} · {{ t(current.format) }}
     </summary>
     <label v-for="(choices, key) in options" :key="key"
       >{{ t(key) }}
@@ -53,7 +51,7 @@ const changed = computed(() =>
         @change="choose(key, $event)"
       />
     </label>
-    <p>{{ t(`${draft.strategy}Help`) }}</p>
+    <p>{{ t("commercialHelp") }}</p>
     <template v-if="draft.format === 'studio'">
       <p>{{ t("studioExamplesHelp") }}</p>
       <details v-for="example in STUDIO_SCENE_EXAMPLES" :key="example.key">
@@ -66,7 +64,7 @@ const changed = computed(() =>
     <button
       type="button"
       :disabled="disabled || !changed"
-      @click="emit('save', { ...draft })"
+      @click="emit('save', { ...draft, strategy: 'commercial' })"
     >
       {{ t("saveSettings") }}
     </button>

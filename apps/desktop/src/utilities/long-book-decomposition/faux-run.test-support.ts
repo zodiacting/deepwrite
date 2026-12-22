@@ -1,4 +1,7 @@
-import { ExtrasAgentResolvedTaskSchema } from "@maomaoxiezuo/contracts";
+import {
+  ExtrasAgentResolvedTaskSchema,
+  type DecompositionSubmitInput
+} from "@maomaoxiezuo/contracts";
 import { PiAgentRuntimeAdapter } from "@maomaoxiezuo/pi-runtime-adapter";
 import { queryDecomposition } from "./query";
 import { readyDecompositionUnits } from "./workflow";
@@ -7,7 +10,10 @@ import type { decompositionFixture } from "./test-support";
 
 export async function runDecompositionFaux(
   fixture: Awaited<ReturnType<typeof decompositionFixture>>,
-  stopAt: "done" | "registry_review" = "done"
+  stopAt: "done" | "registry_review" = "done",
+  transform: (input: DecompositionSubmitInput) => DecompositionSubmitInput = (
+    input
+  ) => input
 ) {
   const { service } = fixture;
   let job = fixture.job;
@@ -56,7 +62,8 @@ export async function runDecompositionFaux(
             request
           )
         ),
-      decompositionSubmit: (input) => bridge(() => service.submit(input)),
+      decompositionSubmit: (input) =>
+        bridge(() => service.submit(transform(input))),
       decompositionPlanTopic: (input) =>
         bridge(() => planDecompositionTopic(service.state, input))
     })) {
