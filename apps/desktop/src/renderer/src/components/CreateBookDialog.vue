@@ -26,22 +26,26 @@ import type {
   SkillLibrary,
   SkillLibraryGroup
 } from "@maomaoxiezuo/contracts";
+import type { BookPlotFusionBookRef } from "@maomaoxiezuo/contracts/renderer";
 import { uiMessage } from "../ui-feedback";
 import { DEFAULT_WEBNOVEL_NARRATIVE_MODE } from "@maomaoxiezuo/contracts/renderer";
 import type { WebnovelNarrativeMode } from "@maomaoxiezuo/contracts/renderer";
 import { locale } from "../i18n";
 import BookLibraryBindings from "./BookLibraryBindings.vue";
-import type { CreateCreativeBookPayload } from "./WorkspaceDialogLayer.types";
+import type {
+  CreateCreativeBookPayload,
+  CreateBookMode
+} from "./WorkspaceDialogLayer.types";
 import type { CreateBookWebnovelPresetText } from "../utils/createBookWebnovelPresetText";
 import type { WebnovelTrackPresetId } from "../utils/webnovelOnboardingPrompts";
 import PopupSelect from "./PopupSelect.vue";
 import StoryDriveFields from "./StoryDriveFields.vue";
 import { blankChoice, type StoryChoice } from "../utils/storyDrives";
+import LegacyPlotFusionSessions from "../features/book-plot-fusion/LegacyPlotFusionSessions.vue";
 
 const t = createScopedTranslator("components.createBookDialog");
 const longBookDefaultSkills: LinkedSkillIdsByKind = {
   general: [
-    "cloud:maomao-webnovel-long-team",
     "cloud:maomao-webnovel-long-market",
     "cloud:maomao-webnovel-long-pacing",
     "cloud:maomao-webnovel-long-prose"
@@ -54,6 +58,7 @@ const longBookDefaultSkills: LinkedSkillIdsByKind = {
 const props = withDefaults(
   defineProps<{
     open: boolean;
+    initialCreationMode?: CreateBookMode | undefined;
     materials?: readonly MaterialLibrary[];
     materialGroups?: readonly MaterialLibraryGroup[];
     skills?: readonly SkillLibrary[];
@@ -74,10 +79,12 @@ const props = withDefaults(
 const emit = defineEmits<{
   close: [];
   submit: [payload: CreateCreativeBookPayload];
+  migratedPlotFusion: [book: BookPlotFusionBookRef];
 }>();
 
 const title = ref("");
 const workspaceType = ref<"short" | "script" | "long">("short");
+const creationMode = ref<CreateBookMode>("standard");
 const genre = ref<string>("世情");
 const workspaceTypeOptions = [
   {
@@ -183,6 +190,7 @@ function workspaceTypeLabel(): string {
 function resetDraft(): void {
   title.value = "";
   workspaceType.value = "short";
+  creationMode.value = props.initialCreationMode ?? "standard";
   genre.value = "世情";
   bindings.value = undefined;
   agentTeamIds.value = [];
@@ -223,6 +231,7 @@ function submit(): void {
     }
     emit("submit", {
       workspaceType: "long",
+      creationMode: creationMode.value,
       title: normalizedTitle,
       genre: LongBookGenreSchema.parse(genre.value),
       linkedMaterialIdsByKind,
@@ -235,6 +244,7 @@ function submit(): void {
   if (workspaceType.value === "script") {
     emit("submit", {
       workspaceType: "script",
+      creationMode: creationMode.value,
       title: normalizedTitle,
       genre: ScriptBookGenreSchema.parse(genre.value),
       linkedMaterialIdsByKind,
@@ -245,6 +255,7 @@ function submit(): void {
   }
   emit("submit", {
     workspaceType: "short",
+    creationMode: creationMode.value,
     title: normalizedTitle,
     genre: ShortBookGenreSchema.parse(genre.value),
     linkedMaterialIdsByKind,
@@ -369,6 +380,52 @@ onBeforeUnmount(() => document.removeEventListener("keydown", handleKeydown));
               </button>
             </div>
           </section>
+
+          <section
+            class="create-short-book-basics"
+            aria-labelledby="create-book-mode-heading"
+          >
+            <h3 id="create-book-mode-heading">{{ t("creationMode") }}</h3>
+            <div
+              class="create-short-binding-modes create-workspace-type-options"
+              role="tablist"
+              :aria-label="t('creationMode')"
+            >
+              <button
+                class="create-workspace-type-tab"
+                :class="{ 'is-selected': creationMode === 'standard' }"
+                type="button"
+                role="tab"
+                :aria-selected="creationMode === 'standard'"
+                :disabled="submitting"
+                @click="creationMode = 'standard'"
+              >
+                <strong>{{ t("standardCreation") }}</strong>
+              </button>
+              <button
+                class="create-workspace-type-tab"
+                :class="{ 'is-selected': creationMode === 'plot-fusion' }"
+                type="button"
+                role="tab"
+                :aria-selected="creationMode === 'plot-fusion'"
+                :disabled="submitting"
+                @click="creationMode = 'plot-fusion'"
+              >
+                <strong>{{ t("fusionCreation") }}</strong>
+                <small>{{ t("fusionCreationHint") }}</small>
+              </button>
+            </div>
+          </section>
+
+          <LegacyPlotFusionSessions
+            :open="open"
+            :project-type="workspaceType"
+            :genre="genre"
+            @migrated="
+              emit('migratedPlotFusion', $event);
+              emit('close');
+            "
+          />
 
           <section
             class="create-short-book-basics"

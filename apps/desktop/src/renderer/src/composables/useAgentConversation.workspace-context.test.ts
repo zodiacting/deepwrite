@@ -1,5 +1,9 @@
 import type { WorkspaceDocument } from "./useAgentConversation.test-support";
 import {
+  clearBookPlotFusionFocusIntent,
+  setBookPlotFusionFocusIntent
+} from "../features/book-plot-fusion/focus";
+import {
   SCRIPT_WORKSPACE_TEXT_STAGE_IDS,
   SHORT_WORKSPACE_TEXT_STAGE_IDS,
   createDeferredApi,
@@ -73,6 +77,57 @@ describe("agent conversation controller: workspace-context", () => {
     await next;
     controller.dispose();
   });
+
+  it.each(["short", "script"] as const)(
+    "carries the mapped drawer focus into the %s fusion prompt snapshot without changing the active root document",
+    async (projectType) => {
+      const deferred = createDeferredApi();
+      const controller = useAgentConversation({
+        api: () => deferred.api,
+        idleTimeoutMs: 10_000
+      });
+      const workspaceDocuments =
+        projectType === "short"
+          ? createShortWorkspaceDocuments()
+          : createScriptWorkspaceDocuments();
+      const fusionRoot = workspaceDocuments.find(
+        (candidate) => candidate.stageId === "plot_design"
+      );
+      if (!fusionRoot) throw new Error("Missing fusion root document.");
+      const activeDocument = { ...fusionRoot, bookPlotFusionView: true };
+      const book = { projectType, projectId: activeDocument.workspaceId! };
+      setBookPlotFusionFocusIntent(book, {
+        fullTree: false,
+        focusedNodeIds: ["mapped-node"],
+        enabledNodeIds: ["mapped-node", "other-node"]
+      });
+      controller.draft.value = "按当前融梗目标继续写作";
+      const sending = controller.sendMessage(
+        activeDocument,
+        workspaceDocuments
+      );
+      deferred.resolveAccepted(0, {
+        sessionId: controller.sessionId.value,
+        runId: `run_fusion_${projectType}`,
+        acceptedAt: new Date().toISOString(),
+        runtime
+      });
+      await sending;
+
+      expect(deferred.prompts[0]?.workspaceContext).toMatchObject({
+        bookPlotFusionFocus: {
+          view: "fusion",
+          focusedNodeIds: ["mapped-node"]
+        }
+      });
+      expect(deferred.prompts[0]?.workspaceContext?.activeResource?.id).toBe(
+        activeDocument.id
+      );
+      expect(activeDocument.bookPlotFusionView).toBe(true);
+      clearBookPlotFusionFocusIntent(book);
+      controller.dispose();
+    }
+  );
 
   it("ignores the legacy team selection and dispatch callback", async () => {
     const deferred = createDeferredApi();

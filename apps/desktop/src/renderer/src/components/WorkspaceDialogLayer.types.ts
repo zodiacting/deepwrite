@@ -58,6 +58,7 @@ export interface BookAgentTeamChoice {
 }
 
 export type CreateBookAfterAction = "start-chat" | "open-hub" | "workspace";
+export type CreateBookMode = "standard" | "plot-fusion";
 
 import type { StoryChoice } from "../utils/storyDrives";
 
@@ -75,6 +76,7 @@ export interface CreateBookWebnovelSetup {
 
 export type CreateCreativeBookPayload = BookAgentTeamChoice & {
   webnovelSetup?: CreateBookWebnovelSetup;
+  creationMode?: CreateBookMode;
 } & (
     | ({ workspaceType: "short"; templateId?: string } & CreateShortBookInput)
     | ({ workspaceType: "script"; templateId?: string } & CreateScriptBookInput)
@@ -142,6 +144,7 @@ export interface LibraryRemovalDialogModule {
 export interface CreateBookDialogModule {
   kind: "create-book";
   fromTemplate?: boolean;
+  initialCreationMode: CreateBookMode;
   materials: readonly MaterialLibrary[];
   materialGroups: readonly MaterialLibraryGroup[];
   skills: readonly SkillLibrary[];
@@ -425,6 +428,9 @@ export interface WorkspaceDialogLayerEmits {
   closeCreateBook: [];
   openTemplateSettings: [];
   submitCreateBook: [payload: CreateCreativeBookPayload];
+  migrateLegacyPlotFusion: [
+    book: import("@maomaoxiezuo/contracts/renderer").BookPlotFusionBookRef
+  ];
   closeBookTransfer: [];
   selectBookTransfer: [action: BookTransferAction];
   closeContinuationImport: [];

@@ -40,7 +40,6 @@ import ComposerMoreSettings from "./ComposerMoreSettings.vue";
 import ComposerCloudSkills from "./ComposerCloudSkills.vue";
 import ComposerQueuedMessages from "./ComposerQueuedMessages.vue";
 import VoiceInputBar from "./VoiceInputBar.vue";
-import { WebnovelOnboardingBanner } from "./lazyAppComponents";
 
 const t = createScopedTranslator("components.conversationComposer");
 
@@ -70,7 +69,6 @@ const props = defineProps<{
   temperature: number;
   approvalMode: AgentApprovalMode;
   agentId: WorkspaceAgentId | LongAgentId | undefined;
-  agentWorkspaceType: "short" | "script" | "long" | undefined;
   agentBookId?: string | undefined;
   libraryDomain: LibraryAgentDomain | undefined;
   availableSkills: ComposerReferenceOption[];
@@ -106,7 +104,6 @@ const emit = defineEmits<{
   toggleWebSearch: [enabled: boolean];
   selectTemperature: [temperature: number];
   selectApproval: [mode: AgentApprovalMode];
-  openWebnovelOnboarding: [];
 }>();
 
 const REFERENCE_TRIGGER_ICONS: Record<ComposerReferenceTrigger, IconName> = {
@@ -288,18 +285,13 @@ defineExpose({ focusInput });
 </script>
 
 <template>
-  <footer
-    class="composer-wrap"
+  <div
     @dragenter="handleDragEnter"
     @dragover="handleDragOver"
     @dragleave="handleDragLeave"
     @drop="handleDrop"
   >
     <div ref="composerStack" class="composer-stack">
-      <WebnovelOnboardingBanner
-        v-if="agentWorkspaceType"
-        @open="emit('openWebnovelOnboarding')"
-      />
       <div
         v-if="activeReference"
         id="composer-reference-menu"
@@ -600,5 +592,5 @@ defineExpose({ focusInput });
         </div>
       </div>
     </div>
-  </footer>
+  </div>
 </template>

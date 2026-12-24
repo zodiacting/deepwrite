@@ -81,6 +81,8 @@ export type LongBookAnalysisSource = z.infer<
   typeof LongBookAnalysisSourceSchema
 >;
 
+export const AdaptationTextInputSchema=z.object({name:z.string().trim().min(1).max(256),text:z.string().trim().min(1).max(LONG_BOOK_ANALYSIS_MAX_TOTAL_CHARACTERS)}).strict();
+export type AdaptationTextInput=z.infer<typeof AdaptationTextInputSchema>;
 export const LongBookAnalysisSourceKindSchema = z.enum(["txt", "directory"]);
 export type LongBookAnalysisSourceKind = z.infer<
   typeof LongBookAnalysisSourceKindSchema

@@ -30,6 +30,7 @@ export default {
     startWith: "从{replace}开始"
   },
   catalogWorkspace: {
+    season: "第 {season} 季",
     unbound: "未绑定",
     mixed: "综合",
     characterMaterialLibrary: "人设素材库",

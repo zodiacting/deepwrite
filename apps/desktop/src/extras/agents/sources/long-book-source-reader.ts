@@ -293,12 +293,22 @@ async function collectDirectoryFiles(
 }
 
 async function readTxtSource(path: string): Promise<LongBookAnalysisSource> {
-  const decoded = decodeLongBookAnalysisText(await readRegularFile(path));
-  const parsed = parseLongBookAnalysisTxt(decoded, basename(path));
+  const extension=extname(path).toLowerCase();
+  let decoded:string;
+  if(extension===".docx"||extension===".pdf"){
+    const file=await lstat(path);
+    if(file.isSymbolicLink()||!file.isFile()) throw new Error("仅支持普通文件。");
+    const {readDocument}=await import("../../../main/external-library-import");
+    decoded=await readDocument(path);
+  }else decoded=decodeLongBookAnalysisText(await readRegularFile(path));
+  return textSource(decoded,basename(path));
+}
+export function textSource(decoded:string,name:string){
+  const parsed = parseLongBookAnalysisTxt(decoded, name);
   return LongBookAnalysisSourceSchema.parse({
     id: createId("long_book_analysis_source"),
     kind: "txt",
-    name: basename(path),
+    name,
     chapters: parsed.chapters,
     diagnostics: parsed.diagnostics
   });

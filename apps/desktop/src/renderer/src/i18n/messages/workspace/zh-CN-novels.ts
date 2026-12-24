@@ -1,4 +1,7 @@
 export default {
+  plotFusion: "融梗编排",
+  plotFusionDescription: "在作品内组织参考剧情、文风基准与卡片关联。",
+
   longWorldbuildingSync: {
     theWorldbuildingContentResponseDoesNotMatchTheRequest:
       "世界观正文读取结果与请求不一致。",

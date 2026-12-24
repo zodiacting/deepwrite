@@ -6,7 +6,6 @@ export {
 
 // A dedicated transfer chat stays review-only across draft edits, history
 // compaction and restarts. The marker can only tighten the approval policy.
-export const INCUBATOR_SESSION_PREFIX = "session_incubator";
 export const STREAM_PRESENTATION_FALLBACK_MS = 120;
 
 export function id(prefix: string): string {

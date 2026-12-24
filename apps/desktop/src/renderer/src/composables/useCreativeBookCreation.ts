@@ -7,7 +7,8 @@ import type {
 } from "@maomaoxiezuo/contracts";
 import type {
   BookAgentTeamChoice,
-  CreateCreativeBookPayload
+  CreateCreativeBookPayload,
+  CreateBookMode
 } from "../components/WorkspaceDialogLayer.types";
 import type { CreateShortOrScriptBookInput } from "./useShortBookLifecycleCoordinator";
 import { uiMessage } from "../ui-feedback";
@@ -30,10 +31,14 @@ export interface CreativeBookCreationOptions {
 }
 export function useCreativeBookCreation(options: CreativeBookCreationOptions) {
   const createFromTemplate = ref(false);
+  const initialCreationMode = ref<CreateBookMode>("standard");
   function closeCreateBookDialog() {
     if (!options.pending()) options.open.value = false;
   }
-  function openCreateBookDialog(fromTemplate = false) {
+  function openCreateBookDialog(
+    fromTemplate = false,
+    creationMode: CreateBookMode = "standard"
+  ) {
     if (!window.maomaoxiezuo) {
       uiMessage.warning(
         t(
@@ -43,6 +48,7 @@ export function useCreativeBookCreation(options: CreativeBookCreationOptions) {
       return;
     }
     createFromTemplate.value = fromTemplate;
+    initialCreationMode.value = creationMode;
     options.open.value = true;
   }
   async function createCreativeBook(input: CreateCreativeBookPayload) {
@@ -66,6 +72,7 @@ export function useCreativeBookCreation(options: CreativeBookCreationOptions) {
   }
   return {
     createFromTemplate,
+    initialCreationMode,
     closeCreateBookDialog,
     openCreateBookDialog,
     createCreativeBook,

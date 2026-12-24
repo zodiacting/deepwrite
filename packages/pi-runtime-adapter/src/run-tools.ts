@@ -40,6 +40,7 @@ import { buildSubagentAuthoringTools } from "./subagent-authoring-tools";
 import { isTeamOrchestrationSkill } from "./workspace-selected-skills";
 import { buildCloudWebSearchTools } from "./maomao-web-search-tool";
 import { buildScriptAdaptationHandoffTools } from "./script-adaptation-handoff-tool";
+import { buildReadFusionSourceBlockTool } from "./book-plot-fusion-source-tool";
 export interface BuildRunToolsOptions extends Pick<
   BuildSpawnSubagentToolInput,
   | "model"
@@ -117,6 +118,9 @@ export function buildRunTools(
     if (scriptWorkspace && input.scriptAgentProfile) {
       return buildScriptWorkspaceTools({
         promptLocale: input.promptLocale,
+        ...(input.bookPlotFusionRun
+          ? { fusionSourceNodeIds: input.bookPlotFusionRun.activeNodeIds }
+          : {}),
         writingReader: createWritingReader(input, scriptWorkspace.id, "script"),
         workspace: scriptWorkspace,
         ...(input.antiAiMode ? { antiAiMode: input.antiAiMode } : {}),
@@ -137,6 +141,9 @@ export function buildRunTools(
       ? buildShortWorkspaceTools({
           ...localPolish,
           promptLocale: input.promptLocale,
+          ...(input.bookPlotFusionRun
+            ? { fusionSourceNodeIds: input.bookPlotFusionRun.activeNodeIds }
+            : {}),
           writingReader: createWritingReader(input, shortWorkspace.id, "short"),
           workspace: shortWorkspace,
           ...(input.antiAiMode ? { antiAiMode: input.antiAiMode } : {}),
@@ -161,6 +168,9 @@ export function buildRunTools(
           promptLocale: input.promptLocale,
           workspace: longWorkspace,
           continuityTargetId: continuityGuideTarget(input)?.data,
+          ...(input.bookPlotFusionRun
+            ? { bookPlotFusionRun: input.bookPlotFusionRun }
+            : {}),
           conversationRole: input.conversationRole,
           ...(input.antiAiMode ? { antiAiMode: input.antiAiMode } : {}),
           profile: input.longAgentProfile,
@@ -218,8 +228,10 @@ export function buildRunTools(
   ) {
     tools = [...tools, ...management.tools];
   }
+  const fusionReadTool = buildReadFusionSourceBlockTool(input);
   const result = [
     ...tools,
+    ...(fusionReadTool ? [fusionReadTool] : []),
     ...buildScriptAdaptationTools(input),
     ...buildScriptAdaptationHandoffTools(input),
     ...webSearchTools
@@ -234,6 +246,7 @@ export function buildRunTools(
             "load_skill",
             "query_linked_material_entries",
             "ask_user_question",
+            "read_fusion_source_block",
             "web_search"
           ].includes(tool.name)
         )

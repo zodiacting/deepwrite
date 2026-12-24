@@ -5,7 +5,10 @@ import { BookIdentityStore } from "./book-identity/store";
 import { createBookProjectResolver } from "./book-project-resolver";
 import { withBookIdentityCommands } from "./book-identity/commands";
 import { withLongMaterialPackCommands } from "./long-material-pack/commands";
-import { createWorkspaceStoryBlockLibrary, withStoryBlockLibraryCommands } from "./story-block-library/commands";
+import {
+  createWorkspaceStoryBlockLibrary,
+  withStoryBlockLibraryCommands
+} from "./story-block-library/commands";
 import { withLongBookTransformationCommands } from "./long-book-transformation/commands";
 import { withLibraryPackageCommands } from "./library-package/commands";
 import { LongLedgerAuditError } from "./long-ledger-v4-audit";
@@ -60,6 +63,18 @@ import { bootUtility } from "./runtime";
 import { LongWorkspaceService } from "./long-workspace-service";
 import { withBookImageCommands } from "./book-images/commands";
 import { withDocumentVersionCommands } from "./document-versions/version-commands";
+import {
+  BookPlotFusionStore,
+  type BookPlotFusionTargetKind
+} from "./book-plot-fusion/store";
+import {
+  BookPlotFusionGetStateInputSchema,
+  BookPlotFusionLinkTargetsInputSchema,
+  BookPlotFusionMigratedBookResultSchema,
+  BookPlotFusionMigrateLegacySessionAtCoreInputSchema,
+  BookPlotFusionStateSchema,
+  BookPlotFusionUpdateStateInputSchema
+} from "@maomaoxiezuo/contracts";
 
 const userDataPath = process.env.MAOMAOXIEZUO_USER_DATA_PATH?.trim();
 if (!userDataPath) {
@@ -74,6 +89,7 @@ const legacyCatalogStore = new CatalogStore({
 });
 let materialQueryService: MaterialQueryService | undefined;
 let catalogStoreInitialization: Promise<FolderCatalogStore> | undefined;
+let bookPlotFusionStoreInitialization: Promise<BookPlotFusionStore> | undefined;
 const draftRecoveryStore = new FolderCatalogStore({
   userDataPath: resolvedUserDataPath
 });
@@ -111,13 +127,78 @@ async function requireCatalogStore(): Promise<FolderCatalogStore> {
   return await catalogStoreInitialization;
 }
 
+async function requireBookPlotFusionStore(): Promise<BookPlotFusionStore> {
+  if (!bookPlotFusionStoreInitialization) {
+    bookPlotFusionStoreInitialization = (async () => {
+      const catalog = await requireCatalogStore();
+      return new BookPlotFusionStore({
+        userDataPath: resolvedUserDataPath,
+        catalog,
+        longWorkspace: longWorkspaceService
+      });
+    })().catch((error: unknown) => {
+      bookPlotFusionStoreInitialization = undefined;
+      throw error;
+    });
+  }
+  return await bookPlotFusionStoreInitialization;
+}
+
 async function handleCatalogCommand(
   command: CommandEnvelope
 ): Promise<CommandResult> {
   try {
     const longResult = await handleLongCoreCommand(
       longWorkspaceService,
-      command
+      command,
+      command.type === "long.applyOperations"
+        ? {
+            augmentApplyOperations: async (projectDirectory, operations) => {
+              const targets: Array<{
+                kind: BookPlotFusionTargetKind;
+                targetId: string;
+              }> = [];
+              for (const operation of operations) {
+                switch (operation.type) {
+                  case "storyPlot.delete":
+                    targets.push({
+                      kind: "long_outline",
+                      targetId: operation.id
+                    });
+                    break;
+                  case "volume.delete":
+                    targets.push({
+                      kind: "long_volume",
+                      targetId: operation.id
+                    });
+                    break;
+                  case "arc.delete":
+                    targets.push({ kind: "long_arc", targetId: operation.id });
+                    break;
+                  case "chapter.delete":
+                    targets.push({
+                      kind: "long_chapter_card",
+                      targetId: operation.id
+                    });
+                    break;
+                  case "character.delete":
+                    targets.push({
+                      kind: "long_character",
+                      targetId: operation.id
+                    });
+                    break;
+                  default:
+                    break;
+                }
+              }
+              const fusion = await requireBookPlotFusionStore();
+              return await fusion.planTargetLinkPrunes(
+                projectDirectory,
+                targets
+              );
+            }
+          }
+        : undefined
     );
     if (longResult) return longResult;
     if (command.type === "catalog.loadDraftRecovery") {
@@ -138,6 +219,52 @@ async function handleCatalogCommand(
       };
     }
     const catalogStore = await requireCatalogStore();
+    if (command.type === "bookPlotFusion.getState") {
+      const input = BookPlotFusionGetStateInputSchema.parse(command.payload);
+      const state = await (
+        await requireBookPlotFusionStore()
+      ).getState(input.book);
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: BookPlotFusionStateSchema.parse(state)
+      };
+    }
+    if (command.type === "bookPlotFusion.updateState") {
+      const input = BookPlotFusionUpdateStateInputSchema.parse(command.payload);
+      const state = await (
+        await requireBookPlotFusionStore()
+      ).updateState(input);
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: BookPlotFusionStateSchema.parse(state)
+      };
+    }
+    if (command.type === "bookPlotFusion.linkTargets") {
+      const input = BookPlotFusionLinkTargetsInputSchema.parse(command.payload);
+      const state = await (
+        await requireBookPlotFusionStore()
+      ).linkTargets(input);
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: BookPlotFusionStateSchema.parse(state)
+      };
+    }
+    if (command.type === "bookPlotFusion.migrateLegacySessionAtCore") {
+      const input = BookPlotFusionMigrateLegacySessionAtCoreInputSchema.parse(
+        command.payload
+      );
+      const result = await (
+        await requireBookPlotFusionStore()
+      ).migrateLegacySession(input);
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: BookPlotFusionMigratedBookResultSchema.parse(result)
+      };
+    }
     if (
       (command.type === "catalog.createLibraryEntry" ||
         command.type === "catalog.saveLibraryEntry" ||
@@ -293,17 +420,14 @@ async function handleCatalogCommand(
           longWorkspaceService
         )
       );
-      if (created.resource.adaptationSource) {
+      {
         await prepareScriptAdaptationWorkspace(
           catalogStore,
           longWorkspaceService,
           created.resource.id
         );
       }
-      const book = created.resource.adaptationSource
-        ? (await catalogStore.openBookProject(created.projectDirectory, false))
-            .resource
-        : created.resource;
+      const book = (await catalogStore.openBookProject(created.projectDirectory, false)).resource;
       return {
         status: "accepted",
         requestId: command.id,
@@ -323,7 +447,10 @@ async function handleCatalogCommand(
     }
     if (command.type === "catalog.createScriptBookAtPath") {
       const storyBlocks = command.payload.workspaceDirectory
-        ? createWorkspaceStoryBlockLibrary(command.payload.workspaceDirectory, longWorkspaceService)
+        ? createWorkspaceStoryBlockLibrary(
+            command.payload.workspaceDirectory,
+            longWorkspaceService
+          )
         : undefined;
       const created = await catalogStore.createScriptBook(
         await prepareScriptAdaptationCreation(
@@ -333,7 +460,7 @@ async function handleCatalogCommand(
         ),
         command.payload.parentDirectory
       );
-      if (created.resource.adaptationSource) {
+      {
         try {
           await prepareScriptAdaptationWorkspace(
             catalogStore,
@@ -353,10 +480,7 @@ async function handleCatalogCommand(
           throw error;
         }
       }
-      const book = created.resource.adaptationSource
-        ? (await catalogStore.openBookProject(created.projectDirectory, false))
-            .resource
-        : created.resource;
+      const book = (await catalogStore.openBookProject(created.projectDirectory, false)).resource;
       return {
         status: "accepted",
         requestId: command.id,
@@ -411,11 +535,17 @@ async function handleCatalogCommand(
         })
       };
     }
-    if (command.type === "catalog.prepareScriptAdaptation" ||
-        command.type === "catalog.prepareScriptAdaptationAtWorkspace") {
-      const storyBlocks = command.type === "catalog.prepareScriptAdaptationAtWorkspace"
-        ? createWorkspaceStoryBlockLibrary(command.payload.workspaceDirectory, longWorkspaceService)
-        : undefined;
+    if (
+      command.type === "catalog.prepareScriptAdaptation" ||
+      command.type === "catalog.prepareScriptAdaptationAtWorkspace"
+    ) {
+      const storyBlocks =
+        command.type === "catalog.prepareScriptAdaptationAtWorkspace"
+          ? createWorkspaceStoryBlockLibrary(
+              command.payload.workspaceDirectory,
+              longWorkspaceService
+            )
+          : undefined;
       await prepareScriptAdaptationWorkspace(
         catalogStore,
         longWorkspaceService,
@@ -446,6 +576,15 @@ async function handleCatalogCommand(
         requestId: command.id,
         payload: BookSchema.parse(
           await catalogStore.mutatePlotStructure(command.payload)
+        )
+      };
+    }
+    if (command.type === "catalog.mutateBookPlotStructure") {
+      return {
+        status: "accepted",
+        requestId: command.id,
+        payload: BookSchema.parse(
+          await catalogStore.mutateBookPlotStructure(command.payload)
         )
       };
     }

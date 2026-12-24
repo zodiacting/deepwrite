@@ -13,11 +13,16 @@ export async function submitCreativeBook(
     const {
       workspaceType: _workspaceType,
       webnovelSetup: _setup,
+      creationMode: _creationMode,
       ...book
     } = input;
     return options.createLong(book);
   }
-  const { webnovelSetup: _setup, ...bookInput } = input;
+  const {
+    webnovelSetup: _setup,
+    creationMode: _creationMode,
+    ...bookInput
+  } = input;
   const result = await options.createShort(
     input.templateId
       ? bookInput

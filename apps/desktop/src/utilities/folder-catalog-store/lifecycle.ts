@@ -69,7 +69,6 @@ import {
   type FolderCatalogProjectDomain,
   type FolderCatalogResource,
   type FolderCatalogStoreContext,
-  type FolderCurrentBookProjectManifest,
   type OpenFolderCatalogProjectResult,
   type RegistryProject,
   type UnregisterFolderCatalogProjectInput,

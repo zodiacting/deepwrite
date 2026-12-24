@@ -4,6 +4,7 @@ import {
   BookIdentityIdSchema
 } from "../book-identity/limits";
 import { z } from "zod";
+import { ContinuityStateDraftSchema } from "./continuity-state";
 import { TransformationReceiptSchema } from "../long-book-transformation/job";
 import { DecompositionReceiptSchema } from "../long-book-decomposition/target";
 import { DecompositionIdSchema } from "../long-book-decomposition/limits";
@@ -30,6 +31,7 @@ export const PlotFusionSliceOutputSchema = z.strictObject({
 /** A structured result an extras agent hands back for the user to review. */
 export const ExtrasAgentOutputSchema = z.discriminatedUnion("kind", [
   PlotFusionSliceOutputSchema,
+  z.object({ kind: z.literal("continuity-state-draft"), draft: ContinuityStateDraftSchema }).strict(),
   z
     .object({
       kind: z.literal("long-book-transformation"),

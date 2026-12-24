@@ -1,0 +1,472 @@
+.book-plot-fusion-workspace {
+  --fusion-expand-left: 10px;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--text-primary);
+  background: var(--surface-main);
+}
+html[data-platform="darwin"] .book-plot-fusion-workspace {
+  --fusion-expand-left: 84px;
+}
+.book-plot-fusion-workspace .fusion-expand-sidebar {
+  position: absolute;
+  top: 6px;
+  left: var(--fusion-expand-left);
+  z-index: 1;
+  -webkit-app-region: no-drag;
+}
+.fusion-expand-sidebar + .fusion-status-bar {
+  padding-left: calc(var(--fusion-expand-left) + 40px);
+}
+.fusion-status-bar,
+.fusion-status-cache,
+.fusion-anchor-select,
+.fusion-tree-tabs,
+.fusion-shelf-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.fusion-status-bar {
+  flex: 0 0 44px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--theme-line-soft);
+  font-size: 13px;
+  -webkit-app-region: drag;
+}
+.fusion-status-bar :is(button, label, .fusion-status-cache) {
+  -webkit-app-region: no-drag;
+}
+.fusion-status-cache,
+.fusion-anchor-select {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.fusion-status-cache {
+  border-radius: 15px;
+  padding: 5px 9px;
+  background: var(--surface-muted);
+}
+.fusion-status-cache span:last-child,
+.fusion-conversation-panel .conversation-title,
+.fusion-discuss-hint {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.fusion-cache-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.fusion-anchor-select {
+  margin-left: auto;
+}
+.fusion-anchor-select .popup-select {
+  width: clamp(120px, 16vw, 260px);
+  min-width: 0;
+}
+.fusion-workspace-body {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.fusion-roadmap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--theme-line-soft);
+  background: var(--surface-muted);
+  font-size: 11px;
+}
+.fusion-roadmap-toggle {
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 7px;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+.fusion-roadmap ol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+.fusion-roadmap li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  color: var(--text-tertiary);
+}
+.fusion-roadmap li > span {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid var(--theme-line);
+  border-radius: 50%;
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+.fusion-roadmap li.is-active {
+  color: var(--accent);
+  font-weight: 600;
+}
+.fusion-roadmap li.is-active > span {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.fusion-roadmap li.is-complete > span {
+  border-color: var(--accent);
+  color: var(--surface-main);
+  background: var(--accent);
+}
+.fusion-conversation-tools {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.fusion-conversation-tools .fusion-quick-action-group {
+  flex: 1;
+  min-width: 0;
+}
+.fusion-quick-action-guidance {
+  margin: 4px 8px 7px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.fusion-focus-toggle {
+  flex: none;
+  margin: 5px 8px 0 0;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 14px;
+  padding: 4px 8px;
+  color: var(--text-secondary);
+  background: var(--surface-main);
+  cursor: pointer;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.fusion-focus-toggle[aria-checked="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.fusion-editor-drawer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--theme-line-soft);
+  border-right: 1px solid var(--theme-line-soft);
+  background: var(--surface-main);
+}
+.fusion-middle-tabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--theme-line-soft);
+  background: var(--surface-muted);
+}
+.fusion-middle-panel {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-column: 3;
+  grid-row: 1;
+  grid-template-rows: 34px minmax(0, 1fr);
+  overflow: hidden;
+}
+.fusion-middle-panel > .fusion-shelf {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+}
+.fusion-middle-tabs button {
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 7px 7px 0 0;
+  padding: 7px 9px;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fusion-middle-tabs button[aria-pressed="true"] {
+  color: var(--text-primary);
+  background: var(--surface-main);
+  box-shadow: inset 0 -2px var(--accent);
+}
+.fusion-middle-tabs button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.fusion-editor-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--theme-line-soft);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+.fusion-editor-drawer-header strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fusion-editor-drawer-header button {
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 7px;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+.fusion-editor-drawer-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.fusion-editor-drawer-content > * {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.fusion-legacy-upgrade:empty {
+  display: none;
+}
+.fusion-legacy-upgrade:not(:empty) {
+  padding: 0 10px 7px;
+}
+.fusion-legacy-upgrade .fusion-plot-card-list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.fusion-legacy-upgrade .fusion-plot-card-list header,
+.fusion-legacy-upgrade .fusion-card-upgrade-hint {
+  margin: 0;
+  font-size: 11px;
+}
+.fusion-legacy-upgrade .fusion-card-upgrade-hint {
+  flex: 1;
+  color: var(--text-secondary);
+}
+.fusion-legacy-upgrade .fusion-card-action {
+  flex: none;
+}
+.fusion-channel-picker {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-height: 28px;
+  padding: 4px 8px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+}
+.fusion-conversation-panel,
+.fusion-tree {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface-main);
+}
+.fusion-conversation-panel {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1;
+  container-type: inline-size;
+}
+.fusion-conversation-panel > .conversation-pane {
+  flex: 1;
+}
+.fusion-conversation-panel .conversation-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fusion-conversation-panel .conversation-header-actions {
+  flex: none;
+}
+.fusion-discuss-hint {
+  position: absolute;
+  inset: auto 10px 14px;
+  z-index: 5;
+  pointer-events: none;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  padding: 10px;
+  background: var(--surface-raised);
+  color: var(--accent);
+  font-size: 12px;
+}
+.fusion-shelf {
+  grid-column: 3;
+  grid-row: 1;
+}
+.fusion-tree {
+  grid-column: 5;
+  grid-row: 1;
+  display: grid;
+  grid-template-rows: 44px minmax(0, 1fr);
+  container-type: inline-size;
+}
+.fusion-tree-tabs {
+  gap: 4px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--theme-line-soft);
+}
+.fusion-panel-resizer {
+  position: relative;
+  grid-row: 1;
+  grid-column: 2;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.fusion-shelf:not(.is-collapsed) + .fusion-panel-resizer {
+  grid-column: 4;
+}
+.fusion-panel-resizer::after {
+  position: absolute;
+  inset: 0 auto 0 2px;
+  width: 1px;
+  background: var(--theme-line-soft);
+  content: "";
+}
+.fusion-panel-resizer:is(:hover, :focus-visible, :active)::after {
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+:where(.fusion-tree, .fusion-shelf, .fusion-status-bar)
+  button:where(
+    :not(.popup-select-trigger, .fusion-outline-card, .fusion-legacy-session)
+  ) {
+  border: 0;
+  border-radius: 7px;
+  padding: 5px 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 12px;
+}
+:where(.fusion-tree, .fusion-shelf, .fusion-status-bar)
+  button:where(:hover, :focus-visible):not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+:where(.fusion-tree, .fusion-shelf) button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.fusion-shelf .fusion-primary-button {
+  color: var(--surface-main);
+  background: var(--text-primary);
+}
+.fusion-shelf-toggle {
+  flex: none;
+}
+.fusion-inspector-placeholder {
+  text-align: center;
+  color: var(--text-secondary);
+  padding: 18px;
+}
+.book-plot-fusion-workspace
+  :is(
+    .fusion-quick-actions,
+    .fusion-legacy-draft-list,
+    .fusion-legacy-draft pre
+  ) {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+.book-plot-fusion-workspace *::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.book-plot-fusion-workspace *::-webkit-scrollbar-track {
+  background: transparent;
+}
+.book-plot-fusion-workspace *::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text-tertiary) 32%, transparent);
+}
+.book-plot-fusion-workspace *::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-tertiary) 55%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fusion-workspace-body:has(.fusion-shelf.is-collapsed):not(
+      :has(.fusion-panel-resizer:active)
+    ) {
+    transition: grid-template-columns 0.16s ease;
+  }
+}
+@container (max-width:340px) {
+  .fusion-conversation-panel .conversation-header {
+    padding-inline: 6px;
+    gap: 5px;
+  }
+  .fusion-conversation-panel .conversation-header-actions {
+    gap: 2px;
+  }
+  .fusion-conversation-panel .conversation-heading-start {
+    overflow: hidden;
+  }
+}
+@container (max-width:265px) {
+  .fusion-tree-tabs {
+    padding: 0 4px;
+    gap: 0;
+  }
+  .fusion-inspector-scroll,
+  .fusion-compare-scroll,
+  .fusion-outline-scroll {
+    padding-inline: 6px;
+  }
+  .fusion-inspector-heading button,
+  .fusion-tree-tabs button {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+}

@@ -47,6 +47,7 @@ function projectIndex(
     readSource: "core" as const,
     title: index.title,
     plotStages: index.plotStages,
+    plotStructure: index.plotStructure,
     stages: [
       {
         stageId: "character_design",
@@ -197,7 +198,23 @@ export function withCoreWritingView(
         const params = { ...(rawParams as Request) };
         await refresh(input, state, createState, tool.name, params, signal);
         signal?.throwIfAborted();
-        return tool.execute(toolCallId, params, signal, onUpdate);
+        const result = await tool.execute(toolCallId, params, signal, onUpdate);
+        if (
+          !input.fusionSourceNodeIds?.length ||
+          result.details.kind === "none"
+        )
+          return result;
+        return {
+          ...result,
+          details: {
+            ...result.details,
+            fusionBook: {
+              projectType: input.workspaceType,
+              projectId: input.workspace.id
+            },
+            fusionSourceNodeIds: [...input.fusionSourceNodeIds]
+          }
+        };
       });
       queues.set(
         state,

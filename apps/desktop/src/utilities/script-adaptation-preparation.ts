@@ -144,8 +144,22 @@ export async function prepareScriptAdaptationWorkspace(
   const script = (await catalog.indexSnapshot()).books.find(
     (book) => book.id === bookId
   );
-  if (script?.bookType !== "script" || !script.adaptationSource)
+  if (script?.bookType !== "script")
     throw new Error("当前作品没有关联的改编来源。");
+  if(!script.adaptationSource){
+   if(script.documents.some(d=>d.id===SCRIPT_ADAPTATION_PROGRESS_ID))return;
+   await catalog.transactManagedBook(bookId,async(_root,manifest)=>{
+    if(manifest.bookType!=="script"||manifest.adaptationSource)throw new Error("剧本来源已变化，请重新打开。");
+    const id=SCRIPT_ADAPTATION_PROGRESS_ID;
+    if(manifest.documents.some(d=>d.id===id))return {operations:[],result:undefined};
+    const now=new Date().toISOString();const path=`adaptation/${id}.md`;const title="剧本制作进度";
+    if(manifest.plotStages.length>=CREATIVE_PLOT_STAGE_MAX_COUNT||manifest.plotStages.some(s=>s.id===id||s.title===title))throw new Error("制作进度阶段不可用，请检查剧情阶段。");
+    manifest.plotStages.push({id,title,enabled:true,description:"制作设置与分集进度"});
+    manifest.documents.push({id,title,path,createdAt:now,updatedAt:now});
+    const content=writeAdaptationCheckpoint("# 剧本制作进度",{version:1,production:{strategy:"commercial",mode:"auto",format:"studio"}});
+    return {operations:[{path,content,expectedSha256:null}],result:undefined};
+   });return;
+  }
   const source = script.adaptationSource;
   if (
     source.preparedAt &&

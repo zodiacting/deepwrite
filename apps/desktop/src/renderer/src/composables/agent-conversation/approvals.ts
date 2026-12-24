@@ -1,4 +1,3 @@
-import { LONG_BOOK_LINE_FILE_ID } from "@maomaoxiezuo/contracts/renderer";
 import type { AgentConversationContext } from "./context";
 import { cloneEditProposal } from "./clone";
 import type {
@@ -7,36 +6,6 @@ import type {
   ChatMessage
 } from "../../types/conversation";
 import { id } from "./shared";
-
-/** Only a user guide starts a trial. A model reply, including a quoted heading,
- * cannot release its manual approval gate. Use the visible history on resend. */
-export function fusionReviewPending(
-  messages: readonly ChatMessage[],
-  bookId: string
-): boolean {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const message = messages[i]!;
-    if (message.role === "user") {
-      const text = message.content.trimStart();
-      if (/^(?:【长篇向导 · |\[Novel guide · )/u.test(text)) {
-        return /^(?:【长篇向导 · 融梗试推】|\[Novel guide · Idea fusion\])(?:\s|$)/u.test(
-          text
-        );
-      }
-    } else if (
-      message.editProposals?.some(
-        ({ status, longPlotDesignTarget: target }) =>
-          status === "accepted" &&
-          target?.bookId === bookId &&
-          target.batch.documentWrites.some(
-            ({ fileId }) => fileId === LONG_BOOK_LINE_FILE_ID
-          )
-      )
-    )
-      return false;
-  }
-  return false;
-}
 
 type ApprovalsContext = Pick<
   AgentConversationContext,

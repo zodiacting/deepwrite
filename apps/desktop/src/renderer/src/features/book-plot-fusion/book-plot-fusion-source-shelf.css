@@ -1,0 +1,199 @@
+.fusion-shelf,
+.fusion-shelf-panel,
+.fusion-books {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.fusion-shelf {
+  position: relative;
+  background: var(--sidebar-surface);
+  overflow: hidden;
+  font-size: 12px;
+  container-type: inline-size;
+}
+.fusion-shelf-panel {
+  height: 100%;
+  gap: 7px;
+  padding: 8px;
+}
+.fusion-ear {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 16px;
+}
+.fusion-ear span {
+  writing-mode: vertical-rl;
+  letter-spacing: 3px;
+}
+.fusion-ear small {
+  border-radius: 10px;
+  background: var(--accent-soft);
+  padding: 3px;
+  color: var(--accent);
+}
+.fusion-shelf-tools,
+.fusion-book-pill,
+.fusion-filters,
+.fusion-source-card :is(header, footer) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+}
+.fusion-shelf-tools {
+  justify-content: space-between;
+}
+.fusion-shelf .fusion-book-pill {
+  flex: 1;
+  border: 1px solid var(--theme-line-soft);
+  background: var(--surface-raised);
+  border-radius: 16px;
+  padding: 6px 10px;
+}
+.fusion-shelf strong,
+.fusion-source-card footer small {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fusion-shelf small {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.fusion-shelf input:not([type="checkbox"]),
+.fusion-paste-box textarea {
+  min-width: 0;
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 7px;
+  background: var(--surface-main);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+.fusion-shelf :is(input[type="checkbox"], i) {
+  accent-color: var(--accent);
+  color: var(--accent);
+  margin: 0;
+}
+.fusion-filters {
+  gap: 2px;
+}
+.fusion-filters button {
+  flex: none;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.fusion-books {
+  position: absolute;
+  inset: 43px 6px auto;
+  max-height: calc(100% - 52px);
+  z-index: 4;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--theme-line);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  box-shadow: 0 6px 20px
+    color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+.fusion-books nav,
+.fusion-source-list,
+.fusion-paste-box {
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.fusion-books nav button {
+  display: grid;
+  width: 100%;
+  gap: 3px;
+  padding: 7px;
+  text-align: left;
+}
+.fusion-books .popup-select {
+  min-width: 0;
+  flex: 1;
+}
+.fusion-source-list {
+  flex: 1;
+}
+.fusion-source-list label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+}
+.fusion-source-card {
+  padding: 10px;
+  margin-bottom: 7px;
+  border-radius: 10px;
+  border: 1px solid var(--theme-line-soft);
+  background: var(--surface-raised);
+  cursor: grab;
+}
+.fusion-source-card.is-used:not(:hover, :focus-within) {
+  opacity: 0.76;
+}
+.fusion-source-card:hover {
+  border-color: var(--theme-line);
+}
+.fusion-source-card.is-picked {
+  border-color: var(--accent);
+}
+.fusion-source-card header {
+  font-size: 13px;
+}
+.fusion-source-card header span {
+  color: var(--text-tertiary);
+  opacity: 0.55;
+}
+.fusion-source-card p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  margin: 5px 0 7px;
+}
+.fusion-source-card footer button {
+  font-size: 11px;
+  padding: 3px;
+  white-space: nowrap;
+}
+.fusion-source-card:not(:hover, :focus-within, .is-used) footer button {
+  opacity: 0;
+}
+.fusion-source-card:hover header span {
+  opacity: 1;
+}
+.fusion-source-card footer button:last-child {
+  color: var(--accent);
+}
+.fusion-paste-box {
+  display: grid;
+  gap: 6px;
+  max-height: 48%;
+}
+@container (max-width: 245px) {
+  .fusion-source-card {
+    padding: 7px;
+  }
+  .fusion-source-card footer,
+  .fusion-shelf-tools {
+    gap: 2px;
+  }
+  .fusion-filters button,
+  .fusion-shelf-tools button:not(.popup-select-trigger) {
+    padding-inline: 3px;
+  }
+}

@@ -140,6 +140,9 @@ export interface WorkspaceDialogShortLifecycleState {
   manuscriptExportPending: Readonly<Ref<boolean>>;
   createDialogOpen: Readonly<Ref<boolean>>;
   createFromTemplate?: Readonly<Ref<boolean>>;
+  initialCreationMode: Readonly<
+    Ref<import("../components/WorkspaceDialogLayer.types").CreateBookMode>
+  >;
   transferMode: Readonly<Ref<DialogModule<"book-transfer">["mode"] | null>>;
   resourceMode: Readonly<
     Ref<import("../types/workspace").BookResourceDialogMode | null>
@@ -529,6 +532,7 @@ export function useWorkspaceDialogModuleCoordinator(
       return {
         kind: "create-book",
         fromTemplate: options.shortLifecycle.createFromTemplate?.value ?? false,
+        initialCreationMode: options.shortLifecycle.initialCreationMode.value,
         materials: snapshot?.materials ?? [],
         materialGroups: snapshot?.materialGroups ?? [],
         skills: snapshot?.skills ?? [],

@@ -76,6 +76,7 @@ export const CatalogDraftSectionSchema = z
   .object({
     id: DraftSectionIdSchema,
     title: DraftSectionTitleSchema,
+    season: z.number().int().min(1).max(500).optional(),
     wordCountRequirement: z.string().max(1_000),
     body: CatalogDocumentSchema,
     characterState: CatalogDocumentSchema,
@@ -155,7 +156,7 @@ export const CatalogDraftDirectorySchema = z
   .object({
     id: z.literal(CATALOG_DRAFT_DIRECTORY_ID),
     title: CatalogTitleSchema,
-    sections: z.array(CatalogDraftSectionSchema).min(1).max(100),
+    sections: z.array(CatalogDraftSectionSchema).min(1).max(500),
     createdAt: TimestampSchema,
     updatedAt: TimestampSchema
   })

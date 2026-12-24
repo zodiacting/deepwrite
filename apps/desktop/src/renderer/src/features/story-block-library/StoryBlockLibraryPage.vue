@@ -12,6 +12,7 @@ import StoryBlockImportDialog from "./StoryBlockImportDialog.vue";
 import StoryBlockInspector from "./StoryBlockInspector.vue";
 import StoryBlockManualDialog from "./StoryBlockManualDialog.vue";
 import StoryBlockModal from "./StoryBlockModal.vue";
+import OfficialReferenceLibrary from "./OfficialReferenceLibrary.vue";
 import StoryBlockPackList from "./StoryBlockPackList.vue";
 import StoryBlockTimeline from "./StoryBlockTimeline.vue";
 import { readList, t } from "./storyBlockPresentation";
@@ -24,11 +25,22 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   fusePack: [
-    input: { packId: string; packRevision: number; blockIds?: string[] }
+    input: {
+      packId: string;
+      packRevision: number;
+      packTitle: string;
+      blockCount: number;
+      blockIds?: string[];
+    }
   ];
   adaptPack: [pack: StoryBlockPackSummary];
-  rewritePack: [pack: StoryBlockPackSummary];
   decompose: [];
+  fuseOfficialBlock: [
+    block: import("@maomaoxiezuo/contracts/renderer").PlotFusionBlock
+  ];
+  adaptOfficialBlock: [
+    block: import("@maomaoxiezuo/contracts/renderer").PlotFusionBlock
+  ];
 }>();
 const api = props.api?.storyBlockLibrary;
 const state = useStoryBlockLibrary(api);
@@ -52,12 +64,14 @@ const {
   reading,
   pending
 } = state;
+const mode = ref<"local" | "official">("local");
 const dialog = ref<"create" | "meta" | "import">();
 const removal = ref<{ kind: "pack" | "block"; id: string; title: string }>();
 const meta = ref({ title: "", author: "", genre: "", tags: "" });
 watch(
   () => props.initialPack,
   (launch) => {
+    mode.value = "local";
     dialog.value = undefined;
     removal.value = undefined;
     void state.load(launch?.packId);
@@ -113,7 +127,23 @@ function confirmRemoval() {
     <div class="sb-content" :inert="!!dialog || !!removal">
       <header class="sb-library-header">
         <h1>{{ t("title") }}</h1>
-        <div v-if="pack" class="sb-actions">
+        <nav class="sb-library-tabs" :aria-label="t('librarySources')">
+          <button
+            type="button"
+            :aria-pressed="mode === 'local'"
+            @click="mode = 'local'"
+          >
+            {{ t("myStoryBlocks") }}
+          </button>
+          <button
+            type="button"
+            :aria-pressed="mode === 'official'"
+            @click="mode = 'official'"
+          >
+            {{ t("officialReferenceLibrary") }}
+          </button>
+        </nav>
+        <div v-if="mode === 'local' && pack" class="sb-actions">
           <button
             class="sb-primary"
             :disabled="pending || loading"
@@ -121,6 +151,8 @@ function confirmRemoval() {
               emit('fusePack', {
                 packId: pack.packId,
                 packRevision: pack.revision,
+                packTitle: pack.title,
+                blockCount: selectedIds.length || pack.blocks.length,
                 ...(selectedIds.length ? { blockIds: selectedIds } : {})
               })
             "
@@ -142,18 +174,18 @@ function confirmRemoval() {
           >
             {{ t("adapt") }}
           </button>
-          <button
-            :disabled="
-              !summary || summary.blockCount === 0 || pending || loading
-            "
-            @click="summary && emit('rewritePack', summary)"
-          >
-            {{ t("rewrite") }}
-          </button>
         </div>
       </header>
-      <p v-if="!api" class="sb-unavailable">{{ t("unavailable") }}</p>
-      <div v-else class="sb-grid">
+      <p v-if="mode === 'local' && !api" class="sb-unavailable">
+        {{ t("unavailable") }}
+      </p>
+      <OfficialReferenceLibrary
+        v-else-if="mode === 'official'"
+        :api="props.api?.bookPlotFusion"
+        @fuse="emit('fuseOfficialBlock', $event)"
+        @adapt-script="emit('adaptOfficialBlock', $event)"
+      />
+      <div v-else-if="api" class="sb-grid">
         <StoryBlockPackList
           :packs="packs"
           :selected="packId"

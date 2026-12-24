@@ -11,7 +11,8 @@ import {
   type LongDocumentWriteProposal,
   type LongWorkspaceFileReference,
   type LongWorkspaceImpactPreview,
-  type LongWorkspaceOperationBatch
+  type LongWorkspaceOperationBatch,
+  type LongWorkspaceOperation
 } from "@maomaoxiezuo/contracts";
 import {
   captureDocumentVersions,
@@ -71,7 +72,11 @@ export async function previewWorkspaceOperations(
 export async function applyWorkspaceOperations(
   ctx: LongProjectStoreContext,
   projectDirectory: string,
-  input: ApplyLongWorkspaceOperationsInput
+  input: ApplyLongWorkspaceOperationsInput,
+  augmentOperations?: (
+    projectDirectory: string,
+    operations: readonly LongWorkspaceOperation[]
+  ) => Promise<readonly ProjectTransactionFileOperation[]>
 ): Promise<ApplyLongWorkspaceOperationsResult> {
   const canonical = await secureDirectory(projectDirectory, "长篇项目目录");
   const requestedBatch = LongWorkspaceOperationBatchSchema.parse(input.batch);
@@ -204,11 +209,15 @@ export async function applyWorkspaceOperations(
             fileOperations
           )
         : undefined;
+    const additionalFileOperations = augmentOperations
+      ? await augmentOperations(loaded.projectDirectory, batch.operations)
+      : [];
     await commitLongProjectTransaction(
       {
         projectRoot: loaded.projectDirectory,
         operations: [
           ...fileOperations,
+          ...additionalFileOperations,
           { path: LONG_WORKSPACE_INDEX_PATH, content: indexContent },
           { path: MANIFEST_PATH, content: serializeJson(nextManifest) }
         ],

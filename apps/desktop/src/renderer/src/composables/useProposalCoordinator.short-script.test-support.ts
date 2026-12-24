@@ -59,6 +59,7 @@ function fixtureBook(bookType: BookType): Book {
       other: []
     },
     characterStructure: { format: "text" },
+    plotStructure: { format: "list", items: [] },
     plotStages: [],
     documents: [],
     draft: { sections: [] },

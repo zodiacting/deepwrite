@@ -15,6 +15,7 @@ import {
 import {
   CATALOG_LIBRARY_ENTRY_MAX_CHARACTERS,
   CATALOG_LIBRARY_OVERVIEW_MAX_CHARACTERS,
+  type BookPlotFusionBookRef,
   type TextViewMode
 } from "@maomaoxiezuo/contracts";
 import type {
@@ -43,6 +44,8 @@ import {
 import { createTransientScrollbarController } from "../utils/transientScrollbar";
 import { uiMessage } from "../ui-feedback";
 import { useEditorSelectionInsertion } from "../composables/useEditorSelectionInsertion";
+import { useBookPlotFusionLocalScan } from "../composables/useBookPlotFusionLocalScan";
+import FusionLocalScanBadge from "../features/book-plot-fusion/FusionLocalScanBadge.vue";
 import { useEditorSaveViewport } from "../composables/useEditorSaveViewport";
 import {
   useEditorComposition,
@@ -105,6 +108,7 @@ const EditorFindReplacePanel = defineAsyncComponent(
 
 const props = defineProps<{
   document: WorkspaceDocument;
+  fusionBook?: BookPlotFusionBookRef | undefined;
   resourceId: string;
   draftState: EditorDraftState | undefined;
   locateReference?: EditorTextReferenceNavigation | undefined;
@@ -169,6 +173,15 @@ const title = ref(
   resolveWorkspaceDocumentTitle(props.document, props.draftState?.title)
 );
 const content = ref(props.draftState?.content ?? props.document.content);
+const localScan = useBookPlotFusionLocalScan(() => props.fusionBook ?? null);
+const localScanResult = computed(() => localScan.scan(content.value));
+function locateFusionScanMatch(range: { start: number; end: number }) {
+  const input = editorInput.value;
+  if (!input) return;
+  input.focus();
+  input.setSelectionRange(range.start, range.end);
+  revealTextareaOffset(input, range.start);
+}
 const nonWhitespaceCharacterCount = ref(countEditorCharacters(content.value));
 const dirty = ref(props.draftState?.dirty ?? false);
 const {
@@ -840,6 +853,7 @@ onBeforeUnmount(() => {
         document.catalogContentLoaded === false
       "
     />
+    <slot name="fusion-status" />
     <nav
       v-if="showSectionTabs"
       class="section-tabs-bar"
@@ -997,6 +1011,12 @@ onBeforeUnmount(() => {
             :document-key="activeScrollMemoryKey"
           />
         </div>
+        <FusionLocalScanBadge
+          :result="localScanResult"
+          :loading="localScan.loading.value"
+          :source-count="localScan.sources.value.length"
+          @locate="locateFusionScanMatch"
+        />
       </div>
       <EditorPaneToggle
         :right-pane="rightPane"

@@ -182,6 +182,21 @@ export default {
       "Character structure changes automatically approved and saved.",
     characterStructureChangesSavedLocally:
       "Character structure changes saved locally.",
+    fusionTargetLinkFailedAfterSave:
+      "The card was saved, but its plot-fusion link could not be updated. Refresh the work and retry the link.",
+    plotCardListUnavailable:
+      "The plot-card list is unavailable. Refresh the work and retry.",
+    plotCardIdAlreadyExists:
+      "The provisional plot-card id is already in use. Generate the proposal again.",
+    createPlotCard: "Create plot card “{title}”",
+    automaticallySavingPlotCard: "Automatically saving the plot card…",
+    savingPlotCard: "Saving the plot card…",
+    plotCardCreationReceiptMissing:
+      "Core did not return the created plot-card receipt.",
+    plotCardAutomaticallySaved:
+      "The plot card was automatically approved and saved.",
+    plotCardSaved: "Plot card saved.",
+    failedToSavePlotCard: "Failed to save the plot card.",
     characterStructureChangesSaved: "Character structure changes saved",
     failedToSaveCharacterStructureChanges:
       "Failed to save character structure changes.",

@@ -28,6 +28,7 @@ import {
 } from "./script-workspace";
 import { DEFAULT_SHORT_SYSTEM_PROMPT } from "./writing-agent-prompts";
 import { WRITING_CONTEXT_MAX_CHARACTERS } from "./writing-context";
+import { BookPlotStructureSchema } from "./catalog/plot-structure";
 
 export { DEFAULT_SHORT_SYSTEM_PROMPT } from "./writing-agent-prompts";
 
@@ -504,6 +505,7 @@ export const ShortWorkspaceSnapshotSchema = z
     characterStructure: ShortCharacterStructureSnapshotSchema.default({
       format: "text"
     }),
+    plotStructure: BookPlotStructureSchema.default({ format: "text" }),
     expertDraft: ExpertDraftDirectorySnapshotSchema,
     stages: z.array(ShortWorkspaceStageSnapshotSchema).min(2).max(33)
   })

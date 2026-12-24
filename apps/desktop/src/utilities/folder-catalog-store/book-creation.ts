@@ -5,6 +5,8 @@ import {
   DEFAULT_NEW_BOOK_ENABLED_PLOT_STAGE_IDS,
   type BookPlotStage,
   createDefaultBookCharacterStructure,
+  createDefaultBookPlotStructure,
+  BOOK_PLOT_OVERVIEW_TITLE,
   createDefaultBookPlotStages,
   createScriptCatalogDraftDirectory,
   ScriptBookSchema,
@@ -82,13 +84,16 @@ export function createNewShortBook(
       input.characterFormat === "list"
         ? { format: "list", items: [] }
         : createDefaultBookCharacterStructure(),
+    plotStructure: createDefaultBookPlotStructure(),
     plotStages: createDefaultBookPlotStages(),
     documents: DEFAULT_SHORT_DOCUMENTS.map(([id, title]) => ({
       id,
       title:
-        id === "character_design" && input.characterFormat === "list"
-          ? "概览"
-          : title,
+        id === "plot_design"
+          ? BOOK_PLOT_OVERVIEW_TITLE
+          : id === "character_design" && input.characterFormat === "list"
+            ? "概览"
+            : title,
       content: "",
       createdAt: now,
       updatedAt: now
@@ -117,13 +122,16 @@ export function createNewScriptBook(
       input.characterFormat === "list"
         ? { format: "list", items: [] }
         : createDefaultBookCharacterStructure(),
-    plotStages: createDefaultBookPlotStages(),
+    plotStructure: createDefaultBookPlotStructure(),
+    plotStages: createDefaultBookPlotStages().map(s=>s.id==="outline"?{...s,enabled:true}:s),
     documents: DEFAULT_SCRIPT_DOCUMENTS.map(([id, title]) => ({
       id,
       title:
-        id === "character_design" && input.characterFormat === "list"
-          ? "概览"
-          : title,
+        id === "plot_design"
+          ? BOOK_PLOT_OVERVIEW_TITLE
+          : id === "character_design" && input.characterFormat === "list"
+            ? "概览"
+            : title,
       content: id === "outline" ? (input.adaptation?.planningNotes ?? "") : "",
       createdAt: now,
       updatedAt: now
@@ -174,7 +182,10 @@ export function applyGlobalPlotStagesToNewBook<Resource extends Book>(
       const existing = existingDocuments.get(stage.id);
       return {
         id: stage.id,
-        title: stage.title,
+        title:
+          stage.id === "plot_design" && book.plotStructure.format === "list"
+            ? BOOK_PLOT_OVERVIEW_TITLE
+            : stage.title,
         content: existing?.content ?? "",
         createdAt: existing?.createdAt ?? book.createdAt,
         updatedAt: existing?.updatedAt ?? book.updatedAt
@@ -189,7 +200,7 @@ export function applyGlobalPlotStagesToNewBook<Resource extends Book>(
   return {
     ...book,
     plotStages:
-      book.bookType === "script" && book.adaptationSource
+      book.bookType === "script"
         ? plotStages.map((stage) =>
             stage.id === "outline" ? { ...stage, enabled: true } : stage
           )

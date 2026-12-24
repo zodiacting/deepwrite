@@ -1,8 +1,10 @@
+import {AdaptationProductionSchema} from "../script-adaptation";
 import { z } from "zod";
 import { MaterialMetadataSchema } from "../material-metadata";
 import { MaterialCatalogContextSchema } from "../material-query";
 import { SHORT_WORKSPACE_FILE_MAX_CHARACTERS } from "../expert-draft";
 import { LongWorkspaceRuntimeContextSchema } from "../long-workspace-runtime/context";
+import { BookPlotFusionFocusSchema } from "../book-plot-fusion/runtime";
 import { LibraryAgentWorkspaceSnapshotSchema } from "../library-agent";
 import { SubagentAuthoringRuntimeContextSchema } from "../subagent-authoring";
 import { ScriptWorkspaceSnapshotSchema } from "../script-workspace";
@@ -137,8 +139,16 @@ export type AttachedContextSnapshot = z.infer<
 export const WorkspaceRuntimeContextSchema = z
   .object({
     activeResource: ActiveResourceSnapshotSchema.optional(),
+    pendingContinuity: z.array(z.object({
+      workspaceId:z.string().min(1).max(160),
+      sectionId:z.string().min(1).max(160),
+      sourceRevision:z.string().regex(/^[a-f0-9]{64}$/u),
+      text:z.string().min(1).max(1200)
+    }).strict()).max(8).optional(),
+    bookPlotFusionFocus: BookPlotFusionFocusSchema.optional(),
     shortWorkspace: ShortWorkspaceSnapshotSchema.optional(),
     scriptWorkspace: ScriptWorkspaceSnapshotSchema.optional(),
+    scriptProduction: AdaptationProductionSchema.optional(),
     longWorkspace: LongWorkspaceRuntimeContextSchema.optional(),
     libraryWorkspace: LibraryAgentWorkspaceSnapshotSchema.optional(),
     subagentAuthoring: SubagentAuthoringRuntimeContextSchema.optional(),

@@ -126,13 +126,19 @@ function buildWorkspaceAgentSystemPrompt(
         .replaceAll(NOVEL_NARRATIVE_PRIORITY[locale], "")
         .trim(),
       "",
-      buildLongWorkspaceRules(locale, toolNames, isProseOnlyTask(input)),
-      longWorkspace.rewriteSource
-        ? english
-          ? `【Reference story-block rewrite】The mounted reference pack is “${longWorkspace.rewriteSource.packTitle}”. Use read_rewrite_source to browse blocks and read source text as needed. You may reskin events, replace characters and world rules, and tighten pacing. All new chapter cards and manuscript writes still use native create/edit proposals and save receipts. Never modify the reference story-block library.`
-          : `【参考剧情块重写】当前挂载参考剧情块集《${longWorkspace.rewriteSource.packTitle}》。按需使用 read_rewrite_source 浏览剧情块和读取原文，可进行换皮重写、人设与世界观替换及节奏精编。所有新书章卡与正文写入仍走长篇原生 create/edit 提案与保存回执，禁止修改参考剧情块库。`
-        : "",
-      readerGuidance,
+      buildLongWorkspaceRules(
+        locale,
+        toolNames,
+        isProseOnlyTask(input)
+      ).trimEnd(),
+      ...(longWorkspace.rewriteSource
+        ? [
+            english
+              ? `【Reference story-block rewrite】The mounted reference pack is “${longWorkspace.rewriteSource.packTitle}”. Use read_rewrite_source to browse blocks and read source text as needed. You may reskin events, replace characters and world rules, and tighten pacing. All new chapter cards and manuscript writes still use native create/edit proposals and save receipts. Never modify the reference story-block library.`
+              : `【参考剧情块重写】当前挂载参考剧情块集《${longWorkspace.rewriteSource.packTitle}》。按需使用 read_rewrite_source 浏览剧情块和读取原文，可进行换皮重写、人设与世界观替换及节奏精编。所有新书章卡与正文写入仍走长篇原生 create/edit 提案与保存回执，禁止修改参考剧情块库。`
+          ]
+        : []),
+      isProseOnlyTask(input) ? readerGuidance : "",
       NOVEL_NARRATIVE_PRIORITY[locale],
       "",
       longWriteApprovalBoundary(input.writeApprovalMode, locale)

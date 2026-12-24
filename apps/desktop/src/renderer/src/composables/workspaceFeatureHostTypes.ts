@@ -95,7 +95,8 @@ export interface WorkspaceFeatureHostCoordinator {
   newConversation(): void;
   openWorkspaceDialog(
     mode: DialogMode,
-    entry?: "adaptation-import" | "story-blocks"
+    entry?: "adaptation-import" | "story-blocks",
+    initialShortBookId?: string
   ): Promise<void>;
   /** Opens 长篇转素材库 with this long book already chosen. */
   openMaterialPack(bookId: string): Promise<void>;

@@ -239,6 +239,18 @@ export const EXTRAS_AGENT_PROFILE_CATALOGS: {
     defaults: [DEFAULT_TRANSFORMATION_PROFILE],
     missingProfileMessage: "改编方案已不存在，请刷新后重试。"
   },
+  "continuity-state": {
+    agentId: "continuity-state",
+    defaults: [
+      {
+        id: "default",
+        name: "记账小助手",
+        description: "从已保存章节或剧集提取待核验的连续性状态草稿。",
+        systemPrompt: "你只提取正文明确支持的连续性事实。不得补写正文没有的剧情，不得把推测当事实。输出严格 JSON；引用必须逐字来自正文。长篇输出 chapterEndState、handoff 和每个伏笔触点；剧本输出 characterState。无触点时输出空数组。"
+      }
+    ],
+    missingProfileMessage: "记账小助手配置不存在。"
+  },
   "long-material-guide": {
     agentId: "long-material-guide",
     defaults: [

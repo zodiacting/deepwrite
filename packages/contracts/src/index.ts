@@ -21,6 +21,7 @@ export * from "./initial-style-anchor";
 export * from "./maomao-cloud-auth";
 export * from "./envelope";
 export * from "./extras-agent";
+export * from "./book-plot-fusion";
 export * from "./external-control";
 export * from "./fanqie";
 export * from "./expert-draft";

@@ -72,6 +72,7 @@ export function useLongBookDecomposition(options: {
   const entryStoryBlocks = ref(false);
   const entryWritingIntent = ref<DecompositionWritingIntent | null>(null);
   // A cancelled or stale file selection must not replace the open job or its corrections.
+  const adaptationBookId=ref("");
   const adaptationImportOpen = ref(false);
   const importLocked = computed(
     () =>
@@ -93,14 +94,26 @@ export function useLongBookDecomposition(options: {
     return {
       ...picker,
       isBusy: importLocked,
-      accept() {
+      listBooks:async()=>{
+        const [catalog,longs]=await Promise.all([api().catalog.index(),api().long.list()]);
+        return [...catalog.books.filter(b=>b.bookType==="short").map(b=>({id:b.id,title:b.title,kind:"short" as const})),...longs.books.map(b=>({id:b.id,title:b.title,kind:"long" as const}))];
+      },
+      async selectBook(book:{id:string;kind:"short"|"long";title:string}){
+        if(closed()||importLocked.value)return false;
+        const {readAdaptationBook}=await import("./readAdaptationBook");
+        const text=await readAdaptationBook(api(),book,closed);
+        if(closed()||importLocked.value)return false;
+        return picker.chooseSource("txt",{name:book.title,text});
+      },
+      accept(light=false) {
         if (closed() || importLocked.value || !picker.source.value)
           return false;
         sources.source.value = picker.source.value;
         sources.savedSources.value = picker.savedSources.value;
         confirmation.value = null;
         engine.job.value = null;
-        entryWritingIntent.value = "screenplay_adaptation";
+        entryStoryBlocks.value=light;
+        entryWritingIntent.value = light?null:"screenplay_adaptation";
         adaptationImportOpen.value = false;
         return true;
       }
@@ -287,7 +300,7 @@ export function useLongBookDecomposition(options: {
     writingIntentSaving,
     entryWritingIntent,
     entryStoryBlocks,
-    adaptationImportOpen,
+    adaptationBookId,adaptationImportOpen,
     importLocked,
     createAdaptationPicker,
     readingModelId,

@@ -1,3 +1,4 @@
+export * from "./continuity-state";
 export * from "./plot-fusion";
 export * from "./plot-fusion-api";
 export * from "./api";

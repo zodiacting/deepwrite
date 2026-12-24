@@ -2,7 +2,8 @@ import { z } from "zod";
 import { EnvelopeBaseSchema, EnvelopeContextSchema } from "./envelope";
 import {
   CreativePlotStagesSchema,
-  BookCharacterStructureSchema
+  BookCharacterStructureSchema,
+  BookPlotStructureSchema
 } from "./catalog";
 import { SHORT_WORKSPACE_FILE_MAX_CHARACTERS } from "./expert-draft";
 
@@ -43,6 +44,10 @@ export const WritingIndexSchema = z.object({
   title: z.string(),
   overview: file,
   characterStructure: BookCharacterStructureSchema,
+  // Older Core readers may omit the newly added independent plot-card list.
+  // Treat that response as the legacy text document; migrated books still
+  // return their explicit structure from Core.
+  plotStructure: BookPlotStructureSchema.default({ format: "text" }),
   plotStages: CreativePlotStagesSchema,
   sections: z.array(
     z.object({

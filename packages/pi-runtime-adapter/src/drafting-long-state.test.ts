@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createLongWorkspaceNavigationSnapshot,
+  longLedgerCommitFileId,
   type LongForeshadowing,
   type LongForeshadowingBeat,
   type LongWorkspaceIndexSnapshot
@@ -265,6 +266,61 @@ describe("long scene state preview", () => {
     const summary = await draftingLongState(index, "chapter_one", {}, read);
     expect(summary).toContain("摘要：".replace("：", ": ") + "x");
     expect(summary.split("最新交接\n")[1]!.length).toBeLessThanOrEqual(300);
+  });
+  it("reads v5 batch checkpoint handoff and character-state files when the projection lags", async () => {
+    const { index } = fixture();
+    const chapter = index.chapters[0]!;
+    const oldCommit = structuredClone(index.ledger.commits[0]!);
+    oldCommit.id = "commit_old";
+    oldCommit.recordFile.id = longLedgerCommitFileId("commit_old");
+    oldCommit.sequence = 1;
+    index.ledger.commits = [
+      oldCommit,
+      {
+        ...oldCommit,
+        id: "commit_v5",
+        mode: "text_files_batch",
+        sequence: 2,
+        chapterCardIds: [chapter.chapterCardId],
+        checkpointChapterCardId: chapter.chapterCardId,
+        recordFile: {
+          ...oldCommit.recordFile,
+          id: longLedgerCommitFileId("commit_v5")
+        }
+      }
+    ];
+    chapter.commitId = "commit_v5";
+    index.ledger.projection.throughCommitId = "commit_old";
+    index.ledger.projection.latestHandoff = {
+      chapterCardId: chapter.chapterCardId,
+      commitId: "commit_old",
+      summary: "stale projection",
+      mustCarry: [],
+      nextChapterConstraints: [],
+      openLoops: []
+    };
+    const read = vi.fn(async (fileId: string) => ({
+      content:
+        fileId === chapter.handoff.id
+          ? "v5 handoff: the witness remains unseen"
+          : fileId === chapter.characterState.id
+            ? "v5 character state: the key is still hidden"
+            : "character continuity"
+    }));
+
+    const text = await draftingLongState(
+      index,
+      chapter.chapterCardId,
+      { card: "Alice" },
+      read
+    );
+
+    expect(read).toHaveBeenCalledWith(chapter.handoff.id, 0, 420);
+    expect(read).toHaveBeenCalledWith(chapter.characterState.id, 0, 420);
+    expect(text).toContain("v5 handoff: the witness remains unseen");
+    expect(text).toContain("v5 character state: the key is still hidden");
+    expect(text).not.toContain("stale projection");
+    expect(text.length).toBeLessThanOrEqual(1500);
   });
   it("preserves all state categories with large Unicode content within 1500 characters", async () => {
     const { index, read } = fixture();

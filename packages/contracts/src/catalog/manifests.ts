@@ -5,13 +5,20 @@ import { MarketplaceSourceSchema } from "../marketplace";
 import {
   migrateBookPlotStageEnabled,
   migrateLegacyCharacterOverviewTitle,
+  migrateLegacyPlotOverviewTitle,
+  migrateMissingPlotStructure,
   validateCharacterStructureDocuments,
+  validatePlotStructureDocuments,
   validatePlotStageDocuments
 } from "./books";
 import {
   BookCharacterStructureSchema,
   type BookCharacterStructure
 } from "./character-structure";
+import {
+  BookPlotStructureSchema,
+  type BookPlotStructure
+} from "./plot-structure";
 import {
   DraftSectionCreationOperationSchema,
   catalogDraftBodyDocumentId,
@@ -115,6 +122,7 @@ export const BookProjectDraftSectionManifestSchema = z
   .object({
     id: DraftSectionIdSchema,
     title: DraftSectionTitleSchema,
+    season: z.number().int().min(1).max(500).optional(),
     wordCountRequirement: z.string().max(1_000),
     body: BookProjectDocumentManifestSchema,
     characterState: BookProjectDocumentManifestSchema,
@@ -165,7 +173,7 @@ export const BookProjectDraftDirectoryManifestSchema = z
   .object({
     id: z.literal(CATALOG_DRAFT_DIRECTORY_ID),
     title: CatalogTitleSchema,
-    sections: z.array(BookProjectDraftSectionManifestSchema).min(1).max(100),
+    sections: z.array(BookProjectDraftSectionManifestSchema).min(1).max(500),
     createdAt: TimestampSchema,
     updatedAt: TimestampSchema
   })
@@ -282,10 +290,49 @@ export const V3BookProjectManifestSchema = z
   });
 export type V3BookProjectManifest = z.infer<typeof V3BookProjectManifestSchema>;
 
-const CurrentBookProjectManifestSharedShape = {
+const V4BookProjectManifestSharedShape = {
   ...V2BookProjectManifestSharedShape,
   schemaVersion: z.literal(4),
   characterStructure: BookCharacterStructureSchema,
+  plotStages: BookPlotStagesSchema
+} as const;
+
+const V4ShortBookProjectManifestObjectSchema = z
+  .object({
+    ...V4BookProjectManifestSharedShape,
+    bookType: z.literal("short"),
+    genre: ShortBookGenreSchema
+  })
+  .strict();
+
+const V4ScriptBookProjectManifestObjectSchema = z
+  .object({
+    ...V4BookProjectManifestSharedShape,
+    bookType: z.literal("script"),
+    genre: ScriptBookGenreSchema
+  })
+  .strict();
+
+export const V4BookProjectManifestSchema = z
+  .preprocess(
+    migrateBookPlotStageEnabled,
+    z.discriminatedUnion("bookType", [
+      V4ShortBookProjectManifestObjectSchema,
+      V4ScriptBookProjectManifestObjectSchema
+    ])
+  )
+  .superRefine((manifest, context) => {
+    validateUniqueBookManifestFiles(manifest, context);
+    validateCharacterStructureManifestFiles(manifest, context);
+    validatePlotStageManifestFiles(manifest, context);
+  });
+export type V4BookProjectManifest = z.infer<typeof V4BookProjectManifestSchema>;
+
+const CurrentBookProjectManifestSharedShape = {
+  ...V2BookProjectManifestSharedShape,
+  schemaVersion: z.literal(5),
+  characterStructure: BookCharacterStructureSchema,
+  plotStructure: BookPlotStructureSchema,
   plotStages: BookPlotStagesSchema
 } as const;
 
@@ -354,11 +401,23 @@ function validateUniqueBookManifestFiles(
 function validatePlotStageManifestFiles(
   manifest: {
     plotStages: ReadonlyArray<{ id: string; title: string }>;
+    plotStructure?: BookPlotStructure;
     documents: ReadonlyArray<{ id: string; title: string }>;
   },
   context: z.core.$RefinementCtx<unknown>
 ): void {
   validatePlotStageDocuments(manifest, context);
+}
+
+function validatePlotStructureManifestFiles(
+  manifest: {
+    plotStructure: BookPlotStructure;
+    plotStages: ReadonlyArray<{ id: string; title: string }>;
+    documents: ReadonlyArray<{ id: string; title: string }>;
+  },
+  context: z.core.$RefinementCtx<unknown>
+): void {
+  validatePlotStructureDocuments(manifest, context);
 }
 
 function validateCharacterStructureManifestFiles(
@@ -372,8 +431,10 @@ function validateCharacterStructureManifestFiles(
 }
 
 function preprocessBookProjectManifestPlotStages(value: unknown): unknown {
-  return migrateLegacyCharacterOverviewTitle(
-    migrateBookPlotStageEnabled(value)
+  return migrateLegacyPlotOverviewTitle(
+    migrateMissingPlotStructure(
+      migrateLegacyCharacterOverviewTitle(migrateBookPlotStageEnabled(value))
+    )
   );
 }
 
@@ -385,6 +446,7 @@ export const CurrentShortBookProjectManifestSchema = z
   .superRefine((manifest, context) => {
     validateUniqueBookManifestFiles(manifest, context);
     validateCharacterStructureManifestFiles(manifest, context);
+    validatePlotStructureManifestFiles(manifest, context);
     validatePlotStageManifestFiles(manifest, context);
   });
 export type CurrentShortBookProjectManifest = z.infer<
@@ -399,6 +461,7 @@ export const ScriptBookProjectManifestSchema = z
   .superRefine((manifest, context) => {
     validateUniqueBookManifestFiles(manifest, context);
     validateCharacterStructureManifestFiles(manifest, context);
+    validatePlotStructureManifestFiles(manifest, context);
     validatePlotStageManifestFiles(manifest, context);
   });
 export const CurrentScriptBookProjectManifestSchema =
@@ -419,6 +482,7 @@ export const CurrentBookProjectManifestSchema = z
   .superRefine((manifest, context) => {
     validateUniqueBookManifestFiles(manifest, context);
     validateCharacterStructureManifestFiles(manifest, context);
+    validatePlotStructureManifestFiles(manifest, context);
     validatePlotStageManifestFiles(manifest, context);
   });
 export type CurrentBookProjectManifest = z.infer<
@@ -427,6 +491,7 @@ export type CurrentBookProjectManifest = z.infer<
 
 export const BookProjectManifestSchema = z.union([
   CurrentBookProjectManifestSchema,
+  V4BookProjectManifestSchema,
   V3BookProjectManifestSchema,
   V2BookProjectManifestSchema,
   LegacyBookProjectManifestSchema
@@ -497,6 +562,7 @@ export type SkillGroupProjectManifest = z.infer<
 
 export const CatalogProjectManifestSchema = z.union([
   CurrentBookProjectManifestSchema,
+  V4BookProjectManifestSchema,
   V3BookProjectManifestSchema,
   V2BookProjectManifestSchema,
   LegacyBookProjectManifestSchema,

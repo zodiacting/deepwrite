@@ -49,7 +49,7 @@ export const PlotFusionRequests = {
   rebuildContext: session.extend({
     draftSummary: z.string().max(32000).optional()
   }),
-  listSources: empty,
+  listSources: z.strictObject({ excludeLongBookId: id.optional() }),
   refreshReferenceCatalog: z.strictObject({ force: z.boolean().optional() }),
   prefetchReferenceBlocks: z.strictObject({
     blocks: z.array(PlotFusionReferenceSourceRefSchema).max(256)

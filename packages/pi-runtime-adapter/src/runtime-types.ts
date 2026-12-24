@@ -49,7 +49,10 @@ import type {
   SubagentActivity,
   ThinkingLevel as ConfiguredThinkingLevel,
   UserPromptAttachment,
-  WorkspaceRuntimeContext
+  WorkspaceRuntimeContext,
+  BookPlotFusionRunPayload,
+  BookPlotFusionRunSourceReadInput,
+  BookPlotFusionSourceBlockPage
 } from "@maomaoxiezuo/contracts";
 import type { AgentTurnRetryPolicyOptions } from "./agent-turn-retry";
 import type { LongCommandExecutor } from "./long-agent-tools";
@@ -84,11 +87,17 @@ export interface AgentRunInput {
   adaptationSource?: ScriptAdaptationRunSource;
   /** The linked screenplay outline, read through the authorized Core bridge. */
   adaptationBlockExecutor?: (
-    command: Extract<CommandEnvelope, { type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText" }>,
+    command: Extract<
+      CommandEnvelope,
+      { type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText" }
+    >,
     signal?: AbortSignal
   ) => Promise<CommandResult>;
   rewriteSourceBlockExecutor?: (
-    command: Extract<CommandEnvelope, { type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText" }>,
+    command: Extract<
+      CommandEnvelope,
+      { type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText" }
+    >,
     signal?: AbortSignal
   ) => Promise<CommandResult>;
   readAdaptationPlan?: (
@@ -114,6 +123,12 @@ export interface AgentRunInput {
   teamManagement?: TeamManagementRuntimeContext;
   teamManagementCommandExecutor?: TeamManagementCommandExecutor;
   workspaceContext?: WorkspaceRuntimeContext;
+  /** Main-authorized fusion prefix injected only on a real user prompt. */
+  bookPlotFusionRun?: BookPlotFusionRunPayload;
+  bookPlotFusionReadSourceBlock?: (
+    input: BookPlotFusionRunSourceReadInput,
+    signal?: AbortSignal
+  ) => Promise<BookPlotFusionSourceBlockPage>;
   /**
    * Narrow Agent Utility -> Core query bridge for the active long-form book.
    * Proposal tools never use this callback for mutation commands.
@@ -434,6 +449,18 @@ export type AgentRuntimeEvent =
                 ShortWorkspaceToolDetails,
                 { kind: "workspace-character-structure-mutation" }
               >["mutation"];
+            }
+          | {
+              kind: "plot-card-structure";
+              mutation: Extract<
+                ShortWorkspaceToolDetails,
+                { kind: "workspace-plot-card-structure-mutation" }
+              >["mutation"];
+            }
+          | {
+              kind: "plot-card-file";
+              documentId: string;
+              itemId: string;
             }
           | {
               kind: "plot-structure";

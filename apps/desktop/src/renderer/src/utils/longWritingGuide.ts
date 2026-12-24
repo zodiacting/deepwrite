@@ -1,7 +1,7 @@
 import type { LongWorkspaceIndexSnapshot } from "@maomaoxiezuo/contracts/renderer";
+import type { OfficialFusionCatalog } from "@maomaoxiezuo/contracts/renderer";
 import type { WebnovelDailyWorkflowPrompt } from "./webnovelOnboardingPrompts";
 import type { LongWorkspaceRendererApi } from "../types/longWorkspace";
-import type { OfficialFusionCatalog } from "@maomaoxiezuo/contracts/renderer";
 import {
   fallbackOfficialFusionCatalog,
   type FusionPick
@@ -204,14 +204,6 @@ export function writingGuide(en: boolean) {
           "Premise and readership"
         ],
         [
-          "fusion",
-          "Idea fusion",
-          "Can one incident make both ideas work?",
-          "Idea cards, notes, reference novels or choices in the planning chat",
-          "Try a hook and the choice it forces. Confirm the long arc to review a storyline proposal. Only accepting the proposal changes the plan.",
-          "Which elements to keep, combine or replace"
-        ],
-        [
           "scan",
           "Existing book",
           "Reconstruct the story so far",
@@ -308,14 +300,6 @@ export function writingGuide(en: boolean) {
           "从喜欢的题材、人物或情绪找到故事入口",
           "整理题材、卖点、篇幅和禁区，分清已定、暂定和待提案。只追问影响下一步的缺口。",
           "故事前提与目标读者"
-        ],
-        [
-          "fusion",
-          "融梗试推",
-          "能不能让一件事同时击中几个看点？",
-          "创意基因、手填看点、参考书或规划对话里的选项",
-          "先看钩子、转折和人物选择。确认长线后可审阅《全书故事线》提案，手动批准才写入。",
-          "哪些要保留、合并或替换"
         ],
         [
           "scan",
@@ -446,7 +430,7 @@ export function guideHeading(title: string, en: boolean) {
   return en ? `[Novel guide · ${title}]` : `【长篇向导 · ${title}】`;
 }
 
-/** Use the same message for the author’s estimate and the planning event. */
+/** Legacy prompt formatting remains for the reference-desk tooling only. */
 export function fusionGuideMessage(
   title: string,
   en: boolean,
@@ -463,25 +447,8 @@ export function fusionGuideMessage(
 export async function guidePrompt(
   step: ReturnType<typeof writingGuide>[number],
   en: boolean,
-  target: string,
-  brief = "",
-  sources: readonly FusionSource[] = [],
-  picks: readonly FusionPick[] = [],
-  catalog: OfficialFusionCatalog = fallbackOfficialFusionCatalog,
-  fanqie = false,
-  currentGenre?: string
+  target: string
 ) {
-  if (step.id === "fusion")
-    return fusionGuideMessage(
-      step.title,
-      en,
-      brief,
-      sources,
-      picks,
-      catalog,
-      fanqie,
-      currentGenre
-    );
   const heading = guideHeading(step.title, en);
   const { webnovelDailyWorkflowPrompts } =
     await import("./webnovelOnboardingPrompts");

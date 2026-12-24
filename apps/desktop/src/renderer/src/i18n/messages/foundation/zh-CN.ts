@@ -20,6 +20,9 @@ export default {
   exportDiagnosticsDescription:
     "导出脱敏的模型运行、工具调用、用量和启动诊断信息，日志不包含正文、提示词或密钥。",
   exportDiagnosticsAction: "一键导出",
+  stateExtractionModel: "记账小助手模型（状态提取专用）",
+  stateExtractionModelDescription: "自动优先使用已配置的 DeepSeek 模型；没有时回退到当前写作模型，也可手动指定。",
+  stateExtractionModelAutomatic: "自动（DeepSeek 优先，其次写作模型）",
   autoSave: "自动保存",
   autoSaveDescription: "文稿发生变化并停止输入片刻后，自动保存到本机",
   layout: "页面布局",

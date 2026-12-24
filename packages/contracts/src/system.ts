@@ -218,9 +218,11 @@ import {
   CatalogIndexCommandEnvelopeSchema,
   CatalogReadDocumentCommandEnvelopeSchema,
   CatalogSnapshotCommandEnvelopeSchema,
-  CatalogPrepareScriptAdaptationCommandEnvelopeSchema,  CatalogPrepareScriptAdaptationAtWorkspaceCommandEnvelopeSchema,
+  CatalogPrepareScriptAdaptationCommandEnvelopeSchema,
+  CatalogPrepareScriptAdaptationAtWorkspaceCommandEnvelopeSchema,
   CatalogUpdateBookCommandEnvelopeSchema,
   CatalogMutateCharacterStructureCommandEnvelopeSchema,
+  CatalogMutateBookPlotStructureCommandEnvelopeSchema,
   CatalogMutatePlotStructureCommandEnvelopeSchema,
   CatalogUpdateLibraryGroupCommandEnvelopeSchema,
   CatalogUnregisterProjectCommandEnvelopeSchema
@@ -244,6 +246,15 @@ import {
 import { ExportShortManuscriptCommandEnvelopeSchema } from "./short-manuscript-export";
 import { ExportLongManuscriptCommandEnvelopeSchema } from "./long-manuscript-export";
 import { CatalogInstallMarketplaceSkillContentCommandEnvelopeSchema } from "./marketplace";
+import {
+  BookPlotFusionGetStateCommandEnvelopeSchema,
+  BookPlotFusionUpdateStateCommandEnvelopeSchema,
+  BookPlotFusionLinkTargetsCommandEnvelopeSchema,
+  BookPlotFusionMigrateLegacySessionCommandEnvelopeSchema,
+  BookPlotFusionMigrateLegacySessionAtCoreCommandEnvelopeSchema,
+  BookPlotFusionListLegacySessionsCommandEnvelopeSchema,
+  BookPlotFusionReadRunSourceBlockCommandEnvelopeSchema
+} from "./book-plot-fusion";
 import {
   CatalogReadWritingContextCommandEnvelopeSchema,
   CatalogWriteWritingContextCommandEnvelopeSchema
@@ -329,9 +340,11 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   CatalogCreateLibraryAtPathCommandEnvelopeSchema,
   CatalogCreateLibraryGroupAtPathCommandEnvelopeSchema,
   CatalogOpenProjectAtPathCommandEnvelopeSchema,
-  CatalogPrepareScriptAdaptationCommandEnvelopeSchema,  CatalogPrepareScriptAdaptationAtWorkspaceCommandEnvelopeSchema,
+  CatalogPrepareScriptAdaptationCommandEnvelopeSchema,
+  CatalogPrepareScriptAdaptationAtWorkspaceCommandEnvelopeSchema,
   CatalogUpdateBookCommandEnvelopeSchema,
   CatalogMutateCharacterStructureCommandEnvelopeSchema,
+  CatalogMutateBookPlotStructureCommandEnvelopeSchema,
   CatalogMutatePlotStructureCommandEnvelopeSchema,
   CatalogUpdateLibraryGroupCommandEnvelopeSchema,
   CatalogDeleteBookCommandEnvelopeSchema,
@@ -351,6 +364,13 @@ export const CommandEnvelopeSchema = z.discriminatedUnion("type", [
   CatalogDuplicateProjectCommandEnvelopeSchema,
   CatalogInstallMarketplaceSkillContentCommandEnvelopeSchema,
   CatalogWriteWritingContextCommandEnvelopeSchema,
+  BookPlotFusionGetStateCommandEnvelopeSchema,
+  BookPlotFusionUpdateStateCommandEnvelopeSchema,
+  BookPlotFusionLinkTargetsCommandEnvelopeSchema,
+  BookPlotFusionMigrateLegacySessionCommandEnvelopeSchema,
+  BookPlotFusionMigrateLegacySessionAtCoreCommandEnvelopeSchema,
+  BookPlotFusionListLegacySessionsCommandEnvelopeSchema,
+  BookPlotFusionReadRunSourceBlockCommandEnvelopeSchema,
   ...LongWorkspaceCommandSchemas,
   SessionPromptCommandEnvelopeSchema,
   SessionAbortCommandEnvelopeSchema,

@@ -111,6 +111,20 @@ function writingInput(script = false): AgentRunInput {
 }
 
 describe("read-only drafting context prefetch", () => {
+  it("uses unconfirmed notes for the immediate predecessor only, never for another book",async()=>{
+    const {input}=longHarness(); const workspaceId=input.workspaceContext!.longWorkspace!.bookId;
+    const note={workspaceId,sectionId:"chapter_one",sourceRevision:"a".repeat(64),text:"PENDING_ONLY"};
+    input.workspaceContext!.pendingContinuity=[note];
+    expect(await preview(input)).toContain("待确认草稿参考");
+    input.workspaceContext!.pendingContinuity=[{...note,workspaceId:"another"},{...note,sectionId:"chapter_two"}];
+    expect(await preview(input)).not.toContain("PENDING_ONLY");
+    const script=writingInput(true);const book=script.workspaceContext!.scriptWorkspace!;
+    script.workspaceContext!.pendingContinuity=[{...note,workspaceId:book.id,sectionId:"first"}];
+    book.expertDraft.sections[0]!.characterState.content="";
+    expect(await preview(script)).toContain("PENDING_ONLY");
+    book.expertDraft.sections[0]!.characterState.content="CONFIRMED";
+    expect(await preview(script)).not.toContain("PENDING_ONLY");
+  });
   it("preloads the active card and both chapter tails with exactly one index read", async () => {
     const { input, executor } = longHarness();
     const text = await preview(input);
@@ -204,7 +218,7 @@ describe("read-only drafting context prefetch", () => {
         const section = workspace.expertDraft.sections.find(
           (section) => section.body.documentId === query.documentId
         )!;
-        const content = section.body.content + "_CORE";
+        const content = section ? section.body.content + "_CORE" : "CONFIRMED_STATE_CORE";
         return {
           status: "accepted" as const,
           requestId: command.id,
@@ -225,7 +239,8 @@ describe("read-only drafting context prefetch", () => {
       const text = await preview(input);
       expect(text).toContain("PREV_END_CORE");
       expect(text).toContain("ACTIVE_END_CORE");
-      expect(executor).toHaveBeenCalledTimes(4);
+      expect(executor).toHaveBeenCalledTimes(script ? 5 : 4);
+      if(script)expect(text).toContain("CONFIRMED_STATE_CORE");
       expect(
         executor.mock.calls.every(
           ([command]) =>

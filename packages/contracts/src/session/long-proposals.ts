@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BookPlotFusionTargetLinkSchema } from "../book-plot-fusion/state";
 import {
   LONG_BOOK_LINE_FILE_ID,
   LongAgentIdSchema,
@@ -19,6 +20,14 @@ const LongProposalBasePayloadSchema = z.object({
   bookId: LongBookIdSchema,
   agentId: LongAgentIdSchema,
   summary: z.string().trim().min(1).max(1_000),
+  fusionSourceNodeIds: z
+    .array(z.string().trim().min(1).max(256))
+    .max(2048)
+    .optional(),
+  fusionTargetLinks: z
+    .array(BookPlotFusionTargetLinkSchema)
+    .max(256)
+    .optional(),
   runtime: AgentRuntimeRefSchema
 });
 

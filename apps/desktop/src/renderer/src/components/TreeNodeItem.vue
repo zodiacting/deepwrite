@@ -12,7 +12,7 @@ import {
   ref
 } from "vue";
 import type {
-  BookResourceDialogMode,
+  BookResourceAction,
   CatalogResourceNodeAction,
   CatalogResourceNodeActionPayload,
   CatalogLibraryEntryDragPayload,
@@ -57,7 +57,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [node: ResourceTreeNode];
   togglePin: [node: ResourceTreeNode];
-  bookAction: [mode: BookResourceDialogMode, node: ResourceTreeNode];
+  bookAction: [mode: BookResourceAction, node: ResourceTreeNode];
   exportBook: [node: ResourceTreeNode];
   longBookAction: [payload: LongBookResourceNodeActionPayload];
   resourceNodeAction: [payload: CatalogResourceNodeActionPayload];
@@ -271,7 +271,7 @@ function toggleActionMenu(): void {
   if (willOpen) void nextTick(updateActionMenuPlacement);
 }
 
-function openBookAction(mode: BookResourceDialogMode): void {
+function openBookAction(mode: BookResourceAction): void {
   actionMenuOpen.value = false;
   emit("bookAction", mode, props.node);
 }
@@ -806,6 +806,17 @@ onBeforeUnmount(() => {
         />
         <template v-else-if="hasBookAction">
           <template v-if="!node.unavailable">
+            <button
+              v-if="node.workspaceType === 'short'"
+              class="tree-node-action-menu-item"
+              type="button"
+              role="menuitem"
+              @click.stop="openBookAction('adapt-script')"
+            >
+              <AppIcon name="file" :size="16" /><span>{{
+                t("adaptScript")
+              }}</span>
+            </button>
             <button
               class="tree-node-action-menu-item"
               type="button"

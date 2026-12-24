@@ -141,6 +141,7 @@ import type {
   ScriptBook,
   ShortBook,
   Book,
+  MutateBookPlotStructureInput,
   MutateCharacterStructureInput,
   MutatePlotStructureInput,
   UnregisterCatalogProjectInput,
@@ -148,6 +149,7 @@ import type {
   UpdateBookInput,
   UpdateLibraryGroupInput
 } from "./catalog";
+import type { BookPlotFusionApi } from "./book-plot-fusion";
 
 import type {
   LongAgentSettings,
@@ -325,6 +327,7 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
     mutateCharacterStructure(
       input: MutateCharacterStructureInput
     ): Promise<Book>;
+    mutateBookPlotStructure(input: MutateBookPlotStructureInput): Promise<Book>;
     mutatePlotStructure(input: MutatePlotStructureInput): Promise<Book>;
     updateLibraryGroup(
       input: UpdateLibraryGroupInput
@@ -371,6 +374,7 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
       input: DuplicateCatalogProjectInput
     ): Promise<DuplicateCatalogProjectResult>;
   };
+  bookPlotFusion: BookPlotFusionApi;
   long: LongPreloadApi;
   versions: DocumentVersionsApi;
   session: {
@@ -444,7 +448,7 @@ export interface MaomaoxiezuoApi extends TextContextMenuPreloadApi {
   longBookAnalysis: {
     chooseTexts?(limit: number): Promise<string[] | null>;
     chooseSource(
-      kind: LongBookAnalysisSourceKind
+      kind: LongBookAnalysisSourceKind, textSource?:import("./long-book-analysis").AdaptationTextInput
     ): Promise<LongBookAnalysisSource | null>;
     sources: {
       list(): Promise<LongBookAnalysisSavedSourceCatalog>;

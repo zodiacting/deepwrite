@@ -3,7 +3,7 @@ import {
   LongBookAnalysisSavedSourceCatalogSchema,
   LongBookAnalysisSavedSourceIdSchema,
   type LongBookAnalysisSource,
-  type LongBookAnalysisSourceKind,
+  type LongBookAnalysisSourceKind, AdaptationTextInputSchema,type AdaptationTextInput,
   LongBookAnalysisSourceKindSchema,
   LongBookAnalysisSourceSchema,
   createEnvelope
@@ -36,7 +36,7 @@ export async function chooseLongBookTexts(
     );
 }
 export async function chooseLongBookAnalysisSource(
-  rawKind: LongBookAnalysisSourceKind
+  rawKind: LongBookAnalysisSourceKind, textSource?:AdaptationTextInput
 ): Promise<LongBookAnalysisSource | null> {
   const kind = LongBookAnalysisSourceKindSchema.parse(rawKind);
   const id = browserId("cmd_long_book_analysis_choose_source");
@@ -44,7 +44,7 @@ export async function chooseLongBookAnalysisSource(
     await invokeCommand<LongBookAnalysisSource | null>(
       createEnvelope(
         "longBookAnalysis.chooseSource",
-        { kind },
+        { kind,...(textSource?{textSource:AdaptationTextInputSchema.parse(textSource)}:{}) },
         { id, correlationId: id }
       )
     )

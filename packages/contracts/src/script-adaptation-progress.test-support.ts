@@ -27,6 +27,7 @@ export function guideBook(id = "adaptation_test"): AdaptationGuideBook {
     },
     linkedSkillIdsByKind: { general: [], plot: [], style: [], other: [] },
     characterStructure: { format: "text" },
+    plotStructure: { format: "list", items: [] },
     plotStages: [],
     adaptationSource: {
       bookId: "source_test",

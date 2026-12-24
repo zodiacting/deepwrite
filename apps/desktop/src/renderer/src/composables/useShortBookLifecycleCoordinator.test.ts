@@ -63,6 +63,7 @@ function fixtureBook(
       other: []
     },
     characterStructure: { format: "text" },
+    plotStructure: { format: "list", items: [] },
     plotStages: createDefaultBookPlotStages({ allEnabled: true }),
     documents: [],
     draft,

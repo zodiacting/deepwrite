@@ -179,6 +179,12 @@ ol {
   display: contents;
 }
 
+/* Fusion owns its side panel. Column 1 stays in the grid at zero width when collapsed. */
+.workspace-surface-content > .book-plot-fusion-workspace {
+  grid-column: 2 / -1;
+  grid-row: 1;
+}
+
 html[data-platform="darwin"] .desktop-shell {
   border-top: 0;
 }

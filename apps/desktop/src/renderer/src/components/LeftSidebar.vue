@@ -4,7 +4,7 @@ import { longMaterialPackRunning } from "../stores/longMaterialPackActivity";
 import { createScopedTranslator } from "../i18n";
 import { computed, onBeforeUnmount, provide, ref } from "vue";
 import type {
-  BookResourceDialogMode,
+  BookResourceAction,
   CatalogResourceNodeActionPayload,
   CatalogLibraryEntryDragPayload,
   CreationTreeReorderPayload,
@@ -61,7 +61,6 @@ const emit = defineEmits<{
   createBook: [];
   openAdaptationImport: [];
   openFusion: [];
-  openIncubator: [];
   openDialog: [mode: DialogMode];
   openChatAssistant: [];
   openMarketplace: [];
@@ -72,7 +71,7 @@ const emit = defineEmits<{
   openSettings: [category?: string];
   openWebnovelOnboarding: [];
   selectResource: [node: ResourceTreeNode];
-  bookAction: [mode: BookResourceDialogMode, node: ResourceTreeNode];
+  bookAction: [mode: BookResourceAction, node: ResourceTreeNode];
   exportBook: [node: ResourceTreeNode];
   longBookAction: [payload: LongBookResourceNodeActionPayload];
   resourceAction: [payload: ResourceSectionActionPayload];
@@ -140,11 +139,6 @@ function openAdaptationImport(): void {
 function openMarketplace(): void {
   emit("beforeNavigate");
   emit("openMarketplace");
-}
-
-function openIncubator(): void {
-  emit("beforeNavigate");
-  emit("openIncubator");
 }
 
 function openWebnovelOnboarding(): void {
@@ -367,16 +361,6 @@ function activateNav(id: "create-book" | PrimaryFeatureId): void {
           @click="emit('openFusion')"
         >
           <AppIcon name="book" :size="17" /><span>{{ t("smartFusion") }}</span>
-        </button>
-        <button
-          class="nav-row"
-          type="button"
-          data-nav-id="fusion-incubator"
-          @click="openIncubator"
-        >
-          <AppIcon name="sparkles" :size="17" /><span>{{
-            t("incubator")
-          }}</span>
         </button>
         <button
           class="nav-row"

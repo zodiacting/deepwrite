@@ -25,6 +25,7 @@ export default defineConfig(
     "**/dist/**",
     "**/release/**",
     "**/coverage/**",
+    "build-artifacts-local/**",
     ".agents/**",
     ".codex/**",
     ".claude/**",

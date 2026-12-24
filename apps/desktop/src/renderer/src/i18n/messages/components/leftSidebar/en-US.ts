@@ -2,7 +2,7 @@ export default {
   storyBlockLibrary: "Story block library",
   smartFusion: "Story fusion",
   incubator: "Idea incubator",
-  writingGuide: "Writing guide",
+  writingGuide: "Creative presets & skills",
   cloudSkills: "Cloud skills",
   brandName: "毛毛写作",
   enableMoreFeatures: "Enable other features",

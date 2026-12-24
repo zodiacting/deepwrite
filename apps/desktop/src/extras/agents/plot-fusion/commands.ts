@@ -57,7 +57,7 @@ export async function handlePlotFusionCommands(
         );
         break;
       case "plotFusion.listSources":
-        payload = await reader.listSources();
+        payload = await reader.listSources(command.payload.excludeLongBookId);
         break;
       case "plotFusion.refreshReferenceCatalog":
         payload = await reader.refreshReferenceCatalog(command.payload.force);

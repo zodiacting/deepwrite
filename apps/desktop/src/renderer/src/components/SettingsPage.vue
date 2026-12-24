@@ -58,6 +58,7 @@ const props = defineProps<{
   workspaceDirectoryLoading: boolean;
   permissionMode: GeneralPermissionMode;
   autoSaveEnabled: boolean;
+  stateExtractionModelId: string;
   versionHistoryEnabled: boolean;
   language: AppLanguage;
   showContextUsage: boolean;
@@ -99,6 +100,7 @@ const emit = defineEmits<{
   resetWorkspaceDirectory: [];
   updatePermissionMode: [mode: GeneralPermissionMode];
   updateAutoSave: [enabled: boolean];
+  updateStateExtractionModelId: [modelId: string];
   updateVersionHistoryEnabled: [enabled: boolean];
   updateLanguage: [language: AppLanguage];
   updateShowContextUsage: [enabled: boolean];
@@ -302,6 +304,8 @@ async function selectCategory(id: string): Promise<void> {
           <GeneralSettingsPanel
             :permission-mode="permissionMode"
             :auto-save-enabled="autoSaveEnabled"
+            :state-extraction-model-id="stateExtractionModelId"
+            :models="modelSettings?.models ?? []"
             :version-history-enabled="versionHistoryEnabled"
             :language="language"
             :show-in-menu-bar="showInMenuBar"
@@ -311,6 +315,7 @@ async function selectCategory(id: string): Promise<void> {
             :diagnostics-available="runtimeAvailable"
             @update-permission-mode="emit('updatePermissionMode', $event)"
             @update-auto-save="emit('updateAutoSave', $event)"
+            @update-state-extraction-model-id="emit('updateStateExtractionModelId', $event)"
             @update-version-history-enabled="
               emit('updateVersionHistoryEnabled', $event)
             "

@@ -23,6 +23,7 @@ import { conversationExport } from "./conversation-export-api";
 import { cloudBackup } from "./cloud-backup-api";
 import { fusionLibrary } from "./fusion-library-api";
 import { plotFusion } from "./plot-fusion-api";
+import { bookPlotFusion } from "./book-plot-fusion-api";
 import { deviceSync } from "./device-sync-api";
 import { fanqieApi } from "./fanqie-api";
 import { maomaoCloudSkills } from "./maomao-cloud-skills-api";
@@ -103,6 +104,7 @@ import {
   LongAgentIdSchema,
   LongAgentSettingsInputSchema,
   LongAgentSettingsSchema,
+  MutateBookPlotStructureInputSchema,
   MutateCharacterStructureInputSchema,
   MutatePlotStructureInputSchema,
   RemoveLibraryEntryInputSchema,
@@ -180,6 +182,7 @@ import {
   type LibraryAgentDomain,
   type LibraryAgentSettings,
   type LibraryAgentSettingsInput,
+  type MutateBookPlotStructureInput,
   type MutateCharacterStructureInput,
   type MutatePlotStructureInput,
   type RemoveLibraryEntryInput,
@@ -464,6 +467,21 @@ async function mutatePlotStructure(
   );
 }
 
+async function mutateBookPlotStructure(
+  rawInput: MutateBookPlotStructureInput
+): Promise<Book> {
+  const input = MutateBookPlotStructureInputSchema.parse(rawInput);
+  const id = browserId("cmd_catalog_mutate_book_plot_structure");
+  return BookSchema.parse(
+    await invokeCommand<Book>(
+      createEnvelope("catalog.mutateBookPlotStructure", input, {
+        id,
+        correlationId: id,
+        context: { resourceId: input.bookId }
+      })
+    )
+  );
+}
 async function mutateCharacterStructure(
   rawInput: MutateCharacterStructureInput
 ): Promise<Book> {
@@ -1025,6 +1043,7 @@ const api: MaomaoxiezuoApi = {
   maomaoCloudSkills,
   fusionLibrary,
   plotFusion,
+  bookPlotFusion,
   imageModels,
   bookIdentity,
   longMaterialPack,
@@ -1095,6 +1114,7 @@ const api: MaomaoxiezuoApi = {
     prepareScriptAdaptation,
     updateBook,
     mutateCharacterStructure,
+    mutateBookPlotStructure,
     mutatePlotStructure,
     updateLibraryGroup,
     deleteBook,

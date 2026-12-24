@@ -2,9 +2,13 @@
 
 > **基线增量**：`v2.2.3`（2026-12-15 本地融梗提示新增智能自适应策略：按作者硬约束和锁定看点选择保留、重构体验、有限比较或衍生机制，并按决策价值自适应给一至三案；选定方向后按作者确认逐阶段生成核心设定、前三章规划与长线大纲；不静默舍弃，未锁定素材暂舍须先征求同意；本地未发布。另含融梗试读室历史权谋、年代文、古风言情独立原创试读、可选番茄长篇选题试推及题材提示、整书改漫剧、制作方式、样稿预览与章序检查）。
 
-> **基线版本**：`v2.3.0`（桌面 Windows x64 stable 已于 2026-12-22 发布；构建溯源 `6bbf6e68c2bf5df84dea686016283a42311e901cae267532b949e900d1345548`，安装包 `110,539,483 B`，SHA-256 `cf9c80f789b46fdbc30a011098368184a2dbaf61add9500ff26eeee35b905d09`，`464` 项内容校验与 COS 公网回读通过；`update.json`、`latest.yml`、`releases.json` 均已上传并与本地逐字节一致，更新仍为非强制。涵盖关联正文剧情块统一架构与三端联动 M1–M5、短剧 `studio` 样稿与官方参考书库 `1.2.5` 连续时间线；因现网客户端按字符序比较版本号，由 `v2.2.9` 递增至 `v2.3.0`；Preload 实测 45 个顶层命名空间、322 个叶方法，见 §0.4、§1.2、§2.3、§4.2。）此前 `v2.2.10` 本地候选含官方参考书库 `1.2.2` / `1.2.5`；此前 v2.2.9 桌面 Windows x64 stable 已于 2026-12-21 发布；构建溯源 `3a14da6c934301b9b333c54d38278b67af35e39289d50a09496eca98e505a7e3`，安装包 110,425,171 B，457 项内容校验通过，COS 公网回读通过。`update.json`、`latest.yml`、`releases.json` 均已上传并回读校验，安装包 SHA-256 `ab9a96223951cbd77dcf8b79e9d73ee3c673f3b685a52e94c81a84e66c27a1c9`；更新仍为非强制。官方私有参考书库 `1.2.2` / `1.2.5` 已独立发布，旧 `1.2.1` / `1.2.0` / `1.1.0` 数据仍保留作回退。
+> **基线版本**：`v2.3.2`（Windows x64 发布候选，正文三栏、长篇规划审批与记账草稿确认条修复，见 §0.4、§1.2）。
 
-> **v2.3.0 基线增量｜关联正文剧情块统一架构与三端联动（M1–M5）**　剧情块库与整书拆解共用受校验的章节快照，智能融梗、商业剧本改编、长篇重写按同版读取。Preload 实测 **45 个顶层命名空间、322 个叶方法**。剧情块库延迟加载与首屏预算见 §1.2，接口清单与 Web 边界见 §2.3，阶段与回退见 [MIGRATION_PLAN.md](../../MIGRATION_PLAN.md#story-blocks-m1-m5)。
+> **历史基线**：`v2.3.1`（2026-12-24 Windows x64 stable 已发布；安装包内容 456 项校验和 COS 公网回读通过。本机 macOS 未做 Windows 实机安装，详见 §0.4 / §1.2）。融梗工作台已改为常驻 AI 对话、可折叠剧情块素材架、剧情树与列内检视器；按需弹出可调字号的只读原文阅读窗。树内排序、卡片关联及批量入树复用既有版本校验，拖入对话只追加草稿。此前完成「创作空间原生智能融梗」Phase 1–4：长篇/短篇/剧本统一融梗编排、短篇/剧本独立剧情卡列表、作品内 `BookPlotFusionState`、全自动热缓存与 `read_fusion_source_block` 冷读工具、受控卡片提案回链、历史融梗会话迁移，以及旧外部 `SmartFusion` / `FusionIncubator` / 长篇重写抽屉 UI 下线。沿用现有 Main/Preload 受控命令与 Core 原子事务；无新的 Web 端协议白名单。最终构建、测试、包体和桌面冒烟数字以本轮门禁实跑结果为准，见 §0.4、§1.2、§2.3、§4.2。 M1 工作树增量修复长篇 v5 批次检查点状态卡回读，并统一新建长篇大纲/人物融梗目标标识；审批写入回链后通知工作台与短篇/剧本目录刷新。M2 增加作品默认与卷/季覆盖主线骨架、来源书名/章节/主配角色上下文、关系语义及防自融；对启用来源块做本地精确原文/专名扫描，挂接提案卡与长短篇/剧本编辑器，保留非阻断保存。M3 让长篇、短篇与剧本融梗台复用现有编辑器列内抽屉，局部打开目标不切换全局资源；长篇三个会话通道由快捷动作路由，步骤路标与发送焦点随作品界面状态更新。复用现有 `plotFusion` / `bookPlotFusion` 命令、Core 预览与 `bookPlotFusionFocus` 请求字段，不增加方法、存储或依赖，Web 端仍不开放桌面融梗桥。v2.3.1 候选补入 M4 记账小助手状态草稿与确认、M5 全类型剧本商业能力/导入/500 集分季/1–10 集熔断批续，以及 M6 侧栏、短篇改剧本和官方参考块直接动作；不新增依赖或 IPC 叶方法，Web 迁移限制见本轮新增登记。 本地未发布增量：长篇、剧本的状态草稿在当前作品对话输入框上方确认，见 §0.4。
+
+> **本地未发布修正**：在 `v2.3.1` 基线上，打开关联参考块的正文时保留单行三栏，见 §0.4 / §1.2。
+
+> **v2.3.0 基线增量｜关联正文剧情块统一架构与三端联动（M1–M5）**　剧情块库与整书拆解共用受校验的章节快照，智能融梗、商业剧本改编、长篇重写按同版读取。Preload 实测 **46 个顶层命名空间、337 个叶方法**。剧情块库延迟加载与首屏预算见 §1.2，接口清单与 Web 边界见 §2.3，阶段与回退见 [MIGRATION_PLAN.md](../../MIGRATION_PLAN.md#story-blocks-m1-m5)。
 
 > **v2.2.10 M3 跳转修正**　剧情块库跳转融梗时，选材在会话就绪后定位到指定块集。有勾选时带入对应剧情块，无勾选时打开块集供浏览。
 
@@ -67,6 +71,18 @@
 
 | 日期 | 版本 / Commit | 改动模块与文件 | 契约 / 存储变更摘要 | 对 Web 迁移清单的影响与同步动作 |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-24` | `v2.3.2`（发布候选） | 正文三栏、融梗侧栏、长篇规划审批和记账确认条 | 复用既有提案审批与入账校验，无新增 IPC、依赖或存储字段 | Web 沿用编辑器顶部插槽、规划预览和输入区确认条；详见下列三项增量。 |
+| `2026-12-24` | `v2.3.1`（记账小助手布局，未发布） | `WorkspaceShell.vue`、`useContinuityStateDrafts.ts`、`AgentConversation.vue`、`ConversationComposer.vue`、`ContinuityStateDraftBar.vue`、双语资源与回归 | 确认条改为当前作品对话输入区内布局，预览区可滚动；不改提取、版本校验和入账规则。 | M4 Web 端沿用同一输入区；无新增文件、依赖、IPC 或存储变更。11 个文件 85 项定向测试、浏览器组件布局及操作通过。 |
+| `2026-12-24` | `v2.3.1`（M7 本地工作树增量，未发布） | `BookPlotFusionLongConversation.vue`、`LongWorkspaceModule.vue`、`send-message.ts`、`LongProposalReview.vue`、`LongProposalImpactDetails.vue` 与定向回归 | 融梗长篇对话透传左侧栏展开状态/事件；长篇 planning 写入强制走现有 `request-approval`，实际结构与文件内容在确认前默认展开，确认落库后保留预览并自动打开首个受影响目标。无新增 schema、IPC、存储或依赖。 | §0.4 / §2.3 / §4.2；Preload/IPC 计数与 §1.2 体积指标不变。4 个定向 Vitest 文件 36/36 通过；全量 typecheck、改动文件 ESLint 与 `git diff --check` 通过。另加跑导航垂直切片时发现 1 项与本轮无关的现有工作树测试/实现签名不一致；未启动桌面做连续人工体验。 |
+| `2026-12-24` | `v2.3.1`（正文三栏修复，本地未发布） | `LongWorkspaceModule` / `LongWorkspaceEditor`、`WritingWorkspaceModule` / `RightEditorPane`、融梗提示和剧情卡样式 | 关联提示和剧情卡移入编辑器顶部插槽，不再挤占工作台网格。无新增文件、协议、IPC、存储或依赖。 | §1.2：9 个定向测试文件 104 项、隔离浏览器切章/输入/收放、类型、边界及生产构建预算通过。Web 复用编辑区内布局；未打包或发布。 |
+| `2026-12-24` | `v2.3.1`（Windows x64 stable 已发布） | M1–M3 创作空间原生融梗及 M4 记账小助手、M5 剧本全链路、M6 侧栏与官方参考块入口 | 连续性状态设置及来源选择扩展既有方法；脚本 season/500 集及剧本制作进度兼容旧数据；无新增 IPC 叶方法、依赖或云端技能边界 | `pnpm release:win:full -- --version 2.3.1` 生产构建、NSIS 打包、456 项内容审计及 COS 上传/回读通过；安装包 108,556,198 B，SHA-256 `1fa2bcbb2d849940036f2450ce5f533d8ef5d2db7d5589da83068b17445907d6`，sourceDigest `1ebf4e3655c452170e3c18e0d38061f4bced48ca5fb09398268f8abac2a1a402`。Renderer strict initial 181,851 B raw / 69,832 B gzip；app-ready 1,399,818 B raw / 445,730 B gzip；语言数据 941,565 B raw / 285,165 B gzip。M4 16 文件/131 项及 M5/M6 25 文件/209 项定向测试通过，typecheck/boundary/i18n/定向 ESLint 通过。全量 `pnpm verify` 因首个全仓格式门禁有 108 个文件告警而停止；未做 Windows 实机安装。Web 端能力仍未迁移。 |
+| `2026-12-23` | `v2.3.0`（M1 本地工作树增量，未发布） | `drafting-long-state.ts`、长篇会话前缀/提案目标、`LongWorkspaceModule.vue`、`WritingWorkspaceModule.vue`、融梗目标刷新 composables 与回归测试 | v5 `text_files_batch` 账本投影缺失/滞后时，经既有 Core 只读桥读取最新已提交检查点 `handoff.md` 与 `character-state.md`；新提案使用长篇 book id 作为大纲 target，人物文件 id 回映为 character id；保留旧 `outline` 链接兼容。无新 schema、存储文件、IPC、Preload 或依赖。 | §1.2 / §2.3 / §3.2 / §4.2；7 个定向 Vitest 文件 / 37 项、`pnpm typecheck`、`pnpm lint:boundary` 与 `git diff --check` 通过；当前工作树不重跑生产构建，包体继续沿用本节此前实测值。人工写作连续性仍需作者验收。 |
+| `2026-12-23` | `v2.3.0`（M2 本地工作树增量，未发布） | `book-plot-fusion` contracts/Main/Renderer、`PlotFusionStatusBar.vue`、`PlotFusionOutlineRail.vue`、`PlotFusionNodeInspector.vue`、本地扫描 composable/提示胶囊与双语资源 | `plot-fusion.json` v1 兼容新增可选全书主书、卷/季覆盖、默认原文开关及手动禁用专名；既有 `plotFusion.listSources` 请求接收当前长篇排除 ID。热前缀和剧情树注入来源书名、章号及主/配角色；扫描只读已启用块，不调模型、不拦保存。无新增 IPC/Preload 方法、依赖或 Web 白名单。 | §1.2 / §2.3 / §4.2；定向 27 个 Vitest 文件 / 161 项、`pnpm typecheck`、`pnpm lint:boundary`、`pnpm lint:i18n`、改动文件 ESLint/Prettier 与 `git diff --check` 通过。未运行生产构建；本地 Node 合成 100k 字符扫描约 17 ms 首建/1.4 ms 缓存复扫仅作微基准，不替代真实 Electron 连续输入 Gate。 |
+| `2026-12-23` | `v2.3.0`（M3 本地工作树增量，未发布） | `WorkspaceShell.vue`、`LongWorkspaceModule.vue`、`WritingWorkspaceModule.vue`、`BookPlotFusionWorkspace.vue`、`BookPlotFusionLongConversation.vue`、`PlotFusionQuickActions.vue`、会话焦点请求上下文与对应测试 | 融梗映射目标在常驻三栏内打开现有长篇/短篇/剧本编辑器，切素材架不卸载会话或剧情树；按目标关联节点、相邻节点和文风锚点构造当前请求焦点，明确全树操作才包含所有启用节点；长篇快捷动作路由到 planning/drafting/review 独立会话。仅复用现有 `bookPlotFusionFocus` 运行时字段，无契约、存储、IPC、Preload 或依赖变化。 | §1.2 / §2.2 / §2.3 / §4.2；9 个定向 Vitest 文件 / 79 项通过，另有短篇/剧本请求快照 2 项通过；typecheck、boundary、i18n、改动文件 ESLint/Prettier 与 `git diff --check` 通过。`useAgentConversation.workspace-context.test.ts` 全文件仍有 3 项已记录的 HEAD 基线失败，M3 新增测试通过。未运行生产构建；连续编辑手感、窄窗布局及真实长稿体验保留作者人工 Gate。 |
+| `2026-12-23` | `v2.3.0`（本地工作树三栏直拖，未发布） | Renderer `features/book-plot-fusion/`、`WritingWorkspaceModule.vue`、双语资源、组件和状态测试；桌面测试脚本转发到仓库 Vitest | 退役遮罩抽屉；来源与树节点共用内存态和 HTML 拖放数据，按单次 `expectedRevision` 写入；卡片映射和检视器限最右列，独立阅读窗复用已核验原文。无新依赖、契约、主进程、存储、热缓存或官方原文校验变化。 | §1.2 / §2.2；定向 16 个文件 88 项、生产构建与 Renderer 预算通过；隔离样例不代表实际作品人工验收或全仓通过。 |
+| `2026-12-23` | `v2.3.0`（本地工作树左栏收起修复，未发布） | `styles.css`、`components/{LongWorkspaceModule,WritingWorkspaceModule}.vue`、`features/book-plot-fusion/{BookPlotFusionWorkspace,BookPlotFusionLongConversation,book-plot-fusion-layout.css}` 与定向回归测试 | 明确将融梗画布放到主工作区网格列，避免左侧导航折叠后自动落入零宽首列；融梗工具栏复用现有 `WorkspaceFeatureFrame` 提供恢复导航入口。无契约、IPC、Preload、存储、作品格式、依赖或 Web 白名单变化。 | §0.4 / §1.2；当前 Electron 实例验证检查器、左右对照及 AI 对话下折叠/恢复均保留画布；融梗及布局定向 10 个测试文件 / 33 项通过，typecheck、定向 ESLint / Prettier、`pnpm build` 与 Renderer 性能门禁通过。 |
+| `2026-12-23` | `v2.3.0`（本地工作树布局修复，未发布） | `features/book-plot-fusion/BookPlotFusionWorkspace.vue`、`book-plot-fusion-layout.css`、`book-plot-fusion-outline.css`、`book-plot-fusion-actions.css` | 修复检查器与 AI 对话未互斥渲染、工具栏 flex 收缩造成的中文逐字换行、空状态文字窄列换行，以及窄窗口副栏宽度被行内样式覆盖。纯 Renderer 布局，不改契约、IPC、Preload、存储、作品格式、依赖或 Web 白名单。 | §0.4 / §1.2 / §4.2；当前 Electron 实例已核验工具栏单行、空状态正常、检查器与 AI 对话互斥；`PlotFusionOutlineRail` 定向测试 2/2、typecheck、改动文件 ESLint / Prettier、`pnpm build` 与 Renderer 预算通过。连续创作体验仍待作者人工 Gate。 |
+| `2026-12-22` | `v2.3.0`（本地工作树候选，未发布） | `packages/contracts/src/book-plot-fusion/`、`catalog/plot-structure.ts`、`apps/desktop/src/utilities/book-plot-fusion/`、`apps/desktop/src/main/` / `preload/` 融梗命令、`packages/pi-runtime-adapter/src/book-plot-fusion-*`、`features/book-plot-fusion/`、三端工作台与创建/剧情块库入口 | 增加三端统一 `BookPlotFusionState` 原子存储、短篇/剧本 `plotStructure.format=list|text` 与无损升级、热前缀惰性计算/同卷增量/跨卷轮换/压缩保前缀、只读 `read_fusion_source_block`、受控卡片 Diff 回链与删除清理、历史 session 一键迁移；旧外部融梗 UI、旧长篇改写抽屉与剧情块库重写按钮删除。Preload 新增 14 个 `bookPlotFusion` 叶方法、`catalog` 减少 1 个方法，合计 46 个顶层命名空间、337 个叶方法；Renderer 现有 1,809 个 `.ts`（含 600 个测试）、411 个 `.vue`，生产 `.ts` + `.vue` 共 1,620 个。未改变云端技能边界。旧融梗会话只读迁移和 `rewriteSource` 数据迁移保留。最终 `pnpm build` 通过；严格首屏 180,787 B raw / 69,396 B gzip，app-ready 1,339,955 B raw / 423,162 B gzip，双语数据 931,013 B raw / 281,466 B gzip，总计 2,270,968 B raw；详见 §1.2。Web 端仍不开放桌面融梗桥。 | §1.2 / §2.3 / §3.2 / §4.2：更新 IPC、作品存储、Renderer 模块、Pi runtime 与迁移边界；短篇/剧本新建默认列表模式，老作品仍按 `text` 打开并可一键升级；实际包体/首屏指标已补至 §1.2。真实 Electron Core/存储对话 smoke 通过；`pnpm test` 本轮实跑为 44 个文件失败、1,276 个通过，测试 59 项失败、8,792 项通过、31 项跳过（8,882 项），仅 `deepwrite-site-official-model-store.test.ts` 与 `useAgentConversation.workspace-context.test.ts` 已在 HEAD 基线复现，其他失败不得据此归为基线；`pnpm format:check` 有 46 个未改动文件不合规，本轮改动文件单独检查通过且未格式化无关文件。桌面视觉/连续体验尚待人工验收。 |
 | `2026-12-22` | 桌面 `v2.3.0`（Windows x64 stable 已发布） | 关联正文剧情块统一架构与三端联动（M1–M5）、短剧 `studio` 样稿与参考书库 `1.2.5` 同步 | M1 建立剧情块库、章节快照、码点范围与哈希；M2 整书拆解复用库写入、跨段缝合与包关联；M3 智能融梗按块集修订核对跳转并按原书版次去重；M4 商业剧本按块集改编，移除覆盖率面板与忠实档；M5 长篇支持绑定、解绑、状态和备忘，失败回滚新建作品，回执立即同步 | 新增 `storyBlockLibrary.*` 13 个叶方法与 `long.{bindRewriteSource,unbindRewriteSource,updateRewriteBlockState}`，合计 45 个顶层命名空间、322 个叶方法。`StoryBlockLibraryPage` 异步 JS 27,727 B raw / 8,205 B gzip；严格首屏 181,233 B raw / 69,580 B gzip，工作区就绪 1,292,576 B raw / 415,655 B gzip。Windows x64 安装包 110,539,483 B，464 项内容校验通过，sourceDigest `6bbf6e68c2bf5df84dea686016283a42311e901cae267532b949e900d1345548`，COS 公网回读通过（本机 macOS 仅完成构建与包内容校验，未做 Windows 实机安装）。见 §1.2 / §2.3 / §3.2 / §4.2，Web 白名单维持 194 个方法。 |
 | `2026-12-22` | 桌面 `v2.2.10` 工作树增量；官方参考库 `1.2.5` 已发布 | `source-scenes.json`、`generate-run-events.mjs`、`fusion-reference-package.mjs`、`PlotFusionPickerPane.vue`、publisher 测试 | 45 本官方书目改为连续事件时间线；每个事件携带连续整章正文，场景锚点不再淹没事件列表；保留 X–Y 章全文兜底。无 IPC、Preload、作品格式或依赖变化 | §1.2 / §2.3 / §4.2；45/45 时间线完整，4,461 个数据层事件段，发布目录 5,009 张卡（4,994 张整章全文事件卡），20,079 个对象回读与匿名权限校验通过；publisher 14 项、相关融梗 64 项、typecheck/build 通过。桌面安装包未重新发布，现有客户端可直接读取官方参考库 1.2.5。 |
 | `2026-12-21` | 桌面 `v2.2.10`（本机候选；stable 未发布） | `fusion-reference-package.mjs`、`PlotFusionPickerPane.vue`、SmartFusion / 发布器测试 | 1.2.2 扩展未覆盖场景选段；恢复自由章范围全文卡与拖入/加入剧情树。复用既有 reference ranges，无 IPC、Preload、存储字段或依赖变化 | §1.2 / §2.3 / §4.2；参考库 1.2.2 已发布并核验；SmartFusion 与发布器等 6 个测试文件 51 项通过，typecheck、boundary、i18n、定向 ESLint、`pnpm build` 通过。覆盖选择第 3–4 章、拖放 MIME payload、范围哈希元数据与持久化。renderer 预算数字未变化；连续桌面体验仍待人工 Gate。 |
@@ -268,7 +284,23 @@
 3. **无真实原生 C++ 运行包袱**：全仓无 `ffmpeg`、无本地浏览器爬虫侧车（砍掉番茄下载后）、无本地脚本执行（`tool-entry.ts` 仅 3 行空壳）；唯一使用的原生内置模块是 Node 24 自带的 `node:sqlite`（仅用于 `conversations.sqlite`），在服务端可直接由 PostgreSQL 替代。
 4. **核心 AI 与商业规则已在毛毛云端闭环**：登录鉴权、写作模型目录与代理（生产态 `ModelConfigStore` 已强制仅允许 `maomao-writing` 云端模型）、云端技能包与原生团队配置均已走毛毛云端 API。
 
-### 1.2 代码规模与边界量化基线（`v2.2.10` 桌面工作树）
+### 1.2 代码规模与边界量化基线（`v2.3.1` Windows x64 stable）
+
+> **2026-12-24 正文三栏修复（本地构建）**：严格首屏 181,889 B raw / 69,849 B gzip；app-ready JS 1,397,606 B raw / 445,555 B gzip；语言数据 941,565 B raw / 285,163 B gzip，合计 2,339,171 B raw。以上含当前工作树其他增量，非安装包体积；本修复未增加文件或 IPC。
+
+> 2026-12-24 记账小助手布局调整：Renderer 源文件数、Preload 与 IPC 数量均无增量；未重跑生产构建，以下为发布基线，非本轮体积实测。
+
+> **2026-12-24 M1–M6 `v2.3.1` 发布实测**：Renderer `src/` 当前 1,836 个 `.ts`（含 610 个 `.test.ts`）、418 个 `.vue`，生产 `.ts` + `.vue` 共 1,644 个；Preload 为 46 个顶层命名空间、337 个叶方法。严格首屏 181,851 B raw / 69,832 B gzip；app-ready JS 1,399,818 B raw / 445,730 B gzip；语言数据 941,565 B raw / 285,165 B gzip；app-ready JS + 语言总量 2,341,383 B raw。Windows x64 NSIS 安装包 108,556,198 B，SHA-256 `1fa2bcbb2d849940036f2450ce5f533d8ef5d2db7d5589da83068b17445907d6`，`RELEASE_INSTALLER_CONTENT_OK` 456 项，sourceDigest `1ebf4e3655c452170e3c18e0d38061f4bced48ca5fb09398268f8abac2a1a402`。stable `update.json` / `latest.yml` / `releases.json` 已上传并公网回读核验；更新非强制。构建及包审计来自 macOS cross-build，Windows 实机安装仍待人工确认。全仓 `pnpm verify` 在首个 `format:check` 门禁因 108 个文件格式告警停止，未全仓格式化；相关定向测试、typecheck、boundary、i18n、定向 ESLint 通过。
+
+> **2026-12-23 M1 增量文件计数**：Renderer 1,818 个 `.ts`（含 604 个 `.test.ts`）、415 个 `.vue`，生产 `.ts` + `.vue` 共 1,629 个；Preload 46 个顶层命名空间、337 个叶方法不变。`pnpm typecheck` 与 Renderer boundary 检查通过；本 M1 不重跑生产构建，体积沿用下方已实测的完整工作树快照。以上文件计数包含所有既有工作树候选，不归因于 M1 单项。
+
+> **2026-12-23 M2 增量文件计数**：Renderer `src/` 当前 1,824 个 `.ts`（含 606 个 `.test.ts`）、416 个 `.vue`，生产 `.ts` + `.vue` 共 1,634 个；相对 M1 计数增加 6 个 TS（其中 2 个测试）与 1 个 Vue。Preload 仍为 46 个顶层命名空间、337 个叶方法。因未运行生产构建，不更新体积或首屏数字；文件数覆盖整个现有工作树候选，不单独归因 M2。
+
+> **2026-12-23 M3 增量文件计数**：Renderer `src/` 当前 1,826 个 `.ts`（含 607 个 `.test.ts`）、417 个 `.vue`，生产 `.ts` + `.vue` 共 1,636 个；相对 M2 计数增加 2 个 TS（其中 1 个测试）与 1 个 Vue。Preload 仍为 46 个顶层命名空间、337 个叶方法；未运行生产构建，不更新体积或首屏数字。计数覆盖完整工作树候选，不单独归因 M3。
+
+> **2026-12-23 `v2.3.0` 融梗三栏直拖候选构建**：Renderer 1,816 个 `.ts`（含 603 个 `.test.ts`）、414 个 `.vue`，生产 `.ts` + `.vue` 共 1,627 个。`pnpm build` 与 `pnpm smoke:renderer` 实测：strict initial 180,875 B raw / 69,423 B gzip，app-ready 1,350,515 B raw / 427,679 B gzip，双语数据 931,676 B raw / 281,688 B gzip，合计 2,282,191 B raw。应用 JS 1,302,689 B raw，i18n runtime 47,826 B raw / 16,282 B gzip。Preload 与 IPC 均未变更。数字包括工作树其他候选改动，非本功能独立增量。
+
+> **2026-12-23 `v2.3.0` 融梗重构与左栏收起修复候选构建**：Renderer 1,809 个 `.ts`（含 600 个 `.test.ts`）、411 个 `.vue`，生产 `.ts` + `.vue` 共 1,620 个。`pnpm build` 与 Renderer 构建冒烟/性能预算通过；strict initial 180,829 B raw / 69,414 B gzip，app-ready 1,341,105 B raw / 423,776 B gzip，双语数据 931,013 B raw / 281,466 B gzip，总计 2,272,118 B raw。Renderer application JS 1,293,279 B raw，i18n runtime 47,826 B raw / 16,281 B gzip；Preload 46 个顶层命名空间、337 个叶方法。构建含本工作树全部候选改动，不将包体差异单独归因本功能。
 
 > M1–M5 生产构建：`StoryBlockLibraryPage` 命名异步 chunk 为 27,727 B raw / 8,205 B gzip，未计共享依赖。严格首屏 JS 为 181,233 B raw / 69,583 B gzip，工作区就绪 JS 为 1,292,576 B raw / 415,658 B gzip，双语数据为 926,721 B raw / 279,488 B gzip，启动总量 2,219,297 B raw。构建包含工作树中其余候选改动。
 
@@ -425,8 +457,8 @@
 
 | 审计项 | 精确基线数值 | 关键位置 |
 | :--- | :--- | :--- |
-| Preload 暴露顶层命名空间 | `45` 个（另有 `5` 个二级子命名空间） | `apps/desktop/src/preload/index.ts`、`packages/contracts/src/preload-api.ts` |
-| Preload 暴露叶节点方法总数 | `322` 个（含 `6` 个事件订阅方法） | `pnpm exec vitest run tools/web-migration.test.mjs` 捕获真实 Preload 注册对象，按命名空间递归计数，核对 §2.3。该检查不执行接口业务 |
+| Preload 暴露顶层命名空间 | `46` 个（另有 `5` 个二级子命名空间） | `apps/desktop/src/preload/index.ts`、`packages/contracts/src/preload-api.ts` |
+| Preload 暴露叶节点方法总数 | `337` 个（含 `6` 个事件订阅方法） | `pnpm exec vitest run tools/web-migration.test.mjs` 捕获真实 Preload 注册对象，按命名空间递归计数，核对 §2.3。该检查不执行接口业务 |
 | Web 服务方法白名单 | `194` 个 | `apps/desktop/scripts/web/methods.mjs`，含网页专有操作、个人档案备份与已移出作品恢复。登录、文件选择和事件订阅另有浏览器适配。与桌面方法无法一一对应，数量不代表验收率。 |
 | 原方案预计保留/适配方法数 | `190` 个（原方案估算；实际白名单 `194` 个） | 按 §2.3 逐行求和，含合并后的新方法。诊断导出、个人备份和已移出作品恢复已在网页本地联调中验证，接口数不能代表功能验收进度 |
 | Renderer 生产文件总数 | `1,639` 个非 `.test.ts` 的 `.ts`/`.vue`（沿原口径含测试辅助）；共 `1,819` 个 TS（含 `602` 个测试）与 `422` 个 Vue | `apps/desktop/src/renderer/`，递归计数 |
@@ -480,15 +512,20 @@
 4. **腾讯朱雀 AI 检测页去 `<webview>` 化**
    - `ZhuqueDetectionPage.vue` 移除 Electron 专属 `<webview>` 标签，改为展示字数/分段概览 + **「一键复制待检正文并新窗口打开腾讯朱雀检测页」**。
 5. **补齐轻量 URL 路由同步（`vue-router`）**
+   - 融梗工作台按当前作品路由隔离拖拽与迟到回执。三栏宽度、书目浮层、阅读窗、检视器与映射切页只保留在视图内；Web 迁移复用拖放与点选路径，不把原文、拖拽载荷或未发送的对话草稿写入 URL。
    - 当前应用无 `vue-router`，完全依赖 `layoutStore.ts` 内存字段。Web 端需映射核心 URL（如 `/workspace`、`/books/:bookId`、`/decomposition/:jobId`、`/analysis/:kind`、`/settings/:section`），使浏览器前进/后退、F5 刷新恢复当前作品章节、以及多标签页同时对照两本书正常工作。
 6. **Web 鉴权会话安全改造**
    - 将桌面端写入本地 `maomao-auth.json` 的长期 `refreshToken` 改为由 Web BFF 下发 `HttpOnly; Secure; SameSite=Lax` Cookie 维护，前端仅在内存中持有短效 `accessToken`（或同源 Cookie + CSRF 防护），并完整保留 `maomao-authenticated-fetch.ts` 的单次并发续期与 401 重试语义。
 
 ---
 
-### 2.3 `window.maomaoxiezuo` 全量 45 命名空间映射总表
+### 2.3 `window.maomaoxiezuo` 全量 46 命名空间映射总表
 
 > `v2.2.5`：`plotFusion` 仅限桌面。除不开放专用桥接外，Web Worker 的扩展任务和档案命令也拒绝 `plot-fusion` 与 `plot-fusion-slice`，避免通过共享入口调用。
+
+> `v2.3.0` M2：扩展均落在既有 `plotFusion` / `bookPlotFusion` 命令及作品 JSON 中；`listSources.excludeLongBookId` 仅用于阻止当前长篇被作为自己的来源。无新增叶方法或 Web 白名单，local scan 通过原有 state / preview 路径读取已启用来源。
+
+> `v2.3.0` M3：编辑目标、步骤路标和全树开关是桌面 Renderer 的作品内临时状态；映射目标不调用 `selectResource`，发送时通过现有 `bookPlotFusionFocus` 快照字段传递焦点。沿用既有三端工作区编辑器、会话及 Core 写入，不扩展 Web 白名单或 IPC。Web 化时需以当前请求的作品/章节身份构造局部焦点，不把抽屉目标伪装成全局活动资源。
 
 > 2026-12-20 原窗口交互收口（工作树未发布）：融梗继续调用原桌面 `plotFusion` / `extrasAgents.run` 能力，最终保留原居中弹窗模式；仅在弹窗内部将选材与剧情树相邻呈现，并复用原生拖放、既有会话和章节来源。已校验剧情块拖入直接复用，拖动提示合帧；无新增接口、命令、存储字段或 Web 访问。`pnpm typecheck` 与融梗相关 11 个测试文件（68 项）通过；人工连续拖放和阅读体验待验。
 
@@ -599,7 +636,7 @@
 | :---: | :--- | :---: | :---: | :--- | :--- |
 | 1 | `maomaoAuth` | 3 | 3 | `ADAPT` | 对接毛毛云端登录，Refresh Token 改走 `HttpOnly` Cookie |
 | 2 | `maomaoCloudSkills` | 4 | 4 | `KEEP_RPC` | 云端 BFF 内存缓存目录与授权校验；完整技能及片段库不下发浏览器。作者要求的初始锚点走专用单片段投影，只返回出处和真实正文，独立于技能选择并经 Core CAS 保存 |
-| 3 | `catalog` | 38 | 36 | `ADAPT` / `KEEP_RPC` | 短篇/剧本/素材库/本地技能库 CRUD 迁入 PG；移除 `openProject`/`unregisterProject` 磁盘文件夹挂载概念，`chooseExternalLibraryEntries` 改为文件上传 |
+| 3 | `catalog` | 39 | 36 | `ADAPT` / `KEEP_RPC` | 短篇/剧本/素材库/本地技能库 CRUD 迁入 PG；移除 `openProject`/`unregisterProject` 磁盘文件夹挂载概念，`chooseExternalLibraryEntries` 改为文件上传 |
 | 4 | `long` | 30 | 25 | `ADAPT` / `KEEP_RPC` | 长篇工作区、文档、检索与连续性账本迁入 PG+COS；移除 `openExisting`/`unregister`，3 处本地导入改为上传暂存。`bindRewriteSource`、`unbindRewriteSource`、`updateRewriteBlockState` 仅桌面已接通，Web 需复用账号授权及回执一致性约束 |
 | 5 | `versions` | 3 | 3 | `KEEP_RPC` | 文档最近 50 版历史列表、回读与回滚，底层 `.md.gz` 存 COS |
 | 6 | `bookImages` | 1 | 1 | `ADAPT` | `pick` 改为浏览器选图/粘贴直传个人 COS 空间并返回相对文件名 |
@@ -640,9 +677,10 @@
 | 41 | `windowFrame` | 2 | 0 | `DELETE` | 移除桌面无边框标题栏窗口控制 |
 | 42 | `textContextMenu` | 2 | 0 | `DELETE` | 移除 Electron 原生右键菜单 IPC |
 | 43 | `fusionLibrary` | 8 | 8 | `KEEP_RPC` | `getOfficialCatalog()` 仍取原创练习；唯一可选参数 `"ready"` 固定取 `/ready` 匿名跨书素材（可选 `stories`、三卷 `route` 和六段数字 `rhythms`，三书方案不含来源、文件或定位锚点），`storyNext` / `storySubmit` 仅是隔离 `desk` 的内部动作。Worker 不接受目录或 URL。此表只计普通发行配置；隔离维护构建另有 `desk`，不迁移、不加入网页白名单。`progress` 按账号、来源、版次和指纹读取 / 比较后追加 / 清除渐进拆书进度。新增 `getOfficialCases()`，仅获取审核节选目录，客户端无发布入口。私人选书复用 `longBookAnalysis` 导入及来源版本、`long` 正文分页和当前架换号检查，无需其他 RPC。验书只复用当前架与普通只读聊天，未增加上报和投票接口。新增 `listIdeas` / `changeIdea`，仅在授权账号内读写独立版本架；可选 `decisions` 决定随版保存，`append` 可用 `branchIndex` 请求同父备选。私人/单书机制收藏由服务端从已鉴权账号目录加载；请求不接收 owner/user ID。桌面端使用 OS 安全存储。官方原创只读目录由 Main / Web Worker 从 COS 公有读对象校验读取；发布写入凭据不进入客户端。私人库云同步策略另行实施，未与旧全库备份或 deviceSync 混用。 |
-| 44 | `plotFusion` | 14 | 0 | `DESKTOP_ONLY` | 会话及当前稿、重建、来源与章节、拆书块、预览、区间切片；新增 `refreshReferenceCatalog`、`prefetchReferenceBlocks`。会话响应不含原文重放块；不提供邻章工具或签名 URL；Web 仍提示使用桌面版。 |
-| 45 | `storyBlockLibrary` | 13 | 0 | `DESKTOP_ONLY` | `listPacks`、`getPack`、`readBlockText`、`readPackChapter`、`createPackFromSource`、`updatePackMeta`、`deletePack`、`updateBlock`、`reorderBlocks`、`deleteBlock`、`mergeBlocks`、`splitBlock`、`createManualBlock`。复用命令信封，Web 接入时须保留来源隔离与修订校验 |
-| **合计** | **45 个命名空间** | **322** | **190** | — | Web 列仍为原方案逐行估算；实际服务白名单为 `194`，含网页专有文件/档案操作，最终按用户操作逐项验收 |
+| 44 | `plotFusion` | 14 | 0 | `DESKTOP_ONLY` | 旧融梗会话、来源与章节、拆书块、预览及区间切片桥；`listSources` 可选排除当前创作长篇自身。仅保留历史只读迁移所需数据能力，独立聊天 UI 已下线。 |
+| 45 | `bookPlotFusion` | 14 | 0 | `DESKTOP_ONLY` | `getState` / CAS `updateState` / `linkTargets`、历史会话枚举与迁移、作品内已授权块的分页冷读，以及复用来源/章节/剧情块/切片目录桥；v1 状态兼容增加默认/卷季主线骨架和本地扫描配置。Web 不暴露此接口，原文仍由 Main 校验作品和来源权限。 |
+| 46 | `storyBlockLibrary` | 13 | 0 | `DESKTOP_ONLY` | `listPacks`、`getPack`、`readBlockText`、`readPackChapter`、`createPackFromSource`、`updatePackMeta`、`deletePack`、`updateBlock`、`reorderBlocks`、`deleteBlock`、`mergeBlocks`、`splitBlock`、`createManualBlock`。复用命令信封，Web 接入时须保留来源隔离与修订校验 |
+| **合计** | **46 个命名空间** | **337** | **190** | — | Web 列仍为原方案逐行估算；实际服务白名单为 `194`，含网页专有文件/档案操作，最终按用户操作逐项验收 |
 
 ---
 
@@ -714,6 +752,12 @@
 商业剧本可从剧情块库挂接参考正文，经既有改编读桥读取原文，界面移除覆盖率面板与忠实档。长篇重写将绑定及块级状态、备忘写入工作区索引，挂载、状态修改及解绑回执即时更新摘要和索引。新建后挂载失败尝试仅删除本次作品，导航需核对对应工作区已加载。抽屉重开刷新版次，原文与列表版次一致才展示。
 
 > `v2.2.5` 运行时：按会话和上下文代次保护已授权的固定语料，压缩时避免重复写入摘要；是否命中缓存以模型服务返回的用量为准。桌面授权和本地会话不自动迁移至 Web。
+
+> **`v2.3.0` 当前桌面融梗边界（覆盖下方 `v2.2.x` 旧独立会话与弹窗说明）**：融梗现为三端创作空间内的作品级 `BookPlotFusionState`，由 Core Utility 以 CAS 原子写入；Main 仅在 `session.prompt` 发送时规划缓存，Renderer 浏览切页不触发或失效缓存。冷参考原文经 Main 校验当前会话/运行、作品成员关系、账号授权及 SHA-256 后分页返回；AI 卡片修改继续使用现有 Diff 审批和 Core 回执，获真实回执后才写双向关联。短篇/剧本 `plotStructure` 新作品默认列表、旧 `text` 可无损升级。桌面 Preload 仅新增 14 个 `bookPlotFusion` 方法，Web 不开放该桥、不迁移本地会话或来源授权；旧会话和 `rewriteSource` 仅保留按规格迁入新作品的数据路径。Renderer 使用单行状态栏，并使检查器、左右对照与 AI 对话副栏互斥；窄窗响应不改变 Web 边界。
+
+> **`v2.3.0` M2 本地工作树增量**：`BookPlotFusionState` v1 保持旧 `plot-fusion.json` 可读，按全书默认与卷/季覆盖选择主线骨架；Main 仅在既有 `session.prompt` 计划中携带来源书名、章节和主/配角色。Renderer 本地扫描仅读取 Core 已授权的启用块，按精确连续 14 个汉字窗口与剧情块 `meta.characters` / 手动禁用词定位；最多显示 500 项并明确提示截断，不改变正文保存/审批路径。Web 迁移需在服务端按账户/作品授权设计对应状态和异步扫描预算，不直接暴露桌面 Preload，也不得在浏览器同步扫描大体量原文；当前未实施 Web 端融梗。
+
+> **`v2.3.0` M3 本地工作树增量**：创作空间内的融梗编辑抽屉复用长篇与短篇/剧本既有正文编辑器；左侧会话和右侧剧情树保持同一工作台挂载，目标切换只改局部编辑选择。长篇规划/写作/审读仍各自使用隔离会话。焦点从显式节点映射或当前工作区目标生成，常规请求限于绑定节点、相邻节点和文风锚点；全书检查由专门快捷动作或用户开关明确选择。Web 迁移不能把桌面局部编辑目标写成共享项目上下文，也不能以截图替代连续写稿 Gate。
 
 > 对话融梗现行边界：`plot-fusion/accounts/<账号 SHA-256 或 local>/` 存放会话和来源、版次、区间切片。旧代气泡可见，但只重放当前代的已提交消息；撤权、父级停用、降级、内容或档案变更自动重建。当前稿最多 60 版，局改只传目标及上下锚点，确认差异后本地拼接另存，不写作品。服务端迁移须复核 256 块、粘贴总计 200 万字符、400 轮与 24 MiB 会话上限，不能以历史展示替代本轮授权。
 >
@@ -1012,3 +1056,11 @@ flowchart LR
 ### Phase 4：桌面老用户数据一键上云与正式切流（0.5 周）
 - [x] 提供个人工作区 ZIP 下载与解压后目录导入，按原 `bookId` / 素材库 ID 幂等导入，保留作品、素材、关联、历史和脱敏设置；浏览器暂不直接解析 ZIP 或恢复服务端快照包，作者需先在本机解压并核对预览。
 - [ ] 完成多账号数据隔离审计（越权 ID 访问拦截测试）、30～50 并发压测与正式域名上线。
+
+### 2026-12-24 桌面 M4–M6 后续 Web 迁移登记
+
+- [ ] M4 记账小助手：迁移状态提取模型设置、异步提取任务、待确认草稿窗口状态、长篇批次与剧本版本 CAS；待确认条按作品挂在对话输入框上方，不用全局浮窗；Web 需复用服务端鉴权和云端技能白名单，不能把桌面 Utility/本地 Core 视为可用。
+- [ ] M5 剧本全链路：对齐 500 集分季目录、轻拆/深拆导入、原创/融梗剧本制作进度和 1–10 集批续熔断；文件导入须使用浏览器上传及服务端提取，不得依赖 Electron 文件对话框。
+- [ ] M6 官方参考动作：保留 `sourceRef` 与当前账号权限校验；Web 端必须通过服务端现有官方参考服务读取，不复制官方原文到客户端/云端用户书稿，完成交互与授权测试后再勾选。
+
+以上只记录桌面实现对 Web 的待迁移边界，不代表 Web 已实现或已完成体验验收。

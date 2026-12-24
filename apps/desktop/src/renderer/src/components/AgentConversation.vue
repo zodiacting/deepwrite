@@ -47,9 +47,12 @@ import AgentActivityFloatPanel from "./AgentActivityFloatPanel.vue";
 import AgentUserInputCard from "./AgentUserInputCard.vue";
 import AgentWriteApprovalCard from "./AgentWriteApprovalCard.vue";
 import SubagentDrawPickerCard from "./SubagentDrawPickerCard.vue";
+import ContinuityStateDraftBar from "./ContinuityStateDraftBar.vue";
 import ConversationComposer from "./ConversationComposer.vue";
+import { WebnovelOnboardingBanner } from "./lazyAppComponents";
 import ConversationMessageList from "./ConversationMessageList.vue";
 import ConversationTurnNavigator from "./ConversationTurnNavigator.vue";
+import { CONTINUITY_DRAFT_CONTEXT_KEY } from "../composables/useContinuityStateDrafts";
 import { AGENT_ACTIVITY_CONTEXT_KEY } from "../composables/agentActivityContext";
 import { WORKSPACE_WEB_SEARCH_DISABLED_REASON } from "../composables/agent-conversation/web-search";
 import { webnovelStarterGuide } from "../utils/webnovelStarterSteps";
@@ -121,6 +124,18 @@ const props = withDefaults(
     writeApprovalSubmitFailed: false
   }
 );
+
+const continuity = inject(CONTINUITY_DRAFT_CONTEXT_KEY, null);
+const conversationDrafts = computed(() => {
+  const drafts = continuity?.visible.value;
+  const first = drafts?.[0];
+  return first &&
+    !props.libraryDomain &&
+    first.workspaceId === props.agentBookId &&
+    first.workspaceType === props.agentWorkspaceType
+    ? drafts
+    : [];
+});
 
 const agentActivity = inject(AGENT_ACTIVITY_CONTEXT_KEY, null);
 const conversationTitle = computed(() => {
@@ -546,7 +561,10 @@ const {
       class="conversation-body"
       :class="{
         'is-welcome':
-          !showLongGuide && messages.length === 0 && !userInputRequest,
+          !showLongGuide &&
+          messages.length === 0 &&
+          !userInputRequest &&
+          !conversationDrafts.length,
         'has-guide': showLongGuide,
         'is-start': showLongGuide && !messages.length
       }"
@@ -682,33 +700,6 @@ const {
         />
       </div>
 
-      <footer v-if="userInputRequest" class="composer-wrap">
-        <div class="composer-stack">
-          <AgentWriteApprovalCard
-            v-if="waitingForWriteApproval"
-            :items="writeApprovalItems"
-            :submitting="userInputSubmitting"
-            :submit-failed="writeApprovalSubmitFailed"
-            @review-edit="emit('reviewEdit', $event)"
-            @stop="emit('stop')"
-            @retry="emit('retryWriteApproval')"
-          />
-          <SubagentDrawPickerCard
-            v-else-if="userInputRequest.draw"
-            :request="{ ...userInputRequest, draw: userInputRequest.draw }"
-            :submitting="userInputSubmitting"
-            :messages="messages"
-            @submit="emit('submitUserInput', $event)"
-          />
-          <AgentUserInputCard
-            v-else
-            :request="userInputRequest"
-            :submitting="userInputSubmitting"
-            @submit="emit('submitUserInput', $event)"
-          />
-        </div>
-      </footer>
-
       <div
         v-if="
           !userInputRequest &&
@@ -734,62 +725,97 @@ const {
         </button>
       </div>
 
-      <ConversationComposer
-        v-if="!userInputRequest"
-        ref="composer"
-        @vue:mounted="emit('composerReady')"
-        :draft="draft"
-        :responding="responding"
-        :can-send="
-          canSend && (agentWorkspaceType !== 'long' || !!selectedModel)
-        "
-        :can-send-attachments="
-          canSendAttachments &&
-          (agentWorkspaceType !== 'long' || !!selectedModel)
-        "
-        :can-stop="canStop"
-        :follow-ups="followUps"
-        :runtime-available="runtimeAvailable"
-        :current-session-id="currentSessionId"
-        :messages="messages"
-        :messages-empty="messages.length === 0"
-        :book-title="bookTitle"
-        :stage-label="stageLabel"
-        :selected-model-id="selectedModelId"
-        :selected-model="selectedModel"
-        :thinking-level="thinkingLevel"
-        :web-search-enabled="webSearchEnabled"
-        :web-search-available="webSearchAvailable"
-        :web-search-disabled-reason="WORKSPACE_WEB_SEARCH_DISABLED_REASON"
-        :temperature="temperature"
-        :approval-mode="approvalMode"
-        :agent-id="agentId"
-        :agent-workspace-type="agentWorkspaceType"
-        :agent-book-id="agentBookId"
-        :library-domain="libraryDomain"
-        :available-skills="availableSkills"
-        :available-materials="availableMaterials"
-        :editor-references="composerReferences"
-        :model-options="modelOptions"
-        :available-thinking-options="availableThinkingOptions"
-        :shows-temperature="showsTemperature"
-        :temperature-select-options="temperatureSelectOptions"
-        :approval-options="approvalOptions"
-        :approval-mode-icon="approvalModeIcon"
-        @update:draft="emit('update:draft', $event)"
-        @send="emit('send', $event)"
-        @review-pending="focusWorkflowTarget('review')"
-        @stop="emit('stop')"
-        @clear-editor-references="clearComposerReferences"
-        @remove-editor-reference="removeComposerReference"
-        @locate-editor-reference="locateComposerReference"
-        @select-model="emit('selectModel', $event)"
-        @select-thinking="emit('selectThinking', $event)"
-        @toggle-web-search="emit('toggleWebSearch', $event)"
-        @select-temperature="emit('selectTemperature', $event)"
-        @select-approval="emit('selectApproval', $event)"
-        @open-webnovel-onboarding="emit('openWebnovelOnboarding')"
-      />
+      <footer class="composer-wrap">
+        <WebnovelOnboardingBanner
+          v-if="!userInputRequest && agentWorkspaceType"
+          @open="emit('openWebnovelOnboarding')"
+        />
+        <ContinuityStateDraftBar
+          v-if="continuity && conversationDrafts.length"
+          :drafts="conversationDrafts"
+          :pending="continuity.saving.value"
+          @confirm="continuity.confirm"
+          @dismiss="continuity.dismiss"
+        />
+        <div v-if="userInputRequest" class="composer-stack">
+          <AgentWriteApprovalCard
+            v-if="waitingForWriteApproval"
+            :items="writeApprovalItems"
+            :submitting="userInputSubmitting"
+            :submit-failed="writeApprovalSubmitFailed"
+            @review-edit="emit('reviewEdit', $event)"
+            @stop="emit('stop')"
+            @retry="emit('retryWriteApproval')"
+          />
+          <SubagentDrawPickerCard
+            v-else-if="userInputRequest.draw"
+            :request="{ ...userInputRequest, draw: userInputRequest.draw }"
+            :submitting="userInputSubmitting"
+            :messages="messages"
+            @submit="emit('submitUserInput', $event)"
+          />
+          <AgentUserInputCard
+            v-else
+            :request="userInputRequest"
+            :submitting="userInputSubmitting"
+            @submit="emit('submitUserInput', $event)"
+          />
+        </div>
+        <ConversationComposer
+          v-else
+          ref="composer"
+          @vue:mounted="emit('composerReady')"
+          :draft="draft"
+          :responding="responding"
+          :can-send="
+            canSend && (agentWorkspaceType !== 'long' || !!selectedModel)
+          "
+          :can-send-attachments="
+            canSendAttachments &&
+            (agentWorkspaceType !== 'long' || !!selectedModel)
+          "
+          :can-stop="canStop"
+          :follow-ups="followUps"
+          :runtime-available="runtimeAvailable"
+          :current-session-id="currentSessionId"
+          :messages="messages"
+          :messages-empty="messages.length === 0"
+          :book-title="bookTitle"
+          :stage-label="stageLabel"
+          :selected-model-id="selectedModelId"
+          :selected-model="selectedModel"
+          :thinking-level="thinkingLevel"
+          :web-search-enabled="webSearchEnabled"
+          :web-search-available="webSearchAvailable"
+          :web-search-disabled-reason="WORKSPACE_WEB_SEARCH_DISABLED_REASON"
+          :temperature="temperature"
+          :approval-mode="approvalMode"
+          :agent-id="agentId"
+          :agent-book-id="agentBookId"
+          :library-domain="libraryDomain"
+          :available-skills="availableSkills"
+          :available-materials="availableMaterials"
+          :editor-references="composerReferences"
+          :model-options="modelOptions"
+          :available-thinking-options="availableThinkingOptions"
+          :shows-temperature="showsTemperature"
+          :temperature-select-options="temperatureSelectOptions"
+          :approval-options="approvalOptions"
+          :approval-mode-icon="approvalModeIcon"
+          @update:draft="emit('update:draft', $event)"
+          @send="emit('send', $event)"
+          @review-pending="focusWorkflowTarget('review')"
+          @stop="emit('stop')"
+          @clear-editor-references="clearComposerReferences"
+          @remove-editor-reference="removeComposerReference"
+          @locate-editor-reference="locateComposerReference"
+          @select-model="emit('selectModel', $event)"
+          @select-thinking="emit('selectThinking', $event)"
+          @toggle-web-search="emit('toggleWebSearch', $event)"
+          @select-temperature="emit('selectTemperature', $event)"
+          @select-approval="emit('selectApproval', $event)"
+        />
+      </footer>
     </div>
   </main>
 </template>
@@ -882,7 +908,14 @@ html[data-platform="darwin"] .conversation-pane.has-role-tabs.has-workflow {
   padding: 0;
 }
 
-.is-welcome :deep(.composer-wrap) {
+.composer-wrap:has(> .continuity-draft-bar) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.is-welcome .composer-wrap {
   width: 100%;
   padding-top: 0;
   padding-bottom: 0;

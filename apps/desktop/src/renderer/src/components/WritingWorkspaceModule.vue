@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, ref } from "vue";
-import type { AdaptationGuideBook } from "@maomaoxiezuo/contracts/renderer";
+import type {
+  AdaptationGuideBook,
+  BookPlotFusionBookRef
+} from "@maomaoxiezuo/contracts/renderer";
 import { appendAdaptationPrompt } from "../utils/appendAdaptationPrompt";
 import { provideBookImageContext } from "../composables/bookImageContext";
 import type {
@@ -18,6 +21,11 @@ import type { WebnovelPolishRequest } from "../composables/useWebnovelPolishSele
 import RightEditorPane from "./RightEditorPane.vue";
 import WorkspacePaneResizer from "./WorkspacePaneResizer.vue";
 import type { EditorCompositionChange } from "../composables/useEditorComposition";
+import BookPlotFusionWorkspace from "../features/book-plot-fusion/BookPlotFusionWorkspace.vue";
+import PlotFusionActivePill from "../features/book-plot-fusion/PlotFusionActivePill.vue";
+import PlotCardList from "../features/book-plot-fusion/PlotCardList.vue";
+import { useCatalogFusionTargets } from "../features/book-plot-fusion/useCatalogFusionTargets";
+import type { FusionTargetOption } from "../features/book-plot-fusion/types";
 
 const ScriptAdaptationGuide = defineAsyncComponent(
   () => import("../features/script-adaptation/ScriptAdaptationGuide.vue")
@@ -100,8 +108,22 @@ const props = defineProps<{
   refreshAdaptation?: () => Promise<unknown>;
   rightCollapsed: boolean;
   polishBusy?: boolean;
+  fusionEditor?: WritingEditorViewModel | null | undefined;
+  fusionEditorTarget?: FusionTargetOption | null | undefined;
 }>();
 const rightPane = computed(() => ({ collapsed: props.rightCollapsed }));
+const { fusionBook, fusionTargets, activeDocumentFusionTargets, fusionView } =
+  useCatalogFusionTargets(() => props.editor.document);
+const fusionWorkspaceVisible = computed(
+  () => fusionView.value || Boolean(props.fusionEditor)
+);
+async function prepareFusionPrompt(value: string): Promise<void> {
+  props.conversationController.overrideNextApprovalMode("request-approval");
+  const current = props.conversationController.draft.value;
+  emit("update:draft", current ? `${current}\n\n${value}` : value);
+  await nextTick();
+  await conversationView.value?.focusWorkflowTarget("composer");
+}
 
 provideBookImageContext(() => {
   const document = props.editor.document;
@@ -160,6 +182,13 @@ const emit = defineEmits<{
   adaptationSource: [];
   restoreAdaptationSource: [];
   configureAdaptationModels: [];
+  plotCardsChanged: [];
+  selectPlotCard: [bookId: string, itemId: string];
+  openPlotFusion: [bookId: string];
+  openPlotFusionTarget: [bookId: string, target: FusionTargetOption];
+  closeFusionEditor: [];
+  openFusionEditor: [];
+  plotFusionMigrated: [book: BookPlotFusionBookRef];
 }>();
 
 async function prepareAdaptationPrompt(value: string): Promise<void> {
@@ -173,96 +202,228 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
 </script>
 
 <template>
-  <AgentConversation
-    ref="conversationView"
-    v-if="paneLayout === 'agent-editor' || !rightCollapsed"
-    v-bind="conversationContext"
-    :right-pane="paneLayout === 'editor-agent'"
-    :messages="conversationController.messages.value"
-    :conversation-history="conversationController.history.value"
-    :current-session-id="conversationController.sessionId.value"
-    :draft="conversationController.draft.value"
-    :responding="conversationController.isBusy.value"
-    :can-send="conversationController.canSend.value"
-    :can-send-attachments="conversationController.canSendAttachments.value"
-    :can-stop="conversationController.canStop.value"
-    :follow-ups="conversationController.followUps"
-    :models="conversationController.configuredModels.value"
-    :selected-model-id="conversationController.selectedModelId.value"
-    :thinking-level="conversationController.thinkingLevel.value"
-    :web-search-enabled="conversationController.webSearchEnabled.value"
-    :temperature="conversationController.temperature.value"
-    :approval-mode="conversationController.approvalMode.value"
-    :user-input-request="conversationController.pendingUserInput.value"
-    :user-input-submitting="conversationController.submittingUserInput.value"
-    :write-approval-items="conversationController.writeApprovalItems.value"
-    :write-approval-submit-failed="
-      conversationController.writeApprovalSubmitFailed.value
+  <BookPlotFusionWorkspace
+    v-if="fusionWorkspaceVisible && fusionBook"
+    :key="fusionBook.projectId"
+    :book="fusionBook"
+    :targets="fusionTargets"
+    :left-collapsed="conversationContext.leftCollapsed"
+    :editor-open="Boolean(fusionEditor)"
+    :editor-available="Boolean(fusionEditorTarget)"
+    :editor-target="fusionEditorTarget"
+    @expand-left="emit('toggleLeft')"
+    @quick-prompt="prepareFusionPrompt"
+    @open-target="
+      fusionBook && emit('openPlotFusionTarget', fusionBook.projectId, $event)
     "
-    @update:draft="emit('update:draft', $event)"
-    @new-conversation="emit('newConversation')"
-    @select-conversation="emit('selectConversation', $event)"
-    @send="emit('send', $event)"
-    @stop="emit('stop')"
-    @suggestion="emit('suggestion', $event)"
-    @toggle-left="emit('toggleLeft')"
-    @toggle-right="emit('toggleRight')"
-    @select-model="emit('selectModel', $event)"
-    @select-thinking="emit('selectThinking', $event)"
-    @toggle-web-search="conversationController.selectWebSearchEnabled($event)"
-    @select-temperature="emit('selectTemperature', $event)"
-    @select-approval="emit('selectApproval', $event)"
-    @open-webnovel-onboarding="emit('openWebnovelOnboarding')"
-    @review-edit="emit('reviewEdit', $event)"
-    @locate-edit-proposal="emit('locateEditProposal', $event)"
-    @discard-edit-proposal="emit('discardEditProposal', $event)"
-    @clear-editor-references="emit('clearEditorReferences')"
-    @remove-editor-reference="emit('removeEditorReference', $event)"
-    @locate-editor-reference="emit('locateEditorReference', $event)"
-    @submit-user-input="conversationController.submitUserInput($event)"
-    @retry-write-approval="conversationController.retryWriteApproval()"
+    @close-editor="emit('closeFusionEditor')"
+    @open-editor="emit('openFusionEditor')"
+    @migrated="emit('plotFusionMigrated', $event)"
   >
-    <template v-if="adaptationBook && refreshAdaptation" #workflow>
-      <ScriptAdaptationGuide
-        :key="adaptationBook.id"
-        :book="adaptationBook"
-        :controller="conversationController"
-        :source-available="Boolean(adaptationSourceAvailable)"
-        :source-changed="Boolean(adaptationSourceChanged)"
-        :dirty="Boolean(adaptationDirty)"
-        :refresh="refreshAdaptation"
-        @prompt="prepareAdaptationPrompt"
-        @document="emit('adaptationDocument', $event)"
-        @source="emit('adaptationSource')"
-        @restore-source="emit('restoreAdaptationSource')"
-        @models="emit('configureAdaptationModels')"
-        @review="conversationView?.focusWorkflowTarget('review')"
-        @focus-composer="conversationView?.focusWorkflowTarget($event)"
+    <template #conversation>
+      <AgentConversation
+        ref="conversationView"
+        v-bind="conversationContext"
+        :left-collapsed="false"
+        :right-pane="false"
+        :right-collapsed="false"
+        :messages="conversationController.messages.value"
+        :conversation-history="conversationController.history.value"
+        :current-session-id="conversationController.sessionId.value"
+        :draft="conversationController.draft.value"
+        :responding="conversationController.isBusy.value"
+        :can-send="conversationController.canSend.value"
+        :can-send-attachments="conversationController.canSendAttachments.value"
+        :can-stop="conversationController.canStop.value"
+        :follow-ups="conversationController.followUps"
+        :models="conversationController.configuredModels.value"
+        :selected-model-id="conversationController.selectedModelId.value"
+        :thinking-level="conversationController.thinkingLevel.value"
+        :web-search-enabled="conversationController.webSearchEnabled.value"
+        :temperature="conversationController.temperature.value"
+        :approval-mode="conversationController.approvalMode.value"
+        :user-input-request="conversationController.pendingUserInput.value"
+        :user-input-submitting="
+          conversationController.submittingUserInput.value
+        "
+        :write-approval-items="conversationController.writeApprovalItems.value"
+        :write-approval-submit-failed="
+          conversationController.writeApprovalSubmitFailed.value
+        "
+        @update:draft="emit('update:draft', $event)"
+        @new-conversation="emit('newConversation')"
+        @select-conversation="emit('selectConversation', $event)"
+        @send="emit('send', $event)"
+        @stop="emit('stop')"
+        @suggestion="emit('suggestion', $event)"
+        @toggle-right="emit('toggleRight')"
+        @select-model="emit('selectModel', $event)"
+        @select-thinking="emit('selectThinking', $event)"
+        @toggle-web-search="
+          conversationController.selectWebSearchEnabled($event)
+        "
+        @select-temperature="emit('selectTemperature', $event)"
+        @select-approval="emit('selectApproval', $event)"
+        @open-webnovel-onboarding="emit('openWebnovelOnboarding')"
+        @review-edit="emit('reviewEdit', $event)"
+        @locate-edit-proposal="emit('locateEditProposal', $event)"
+        @discard-edit-proposal="emit('discardEditProposal', $event)"
+        @clear-editor-references="emit('clearEditorReferences')"
+        @remove-editor-reference="emit('removeEditorReference', $event)"
+        @locate-editor-reference="emit('locateEditorReference', $event)"
+        @submit-user-input="conversationController.submitUserInput($event)"
+        @retry-write-approval="conversationController.retryWriteApproval()"
       />
     </template>
-  </AgentConversation>
+    <template #editor>
+      <RightEditorPane
+        v-if="fusionEditor"
+        v-bind="fusionEditor"
+        :fusion-book="fusionBook ?? undefined"
+        :polish-busy="polishBusy || conversationController.isBusy.value"
+        :right-pane="false"
+        :right-pane-collapsed="false"
+        @polish="emit('polish', $event)"
+        @collapse="emit('closeFusionEditor')"
+        @toggle-right="emit('closeFusionEditor')"
+        @save="emit('save', $event)"
+        @live-change="emit('liveChange', $event)"
+        @composition-change="emit('compositionChange', $event)"
+        @format-all-bodies="emit('formatAllBodies')"
+        @insert-selection="emit('insertSelection', $event)"
+        @select-section="emit('selectSection', $event)"
+        @create-section="emit('createSection')"
+        @delete-section="emit('deleteSection')"
+        @select-draft-file="emit('selectDraftFile', $event)"
+        @select-entry-search-result="emit('selectEntrySearchResult', $event)"
+        @prepare-entry-search="emit('prepareEntrySearch')"
+      />
+    </template>
+    <template #legacy-upgrade>
+      <PlotCardList
+        v-if="fusionBook"
+        :book-id="fusionBook.projectId"
+        :compact="true"
+        @changed="emit('plotCardsChanged')"
+      />
+    </template>
+  </BookPlotFusionWorkspace>
+  <template v-else>
+    <AgentConversation
+      ref="conversationView"
+      v-if="paneLayout === 'agent-editor' || !rightCollapsed"
+      v-bind="conversationContext"
+      :right-pane="paneLayout === 'editor-agent'"
+      :messages="conversationController.messages.value"
+      :conversation-history="conversationController.history.value"
+      :current-session-id="conversationController.sessionId.value"
+      :draft="conversationController.draft.value"
+      :responding="conversationController.isBusy.value"
+      :can-send="conversationController.canSend.value"
+      :can-send-attachments="conversationController.canSendAttachments.value"
+      :can-stop="conversationController.canStop.value"
+      :follow-ups="conversationController.followUps"
+      :models="conversationController.configuredModels.value"
+      :selected-model-id="conversationController.selectedModelId.value"
+      :thinking-level="conversationController.thinkingLevel.value"
+      :web-search-enabled="conversationController.webSearchEnabled.value"
+      :temperature="conversationController.temperature.value"
+      :approval-mode="conversationController.approvalMode.value"
+      :user-input-request="conversationController.pendingUserInput.value"
+      :user-input-submitting="conversationController.submittingUserInput.value"
+      :write-approval-items="conversationController.writeApprovalItems.value"
+      :write-approval-submit-failed="
+        conversationController.writeApprovalSubmitFailed.value
+      "
+      @update:draft="emit('update:draft', $event)"
+      @new-conversation="emit('newConversation')"
+      @select-conversation="emit('selectConversation', $event)"
+      @send="emit('send', $event)"
+      @stop="emit('stop')"
+      @suggestion="emit('suggestion', $event)"
+      @toggle-left="emit('toggleLeft')"
+      @toggle-right="emit('toggleRight')"
+      @select-model="emit('selectModel', $event)"
+      @select-thinking="emit('selectThinking', $event)"
+      @toggle-web-search="conversationController.selectWebSearchEnabled($event)"
+      @select-temperature="emit('selectTemperature', $event)"
+      @select-approval="emit('selectApproval', $event)"
+      @open-webnovel-onboarding="emit('openWebnovelOnboarding')"
+      @review-edit="emit('reviewEdit', $event)"
+      @locate-edit-proposal="emit('locateEditProposal', $event)"
+      @discard-edit-proposal="emit('discardEditProposal', $event)"
+      @clear-editor-references="emit('clearEditorReferences')"
+      @remove-editor-reference="emit('removeEditorReference', $event)"
+      @locate-editor-reference="emit('locateEditorReference', $event)"
+      @submit-user-input="conversationController.submitUserInput($event)"
+      @retry-write-approval="conversationController.retryWriteApproval()"
+    >
+      <template v-if="adaptationBook && refreshAdaptation" #workflow>
+        <ScriptAdaptationGuide
+          :key="adaptationBook.id"
+          :book="adaptationBook"
+          :controller="conversationController"
+          :source-available="Boolean(adaptationSourceAvailable)"
+          :source-changed="Boolean(adaptationSourceChanged)"
+          :dirty="Boolean(adaptationDirty)"
+          :refresh="refreshAdaptation"
+          @prompt="prepareAdaptationPrompt"
+          @document="emit('adaptationDocument', $event)"
+          @source="emit('adaptationSource')"
+          @restore-source="emit('restoreAdaptationSource')"
+          @models="emit('configureAdaptationModels')"
+          @review="conversationView?.focusWorkflowTarget('review')"
+          @focus-composer="conversationView?.focusWorkflowTarget($event)"
+        />
+      </template>
+    </AgentConversation>
 
-  <RightEditorPane
-    v-if="paneLayout === 'editor-agent' || !rightCollapsed"
-    v-bind="editor"
-    :polish-busy="polishBusy || conversationController.isBusy.value"
-    @polish="emit('polish', $event)"
-    :right-pane="paneLayout === 'agent-editor'"
-    :right-pane-collapsed="rightPane.collapsed"
-    @collapse="emit('collapse')"
-    @toggle-right="emit('toggleRight')"
-    @save="emit('save', $event)"
-    @live-change="emit('liveChange', $event)"
-    @composition-change="emit('compositionChange', $event)"
-    @format-all-bodies="emit('formatAllBodies')"
-    @insert-selection="emit('insertSelection', $event)"
-    @select-section="emit('selectSection', $event)"
-    @create-section="emit('createSection')"
-    @delete-section="emit('deleteSection')"
-    @select-draft-file="emit('selectDraftFile', $event)"
-    @select-entry-search-result="emit('selectEntrySearchResult', $event)"
-    @prepare-entry-search="emit('prepareEntrySearch')"
-  />
+    <RightEditorPane
+      v-if="paneLayout === 'editor-agent' || !rightCollapsed"
+      v-bind="editor"
+      :fusion-book="fusionBook ?? undefined"
+      :polish-busy="polishBusy || conversationController.isBusy.value"
+      @polish="emit('polish', $event)"
+      :right-pane="paneLayout === 'agent-editor'"
+      :right-pane-collapsed="rightPane.collapsed"
+      @collapse="emit('collapse')"
+      @toggle-right="emit('toggleRight')"
+      @save="emit('save', $event)"
+      @live-change="emit('liveChange', $event)"
+      @composition-change="emit('compositionChange', $event)"
+      @format-all-bodies="emit('formatAllBodies')"
+      @insert-selection="emit('insertSelection', $event)"
+      @select-section="emit('selectSection', $event)"
+      @create-section="emit('createSection')"
+      @delete-section="emit('deleteSection')"
+      @select-draft-file="emit('selectDraftFile', $event)"
+      @select-entry-search-result="emit('selectEntrySearchResult', $event)"
+      @prepare-entry-search="emit('prepareEntrySearch')"
+    >
+      <template #fusion-status>
+        <PlotFusionActivePill
+          v-if="fusionBook && activeDocumentFusionTargets.length"
+          :book="fusionBook"
+          :targets="activeDocumentFusionTargets"
+          @open="fusionBook && emit('openPlotFusion', fusionBook.projectId)"
+          @preview="fusionBook && emit('openPlotFusion', fusionBook.projectId)"
+        />
+        <PlotCardList
+          v-if="
+            editor.document.workspaceId &&
+            editor.document.stageId === 'plot_design'
+          "
+          :book-id="editor.document.workspaceId"
+          :current-document-id="editor.document.id"
+          @changed="emit('plotCardsChanged')"
+          @open="
+            editor.document.workspaceId &&
+            emit('selectPlotCard', editor.document.workspaceId, $event)
+          "
+        />
+      </template>
+    </RightEditorPane>
 
-  <WorkspacePaneResizer />
+    <WorkspacePaneResizer />
+  </template>
 </template>

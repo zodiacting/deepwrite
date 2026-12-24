@@ -1,5 +1,6 @@
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
+import { getBookPlotFusionFocus } from "../features/book-plot-fusion/focus";
 import { longMaterialReferences } from "../utils/longLibraryReferences";
 import { createConversationHistorySelection } from "./conversationHistorySelection";
 import {
@@ -489,10 +490,7 @@ export function useLongConversationCoordinator(
     if (conversation) conversation.draft.value = value;
   }
 
-  function newConversation(
-    role: LongConversationRole = "planning",
-    purpose?: "incubator"
-  ): void {
+  function newConversation(role: LongConversationRole = "planning"): void {
     if (disposed || preflightBlocks(t("newConversation"))) {
       return;
     }
@@ -505,8 +503,7 @@ export function useLongConversationCoordinator(
       return;
     }
     invalidateSendTarget();
-    if (purpose === "incubator") conversation.newConversation(purpose);
-    else conversation.newConversation();
+    conversation.newConversation();
     conversation.conversationRole.value = role;
     options.runtime.conversationForKey(
       activeConversationKey.value!,
@@ -530,38 +527,6 @@ export function useLongConversationCoordinator(
       if (scope) options.runtime.restoreRunPreferences?.(scope, conversation);
     }
   });
-
-  /** Never mix a transferred idea with another thread's history, draft or approvals. */
-  function prepareFusionDraft(bookId: string, prompt: string): boolean {
-    const current = activeConversation.value;
-    const matches = () =>
-      !disposed &&
-      options.state.activeBookId.value === bookId &&
-      options.state.activeBookSummary.value?.id === bookId &&
-      options.state.workspaceIndex.value?.bookId === bookId &&
-      activeConversation.value === current;
-    if (
-      !current ||
-      !matches() ||
-      current.isBusy.value ||
-      current.draft.value ||
-      current.hasPendingEditReview.value ||
-      preflightBlocks(t("switchConversation"))
-    )
-      return false;
-    const previousSession = current.sessionId.value;
-    newConversation("planning", "incubator");
-    if (
-      !matches() ||
-      current.sessionId.value === previousSession ||
-      current.conversationRole.value !== "planning" ||
-      current.draft.value ||
-      current.isBusy.value
-    )
-      return false;
-    updateDraft(prompt);
-    return true;
-  }
 
   /** Guide actions use the intended existing role without changing model preferences. */
   async function dispatchWorkflowPrompt(payload: {
@@ -882,11 +847,21 @@ export function useLongConversationCoordinator(
           return;
         }
         target.conversation.selectApprovalMode(target.approvalMode);
+        const fusionFocus = getBookPlotFusionFocus({
+          projectType: "long",
+          projectId: target.bookId
+        });
+        const plotFusionFocus =
+          fusionFocus ??
+          (target.selectionKey === "root:plot-fusion"
+            ? { view: "fusion" as const }
+            : undefined);
         if (rewriteRequest) {
           const rewriteStarted = await target.conversation.resendLongMessage(
             rewriteRequest,
             runtimeContext,
-            runtimeAttachments
+            runtimeAttachments,
+            plotFusionFocus
           );
           if (!rewriteStarted) return;
         } else {
@@ -896,7 +871,8 @@ export function useLongConversationCoordinator(
             await target.conversation.sendLongMessage(
               runtimeContext,
               runtimeAttachments,
-              promptAttachments
+              promptAttachments,
+              plotFusionFocus
             );
           } finally {
             if (guided) target.conversation.overrideNextApprovalMode(null);
@@ -1017,7 +993,6 @@ export function useLongConversationCoordinator(
     activeConversationRole,
     openRoleConversation,
     openDraftingConversation,
-    prepareFusionDraft,
     dispatchWorkflowPrompt,
     availableMaterialReferences,
     availableSkillReferences,

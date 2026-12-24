@@ -31,6 +31,7 @@ export const AGENT_CORE_QUERY_COMMANDS = [
   "catalog.readDocument",
   "storyBlockLibrary.getPack",
   "storyBlockLibrary.readBlockText",
+  "bookPlotFusion.readRunSourceBlock",
   "catalog.queryLibraryManagement",
   "catalog.previewLibraryStructure",
   "catalog.readLibraryAgentLibrary",
@@ -49,7 +50,6 @@ const LONG_QUERY_COMMAND_TYPES = new Set<string>(
 );
 
 export interface MainInternalCommandActiveRun {
-  plotFusion?: import("../extras/agents/plot-fusion/transaction").PlotFusionTransaction;
   transformation?: TransformationRunScope;
   sessionId: string;
   /** Present only for a long-form run accepted from Main's session.prompt. */
@@ -70,6 +70,7 @@ export interface MainInternalCommandActiveRun {
   accepted: boolean;
   bookIdentity?: BookIdentityRunRegistration;
   writingScope?: { bookId: string; bookType: "short" | "script" };
+  bookPlotFusionBook?: import("@maomaoxiezuo/contracts").BookPlotFusionBookRef;
   materialScope?: MaterialReadScope;
   libraryManagementScope?: LibraryManagementScope & {
     domains: readonly LibraryAgentDomain[];
@@ -85,14 +86,26 @@ export interface MainInternalCommandActiveRun {
 
 export function resolveStoryBlockRunDirectory(
   run: MainInternalCommandActiveRun | undefined,
-  command: Extract<CommandEnvelope, { type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText" }>
+  command: Extract<
+    CommandEnvelope,
+    { type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText" }
+  >
 ): string | null {
   if (!run?.accepted) return null;
   const { packId } = command.payload;
   const { resourceId } = command.context;
-  if (resourceId && resourceId === run.adaptationTargetBookId && packId === run.adaptationSourceStoryBlockPackId && run.adaptationSourceWorkspaceDirectory)
+  if (
+    resourceId &&
+    resourceId === run.adaptationTargetBookId &&
+    packId === run.adaptationSourceStoryBlockPackId &&
+    run.adaptationSourceWorkspaceDirectory
+  )
     return run.adaptationSourceWorkspaceDirectory;
-  if (resourceId && resourceId === run.resourceId && packId === run.rewriteSourceStoryBlockPackId)
+  if (
+    resourceId &&
+    resourceId === run.resourceId &&
+    packId === run.rewriteSourceStoryBlockPackId
+  )
     return run.rewriteSourceWorkspaceDirectory ?? null;
   return null;
 }
@@ -162,6 +175,27 @@ export function authorizeMainInternalCommand(
       return denied(
         "main.writing_read_not_authorized",
         "写作读取必须属于 Main 接受的当前作品与运行。"
+      );
+    return true;
+  }
+  if (message.command.type === "bookPlotFusion.readRunSourceBlock") {
+    const command = message.command;
+    const run = command.context.runId
+      ? activeRuns.get(command.context.runId)
+      : undefined;
+    const book = run?.bookPlotFusionBook;
+    if (
+      message.target !== "core" ||
+      !run?.accepted ||
+      !book ||
+      !run.promptRequestId ||
+      message.parentRequestId !== run.promptRequestId ||
+      command.context.sessionId !== run.sessionId ||
+      command.context.resourceId !== book.projectId
+    )
+      return denied(
+        "main.fusion_source_read_not_authorized",
+        "冷读只能访问 Main 接受的当前作品融梗运行。"
       );
     return true;
   }

@@ -10,6 +10,7 @@ import { cloneJsonRecord } from "./clone";
 import type { ConversationMessageRewriteRequest } from "../../types/conversation";
 import type { WorkspaceDocument } from "../../types/workspace";
 import type { WorkspaceContextAttachments } from "./types";
+import type { BookPlotFusionFocus } from "@maomaoxiezuo/contracts/renderer";
 
 const t = createScopedTranslator("workspace.sendEntrypoints");
 
@@ -95,7 +96,8 @@ export async function sendLongMessage(
     WorkspaceRuntimeContext,
     "attachedSkills" | "attachedMaterials"
   > = {},
-  promptAttachments: UserPromptAttachment[] = []
+  promptAttachments: UserPromptAttachment[] = [],
+  bookPlotFusionFocus?: BookPlotFusionFocus
 ): Promise<void> {
   const attachedContext = cloneJsonRecord(attachments);
   const uploadedAttachments = cloneJsonRecord(promptAttachments);
@@ -113,7 +115,10 @@ export async function sendLongMessage(
       [],
       attachedContext,
       uploadedAttachments,
-      { longWorkspace }
+      {
+        longWorkspace,
+        ...(bookPlotFusionFocus ? { bookPlotFusionFocus } : {})
+      }
     )
   );
 }
@@ -124,7 +129,8 @@ export async function resendLongMessage(
   attachments: Pick<
     WorkspaceRuntimeContext,
     "attachedSkills" | "attachedMaterials"
-  > = {}
+  > = {},
+  bookPlotFusionFocus?: BookPlotFusionFocus
 ): Promise<boolean> {
   const attachedContext = cloneJsonRecord(attachments);
   const rewrite = cloneJsonRecord(request);
@@ -143,7 +149,10 @@ export async function resendLongMessage(
       [],
       attachedContext,
       [],
-      { longWorkspace },
+      {
+        longWorkspace,
+        ...(bookPlotFusionFocus ? { bookPlotFusionFocus } : {})
+      },
       undefined,
       rewrite
     )

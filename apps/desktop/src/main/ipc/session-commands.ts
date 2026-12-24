@@ -14,8 +14,8 @@ import {
   isCloudWebSearchAvailable,
   type AgentTeamCatalogSnapshot,
   type CommandEnvelope,
-  type CommandResult
-  ,LongWorkspaceIndexResultSchema
+  type CommandResult,
+  LongWorkspaceIndexResultSchema
 } from "@maomaoxiezuo/contracts";
 import {
   resolveContextCompactionRun,
@@ -28,6 +28,10 @@ import { nativeLocale } from "../native-i18n";
 import { safeErrorDetails } from "./errors";
 import type { IpcCommandContext } from "./command-types";
 import { handleSessionRunControlCommands } from "./session-run-control-commands";
+import {
+  commitBookPlotFusionPromptPlan,
+  prepareBookPlotFusionPrompt
+} from "../book-plot-fusion/session-prefix";
 
 export async function handleSessionCommands(
   ctx: Pick<
@@ -43,6 +47,7 @@ export async function handleSessionCommands(
     | "requireLibraryAgentConfigStore"
     | "requireGeneralSettingsStore"
     | "requireWorkspaceDirectoryStore"
+    | "previewBookPlotFusionBlock"
   >,
   command: CommandEnvelope
 ): Promise<CommandResult | undefined> {
@@ -169,14 +174,16 @@ export async function handleSessionCommands(
         );
         const coreRequest = (query: CommandEnvelope) =>
           ctx.supervisor.requestCommand("core", query, 60_000);
-        const sourceWorkspaceDirectory = (scriptWorkspace || longWorkspace)
-          ? (await ctx.requireWorkspaceDirectoryStore().list()).path
-          : undefined;
+        const sourceWorkspaceDirectory =
+          scriptWorkspace || longWorkspace
+            ? (await ctx.requireWorkspaceDirectoryStore().list()).path
+            : undefined;
         const needsTeamSnapshotForManagement = Boolean(
           command.payload.workspaceContext?.longWorkspace ||
           command.payload.workspaceContext?.scriptWorkspace ||
           command.payload.workspaceContext?.shortWorkspace
         );
+        let scriptProduction:import("@maomaoxiezuo/contracts").AdaptationProduction|undefined;
         const [
           teamSnapshot,
           materialWorkspaceContext,
@@ -197,7 +204,7 @@ export async function handleSessionCommands(
           prepareMaomaoCloudSkillContext(command.payload.workspaceContext),
           prepareScriptAdaptationSource(
             command.payload.workspaceContext,
-            coreRequest
+            coreRequest,(value)=>{scriptProduction=value;}
           )
         ]);
         const libraryManagement = await prepareLibraryManagementRunContext(
@@ -206,6 +213,17 @@ export async function handleSessionCommands(
           coreRequest,
           teamSnapshot
         );
+        const bookPlotFusionPlan = ctx.previewBookPlotFusionBlock
+          ? await prepareBookPlotFusionPrompt({
+              sessionId: command.payload.sessionId,
+              budgetTokens: compaction.contextCompactionSettings.budgetTokens,
+              coreRequest,
+              previewBlock: ctx.previewBookPlotFusionBlock,
+              ...(command.payload.workspaceContext
+                ? { workspaceContext: command.payload.workspaceContext }
+                : {})
+            })
+          : undefined;
         const baseWorkspaceContext =
           materialWorkspaceContext || command.payload.workspaceContext;
         const workspaceContext =
@@ -219,24 +237,37 @@ export async function handleSessionCommands(
                   : {})
               }
             : (baseWorkspaceContext ?? cloudSkillWorkspaceContext);
-        let authoritativeWorkspaceContext = workspaceContext;
+        let authoritativeWorkspaceContext = workspaceContext?.scriptWorkspace ? {...workspaceContext,scriptProduction} : workspaceContext;
         if (authoritativeWorkspaceContext?.longWorkspace) {
           const indexResult = await coreRequest(
             createEnvelope(
               "long.getWorkspaceIndex",
               { bookId: authoritativeWorkspaceContext.longWorkspace.bookId },
-              { id: `${ownerId}-rewrite-source`, context: { sessionId: command.payload.sessionId, resourceId: authoritativeWorkspaceContext.longWorkspace.bookId } }
+              {
+                id: `${ownerId}-rewrite-source`,
+                context: {
+                  sessionId: command.payload.sessionId,
+                  resourceId: authoritativeWorkspaceContext.longWorkspace.bookId
+                }
+              }
             )
           );
-          if (indexResult.status === "rejected") throw new Error(indexResult.error.message);
-          const index = LongWorkspaceIndexResultSchema.parse(indexResult.payload);
-          if (index.bookId !== authoritativeWorkspaceContext.longWorkspace.bookId)
+          if (indexResult.status === "rejected")
+            throw new Error(indexResult.error.message);
+          const index = LongWorkspaceIndexResultSchema.parse(
+            indexResult.payload
+          );
+          if (
+            index.bookId !== authoritativeWorkspaceContext.longWorkspace.bookId
+          )
             throw new Error("长篇工作区索引与当前作品不符。");
           authoritativeWorkspaceContext = {
             ...authoritativeWorkspaceContext,
             longWorkspace: {
               ...authoritativeWorkspaceContext.longWorkspace,
-              rewriteSource: sourceWorkspaceDirectory ? index.workspaceIndex.rewriteSource : undefined
+              rewriteSource: sourceWorkspaceDirectory
+                ? index.workspaceIndex.rewriteSource
+                : undefined
             }
           };
         }
@@ -248,10 +279,14 @@ export async function handleSessionCommands(
               promptLocale: nativeLocale(),
               ...(libraryManagement ? { libraryManagement } : {}),
               ...(adaptationSource ? { adaptationSource } : {}),
+              ...(bookPlotFusionPlan
+                ? { bookPlotFusionRun: bookPlotFusionPlan.payload }
+                : {}),
               ...(workspaceContext
                 ? {
-                    workspaceContext:
-                      await withPrivateStyleAnchor(authoritativeWorkspaceContext)
+                    workspaceContext: await withPrivateStyleAnchor(
+                      authoritativeWorkspaceContext
+                    )
                   }
                 : {}),
               ...(thinkingLevel ? { thinkingLevel } : {}),
@@ -328,6 +363,9 @@ export async function handleSessionCommands(
               correlationId: command.context.correlationId,
               runtime: accepted.runtime,
               accepted: true,
+              ...(bookPlotFusionPlan
+                ? { bookPlotFusionBook: bookPlotFusionPlan.payload.book }
+                : {}),
               ...(libraryWorkspace
                 ? { libraryAgentScope: { domain: libraryWorkspace.domain } }
                 : {}),
@@ -363,10 +401,17 @@ export async function handleSessionCommands(
                       ? { adaptationSourceBookId: adaptationSource.bookId }
                       : {}),
                     ...(adaptationSource.storyBlockPackId
-                      ? { adaptationSourceStoryBlockPackId: adaptationSource.storyBlockPackId }
+                      ? {
+                          adaptationSourceStoryBlockPackId:
+                            adaptationSource.storyBlockPackId
+                        }
                       : {}),
-                    ...(adaptationSource.storyBlockPackId && sourceWorkspaceDirectory
-                      ? { adaptationSourceWorkspaceDirectory: sourceWorkspaceDirectory }
+                    ...(adaptationSource.storyBlockPackId &&
+                    sourceWorkspaceDirectory
+                      ? {
+                          adaptationSourceWorkspaceDirectory:
+                            sourceWorkspaceDirectory
+                        }
                       : {}),
                     adaptationTargetBookId: scriptWorkspace!.id,
                     ...(adaptationSource.sessionIds
@@ -382,20 +427,41 @@ export async function handleSessionCommands(
                       : {})
                   }
                 : {}),
-              ...(longWorkspace ? { resourceId: longWorkspace.bookId } : {})
-              ,...(authoritativeWorkspaceContext?.longWorkspace?.rewriteSource
+              ...(longWorkspace ? { resourceId: longWorkspace.bookId } : {}),
+              ...(authoritativeWorkspaceContext?.longWorkspace?.rewriteSource
                 ? {
-                    rewriteSourceStoryBlockPackId: authoritativeWorkspaceContext.longWorkspace.rewriteSource.packId,
-                    ...(sourceWorkspaceDirectory ? { rewriteSourceWorkspaceDirectory: sourceWorkspaceDirectory } : {})
+                    rewriteSourceStoryBlockPackId:
+                      authoritativeWorkspaceContext.longWorkspace.rewriteSource
+                        .packId,
+                    ...(sourceWorkspaceDirectory
+                      ? {
+                          rewriteSourceWorkspaceDirectory:
+                            sourceWorkspaceDirectory
+                        }
+                      : {})
                   }
                 : {})
             });
+            if (bookPlotFusionPlan)
+              commitBookPlotFusionPromptPlan(
+                command.payload.sessionId,
+                bookPlotFusionPlan
+              );
           }
           ctx.pendingUsageContexts.delete(command.context.correlationId);
           return {
             status: "accepted",
             requestId: command.id,
-            payload: accepted
+            payload: {
+              ...accepted,
+              ...(bookPlotFusionPlan
+                ? {
+                    bookPlotFusionBook: bookPlotFusionPlan.payload.book,
+                    bookPlotFusionWarning:
+                      bookPlotFusionPlan.payload.warning ?? null
+                  }
+                : {})
+            }
           };
         }
         ctx.pendingUsageContexts.delete(command.context.correlationId);

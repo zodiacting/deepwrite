@@ -53,7 +53,10 @@ const { status, episode, end, canStart, running, start, stop } =
           :model-value="count"
           :accessible-label="t('batchCount')"
           :options="
-            [1, 2, 3, 4, 5].map((value) => ({ value, label: String(value) }))
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => ({
+              value,
+              label: String(value)
+            }))
           "
           size="small"
           @change="count = Number($event)"

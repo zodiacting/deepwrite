@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { syncPathSchema } from "./schemas";
+import { BookPlotStructureSchema } from "../catalog/plot-structure";
 
 const id = z.string().min(1).max(512);
 const title = z.string().min(1).max(256);
@@ -34,7 +35,7 @@ const section = z
   );
 export const portableBookSchema = z
   .object({
-    schemaVersion: z.literal(4),
+    schemaVersion: z.literal(5),
     revision: z.number().int().nonnegative(),
     kind: z.literal("deepwrite.book"),
     id,
@@ -72,6 +73,7 @@ export const portableBookSchema = z
         })
         .strict()
     ]),
+    plotStructure: BookPlotStructureSchema,
     plotStages: z
       .array(
         z
@@ -89,7 +91,7 @@ export const portableBookSchema = z
       .object({
         id: z.literal("draft"),
         title,
-        sections: z.array(section).min(1).max(100),
+        sections: z.array(section).min(1).max(500),
         createdAt: timestamp,
         updatedAt: timestamp
       })
@@ -113,6 +115,13 @@ export const portableBookSchema = z
   })
   .strict()
   .superRefine((value, context) => {
+    if (value.bookType === "short" && value.draft.sections.length > 100) {
+      context.addIssue({
+        code: "custom",
+        path: ["draft", "sections"],
+        message: "Short books may contain at most 100 sections."
+      });
+    }
     const references = [
       ...value.documents,
       ...value.draft.sections.flatMap((entry) => [
@@ -124,9 +133,15 @@ export const portableBookSchema = z
       value.characterStructure.format === "list"
         ? value.characterStructure.items.map((entry) => entry.id)
         : [];
+    const plotIds =
+      value.plotStructure.format === "list"
+        ? value.plotStructure.items.map((entry) => entry.id)
+        : [];
     const required = [
       "character_design",
       ...characterIds,
+      "plot_design",
+      ...plotIds,
       ...value.plotStages.map((entry) => entry.id)
     ];
     if (

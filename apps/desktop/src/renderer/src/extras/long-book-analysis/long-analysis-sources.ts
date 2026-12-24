@@ -66,12 +66,12 @@ export function createLongAnalysisSources(options: {
   }
 
   async function chooseSource(
-    kind: LongBookAnalysisSourceKind
+    kind: LongBookAnalysisSourceKind,textSource?:{name:string;text:string}
   ): Promise<boolean> {
     if (options.isBusy() || sourceSaving.value || sourceDeleting.value)
       throw new Error(t("sourceLockedWhileRunning"));
     const sequence = ++sourceOperationSequence;
-    const selected = await options.api().longBookAnalysis.chooseSource(kind);
+    const selected = await (textSource?options.api().longBookAnalysis.chooseSource(kind,textSource):options.api().longBookAnalysis.chooseSource(kind));
     if (
       !selected ||
       options.isDisposed() ||

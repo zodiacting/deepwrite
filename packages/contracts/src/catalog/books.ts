@@ -30,6 +30,14 @@ import {
   DEFAULT_CREATIVE_PLOT_STAGES,
   createDefaultBookPlotStages
 } from "./plot-stages";
+import {
+  BOOK_PLOT_OVERVIEW_DOCUMENT_ID,
+  BOOK_PLOT_OVERVIEW_TITLE,
+  BookPlotStructureSchema,
+  LEGACY_BOOK_PLOT_OVERVIEW_TITLE,
+  createDefaultBookPlotStructure,
+  type BookPlotStructure
+} from "./plot-structure";
 
 export const CurrentShortBookSchema = z.object({
   id: CatalogIdSchema,
@@ -40,6 +48,7 @@ export const CurrentShortBookSchema = z.object({
   linkedMaterialIdsByKind: LinkedMaterialIdsByKindSchema,
   linkedSkillIdsByKind: LinkedSkillIdsByKindSchema,
   characterStructure: BookCharacterStructureSchema,
+  plotStructure: BookPlotStructureSchema,
   plotStages: BookPlotStagesSchema,
   documents: z.array(CatalogDocumentSchema),
   draft: CatalogDraftDirectorySchema,
@@ -50,11 +59,13 @@ export const CurrentShortBookSchema = z.object({
 const LegacyShortBookSchema = CurrentShortBookSchema.omit({
   draft: true,
   plotStages: true,
-  characterStructure: true
+  characterStructure: true,
+  plotStructure: true
 });
 const V2ShortBookSchema = CurrentShortBookSchema.omit({
   plotStages: true,
-  characterStructure: true
+  characterStructure: true,
+  plotStructure: true
 });
 
 export const CurrentScriptBookSchema = z.object({
@@ -66,6 +77,7 @@ export const CurrentScriptBookSchema = z.object({
   linkedMaterialIdsByKind: LinkedMaterialIdsByKindSchema,
   linkedSkillIdsByKind: LinkedSkillIdsByKindSchema,
   characterStructure: BookCharacterStructureSchema,
+  plotStructure: BookPlotStructureSchema,
   plotStages: BookPlotStagesSchema,
   documents: z.array(CatalogDocumentSchema),
   draft: CatalogDraftDirectorySchema,
@@ -75,7 +87,8 @@ export const CurrentScriptBookSchema = z.object({
 });
 const V2ScriptBookSchema = CurrentScriptBookSchema.omit({
   plotStages: true,
-  characterStructure: true
+  characterStructure: true,
+  plotStructure: true
 });
 
 function migrateLegacyShortBook(value: unknown): unknown {
@@ -202,6 +215,67 @@ function migrateMissingCharacterStructure(value: unknown): unknown {
   };
 }
 
+export function migrateMissingPlotStructure(value: unknown): unknown {
+  if (!value || typeof value !== "object" || "plotStructure" in value) {
+    return value;
+  }
+  const record = value as Record<string, unknown>;
+  const documents = Array.isArray(record.documents) ? record.documents : [];
+  const hasOverview = documents.some(
+    (document) =>
+      document &&
+      typeof document === "object" &&
+      (document as { id?: unknown }).id === BOOK_PLOT_OVERVIEW_DOCUMENT_ID
+  );
+  return {
+    ...record,
+    // Historical books stay in the single-document mode. Only book creation
+    // opts into the new list format.
+    plotStructure: createDefaultBookPlotStructure("text"),
+    documents: hasOverview
+      ? documents
+      : [
+          ...documents,
+          {
+            id: BOOK_PLOT_OVERVIEW_DOCUMENT_ID,
+            title: LEGACY_BOOK_PLOT_OVERVIEW_TITLE,
+            content: "",
+            createdAt: record.createdAt,
+            updatedAt: record.updatedAt
+          }
+        ]
+  };
+}
+
+export function migrateLegacyPlotOverviewTitle(value: unknown): unknown {
+  if (!value || typeof value !== "object") return value;
+  const record = value as Record<string, unknown>;
+  const plotStructure = record.plotStructure;
+  if (
+    !plotStructure ||
+    typeof plotStructure !== "object" ||
+    (plotStructure as { format?: unknown }).format !== "list" ||
+    !Array.isArray(record.documents)
+  ) {
+    return value;
+  }
+  let changed = false;
+  const documents = record.documents.map((document) => {
+    if (
+      !document ||
+      typeof document !== "object" ||
+      (document as { id?: unknown }).id !== BOOK_PLOT_OVERVIEW_DOCUMENT_ID ||
+      (document as { title?: unknown }).title !==
+        LEGACY_BOOK_PLOT_OVERVIEW_TITLE
+    ) {
+      return document;
+    }
+    changed = true;
+    return { ...document, title: BOOK_PLOT_OVERVIEW_TITLE };
+  });
+  return changed ? { ...record, documents } : value;
+}
+
 export function migrateLegacyCharacterOverviewTitle(value: unknown): unknown {
   if (!value || typeof value !== "object") return value;
   const record = value as Record<string, unknown>;
@@ -236,13 +310,69 @@ export function migrateLegacyCharacterOverviewTitle(value: unknown): unknown {
 }
 
 function migrateBook(value: unknown): unknown {
-  return migrateLegacyCharacterOverviewTitle(
-    migrateMissingCharacterStructure(
-      migrateBookPlotStageEnabled(
-        migrateMissingPlotStages(migrateLegacyShortBook(value))
+  return migrateLegacyPlotOverviewTitle(
+    migrateLegacyCharacterOverviewTitle(
+      migrateMissingPlotStructure(
+        migrateMissingCharacterStructure(
+          migrateBookPlotStageEnabled(
+            migrateMissingPlotStages(migrateLegacyShortBook(value))
+          )
+        )
       )
     )
   );
+}
+
+export function validatePlotStructureDocuments(
+  book: {
+    plotStructure: BookPlotStructure;
+    plotStages: ReadonlyArray<{ id: string; title: string }>;
+    documents: ReadonlyArray<{ id: string; title: string }>;
+  },
+  context: z.core.$RefinementCtx<unknown>
+): void {
+  const overview = book.documents.find(
+    ({ id }) => id === BOOK_PLOT_OVERVIEW_DOCUMENT_ID
+  );
+  if (!overview) {
+    context.addIssue({
+      code: "custom",
+      path: ["plotStructure"],
+      message: "Plot structure must reference the plot overview document."
+    });
+    return;
+  }
+  if (book.plotStructure.format === "text") return;
+  if (overview.title !== BOOK_PLOT_OVERVIEW_TITLE) {
+    context.addIssue({
+      code: "custom",
+      path: ["documents"],
+      message: "List plot structure must use the fixed overview title."
+    });
+  }
+  for (const [index, item] of book.plotStructure.items.entries()) {
+    if (book.plotStages.some(({ id }) => id === item.id)) {
+      context.addIssue({
+        code: "custom",
+        path: ["plotStructure", "items", index, "id"],
+        message: `Plot item ${item.id} cannot use a plot stage id.`
+      });
+    }
+    const document = book.documents.find(({ id }) => id === item.id);
+    if (!document) {
+      context.addIssue({
+        code: "custom",
+        path: ["plotStructure", "items", index, "id"],
+        message: `Plot item ${item.id} must reference a book document.`
+      });
+    } else if (document.title !== item.title) {
+      context.addIssue({
+        code: "custom",
+        path: ["plotStructure", "items", index, "title"],
+        message: `Plot item ${item.id} title must match its document title.`
+      });
+    }
+  }
 }
 
 export function validateCharacterStructureDocuments(
@@ -293,6 +423,7 @@ export function validateCharacterStructureDocuments(
 export function validatePlotStageDocuments(
   book: {
     plotStages: ReadonlyArray<{ id: string; title: string }>;
+    plotStructure?: BookPlotStructure;
     documents: ReadonlyArray<{ id: string; title: string }>;
   },
   context: z.core.$RefinementCtx<unknown>
@@ -307,7 +438,14 @@ export function validatePlotStageDocuments(
         path: ["plotStages", index, "id"],
         message: `Plot stage ${stage.id} must reference a book document.`
       });
-    } else if (document.title !== stage.title) {
+    } else if (
+      document.title !== stage.title &&
+      !(
+        stage.id === BOOK_PLOT_OVERVIEW_DOCUMENT_ID &&
+        book.plotStructure?.format === "list" &&
+        document.title === BOOK_PLOT_OVERVIEW_TITLE
+      )
+    ) {
       context.addIssue({
         code: "custom",
         path: ["plotStages", index, "title"],
@@ -345,6 +483,7 @@ export const ShortBookSchema = z
   .superRefine((book, context) => {
     validateUniqueBookDocumentIds(book, context);
     validateCharacterStructureDocuments(book, context);
+    validatePlotStructureDocuments(book, context);
     validatePlotStageDocuments(book, context);
   });
 export type ShortBook = z.infer<typeof ShortBookSchema>;
@@ -354,6 +493,7 @@ export const ScriptBookSchema = z
   .superRefine((book, context) => {
     validateUniqueBookDocumentIds(book, context);
     validateCharacterStructureDocuments(book, context);
+    validatePlotStructureDocuments(book, context);
     validatePlotStageDocuments(book, context);
   });
 export type ScriptBook = z.infer<typeof ScriptBookSchema>;
@@ -369,6 +509,7 @@ export const BookSchema = z
   .superRefine((book, context) => {
     validateUniqueBookDocumentIds(book, context);
     validateCharacterStructureDocuments(book, context);
+    validatePlotStructureDocuments(book, context);
     validatePlotStageDocuments(book, context);
   });
 export type Book = z.infer<typeof BookSchema>;

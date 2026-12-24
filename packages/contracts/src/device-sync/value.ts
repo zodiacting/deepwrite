@@ -49,6 +49,7 @@ export function safeSyncFile(path: string): boolean {
       ) &&
     (path.endsWith(".md") ||
       path === "deepwrite.json" ||
+      path === "plot-fusion.json" ||
       path === "long/index.json" ||
       /^long\/ledger\/[a-zA-Z0-9_-]+\.json$/.test(path))
   );

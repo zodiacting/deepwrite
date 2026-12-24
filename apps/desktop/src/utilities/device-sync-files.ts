@@ -1,6 +1,7 @@
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  BookPlotFusionStateSchema,
   CatalogProjectManifestSchema,
   CurrentBookProjectManifestSchema,
   LongProjectManifestSchema,
@@ -114,4 +115,15 @@ export function validateDesktopSyncItem(
   }
   const missing = paths.filter((path) => item.files[path] === undefined);
   if (missing.length) throw new SyncItemValidationError(missing);
+  const fusionState = item.files["plot-fusion.json"];
+  if (fusionState !== undefined) {
+    try {
+      BookPlotFusionStateSchema.parse(JSON.parse(fusionState));
+    } catch (error) {
+      throw new SyncItemValidationError(
+        ["plot-fusion.json"],
+        error instanceof Error ? error.message : "作品融梗状态格式无效。"
+      );
+    }
+  }
 }

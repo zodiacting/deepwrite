@@ -1,13 +1,15 @@
 import {
   createEnvelope,
   CatalogReadDocumentResultSchema,
-  TeamResultReadResultSchema
+  TeamResultReadResultSchema,
+  BookPlotFusionSourceBlockPageSchema
 } from "@maomaoxiezuo/contracts";
 import type {
   AgentPromptCommandPayload,
   CommandResult,
   CommandEnvelope
 } from "@maomaoxiezuo/contracts";
+import { createId } from "@maomaoxiezuo/shared";
 import type {
   AgentRunInput,
   LongCommandExecutor,
@@ -38,7 +40,8 @@ export function createCoreCommandExecutor(
             | "catalog.previewLibraryStructure"
             | "rendererState.history.teamResult"
             | "storyBlockLibrary.getPack"
-            | "storyBlockLibrary.readBlockText";
+            | "storyBlockLibrary.readBlockText"
+            | "bookPlotFusion.readRunSourceBlock";
         }
       >
     | Parameters<LongCommandExecutor>[0]
@@ -81,6 +84,7 @@ export function createAgentRunInput(
   context?: UtilityCommandHandlerContext
 ): AgentRunInput {
   let adaptationPlanQuerySequence = 0;
+  const fusionRun = payload.bookPlotFusionRun;
   return {
     runId,
     sessionId: payload.sessionId,
@@ -148,6 +152,36 @@ export function createAgentRunInput(
       : {}),
     ...(payload.workspaceContext?.longWorkspace?.rewriteSource && context
       ? { rewriteSourceBlockExecutor: createCoreCommandExecutor(context) }
+      : {}),
+    ...(fusionRun && context
+      ? {
+          bookPlotFusionRun: fusionRun,
+          bookPlotFusionReadSourceBlock: async (request, querySignal) => {
+            const book = fusionRun.book;
+            const result = await createCoreCommandExecutor(context)(
+              createEnvelope(
+                "bookPlotFusion.readRunSourceBlock",
+                {
+                  blockId: request.blockId,
+                  startCodePoint: request.startCodePoint ?? 0,
+                  limitCodePoints: request.limitCodePoints ?? 12_000
+                },
+                {
+                  id: createId("fusion_cold_read"),
+                  context: {
+                    sessionId: payload.sessionId,
+                    runId,
+                    resourceId: book.projectId
+                  }
+                }
+              ),
+              querySignal ? AbortSignal.any([signal, querySignal]) : signal
+            );
+            if (result.status !== "accepted")
+              throw new Error(`${result.error.code}: ${result.error.message}`);
+            return BookPlotFusionSourceBlockPageSchema.parse(result.payload);
+          }
+        }
       : {}),
     ...(payload.adaptationSource &&
     payload.workspaceContext?.scriptWorkspace &&

@@ -4,6 +4,7 @@ import moreFeaturesSource from "./sidebarMoreFeatures.ts?raw";
 import sidebarSource from "./LeftSidebar.vue?raw";
 import profileSource from "./SidebarProfileMenu.vue?raw";
 import updateDialogSource from "./VersionUpdateDialog.vue?raw";
+import shellSource from "../WorkspaceShell.vue?raw";
 const source = `${sidebarSource}\n${profileSource}\n${updateDialogSource}\n${moreFeaturesSource}`;
 
 describe("LeftSidebar account controls", () => {
@@ -78,14 +79,24 @@ describe("LeftSidebar account controls", () => {
     const primary = sidebarSource.split('ref="sidebarScroll"')[0]!;
     expect(primary).toContain('data-nav-id="adaptation-import"');
     expect(primary).toContain('@click="openAdaptationImport"');
-    expect(primary).toMatch(/function openAdaptationImport\(\): void \{\s*emit\("beforeNavigate"\);\s*emit\("openAdaptationImport"\);/u);
+    expect(primary).toMatch(
+      /function openAdaptationImport\(\): void \{\s*emit\("beforeNavigate"\);\s*emit\("openAdaptationImport"\);/u
+    );
     expect(moreFeaturesSource).not.toContain('id: "adaptation-import"');
   });
 
   it("opens the story block library from primary navigation", () => {
     expect(sidebarSource).toContain('id: "story-block-library"');
-    expect(sidebarSource).toContain("@click=\"activateNav(item.id)\"");
+    expect(sidebarSource).toContain('@click="activateNav(item.id)"');
     expect(moreFeaturesSource).not.toContain('id: "story-block-library"');
+  });
+
+  it("keeps the smart-fusion navigation item active while its workspace is open", () => {
+    expect(shellSource).toContain("const isFusionSidebarActive = computed(");
+    expect(shellSource).toContain("? 'smart-fusion'");
+    expect(sidebarSource).toContain(
+      "props.activePrimaryFeature === 'smart-fusion'"
+    );
   });
 
   it("opens writing guide from the primary navigation", () => {

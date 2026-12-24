@@ -137,9 +137,16 @@ export {
   LONG_MATERIAL_SECTIONS
 } from "./long-material-pack/constants";
 export type * from "./extras-agent";
+export { ContinuityStateDraftSchema } from "./extras-agent/continuity-state";
 export * from "./extras-agent/plot-fusion";
 export * from "./extras-agent/plot-fusion-api";
 export type * from "./extras-agent/plot-fusion-reference";
+export type * from "./book-plot-fusion";
+export {
+  plotFusionSourceId,
+  plotFusionSourceTitle,
+  resolvePlotFusionMainSourceId
+} from "./book-plot-fusion/source";
 // Use the defining modules: the extras-agent barrel also evaluates its tasks.
 export { ExtrasAgentSettingsInputSchema } from "./extras-agent/profiles";
 export { assertExtrasAgentBudget } from "./extras-agent/budget";
@@ -372,8 +379,14 @@ export {
 } from "./long-workspace-limits";
 export { LONG_BOOK_GENRES, LongBookGenreSchema } from "./long-book-genres";
 export { LongWorkspaceRuntimeContextSchema } from "./long-workspace-runtime/context";
-export { LongRewriteBlockStatusSchema, LongRewriteSourceSchema } from "./long-workspace/rewrite-source";
-export type { LongRewriteBlockStatus, LongRewriteSource } from "./long-workspace/rewrite-source";
+export {
+  LongRewriteBlockStatusSchema,
+  LongRewriteSourceSchema
+} from "./long-workspace/rewrite-source";
+export type {
+  LongRewriteBlockStatus,
+  LongRewriteSource
+} from "./long-workspace/rewrite-source";
 export {
   LongWorkspaceImpactConfirmationSchema,
   LongWorkspaceOperationBatchSchema,

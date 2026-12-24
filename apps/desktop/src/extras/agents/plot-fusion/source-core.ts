@@ -51,13 +51,15 @@ export class FusionCore {
       throw new Error("工作目录不可用或已变更，请重新选择来源。");
     return (this.workspace = path);
   }
-  async sources() {
+  async sources(excludeLongBookId?: string) {
     const rows = await this.request("long.list", {}, LongListBooksResultSchema);
-    const longs = rows.books.map((b) => ({
-      kind: "long" as const,
-      id: b.id,
-      title: b.title
-    }));
+    const longs = rows.books
+      .filter((b) => b.id !== excludeLongBookId)
+      .map((b) => ({
+        kind: "long" as const,
+        id: b.id,
+        title: b.title
+      }));
     if (!(await this.context.getWorkspaceDirectory())) return longs;
     const workspaceDirectory = await this.directory();
     const { sources } = await this.request(

@@ -1,6 +1,8 @@
 // @vitest-environment deepwrite-renderer
 import type {
+  BookPlotFusionApi,
   MaomaoxiezuoApi,
+  PlotFusionBlock,
   StoryBlock,
   StoryBlockLibraryApi,
   StoryBlockPack,
@@ -143,7 +145,10 @@ function summarize(value: StoryBlockPack): StoryBlockPackSummary {
 
 const render = useBindingInteractions();
 
-async function mount(component = StoryBlockLibraryPage) {
+async function mount(
+  component = StoryBlockLibraryPage,
+  bookPlotFusion?: BookPlotFusionApi
+) {
   let current = pack;
   const readPack = (id: string) => {
     if (id === current.packId) return current;
@@ -183,15 +188,20 @@ async function mount(component = StoryBlockLibraryPage) {
   } satisfies Partial<StoryBlockLibraryApi>;
   const onFusePack = vi.fn(),
     onAdaptPack = vi.fn(),
-    onRewritePack = vi.fn(),
-    onDecompose = vi.fn();
+    onDecompose = vi.fn(),
+    onFuseOfficialBlock = vi.fn(),
+    onAdaptOfficialBlock = vi.fn();
   const view = render(component, {
-    api: { storyBlockLibrary: api } as unknown as MaomaoxiezuoApi,
+    api: {
+      storyBlockLibrary: api,
+      ...(bookPlotFusion ? { bookPlotFusion } : {})
+    } as unknown as MaomaoxiezuoApi,
     initialPack: { packId: pack.packId, token: 1 },
     onFusePack,
     onAdaptPack,
-    onRewritePack,
-    onDecompose
+    onDecompose,
+    onFuseOfficialBlock,
+    onAdaptOfficialBlock
   });
   if (component === LazyPage) {
     expect(api.listPacks).not.toHaveBeenCalled();
@@ -226,8 +236,9 @@ async function mount(component = StoryBlockLibraryPage) {
     saveBlocks,
     onFusePack,
     onAdaptPack,
-    onRewritePack,
     onDecompose,
+    onFuseOfficialBlock,
+    onAdaptOfficialBlock,
     timeline,
     inspector,
     titles,
@@ -458,30 +469,32 @@ it("deletes only after confirming the named block", async () => {
 
 it("emits fusion with all blocks or the checked subset and opens light decomposition", async () => {
   const view = await mount();
-  click(button(view.root, "去融梗选材"));
+  click(button(view.root, "拿去融梗"));
   expect(view.onFusePack).toHaveBeenNthCalledWith(1, {
     packId: pack.packId,
-    packRevision: pack.revision
+    packRevision: pack.revision,
+    packTitle: pack.title,
+    blockCount: pack.blocks.length
   });
   view.check(single);
   view.check(cross);
   await nextTick();
-  click(button(view.root, "去融梗（2）"));
+  click(button(view.root, "拿去融梗（2）"));
   expect(view.onFusePack).toHaveBeenNthCalledWith(2, {
     packId: pack.packId,
     packRevision: pack.revision,
+    packTitle: pack.title,
+    blockCount: 2,
     blockIds: [single.blockId, cross.blockId]
   });
   click(button(view.root, "导入新书轻拆"));
   expect(view.onDecompose).toHaveBeenCalledExactlyOnceWith();
 });
 
-it("emits adaptation and rewrite for a populated pack and disables both for an empty pack", async () => {
+it("emits adaptation for a populated pack and disables it for an empty pack", async () => {
   const view = await mount();
   click(button(view.root, "去改编商业剧本"));
-  click(button(view.root, "去长篇重写"));
   expect(view.onAdaptPack).toHaveBeenCalledExactlyOnceWith(summarize(pack));
-  expect(view.onRewritePack).toHaveBeenCalledExactlyOnceWith(summarize(pack));
   click(
     find(
       view.root,
@@ -495,5 +508,102 @@ it("emits adaptation and rewrite for a populated pack and disables both for an e
   await settle();
   expect(view.titles()).toEqual([]);
   expect(button(view.root, "去改编商业剧本").props.disabled).toBe(true);
-  expect(button(view.root, "去长篇重写").props.disabled).toBe(true);
+});
+
+it("browses official reference books and read-only blocks in the story block library", async () => {
+  const officialBlock: PlotFusionBlock = {
+    blockId: "official_block",
+    sourceRef: {
+      kind: "reference",
+      catalogBookId: "official_book",
+      editionId: "edition_1",
+      bookTitle: "官方参考书",
+      chapterLabel: "第1章 · 共1章",
+      ranges: [
+        {
+          chapterId: "chapter_1",
+          startCodePoint: 0,
+          endCodePoint: 4,
+          sha256: digest
+        }
+      ],
+      cardId: "event_1",
+      blockRevision: 1
+    },
+    title: "抢回失窃账册",
+    summary: "主角在码头认出账册并当场追人。",
+    charCount: 4,
+    estimatedTokens: 2
+  };
+  const source = {
+    kind: "reference" as const,
+    id: "official_book:edition_1",
+    title: "官方参考书 · 作者甲",
+    chapterCount: 12,
+    catalogBookId: "official_book",
+    editionId: "edition_1"
+  };
+  const officialBlocks = Array.from({ length: 81 }, (_, index) => ({
+    ...officialBlock,
+    blockId: `official_block_${index + 1}`,
+    title: index === 80 ? "最后一条官方剧情块" : officialBlock.title,
+    sourceRef: {
+      ...officialBlock.sourceRef,
+      cardId: `event_${index + 1}`
+    }
+  }));
+  const bookPlotFusion = {
+    refreshReferenceCatalog: vi.fn(async () => ({
+      ready: true,
+      manifest: {},
+      catalog: {}
+    })),
+    listSources: vi.fn(async () => [source]),
+    listChapters: vi.fn(async () => ({
+      catalogBookId: "official_book",
+      editionId: "edition_1",
+      chapters: [],
+      blocks: officialBlocks
+    })),
+    previewBlock: vi.fn(async () => ({
+      block: officialBlock,
+      text: "账册被人塞进旧船舱。",
+      contentHash: digest
+    }))
+  } as unknown as BookPlotFusionApi;
+  const view = await mount(StoryBlockLibraryPage, bookPlotFusion);
+  click(button(view.root, "官方参考书库"));
+  await settle();
+  expect(bookPlotFusion.refreshReferenceCatalog).toHaveBeenCalledWith({
+    force: false
+  });
+  expect(bookPlotFusion.listSources).toHaveBeenCalledExactlyOnceWith();
+  expect(bookPlotFusion.listChapters).toHaveBeenCalledExactlyOnceWith({
+    kind: "reference",
+    catalogBookId: "official_book",
+    editionId: "edition_1"
+  });
+  expect(text(view.root)).toContain("官方参考书 · 作者甲");
+  expect(text(view.root)).toContain("抢回失窃账册");
+  expect(text(view.root)).toContain("1–80 / 81");
+  click(button(view.root, "下一页"));
+  await settle();
+  expect(text(view.root)).toContain("最后一条官方剧情块");
+  expect(text(view.root)).toContain("81–81 / 81");
+  click(button(view.root, "拿去融梗"));
+  click(button(view.root, "拿去改剧本"));
+  expect(view.onFuseOfficialBlock).toHaveBeenCalledExactlyOnceWith(
+    officialBlocks[80]
+  );
+  expect(view.onAdaptOfficialBlock).toHaveBeenCalledExactlyOnceWith(
+    officialBlocks[80]
+  );
+  click(button(view.root, "预览"));
+  await settle();
+  expect(bookPlotFusion.previewBlock).toHaveBeenCalledWith({
+    sourceRef: officialBlocks[80]!.sourceRef,
+    title: officialBlocks[80]!.title,
+    summary: officialBlocks[80]!.summary
+  });
+  expect(text(view.root)).toContain("账册被人塞进旧船舱。");
 });

@@ -70,6 +70,10 @@ describe("agent plot creation with the metadata catalog", () => {
       const acceptingWorkspaceIds = ref(new Set());
       const catalogBook = (id) =>
         snapshot.value.books.find((book) => book.id === id);
+      expect(
+        snapshot.value.books.map(({ id }) => id),
+        JSON.stringify(snapshot.value.projectDiagnostics)
+      ).toContain(bookId);
       const persistence = useCatalogDocumentPersistence({
         api: () => api.catalog,
         documents: loader.documents,
@@ -148,7 +152,8 @@ describe("agent plot creation with the metadata catalog", () => {
       );
 
       try {
-        lane.stage(event, conversation, "auto-approve");
+        expect(lane.stage(event, conversation, "auto-approve")).toBe(true);
+        expect(notifications.warning).not.toHaveBeenCalled();
         const proposal = [...proposals.values()][0];
         await lane.accept(
           conversation,

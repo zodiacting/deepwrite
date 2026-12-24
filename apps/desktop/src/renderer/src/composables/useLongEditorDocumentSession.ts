@@ -67,7 +67,7 @@ export function useLongEditorDocumentSession(options: {
     autoSaveEnabled: boolean;
   };
   emit: {
-    (event: "saved", result: LongWriteDocumentResult): void;
+    (event: "saved", result: LongWriteDocumentResult, content: string): void;
     (
       event: "contextChange",
       context: {
@@ -623,7 +623,7 @@ export function useLongEditorDocumentSession(options: {
         loaded: true,
         loadError: null
       });
-      emit("saved", result);
+      emit("saved", result, submittedContent);
       if (
         props.bookId === bookId &&
         !props.selection?.key.startsWith("chapter:") &&

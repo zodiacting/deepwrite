@@ -1,0 +1,273 @@
+.fusion-outline-scroll,
+.fusion-compare-scroll,
+.fusion-inspector-scroll {
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.fusion-outline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fusion-outline-row,
+.fusion-compare-card {
+  position: relative;
+  background: var(--surface-raised);
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--theme-line-soft);
+}
+.fusion-outline-row {
+  --rail: var(--accent);
+  margin-left: min(24%, calc(var(--fusion-depth) * 17px));
+  border-left: 3px solid var(--rail);
+  cursor: grab;
+}
+.fusion-outline-row[data-relation="sub_arc"] {
+  --rail: color-mix(in srgb, var(--accent) 58%, var(--theme-line));
+}
+.fusion-outline-row[data-relation="parallel_thread"] {
+  --rail: color-mix(in srgb, var(--accent) 50%, var(--text-primary));
+}
+.fusion-outline-row[data-relation="fusion_group"] {
+  --rail: color-mix(in srgb, var(--accent) 60%, var(--danger-text));
+}
+.fusion-outline-row[data-relation="alt_branch"] {
+  --rail: color-mix(in srgb, var(--accent) 25%, var(--text-secondary));
+}
+.fusion-outline-row[data-relation="reference"] {
+  --rail: var(--text-tertiary);
+}
+.fusion-outline-row:hover {
+  background: var(--surface-hover);
+}
+.fusion-outline-row.is-selected,
+.fusion-compare-card.is-over {
+  background: var(--surface-selected);
+  outline: 1px solid var(--accent);
+}
+.fusion-outline-card {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  cursor: inherit;
+  gap: 5px;
+  padding: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  border: 0;
+}
+.fusion-node-title,
+.fusion-inspector-heading,
+.fusion-target-option,
+.fusion-linked-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.fusion-node-order {
+  font-variant-numeric: tabular-nums;
+  max-width: 30%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.fusion-node-title strong,
+.fusion-target-option span {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.fusion-node-title small,
+.fusion-target-option small {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.fusion-node-copy {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.fusion-node-copy.has-note {
+  color: var(--text-primary);
+}
+.fusion-linked-chips {
+  flex-wrap: wrap;
+  padding: 0 9px 8px;
+}
+.fusion-linked-chips :is(button, small) {
+  padding: 3px 6px;
+  border-radius: 12px;
+  color: var(--text-secondary);
+  background: var(--surface-muted);
+  font-size: 11px;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.fusion-linked-chips button {
+  color: var(--accent);
+}
+.fusion-outline-row:is(
+    [data-placement="before"],
+    [data-placement="after"]
+  )::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  right: 0;
+  pointer-events: none;
+  border-radius: 4px;
+  height: 2.5px;
+  background: var(--accent);
+  box-shadow: 0 0 7px var(--accent-soft);
+}
+.fusion-outline-row[data-placement="before"]::after {
+  top: -6px;
+}
+.fusion-outline-row[data-placement="after"]::after {
+  bottom: -6px;
+}
+.fusion-outline-row[data-placement="child"],
+.fusion-outline-scroll .is-over {
+  outline: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
+.fusion-empty-state,
+.fusion-root-end-drop {
+  text-align: center;
+  padding: 18px 8px;
+  border: 1px dashed var(--theme-line);
+  color: var(--text-secondary);
+  border-radius: 10px;
+}
+.fusion-empty-state {
+  min-height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+}
+.fusion-empty-state strong {
+  color: var(--text-primary);
+  font-size: 14px;
+}
+.fusion-inspector-scroll {
+  position: absolute;
+  inset: 44px 0 0;
+  z-index: 2;
+  padding-top: 0;
+  background: var(--surface-main);
+  animation: fusion-inspect 0.18s ease-out;
+}
+.fusion-inspector-heading {
+  position: sticky;
+  top: 0;
+  padding: 8px 0;
+  gap: 2px;
+  z-index: 1;
+  background: var(--surface-main);
+  border-bottom: 1px solid var(--theme-line-soft);
+}
+.fusion-inspector-heading button {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.fusion-inspector-heading .fusion-danger-quiet {
+  margin-left: auto;
+  color: var(--danger-text);
+}
+.fusion-inspector-scroll h2 {
+  font-size: 15px;
+}
+.fusion-field {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0;
+}
+.fusion-toggle {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  margin-right: 12px;
+  accent-color: var(--accent);
+}
+.fusion-field textarea {
+  padding: 9px;
+  background: var(--surface-raised);
+  border: 1px solid var(--theme-line);
+  border-radius: 8px;
+  color: var(--text-primary);
+  resize: vertical;
+}
+.fusion-target-picker {
+  max-height: 28vh;
+  overflow: auto;
+}
+.fusion-target-option {
+  width: 100%;
+  text-align: left;
+}
+.fusion-reading-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fusion-reading-heading button {
+  color: var(--accent);
+}
+.fusion-reading-block pre,
+.fusion-reading-block p {
+  white-space: pre-wrap;
+  line-height: 1.8;
+  font-family: inherit;
+  color: var(--text-secondary);
+}
+.fusion-reading-block pre {
+  overflow: auto;
+  max-height: 44vh;
+}
+.fusion-compare-scroll header {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.fusion-compare-card {
+  padding: 6px;
+}
+.fusion-compare-card .fusion-linked-chips {
+  margin-top: 6px;
+}
+.fusion-outline-row.is-pulsing {
+  animation: fusion-pulse 0.9s ease-out;
+}
+@keyframes fusion-pulse {
+  from {
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+}
+@keyframes fusion-inspect {
+  from {
+    transform: translateX(22px);
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fusion-outline-row.is-pulsing,
+  .fusion-inspector-scroll {
+    animation: none;
+  }
+}

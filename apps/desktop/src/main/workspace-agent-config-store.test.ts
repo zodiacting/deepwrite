@@ -136,6 +136,7 @@ function shortWorkspace(activeStageId: "outline" | "draft") {
           activeSectionId: "section-1"
         }
       : {}),
+    plotStructure: { format: "text" as const },
     characterStructure: { format: "text" as const },
     plotStages: createDefaultCreativePlotStages(),
     expertDraft: {

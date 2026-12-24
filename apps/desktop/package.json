@@ -1,11 +1,12 @@
 {
   "name": "@maomaoxiezuo/desktop",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "毛毛写作本地桌面创作客户端",
   "private": true,
   "type": "module",
   "main": "out/main/index.js",
   "scripts": {
+    "test": "cd ../.. && node --run test",
     "predev": "node ../../tools/ensure-electron-runtime.mjs",
     "dev": "node ../../tools/run-desktop-dev.mjs",
     "build": "node scripts/build-runtime-provenance.mjs capture && electron-vite build && node ../../tools/check-renderer-build.mjs && node scripts/build-runtime-provenance.mjs stamp",

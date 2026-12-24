@@ -148,8 +148,18 @@ export class LongProjectStore {
   ) {
     return await updateBindings(this.context, projectDirectory, input);
   }
-  async updateRewriteSource(projectDirectory: string, input: UpdateRewriteSourceInput | null) { return updateRewriteSource(this.context, projectDirectory, input); }
-  async updateRewriteBlockState(projectDirectory: string, input: UpdateRewriteBlockStateInput) { return updateRewriteBlockState(this.context, projectDirectory, input); }
+  async updateRewriteSource(
+    projectDirectory: string,
+    input: UpdateRewriteSourceInput | null
+  ) {
+    return updateRewriteSource(this.context, projectDirectory, input);
+  }
+  async updateRewriteBlockState(
+    projectDirectory: string,
+    input: UpdateRewriteBlockStateInput
+  ) {
+    return updateRewriteBlockState(this.context, projectDirectory, input);
+  }
 
   async renameBook(projectDirectory: string, input: RenameLongBookInput) {
     return await renameBook(this.context, projectDirectory, input);
@@ -212,12 +222,14 @@ export class LongProjectStore {
 
   async applyWorkspaceOperations(
     projectDirectory: string,
-    input: ApplyLongWorkspaceOperationsInput
+    input: ApplyLongWorkspaceOperationsInput,
+    augmentOperations?: Parameters<typeof applyWorkspaceOperations>[3]
   ) {
     return await applyWorkspaceOperations(
       this.context,
       projectDirectory,
-      input
+      input,
+      augmentOperations
     );
   }
 

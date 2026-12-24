@@ -1,7 +1,6 @@
 import { StoryBlockPackSchema } from "@maomaoxiezuo/contracts";
 import type { CommandEnvelope } from "@maomaoxiezuo/contracts";
 import { handleStoryBlockLibraryCommands } from "../extras/agents/story-block-library/commands";
-import { dispatchFusionEvent } from "../extras/agents/plot-fusion/transaction";
 import { rejectLocalSkillCommand } from "./cloud-only-skill-policy";
 import {
   installBookImageProtocolHandler,
@@ -29,6 +28,7 @@ import { handleSessionCommands } from "./ipc/session-commands";
 import { handleBookTemplateCommands } from "./ipc/book-template-commands";
 import { handleCatalogProjectCommands } from "./ipc/catalog-project-commands";
 import type { ExtrasAgentService } from "../extras/agents";
+import { handleBookPlotFusionRunSourceRead } from "./book-plot-fusion/read-source";
 import { isDecompositionFauxSmokeModel } from "./smoke-decomposition-model";
 import { isBookIdentityFauxSmokeModel } from "./smoke-book-identity-model";
 import { isTransformationFauxSmokeModel } from "./smoke-transformation-model";
@@ -104,6 +104,9 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   BookSchema,
+  BookPlotFusionListLegacySessionsResultSchema,
+  BookPlotFusionMigratedBookResultSchema,
+  BookPlotFusionStateSchema,
   SaveDocumentResultSchema,
   CatalogDraftSectionSchema,
   CreateDraftSectionsResultSchema,
@@ -306,6 +309,19 @@ interface ActiveRun extends MainInternalCommandActiveRun {
 }
 
 const activeRuns = new Map<string, ActiveRun>();
+
+function previewBookPlotFusionBlock(
+  block: import("@maomaoxiezuo/contracts").PlotFusionBlock
+) {
+  return extrasAgentService.previewBookPlotFusionBlock(
+    {
+      core: (command) => supervisor.requestCommand("core", command, 60_000),
+      getWorkspaceDirectory: async () =>
+        (await requireWorkspaceDirectoryStore().list()).path
+    },
+    block
+  );
+}
 const terminalRuns = new Set<string>();
 const pendingUsageContexts = new Map<string, UsageRunContext>();
 let smokeEventTap: ((event: SystemEventEnvelope) => void) | undefined;
@@ -577,9 +593,7 @@ function handleUtilityEvent(
     SystemEventEnvelopeSchema.parse(event) as SystemEventEnvelope
   );
   if (worker === "agent") {
-    dispatchFusionEvent(activeRuns, validated, (next) =>
-      deliverUtilityEvent(next, worker)
-    );
+    deliverUtilityEvent(validated, worker);
   } else deliverUtilityEvent(validated, worker);
 }
 
@@ -701,11 +715,6 @@ function deliverUtilityEvent(
 function handleUnexpectedExit(worker: UtilityWorkerName, reason: string): void {
   if (worker === "agent") {
     for (const [runId, run] of activeRuns) {
-      if (run.plotFusion?.committing) {
-        teamPromptReviews.clear(runId);
-        rememberTerminalRun(runId);
-        continue;
-      }
       releaseTransformationRun(runId, "failed");
       const event = SystemEventEnvelopeSchema.parse(
         createEnvelope(
@@ -787,14 +796,22 @@ const supervisor: UtilitySupervisor = new UtilitySupervisor({
           {
             getWorkspaceDirectory: async () => {
               const command = context.message.command;
-              if (command.type !== "storyBlockLibrary.getPack" && command.type !== "storyBlockLibrary.readBlockText") return null;
+              if (
+                command.type !== "storyBlockLibrary.getPack" &&
+                command.type !== "storyBlockLibrary.readBlockText"
+              )
+                return null;
               return resolveStoryBlockRunDirectory(
                 activeRuns.get(command.context.runId ?? ""),
                 command
               );
             },
             core: (command) =>
-              supervisor.requestCommand("core", command, context.message.timeoutMs)
+              supervisor.requestCommand(
+                "core",
+                command,
+                context.message.timeoutMs
+              )
           },
           context.message.command
         )
@@ -817,7 +834,13 @@ const supervisor: UtilitySupervisor = new UtilitySupervisor({
     )) ??
     handleBookIdentitySubmission(context, activeRuns, (command) =>
       supervisor.requestCommand("core", command, 60_000)
-    )
+    ) ??
+    (await handleBookPlotFusionRunSourceRead(
+      context,
+      activeRuns,
+      (command) => supervisor.requestCommand("core", command, 60_000),
+      previewBookPlotFusionBlock
+    ))
 });
 
 function createMainWindow(): BrowserWindow {
@@ -2163,20 +2186,38 @@ function registerIpc(): void {
         try {
           let coreCommand: CommandEnvelope = command;
           if (command.type === "long.bindRewriteSource") {
-            const workspaceDirectory = await requireSelectedWorkspaceDirectory();
+            const workspaceDirectory =
+              await requireSelectedWorkspaceDirectory();
             const result = await handleStoryBlockLibraryCommands(
               {
                 getWorkspaceDirectory: async () => workspaceDirectory,
-                core: (request) => supervisor.requestCommand("core", request, 60_000)
+                core: (request) =>
+                  supervisor.requestCommand("core", request, 60_000)
               },
-              createEnvelope("storyBlockLibrary.getPack", { packId: command.payload.packId }, { id: `${command.id}-pack` })
+              createEnvelope(
+                "storyBlockLibrary.getPack",
+                { packId: command.payload.packId },
+                { id: `${command.id}-pack` }
+              )
             );
-            if (result?.status !== "accepted") throw new Error(result?.error.message ?? "无法读取参考剧情块集。");
+            if (result?.status !== "accepted")
+              throw new Error(
+                result?.error.message ?? "无法读取参考剧情块集。"
+              );
             const pack = StoryBlockPackSchema.parse(result.payload);
-            if (pack.packId !== command.payload.packId || !pack.blocks.length) throw new Error("请选择有剧情块的参考集。");
-            coreCommand = createEnvelope("long.bindRewriteSourceResolved", { ...command.payload, packTitle: pack.title }, { id: command.id, context: command.context });
+            if (pack.packId !== command.payload.packId || !pack.blocks.length)
+              throw new Error("请选择有剧情块的参考集。");
+            coreCommand = createEnvelope(
+              "long.bindRewriteSourceResolved",
+              { ...command.payload, packTitle: pack.title },
+              { id: command.id, context: command.context }
+            );
           }
-          const result = await supervisor.requestCommand("core", coreCommand, 0);
+          const result = await supervisor.requestCommand(
+            "core",
+            coreCommand,
+            0
+          );
           if (result.status === "rejected") return result;
           let payload: unknown;
           switch (command.type) {
@@ -2355,6 +2396,11 @@ function registerIpc(): void {
       if (conversationExportResult) return conversationExportResult;
 
       if (
+        command.type === "bookPlotFusion.getState" ||
+        command.type === "bookPlotFusion.updateState" ||
+        command.type === "bookPlotFusion.linkTargets" ||
+        command.type === "bookPlotFusion.migrateLegacySession" ||
+        command.type === "bookPlotFusion.listLegacySessions" ||
         command.type === "catalog.reorderLibrary" ||
         command.type === "catalog.createUnboundEntry" ||
         command.type === "catalog.previewLibraryStructure" ||
@@ -2369,6 +2415,7 @@ function registerIpc(): void {
         command.type === "catalog.prepareScriptAdaptation" ||
         command.type === "catalog.updateBook" ||
         command.type === "catalog.mutateCharacterStructure" ||
+        command.type === "catalog.mutateBookPlotStructure" ||
         command.type === "catalog.mutatePlotStructure" ||
         command.type === "catalog.updateLibraryGroup" ||
         command.type === "catalog.updateLibrary" ||
@@ -2388,16 +2435,42 @@ function registerIpc(): void {
         command.type === "catalog.duplicateProject"
       ) {
         try {
-          const workspaceDirectory = command.type === "catalog.prepareScriptAdaptation"
-            ? (await requireWorkspaceDirectoryStore().list()).path
-            : undefined;
-          const coreCommand = workspaceDirectory && command.type === "catalog.prepareScriptAdaptation"
-            ? createEnvelope(
-                "catalog.prepareScriptAdaptationAtWorkspace",
-                { ...command.payload, workspaceDirectory },
-                { id: command.id, context: command.context }
-              )
-            : command;
+          if (command.type === "bookPlotFusion.listLegacySessions") {
+            const sessions =
+              await extrasAgentService.listLegacyPlotFusionSessions();
+            return {
+              status: "accepted",
+              requestId: command.id,
+              payload: BookPlotFusionListLegacySessionsResultSchema.parse({
+                sessions
+              })
+            };
+          }
+          const workspaceDirectory =
+            command.type === "catalog.prepareScriptAdaptation"
+              ? (await requireWorkspaceDirectoryStore().list()).path
+              : undefined;
+          const coreCommand =
+            command.type === "bookPlotFusion.migrateLegacySession"
+              ? createEnvelope(
+                  "bookPlotFusion.migrateLegacySessionAtCore",
+                  {
+                    ...command.payload,
+                    legacySession:
+                      await extrasAgentService.getLegacyPlotFusionSession(
+                        command.payload.sessionId
+                      )
+                  },
+                  { id: command.id, context: command.context }
+                )
+              : workspaceDirectory &&
+                  command.type === "catalog.prepareScriptAdaptation"
+                ? createEnvelope(
+                    "catalog.prepareScriptAdaptationAtWorkspace",
+                    { ...command.payload, workspaceDirectory },
+                    { id: command.id, context: command.context }
+                  )
+                : command;
           const result = await supervisor.requestCommand(
             "core",
             coreCommand,
@@ -2408,6 +2481,16 @@ function registerIpc(): void {
           }
           let payload: unknown;
           switch (command.type) {
+            case "bookPlotFusion.getState":
+            case "bookPlotFusion.updateState":
+            case "bookPlotFusion.linkTargets":
+              payload = BookPlotFusionStateSchema.parse(result.payload);
+              break;
+            case "bookPlotFusion.migrateLegacySession":
+              payload = BookPlotFusionMigratedBookResultSchema.parse(
+                result.payload
+              );
+              break;
             case "catalog.reorderLibrary":
               payload = LibraryOrganizationSchema.parse(result.payload);
               break;
@@ -2494,6 +2577,7 @@ function registerIpc(): void {
             case "catalog.prepareScriptAdaptation":
             case "catalog.updateBook":
             case "catalog.mutateCharacterStructure":
+            case "catalog.mutateBookPlotStructure":
             case "catalog.mutatePlotStructure":
               payload = BookSchema.parse(result.payload);
               break;
@@ -2790,7 +2874,8 @@ function registerIpc(): void {
           requireAgentTeamConfigStore,
           requireLibraryAgentConfigStore,
           requireGeneralSettingsStore,
-          requireWorkspaceDirectoryStore
+          requireWorkspaceDirectoryStore,
+          previewBookPlotFusionBlock
         },
         command
       );

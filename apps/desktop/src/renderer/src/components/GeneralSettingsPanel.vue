@@ -2,6 +2,7 @@
 import type {
   AppLanguage,
   GeneralPermissionMode,
+  ModelConfig,
   WorkspacePaneLayout
 } from "@maomaoxiezuo/contracts";
 import { computed, nextTick, ref } from "vue";
@@ -30,6 +31,8 @@ async function setNotifications(event: Event) {
 const props = defineProps<{
   permissionMode: GeneralPermissionMode;
   autoSaveEnabled: boolean;
+  stateExtractionModelId: string;
+  models: readonly ModelConfig[];
   versionHistoryEnabled: boolean;
   language: AppLanguage;
   showInMenuBar: boolean;
@@ -42,6 +45,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   updatePermissionMode: [mode: GeneralPermissionMode];
   updateAutoSave: [enabled: boolean];
+  updateStateExtractionModelId: [modelId: string];
   updateVersionHistoryEnabled: [enabled: boolean];
   updateLanguage: [language: AppLanguage];
   updateShowInMenuBar: [enabled: boolean];
@@ -66,6 +70,15 @@ const languageOptions = computed<Array<{ value: AppLanguage; label: string }>>(
     { value: "en-US", label: t("english") }
   ]
 );
+const stateExtractionModelOptions = computed(() => [
+  { value: "", label: t("stateExtractionModelAutomatic") },
+  ...props.models
+    .filter((model) => model.enabled !== false)
+    .map((model) => ({
+      value: model.id,
+      label: `${model.label} · ${model.provider}`
+    }))
+]);
 const workspacePaneLayoutOptions = computed<
   Array<{
     value: WorkspacePaneLayout;
@@ -134,6 +147,21 @@ const workspacePaneLayoutOptions = computed<
             "
         /></span>
       </label>
+      <div class="settings-item settings-select-item">
+        <span class="settings-item-text">
+          <strong>{{ t("stateExtractionModel") }}</strong>
+          <small>{{ t("stateExtractionModelDescription") }}</small>
+        </span>
+        <PopupSelect
+          class="general-select-control"
+          :model-value="stateExtractionModelId"
+          :options="stateExtractionModelOptions"
+          :accessible-label="t('stateExtractionModel')"
+          align="end"
+          :menu-min-width="260"
+          @update:model-value="emit('updateStateExtractionModelId', String($event))"
+        />
+      </div>
       <div class="settings-item settings-select-item">
         <span class="settings-item-text"
           ><strong>{{ t("layout") }}</strong

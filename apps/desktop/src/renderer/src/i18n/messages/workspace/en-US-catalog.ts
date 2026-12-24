@@ -32,6 +32,7 @@ export default {
     startWith: "Start with {replace}"
   },
   catalogWorkspace: {
+    season: "Season {season}",
     unbound: "Unbound",
     mixed: "Mixed",
     characterMaterialLibrary: "Character material library",

@@ -75,10 +75,22 @@ const emit = defineEmits<{
   ];
   openStoryBlockPack: [packId: string];
   fuseStoryBlockPack: [
-    input: { packId: string; packRevision: number; blockIds?: string[] }
+    input: {
+      packId: string;
+      packRevision: number;
+      packTitle: string;
+      blockCount: number;
+      blockIds?: string[];
+    }
   ];
   adaptStoryBlockPack: [
     pack: import("@maomaoxiezuo/contracts/renderer").StoryBlockPackSummary
+  ];
+  fuseOfficialReferenceBlock: [
+    block: import("@maomaoxiezuo/contracts/renderer").PlotFusionBlock
+  ];
+  adaptOfficialReferenceBlock: [
+    block: import("@maomaoxiezuo/contracts/renderer").PlotFusionBlock
   ];
   rewriteStoryBlockPack: [
     pack: import("@maomaoxiezuo/contracts/renderer").StoryBlockPackSummary
@@ -103,6 +115,7 @@ const emit = defineEmits<{
   back: [];
   updatePermissionMode: [mode: GeneralPermissionMode];
   updateAutoSave: [enabled: boolean];
+  updateStateExtractionModelId: [modelId: string];
   updateVersionHistoryEnabled: [enabled: boolean];
   updateLanguage: [language: AppLanguage];
   updateShowContextUsage: [enabled: boolean];
@@ -155,6 +168,7 @@ const emit = defineEmits<{
     @reset-workspace-directory="emit('resetWorkspaceDirectory')"
     :permission-mode="module.permissionMode"
     :auto-save-enabled="module.autoSaveEnabled"
+    :state-extraction-model-id="module.stateExtractionModelId"
     :version-history-enabled="module.versionHistoryEnabled"
     :language="module.language"
     :show-context-usage="module.showContextUsage"
@@ -192,6 +206,9 @@ const emit = defineEmits<{
     @back="emit('back')"
     @update-permission-mode="emit('updatePermissionMode', $event)"
     @update-auto-save="emit('updateAutoSave', $event)"
+    @update-state-extraction-model-id="
+      emit('updateStateExtractionModelId', $event)
+    "
     @update-version-history-enabled="
       emit('updateVersionHistoryEnabled', $event)
     "
@@ -401,6 +418,8 @@ const emit = defineEmits<{
       :initial-pack="storyBlockPack"
       @fuse-pack="emit('fuseStoryBlockPack', $event)"
       @adapt-pack="emit('adaptStoryBlockPack', $event)"
+      @fuse-official-block="emit('fuseOfficialReferenceBlock', $event)"
+      @adapt-official-block="emit('adaptOfficialReferenceBlock', $event)"
       @rewrite-pack="emit('rewriteStoryBlockPack', $event)"
       @decompose="emit('decomposeStoryBlocks')"
     />

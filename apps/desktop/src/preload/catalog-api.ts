@@ -37,6 +37,7 @@ import {
   MoveDraftSectionResultSchema,
   MoveLibraryEntryInputSchema,
   MoveLibraryEntryResultSchema,
+  MutateBookPlotStructureInputSchema,
   MutateCharacterStructureInputSchema,
   MutatePlotStructureInputSchema,
   RemoveLibraryEntryInputSchema,
@@ -87,6 +88,7 @@ import {
   type MoveDraftSectionResult,
   type MoveLibraryEntryInput,
   type MoveLibraryEntryResult,
+  type MutateBookPlotStructureInput,
   type MutateCharacterStructureInput,
   type MutatePlotStructureInput,
   type RemoveLibraryEntryInput,
@@ -253,6 +255,21 @@ export async function mutatePlotStructure(
   return BookSchema.parse(
     await invokeCommand<Book>(
       createEnvelope("catalog.mutatePlotStructure", input, {
+        id,
+        correlationId: id,
+        context: { resourceId: input.bookId }
+      })
+    )
+  );
+}
+export async function mutateBookPlotStructure(
+  rawInput: MutateBookPlotStructureInput
+): Promise<Book> {
+  const input = MutateBookPlotStructureInputSchema.parse(rawInput);
+  const id = browserId("cmd_catalog_mutate_book_plot_structure");
+  return BookSchema.parse(
+    await invokeCommand<Book>(
+      createEnvelope("catalog.mutateBookPlotStructure", input, {
         id,
         correlationId: id,
         context: { resourceId: input.bookId }

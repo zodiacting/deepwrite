@@ -1,3 +1,4 @@
+import {pendingReferences} from "../continuityPending";
 import { formatError, getErrorCode, getErrorDetail } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
 import { preparePromptContext } from "./request-context";
@@ -8,6 +9,7 @@ import type {
   WorkspaceRuntimeContext
 } from "@maomaoxiezuo/contracts";
 import type {
+  AgentApprovalMode,
   ChatMessage,
   ConversationMessageRewriteRequest
 } from "../../types/conversation";
@@ -29,10 +31,10 @@ import {
   createPendingAssistantMessage,
   discardPendingAssistantMessage
 } from "./message-identity";
-import { id, rememberBounded, INCUBATOR_SESSION_PREFIX } from "./shared";
+import { id, rememberBounded } from "./shared";
 import { cloneChatTask, submitConversationTurn } from "./send-transport";
-import { fusionReviewPending } from "./approvals";
 import { collectProposalSettlements } from "./proposal-settlements";
+import { notifyBookPlotFusionPrefixWarning } from "./book-plot-fusion-warning";
 
 const t = createScopedTranslator("workspace.sendMessage");
 
@@ -253,20 +255,14 @@ export async function sendMessage(
   ctx.pendingAttemptId.value = attemptId;
   // This attempt snapshot drives both the runtime request and proposal staging.
   // Follow-up messages (including queued ones) do not repeat the guide heading.
-  const mode = ctx.nextApprovalMode ?? ctx.approvalMode.value;
-  const manualFusion =
-    mode === "auto-approve" &&
-    contextSnapshot?.longWorkspace &&
-    (ctx.sessionId.value.startsWith(`${INCUBATOR_SESSION_PREFIX}_`) ||
-      (ctx.conversationRole.value === "planning" &&
-        fusionReviewPending(
-          ctx.messages.value,
-          contextSnapshot.longWorkspace.bookId
-        )));
-  ctx.approvalModeByAttempt.set(
-    attemptId,
-    manualFusion ? "request-approval" : mode
-  );
+  const configuredMode = ctx.nextApprovalMode ?? ctx.approvalMode.value;
+  // Story planning changes the book's durable outline/cards, so the author
+  // must review the concrete proposal even when routine writing is automatic.
+  const mode: AgentApprovalMode =
+    contextSnapshot?.longWorkspace && ctx.conversationRole.value === "planning"
+      ? "request-approval"
+      : configuredMode;
+  ctx.approvalModeByAttempt.set(attemptId, mode);
   ctx.nextApprovalMode = null;
   ctx.submitting.value = true;
   ctx.scheduleIdleTimeout({
@@ -333,7 +329,7 @@ export async function sendMessage(
                 ? {}
                 : {}),
               ...workspaceWebSearchPromptFields(ctx.webSearchEnabled.value),
-              ...(contextSnapshot ? { workspaceContext: contextSnapshot } : {})
+              ...(contextSnapshot ? { workspaceContext: {...contextSnapshot,...pendingReferences(contextSnapshot)} } : {})
             }
           }
     );
@@ -390,6 +386,12 @@ export async function sendMessage(
       ctx.approvalModeByAttempt.delete(attemptId);
       rememberBounded(ctx.finishedRunIds, accepted.runId);
       return;
+    }
+    if (accepted.bookPlotFusionBook) {
+      notifyBookPlotFusionPrefixWarning({
+        book: accepted.bookPlotFusionBook,
+        warning: accepted.bookPlotFusionWarning ?? null
+      });
     }
     if (queued) queued.runId = accepted.runId;
     ctx.runtime.value = accepted.runtime;

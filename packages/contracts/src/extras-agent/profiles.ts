@@ -8,6 +8,7 @@ import {
   BookCoverDesignProfileSchema
 } from "../book-identity/profiles";
 import { z } from "zod";
+import { ContinuityStateProfileSchema } from "./continuity-state";
 import { TransformationProfileSchema } from "../long-book-transformation/job";
 import { LongBookDecompositionProfileSchema } from "../long-book-decomposition/profile";
 import { LONG_BOOK_ANALYSIS_MAX_PERSISTED_PRESETS } from "../long-book-analysis-limits";
@@ -72,6 +73,7 @@ export const EXTRAS_AGENT_PROFILE_SCHEMAS = {
   "long-book-decomposition": LongBookDecompositionProfileSchema,
   "long-book-transformation": TransformationProfileSchema,
   "long-material-guide": LongMaterialGuideProfileSchema,
+  "continuity-state": ContinuityStateProfileSchema,
   "style-comparison": StyleComparisonProfileSchema,
   "chat-normal": ChatNormalProfileSchema,
   "chat-project": ChatProjectProfileSchema,
@@ -92,6 +94,7 @@ export const EXTRAS_AGENT_MAX_PROFILES: Record<ExtrasAgentId, number> = {
   "long-book-decomposition": 20,
   "long-book-transformation": 20,
   "long-material-guide": 20,
+  "continuity-state": 1,
   "style-comparison": 20,
   "chat-normal": 20,
   "chat-project": 10_000,
@@ -149,6 +152,7 @@ export const ExtrasAgentSettingsSchema = z.discriminatedUnion("agentId", [
   ),
   settingsVariant("long-book-transformation", TransformationProfileSchema),
   settingsVariant("long-material-guide", LongMaterialGuideProfileSchema),
+  settingsVariant("continuity-state", ContinuityStateProfileSchema),
   settingsVariant("style-comparison", StyleComparisonProfileSchema),
   settingsVariant("chat-normal", ChatNormalProfileSchema),
   // Projects and roles may share display names; ids keep them apart.
@@ -233,6 +237,10 @@ export const ExtrasAgentSettingsInputSchema = z.discriminatedUnion("agentId", [
   settingsInputVariant(
     "long-material-guide",
     LongMaterialGuideProfileSchema.omit(withoutBuiltin)
+  ),
+  settingsInputVariant(
+    "continuity-state",
+    ContinuityStateProfileSchema.omit(withoutBuiltin)
   ),
   settingsInputVariant(
     "style-comparison",

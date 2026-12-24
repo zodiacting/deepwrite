@@ -48,6 +48,9 @@ function fixture(issue = "") {
         ? "  "
         : "角色知道了车次。";
     const number = id.split("_")[1];
+    if (issue === "blank" && number === "4") return "   ";
+    if (issue === "format" && number === "4")
+      return "这是没有集号和场次的空格式稿。";
     return `第${issue === "wrong" && number === "4" ? 6 : number}集\n场${number}-1 夜 内 车站\n人物：甲\n△甲抬头。\n甲：回来了？`;
   });
   const messages = ref<
@@ -68,7 +71,8 @@ function fixture(issue = "") {
     messages.value.push({
       role: "assistant",
       runId,
-      content: issue === "finale" ? "全剧完" : `已复查\n【${n}·OK】`,
+      content:
+        issue === "finale" ? "全剧完" : issue === "out" ? "【超纲】" : "已保存",
       status: issue === "error" ? "error" : "completed",
       editProposals:
         issue === "noProposal"
@@ -146,7 +150,9 @@ it("waits for real review before allowing a following turn", async () => {
   expect(f.batch.status.value).toContain("已保存至第 5 集");
 });
 it.each([
+  "out",
   "finale",
+  "format",
   "blank",
   "wrong",
   "noProposal",
@@ -167,10 +173,11 @@ it("continues from saved episodes without a coverage gate", async () => {
   expect(f.send).toHaveBeenCalledOnce();
   expect(f.send.mock.calls[0]?.[0]).toContain("本轮只写第4集。");
 });
-it("still requires the initial three-episode trial evidence", async () => {
+it("can start without a three-episode trial when an outline is present", async () => {
   const f = fixture("one");
+  f.book.documents.find(({ id }) => id === "outline")!.contentBytes = 30;
   await f.batch.start(1);
-  expect(f.send).not.toHaveBeenCalled();
+  expect(f.send).toHaveBeenCalledOnce();
 });
 it.each(["stop", "switch", "draft", "dispose"])(
   "cancels a pending handoff on %s",
@@ -187,3 +194,13 @@ it.each(["stop", "switch", "draft", "dispose"])(
     expect(f.send).toHaveBeenCalledOnce();
   }
 );
+
+it("accepts ten episodes without a source or OK markers and refuses eleven", async () => {
+  const f = fixture();
+  delete f.book.adaptationSource;
+  await f.batch.start(11);
+  expect(f.send).not.toHaveBeenCalled();
+  await f.batch.start(10);
+  expect(f.send).toHaveBeenCalledTimes(10);
+  expect(f.batch.status.value).toContain("已保存至第 13 集");
+});

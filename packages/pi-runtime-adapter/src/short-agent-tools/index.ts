@@ -23,6 +23,7 @@ import {
 } from "./shared";
 import { buildShortUnifiedCreateTool } from "./unified-create-tool";
 import { buildShortUnifiedDeleteTool } from "./unified-delete-tool";
+import { buildPlotCardTools } from "./plot-card-tools";
 import { buildShortUnifiedEditTool } from "./unified-edit-tool";
 import {
   buildShortUnifiedReadTool,
@@ -146,6 +147,16 @@ function buildUnifiedWritingWorkspaceTools(
     ),
     buildQueryLinkedMaterialEntriesTool(toolInput),
     buildLoadSkillTool(toolInput),
+    ...(input.workspace.plotStructure.format === "list"
+      ? buildPlotCardTools(toolInput).map((tool) =>
+          withCoreWritingView(
+            tool,
+            toolInput,
+            sharedState,
+            createWritingWorkspaceToolSharedState
+          )
+        )
+      : []),
     ...(input.includeAskUserQuestion === false
       ? []
       : [buildAskUserQuestionTool(input.requestUserInput, input.promptLocale)])
@@ -181,6 +192,8 @@ export function isShortWorkspaceToolDetails(
     kind === "workspace-character-file-mutation" ||
     kind === "workspace-character-structure-mutation" ||
     kind === "workspace-plot-structure-mutation" ||
+    kind === "workspace-plot-card-structure-mutation" ||
+    kind === "workspace-plot-card-file-mutation" ||
     kind === "workspace-expert-draft-file-mutation" ||
     kind === "workspace-expert-draft-section-creation" ||
     kind === "workspace-expert-draft-section-rename" ||

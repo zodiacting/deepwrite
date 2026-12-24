@@ -4,7 +4,6 @@ import type {
 } from "./run-types";
 import { decompositionModelCapacity } from "./long-book-decomposition/model-capacity";
 import {
-  resolvePlotFusionTask,
   resolvePlotFusionSliceTask,
   type Capacity
 } from "./plot-fusion/task-resolution";
@@ -95,7 +94,6 @@ export async function resolveExtrasTask(
           : {})
       };
     }
-    case "plot-fusion":
     case "plot-fusion-slice":
       throw new Error("融梗会话与证据必须由 Main 读取。");
     case "long-book-transformation":
@@ -123,7 +121,7 @@ export async function prepareExtrasTask(
   if (task.agentId === "long-book-decomposition" && deps.resolveDecomposition)
     return { resolution: await deps.resolveDecomposition(task) };
   if (
-    task.agentId === "plot-fusion" ||
+    task.agentId === "continuity-state" ||
     task.agentId === "plot-fusion-slice" ||
     task.agentId === "long-material-guide" ||
     task.agentId === "long-book-transformation"
@@ -140,19 +138,8 @@ export async function prepareExtrasTask(
         : undefined;
     if (!capacity) throw new Error("请选择可用模型。");
     switch (task.agentId) {
-      case "plot-fusion":
-        if (deps.plotFusionStore && deps.plotFusionReader)
-          return {
-            capacity,
-            resolution: await resolvePlotFusionTask(
-              deps.plotFusionStore,
-              deps.plotFusionReader,
-              deps.configStore(),
-              command.payload,
-              capacity
-            )
-          };
-        break;
+      case "continuity-state":
+        return {capacity,resolution:await resolveExtrasTask(deps.configStore(),deps.chatSources,task)};
       case "plot-fusion-slice":
         if (deps.plotFusionReader)
           return {

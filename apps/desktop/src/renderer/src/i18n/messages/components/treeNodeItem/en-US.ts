@@ -1,4 +1,5 @@
 export default {
+  adaptScript:"Adapt to screenplay",
   bindings: "Bindings",
   copy: "Copy",
   episode: "Episode",

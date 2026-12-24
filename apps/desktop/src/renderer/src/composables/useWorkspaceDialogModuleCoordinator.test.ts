@@ -239,6 +239,7 @@ function createHarness() {
       exportTarget: shortExportTarget,
       manuscriptExportPending: shortManuscriptExportPending,
       createDialogOpen,
+      initialCreationMode: shallowRef("standard"),
       transferMode,
       resourceMode,
       activeBookTarget

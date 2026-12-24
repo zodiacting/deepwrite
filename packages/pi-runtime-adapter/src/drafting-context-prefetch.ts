@@ -309,7 +309,7 @@ async function longPreview(
   );
   return render(
     input,
-    [cardText, readerExperience, cardReminders, prevTail, activeTail, state],
+    [state, !((await indexPromise)?.chapters.find(c=>c.chapterCardId===chapters[active-1]?.id)?.commitId) ? pendingReference(input,workspace.bookId,chapters[active-1]?.id):undefined,cardText, readerExperience, cardReminders, prevTail, activeTail],
     6_500
   );
 }
@@ -322,6 +322,11 @@ export interface DraftingContextPreparationOptions {
   role?: WritingContextRole;
 }
 
+export function pendingReference(input:AgentRunInput,workspaceId:string,previousId:string|undefined){
+ const note=input.workspaceContext?.pendingContinuity?.find(n=>n.workspaceId===workspaceId&&n.sectionId===previousId);
+ if(!note)return undefined;
+ return (input.promptLocale==="en-US"?"[Pending draft reference only; not confirmed. Confirmed records take precedence.]":"【待确认草稿参考 · 上一章/集，非正式账本，以已确认记录为准】")+"\n"+note.text;
+}
 async function writingPreview(
   input: AgentRunInput,
   signal: AbortSignal
@@ -365,9 +370,16 @@ async function writingPreview(
       ? `[${label}: ${section.id}/body]\n${content.slice(-1_200)}`
       : "";
   };
+  const previous=sections[active-1];
+  const confirmed=script&&previous?await optional(async()=>{
+    const file=previous.characterState;
+    const text=reader?(await reader.file(file.documentId,{offset:0,limit:1000},signal)).content:file.content;
+    return text?.trim()?`[${previous.id}/characterState]\n${text.slice(0,1000)}`:undefined;
+  }):undefined;
   return render(
     input,
     await Promise.all([
+      confirmed??(script?pendingReference(input,script.id,previous?.id):undefined),
       active > 0
         ? optional(() => tail(active - 1, "Previous section tail"))
         : undefined,

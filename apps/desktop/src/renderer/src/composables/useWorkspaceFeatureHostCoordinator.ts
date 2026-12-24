@@ -124,7 +124,7 @@ export function useWorkspaceFeatureHostCoordinator(
 
   async function openWorkspaceDialog(
     mode: DialogMode,
-    entry?: "adaptation-import" | "story-blocks"
+    entry?: "adaptation-import" | "story-blocks",initialShortBookId?:string
   ): Promise<void> {
     const generation = beginNavigation();
     if (!(await canApplyNavigation(generation))) return;
@@ -167,6 +167,7 @@ export function useWorkspaceFeatureHostCoordinator(
           options.notifications.error(storyBlockT("decompositionBusy"));
           return;
         }
+        if(controller.adaptationBookId)controller.adaptationBookId.value=initialShortBookId??"";
         controller.adaptationImportOpen.value = entry === "adaptation-import";
         if (entry === "story-blocks") {
           controller.job.value = null;

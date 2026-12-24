@@ -20,6 +20,7 @@ import {
   BookCoverDesignProfileSchema
 } from "../book-identity/profiles";
 import { z } from "zod";
+import { ContinuityStateProfileSchema, ContinuityStateTaskInputSchema } from "./continuity-state";
 import {
   TransformationTaskInputSchema,
   TransformationResolvedInputSchema,
@@ -117,6 +118,7 @@ export const ExtrasAgentTaskSchema = z.discriminatedUnion("agentId", [
   taskVariant("long-book-decomposition", DecompositionTaskInputSchema),
   taskVariant("long-book-transformation", TransformationTaskInputSchema),
   taskVariant("long-material-guide", LongMaterialGuideTaskInputSchema),
+  taskVariant("continuity-state", ContinuityStateTaskInputSchema),
   taskVariant("chat-normal", ChatNormalTaskInputSchema),
   // A project chat names its project's profile; Main falls back to the
   // built-in prompt when the project has none yet.
@@ -210,6 +212,11 @@ export const ExtrasAgentResolvedTaskSchema = z.discriminatedUnion("agentId", [
     "long-material-guide",
     LongMaterialGuideProfileSchema,
     LongMaterialGuideResolvedInputSchema
+  ),
+  resolvedVariant(
+    "continuity-state",
+    ContinuityStateProfileSchema,
+    ContinuityStateTaskInputSchema
   ),
   resolvedVariant(
     "chat-normal",

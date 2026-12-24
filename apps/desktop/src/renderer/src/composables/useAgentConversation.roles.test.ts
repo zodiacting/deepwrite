@@ -4,7 +4,7 @@ import {
   runtime
 } from "./useAgentConversation.test-support";
 import { longWorkspaceScaleFixture } from "../utils/longWorkspaceScale.test-support";
-import { fusionGuideMessage, writingGuide } from "../utils/longWritingGuide";
+import { guidePrompt, writingGuide } from "../utils/longWritingGuide";
 import { watch } from "vue";
 import { useAgentConversation } from "./useAgentConversation";
 import { submitConversationTurn } from "./agent-conversation/send-transport";
@@ -135,20 +135,20 @@ it.each([
   {
     en: false,
     next: "后续普通任务",
-    expected: "auto-approve"
+    expected: "request-approval"
   }
 ])(
-  "uses the actual guide history to protect fusion follow-ups: $next",
+  "requires review for every long-planning write regardless of the selected mode: $next",
   async ({ en, next, expected }) => {
     const api = createDeferredApi();
     const { book } = longWorkspaceScaleFixture(1);
-    const title = writingGuide(en).find((step) => step.id === "fusion")!.title;
+    const ideaStep = writingGuide(en).find((step) => step.id === "idea")!;
     const controller = useAgentConversation({
       api: () => api.api,
       initialMessages: [
         {
           ...message,
-          content: fusionGuideMessage(title, en, "母女合伙开店", [])
+          content: await guidePrompt(ideaStep, en, "先确定故事前提。")
         },
         {
           ...message,
@@ -179,7 +179,7 @@ it.each([
       });
       await vi.waitFor(() => expect(api.prompts).toHaveLength(1));
       const sessionId = controller.sessionId.value;
-      const runId = "run_fusion";
+      const runId = "run_planning";
       expect(api.prompts[0]).toMatchObject({
         message: next,
         conversationRole: "planning",
@@ -201,11 +201,11 @@ it.each([
   }
 );
 
-it("keeps a transferred session manual after its heading is edited away and it is restored", async () => {
+it("keeps planning writes review-gated after restoration without a guide heading", async () => {
   const api = createDeferredApi();
   const { book } = longWorkspaceScaleFixture(1);
   const first = useAgentConversation({ api: () => api.api });
-  first.newConversation("incubator");
+  first.newConversation();
   first.conversationRole.value = "planning";
   first.draft.value = "我改了草稿，没有保留向导标题";
   const snapshot = first.capturePersistenceSnapshot();
@@ -228,12 +228,12 @@ it("keeps a transferred session manual after its heading is edited away and it i
     expect(api.prompts[0]?.writeApprovalMode).toBe("request-approval");
     api.resolveAccepted(0, {
       sessionId,
-      runId: "run_incubator",
+      runId: "run_transferred",
       runtime,
       acceptedAt: message.createdAt
     });
     await sending;
-    expect(controller.approvalModeForRun(sessionId, "run_incubator")).toBe(
+    expect(controller.approvalModeForRun(sessionId, "run_transferred")).toBe(
       "request-approval"
     );
     expect(controller.approvalMode.value).toBe("auto-approve");

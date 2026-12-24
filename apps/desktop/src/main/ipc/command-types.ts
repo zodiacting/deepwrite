@@ -26,6 +26,8 @@ import type { UtilitySupervisor } from "../supervisor";
 import type { UsageRunContext } from "../usage-observation";
 import type { WorkspaceAgentConfigStore } from "../workspace-agent-config-store";
 import type { WorkspaceDirectoryStore } from "../workspace-directory-store";
+import type { PlotFusionSourcePreview } from "../../extras/agents/plot-fusion/source-reader";
+import type { PlotFusionBlock } from "@maomaoxiezuo/contracts";
 import type {
   chooseWorkspaceDirectory,
   workspaceGroupParent,
@@ -76,4 +78,7 @@ export interface IpcCommandContext {
   senderWebContentsId: number;
   getDocumentsPath: () => string;
   getAppVersion: () => string;
+  previewBookPlotFusionBlock?: (
+    block: PlotFusionBlock
+  ) => Promise<PlotFusionSourcePreview>;
 }

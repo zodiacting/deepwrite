@@ -2,12 +2,14 @@ import { join } from "node:path";
 import {
   BOOK_CHARACTER_OVERVIEW_DOCUMENT_ID,
   createDefaultBookCharacterStructure,
+  createDefaultBookPlotStructure,
   createDefaultBookPlotStages,
   migrateCatalogDraftDocument,
   type BookProjectDocumentManifest,
   type BookProjectDraftSectionManifest,
   type V2BookProjectManifest,
-  type V3BookProjectManifest
+  type V3BookProjectManifest,
+  type V4BookProjectManifest
 } from "@maomaoxiezuo/contracts";
 import { manifestContentItems } from "./manifest";
 import {
@@ -162,8 +164,9 @@ export async function migrateLegacyBookProject(
   });
   const next = FolderCurrentBookProjectManifestSchema.parse({
     ...manifest,
-    schemaVersion: 4,
+    schemaVersion: 5,
     characterStructure: createDefaultBookCharacterStructure(),
+    plotStructure: createDefaultBookPlotStructure("text"),
     plotStages,
     documents,
     draft: {
@@ -265,8 +268,9 @@ export async function migrateV2BookProject(
 
   const next = FolderCurrentBookProjectManifestSchema.parse({
     ...manifest,
-    schemaVersion: 4,
+    schemaVersion: 5,
     characterStructure: createDefaultBookCharacterStructure(),
+    plotStructure: createDefaultBookPlotStructure("text"),
     plotStages,
     documents
   });
@@ -316,8 +320,9 @@ export async function migrateV3BookProject(
   });
   const next = FolderCurrentBookProjectManifestSchema.parse({
     ...manifest,
-    schemaVersion: 4,
+    schemaVersion: 5,
     characterStructure: createDefaultBookCharacterStructure(),
+    plotStructure: createDefaultBookPlotStructure("text"),
     documents
   });
   assertJsonByteLength(next, maxManifestBytes);
@@ -383,4 +388,32 @@ export function assertLegacyBookMigrationSourcesUnchanged(input: {
   ) {
     throw new Error("旧版书籍在正文迁移期间被外部修改，已中止迁移。");
   }
+}
+
+export async function migrateV4BookProject(
+  projectDirectory: string,
+  manifest: V4BookProjectManifest,
+  originalManifestText: string,
+  maxManifestBytes: number
+): Promise<FolderCurrentBookProjectManifest> {
+  const next = FolderCurrentBookProjectManifestSchema.parse({
+    ...manifest,
+    schemaVersion: 5,
+    plotStructure: createDefaultBookPlotStructure("text")
+  });
+  assertJsonByteLength(next, maxManifestBytes);
+  const currentManifestText = await readRequiredUtf8File(
+    join(projectDirectory, MANIFEST_FILE),
+    maxManifestBytes,
+    "project manifest"
+  );
+  if (currentManifestText !== originalManifestText) {
+    throw new Error("书籍在剧情卡列表迁移期间被外部修改，已中止迁移。");
+  }
+  await atomicWriteJson(
+    join(projectDirectory, MANIFEST_FILE),
+    next,
+    maxManifestBytes
+  );
+  return next;
 }

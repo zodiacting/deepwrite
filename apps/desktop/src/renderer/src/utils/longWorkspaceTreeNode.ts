@@ -21,6 +21,7 @@ export function createLongWorkspaceTreeNode(book: LongBookSummary) {
       longWorldbuildingCategoryId?: string;
       longVolumeHasRecordedChapters?: boolean;
       selectableBranch?: boolean;
+      bookPlotFusionView?: boolean;
       readOnly?: boolean;
       longTreeCollection?: ResourceTreeNode["longTreeCollection"];
       longTreeItem?: ResourceTreeNode["longTreeItem"];
@@ -48,6 +49,7 @@ export function createLongWorkspaceTreeNode(book: LongBookSummary) {
     ...(options.longLedgerCommit
       ? { longLedgerCommit: options.longLedgerCommit }
       : {}),
+    ...(options.bookPlotFusionView ? { bookPlotFusionView: true } : {}),
     ...(options.readOnly ? { readOnly: true } : {}),
     selectableBranch:
       options.selectableBranch ?? Boolean(options.children?.length),

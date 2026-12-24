@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount } from "vue";
+import { onBeforeUnmount,onMounted,ref,computed } from "vue";
+import PopupSelect from "../../components/PopupSelect.vue";
+import {uiMessage} from "../../ui-feedback";
+import {formatError} from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
 import AnalysisPageShell from "../analysis-ui/AnalysisPageShell.vue";
 import AnalysisSourceControls from "../long-book-analysis/AnalysisSourceControls.vue";
@@ -16,8 +19,18 @@ const picker = props.controller.createAdaptationPicker(() => closed);
 onBeforeUnmount(() => {
   closed = true;
 });
-function accept() {
-  if (!props.disabled && picker.accept()) emit("imported");
+const paste=ref("");const selected=ref("");const busy=ref(false);
+const books=ref<Awaited<ReturnType<typeof picker.listBooks>>>([]);
+const choices=computed(()=>books.value.map(b=>({value:b.id,label:`${t(b.kind==="short"?"shortBook":"longBook")} · ${b.title}`})));
+async function load(action:()=>Promise<unknown>){
+ if(busy.value||closed||props.disabled||picker.isBusy.value)return;
+ busy.value=true;
+ try{await action();}catch(error){if(!closed)uiMessage.error(formatError(error,t("importFailed")));}finally{busy.value=false;}
+}
+function selectBook(id:string){selected.value=id;const book=books.value.find(b=>b.id===id);if(book)void load(()=>picker.selectBook(book));}
+onMounted(async()=>{try{books.value=await picker.listBooks();const id=props.controller.adaptationBookId.value;if(id&&!closed)selectBook(id);}catch{if(!closed)uiMessage.error(t("importFailed"));}});
+function accept(light:boolean) {
+  if (!busy.value&&!props.disabled && picker.accept(light)) emit("imported");
 }
 const steps = ["Range", "Read", "Script"] as const;
 </script>
@@ -48,10 +61,18 @@ const steps = ["Range", "Read", "Script"] as const;
       </header>
       <AnalysisSourceControls
         :controller="picker"
-        :disabled="disabled"
+        :disabled="disabled||busy"
         picker-only
-        @selected="accept"
       />
+      <div class="import-extra">
+        <PopupSelect :model-value="selected" :options="choices" :accessible-label="t('inApp')" :placeholder="t('inApp')" :disabled="busy||disabled||picker.isBusy.value" @change="selectBook(String($event))" />
+        <details><summary>{{t('paste')}}</summary>
+        <textarea v-model="paste" rows="6" :aria-label="t('paste')" />
+        <button type="button" :disabled="disabled||busy||picker.isBusy.value||!paste.trim()" @click="load(()=>picker.chooseSource('txt',{name:t('pasted'),text:paste}))">{{t('importPaste')}}</button></details>
+        <div v-if="picker.source.value" class="routes"><strong>{{picker.source.value.name}}</strong>
+        <button type="button" :disabled="disabled||busy||picker.isBusy.value" @click="accept(true)">{{t('light')}}</button>
+        <button type="button" :disabled="disabled||busy||picker.isBusy.value" @click="accept(false)">{{t('deep')}}</button></div>
+      </div>
       <p class="import-note">
         {{
           t(
@@ -78,6 +99,11 @@ const steps = ["Range", "Read", "Script"] as const;
 </template>
 
 <style scoped>
+.import-extra,.routes{display:grid;gap:10px;margin-top:1rem}
+.import-extra textarea{width:100%;padding:8px;background:var(--surface-main);border:1px solid var(--theme-line);color:var(--text-primary);font:inherit}
+.import-extra button{padding:10px;border:1px solid var(--theme-line);border-radius:8px;background:var(--surface-main);color:var(--text-primary);text-align:left}
+.import-extra button:hover{background:var(--surface-hover)}.import-extra button:disabled{opacity:.55}
+
 .adaptation-import :deep(.analysis-page-controls) {
   justify-content: flex-start;
   flex-wrap: wrap;

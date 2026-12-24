@@ -97,6 +97,7 @@ export class GeneralSettingsStore {
       const parsed = GeneralSettingsSchema.safeParse({
         permissionMode,
         autoSave: candidate.autoSave,
+        stateExtractionModelId: candidate.stateExtractionModelId,
         language: candidate.language,
         showInMenuBar: candidate.showInMenuBar,
         taskNotification: candidate.taskNotification,

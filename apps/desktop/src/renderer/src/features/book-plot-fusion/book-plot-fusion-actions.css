@@ -1,0 +1,51 @@
+.fusion-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--theme-line-soft);
+}
+.fusion-quick-actions > .popup-select {
+  display: none;
+}
+@container (max-width: 760px) {
+  .fusion-quick-actions > button:not(:first-child) {
+    display: none;
+  }
+  .fusion-quick-actions > .popup-select {
+    display: inline-flex;
+    min-width: 0;
+  }
+}
+.fusion-quick-actions > button {
+  white-space: nowrap;
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 14px;
+  color: var(--text-secondary);
+  background: var(--surface-main);
+  font-size: 10px;
+  cursor: pointer;
+}
+.fusion-active-pill {
+  display: inline-flex;
+  align-self: flex-start;
+  max-width: calc(100% - 24px);
+  margin: 5px 12px;
+  min-height: 28px;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 9px;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 16px;
+  color: var(--text-secondary);
+  background: var(--surface-selected);
+  font-size: 10px;
+  cursor: pointer;
+}
+.fusion-pill-action {
+  color: var(--accent);
+  font-weight: 650;
+}

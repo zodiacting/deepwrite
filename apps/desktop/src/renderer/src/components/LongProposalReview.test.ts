@@ -125,6 +125,11 @@ describe("LongProposalReview content file cards", () => {
     expect(impactDetailsSource).toContain(
       "relationshipKindLabels[change.kind]"
     );
+    expect(impactDetailsSource).toContain("showReviewedContent");
+    expect(impactDetailsSource).toContain(':open="showReviewedContent"');
+    expect(source).toContain(
+      ":open=\"item.approvalMode === 'request-approval'\""
+    );
     expect(impactDetailsSource).toContain("preview.ledgerRecordEdits.length");
     expect(impactDetailsSource).toContain(
       "continuityLedgerRecordImpactMessage"

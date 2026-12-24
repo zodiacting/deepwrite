@@ -28,6 +28,7 @@ export interface SettingsFeatureModule {
   workspaceDirectoryLoading: boolean;
   permissionMode: GeneralPermissionMode;
   autoSaveEnabled: boolean;
+  stateExtractionModelId: string;
   versionHistoryEnabled: boolean;
   language: AppLanguage;
   showContextUsage: boolean;

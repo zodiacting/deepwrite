@@ -295,6 +295,11 @@ export function useGeneralSettingsCoordinator(
     else options.cancelAutoSave();
   }
 
+  function updateStateExtractionModelId(modelId: string): void {
+    applyLocalPatch({ stateExtractionModelId: modelId.trim() });
+    queueSave();
+  }
+
   function updateVersionHistoryEnabled(enabled: boolean): void {
     applyLocalPatch({ versionHistoryEnabled: enabled });
     queueSave();
@@ -418,6 +423,7 @@ export function useGeneralSettingsCoordinator(
     updatePermissionMode,
     updateShowContextUsage,
     updateTextAttachmentMaxCharacters,
+    updateStateExtractionModelId,
     updateContextCompaction,
     updateTeamOutput,
     updateShowInMenuBar,

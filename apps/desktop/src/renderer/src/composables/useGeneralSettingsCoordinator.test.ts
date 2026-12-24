@@ -180,7 +180,7 @@ describe("general settings coordinator", () => {
 
     expect(root).toMatchObject({
       lang: "zh-CN",
-      dataset: { appLanguage: "auto" }
+      dataset: { appLanguage: "zh-CN" }
     });
     expect(applyApprovalMode).toHaveBeenCalledWith("auto-approve");
   });

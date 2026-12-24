@@ -153,10 +153,13 @@ describe("毛毛写作 Pi runtime adapter: provider-model-routing", () => {
         >;
       }
     ).conversationAgents;
-    const names =
-      cache
-        .get("session_long_subagents:long:long:longbook_subagents")
-        ?.state.tools.map(({ name }) => name) ?? [];
+    const cachedEntry = [...cache.entries()].find(([key]) =>
+      key.startsWith(
+        "session_long_subagents:long:long:longbook_subagents:context:planning:channel:auto:"
+      )
+    );
+    expect(cachedEntry).toBeDefined();
+    const names = cachedEntry![1].state.tools.map(({ name }) => name);
     expect(names).not.toContain("spawn_subagent");
     expect(names).not.toContain("read_team_result");
     expect(names).toContain("list");

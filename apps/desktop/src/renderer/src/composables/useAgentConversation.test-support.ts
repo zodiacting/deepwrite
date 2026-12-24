@@ -535,6 +535,43 @@ function createDeferredApi(): {
         throw new Error("Cloud backup is not used by conversation tests.");
       }
     },
+    bookPlotFusion: {
+      getState: vi.fn(async () => {
+        throw new Error("Book plot fusion is not used by conversation tests.");
+      }),
+      updateState: vi.fn(async () => {
+        throw new Error("Book plot fusion is not used by conversation tests.");
+      }),
+      linkTargets: vi.fn(async () => {
+        throw new Error("Book plot fusion is not used by conversation tests.");
+      }),
+      migrateLegacySession: vi.fn(async () => {
+        throw new Error("Book plot fusion is not used by conversation tests.");
+      }),
+      listLegacySessions: vi.fn(async () => ({ sessions: [] })),
+      readSourceBlock: vi.fn(async () => {
+        throw new Error("Book plot fusion is not used by conversation tests.");
+      }),
+      listSources: vi.fn(async () => []),
+      refreshReferenceCatalog: vi.fn(async () => ({
+        ready: false,
+        message: "Plot fusion is not used by conversation tests."
+      })),
+      prefetchReferenceBlocks: vi.fn(async () => ({
+        readyChapters: 0,
+        totalChapters: 0,
+        missingChapters: []
+      })),
+      listChapters: vi.fn(async () => ({ chapters: [] })),
+      listDecompositionBlocks: vi.fn(async () => []),
+      previewBlock: vi.fn(async () => {
+        throw new Error("Plot fusion is not used by conversation tests.");
+      }),
+      getSlices: vi.fn(async () => null),
+      saveSlices: vi.fn(async () => {
+        throw new Error("Plot fusion is not used by conversation tests.");
+      })
+    },
     catalog: {
       prepareScriptAdaptation: vi.fn(),
       createUnboundEntry: vi.fn(),
@@ -579,6 +616,9 @@ function createDeferredApi(): {
         throw new Error("Catalog is not used by conversation tests.");
       }),
       mutateCharacterStructure: vi.fn(async () => {
+        throw new Error("Catalog is not used by conversation tests.");
+      }),
+      mutateBookPlotStructure: vi.fn(async () => {
         throw new Error("Catalog is not used by conversation tests.");
       }),
       createDraftSection: vi.fn(async () => {

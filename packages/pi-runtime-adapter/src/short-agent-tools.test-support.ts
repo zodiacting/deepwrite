@@ -53,6 +53,7 @@ export function shortWorkspace(
     categories: ["悬疑"],
     activeStageId,
     ...(activeStageId === "draft" ? { activeSectionId: "section-1" } : {}),
+    plotStructure: { format: "list", items: [] },
     characterStructure: options.characterList
       ? {
           format: "list",

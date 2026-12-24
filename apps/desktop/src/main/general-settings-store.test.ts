@@ -240,6 +240,7 @@ describe("GeneralSettingsStore", () => {
     await expect(store.list()).resolves.toEqual({
       persisted: true,
       settings: {
+        stateExtractionModelId: "",
         permissionMode: "auto-approve",
         autoSave: false,
         language: "zh-CN",

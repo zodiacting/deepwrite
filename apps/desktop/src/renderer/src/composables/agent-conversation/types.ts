@@ -1,3 +1,4 @@
+import type { BookPlotFusionFocus } from "@maomaoxiezuo/contracts/renderer";
 import type { FollowUpQueueController } from "./follow-up-queue";
 import type { WriteApprovalItem } from "./write-approval";
 import type { ConversationPersistenceChanges } from "./persistence-changes";
@@ -214,7 +215,8 @@ export interface AgentConversationController {
     activeDocument: WorkspaceDocument,
     workspaceDocuments?: WorkspaceDocument[],
     attachments?: WorkspaceContextAttachments,
-    promptAttachments?: UserPromptAttachment[]
+    promptAttachments?: UserPromptAttachment[],
+    contextOverride?: WorkspaceRuntimeContext
   ): Promise<void>;
   resendMessage(
     request: ConversationMessageRewriteRequest,
@@ -232,7 +234,8 @@ export interface AgentConversationController {
       WorkspaceRuntimeContext,
       "attachedSkills" | "attachedMaterials"
     >,
-    promptAttachments?: UserPromptAttachment[]
+    promptAttachments?: UserPromptAttachment[],
+    bookPlotFusionFocus?: BookPlotFusionFocus
   ): Promise<void>;
   resendLongMessage(
     request: ConversationMessageRewriteRequest,
@@ -240,11 +243,12 @@ export interface AgentConversationController {
     attachments?: Pick<
       WorkspaceRuntimeContext,
       "attachedSkills" | "attachedMaterials"
-    >
+    >,
+    bookPlotFusionFocus?: BookPlotFusionFocus
   ): Promise<boolean>;
   stopGeneration(): Promise<boolean>;
   cancelPendingGeneration(): boolean;
-  newConversation(purpose?: "incubator"): void;
+  newConversation(): void;
   selectConversation(sessionId: string): boolean;
   openConversation(sessionId: string): Promise<boolean>;
   restorePersistenceHistory(

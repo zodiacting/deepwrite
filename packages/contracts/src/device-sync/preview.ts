@@ -12,6 +12,7 @@ const LABELS: Record<string, string> = {
   genre: "题材",
   enabled: "启用",
   characterStructure: "人物结构",
+  plotStructure: "剧情卡结构",
   items: "条目",
   plotStages: "剧情阶段",
   draft: "正文",

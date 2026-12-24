@@ -1,5 +1,9 @@
 import { LibraryManagementScopeSchema } from "../library-management-scope";
 import { z } from "zod";
+import {
+  BookPlotFusionBookRefSchema,
+  BookPlotFusionTargetLinkSchema
+} from "../book-plot-fusion/state";
 import { MaterialStageIdSchema, SkillStageIdSchema } from "../catalog";
 import {
   DraftSectionChangeSchema,
@@ -89,6 +93,20 @@ export const WorkspaceEditorMutationTargetSchema = z.discriminatedUnion(
       ])
     }),
     z.object({
+      kind: z.literal("plot-card-structure"),
+      mutation: z.object({
+        type: z.literal("createItem"),
+        title: z.string().trim().min(1).max(256),
+        provisionalItemId: z.string().trim().min(1).max(512),
+        initialContent: z.string().max(SHORT_WORKSPACE_FILE_MAX_CHARACTERS)
+      })
+    }),
+    z.object({
+      kind: z.literal("plot-card-file"),
+      documentId: z.string().trim().min(1).max(512),
+      itemId: z.string().trim().min(1).max(512)
+    }),
+    z.object({
       kind: z.literal("plot-structure"),
       mutation: z.discriminatedUnion("type", [
         z.object({
@@ -122,6 +140,15 @@ export const WorkspaceEditorMutationPayloadSchema = z
     stageId: ShortWorkspaceStageIdSchema,
     text: z.string().max(SHORT_WORKSPACE_FILE_MAX_CHARACTERS),
     mutationTarget: WorkspaceEditorMutationTargetSchema.optional(),
+    fusionBook: BookPlotFusionBookRefSchema.optional(),
+    fusionSourceNodeIds: z
+      .array(z.string().trim().min(1).max(256))
+      .max(2048)
+      .optional(),
+    fusionTargetLinks: z
+      .array(BookPlotFusionTargetLinkSchema)
+      .max(256)
+      .optional(),
     baseRevision: z.string().regex(/^v1:\d+:[0-9a-f]{8}$/),
     summary: z.string().min(1).max(1_000),
     runtime: AgentRuntimeRefSchema
@@ -154,6 +181,17 @@ export const WorkspaceEditorMutationPayloadSchema = z
         code: "custom",
         path: ["mutationTarget"],
         message: "Character mutations must target character_design."
+      });
+    }
+    if (
+      (value.mutationTarget?.kind === "plot-card-structure" ||
+        value.mutationTarget?.kind === "plot-card-file") &&
+      value.stageId !== "plot_design"
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["mutationTarget"],
+        message: "Plot card mutations must target plot_design."
       });
     }
     if (

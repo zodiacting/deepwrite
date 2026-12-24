@@ -47,6 +47,7 @@ function snapshot(
           other: []
         },
         linkedSkillIdsByKind: { general: [], plot: [], style: [], other: [] },
+        plotStructure: { format: "list", items: [] },
         characterStructure: {
           format: "list",
           items: characterIds.map((id, index) => ({

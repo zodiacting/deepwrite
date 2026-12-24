@@ -356,26 +356,58 @@ export class LongWorkspaceService {
     return LongOpenBookResultSchema.parse(updated);
   }
 
-  async bindRewriteSource(input: { bookId: string; packId: string; packTitle: string }): Promise<LongOpenBookResult> {
+  async bindRewriteSource(input: {
+    bookId: string;
+    packId: string;
+    packTitle: string;
+  }): Promise<LongOpenBookResult> {
     const opened = await this.openProject({ bookId: input.bookId });
-    const updated = await this.store.updateRewriteSource(opened.projectDirectory, { packId: input.packId, packTitle: input.packTitle, linkedAt: this.now() });
-    await this.updateCatalogSummaryBestEffort(input.bookId, updated.summary, "update-bindings");
+    const updated = await this.store.updateRewriteSource(
+      opened.projectDirectory,
+      { packId: input.packId, packTitle: input.packTitle, linkedAt: this.now() }
+    );
+    await this.updateCatalogSummaryBestEffort(
+      input.bookId,
+      updated.summary,
+      "update-bindings"
+    );
     return LongOpenBookResultSchema.parse(updated);
   }
-  async unbindRewriteSource(input: { bookId: string }): Promise<LongOpenBookResult> {
+  async unbindRewriteSource(input: {
+    bookId: string;
+  }): Promise<LongOpenBookResult> {
     const opened = await this.openProject({ bookId: input.bookId });
-    const updated = await this.store.updateRewriteSource(opened.projectDirectory, null);
-    await this.updateCatalogSummaryBestEffort(input.bookId, updated.summary, "update-bindings");
+    const updated = await this.store.updateRewriteSource(
+      opened.projectDirectory,
+      null
+    );
+    await this.updateCatalogSummaryBestEffort(
+      input.bookId,
+      updated.summary,
+      "update-bindings"
+    );
     return LongOpenBookResultSchema.parse(updated);
   }
-  async updateRewriteBlockState(input: { bookId: string; blockId: string; status?: "pending" | "used" | "skipped"; note?: string }): Promise<LongOpenBookResult> {
+  async updateRewriteBlockState(input: {
+    bookId: string;
+    blockId: string;
+    status?: "pending" | "used" | "skipped";
+    note?: string;
+  }): Promise<LongOpenBookResult> {
     const opened = await this.openProject({ bookId: input.bookId });
-    const updated = await this.store.updateRewriteBlockState(opened.projectDirectory, {
-      blockId: input.blockId,
-      ...(input.status ? { status: input.status } : {}),
-      ...(input.note !== undefined ? { note: input.note } : {})
-    });
-    await this.updateCatalogSummaryBestEffort(input.bookId, updated.summary, "update-bindings");
+    const updated = await this.store.updateRewriteBlockState(
+      opened.projectDirectory,
+      {
+        blockId: input.blockId,
+        ...(input.status ? { status: input.status } : {}),
+        ...(input.note !== undefined ? { note: input.note } : {})
+      }
+    );
+    await this.updateCatalogSummaryBestEffort(
+      input.bookId,
+      updated.summary,
+      "update-bindings"
+    );
     return LongOpenBookResultSchema.parse(updated);
   }
 
@@ -608,7 +640,10 @@ export class LongWorkspaceService {
   }
 
   async applyOperations(
-    input: LongApplyOperationsInput
+    input: LongApplyOperationsInput,
+    augmentOperations?: Parameters<
+      LongProjectStore["applyWorkspaceOperations"]
+    >[2]
   ): Promise<LongApplyOperationsResult> {
     const parsed = LongApplyOperationsInputSchema.parse(input);
     const opened = await this.openProject(parsed);
@@ -620,7 +655,8 @@ export class LongWorkspaceService {
           ? { versionOrigin: parsed.versionOrigin }
           : {}),
         ...(parsed.captureRestorePoint ? { captureRestorePoint: true } : {})
-      }
+      },
+      augmentOperations
     );
     await this.updateCatalogSummaryBestEffort(
       parsed.bookId,

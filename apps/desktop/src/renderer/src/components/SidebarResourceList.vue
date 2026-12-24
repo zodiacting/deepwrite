@@ -2,7 +2,7 @@
 import { createScopedTranslator } from "../i18n";
 import { computed, ref } from "vue";
 import type {
-  BookResourceDialogMode,
+  BookResourceAction,
   CatalogLibraryEntryDragPayload,
   CatalogResourceNodeActionPayload,
   CreationBookDragPayload,
@@ -40,7 +40,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   selectResource: [node: ResourceTreeNode];
-  bookAction: [mode: BookResourceDialogMode, node: ResourceTreeNode];
+  bookAction: [mode: BookResourceAction, node: ResourceTreeNode];
   exportBook: [node: ResourceTreeNode];
   longBookAction: [payload: LongBookResourceNodeActionPayload];
   resourceAction: [payload: ResourceSectionActionPayload];

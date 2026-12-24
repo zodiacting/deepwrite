@@ -10,6 +10,7 @@ import {
   SHORT_WORKSPACE_FILE_MAX_CHARACTERS
 } from "./expert-draft";
 import { WRITING_CONTEXT_MAX_CHARACTERS } from "./writing-context";
+import { BookPlotStructureSchema } from "./catalog/plot-structure";
 
 export const SCRIPT_WORKSPACE_FILE_MAX_CHARACTERS =
   SHORT_WORKSPACE_FILE_MAX_CHARACTERS;
@@ -227,6 +228,7 @@ const ScriptExpertDraftSectionSnapshotSchema = z
   .object({
     id: DraftSectionIdSchema,
     title: DraftSectionTitleSchema,
+    season: z.number().int().min(1).max(500).optional(),
     wordCountRequirement: z.string().max(1_000),
     body: ScriptExpertDraftFileSnapshotSchema,
     characterState: ScriptExpertDraftFileSnapshotSchema
@@ -246,7 +248,7 @@ const ScriptExpertDraftDirectorySnapshotSchema = z
     id: z.literal("draft"),
     title: z.string().trim().min(1).max(240),
     revision: z.string().regex(/^v1:\d+:[0-9a-f]{8}$/),
-    sections: z.array(ScriptExpertDraftSectionSnapshotSchema).min(1).max(100)
+    sections: z.array(ScriptExpertDraftSectionSnapshotSchema).min(1).max(500)
   })
   .superRefine((value, context) => {
     const sectionIds = value.sections.map((section) => section.id);
@@ -300,6 +302,7 @@ export const ScriptWorkspaceSnapshotSchema = z
     characterStructure: ScriptCharacterStructureSnapshotSchema.default({
       format: "text"
     }),
+    plotStructure: BookPlotStructureSchema.default({ format: "text" }),
     expertDraft: ScriptExpertDraftDirectorySnapshotSchema,
     stages: z.array(ScriptWorkspaceStageSnapshotSchema).min(2).max(33)
   })

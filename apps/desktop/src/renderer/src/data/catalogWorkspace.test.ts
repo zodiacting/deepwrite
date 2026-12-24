@@ -414,6 +414,56 @@ describe("catalog workspace projection", () => {
     );
   });
 
+  it("groups 101 script episodes into collapsible seasons and resolves nested episode resources", () => {
+    const source = fixture();
+    const base = structuredClone(source.books[0]!);
+    source.books = [
+      {
+        ...base,
+        id: "book-script-101",
+        title: "百集剧本",
+        bookType: "script",
+        genre: "悬疑",
+        draft: {
+          ...base.draft,
+          sections: Array.from({ length: 101 }, (_, index) => {
+            const old = base.draft.sections[0]!;
+            const id = `episode-${index + 1}`;
+            return {
+              ...old,
+              id,
+              title: `第${index + 1}集`,
+              season: index < 100 ? 1 : 2,
+              body: {
+                ...old.body,
+                id: catalogDraftBodyDocumentId(id),
+                title: `第${index + 1}集`
+              },
+              characterState: {
+                ...old.characterState,
+                id: catalogDraftCharacterStateDocumentId(id)
+              }
+            };
+          })
+        }
+      }
+    ];
+    const projection = projectCatalogWorkspace(
+      CatalogSnapshotSchema.parse(source)
+    );
+    const book = projection.resourceSections[0]!.nodes[0]!;
+    const directory = book.children!.find(
+      (node) => node.stageCategoryId === "draft"
+    )!;
+    expect(directory.children).toHaveLength(2);
+    expect(directory.children?.map((node) => node.children?.length)).toEqual([
+      100, 1
+    ]);
+    expect(
+      resolveDraftSectionResourceId(directory, "episode-101")
+    ).toBeDefined();
+  });
+
   it("builds reusable lookup indexes while projecting the catalog", () => {
     const projection = projectCatalogWorkspace(fixture());
     const directory = projection.draftDirectories[0]!;
@@ -532,11 +582,15 @@ describe("catalog workspace projection", () => {
       "material-plot"
     ]);
     expect(book?.children?.map((node) => node.label)).toEqual([
+      "融梗编排",
       "人物",
       "剧情",
       "正文"
     ]);
-    expect(book?.children?.[1]?.children?.map((node) => node.label)).toEqual([
+    const plotNode = book?.children?.find(
+      (node) => node.stageCategoryId === "plot"
+    );
+    expect(plotNode?.children?.map((node) => node.label)).toEqual([
       "世界观",
       "剧情设计",
       "导语设计",
@@ -551,8 +605,12 @@ describe("catalog workspace projection", () => {
     );
     expect(bookDocuments).toHaveLength(
       source.books[0]!.documents.length +
-        source.books[0]!.draft.sections.length * 2
+        source.books[0]!.draft.sections.length * 2 +
+        1
     );
+    expect(
+      bookDocuments.filter((document) => document.bookPlotFusionView)
+    ).toHaveLength(1);
     const draftDocuments = bookDocuments.filter(
       (document) => document.stageId === "draft"
     );
@@ -642,7 +700,11 @@ describe("catalog workspace projection", () => {
       badge: "剧本",
       workspaceType: "script"
     });
-    expect(book.children?.[1]?.children?.map((node) => node.label)).toEqual([
+    expect(book.children?.map((node) => node.label)).toContain("融梗编排");
+    const plotNode = book.children?.find(
+      (node) => node.stageCategoryId === "plot"
+    );
+    expect(plotNode?.children?.map((node) => node.label)).toEqual([
       "世界观",
       "剧情设计",
       "导语设计",
@@ -702,7 +764,9 @@ describe("catalog workspace projection", () => {
 
     const projection = projectCatalogWorkspace(source);
     const characterNode =
-      projection.resourceSections[0]?.nodes[0]?.children?.[0];
+      projection.resourceSections[0]?.nodes[0]?.children?.find(
+        (node) => node.stageCategoryId === "character_design"
+      );
     expect(characterNode).toMatchObject({
       label: "人物",
       selectableBranch: true,

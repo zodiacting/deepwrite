@@ -287,6 +287,7 @@ function diffLineMark(type: "context" | "addition" | "deletion"): string {
             v-if="showsContentDiff(item)"
             class="edit-proposal-diff"
             :class="{ 'is-inline': rowBody }"
+            :open="item.approvalMode === 'request-approval'"
           >
             <summary v-if="!rowBody">
               <span>{{ t("viewChanges") }}</span>

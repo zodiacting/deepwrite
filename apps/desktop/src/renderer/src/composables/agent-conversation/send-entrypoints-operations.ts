@@ -7,6 +7,7 @@ import type {
 import type { ConversationMessageRewriteRequest } from "../../types/conversation";
 import type { WorkspaceDocument } from "../../types/workspace";
 import type { WorkspaceContextAttachments } from "./types";
+import type { BookPlotFusionFocus } from "@maomaoxiezuo/contracts/renderer";
 export interface SendEntrypointsOperations {
   sendAssistantMessage(
     task: ExtrasChatTask,
@@ -24,7 +25,8 @@ export interface SendEntrypointsOperations {
       WorkspaceRuntimeContext,
       "attachedSkills" | "attachedMaterials"
     >,
-    promptAttachments?: UserPromptAttachment[]
+    promptAttachments?: UserPromptAttachment[],
+    bookPlotFusionFocus?: BookPlotFusionFocus
   ): Promise<void>;
   resendLongMessage(
     request: ConversationMessageRewriteRequest,
@@ -32,6 +34,7 @@ export interface SendEntrypointsOperations {
     attachments?: Pick<
       WorkspaceRuntimeContext,
       "attachedSkills" | "attachedMaterials"
-    >
+    >,
+    bookPlotFusionFocus?: BookPlotFusionFocus
   ): Promise<boolean>;
 }

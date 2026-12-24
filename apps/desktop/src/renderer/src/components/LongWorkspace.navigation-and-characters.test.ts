@@ -246,7 +246,8 @@ describe("long-form renderer vertical slice: navigation-and-characters", () => {
     );
     expect(
       longRootProjection.match(/createLongRootSelection\(book, "/gu)
-    ).toHaveLength(5);
+    ).toHaveLength(6);
+    expect(longRootProjection).toContain('key: "root:plot-fusion"');
     expect(longRootProjection).not.toContain('title: "章卡"');
     expect(editorSource).toContain("overallOutline");
     expect(editorSource).toContain("orderedBookLineVolumes");

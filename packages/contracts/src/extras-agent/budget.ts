@@ -125,6 +125,18 @@ export function assertExtrasAgentBudget(
       )
         throw new Error("模型容量与已保存的切分计划不一致。");
       return;
+    case "continuity-state": {
+      if (!model?.contextWindow)
+        throw new Error("请选择有明确上下文窗口的模型。");
+      const tokens =
+        2_048 +
+        Math.min(model.maxTokens ?? 2_048, 4_096) +
+        estimateTextTokens(JSON.stringify(task.input), CONSERVATIVE_TEXT_TOKEN_WEIGHTS) +
+        estimateTextTokens(task.profile.systemPrompt, CONSERVATIVE_TEXT_TOKEN_WEIGHTS);
+      if (tokens > model.contextWindow)
+        throw new Error("当前章节超过记账小助手模型的上下文窗口，请缩短本章正文或更换更大窗口的模型。");
+      return;
+    }
     case "long-book-analysis":
       // The Renderer pipeline sizes each batch to the model before sending it.
       return;

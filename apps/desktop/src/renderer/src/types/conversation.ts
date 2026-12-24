@@ -8,6 +8,8 @@ import type {
   ConversationSyncRemote,
   AgentUsage,
   CharacterStructureMutation,
+  BookPlotFusionBookRef,
+  BookPlotFusionTargetLink,
   LongCharacterFileChange,
   LongChapterBodyChange,
   LongWorkspaceImpactConfirmation,
@@ -48,6 +50,10 @@ export interface AgentEditProposal {
   generation?: number;
   /** Frozen run policy, retained so pending proposals can recover safely. */
   approvalMode?: AgentApprovalMode;
+  /** Main-authorized source nodes and their proposed card targets for post-receipt linking. */
+  fusionBook?: BookPlotFusionBookRef;
+  fusionSourceNodeIds?: string[];
+  fusionTargetLinks?: BookPlotFusionTargetLink[];
   /** Previous immutable generation that must land before this proposal. */
   predecessorProposalId?: string;
   /** Revision of the agent overlay from which this mutation was produced. */
@@ -182,6 +188,11 @@ export interface AgentEditProposal {
     title: string;
     /** Project revision captured when this deletion was proposed. */
     baseProjectRevision?: number;
+  };
+  plotCardStructureTarget?: {
+    itemId: string;
+    title: string;
+    initialContent: string;
   };
   characterStructureTarget?: {
     mutation: CharacterStructureMutation;

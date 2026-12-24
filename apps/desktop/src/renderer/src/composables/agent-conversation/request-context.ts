@@ -6,6 +6,7 @@ import { LibraryAgentWorkspaceSnapshotSchema } from "@maomaoxiezuo/contracts/ren
 import type { WorkspaceDocument } from "../../types/workspace";
 import type { WorkspaceContextAttachments } from "./types";
 import type { AgentConversationContext } from "./context";
+import { getBookPlotFusionFocus } from "../../features/book-plot-fusion/focus";
 type Context = Pick<
   AgentConversationContext,
   "epoch" | "sessionId" | "options"
@@ -111,6 +112,37 @@ export function preparePromptContext(
         if (creativeWorkspace && agentsMd !== undefined)
           creativeWorkspace.agentsMd = agentsMd;
         Object.assign(contextSnapshot, creativeContext);
+      }
+      const projectType = activeDocument.workspaceType;
+      const projectId = activeDocument.workspaceId;
+      const fusionFocus =
+        projectType && projectId
+          ? getBookPlotFusionFocus({ projectType, projectId })
+          : undefined;
+      if (fusionFocus) {
+        contextSnapshot.bookPlotFusionFocus = fusionFocus;
+      } else if (activeDocument.bookPlotFusionView) {
+        contextSnapshot.bookPlotFusionFocus = { view: "fusion" };
+      } else if (activeDocument.plotItemId) {
+        contextSnapshot.bookPlotFusionFocus = {
+          view: "workspace",
+          targetIds: [activeDocument.plotItemId]
+        };
+      } else if (activeDocument.expertSectionId) {
+        contextSnapshot.bookPlotFusionFocus = {
+          view: "workspace",
+          targetIds: [activeDocument.expertSectionId]
+        };
+      } else if (activeDocument.characterItemId) {
+        contextSnapshot.bookPlotFusionFocus = {
+          view: "workspace",
+          targetIds: [activeDocument.characterItemId]
+        };
+      } else if (activeDocument.stageId) {
+        contextSnapshot.bookPlotFusionFocus = {
+          view: "workspace",
+          targetIds: [activeDocument.stageId]
+        };
       }
       return { contextSnapshot };
     })();

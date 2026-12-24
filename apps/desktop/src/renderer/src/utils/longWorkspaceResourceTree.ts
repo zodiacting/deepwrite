@@ -620,7 +620,20 @@ export function projectLongWorkspaceNavigation(
   );
 
   const counts = book.navigation.counts;
+  const fusionSelection: LongWorkspaceSelection = {
+    ...createLongRootSelection(book, "plot_design"),
+    key: "root:plot-fusion",
+    title: t("plotFusion"),
+    breadcrumbs: [book.title, t("plotFusion")],
+    description: t("plotFusionDescription")
+  };
   return [
+    node(fusionSelection, {
+      nodeKey: "root:plot-fusion",
+      icon: "sparkles",
+      bookPlotFusionView: true,
+      selectableBranch: true
+    }),
     node(createLongRootSelection(book, "worldbuilding"), {
       icon: "globe",
       badge: String(counts.worldbuildingCategories),

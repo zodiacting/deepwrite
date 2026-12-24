@@ -1,4 +1,8 @@
 export default {
+  plotFusion: "Plot Fusion",
+  plotFusionDescription:
+    "Organize source plots, style anchors, and linked cards inside this work.",
+
   longWorldbuildingSync: {
     theWorldbuildingContentResponseDoesNotMatchTheRequest:
       "The worldbuilding content response does not match the request.",

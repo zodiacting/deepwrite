@@ -235,6 +235,7 @@ export interface LongTreeItemTarget {
 
 export type LongTreeItemAction = "move-up" | "move-down" | "delete";
 
+export type BookResourceAction = BookResourceDialogMode | "adapt-script";
 export type BookResourceDialogMode =
   | "manage-structure"
   | "rename"
@@ -260,6 +261,10 @@ export interface ResourceTreeNode {
   expertSectionId?: string;
   /** Identifies a short/script character item represented by this node. */
   characterItemId?: string;
+  /** Identifies an independent short/script plot card. */
+  plotItemId?: string;
+  /** Marks a synthetic view node that opens the native fusion workspace. */
+  bookPlotFusionView?: boolean;
   /** Enabled short/script plot stage represented by this row. */
   plotStageId?: string;
   /** Marks the selectable character directory in list mode. */
@@ -269,6 +274,7 @@ export interface ResourceTreeNode {
   /** The paired character-state editor document for a draft section node. */
   characterStateDocumentId?: string;
   categoryTag?: string;
+  workspaceId?: string;
   badge?: string;
   muted?: boolean;
   readOnly?: boolean;
@@ -343,6 +349,9 @@ export interface WorkspaceDocument {
   shortAgentId?: WorkspaceAgentId;
   expertSectionId?: string;
   characterItemId?: string;
+  plotItemId?: string;
+  /** Synthetic view-only document; it is never saved as catalog content. */
+  bookPlotFusionView?: boolean;
   /** Enabled short/script plot stage represented by this row. */
   plotStageId?: string;
   characterItemOrder?: number;

@@ -75,12 +75,15 @@ async function mount(saved = false, packBound = false) {
       plot: { chapterCards: Array(8) }
     }
   }));
-  vi.stubGlobal("window", {
-    maomaoxiezuo: {
-      catalog: { readDocument, saveDocument },
-      long: { getWorkspaceIndex }
-    }
-  });
+  vi.stubGlobal(
+    "window",
+    Object.assign(new EventTarget(), {
+      maomaoxiezuo: {
+        catalog: { readDocument, saveDocument },
+        long: { getWorkspaceIndex }
+      }
+    })
+  );
   const controller = {
     isBusy: ref(false),
     hasPendingEditReview: ref(false),

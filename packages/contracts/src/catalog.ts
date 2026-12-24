@@ -42,6 +42,25 @@ import {
   CatalogReadWritingContextCommandEnvelopeSchema,
   CatalogWriteWritingContextCommandEnvelopeSchema
 } from "./writing-context";
+import {
+  BOOK_PLOT_OVERVIEW_DOCUMENT_ID,
+  BOOK_PLOT_OVERVIEW_TITLE,
+  BookPlotStructureSchema,
+  LEGACY_BOOK_PLOT_OVERVIEW_TITLE,
+  createDefaultBookPlotStructure,
+  type BookPlotStructure
+} from "./catalog/plot-structure";
+export {
+  BOOK_PLOT_OVERVIEW_DOCUMENT_ID,
+  BOOK_PLOT_OVERVIEW_TITLE,
+  BookPlotFormatSchema,
+  BookPlotItemSchema,
+  BookPlotStructureSchema,
+  createDefaultBookPlotStructure,
+  type BookPlotFormat,
+  type BookPlotItem,
+  type BookPlotStructure
+} from "./catalog/plot-structure";
 
 const CatalogIdSchema = z.string().trim().min(1).max(512);
 const CatalogTitleSchema = z.string().trim().min(1).max(256);
@@ -137,7 +156,7 @@ export const SCRIPT_BOOK_GENRES = [
   "追妻",
   "科幻",
   "悬疑",
-  "其他"
+  "都市逆袭", "甜宠", "古装权谋", "重生穿越", "家庭伦理", "复仇爽剧", "玄幻修仙", "末日生存", "系统脑洞", "喜剧", "青春校园", "其他"
 ] as const;
 export const ScriptBookGenreSchema = z.enum(SCRIPT_BOOK_GENRES);
 export type ScriptBookGenre = z.infer<typeof ScriptBookGenreSchema>;
@@ -528,6 +547,7 @@ export const CatalogDraftSectionSchema = z
   .object({
     id: DraftSectionIdSchema,
     title: DraftSectionTitleSchema,
+    season: z.number().int().min(1).max(500).optional(),
     wordCountRequirement: z.string().max(1_000),
     body: CatalogDocumentSchema,
     characterState: CatalogDocumentSchema,
@@ -607,7 +627,7 @@ export const CatalogDraftDirectorySchema = z
   .object({
     id: z.literal(CATALOG_DRAFT_DIRECTORY_ID),
     title: CatalogTitleSchema,
-    sections: z.array(CatalogDraftSectionSchema).min(1).max(100),
+    sections: z.array(CatalogDraftSectionSchema).min(1).max(500),
     createdAt: TimestampSchema,
     updatedAt: TimestampSchema
   })
@@ -713,6 +733,7 @@ export const CurrentShortBookSchema = z.object({
   linkedMaterialIdsByKind: LinkedMaterialIdsByKindSchema,
   linkedSkillIdsByKind: LinkedSkillIdsByKindSchema,
   characterStructure: BookCharacterStructureSchema,
+  plotStructure: BookPlotStructureSchema,
   plotStages: BookPlotStagesSchema,
   documents: z.array(CatalogDocumentSchema),
   draft: CatalogDraftDirectorySchema,
@@ -723,11 +744,13 @@ export const CurrentShortBookSchema = z.object({
 const LegacyShortBookSchema = CurrentShortBookSchema.omit({
   draft: true,
   plotStages: true,
-  characterStructure: true
+  characterStructure: true,
+  plotStructure: true
 });
 const V2ShortBookSchema = CurrentShortBookSchema.omit({
   plotStages: true,
-  characterStructure: true
+  characterStructure: true,
+  plotStructure: true
 });
 
 export const CurrentScriptBookSchema = z.object({
@@ -740,6 +763,7 @@ export const CurrentScriptBookSchema = z.object({
   linkedMaterialIdsByKind: LinkedMaterialIdsByKindSchema,
   linkedSkillIdsByKind: LinkedSkillIdsByKindSchema,
   characterStructure: BookCharacterStructureSchema,
+  plotStructure: BookPlotStructureSchema,
   plotStages: BookPlotStagesSchema,
   documents: z.array(CatalogDocumentSchema),
   draft: CatalogDraftDirectorySchema,
@@ -749,7 +773,8 @@ export const CurrentScriptBookSchema = z.object({
 });
 const V2ScriptBookSchema = CurrentScriptBookSchema.omit({
   plotStages: true,
-  characterStructure: true
+  characterStructure: true,
+  plotStructure: true
 });
 
 function migrateLegacyShortBook(value: unknown): unknown {
@@ -876,6 +901,65 @@ function migrateMissingCharacterStructure(value: unknown): unknown {
   };
 }
 
+function migrateMissingPlotStructure(value: unknown): unknown {
+  if (!value || typeof value !== "object" || "plotStructure" in value) {
+    return value;
+  }
+  const record = value as Record<string, unknown>;
+  const documents = Array.isArray(record.documents) ? record.documents : [];
+  const hasOverview = documents.some(
+    (document) =>
+      document &&
+      typeof document === "object" &&
+      (document as { id?: unknown }).id === BOOK_PLOT_OVERVIEW_DOCUMENT_ID
+  );
+  return {
+    ...record,
+    plotStructure: createDefaultBookPlotStructure("text"),
+    documents: hasOverview
+      ? documents
+      : [
+          ...documents,
+          {
+            id: BOOK_PLOT_OVERVIEW_DOCUMENT_ID,
+            title: LEGACY_BOOK_PLOT_OVERVIEW_TITLE,
+            content: "",
+            createdAt: record.createdAt,
+            updatedAt: record.updatedAt
+          }
+        ]
+  };
+}
+
+function migrateLegacyPlotOverviewTitle(value: unknown): unknown {
+  if (!value || typeof value !== "object") return value;
+  const record = value as Record<string, unknown>;
+  const structure = record.plotStructure;
+  if (
+    !structure ||
+    typeof structure !== "object" ||
+    (structure as { format?: unknown }).format !== "list" ||
+    !Array.isArray(record.documents)
+  ) {
+    return value;
+  }
+  let changed = false;
+  const documents = record.documents.map((document) => {
+    if (
+      !document ||
+      typeof document !== "object" ||
+      (document as { id?: unknown }).id !== BOOK_PLOT_OVERVIEW_DOCUMENT_ID ||
+      (document as { title?: unknown }).title !==
+        LEGACY_BOOK_PLOT_OVERVIEW_TITLE
+    ) {
+      return document;
+    }
+    changed = true;
+    return { ...document, title: BOOK_PLOT_OVERVIEW_TITLE };
+  });
+  return changed ? { ...record, documents } : value;
+}
+
 function migrateLegacyCharacterOverviewTitle(value: unknown): unknown {
   if (!value || typeof value !== "object") return value;
   const record = value as Record<string, unknown>;
@@ -910,10 +994,14 @@ function migrateLegacyCharacterOverviewTitle(value: unknown): unknown {
 }
 
 function migrateBook(value: unknown): unknown {
-  return migrateLegacyCharacterOverviewTitle(
-    migrateMissingCharacterStructure(
-      migrateBookPlotStageEnabled(
-        migrateMissingPlotStages(migrateLegacyShortBook(value))
+  return migrateLegacyPlotOverviewTitle(
+    migrateLegacyCharacterOverviewTitle(
+      migrateMissingPlotStructure(
+        migrateMissingCharacterStructure(
+          migrateBookPlotStageEnabled(
+            migrateMissingPlotStages(migrateLegacyShortBook(value))
+          )
+        )
       )
     )
   );
@@ -964,9 +1052,62 @@ function validateCharacterStructureDocuments(
   }
 }
 
+function validatePlotStructureDocuments(
+  book: {
+    plotStructure: BookPlotStructure;
+    plotStages: ReadonlyArray<{ id: string; title: string }>;
+    documents: ReadonlyArray<{ id: string; title: string }>;
+  },
+  context: z.core.$RefinementCtx<unknown>
+): void {
+  const overview = book.documents.find(
+    ({ id }) => id === BOOK_PLOT_OVERVIEW_DOCUMENT_ID
+  );
+  if (!overview) {
+    context.addIssue({
+      code: "custom",
+      path: ["plotStructure"],
+      message: "Plot structure must reference the plot overview document."
+    });
+    return;
+  }
+  if (book.plotStructure.format !== "list") return;
+  if (overview.title !== BOOK_PLOT_OVERVIEW_TITLE) {
+    context.addIssue({
+      code: "custom",
+      path: ["documents"],
+      message: "List plot structure must use the fixed overview title."
+    });
+  }
+  for (const [index, item] of book.plotStructure.items.entries()) {
+    if (book.plotStages.some(({ id }) => id === item.id)) {
+      context.addIssue({
+        code: "custom",
+        path: ["plotStructure", "items", index, "id"],
+        message: `Plot item ${item.id} cannot use a plot stage id.`
+      });
+    }
+    const document = book.documents.find(({ id }) => id === item.id);
+    if (!document) {
+      context.addIssue({
+        code: "custom",
+        path: ["plotStructure", "items", index, "id"],
+        message: `Plot item ${item.id} must reference a book document.`
+      });
+    } else if (document.title !== item.title) {
+      context.addIssue({
+        code: "custom",
+        path: ["plotStructure", "items", index, "title"],
+        message: `Plot item ${item.id} title must match its document title.`
+      });
+    }
+  }
+}
+
 function validatePlotStageDocuments(
   book: {
     plotStages: ReadonlyArray<{ id: string; title: string }>;
+    plotStructure?: BookPlotStructure;
     documents: ReadonlyArray<{ id: string; title: string }>;
   },
   context: z.core.$RefinementCtx<unknown>
@@ -981,7 +1122,14 @@ function validatePlotStageDocuments(
         path: ["plotStages", index, "id"],
         message: `Plot stage ${stage.id} must reference a book document.`
       });
-    } else if (document.title !== stage.title) {
+    } else if (
+      document.title !== stage.title &&
+      !(
+        stage.id === BOOK_PLOT_OVERVIEW_DOCUMENT_ID &&
+        book.plotStructure?.format === "list" &&
+        document.title === BOOK_PLOT_OVERVIEW_TITLE
+      )
+    ) {
       context.addIssue({
         code: "custom",
         path: ["plotStages", index, "title"],
@@ -1017,8 +1165,16 @@ function validateUniqueBookDocumentIds(
 export const ShortBookSchema = z
   .preprocess(migrateBook, CurrentShortBookSchema)
   .superRefine((book, context) => {
+    if (book.draft.sections.length > 100) {
+      context.addIssue({
+        code: "custom",
+        path: ["draft", "sections"],
+        message: "Short books may contain at most 100 sections."
+      });
+    }
     validateUniqueBookDocumentIds(book, context);
     validateCharacterStructureDocuments(book, context);
+    validatePlotStructureDocuments(book, context);
     validatePlotStageDocuments(book, context);
   });
 export type ShortBook = z.infer<typeof ShortBookSchema>;
@@ -1028,6 +1184,7 @@ export const ScriptBookSchema = z
   .superRefine((book, context) => {
     validateUniqueBookDocumentIds(book, context);
     validateCharacterStructureDocuments(book, context);
+    validatePlotStructureDocuments(book, context);
     validatePlotStageDocuments(book, context);
   });
 export type ScriptBook = z.infer<typeof ScriptBookSchema>;
@@ -1041,8 +1198,16 @@ export const CurrentBookSchema = z.discriminatedUnion("bookType", [
 export const BookSchema = z
   .preprocess(migrateBook, CurrentBookSchema)
   .superRefine((book, context) => {
+    if (book.bookType === "short" && book.draft.sections.length > 100) {
+      context.addIssue({
+        code: "custom",
+        path: ["draft", "sections"],
+        message: "Short books may contain at most 100 sections."
+      });
+    }
     validateUniqueBookDocumentIds(book, context);
     validateCharacterStructureDocuments(book, context);
+    validatePlotStructureDocuments(book, context);
     validatePlotStageDocuments(book, context);
   });
 export type Book = z.infer<typeof BookSchema>;
@@ -1221,6 +1386,7 @@ export const BookProjectDraftSectionManifestSchema = z
   .object({
     id: DraftSectionIdSchema,
     title: DraftSectionTitleSchema,
+    season: z.number().int().min(1).max(500).optional(),
     wordCountRequirement: z.string().max(1_000),
     body: BookProjectDocumentManifestSchema,
     characterState: BookProjectDocumentManifestSchema,
@@ -1271,7 +1437,7 @@ export const BookProjectDraftDirectoryManifestSchema = z
   .object({
     id: z.literal(CATALOG_DRAFT_DIRECTORY_ID),
     title: CatalogTitleSchema,
-    sections: z.array(BookProjectDraftSectionManifestSchema).min(1).max(100),
+    sections: z.array(BookProjectDraftSectionManifestSchema).min(1).max(500),
     createdAt: TimestampSchema,
     updatedAt: TimestampSchema
   })
@@ -1388,10 +1554,50 @@ export const V3BookProjectManifestSchema = z
   });
 export type V3BookProjectManifest = z.infer<typeof V3BookProjectManifestSchema>;
 
-const CurrentBookProjectManifestSharedShape = {
+const V4BookProjectManifestSharedShape = {
   ...V2BookProjectManifestSharedShape,
   schemaVersion: z.literal(4),
   characterStructure: BookCharacterStructureSchema,
+  plotStages: BookPlotStagesSchema
+} as const;
+
+const V4ShortBookProjectManifestObjectSchema = z
+  .object({
+    ...V4BookProjectManifestSharedShape,
+    bookType: z.literal("short"),
+    genre: ShortBookGenreSchema
+  })
+  .strict();
+
+const V4ScriptBookProjectManifestObjectSchema = z
+  .object({
+    adaptationSource: ScriptAdaptationSourceSchema.optional(),
+    ...V4BookProjectManifestSharedShape,
+    bookType: z.literal("script"),
+    genre: ScriptBookGenreSchema
+  })
+  .strict();
+
+export const V4BookProjectManifestSchema = z
+  .preprocess(
+    migrateBookPlotStageEnabled,
+    z.discriminatedUnion("bookType", [
+      V4ShortBookProjectManifestObjectSchema,
+      V4ScriptBookProjectManifestObjectSchema
+    ])
+  )
+  .superRefine((manifest, context) => {
+    validateUniqueBookManifestFiles(manifest, context);
+    validateCharacterStructureManifestFiles(manifest, context);
+    validatePlotStageManifestFiles(manifest, context);
+  });
+export type V4BookProjectManifest = z.infer<typeof V4BookProjectManifestSchema>;
+
+const CurrentBookProjectManifestSharedShape = {
+  ...V2BookProjectManifestSharedShape,
+  schemaVersion: z.literal(5),
+  characterStructure: BookCharacterStructureSchema,
+  plotStructure: BookPlotStructureSchema,
   plotStages: BookPlotStagesSchema
 } as const;
 
@@ -1478,9 +1684,63 @@ function validateCharacterStructureManifestFiles(
   validateCharacterStructureDocuments(manifest, context);
 }
 
+function validatePlotStructureManifestFiles(
+  manifest: {
+    plotStructure: BookPlotStructure;
+    plotStages: ReadonlyArray<{ id: string; title: string }>;
+    documents: ReadonlyArray<{ id: string; title: string }>;
+  },
+  context: z.core.$RefinementCtx<unknown>
+): void {
+  const overview = manifest.documents.find(
+    ({ id }) => id === BOOK_PLOT_OVERVIEW_DOCUMENT_ID
+  );
+  if (!overview) {
+    context.addIssue({
+      code: "custom",
+      path: ["plotStructure"],
+      message: "Plot structure must reference the plot overview document."
+    });
+    return;
+  }
+  if (manifest.plotStructure.format !== "list") return;
+  if (overview.title !== BOOK_PLOT_OVERVIEW_TITLE) {
+    context.addIssue({
+      code: "custom",
+      path: ["documents"],
+      message: "List plot structure must use the fixed overview title."
+    });
+  }
+  for (const [index, item] of manifest.plotStructure.items.entries()) {
+    if (manifest.plotStages.some(({ id }) => id === item.id)) {
+      context.addIssue({
+        code: "custom",
+        path: ["plotStructure", "items", index, "id"],
+        message: `Plot item ${item.id} cannot use a plot stage id.`
+      });
+    }
+    const document = manifest.documents.find(({ id }) => id === item.id);
+    if (!document) {
+      context.addIssue({
+        code: "custom",
+        path: ["plotStructure", "items", index, "id"],
+        message: `Plot item ${item.id} must reference a book document.`
+      });
+    } else if (document.title !== item.title) {
+      context.addIssue({
+        code: "custom",
+        path: ["plotStructure", "items", index, "title"],
+        message: `Plot item ${item.id} title must match its document title.`
+      });
+    }
+  }
+}
+
 function preprocessBookProjectManifestPlotStages(value: unknown): unknown {
-  return migrateLegacyCharacterOverviewTitle(
-    migrateBookPlotStageEnabled(value)
+  return migrateLegacyPlotOverviewTitle(
+    migrateMissingPlotStructure(
+      migrateLegacyCharacterOverviewTitle(migrateBookPlotStageEnabled(value))
+    )
   );
 }
 
@@ -1492,6 +1752,7 @@ export const CurrentShortBookProjectManifestSchema = z
   .superRefine((manifest, context) => {
     validateUniqueBookManifestFiles(manifest, context);
     validateCharacterStructureManifestFiles(manifest, context);
+    validatePlotStructureManifestFiles(manifest, context);
     validatePlotStageManifestFiles(manifest, context);
   });
 export type CurrentShortBookProjectManifest = z.infer<
@@ -1506,6 +1767,7 @@ export const ScriptBookProjectManifestSchema = z
   .superRefine((manifest, context) => {
     validateUniqueBookManifestFiles(manifest, context);
     validateCharacterStructureManifestFiles(manifest, context);
+    validatePlotStructureManifestFiles(manifest, context);
     validatePlotStageManifestFiles(manifest, context);
   });
 export const CurrentScriptBookProjectManifestSchema =
@@ -1526,6 +1788,7 @@ export const CurrentBookProjectManifestSchema = z
   .superRefine((manifest, context) => {
     validateUniqueBookManifestFiles(manifest, context);
     validateCharacterStructureManifestFiles(manifest, context);
+    validatePlotStructureManifestFiles(manifest, context);
     validatePlotStageManifestFiles(manifest, context);
   });
 export type CurrentBookProjectManifest = z.infer<
@@ -1534,6 +1797,7 @@ export type CurrentBookProjectManifest = z.infer<
 
 export const BookProjectManifestSchema = z.union([
   CurrentBookProjectManifestSchema,
+  V4BookProjectManifestSchema,
   V3BookProjectManifestSchema,
   V2BookProjectManifestSchema,
   LegacyBookProjectManifestSchema
@@ -1604,6 +1868,7 @@ export type SkillGroupProjectManifest = z.infer<
 
 export const CatalogProjectManifestSchema = z.union([
   CurrentBookProjectManifestSchema,
+  V4BookProjectManifestSchema,
   V3BookProjectManifestSchema,
   V2BookProjectManifestSchema,
   LegacyBookProjectManifestSchema,
@@ -1765,8 +2030,7 @@ export const CatalogSnapshotSchema = z
           !globalIds.has(stage.id) &&
           !(
             book.bookType === "script" &&
-            book.adaptationSource &&
-            isScriptAdaptationStageId(stage.id)
+            (stage.id === "adaptation_progress" || (book.adaptationSource && isScriptAdaptationStageId(stage.id)))
           )
         ) {
           context.addIssue({
@@ -1814,6 +2078,7 @@ const CatalogIndexDraftSectionSchema = z
   .object({
     id: DraftSectionIdSchema,
     title: DraftSectionTitleSchema,
+    season: z.number().int().min(1).max(500).optional(),
     wordCountRequirement: z.string().max(1_000),
     body: CatalogIndexDocumentSchema,
     characterState: CatalogIndexDocumentSchema,
@@ -1826,7 +2091,7 @@ const CatalogIndexDraftDirectorySchema = z
   .object({
     id: z.literal(CATALOG_DRAFT_DIRECTORY_ID),
     title: CatalogTitleSchema,
-    sections: z.array(CatalogIndexDraftSectionSchema).min(1).max(100),
+    sections: z.array(CatalogIndexDraftSectionSchema).min(1).max(500),
     createdAt: TimestampSchema,
     updatedAt: TimestampSchema
   })
@@ -1842,10 +2107,20 @@ const CatalogIndexScriptBookSchema = CurrentScriptBookSchema.extend({
   draft: CatalogIndexDraftDirectorySchema
 }).strict();
 
-export const CatalogIndexBookSchema = z.discriminatedUnion("bookType", [
-  CatalogIndexShortBookSchema,
-  CatalogIndexScriptBookSchema
-]);
+export const CatalogIndexBookSchema = z
+  .discriminatedUnion("bookType", [
+    CatalogIndexShortBookSchema,
+    CatalogIndexScriptBookSchema
+  ])
+  .superRefine((book, context) => {
+    if (book.bookType === "short" && book.draft.sections.length > 100) {
+      context.addIssue({
+        code: "custom",
+        path: ["draft", "sections"],
+        message: "Short books may contain at most 100 sections."
+      });
+    }
+  });
 export type CatalogIndexBook = z.infer<typeof CatalogIndexBookSchema>;
 
 export const CatalogIndexMaterialEntrySchema = MaterialEntrySchema.extend({
@@ -2109,6 +2384,55 @@ export const MutatePlotStructureInputSchema = z
   .strict();
 export type MutatePlotStructureInput = z.infer<
   typeof MutatePlotStructureInputSchema
+>;
+
+export const BookPlotStructureMutationSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("upgradeToList") }).strict(),
+  z
+    .object({
+      type: z.literal("createItem"),
+      title: CatalogTitleSchema,
+      itemId: CatalogIdSchema.optional()
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("updateItem"),
+      itemId: CatalogIdSchema,
+      title: CatalogTitleSchema
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("moveItem"),
+      itemId: CatalogIdSchema,
+      direction: z.enum(["up", "down"])
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("reorderItem"),
+      itemId: CatalogIdSchema,
+      anchorId: CatalogIdSchema,
+      position: z.enum(["before", "after"])
+    })
+    .strict(),
+  z.object({ type: z.literal("deleteItem"), itemId: CatalogIdSchema }).strict()
+]);
+export type BookPlotStructureMutation = z.infer<
+  typeof BookPlotStructureMutationSchema
+>;
+
+export const MutateBookPlotStructureInputSchema = z
+  .object({
+    bookId: CatalogIdSchema,
+    baseProjectRevision: z.number().int().nonnegative(),
+    force: z.boolean().optional(),
+    mutation: BookPlotStructureMutationSchema
+  })
+  .strict();
+export type MutateBookPlotStructureInput = z.infer<
+  typeof MutateBookPlotStructureInputSchema
 >;
 
 export const CharacterStructureMutationSchema = z.discriminatedUnion("type", [
@@ -2833,7 +3157,12 @@ export const CatalogPrepareScriptAdaptationCommandEnvelopeSchema =
 export const CatalogPrepareScriptAdaptationAtWorkspaceCommandEnvelopeSchema =
   EnvelopeBaseSchema.extend({
     type: z.literal("catalog.prepareScriptAdaptationAtWorkspace"),
-    payload: z.object({ bookId: CatalogIdSchema, workspaceDirectory: z.string().min(1).max(4096) }).strict()
+    payload: z
+      .object({
+        bookId: CatalogIdSchema,
+        workspaceDirectory: z.string().min(1).max(4096)
+      })
+      .strict()
   });
 
 export const CatalogUpdateBookCommandEnvelopeSchema = EnvelopeBaseSchema.extend(
@@ -2847,6 +3176,12 @@ export const CatalogMutatePlotStructureCommandEnvelopeSchema =
   EnvelopeBaseSchema.extend({
     type: z.literal("catalog.mutatePlotStructure"),
     payload: MutatePlotStructureInputSchema
+  });
+
+export const CatalogMutateBookPlotStructureCommandEnvelopeSchema =
+  EnvelopeBaseSchema.extend({
+    type: z.literal("catalog.mutateBookPlotStructure"),
+    payload: MutateBookPlotStructureInputSchema
   });
 
 export const CatalogMutateCharacterStructureCommandEnvelopeSchema =
@@ -2976,10 +3311,12 @@ export const CatalogCommandEnvelopeSchema =
     CatalogCreateLibraryAtPathCommandEnvelopeSchema,
     CatalogCreateLibraryGroupAtPathCommandEnvelopeSchema,
     CatalogOpenProjectAtPathCommandEnvelopeSchema,
-    CatalogPrepareScriptAdaptationCommandEnvelopeSchema,    CatalogPrepareScriptAdaptationAtWorkspaceCommandEnvelopeSchema,
+    CatalogPrepareScriptAdaptationCommandEnvelopeSchema,
+    CatalogPrepareScriptAdaptationAtWorkspaceCommandEnvelopeSchema,
     CatalogUpdateBookCommandEnvelopeSchema,
     CatalogMutatePlotStructureCommandEnvelopeSchema,
     CatalogMutateCharacterStructureCommandEnvelopeSchema,
+    CatalogMutateBookPlotStructureCommandEnvelopeSchema,
     CatalogUpdateLibraryGroupCommandEnvelopeSchema,
     CatalogDeleteBookCommandEnvelopeSchema,
     CatalogSaveDocumentCommandEnvelopeSchema,

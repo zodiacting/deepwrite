@@ -12,6 +12,7 @@ export function buildSettingsFeatureModule(
     initialCategory: options.view.settingsInitialCategory.value,
     permissionMode: settingsStore.generalSettings.permissionMode,
     autoSaveEnabled: settingsStore.editorAutoSaveEnabled,
+    stateExtractionModelId: settingsStore.generalSettings.stateExtractionModelId,
     versionHistoryEnabled: settingsStore.generalSettings.versionHistoryEnabled,
     language: settingsStore.generalSettings.language,
     showContextUsage: settingsStore.generalSettings.showContextUsage,

@@ -469,7 +469,7 @@ export default {
     novelDeleted: "已删除导入的长篇。",
     novelDeleteFailed: "删除导入的长篇失败。",
     novelLoadFailed: "加载已导入长篇失败。",
-    importTxt: "导入 TXT",
+    importTxt: "导入 TXT / DOCX / PDF",
     managePresets: "预设管理",
     chapterCorrectionFailed: "章节校正失败。",
     importAndCorrect: "导入与校正",

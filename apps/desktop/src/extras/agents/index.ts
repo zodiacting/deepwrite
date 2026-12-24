@@ -10,14 +10,21 @@ import {
   resolveTransformationTask
 } from "./long-book-transformation/commands";
 import type { BrowserWindow, Dialog } from "electron";
-import type { CommandEnvelope, CommandResult } from "@maomaoxiezuo/contracts";
+import type {
+  CommandEnvelope,
+  CommandResult,
+  PlotFusionBlock
+} from "@maomaoxiezuo/contracts";
 import { ExtrasAgentConfigStore } from "./config-store";
 import { runExtrasAgent, type ExtrasAgentRunDependencies } from "./run-service";
 import { handleLongBookSourceCommands } from "./sources/long-book-source-commands";
 import { handleShortBookSourceCommands } from "./sources/short-book-source-commands";
 import { PlotFusionSessionStore } from "./plot-fusion/session-store";
 import { handlePlotFusionCommands } from "./plot-fusion/commands";
-import { PlotFusionSourceReader } from "./plot-fusion/source-reader";
+import {
+  PlotFusionSourceReader,
+  type PlotFusionSourcePreview
+} from "./plot-fusion/source-reader";
 import {
   PlotFusionReferenceLibrary,
   type AuthService
@@ -94,6 +101,25 @@ export function createExtrasAgentService(
   registerPlotFusionRuntimeCache(plotFusionLibrary);
   return {
     configStore,
+    listLegacyPlotFusionSessions: () => plotFusionStore.listSessions(),
+    getLegacyPlotFusionSession: (sessionId: string) =>
+      plotFusionStore.getSession(sessionId),
+    previewBookPlotFusionBlock(
+      context: Pick<
+        ExtrasAgentCommandContext,
+        "core" | "getWorkspaceDirectory"
+      >,
+      block: PlotFusionBlock
+    ): Promise<PlotFusionSourcePreview> {
+      return new PlotFusionSourceReader(
+        context,
+        plotFusionLibrary
+      ).previewBlock({
+        sourceRef: block.sourceRef,
+        title: block.title,
+        summary: block.summary
+      });
+    },
     async handle(
       context: ExtrasAgentCommandContext,
       command: CommandEnvelope
@@ -103,7 +129,6 @@ export function createExtrasAgentService(
           {
             ...context,
             configStore: () => configStore,
-            plotFusionStore,
             plotFusionReader: new PlotFusionSourceReader(
               context,
               plotFusionLibrary

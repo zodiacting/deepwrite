@@ -2,7 +2,7 @@ export default {
   storyBlockLibrary: "剧情块库",
   smartFusion: "智能融梗",
   incubator: "创意孵化器",
-  writingGuide: "写作引导",
+  writingGuide: "创作预设与技能",
   cloudSkills: "云端技能库",
   brandName: "毛毛写作",
   enableMoreFeatures: "启用其他功能",

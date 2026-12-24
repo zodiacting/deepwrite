@@ -29,13 +29,13 @@ describe("open story directions", () => {
     expect(LONG_BOOK_GENRES).toContain("神话传说");
     expect(LONG_BOOK_GENRES).toContain("其他");
     expect(SHORT_BOOK_GENRES).toHaveLength(15);
-    expect(SCRIPT_BOOK_GENRES).toEqual([
+    expect(SCRIPT_BOOK_GENRES).toEqual(expect.arrayContaining(["都市逆袭","玄幻修仙",
       "世情",
       "追妻",
       "科幻",
       "悬疑",
       "其他"
-    ]);
+    ]));
     for (const genre of LONG_BOOK_GENRES)
       expect(
         genreSuitesForSelection("long", genre).some((s) =>

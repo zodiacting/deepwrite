@@ -16,10 +16,6 @@ import { resolveModelRunSettings } from "../../main/model-run-settings";
 import { createUsageRunContext } from "../../main/usage-observation";
 import { prepareExtrasTask, type ExtrasTaskResolution } from "./task-resolver";
 import { decompositionModelCapacity } from "./long-book-decomposition/model-capacity";
-import {
-  awaitFusionAcceptance,
-  PlotFusionTransaction
-} from "./plot-fusion/transaction";
 import type {
   ExtrasAgentRunDependencies,
   ExtrasAgentRunCommand
@@ -51,6 +47,12 @@ export async function runExtrasAgent(
   deps: ExtrasAgentRunDependencies,
   command: ExtrasAgentRunCommand
 ): Promise<CommandResult> {
+  if (command.payload.task.agentId === "plot-fusion")
+    return rejected(
+      command,
+      "旧版独立融梗会话已下线，请在创作空间的融梗编排中继续，或迁移历史会话。",
+      "extras_agent.plot_fusion_retired"
+    );
   const { correlationId } = command.context;
   const { task, conversation, sessionId } = command.payload;
   const ownerId = conversation ? createId("prompt") : command.id;
@@ -92,7 +94,6 @@ export async function runExtrasAgent(
       "agent.session_busy"
     );
   }
-  let finishAcceptance: (() => void) | undefined;
   let resolution: ExtrasTaskResolution | undefined;
   let acceptedRun = false;
   let keepOwnership = false;
@@ -168,13 +169,7 @@ export async function runExtrasAgent(
       ...(thinkingLevel ? { thinkingLevel } : {}),
       ...(temperature !== undefined ? { temperature } : {}),
       task: resolution.task,
-      ...(conversation
-        ? {
-            conversation: resolution.plotFusionPendingTurn?.turn.rebuiltContext
-              ? { ...conversation, historyMode: "replace" as const }
-              : conversation
-          }
-        : {}),
+      ...(conversation ? { conversation } : {}),
       ...compaction
     };
     const usageContext = createUsageRunContext(
@@ -189,12 +184,6 @@ export async function runExtrasAgent(
         context: command.context
       })
     );
-    if (resolution.plotFusionPendingTurn)
-      finishAcceptance = awaitFusionAcceptance(
-        deps.activeRuns,
-        sessionId,
-        correlationId
-      );
     keepOwnership = true;
     const result = await deps.requestAgent(internalCommand);
     if (result.status !== "accepted") {
@@ -232,13 +221,6 @@ export async function runExtrasAgent(
         ...(resolution.transformation
           ? { transformation: resolution.transformation }
           : {}),
-        ...(resolution.plotFusionPendingTurn
-          ? {
-              plotFusion: new PlotFusionTransaction(
-                resolution.plotFusionPendingTurn
-              )
-            }
-          : {}),
         ...(resolution.decompositionJobId
           ? {
               decompositionJobId: resolution.decompositionJobId,
@@ -257,7 +239,6 @@ export async function runExtrasAgent(
       error instanceof Error ? error.message : "启动智能体失败。"
     );
   } finally {
-    finishAcceptance?.();
     if (!acceptedRun && resolution?.transformation)
       await deps.cancelTransformation?.(resolution);
     if (!acceptedRun && resolution?.decompositionJobId)

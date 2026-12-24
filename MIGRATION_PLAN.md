@@ -2277,3 +2277,59 @@ M vitest.config.ts
 - **实现**：`fusion-reference-package.mjs` 为跨章事件卡生成每涉章完整范围、逐章正文摘要和完整章节数标记，并保留事件锚点的章序排序依据；`plotFusionTree.ts` 与双语提示将「整章全文」预览视为原文正文。单章事件/选段/摘句规则不扩大。`AGENTS.md`、发布 README 与 Web 迁移账本记下此约束。
 - **验证**：定向测试覆盖跨章完整范围、码点/哈希、章节顺序与 Reader 拼接；当前 staging 45 本、20,033 章、21,853 个匹配剧情卡，559 个跨章块有 1,864 个完整章范围，4 项未匹配（低于既有 2% 发布阈值）。`fusion-reference:publish --dry-run --version 1.1.0` 已通过；定向测试 3 套件 / 36 项、类型检查、i18n、Renderer boundary、改动范围 ESLint、Prettier 与 `git diff --check` 通过。
 - **线上状态与回滚**：先中断旧上传进程并核对旧 manifest 为 `1.0.2 / releaseSeq 3`；随后 `pnpm fusion-reference:publish --version 1.1.0` 成功切换为 `1.1.0 / releaseSeq 4`。发布器对 20,079 个对象逐项回读 SHA-256，通过后才切换 manifest；另行认证回读新 manifest、45 本目录和索引，抽样确认「整章全文」卡的 3 个范围均从码点 0 覆盖至章节末端且哈希与章节摘要相同，匿名 GET 对目录、索引、正文对象均为 403。旧 `1.0.2 / seq 3` 对象未删除，仍可通过 manifest 回退。
+
+## 2026-12-23 剧情块库 · 官方参考书库与用户本地剧情块统一浏览入口（桌面候选，未发布）
+
+- **任务契约**：剧情块库分为「我的剧情块」与「官方参考书库」两个来源入口；我的剧情块只列用户从本地导入/拆解形成的剧情块集，官方书目只读且不复制到本地。移除融梗运行时内置精选书架；不改官方线上书目、云端发布器、授权规则、作品文件或现有契约/IPC，不新增依赖。
+- **调研与取舍**：先复核 `storyBlockLibrary` 本地剧情块集读写、`bookPlotFusion` 既有目录/章节/预览 API、Main 侧官方参考书 Reader 的账号/哈希校验，以及旧融梗来源序列化。复用已实现的目录刷新、`listSources`、官方书目 `listChapters` 和点击预览 `previewBlock`；不新造一套书目数据/API，也不把官方原文预载进 Renderer。对异步页面生命周期与测试按 Vue 3、Vitest 官方文档核查；该场景不需要引入第三方库。
+- **实现**：剧情块库新增官方书目页签，可搜索书目和剧情块标题/梗概/章节，按页浏览全部目录块；原文只在显式预览时读取。原「我的剧情块」导入、拆解、编辑及融梗操作不变。移除 `PlotFusionSourceReader` 对内置 shelf 的枚举和 `shelf.ts`；旧会话保存的短引仍可预览，旧 shelf 不再作为新来源列出。
+- **回归**：2 个定向 Vitest 套件 / 15 项通过，覆盖官方书目只读浏览、显式预览、81 块目录可分页到末条，以及新来源不再列出本地 shelf、历史保存摘句仍可预览。`pnpm typecheck`、`pnpm lint:i18n`、`pnpm lint:boundary`、改动范围 ESLint、Prettier、`git diff --check` 和默认桌面 `pnpm build` 均通过；构建的 Renderer 未产生 FusionDesk/旧精选书架 chunk，未匹配到 `source-scenes.json` 中抽样标题。构建数字涵盖整个工作树候选，不归因本功能。
+- **未完成/回滚**：连续浏览手感、窄窗可读性及真实账号下官方目录可用性仍须人工体验确认。变更只在本地工作树，不升级/安装发行包、不发布参考书库或同步用户数据；回滚时只撤本节剧情块库页签、官方浏览组件、本地 shelf runtime 移除和双语文案增量，保留工作树中其他已有改动。
+
+## 2026-12-23 长篇连续性与融梗 target 刷新修复（M1，本地工作树）
+
+- **任务契约**：修复 v5 `text_files_batch` 检查点账本投影没有结构化 `latestHandoff` 时，下一章状态卡漏读人物状态与交接文件的问题；统一长篇大纲/人物 target 标识；作者接受提案创建卡片后立即刷新融梗映射。保持 `@maomaoxiezuo/*`、`window.maomaoxiezuo`、既有授权边界与 Core 文件读取/原子写入路径，不改云端技能权限或引入依赖。
+- **复用与实现**：`drafting-context-prefetch.ts` 已通过既有授权 Core 只读桥传入长篇索引与 `long.readDocument` reader；`drafting-long-state.ts` 比较投影水位与最新 v5 批次 sequence，仅在投影缺失或落后时有预算地读取检查点 `handoff` / `characterState`。新大纲关联使用稳定 book id，新人物关联将文件 id 反解为 character id，同时继续识别旧存档的 `outline` sentinel。审批成功后发出本地 Renderer 事件，触发融梗树状态及短篇/剧本目录快照重读。
+- **回归与验证**：新增 v5 实际文件回读、target id 和审批刷新回归；7 个 Vitest 文件 / 37 项通过。`pnpm typecheck`、`pnpm lint:boundary`、`git diff --check` 通过。未运行全量测试/生产构建；作者连续创作体验留待人工 Gate。
+- **回滚**：只回退本节新增 M1 行为/测试和对应迁移文档增量；保留 M1 开始前 285 条既有工作树改动，尤其不恢复已删除的历史融梗界面或覆盖官方参考书库变更。
+
+## 2026-12-23 多书融梗主线骨架与本地速扫（M2，本地工作树）
+
+- **任务契约**：在 M1 之后支持全书默认及长篇卷/剧本季覆盖主线来源（含原创骨架），补齐来源身份和六类关系语义，阻止当前长篇自融，并给作者提供不调用模型、也不阻断保存的原文重合/专名提示。明确不新增 IPC/Preload 方法、依赖、Web 融梗入口或独立数据存储；不推进 M3 工作台布局。
+- **调研与取舍**：先检查现有 `BookPlotFusionState` v1、Core CAS 写入、既有 `plotFusion.listSources` / `bookPlotFusion.previewBlock` 读桥、Vue 计算属性及提案卡/编辑器定位路径。对照 [Vue computed 缓存语义](https://vuejs.org/guide/essentials/computed.html)、[Fuse.js 搜索选项](https://www.fusejs.io/api/options.html) 与 [MDN Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers)：Fuse 面向模糊查询，不能代替原文精确重合；Worker 可隔离 UI 线程，但会新增构建、消息传输和生命周期复杂度。本轮用零依赖 TypeScript 精确窗口匹配，在稳定来源数组上缓存索引、按来源去重窗口并聚合相同稿件范围，最多呈现 500 项并明示截断。Node v24 合成 100,000 字符来源首次扫描约 17.2 ms、缓存复扫约 1.4 ms；该微基准不代表 Electron 长篇输入体验。
+- **实现**：`BookPlotFusionState` v1 增加默认/卷季主书字段及兼容默认值；首次加块设置默认主书，状态栏可切换来源或原创骨架，树项呈现主/配、书名、章节。Main 的 corpus 和 tree prompt 均携带来源元信息，关系规则与 Inspector 说明一致；当前长篇 ID 由既有列表请求排除，前缀降级 warning 经 `session.prompt` 接受回执传至融梗状态栏。Inspector 移除分支前确认子节点数量。
+- **本地速扫**：从已启用块的核验预览和 `meta.characters` 读取内容，保留标点的连续 14 汉字精确窗口、源书/章节定位、手动禁用专名；按稿件区间聚合同一命中在多个来源的出处。提案卡及短篇/剧本/长篇编辑器显示可展开提示并派发选区定位，不改变保存审批、不调用 AI。事件通知对 SSR 安全降级为 no-op。
+- **验证与体验 Gate**：27 个定向 Vitest 文件 / 161 项，覆盖旧 JSON 兼容、主配标签、prefix 元信息/预算 warning、同书来源排除、精确标点、重复来源聚合、病态重复输入截断、定位事件及 SSR 提案渲染；另跑完整 typecheck、boundary、i18n、改动文件 ESLint/Prettier 与 `git diff --check`。未跑生产打包；作者仍需实测长篇、短篇和剧本中连续输入/选区跳转、长稿性能和疲劳感，不能以微基准代替体验验收。
+- **回滚**：仅撤本节 M2 schema 默认字段、主线选择/来源提示与本地扫描实现及测试/文档；旧 JSON 无字段仍保持 v1 兼容，不需文件迁移。保留 M1 状态账本和提案刷新修复，禁止 reset 或恢复已删除的旧融梗 UI。
+
+
+## 2026-12-23 常驻融梗工作台的编辑抽屉、聚焦与三轨路由（M3，本地工作树）
+
+- **任务契约**：仅完成 M3：让长篇、短篇和剧本在融梗常驻三栏内编辑已映射目标，同时保留左侧会话、右侧剧情树；维持按当前编辑目标聚焦的上下文预算；长篇快捷动作切换既有 planning/drafting/review 会话；补充工作台/剧本路标与空树引导。明确不调用 `selectResource`、不更改 `selectedResourceId`、不改 Core 写入或新增 IPC/依赖；M4–M6 不在本轮范围。
+- **调研与取舍**：核对现有 `BookPlotFusionWorkspace`、`WorkspaceShell`、`LongWorkspaceEditor`、`RightEditorPane`、`useLongConversationCoordinator` 和 `bookPlotFusionFocus` 请求字段。复用现有编辑器和三条会话，不建平行编辑器/项目活动目标 API。对照 [Vue `shallowRef` 官方文档](https://vuejs.org/api/reactivity-advanced.html#shallowref)：浅层 ref 仅追踪 `.value` 替换，因此抽屉开关通过不可变根值替换触发视图更新。
+- **实现**：常驻工作台中栏在素材架/现有编辑器 slot 间切换，关闭或回素材架不卸载对话/树；点映射目标以工作台局部状态打开长篇或短篇/剧本编辑器，不更换全局资源。融合请求快照从当前作品编辑目标解析节点焦点，并由 Main 前缀规划绑定节点、前后相邻节点和文风锚点；显式全树动作可包含全部启用节点。Planning/drafting/review 快捷动作保留独立会话并经现有协调器路由；顶部路标按目标类型高亮，空树快捷动作保持可见但禁用并提示起手操作。
+- **验证**：9 个定向 Vitest 文件 / 79 项通过，覆盖融梗工作台三类映射目标、快捷动作三轨、长篇协调器实际转发、prefix 邻节点/全树范围、焦点清理以及长短篇/剧本模块；短篇/剧本请求快照新增 2 项另行通过。`pnpm typecheck`、`pnpm lint:boundary`、`pnpm lint:i18n`、本轮改动文件 ESLint/Prettier 与 `git diff --check` 通过。`useAgentConversation.workspace-context.test.ts` 全文件仍有 3 项已记录的 HEAD 基线失败，M3 新增 focus 快照两种类型均通过；不把该整文件标为通过。未运行完整测试或生产构建；连续编辑手感、窄窗布局、真实长稿/剧本场景仍由作者人工体验验收。
+- **回滚**：只撤本节 M3 的抽屉/工作区焦点/快捷会话路由/路标 UI 与对应测试、双语文案；保留 M1/M2 和此前工作树改动。不得恢复已经删除的历史融梗界面，不改 Core/作品文件，不通过 reset 清理其他变更。
+
+## 2026-12-24 M1–M6 Windows x64 stable `v2.3.1` 发布记录
+
+- **任务契约**：完成记账小助手确认闭环、全类型剧本制作/导入/分季/批续能力及侧栏/剧情块库动作收口；不更换云端鉴权或技能边界，不恢复已删除历史融梗界面，不打包、发布或提交。保留本工作树原有变更；仅回滚时恢复本轮对应文件差异，不得 reset/checkout 整棵工作树。
+- **M4 实施**：`packages/contracts`、Preload/Main/设置协调器补充专用状态提取模型配置；`packages/pi-runtime-adapter` 增加独立 continuity-state agent；Renderer 的 `continuityState*` composables、`useContinuityStateDrafts` 与 `ContinuityStateDraftBar` 接入长篇/剧本保存及提案接受、延迟重提取、草稿编辑和确认落盘；长篇复用章节批量提交与 SHA 校验，剧本按目录文档版本 CAS 写入；下一章上下文标明相邻未确认草稿，不阻断作者继续写作。待确认草稿只保留当前窗口内状态，剧本多集确认逐集 CAS、不是整批事务。
+- **M5 实施**：剧本目录扩至 500 集并在投影中按 season 分组；原创/融梗/改编剧本共用制作进度、制作设置、拍摄前检查与批续；批续范围 1–10 集，保留实际正文/版本/格式/模型错误/完结与超纲熔断，不要求连读门禁；导入支持粘贴、软件内已保存短篇/长篇、TXT/DOCX/PDF，以及轻拆剧情块/深度拆解入口。轻拆复用既有 story-blocks 入口，不写回导入来源原文。
+- **M6 实施**：侧栏文案与 smart-fusion 高亮修复；无作品点击融梗进入默认融梗开书，已勾选剧情块数量按选择集显示；短篇资源菜单增加改剧本入口；官方参考书块卡提供预览、拿去融梗与拿去改剧本动作，通过现有参考源引用和融梗状态保存，剧本入口创建 script 并把引用块挂入剧情树，不复制官方原文；长篇资源列表刷新继续复用现有强制刷新入口。
+- **调研/取舍**：先复用仓库既有 Main `readDocument`（DOCX/PDF）、long-book source/拆解 picker、Core 目录写入与 CAS、`PlotFusionBlock.sourceRef` 官方引用、剧本制作 guide 和批续队列；未新增依赖或 IPC 顶层方法。官方块只保存原有摘要/来源引用并在读取时走既有权限路径，避免将只读官方原文复制为本地素材。
+- **验证**：`pnpm typecheck`（`NODE_OPTIONS=--max-old-space-size=10240`）通过；`pnpm lint:boundary`、`pnpm lint:i18n`、`git diff --check` 通过；M5 定向 25 个测试文件、209 项通过。M4 专项测试执行结果以 `/tmp/dw-v4.log` 对应回归集为准；本记录不将静态/单测结果表述为真实云模型、真实运行安装包或人工连续体验验收。改动文件 ESLint 通过；M4 专项 16 个测试文件、131 项通过。
+- **稳定版交付**：运行 `pnpm release:win:full -- --version 2.3.1`，Windows x64 NSIS 包 108,556,198 B，SHA-256 `1fa2bcbb2d849940036f2450ce5f533d8ef5d2db7d5589da83068b17445907d6`；`RELEASE_INSTALLER_CONTENT_OK` 456 项，sourceDigest `1ebf4e3655c452170e3c18e0d38061f4bced48ca5fb09398268f8abac2a1a402`。安装包、blockmap 与 stable manifests 已发布至既有 COS 更新源，工具回读验证通过；`update.json` 为非强制更新，并附 M1–M6 中文更新说明。Renderer strict initial 181,851 B raw / 69,832 B gzip，app-ready 1,399,818 B raw / 445,730 B gzip，语言数据 941,565 B raw / 285,165 B gzip，总量 2,341,383 B raw。全量 `pnpm verify` 在 `format:check` 首关报告 108 个文件格式不合规而停止；未对全仓做格式化，正式 release pipeline 的生产构建、Renderer 预算、包内容审计及 COS 回读成功。该 macOS cross-build 不等于 Windows 实机安装验证。
+- **人工 Gate/风险**：需作者在桌面端实际连续写作体验提取额度/等待、草稿条可见性、剧情块动作后来源引用与剧本入口、分季折叠可读性、1–10 集批续节奏；AI 不替代体验判断。Web 清单仍标记这些桌面能力的云端/API/持久化迁移工作，不代表 Web 已适配。
+
+## 2026-12-24 记账小助手：草稿确认条移到对话输入框上方（v2.3.1 本地，未发布）
+
+- **目的与实现**：作者在输入区即可看到待确认的章节或分集。`WorkspaceShell` 通过现有 Vue 依赖注入方式提供草稿操作，`AgentConversation` 按作品和类型匹配，在普通输入与审批卡共用的底栏显示 `ContinuityStateDraftBar`。沿用 `ConversationComposer` 的宽度和主题，窄栏按钮换行，预览独立滚动。仅调整显示和中英文提示顺序，不改提取、确认写入或存储。
+- **验证**：11 个定向测试文件共 85 项，Renderer `vue-tsc`、定向 ESLint、边界和本地化检查通过。隔离 Chromium 组件夹具覆盖 9 组展开/收起布局（含 320px 窄栏、24px 字号、深浅色、英文、空会话与审批），长篇与剧本实点微调、切换审批、单份/批量确认及暂不处理。未用真实模型或安装包，连续创作中的可见性仍由作者体验验收。
+- **回退**：仅撤本轮输入区挂载、布局、双语提示及对应测试的差异，恢复原壳层挂载，不回退既有 M4 逻辑或其他工作树改动。
+
+## 2026-12-24 打开关联章节时工作台被分成两行（v2.3.1 本地，未发布）
+
+- **原因与改动**：`workspace-surface-content` 使用 `display: contents`。参考块提示在关联信息返回后参与外层网格排布，挤走对话与正文。复用 Vue 具名插槽，在长篇及短篇/剧本编辑器内部展示提示与剧情卡，保留点击事件；卡片行使用全部可用宽度。不改作品、存稿、融梗读取或窗口偏好。
+- **验证**：隔离 Chromium 使用真实工作区模块与测试书稿。3440×1380 下还原旧结构得到 624 + 756 两行，修复后仅 1380 一行，提示高 28；另测普通、最小窗口、深色大字、切章、输入后收放、左右换位及窄栏剧情卡操作。9 个文件 104 项定向测试、类型检查、定向 ESLint / Prettier、Renderer 边界与生产构建预算通过。未做 Windows 安装包验证；真实连续写作体验留给作者。
+- **回退**：仅撤本次编辑器插槽、工作区挂载、两处局部样式及相应测试差异；不整文件回退并行改动，不涉及数据迁移。

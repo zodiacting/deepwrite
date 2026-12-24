@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  LongBookAnalysisSavedSourceIdSchema,
+  AdaptationTextInputSchema, LongBookAnalysisSavedSourceIdSchema,
   LongBookAnalysisSourceKindSchema
 } from "./long-book-analysis-sources";
 import { EnvelopeBaseSchema } from "./envelope";
@@ -9,6 +9,7 @@ export const LongBookAnalysisChooseSourceCommandEnvelopeSchema =
     type: z.literal("longBookAnalysis.chooseSource"),
     payload: z.object({
       kind: LongBookAnalysisSourceKindSchema,
+      textSource:AdaptationTextInputSchema.optional(),
       multiLimit: z.number().int().min(1).max(5).optional()
     })
   });

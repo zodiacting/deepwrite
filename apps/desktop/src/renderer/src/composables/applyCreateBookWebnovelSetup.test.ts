@@ -411,13 +411,7 @@ describe("applyCreateBookWebnovelSetup", () => {
     }
   ] as const)(
     "keeps the long book's submitted bindings and writes the $genre anchor for $genreSuiteId",
-    async ({
-      genre,
-      genreSuiteId,
-      trackPresetId,
-      anchorLabel,
-      cadenceDetail
-    }) => {
+    async ({ genre, genreSuiteId, trackPresetId, cadenceDetail }) => {
       const writeAgentsMd = vi.fn(
         async (_input: { bookId: string; content: string }) => ({})
       );

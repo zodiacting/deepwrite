@@ -38,7 +38,7 @@ export async function queryWritingWorkspace(
       : undefined;
   const legacyText = legacyDraft ? await readMarkdown(legacyDraft.path) : "";
   const book =
-    manifest.schemaVersion === 4
+    manifest.schemaVersion === 4 || manifest.schemaVersion === 5
       ? manifest
       : BookSchema.parse({
           ...manifest,
@@ -64,12 +64,16 @@ export async function queryWritingWorkspace(
     .map(toCreativePlotStage);
   const structure = book.characterStructure;
   const items = structure.format === "list" ? structure.items : [];
+  const plotStructure =
+    "plotStructure" in book ? book.plotStructure : { format: "text" as const };
+  const plotItems = plotStructure.format === "list" ? plotStructure.items : [];
   const overview = book.documents.find((doc) => doc.id === "character_design");
   if (!overview) throw new Error("Character overview missing from work.");
   const settings = new Set([
     overview.id,
     ...plots.map((stage) => stage.id),
-    ...items.map((item) => item.id)
+    ...items.map((item) => item.id),
+    ...plotItems.map((item) => item.id)
   ]);
   const draftFiles = book.draft.sections.flatMap((section) => [
     section.body,
@@ -117,6 +121,7 @@ export async function queryWritingWorkspace(
     overview: ref(overview),
     plotStages: plots,
     characterStructure: structure,
+    plotStructure,
     sections: book.draft.sections.map((section) => ({
       id: section.id,
       title: section.title,
@@ -125,7 +130,8 @@ export async function queryWritingWorkspace(
       characterState: ref(section.characterState)
     })),
     counts,
-    createdSections: (manifest.schemaVersion === 4
+    createdSections: (manifest.schemaVersion === 4 ||
+    manifest.schemaVersion === 5
       ? (manifest.draftSectionCreationOperations ?? [])
       : []
     )

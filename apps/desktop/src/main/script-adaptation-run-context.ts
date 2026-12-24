@@ -15,7 +15,8 @@ import { createId } from "@maomaoxiezuo/shared";
 /** Resolve the saved association in Core; Renderer cannot grant source access. */
 export async function prepareScriptAdaptationSource(
   workspace: WorkspaceRuntimeContext | undefined,
-  request: (command: CommandEnvelope) => Promise<CommandResult>
+  request: (command: CommandEnvelope) => Promise<CommandResult>,
+  onProduction?:(value:import("@maomaoxiezuo/contracts").AdaptationProduction)=>void
 ): Promise<ScriptAdaptationRunSource | undefined> {
   const id = workspace?.scriptWorkspace?.id;
   if (!id) return undefined;
@@ -26,9 +27,9 @@ export async function prepareScriptAdaptationSource(
   const book = CatalogIndexSnapshotSchema.parse(result.payload).books.find(
     (candidate) => candidate.id === id && candidate.bookType === "script"
   );
-  if (book?.bookType !== "script" || !book.adaptationSource) return undefined;
-  const source = { ...book.adaptationSource, production: LEGACY_ADAPTATION_PRODUCTION };
-  if (!source.preparedAt) return source;
+  if(book?.bookType!=="script")return undefined;
+  const source=book.adaptationSource?{...book.adaptationSource,production:LEGACY_ADAPTATION_PRODUCTION}:undefined;
+  if(source?!source.preparedAt:!book.documents.some(d=>d.id===SCRIPT_ADAPTATION_PROGRESS_ID))return source;
   const documentId = SCRIPT_ADAPTATION_PROGRESS_ID;
   const page = await request(
     createEnvelope(
@@ -47,5 +48,6 @@ export async function prepareScriptAdaptationSource(
   )
     throw new Error("改编进度版本发生变化，请刷新后重试。");
   const { production } = readAdaptationCheckpoint(saved.content);
-  return production ? { ...source, production } : source;
+  if(production)onProduction?.(production);
+  return source && production ? { ...source, production } : source;
 }

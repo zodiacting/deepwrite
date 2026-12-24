@@ -150,6 +150,20 @@ function renderEnglishDirectory(
     "Plot stages use kind=plot_stage with the ids below.",
     renderCreativePlotStructure(workspace, true),
     "",
+    "[Independent plot cards]",
+    ...(workspace.plotStructure.format === "list"
+      ? [
+          "Use create_plot_card, read_plot_card and update_plot_card; the source file id is the stable item id.",
+          ...(workspace.plotStructure.items.length
+            ? workspace.plotStructure.items.map(
+                (item) => `${item.title} (${item.id})`
+              )
+            : ["none"])
+        ]
+      : [
+          "Legacy text layout: only the plot_design overview exists; upgrade to a list before creating separate cards."
+        ]),
+    "",
     "Manuscript directory: kind=draft, id=draft",
     `Each ${script ? "episode" : "section"} uses kind=draft_section and its id. Select document=body for the manuscript or document=state for State (character, plot, emotional or other continuity notes).`,
     ...(workspace.expertDraft.sections.length
@@ -212,6 +226,20 @@ export function renderWritingWorkspaceDirectory(
     "【当前剧情结构配置（顺序即执行顺序）】",
     "剧情结构使用 kind=plot_stage 与对应 id。",
     renderCreativePlotStructure(workspace, false),
+    "",
+    "【独立剧情卡】",
+    ...(workspace.plotStructure.format === "list"
+      ? [
+          "使用 create_plot_card、read_plot_card、update_plot_card；剧情卡文件 id 即稳定条目 id。",
+          ...(workspace.plotStructure.items.length
+            ? workspace.plotStructure.items.map(
+                (item) => `${item.title} (${item.id})`
+              )
+            : ["无"])
+        ]
+      : [
+          "当前为老作品文本样式，仅有 plot_design 概览；升级为剧情卡列表后才能创建独立卡片。"
+        ]),
     "",
     "正文目录：kind=draft，id=draft",
     `各${workspaceType === "script" ? "剧集" : "小节"}使用 kind=draft_section 与对应 id；正文用 document=body，状态用 document=state，可记录人物、剧情、情感等任何需要延续的信息。`,

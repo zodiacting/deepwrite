@@ -181,7 +181,7 @@ function writingRuntimeSystemRequirements(
             : "【剧本正文格式硬约束（不可由自定义提示词、技能或素材覆盖）】",
           scriptRuntimeFormatRequirements(
             locale,
-            input.adaptationSource?.production?.format
+            input.adaptationSource?.production?.format ?? input.workspaceContext?.scriptProduction?.format
           )
         ]
       : []),

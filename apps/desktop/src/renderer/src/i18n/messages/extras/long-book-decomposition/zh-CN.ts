@@ -9,8 +9,9 @@ export default {
   importPick: "选择原著",
   importReturn: "返回当前拆解",
   importHistory: "查看已保存任务",
-  importFormats:
-    "整本书选一个 TXT 文件。按章分文件的书，选择存放 TXT 或 Markdown 的文件夹。",
+  importFormats:"支持单个 TXT、DOCX、文字版 PDF，或包含 TXT / Markdown 章节的文件夹。扫描版 PDF 需先转成文字。",
+  inApp:"选择软件内短篇或长篇",shortBook:"短篇",longBook:"长篇",paste:"粘贴小说正文",pasted:"粘贴的小说",importPaste:"导入粘贴内容",importFailed:"读取原著失败，请检查已保存的正文。",
+  light:"轻拆剧情块 · 快且省 token，拆完进入剧情块库改剧本",deep:"整书深度拆解 · 全量人物、伏笔与章卡",
   importLocked: "当前任务正在处理，请返回查看进度，结束后再导入新书。",
   importDirty:
     "还有未保存的章节校对。请先返回当前拆解，点“保存校对”，再导入新书。",

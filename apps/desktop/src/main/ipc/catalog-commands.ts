@@ -7,6 +7,9 @@ import { LibraryOrganizationSchema } from "@maomaoxiezuo/contracts";
 import { nativeText } from "../native-i18n";
 import {
   BookSchema,
+  BookPlotFusionListLegacySessionsResultSchema,
+  BookPlotFusionMigratedBookResultSchema,
+  BookPlotFusionStateSchema,
   CatalogDraftRecoverySaveResultSchema,
   CatalogDraftRecoverySchema,
   CatalogDraftSectionSchema,
@@ -122,7 +125,9 @@ export async function handleCatalogCommands(
                 "catalog.createScriptBookAtPath",
                 {
                   parentDirectory: selectedPath,
-                  ...(command.payload.adaptation?.source.storyBlockPackId ? { workspaceDirectory } : {}),
+                  ...(command.payload.adaptation?.source.storyBlockPackId
+                    ? { workspaceDirectory }
+                    : {}),
                   input: command.payload
                 },
                 { id: command.id, context: command.context }
@@ -253,6 +258,11 @@ export async function handleCatalogCommands(
   }
 
   if (
+    command.type === "bookPlotFusion.getState" ||
+    command.type === "bookPlotFusion.updateState" ||
+    command.type === "bookPlotFusion.linkTargets" ||
+    command.type === "bookPlotFusion.migrateLegacySession" ||
+    command.type === "bookPlotFusion.listLegacySessions" ||
     command.type === "catalog.previewLibraryStructure" ||
     command.type === "catalog.applyLibraryStructure" ||
     command.type === "catalog.createUnboundEntry" ||
@@ -266,6 +276,7 @@ export async function handleCatalogCommands(
     command.type === "catalog.saveDraftRecovery" ||
     command.type === "catalog.updateBook" ||
     command.type === "catalog.mutateCharacterStructure" ||
+    command.type === "catalog.mutateBookPlotStructure" ||
     command.type === "catalog.mutatePlotStructure" ||
     command.type === "catalog.updateLibraryGroup" ||
     command.type === "catalog.updateLibrary" ||
@@ -295,6 +306,21 @@ export async function handleCatalogCommands(
       }
       let payload: unknown;
       switch (command.type) {
+        case "bookPlotFusion.getState":
+        case "bookPlotFusion.updateState":
+        case "bookPlotFusion.linkTargets":
+          payload = BookPlotFusionStateSchema.parse(result.payload);
+          break;
+        case "bookPlotFusion.migrateLegacySession":
+          payload = BookPlotFusionMigratedBookResultSchema.parse(
+            result.payload
+          );
+          break;
+        case "bookPlotFusion.listLegacySessions":
+          payload = BookPlotFusionListLegacySessionsResultSchema.parse(
+            result.payload
+          );
+          break;
         case "catalog.previewLibraryStructure":
           payload = LibraryStructurePlanSchema.parse(result.payload);
           break;
@@ -373,6 +399,7 @@ export async function handleCatalogCommands(
           break;
         case "catalog.updateBook":
         case "catalog.mutateCharacterStructure":
+        case "catalog.mutateBookPlotStructure":
         case "catalog.mutatePlotStructure":
           payload = BookSchema.parse(result.payload);
           break;

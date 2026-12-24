@@ -20,13 +20,23 @@ import {
   LongWriteAgentsMdResultSchema,
   LongOpenBookResultSchema,
   type CommandEnvelope,
-  type CommandResult
+  type CommandResult,
+  type LongWorkspaceOperation
 } from "@maomaoxiezuo/contracts";
 import type { LongWorkspaceService } from "./long-workspace-service";
 import { resolveLongWorkspaceConflicts } from "./long-workspace-recovery";
+import type { ProjectTransactionFileOperation } from "./project-transaction";
+
+export interface LongCoreCommandHooks {
+  augmentApplyOperations?: (
+    projectDirectory: string,
+    operations: readonly LongWorkspaceOperation[]
+  ) => Promise<readonly ProjectTransactionFileOperation[]>;
+}
 export async function handleLongCoreCommand(
   service: LongWorkspaceService,
-  command: CommandEnvelope
+  command: CommandEnvelope,
+  hooks: LongCoreCommandHooks = {}
 ): Promise<CommandResult | undefined> {
   if (command.type === "long.resolveConflicts") {
     return {
@@ -157,9 +167,37 @@ export async function handleLongCoreCommand(
       )
     };
   }
-  if (command.type === "long.bindRewriteSourceResolved") return { status: "accepted", requestId: command.id, payload: LongOpenBookResultSchema.parse(await service.bindRewriteSource(command.payload)) };
-  if (command.type === "long.unbindRewriteSource") return { status: "accepted", requestId: command.id, payload: LongOpenBookResultSchema.parse(await service.unbindRewriteSource(command.payload)) };
-  if (command.type === "long.updateRewriteBlockState") return { status: "accepted", requestId: command.id, payload: LongOpenBookResultSchema.parse(await service.updateRewriteBlockState({ bookId: command.payload.bookId, blockId: command.payload.blockId, ...(command.payload.status ? { status: command.payload.status } : {}), ...(command.payload.note !== undefined ? { note: command.payload.note } : {}) })) };
+  if (command.type === "long.bindRewriteSourceResolved")
+    return {
+      status: "accepted",
+      requestId: command.id,
+      payload: LongOpenBookResultSchema.parse(
+        await service.bindRewriteSource(command.payload)
+      )
+    };
+  if (command.type === "long.unbindRewriteSource")
+    return {
+      status: "accepted",
+      requestId: command.id,
+      payload: LongOpenBookResultSchema.parse(
+        await service.unbindRewriteSource(command.payload)
+      )
+    };
+  if (command.type === "long.updateRewriteBlockState")
+    return {
+      status: "accepted",
+      requestId: command.id,
+      payload: LongOpenBookResultSchema.parse(
+        await service.updateRewriteBlockState({
+          bookId: command.payload.bookId,
+          blockId: command.payload.blockId,
+          ...(command.payload.status ? { status: command.payload.status } : {}),
+          ...(command.payload.note !== undefined
+            ? { note: command.payload.note }
+            : {})
+        })
+      )
+    };
   if (command.type === "long.getWorkspaceIndex") {
     return {
       status: "accepted",
@@ -224,12 +262,14 @@ export async function handleLongCoreCommand(
     };
   }
   if (command.type === "long.applyOperations") {
+    const applied = await service.applyOperations(
+      command.payload,
+      hooks.augmentApplyOperations
+    );
     return {
       status: "accepted",
       requestId: command.id,
-      payload: LongApplyOperationsResultSchema.parse(
-        await service.applyOperations(command.payload)
-      )
+      payload: LongApplyOperationsResultSchema.parse(applied)
     };
   }
   if (command.type === "long.restoreOperations") {

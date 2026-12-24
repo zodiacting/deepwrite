@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   AgentPromptCommandPayloadSchema,
   createShortWorkspaceContentRevision,
+  readAdaptationCheckpoint,
   type WorkspaceRuntimeContext
 } from "@maomaoxiezuo/contracts";
 import { FolderCatalogStore } from "./folder-catalog-store";
@@ -271,7 +272,12 @@ describe("source novel to linked screenplay", () => {
       resultText(await reader.execute("workspace", { mode: "workspace" }))
     );
     expect(progress.documentId).toBe("adaptation_progress");
-    expect(progress.content).toContain("当前仅完成资料承接");
+    expect(progress.content).toContain("等待作者确认");
+    expect(progress.content).toContain("## 下一步");
+    expect(readAdaptationCheckpoint(progress.content)).toEqual({
+      version: 1,
+      production: { strategy: "commercial", mode: "auto", format: "studio" }
+    });
     const sources = JSON.parse(
       resultText(
         await reader.execute("workspace-source", {

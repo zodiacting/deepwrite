@@ -1,10 +1,14 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
   CommandEnvelopeSchema,
   DEFAULT_SHORT_WORKSPACE_AGENT_PROFILES,
   createDefaultGeneralSettings,
+  createDefaultBookPlotFusionState,
+  BookPlotFusionStateSchema,
   createEnvelope,
-  type CommandEnvelope
+  type CommandEnvelope,
+  type PlotFusionBlock
 } from "@maomaoxiezuo/contracts";
 import { shortWorkspaceRuntimeFixture } from "../../../../../packages/contracts/src/index.test-support";
 import type { IpcCommandContext } from "./command-types";
@@ -59,24 +63,58 @@ it("accepts a legacy dispatch-only prompt as a run with Main-resolved settings",
   const resolveModel = vi.fn(async () => runtimeConfig);
   const resolveForWorkspace = vi.fn(async () => agentProfile);
   const resolveTeam = vi.fn(async () => []);
+  const fusionBlock: PlotFusionBlock = {
+    blockId: "block_session_fusion",
+    sourceRef: {
+      kind: "paste",
+      pasteId: "paste_session_fusion",
+      title: "参考事件",
+      chapterLabel: "第一节",
+      text: "风暴中夺取信物"
+    },
+    title: "风暴夺信",
+    summary: "主角冒险夺取信物",
+    charCount: 8,
+    estimatedTokens: 8
+  };
+  const fusionState = BookPlotFusionStateSchema.parse({
+    ...createDefaultBookPlotFusionState("2026-12-22T00:00:00.000Z"),
+    blocks: { [fusionBlock.blockId]: fusionBlock },
+    tree: [
+      {
+        nodeId: "node_session_fusion",
+        blockId: fusionBlock.blockId,
+        parentId: null,
+        order: 0,
+        relation: "sequence",
+        enabled: true,
+        rawTextOverride: "inherit",
+        styleAnchor: false,
+        instruction: "",
+        targetLinks: []
+      }
+    ]
+  });
   const runId = "run_single_writer";
   const requestCommand = vi.fn(
     async (target: string, cmd: CommandEnvelope) => ({
       status: "accepted" as const,
       requestId: cmd.id,
       payload:
-        target === "core"
-          ? { status: "ok", entries: [], total: 0, notices: [] }
-          : {
-              runId,
-              sessionId,
-              acceptedAt: "2026-10-17T00:00:00.000Z",
-              runtime: {
-                mode: "provider",
-                provider: runtimeConfig.provider,
-                model: runtimeConfig.modelId
+        target === "core" && cmd.type === "bookPlotFusion.getState"
+          ? fusionState
+          : target === "core"
+            ? { status: "ok", entries: [], total: 0, notices: [] }
+            : {
+                runId,
+                sessionId,
+                acceptedAt: "2026-10-17T00:00:00.000Z",
+                runtime: {
+                  mode: "provider",
+                  provider: runtimeConfig.provider,
+                  model: runtimeConfig.modelId
+                }
               }
-            }
     })
   );
   const ctx = {
@@ -95,7 +133,18 @@ it("accepts a legacy dispatch-only prompt as a run with Main-resolved settings",
     }),
     requireGeneralSettingsStore: () => ({
       list: async () => ({ settings: createDefaultGeneralSettings() })
-    })
+    }),
+    previewBookPlotFusionBlock: async (block: PlotFusionBlock) => {
+      if (block.sourceRef.kind !== "paste")
+        throw new Error("Unexpected test source kind");
+      return {
+        block,
+        text: block.sourceRef.text,
+        contentHash: createHash("sha256")
+          .update(block.sourceRef.text, "utf8")
+          .digest("hex")
+      };
+    }
   } as unknown as IpcCommandContext;
 
   await expect(handleSessionCommands(ctx, command)).resolves.toMatchObject({
@@ -128,6 +177,15 @@ it("accepts a legacy dispatch-only prompt as a run with Main-resolved settings",
   expect(agentCommand.payload).not.toHaveProperty("subagentDefinitions");
   expect(agentCommand.payload).not.toHaveProperty("subagentRuntimeConfigs");
   expect(agentCommand.payload).not.toHaveProperty("parallelSubagents");
+  const fusionRunPayload =
+    "bookPlotFusionRun" in agentCommand.payload
+      ? agentCommand.payload.bookPlotFusionRun
+      : undefined;
+  expect(fusionRunPayload).toMatchObject({
+    book: { projectType: "short", projectId: shortWorkspace.id },
+    corpusMode: "base",
+    corpusMessage: expect.stringContaining("风暴中夺取信物")
+  });
   expect(activeRuns.get(runId)).toMatchObject({ sessionId, accepted: true });
 });
 

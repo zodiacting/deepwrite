@@ -143,7 +143,16 @@ export async function verifyScriptAdaptationSmoke(core, saved) {
     target: "document",
     documentId: "adaptation_progress"
   });
-  assert.ok(progress.content.includes("未自动确认改编方案"));
+  assert.ok(progress.content.includes("## 已承接"));
+  assert.ok(progress.content.includes("## 下一步"));
+  const checkpoint = progress.content.match(
+    /<!-- maomao-adaptation-checkpoint\r?\n([\s\S]*?)\r?\n-->/u
+  );
+  assert.ok(checkpoint);
+  assert.deepEqual(JSON.parse(checkpoint[1]), {
+    version: 1,
+    production: { strategy: "commercial", mode: "auto", format: "studio" }
+  });
   const plan = await core.command("catalog.readDocument", {
     projectId: saved.targetId,
     target: "document",

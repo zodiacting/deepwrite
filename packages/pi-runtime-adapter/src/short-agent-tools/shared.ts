@@ -2,6 +2,7 @@ import type { MaterialQueryRunner } from "../material-query-runtime";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import {
   type AgentWriteApprovalMode,
+  type BookPlotFusionBookRef,
   type ExpertDraftSectionSnapshot,
   type ScriptWorkspaceAgentProfile,
   type ScriptWorkspaceSnapshot,
@@ -13,7 +14,7 @@ import {
 import type { AgentUserInputRequester } from "../runtime-types";
 import type { TeamDispatchToolsInput } from "../team-dispatch-guard";
 
-export type ShortWorkspaceToolDetails =
+type ShortWorkspaceToolDetailsPayload =
   | { kind: "none" }
   | {
       kind: "workspace-editor-mutation";
@@ -89,6 +90,29 @@ export type ShortWorkspaceToolDetails =
       summary: string;
     }
   | {
+      kind: "workspace-plot-card-structure-mutation";
+      workspaceId: string;
+      stageId: "plot_design";
+      mutation: {
+        type: "createItem";
+        title: string;
+        provisionalItemId: string;
+        initialContent: string;
+      };
+      baseRevision: string;
+      summary: string;
+    }
+  | {
+      kind: "workspace-plot-card-file-mutation";
+      workspaceId: string;
+      stageId: "plot_design";
+      documentId: string;
+      itemId: string;
+      text: string;
+      baseRevision: string;
+      summary: string;
+    }
+  | {
       kind: "workspace-plot-structure-mutation";
       workspaceId: string;
       stageId: ShortWorkspaceStageId;
@@ -136,10 +160,17 @@ export type ShortWorkspaceToolDetails =
       stageId: ShortWorkspaceStageId;
     };
 
+export type ShortWorkspaceToolDetails = ShortWorkspaceToolDetailsPayload & {
+  fusionBook?: BookPlotFusionBookRef;
+  fusionSourceNodeIds?: string[];
+};
+
 /** Script-facing alias kept separate so its mutation protocol can diverge later. */
 export type ScriptWorkspaceToolDetails = ShortWorkspaceToolDetails;
 
 export interface BuildShortWorkspaceToolsInput extends TeamDispatchToolsInput {
+  /** Active, Main-authorized fusion nodes for post-approval back-links. */
+  fusionSourceNodeIds?: readonly string[];
   workspace: ShortWorkspaceSnapshot;
   profile: ShortWorkspaceAgentProfile;
   writeApprovalMode?: AgentWriteApprovalMode;
@@ -158,6 +189,8 @@ export interface BuildShortWorkspaceToolsInput extends TeamDispatchToolsInput {
 }
 
 export interface BuildScriptWorkspaceToolsInput extends TeamDispatchToolsInput {
+  /** Active, Main-authorized fusion nodes for post-approval back-links. */
+  fusionSourceNodeIds?: readonly string[];
   workspace: ScriptWorkspaceSnapshot;
   profile: ScriptWorkspaceAgentProfile;
   writeApprovalMode?: AgentWriteApprovalMode;
@@ -185,6 +218,7 @@ export interface WritingWorkspaceSnapshot {
   activeSectionId?: ShortWorkspaceSnapshot["activeSectionId"];
   expertDraft: ShortWorkspaceSnapshot["expertDraft"];
   plotStages: ShortWorkspaceSnapshot["plotStages"];
+  plotStructure: ShortWorkspaceSnapshot["plotStructure"];
   characterStructure: ShortWorkspaceSnapshot["characterStructure"];
   stages: ShortWorkspaceSnapshot["stages"];
 }
@@ -197,6 +231,7 @@ export interface WritingWorkspaceAgentProfile {
 }
 
 export interface BuildWritingWorkspaceToolsInput extends TeamDispatchToolsInput {
+  fusionSourceNodeIds?: readonly string[];
   mutationToolCallId?: string;
   workspaceType: WritingWorkspaceType;
   workspace: WritingWorkspaceSnapshot;

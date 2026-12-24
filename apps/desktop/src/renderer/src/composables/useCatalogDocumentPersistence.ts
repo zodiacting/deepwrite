@@ -88,6 +88,7 @@ export interface CatalogDocumentPersistenceOptions {
   nextRecoveryTimestamp(): string;
   scheduleAutoSave(documentId: string): void;
   notifications: CatalogDocumentPersistenceNotifications;
+  onDocumentSaved?(document: WorkspaceDocument, payload: CatalogDocumentPayload,accepted?:boolean): void;
 }
 
 export interface CatalogDocumentPayload {
@@ -348,6 +349,7 @@ export function useCatalogDocumentPersistence(
       };
     }
     applyDocumentLocally(payload, savedProjectRevision);
+    if(persistedDocument && savedProjectRevision!==undefined) options.onDocumentSaved?.(persistedDocument,payload,true);
   }
 
   async function reconcileBookAfterSuccessfulDocumentSave(
@@ -835,6 +837,7 @@ export function useCatalogDocumentPersistence(
       );
       const savedProjectRevision = saved.projectRevision;
       applyDocumentLocally(normalizedPayload, savedProjectRevision, payload);
+      options.onDocumentSaved?.(document, normalizedPayload);
       if (saveOptions.announceSuccess !== false) {
         uiMessage.success(
           t("catalogDocumentPersistence.manuscriptSavedLocally")

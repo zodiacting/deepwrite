@@ -512,7 +512,7 @@ export default {
     novelDeleted: "Deleted the imported novel.",
     novelDeleteFailed: "Failed to delete the imported novel.",
     novelLoadFailed: "Could not load the imported novel.",
-    importTxt: "Import TXT",
+    importTxt: "Import TXT / DOCX / PDF",
     managePresets: "Manage presets",
     chapterCorrectionFailed: "Could not update the chapters.",
     importAndCorrect: "Import and correct",

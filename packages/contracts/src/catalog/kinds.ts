@@ -94,7 +94,7 @@ export const SCRIPT_BOOK_GENRES = [
   "追妻",
   "科幻",
   "悬疑",
-  "其他"
+  "都市逆袭", "甜宠", "古装权谋", "重生穿越", "家庭伦理", "复仇爽剧", "玄幻修仙", "末日生存", "系统脑洞", "喜剧", "青春校园", "其他"
 ] as const;
 export const ScriptBookGenreSchema = z.enum(SCRIPT_BOOK_GENRES);
 export type ScriptBookGenre = z.infer<typeof ScriptBookGenreSchema>;

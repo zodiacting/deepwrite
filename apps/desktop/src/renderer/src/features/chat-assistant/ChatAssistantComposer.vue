@@ -117,7 +117,9 @@ function submit(): void {
 function paste(event: ClipboardEvent): void {
   if (props.runtimeAvailable && !props.busy) handleComposerPaste(event);
 }
-const showVoice = document.documentElement.dataset.writing !== "web";
+const showVoice =
+  typeof document !== "undefined" &&
+  document.documentElement.dataset.writing !== "web";
 const voice = useVoiceInput({
   sessionKey: () => props.sessionId ?? "",
   draft: () => props.draft,

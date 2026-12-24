@@ -58,10 +58,10 @@ export const extrasAgentApi: ExtrasAgentApi = {
         )
       );
     },
-    async save(rawInput) {
+    async save<A extends ExtrasAgentId>(rawInput: import("@maomaoxiezuo/contracts").ExtrasAgentSettingsInputOf<A>) {
       const input = ExtrasAgentSettingsInputSchema.parse(rawInput);
       const id = browserId("cmd_extras_agent_profiles_save");
-      return settingsOf(
+      return settingsOf<A>(
         rawInput.agentId,
         await invokeCommand(
           createEnvelope("extrasAgentConfig.save", input, {

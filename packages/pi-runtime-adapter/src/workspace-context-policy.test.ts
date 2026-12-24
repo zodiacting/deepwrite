@@ -84,4 +84,25 @@ describe("workspace L1 compaction", () => {
       )
     ).toBeUndefined();
   });
+
+  it("stubs successful oversized fusion cold reads without discarding their block identity", () => {
+    const coldRead = call("read_fusion_source_block", {
+      block_id: "block_cold"
+    });
+    const text = `原文码点：120–2121/2121\n${"原文".repeat(1_001)}`;
+    const stub = compactors.read_fusion_source_block!.result!(
+      result(text),
+      coldRead
+    );
+
+    expect(stub).toContain("block_cold");
+    expect(stub).toContain("续读起点 2121/2121");
+    expect(stub).toContain("重新读取");
+    expect(
+      compactors.read_fusion_source_block!.refs!(coldRead, result(text))
+    ).toEqual({ read: ["fusion:block_cold"] });
+    expect(
+      compactors.read_fusion_source_block!.result!(result(text, true), coldRead)
+    ).toBeUndefined();
+  });
 });

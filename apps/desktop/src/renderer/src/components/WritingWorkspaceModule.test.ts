@@ -5,6 +5,7 @@ import asyncComponentsSource from "./lazyAppComponents.ts?raw";
 import featureImportsSource from "./lazyFeatureImports.ts?raw";
 const lazyComponentsSource = `${asyncComponentsSource}\n${featureImportsSource}`;
 import source from "./WritingWorkspaceModule.vue?raw";
+import rightEditorSource from "./RightEditorPane.vue?raw";
 
 describe("WritingWorkspaceModule boundary", () => {
   it("owns the default short and script conversation/editor surface", () => {
@@ -33,6 +34,20 @@ describe("WritingWorkspaceModule boundary", () => {
     expect(appSource).toContain("<WritingWorkspaceModule");
     expect(appSource).toContain("activeFeature === 'conversation'");
     expect(appSource).not.toContain("<RightEditorPane");
+  });
+
+  it("keeps linked sources and plot cards inside the regular editor, not the desktop grid", () => {
+    const writing = source.slice(source.indexOf("</BookPlotFusionWorkspace>"));
+    const editor = writing.slice(
+      writing.indexOf("<RightEditorPane"),
+      writing.indexOf("</RightEditorPane>")
+    );
+    expect(editor).toContain("<template #fusion-status>");
+    for (const control of ["<PlotFusionActivePill", "<PlotCardList"]) {
+      expect(editor).toContain(control);
+      expect(writing.replace(editor, "")).not.toContain(control);
+    }
+    expect(rightEditorSource).toContain('<slot name="fusion-status" />');
   });
 
   it("keeps high-frequency conversation refs inside the module", () => {

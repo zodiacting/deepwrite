@@ -13,7 +13,6 @@ import type { ChatRuntimeSources } from "./chat/runtime-snapshot";
 import type { ExtrasAgentConfigStore } from "./config-store";
 import type { ExtrasTaskResolution } from "./task-resolver";
 import type { TransformationRunScope } from "../../main/transformation-run-scope";
-import type { PlotFusionSessionStore } from "./plot-fusion/session-store";
 import type { PlotFusionSourceReader } from "./plot-fusion/source-reader";
 export type ExtrasAgentRunCommand = Extract<
   CommandEnvelope,
@@ -36,7 +35,6 @@ export interface ExtrasAgentActiveRun {
   decompositionAttemptId?: string;
   decompositionUnitIds?: string[];
   decompositionPhase?: string;
-  plotFusion?: import("./plot-fusion/transaction").PlotFusionTransaction;
 }
 
 export interface ExtrasAgentRunDependencies {
@@ -58,7 +56,6 @@ export interface ExtrasAgentRunDependencies {
     resolution: ExtrasTaskResolution,
     code?: string
   ): Promise<void>;
-  plotFusionStore?: PlotFusionSessionStore;
   plotFusionReader?: PlotFusionSourceReader;
 
   resolveLongMaterialGuide?(

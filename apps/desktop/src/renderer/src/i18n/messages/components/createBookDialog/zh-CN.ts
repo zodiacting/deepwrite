@@ -29,5 +29,9 @@ export default {
   createScreenplay: "创建剧本",
   createBook: "创建书籍",
   workspaceMessage: "创作空间 · {arg0}",
-  newMessage: "新建{arg0}"
+  newMessage: "新建{arg0}",
+  creationMode: "创建方式",
+  standardCreation: "常规开书",
+  fusionCreation: "融梗开书",
+  fusionCreationHint: "创建后直接进入融梗编排。"
 };

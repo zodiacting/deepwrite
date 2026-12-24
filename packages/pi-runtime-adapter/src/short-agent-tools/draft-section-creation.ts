@@ -62,11 +62,12 @@ export async function draftSectionCreation(
   signal?: AbortSignal
 ) {
   const english = input.promptLocale === "en-US";
-  if (!items.length || state.expertSectionOrder.length + items.length > 100)
+  const limit=input.workspaceType==="script"?500:100;
+  if (!items.length || state.expertSectionOrder.length + items.length > limit)
     throw new Error(
       english
-        ? "Supply at least one item; the directory supports at most 100."
-        : "至少创建一项，正文目录最多支持 100 项。"
+        ? `Supply at least one item; the directory supports at most ${limit}.`
+        : `至少创建一项，正文目录最多支持 ${limit} 项。`
     );
   const titles = new Set(
     [...state.expertSections.values()].map((item) =>

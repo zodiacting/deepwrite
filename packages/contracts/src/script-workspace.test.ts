@@ -119,6 +119,62 @@ function scriptWorkspaceSnapshot() {
 }
 
 describe("script workspace contracts", () => {
+  it("accepts more than 100 saved episodes while preserving the 500 limit", () => {
+    const base = scriptWorkspaceSnapshot();
+    const template = base.expertDraft.sections[0]!;
+    const sections = Array.from({ length: 120 }, (_, index) => {
+      const id = `episode-${index + 1}`;
+      const content = `第${index + 1}集`;
+      return {
+        ...template,
+        id,
+        title: content,
+        body: scriptDraftFile(
+          `draft-section:${id}:body`,
+          content,
+          `${content}\n1-1 夜 内 场景`
+        ),
+        characterState: scriptDraftFile(
+          `draft-section:${id}:character-state`,
+          `${content} · 人物状态`,
+          "人物状态持续。"
+        )
+      };
+    });
+    expect(
+      ScriptWorkspaceSnapshotSchema.parse({
+        ...base,
+        expertDraft: {
+          ...base.expertDraft,
+          revision: createExpertDraftDirectoryRevision(sections),
+          sections
+        }
+      }).expertDraft.sections
+    ).toHaveLength(120);
+    const sections501 = Array.from({ length: 501 }, (_, index) => {
+      const section = sections[index % sections.length]!;
+      const id = `episode-${index + 1}`;
+      return {
+        ...section,
+        id,
+        body: { ...section.body, documentId: `draft-section:${id}:body` },
+        characterState: {
+          ...section.characterState,
+          documentId: `draft-section:${id}:character-state`
+        }
+      };
+    });
+    expect(
+      ScriptWorkspaceSnapshotSchema.safeParse({
+        ...base,
+        expertDraft: {
+          ...base.expertDraft,
+          revision: createExpertDraftDirectoryRevision(sections501),
+          sections: sections501
+        }
+      }).success
+    ).toBe(false);
+  });
   it("uses the same default dynamic plot structure as short stories", () => {
     expect(SCRIPT_WORKSPACE_STAGE_IDS).toEqual([
       "character_design",

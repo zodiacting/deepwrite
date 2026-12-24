@@ -1116,7 +1116,7 @@ describe("catalog contracts", () => {
   it("migrates legacy list character overview title to 概览", () => {
     const plotStages = createDefaultBookPlotStages();
     const parsed = CurrentBookProjectManifestSchema.parse({
-      schemaVersion: 4,
+      schemaVersion: 5,
       revision: 1,
       kind: "deepwrite.book",
       id: "book-overview-title",
@@ -1125,6 +1125,7 @@ describe("catalog contracts", () => {
       genre: "悬疑",
       status: "editing",
       characterStructure: { format: "list", items: [] },
+      plotStructure: { format: "list", items: [] },
       plotStages,
       linkedMaterialIdsByKind: {
         character: [],

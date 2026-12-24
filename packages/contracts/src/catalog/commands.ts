@@ -25,6 +25,7 @@ import {
   ImportLegacyBookAtPathInputSchema,
   MoveDraftSectionInputSchema,
   MoveLibraryEntryInputSchema,
+  MutateBookPlotStructureInputSchema,
   MutateCharacterStructureInputSchema,
   MutatePlotStructureInputSchema,
   OpenCatalogProjectAtPathInputSchema,
@@ -157,6 +158,12 @@ export const CatalogMutatePlotStructureCommandEnvelopeSchema =
     payload: MutatePlotStructureInputSchema
   });
 
+export const CatalogMutateBookPlotStructureCommandEnvelopeSchema =
+  EnvelopeBaseSchema.extend({
+    type: z.literal("catalog.mutateBookPlotStructure"),
+    payload: MutateBookPlotStructureInputSchema
+  });
+
 export const CatalogMutateCharacterStructureCommandEnvelopeSchema =
   EnvelopeBaseSchema.extend({
     type: z.literal("catalog.mutateCharacterStructure"),
@@ -280,6 +287,7 @@ export const CatalogCommandEnvelopeSchema = z.discriminatedUnion("type", [
   CatalogUpdateBookCommandEnvelopeSchema,
   CatalogMutatePlotStructureCommandEnvelopeSchema,
   CatalogMutateCharacterStructureCommandEnvelopeSchema,
+  CatalogMutateBookPlotStructureCommandEnvelopeSchema,
   CatalogUpdateLibraryGroupCommandEnvelopeSchema,
   CatalogDeleteBookCommandEnvelopeSchema,
   CatalogSaveDocumentCommandEnvelopeSchema,

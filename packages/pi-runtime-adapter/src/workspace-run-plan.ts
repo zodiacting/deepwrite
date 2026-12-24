@@ -43,6 +43,12 @@ import type { AgentRunInput } from "./runtime-types";
 import type { AgentToolExecutionHooks } from "./subagent-runtime";
 import { workspaceContextPolicy } from "./workspace-context-policy";
 import {
+  fusionCacheTarget,
+  fusionSystemRules,
+  fusionUserMessage,
+  protectFusionPrefix
+} from "./book-plot-fusion-runtime";
+import {
   isPlanningHandbook,
   isTeamOrchestrationSkill,
   selectedSkillPreparation
@@ -96,12 +102,15 @@ export function planWorkspaceRun(
       : promptInput;
   const shortWorkspace = input.workspaceContext?.shortWorkspace;
   const scriptWorkspace = input.workspaceContext?.scriptWorkspace;
-  const contextPolicy = workspaceContextPolicy(displayInput);
+  const contextPolicy = protectFusionPrefix(
+    workspaceContextPolicy(displayInput),
+    input
+  );
   const portableToolSchemaProfile = resolvePortableToolSchemaProfile(
     input.workspaceContext
   );
   return {
-    target: input,
+    target: { ...input, ...fusionCacheTarget(input) },
     eventSource: input,
     absoluteTimeoutMs: 10 * 60_000,
     absoluteTimeoutScope: "preparation",
@@ -205,6 +214,7 @@ export function planWorkspaceRun(
           adaptationSourceRequirements(displayInput, {
             singleAgentFirst: true
           }),
+          ...(fusionSystemRules(input) ? [fusionSystemRules(input)] : []),
           input.workspaceContext?.longWorkspace
             ? "【长篇改编流程】原长篇保留原文和拆书成果。用户明确要求改编、开写剧本或进入关联剧本时，主智能体调用 open_adaptation_workspace，客户端在本回合结束后创建或打开原书下面的关联剧本，承接当前规划和已有成果；随后在剧本里继续对话。不要仅在原书会话输出剧本后就声称已经保存，也不要要求作者自己找菜单或复制成稿。仅讨论方案或续写小说时保留当前原书。素材库不是前置条件，禁止覆盖原著存剧本。若作者要求进入后等待，不自动写正文。"
             : "",
@@ -232,15 +242,18 @@ export function planWorkspaceRun(
     ...(contextPolicy ? { contextPolicy } : {}),
     rawUserMessageContent: () => buildRawUserMessage(input).content,
     // Writing runs refresh navigation and AGENTS.md in the system prompt.
-    userMessageContent: (firstTurn) =>
-      firstTurn ||
-      (input.agentProfile && shortWorkspace) ||
-      (input.scriptAgentProfile && scriptWorkspace)
-        ? buildRuntimeUserMessageContent(displayInput)
-        : longAgentRefreshesDesignContextOnLaterTurns(
-              input.longAgentProfile?.id
-            ) && input.workspaceContext?.longWorkspace
-          ? buildLongFollowUpTurnUserMessageContent(displayInput)
-          : buildFollowUpRawUserMessageContent(input)
+    userMessageContent: (firstTurn) => {
+      const content =
+        firstTurn ||
+        (input.agentProfile && shortWorkspace) ||
+        (input.scriptAgentProfile && scriptWorkspace)
+          ? buildRuntimeUserMessageContent(displayInput)
+          : longAgentRefreshesDesignContextOnLaterTurns(
+                input.longAgentProfile?.id
+              ) && input.workspaceContext?.longWorkspace
+            ? buildLongFollowUpTurnUserMessageContent(displayInput)
+            : buildFollowUpRawUserMessageContent(input);
+      return fusionUserMessage(input, content);
+    }
   };
 }

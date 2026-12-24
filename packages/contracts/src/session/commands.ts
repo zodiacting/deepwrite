@@ -28,6 +28,7 @@ import {
 } from "../workspace";
 import { UserPromptAttachmentsSchema } from "./attachments";
 import { ProposalSettlementsSchema } from "./proposal-settlements";
+import { BookPlotFusionRunPayloadSchema } from "../book-plot-fusion/runtime";
 import { SESSION_PROMPT_MAX_MESSAGE_LENGTH } from "./prompt-limits";
 import {
   ContextCompactionRequestSchema,
@@ -140,7 +141,9 @@ export const SessionPromptAcceptedPayloadSchema = z.object({
   sessionId: z.string().min(1),
   runId: z.string().min(1),
   acceptedAt: z.string().datetime(),
-  runtime: AgentRuntimeRefSchema
+  runtime: AgentRuntimeRefSchema,
+  bookPlotFusionBook: BookPlotFusionRunPayloadSchema.shape.book.optional(),
+  bookPlotFusionWarning: z.string().max(2_000).nullable().optional()
 });
 export type SessionPromptAcceptedPayload = z.infer<
   typeof SessionPromptAcceptedPayloadSchema
@@ -263,6 +266,8 @@ export const AgentPromptCommandPayloadSchema =
     parallelSubagents: z.literal(true).optional(),
     teamOutputSettings: TeamOutputSettingsSchema.optional(),
     libraryAgentProfile: LibraryAgentProfileSchema.optional(),
+    /** Main-only prefix/cache material, resolved only when the user sends. */
+    bookPlotFusionRun: BookPlotFusionRunPayloadSchema.optional(),
     contextCompactionSettings: ContextCompactionRunSettingsSchema.optional(),
     /** Runtime-only config of the summary model when it differs from the run model. */
     compactionRuntimeConfig: AgentProviderRuntimeConfigSchema.optional()
@@ -270,6 +275,25 @@ export const AgentPromptCommandPayloadSchema =
     const shortWorkspace = value.workspaceContext?.shortWorkspace;
     const scriptWorkspace = value.workspaceContext?.scriptWorkspace;
     const longWorkspace = value.workspaceContext?.longWorkspace;
+    const fusionBook = value.bookPlotFusionRun?.book;
+    const expectedFusionBookId =
+      fusionBook?.projectType === "long"
+        ? longWorkspace?.bookId
+        : fusionBook?.projectType === "script"
+          ? scriptWorkspace?.id
+          : fusionBook?.projectType === "short"
+            ? shortWorkspace?.id
+            : undefined;
+    if (
+      value.bookPlotFusionRun &&
+      expectedFusionBookId !== value.bookPlotFusionRun.book.projectId
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["bookPlotFusionRun", "book"],
+        message: "融合前缀必须绑定到当前 Main 注入的创作作品。"
+      });
+    }
     if (
       value.teamDispatchOnly &&
       (!value.subagentDefinitions || value.subagentDefinitions.length === 0)

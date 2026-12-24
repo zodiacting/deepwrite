@@ -1,4 +1,5 @@
 export default {
+  adaptScript:"改编为剧本",
   bindings: "绑定",
   copy: "复制",
   episode: "剧集",

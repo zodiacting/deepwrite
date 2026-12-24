@@ -53,6 +53,8 @@ export const GeneralSettingsSchema = z
   .object({
     permissionMode: GeneralPermissionModeSchema,
     autoSave: z.boolean(),
+    /** Empty selects the automatic DeepSeek → writing-model policy. */
+    stateExtractionModelId: z.string().trim().max(120).default(""),
     versionHistoryEnabled: z.boolean().default(false),
     language: AppLanguageSchema,
     showInMenuBar: z.boolean(),
@@ -105,6 +107,7 @@ export function createDefaultGeneralSettings(): GeneralSettings {
   return {
     permissionMode: "auto-approve",
     autoSave: true,
+    stateExtractionModelId: "",
     versionHistoryEnabled: false,
     language: "zh-CN",
     showInMenuBar: true,

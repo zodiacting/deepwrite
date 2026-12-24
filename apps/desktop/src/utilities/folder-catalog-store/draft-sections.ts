@@ -195,6 +195,7 @@ export async function hydrateDraftSectionCreationResult(
         section: {
           id: section.id,
           title: section.title,
+          ...(section.season?{season:section.season}:{}),
           wordCountRequirement: section.wordCountRequirement,
           body: {
             id: section.body.id,
@@ -520,9 +521,12 @@ export async function createDraftSection(
     if (!input.force) {
       assertBaseRevision(input.baseProjectRevision, manifest.revision);
     }
-    if (manifest.draft.sections.length >= 100) {
+    if (
+      manifest.draft.sections.length >=
+      (manifest.bookType === "script" ? 500 : 100)
+    ) {
       throw new Error(
-        `正文最多支持 100 个${manifest.bookType === "script" ? "剧集" : "小节"}。`
+        `正文最多支持 ${manifest.bookType === "script" ? 500 : 100} 个${manifest.bookType === "script" ? "剧集" : "小节"}。`
       );
     }
 
@@ -576,6 +580,7 @@ export async function createDraftSection(
     const section: BookProjectDraftSectionManifest = {
       id: sectionId,
       title,
+      ...(manifest.bookType==="script"?{season:Math.floor(insertionIndex/100)+1}:{}),
       wordCountRequirement: input.wordCountRequirement ?? "",
       body: {
         id: catalogDraftBodyDocumentId(sectionId),
@@ -628,7 +633,8 @@ export async function createDraftSection(
     return CatalogDraftSectionSchema.parse({
       id: section.id,
       title: section.title,
-      wordCountRequirement: section.wordCountRequirement,
+      ...(section.season?{season:section.season}:{}),
+          wordCountRequirement: section.wordCountRequirement,
       body: {
         id: section.body.id,
         title: section.body.title,
@@ -688,9 +694,12 @@ export async function createDraftSections(
     if (!input.force) {
       assertBaseRevision(input.baseProjectRevision, manifest.revision);
     }
-    if (manifest.draft.sections.length + input.sections.length > 100) {
+    if (
+      manifest.draft.sections.length + input.sections.length >
+      (manifest.bookType === "script" ? 500 : 100)
+    ) {
       throw new Error(
-        `正文最多支持 100 个${manifest.bookType === "script" ? "剧集" : "小节"}。`
+        `正文最多支持 ${manifest.bookType === "script" ? 500 : 100} 个${manifest.bookType === "script" ? "剧集" : "小节"}。`
       );
     }
 
@@ -757,6 +766,7 @@ export async function createDraftSections(
       createdSections.push({
         id: sectionId,
         title,
+        ...(manifest.bookType==="script"?{season:Math.floor((insertionIndex+offset)/100)+1}:{}),
         wordCountRequirement: requestedSection.wordCountRequirement ?? "",
         body: {
           id: bodyDocumentId,

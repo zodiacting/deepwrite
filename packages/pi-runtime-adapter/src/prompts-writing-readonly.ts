@@ -94,7 +94,7 @@ function readOnlyRuntimeSystemRequirements(
             : "【剧本正文格式硬约束（交付给主智能体的剧本正文片段同样适用）】",
           scriptScreenplayFormatRequirements(
             locale,
-            input.adaptationSource?.production?.format
+            input.adaptationSource?.production?.format ?? input.workspaceContext?.scriptProduction?.format
           ).trim()
         ]
       : [])

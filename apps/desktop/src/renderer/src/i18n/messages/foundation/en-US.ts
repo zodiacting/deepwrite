@@ -24,6 +24,9 @@ export default {
   exportDiagnosticsDescription:
     "Export redacted model, tool, usage, and startup diagnostics. Prompts, manuscript text, and keys are excluded.",
   exportDiagnosticsAction: "Export logs",
+  stateExtractionModel: "Continuity assistant model",
+  stateExtractionModelDescription: "Automatically prefers a configured DeepSeek model, then falls back to your writing model. You can choose any configured model.",
+  stateExtractionModelAutomatic: "Automatic (DeepSeek, then writing model)",
   autoSave: "Auto-save",
   autoSaveDescription:
     "Save your manuscript locally after you stop typing for a moment",

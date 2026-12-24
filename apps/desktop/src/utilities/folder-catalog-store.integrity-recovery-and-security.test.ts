@@ -624,6 +624,7 @@ describe("FolderCatalogStore: integrity-recovery-and-security", () => {
       schemaVersion: number;
       revision: number;
       title: string;
+      plotStructure: { format: string };
       draft: {
         sections: Array<{
           id: string;
@@ -632,7 +633,11 @@ describe("FolderCatalogStore: integrity-recovery-and-security", () => {
         }>;
       };
     };
-    expect(migratedManifest).toMatchObject({ schemaVersion: 4, revision: 4 });
+    expect(migratedManifest).toMatchObject({
+      schemaVersion: 5,
+      revision: 4,
+      plotStructure: { format: "text" }
+    });
     const migratedSection = migratedManifest.draft.sections.find(
       ({ id }) => id === "section-1"
     )!;

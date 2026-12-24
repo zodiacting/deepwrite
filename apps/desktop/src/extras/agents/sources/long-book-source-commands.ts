@@ -6,7 +6,7 @@ import {
   type CommandResult
 } from "@maomaoxiezuo/contracts";
 import type { BrowserWindow, Dialog } from "electron";
-import { readLongBookAnalysisSource } from "./long-book-source-reader";
+import { readLongBookAnalysisSource,textSource } from "./long-book-source-reader";
 
 export interface LongBookAnalysisCommandContext {
   dialog: Pick<Dialog, "showOpenDialog">;
@@ -60,17 +60,22 @@ export async function handleLongBookSourceCommands(
   if (command.type === "longBookAnalysis.chooseSource") {
     try {
       const { kind, multiLimit } = command.payload;
+      if(command.payload.textSource){
+        if(multiLimit || kind!=="txt")throw new Error("文本来源不能与文件夹或多选混用。");
+        const {name,text}=command.payload.textSource;
+        return sourceCommand(context,command,{operation:"import",source:textSource(text,name)});
+      }
       if (multiLimit && kind !== "txt")
         throw new Error("只能批量导入 TXT 文件。");
       const selection = await context.dialog.showOpenDialog(
         context.getMainWindow(),
         kind === "txt"
           ? {
-              title: "选择长篇 TXT",
+              title: multiLimit?"选择长篇 TXT":"选择小说文件",
               properties: multiLimit
                 ? ["openFile", "multiSelections"]
                 : ["openFile"],
-              filters: [{ name: "TXT 正文", extensions: ["txt"] }]
+              filters: multiLimit?[{ name: "TXT 正文", extensions: ["txt"] }]:[{name:"小说正文",extensions:["txt","docx","pdf"]}]
             }
           : {
               title: "选择按章节整理的文件夹",

@@ -752,8 +752,7 @@ export function useWorkspaceResourceCoordinator(
       : undefined;
     if (
       owner?.bookType === "script" &&
-      owner.adaptationSource &&
-      !owner.adaptationSource.preparedAt &&
+      (owner.adaptationSource ? !owner.adaptationSource.preparedAt : !owner.documents.some(doc=>doc.id==="adaptation_progress")) &&
       catalog.prepareAdaptation
     ) {
       try {

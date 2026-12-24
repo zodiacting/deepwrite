@@ -13,9 +13,8 @@ export default {
   batchPause: "Paused. Review the episode result, finale or pending decisions.",
   batchDone:
     "Saved through episode {episode}. Read the batch before continuing.",
-  batchPrompt:
-    "Write episode {episode} only. Check the approved outline, prior promises and end states. Browse the linked story-block events or long-book chapters according to the source type, and refer to available linked material as needed. Show the lead's choices and consequences. Propose a complete body and end state only for this empty episode, appending one if needed. Change no other files. Pause for work beyond the approved plan, author decisions or an ending. Only if this episode is complete, checked on the same version, more approved story remains and no decision is pending, end your chat reply with 【{episode}·OK】 on its own line. Never put it in the pages or state.",
-
+  batchPrompt:"Write episode {episode} only. Check the outline or fusion tree, handoff and production settings. Propose the full script only for this blank episode, appending it if needed. Change no other episodes. If outside the plan or finished, stop and end your reply with [OUT OF PLAN] or [FINISHED].",
+  freePlan:"Plan episodes from this project's settings and available fusion tree, with a goal, conflict and handoff for each. Do not assume a source novel.",
   production: "Production settings",
   commercial: "Commercial",
   mode: "Production mode",
@@ -46,6 +45,7 @@ export default {
   summary: "{saved} episodes with saved text · {missing} missing end states",
   loading: "Checking saved adaptation progress…",
   sourceMissing: "The source novel is unavailable",
+  sourceFreeform: "Original/fused screenplay · using this book’s existing plan",
   sourceMissingHelp:
     "Your screenplay is preserved. Restore or open the novel before checking new source passages; summaries cannot establish unknown facts.",
   prepare: "Prepare source materials",

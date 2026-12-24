@@ -97,6 +97,8 @@ import {
 import { useTextViewMode } from "../composables/useTextViewMode";
 import { useLongEntryReorder } from "../composables/useLongEntryReorder";
 import { vLongPressReorder } from "../directives/longPressReorder";
+import { useBookPlotFusionLocalScan } from "../composables/useBookPlotFusionLocalScan";
+import FusionLocalScanBadge from "../features/book-plot-fusion/FusionLocalScanBadge.vue";
 
 const BookChapterStyleAnchors = defineAsyncComponent(
   () => import("./BookChapterStyleAnchors.vue")
@@ -120,11 +122,27 @@ const props = defineProps<{
   defaultViewMode: TextViewMode;
   autoSaveEnabled: boolean;
 }>();
+const localScan = useBookPlotFusionLocalScan(() => ({
+  projectType: "long",
+  projectId: props.bookId
+}));
+const localScanResult = computed(() =>
+  localScan.scan(currentVisibleContent.value)
+);
+async function locateFusionScanMatch(range: { start: number; end: number }) {
+  if (viewMode.value !== "edit") setViewMode("edit");
+  await nextTick();
+  const input = editorInput.value;
+  if (!input) return;
+  input.focus();
+  input.setSelectionRange(range.start, range.end);
+  revealTextareaOffset(input, range.start);
+}
 
 const emit = defineEmits<{
   collapse: [];
   toggleRight: [];
-  saved: [result: LongWriteDocumentResult];
+  saved: [result: LongWriteDocumentResult, content: string];
   insertSelection: [reference: EditorTextReference];
   polish: [request: WebnovelPolishRequest];
   contextChange: [
@@ -1114,7 +1132,7 @@ const {
   prepareRestore: () => saveAllChanges(),
   async applyRestore(result) {
     if (result.workspace !== "long") return;
-    emit("saved", result.document);
+    emit("saved", result.document, "");
     await loadSelectedDocument(true);
     resetEditorHistory();
   }
@@ -1653,6 +1671,7 @@ onBeforeUnmount(() => {
       "
     />
     <template v-if="selection">
+      <slot name="fusion-status" />
       <LongCharacterNavigation
         v-if="currentUsesTopCharacterTabs"
         mode="top-tabs"
@@ -2003,6 +2022,12 @@ onBeforeUnmount(() => {
               />
             </div>
           </div>
+          <FusionLocalScanBadge
+            :result="localScanResult"
+            :loading="localScan.loading.value"
+            :source-count="localScan.sources.value.length"
+            @locate="locateFusionScanMatch"
+          />
           <EditorPaneToggle
             :right-pane="rightPane"
             :right-pane-collapsed="rightPaneCollapsed"

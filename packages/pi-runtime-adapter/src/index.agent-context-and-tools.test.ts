@@ -96,6 +96,7 @@ describe("DeepWrite Pi runtime adapter: agent-context-and-tools", () => {
       categories: ["悬疑"],
       activeStageId: "character_design" as const,
       activeAgentId: "short" as const,
+      plotStructure: { format: "text" as const },
       characterStructure: { format: "text" as const },
       plotStages: createDefaultCreativePlotStages(),
       expertDraft: {
@@ -194,12 +195,16 @@ describe("DeepWrite Pi runtime adapter: agent-context-and-tools", () => {
         >;
       }
     ).conversationAgents;
-    for (const key of [
-      "session_parallel_subagent:short",
-      "session_with_subagent:short",
-      "session_without_subagent:short"
+    for (const sessionId of [
+      "session_parallel_subagent",
+      "session_with_subagent",
+      "session_without_subagent"
     ]) {
-      const tools = cache.get(key)?.state.tools.map(({ name }) => name);
+      const entry = [...cache.entries()].find(([key]) =>
+        key.startsWith(`${sessionId}:short:context:planning:`)
+      );
+      expect(entry, sessionId).toBeDefined();
+      const tools = entry?.[1].state.tools.map(({ name }) => name);
       expect(tools).toEqual(expect.arrayContaining(["read", "edit", "create"]));
       expect(tools).not.toContain("spawn_subagent");
       expect(tools).not.toContain("read_team_result");

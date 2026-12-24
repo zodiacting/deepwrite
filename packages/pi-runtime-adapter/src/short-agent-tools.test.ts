@@ -25,6 +25,9 @@ describe("unified short workspace tools", () => {
       ...SHORT_WORKSPACE_TOOL_MANIFEST.unified,
       "query_linked_material_entries",
       "load_skill",
+      "create_plot_card",
+      "read_plot_card",
+      "update_plot_card",
       "ask_user_question"
     ]);
     expect(names).not.toContain("switch_storyline_stage");

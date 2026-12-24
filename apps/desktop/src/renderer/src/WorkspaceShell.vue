@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { authorTurns } from "./utils/fusionDecisions";
-import {
-  OPEN_INCUBATOR,
-  type IncubatorSeed,
-  type FusionLaunch
-} from "./composables/fusionIncubatorContext";
 import { createDecompositionWritingContinuation } from "./composables/decompositionWritingContinuation";
 import { createScriptAdaptationHandoff } from "./composables/scriptAdaptationHandoff";
 import { createScriptAdaptationRequests } from "./composables/scriptAdaptationRequests";
+import {
+  CONTINUITY_DRAFT_CONTEXT_KEY,
+  useContinuityStateDrafts
+} from "./composables/useContinuityStateDrafts";
 import { selectedCloudSkillIds } from "./stores/cloudSkillSelection";
 import type { CreationTreeReorderPayload } from "./types/workspace";
 import type { LongBookResourceNodeActionPayload } from "./types/workspace";
@@ -30,29 +28,30 @@ import {
 import { storeToRefs } from "pinia";
 import type { GeneralPermissionMode } from "@maomaoxiezuo/contracts";
 import { createShortWorkspaceContentRevision } from "@maomaoxiezuo/contracts";
+import type {LongWriteDocumentResult} from "@maomaoxiezuo/contracts/renderer";
 import type {
   BookTransferAction,
   BookTransferDialogMode
 } from "./components/BookTransferDialog.vue";
 import LeftSidebar from "./components/LeftSidebar.vue";
-import WorkspacePaneResizer from "./components/WorkspacePaneResizer.vue";
 import ToastHost from "./components/ToastHost.vue";
 import { useWebnovelPolishActions } from "./composables/useWebnovelPolishActions";
 import AdaptStoryBlockDialog from "./features/story-block-library/AdaptStoryBlockDialog.vue";
-import RewriteStoryBlockDialog from "./features/story-block-library/RewriteStoryBlockDialog.vue";
-import { mountRewriteStoryBlockPack } from "./features/story-block-library/mountRewriteStoryBlockPack";
-import type { StoryBlockPackLaunch } from "./extras/plot-fusion/usePlotFusionPicker";
+import FuseStoryBlockPackDialog from "./features/story-block-library/FuseStoryBlockPackDialog.vue";
 import type {
   StoryBlockPackSummary,
   UserPromptAttachment
+} from "@maomaoxiezuo/contracts/renderer";
+import type {
+  BookPlotFusionBookRef,
+  BookPlotFusionTargetLink,
+  PlotFusionBlock
 } from "@maomaoxiezuo/contracts/renderer";
 import type { WritableBook } from "./utils/bookAgentsMd";
 import WritingWorkspaceModule from "./components/WritingWorkspaceModule.vue";
 import { registerWorkspaceSystemEventRoutes } from "./events/registerWorkspaceSystemEventRoutes";
 import { systemEventCenter } from "./events/systemEventCenter";
 import {
-  SmartFusion,
-  FusionIncubator,
   ChatAssistantOverlay,
   BookBindingsDialog,
   LongWorkspaceModule,
@@ -125,7 +124,8 @@ import type {
 } from "./types/workspace";
 import {
   longBookResourceId,
-  resolveLongWorkspaceApi
+  resolveLongWorkspaceApi,
+  type LongWorkspaceSelection
 } from "./types/longWorkspace";
 import { createConversationPersistenceAdapter } from "./utils/conversationPersistence";
 import { createBookConversationEntries } from "./utils/bookConversationEntries";
@@ -177,12 +177,17 @@ const {
 } = layoutStore;
 // Nothing is selected on launch; only an explicit open from the tree sets this.
 const selectedResourceId = ref("");
+const fusionEditorTarget = shallowRef<{
+  bookId: string;
+  projectType: "long" | "short" | "script";
+  target: BookPlotFusionTargetLink & { title: string };
+  open: boolean;
+  longSelection?: LongWorkspaceSelection;
+  documentId?: string;
+} | null>(null);
 const leftSidebar = ref<InstanceType<typeof LeftSidebar> | null>(null);
 const activeCreationResourceId = ref("");
 const webnovelOnboardingOpen = ref(false);
-const rewritePackDialog = ref<StoryBlockPackSummary | null>(null);
-const rewritePackBusy = ref(false);
-const rewriteSourceLaunch = shallowRef<{ bookId: string; token: number }>();
 // Catalog documents are immutable snapshots replaced as a unit. Avoid creating
 // deep reactive proxies for every document body in a potentially large library.
 const documents = shallowRef<WorkspaceDocument[]>([
@@ -310,6 +315,7 @@ const {
   },
   nextRecoveryTimestamp: nextDraftRecoveryTimestamp,
   scheduleAutoSave: (documentId) => scheduleEditorAutoSave(documentId),
+  onDocumentSaved: (...args)=>continuity.catalogSaved(...args),
   notifications: uiMessage
 });
 const {
@@ -352,6 +358,7 @@ const {
   drain: drainGeneralSettings,
   load: loadGeneralSettings,
   updateAutoSave: updateEditorAutoSave,
+  updateStateExtractionModelId,
   updateDefaultTextViewMode,
   updateBodyTextFormat,
   updateMoreFeatures,
@@ -702,7 +709,7 @@ const {
   selectCharacterTab: selectLongCharacterTab,
   selectPlotPointTab: selectLongPlotPointTab,
   handleFileContextChange: handleLongFileContextChange,
-  handleDocumentSaved: handleLongDocumentSaved,
+  handleDocumentSaved: refreshAfterLongDocumentSaved,
   retryActiveRefresh: retryActiveLongWorkspaceRefresh,
   refreshOnWindowFocus: refreshLongWorkspaceOnWindowFocus,
   invalidateRefresh: invalidateLongWorkspaceRefresh,
@@ -746,6 +753,19 @@ const {
   }
 });
 
+const continuity=useContinuityStateDrafts({
+ active:()=>activeFeature.value==="long-workspace"?activeLongBookId.value:activeFeature.value==="conversation"?activeDocument.value.workspaceId:undefined,
+ index:()=>activeLongWorkspaceIndex.value,documents:()=>documents.value,dirty:id=>Boolean(editorDrafts.value[id]?.dirty||savingDocumentIds.value.has(id)),
+ settings:()=>modelSettings.value,model:()=>generalSettings.value.stateExtractionModelId,
+ writer:type=>(type==="long"?activeLongConversation.value:activeConversation.value)?.selectedModelId.value??undefined,
+ refresh:refreshLongWorkspaceAfterBackgroundWrite,reload:loadCatalogSnapshot,apply:(payload,revision)=>applyAcceptedAgentDocumentLocally(payload,revision,undefined)
+});
+provide(CONTINUITY_DRAFT_CONTEXT_KEY, continuity);
+
+function handleLongDocumentSaved(result:LongWriteDocumentResult,content:string){
+ continuity.longSaved(result.bookId,result.file.id,content);return refreshAfterLongDocumentSaved(result);
+}
+
 const {
   request: requestDeleteLongLedgerCommit,
   close: closeDeleteLongLedgerCommit,
@@ -777,7 +797,6 @@ const {
   activeExpertSectionId,
   activeLibraryBoundToBook,
   activePromptDocument,
-  activeRightPanePreferenceKey,
   canCreateEditorSection,
   canDeleteEditorSection,
   clearEditorSelectionReferences,
@@ -857,6 +876,163 @@ const {
   },
   notifications: uiMessage
 });
+async function openMigratedPlotFusion(
+  book: BookPlotFusionBookRef
+): Promise<void> {
+  if (book.projectType === "long") await loadLongBookList({ force: true });
+  else await loadCatalogSnapshot();
+  await nextTick();
+  await openBookPlotFusion(book.projectId);
+}
+async function openBookPlotFusion(bookId: string): Promise<void> {
+  const target = [...resourceTreeLookup.value.nodeById.values()].find(
+    (node) =>
+      node.bookPlotFusionView &&
+      (node.workspaceId === bookId || node.longBookId === bookId)
+  );
+  if (!target) {
+    uiMessage.warning("找不到该作品的融梗编排入口，请刷新作品列表后重试。");
+    return;
+  }
+  await selectResource(target);
+}
+
+async function openBookPlotCard(bookId: string, itemId: string): Promise<void> {
+  const target = [...resourceTreeLookup.value.nodeById.values()].find(
+    (node) => node.plotItemId === itemId && node.workspaceId === bookId
+  );
+  if (target) await selectResource(target);
+}
+
+async function openBookPlotFusionTarget(
+  bookId: string,
+  target: BookPlotFusionTargetLink
+): Promise<void> {
+  const nodes = [...resourceTreeLookup.value.nodeById.values()];
+  const selected = nodes.find((node) => {
+    if (target.kind.startsWith("long_")) {
+      const selection = node.longWorkspaceSelection;
+      if (node.longBookId !== bookId || !selection) return false;
+      switch (target.kind) {
+        case "long_outline":
+          return selection.key === "root:plot_design";
+        case "long_volume":
+          return (
+            selection.plotPointVolumeId === target.targetId ||
+            selection.bookLineVolumeId === target.targetId
+          );
+        case "long_arc":
+          return selection.plotPointId === target.targetId;
+        case "long_chapter_card":
+          return selection.chapterCardId === target.targetId;
+        case "long_character":
+          return selection.characterId === target.targetId;
+        default:
+          return false;
+      }
+    }
+    if (node.workspaceId !== bookId) return false;
+    switch (target.kind) {
+      case "catalog_plot_card":
+        return node.plotItemId === target.targetId;
+      case "catalog_character":
+        return (
+          node.characterItemId === target.targetId ||
+          (target.targetId === "character_design" &&
+            node.stageCategoryId === "character_design")
+        );
+      case "catalog_stage_doc":
+        return (
+          node.plotStageId === target.targetId ||
+          node.targetDocumentId === target.targetId
+        );
+      case "catalog_draft_section":
+        return node.expertSectionId === target.targetId;
+      default:
+        return false;
+    }
+  });
+  if (!selected) {
+    uiMessage.warning(t("theTargetEntryNoLongerExists"));
+    return;
+  }
+  if (selected.longBookId === bookId && selected.longWorkspaceSelection) {
+    fusionEditorTarget.value = {
+      bookId,
+      projectType: "long",
+      target: { ...target, title: selected.label },
+      open: true,
+      longSelection: selected.longWorkspaceSelection
+    };
+    return;
+  }
+  const directory = draftDirectoryForResourceId(selected.id);
+  const document =
+    directory && selected.expertSectionId
+      ? draftFileDocument(directory, selected.expertSectionId, "body")
+      : documentForResourceId(selected.id);
+  if (!document || document.workspaceId !== bookId) {
+    uiMessage.warning(t("theTargetEntryNoLongerExists"));
+    return;
+  }
+  const loaded = await ensureCatalogDocumentLoaded(document);
+  if (loaded.catalogContentLoaded === false) return;
+  fusionEditorTarget.value = {
+    bookId,
+    projectType: document.workspaceType ?? "short",
+    target: { ...target, title: selected.label },
+    open: true,
+    documentId: loaded.id
+  };
+}
+
+function closeBookPlotFusionEditor(): void {
+  const target = fusionEditorTarget.value;
+  if (target) fusionEditorTarget.value = { ...target, open: false };
+}
+
+function openBookPlotFusionEditor(bookId: string): void {
+  const currentTarget = fusionEditorTarget.value;
+  if (currentTarget?.bookId === bookId) {
+    fusionEditorTarget.value = { ...currentTarget, open: true };
+    return;
+  }
+  const type =
+    activeLongBookId.value === bookId
+      ? "long"
+      : activeDocument.value.workspaceType;
+  if (type === "long") {
+    void openBookPlotFusionTarget(bookId, {
+      kind: "long_outline",
+      targetId: bookId
+    });
+  } else if (type) {
+    void openBookPlotFusionTarget(bookId, {
+      kind: "catalog_stage_doc",
+      targetId: "plot_design"
+    });
+  }
+}
+
+const isFusionSidebarActive = computed(
+  () =>
+    activeLongSelection.value?.key === "root:plot-fusion" ||
+    (activeDocument.value.bookPlotFusionView === true &&
+      activeDocument.value.workspaceId === fusionEditorTarget.value?.bookId)
+);
+
+watch(
+  [selectedResourceId, () => activeLongSelection.value?.key, activeDocument],
+  () => {
+    if (!fusionEditorTarget.value) return;
+    const fusionRootActive =
+      activeLongSelection.value?.key === "root:plot-fusion" ||
+      (activeDocument.value.bookPlotFusionView === true &&
+        activeDocument.value.workspaceId === fusionEditorTarget.value.bookId);
+    if (!fusionRootActive) closeBookPlotFusionEditor();
+  }
+);
+
 longWorkspacePresentation.bindEditor({
   selectedResourceId,
   activeDocument,
@@ -1323,9 +1499,13 @@ const {
   dispose: disposeShortBookLifecycle
 } = shortBookLifecycle;
 function openUnifiedBookAction(
-  mode: import("./types/workspace").BookResourceDialogMode,
+  mode: import("./types/workspace").BookResourceAction,
   node: ResourceTreeNode
 ): void {
+  if(mode==="adapt-script"){
+   if(node.workspaceType==="short")void featureHost.openWorkspaceDialog("long-book-decomposition","adaptation-import",node.id);
+   return;
+  }
   if (mode !== "bind-skill" && mode !== "bind-material") {
     void openBookDialog(mode, node);
     return;
@@ -1415,6 +1595,7 @@ const materialLibraries = computed<ResourceTreeNode[]>(() => {
 });
 const {
   createFromTemplate,
+  initialCreationMode,
   closeCreateBookDialog,
   openCreateBookDialog,
   createCreativeBook: createInWorkspace,
@@ -1450,6 +1631,21 @@ async function createCreativeBook(
       ? activeConversation.value.draft.value
       : "";
   const id = await createInWorkspace(input);
+  if (id && input.creationMode === "plot-fusion" && !pendingFusionPack.value) {
+    await nextTick();
+    await openBookPlotFusion(id);
+  }
+  if (id && pendingOfficialFusionBlock.value) {
+    const block = pendingOfficialFusionBlock.value;
+    pendingOfficialFusionBlock.value = undefined;
+    await addFusionBlocksToBook({ projectType: input.workspaceType, projectId: id }, [block]);
+  }
+  if (id && pendingFusionPack.value) {
+    const projectType = input.workspaceType;
+    const pending = pendingFusionPack.value;
+    pendingFusionPack.value = undefined;
+    await addStoryBlockPackToBook({ projectType, projectId: id }, pending);
+  }
   if (id && carry) {
     const target = isLongWorkspaceActive.value
       ? activeLongConversation.value
@@ -1511,6 +1707,7 @@ const workspaceDialogModule = useWorkspaceDialogModuleCoordinator({
     manuscriptExportPending,
     createDialogOpen: createBookDialogOpen,
     createFromTemplate,
+    initialCreationMode,
     transferMode: bookTransferDialogMode,
     resourceMode: bookDialogMode,
     activeBookTarget: activeBook
@@ -1595,7 +1792,6 @@ const {
   newConversation: newLongConversation,
   openDraftingConversation,
   openRoleConversation,
-  prepareFusionDraft,
   dispatchWorkflowPrompt: dispatchLongWorkflowPrompt,
   selectApprovalMode: selectLongApprovalMode,
   selectConversation: selectLongConversation,
@@ -1974,6 +2170,38 @@ const writingEditorViewModel = computed(() => ({
   deleteSectionLabel: editorDeleteSectionLabel.value,
   entrySearchItems: activeEditorEntrySearchItems.value
 }));
+const fusionWritingEditorViewModel = computed(() => {
+  const target = fusionEditorTarget.value;
+  if (!target || target.projectType === "long" || !target.documentId)
+    return null;
+  const source = documentById.value.get(target.documentId);
+  if (!source || source.workspaceId !== target.bookId) return null;
+  const document = liveDocument(source);
+  const draftState = editorDrafts.value[source.id];
+  return {
+    ...writingEditorViewModel.value,
+    document,
+    resourceId: resourceIdForDocumentId(source.id) ?? source.id,
+    draftState,
+    locateReference: undefined,
+    locked:
+      source.readOnly === true ||
+      acceptingAgentEditDocumentIds.value.has(source.id) ||
+      acceptingAgentEditWorkspaceIds.value.has(target.bookId),
+    lockedLabel: editorLockedLabel.value,
+    manualSaving: manualSavingDocumentIds.value.has(source.id),
+    boundToCurrentBook: false,
+    sectionTabs: [],
+    activeSectionId: undefined,
+    canCreateSection: false,
+    showDeleteSection: false,
+    canDeleteSection: false,
+    entrySearchItems: editorEntrySearchSources(
+      liveWorkspaceDocuments.value,
+      document
+    )
+  };
+});
 function prepareLibraryProjectsForDuplicate(
   libraryIds: ReadonlySet<string>,
   operation: "duplicate" | "export" = "duplicate"
@@ -2374,7 +2602,32 @@ const approvalNavigation = useLazyApprovalNavigationCoordinator({
 const navigateToApprovalTarget = approvalNavigation.navigateToTarget;
 const storyBlockT = createScopedTranslator("extras.storyBlockLibrary");
 const storyBlockPack = shallowRef<{ packId: string; token: number }>();
-const fusionPackLaunch = shallowRef<StoryBlockPackLaunch>();
+const pendingFusionPack = shallowRef<{
+  packId: string;
+  packRevision: number;
+  blockIds?: string[];
+}>();
+const pendingOfficialFusionBlock = shallowRef<PlotFusionBlock>();
+const fusionPackDialog = shallowRef<{
+  packId: string;
+  packRevision: number;
+  title: string;
+  blockCount: number;
+  blockIds?: string[];
+}>();
+const fusionPackBusy = ref(false);
+const fusionBooks = computed(() => [
+  ...(catalogSnapshot.value?.books ?? []).map((book) => ({
+    projectType: book.bookType,
+    projectId: book.id,
+    title: book.title
+  })),
+  ...longBooks.value.map((book) => ({
+    projectType: "long" as const,
+    projectId: book.id,
+    title: book.title
+  }))
+]);
 const adaptationPackDialog = shallowRef<StoryBlockPackSummary>();
 const adaptationPackBusy = ref(false);
 let storyBlockLaunchToken = 0;
@@ -2383,13 +2636,125 @@ async function openStoryBlockPack(packId: string) {
   if (activeFeature.value === "story-block-library")
     storyBlockPack.value = { packId, token: ++storyBlockLaunchToken };
 }
-function fuseStoryBlockPack(input: Omit<StoryBlockPackLaunch, "token">) {
-  if (!desktopApi.value?.plotFusion) {
+async function addFusionBlocksToBook(
+  book: BookPlotFusionBookRef,
+  selected: readonly PlotFusionBlock[],
+  openFusion = true
+): Promise<boolean> {
+  const fusionApi = desktopApi.value?.bookPlotFusion;
+  if (!fusionApi || !selected.length) {
     uiMessage.warning(storyBlockT("fusionUnavailable"));
-    return;
+    return false;
   }
-  fusionPackLaunch.value = { ...input, token: ++storyBlockLaunchToken };
-  openFusion();
+  try {
+    const current = await fusionApi.getState({ book });
+    const blocks = { ...current.blocks };
+    const existingIds = new Set(Object.keys(blocks));
+    const additions = selected.filter(({ blockId }) => !existingIds.has(blockId));
+    additions.forEach((block) => { blocks[block.blockId] = block; });
+    const tree = [
+      ...current.tree,
+      ...additions.map((block, index) => ({
+        nodeId: `fusion_${crypto.randomUUID().replaceAll("-", "")}`,
+        blockId: block.blockId,
+        parentId: null,
+        order: current.tree.filter(({ parentId }) => parentId === null).length + index,
+        relation: "sequence" as const,
+        enabled: true,
+        rawTextOverride: "inherit" as const,
+        styleAnchor: false,
+        instruction: "",
+        targetLinks: []
+      }))
+    ];
+    if (additions.length) await fusionApi.updateState({ book, expectedRevision: current.revision, patch: { blocks, tree } });
+    await loadCatalogSnapshot();
+    if (openFusion) await openBookPlotFusion(book.projectId);
+    return true;
+  } catch {
+    uiMessage.error(storyBlockT("fusionUnavailable"));
+    return false;
+  }
+}
+async function addStoryBlockPackToBook(
+  book: BookPlotFusionBookRef,
+  input: { packId: string; packRevision: number; blockIds?: string[] }
+): Promise<boolean> {
+  const sourceApi = desktopApi.value?.plotFusion;
+  if (!sourceApi) {
+    uiMessage.warning(storyBlockT("fusionUnavailable"));
+    return false;
+  }
+  try {
+    const result = await sourceApi.listChapters({ kind: "story_block_pack", packId: input.packId });
+    const selected = (result.blocks ?? []).filter(block => !input.blockIds || input.blockIds.includes(block.blockId));
+    return await addFusionBlocksToBook(book, selected);
+  } catch {
+    uiMessage.error(storyBlockT("fusionUnavailable"));
+    return false;
+  }
+}
+function fuseOfficialReferenceBlock(block: PlotFusionBlock) {
+  pendingOfficialFusionBlock.value = block;
+  openCreateBookDialog(false, "plot-fusion");
+}
+async function adaptOfficialReferenceBlock(block: PlotFusionBlock) {
+  const api = window.maomaoxiezuo;
+  if (!api || adaptationPackBusy.value) return;
+  adaptationPackBusy.value = true;
+  try {
+    const book = await api.catalog.createScriptBook({ title: `${block.title}剧本`.slice(0, 300), genre: "其他" });
+    if (!book) return;
+    if (!(await addFusionBlocksToBook({ projectType: "script", projectId: book.id }, [block], false))) return;
+    await api.catalog.prepareScriptAdaptation({ bookId: book.id });
+    await loadCatalogSnapshot();
+    await transformationWorkspace.openTarget({ kind: "script", bookId: book.id, title: book.title });
+  } catch (error) {
+    uiMessage.error(formatError(error, "创建改编剧本失败"));
+  } finally {
+    adaptationPackBusy.value = false;
+  }
+}
+
+function fuseStoryBlockPack(input: {
+  packId: string;
+  packRevision: number;
+  packTitle: string;
+  blockCount: number;
+  blockIds?: string[];
+}) {
+  fusionPackDialog.value = {
+    packId: input.packId,
+    packRevision: input.packRevision,
+    title: input.packTitle,
+    blockCount: input.blockCount,
+    ...(input.blockIds ? { blockIds: input.blockIds } : {})
+  };
+}
+function createFusionBookFromPack() {
+  const input = fusionPackDialog.value;
+  if (!input) return;
+  pendingFusionPack.value = {
+    packId: input.packId,
+    packRevision: input.packRevision,
+    ...(input.blockIds ? { blockIds: input.blockIds } : {})
+  };
+  fusionPackDialog.value = undefined;
+  openCreateBookDialog(false, "plot-fusion");
+}
+async function addFusionPackToExistingBook(
+  book: BookPlotFusionBookRef
+): Promise<void> {
+  const input = fusionPackDialog.value;
+  if (!input || fusionPackBusy.value) return;
+  fusionPackBusy.value = true;
+  try {
+    const { title: _title, blockCount: _blockCount, ...packInput } = input;
+    if (await addStoryBlockPackToBook(book, packInput))
+      fusionPackDialog.value = undefined;
+  } finally {
+    fusionPackBusy.value = false;
+  }
 }
 function adaptStoryBlockPack(pack: StoryBlockPackSummary) {
   adaptationPackDialog.value = pack;
@@ -2457,49 +2822,6 @@ async function openPackBoundScript(
 const storyBlockLibraryApi = computed(
   () => desktopApi.value?.storyBlockLibrary
 );
-function handleRewriteSourceUpdated(
-  index: import("@maomaoxiezuo/contracts").LongWorkspaceIndexSnapshot
-) {
-  longWorkspaceStore.publishRewriteSourceIndex(index);
-}
-async function rewriteStoryBlockPack(pack: StoryBlockPackSummary) {
-  if (pack.blockCount === 0) return;
-  rewritePackDialog.value = pack;
-}
-async function submitRewritePack(input: {
-  mode: "new" | "existing";
-  title?: string;
-  bookId?: string;
-}) {
-  const pack = rewritePackDialog.value;
-  if (!pack || rewritePackBusy.value) return;
-  rewritePackBusy.value = true;
-  try {
-    const api = resolveLongWorkspaceApi();
-    if (!api) throw new Error("桌面运行时不可用。");
-    if (input.mode === "new" && !(await saveActiveLongEditorBeforeLeaving()))
-      return;
-    const bound = await mountRewriteStoryBlockPack(api, pack, input);
-    if (!bound) return;
-    const bookId = bound.book.id;
-    longWorkspaceStore.publishRewriteSourceIndex(
-      bound.book.workspaceIndex,
-      bound.summary
-    );
-    const opened = await decompositionWorkspace.openLongBook(bookId);
-    if (!opened) {
-      uiMessage.warning("剧情块集已挂载，请从作品目录打开该长篇。");
-      return;
-    }
-    rewriteSourceLaunch.value = { bookId, token: ++storyBlockLaunchToken };
-    rewritePackDialog.value = null;
-    uiMessage.success("已挂载参考剧情块集。");
-  } catch (error) {
-    uiMessage.error(formatError(error, "挂载参考剧情块失败"));
-  } finally {
-    rewritePackBusy.value = false;
-  }
-}
 const decompositionWorkspace = createDecompositionWorkspaceBridge({
   loadCatalog: loadCatalogSnapshot,
   loadBooks: () => loadLongBookList({ force: true }),
@@ -2513,107 +2835,24 @@ const decompositionWorkspace = createDecompositionWorkspaceBridge({
   openStoryBlockPack,
   unavailable: () => uiMessage.warning(t("theTargetEntryNoLongerExists"))
 });
-const incubator = shallowRef<{
-  seed: IncubatorSeed;
-  launchVersion?: FusionLaunch | undefined;
-  reply: string;
-  discussion: () => string[] | null;
-} | null>(null);
-// A successful transfer leaves the author's other versions in this window.
-const smartFusion = ref<"closed" | "open" | "parked">("closed");
-let fusionRestorePaneLayout: { collapsed: boolean } | undefined;
-function focusFusion() {
-  if (smartFusion.value !== "open" || incubator.value) return;
-  const panel = document.querySelector<HTMLElement>(".smart-fusion");
-  if (panel && !panel.contains(document.activeElement))
-    panel.focus({ preventScroll: true });
-}
 function openFusion() {
-  if (!desktopApi.value)
-    return uiMessage.warning(t("theTargetEntryNoLongerExists"));
-  const resume = smartFusion.value === "parked";
-  if (smartFusion.value !== "open")
-    fusionRestorePaneLayout = { collapsed: rightCollapsed.value };
-  layoutStore.setActiveRightPanePreferenceKey("smart-fusion");
-  layoutStore.setPaneCollapsed("right", false);
-  if (chatAssistant.active.value) chatAssistant.minimize();
-  smartFusion.value = "open";
-  if (resume) void nextTick(focusFusion);
-  void loadModelSettings().catch(() => undefined);
-  void loadLongBookList().catch(() => undefined);
-}
-function closeFusion() {
-  smartFusion.value = "closed";
-  fusionPackLaunch.value = undefined;
-  restoreFusionPaneLayout();
-  void nextTick(() => {
-    document
-      .querySelector<HTMLElement>('[data-nav-id="smart-fusion"]')
-      ?.focus();
-  });
-}
-function parkFusion() {
-  if (smartFusion.value !== "open") return;
-  smartFusion.value = "parked";
-  restoreFusionPaneLayout();
-}
-function restoreFusionPaneLayout() {
-  const previous = fusionRestorePaneLayout;
-  if (!previous) return;
-  layoutStore.setActiveRightPanePreferenceKey(
-    activeRightPanePreferenceKey.value
+  const currentNode = resourceTreeLookup.value.nodeById.get(
+    selectedResourceId.value
   );
-  layoutStore.setPaneCollapsed("right", previous.collapsed);
-  fusionRestorePaneLayout = undefined;
-}
-function incubateFusion(seed: IncubatorSeed, launchVersion?: FusionLaunch) {
-  // The source reader must never inherit the active book's planning transcript.
-  incubator.value = { seed, launchVersion, reply: "", discussion: () => [] };
-}
-function openIncubator(seed?: IncubatorSeed) {
-  const current = isLongWorkspaceActive.value
-    ? activeLongConversation.value
-    : null;
-  const last =
-    current?.conversationRole.value === "planning"
-      ? current.messages.value.at(-1)
-      : null;
-  const reply =
-    last?.role === "assistant" && (!last.status || last.status === "completed")
-      ? last.content
-      : "";
-  const bookId = activeLongBookId.value;
-  const sessionId = current?.sessionId.value;
-  const planning = current?.conversationRole.value === "planning";
-  function discussion() {
-    if (!current || !planning) return [];
-    if (
-      !isLongWorkspaceActive.value ||
-      activeLongBookId.value !== bookId ||
-      current !== activeLongConversation.value ||
-      current.sessionId.value !== sessionId ||
-      current.conversationRole.value !== "planning"
-    )
-      return null;
-    return authorTurns(current.messages.value);
+  const projectId = currentNode?.workspaceId ?? currentNode?.longBookId;
+  if (projectId) {
+    void openBookPlotFusion(projectId);
+    return;
   }
-  incubator.value = { seed: seed ?? {}, reply, discussion };
-  void loadModelSettings().catch(() => undefined);
-  void loadLongBookList().catch(() => undefined);
+  openCreateBookDialog(false, "plot-fusion");
 }
-provide(OPEN_INCUBATOR, openIncubator);
-function closeIncubator() {
-  incubator.value = null;
-  void nextTick(focusFusion);
-}
+
 // The long workspace can still be loading its lazy component on a cold open.
 let pendingPlanningFocus: string | undefined;
 function focusPlanningDraft() {
   if (!pendingPlanningFocus) return;
   const current = activeLongConversation.value;
   if (
-    incubator.value ||
-    smartFusion.value === "open" ||
     !isLongWorkspaceActive.value ||
     current?.sessionId.value !== pendingPlanningFocus ||
     current.conversationRole.value !== "planning" ||
@@ -2628,37 +2867,6 @@ function focusPlanningDraft() {
   if (!field) return;
   pendingPlanningFocus = undefined;
   field.focus();
-}
-function showIncubatorDraft(bookId: string) {
-  parkFusion();
-  incubator.value = null;
-  if (!isLongWorkspaceActive.value || activeLongBookId.value !== bookId) return;
-  if (generalSettings.value.workspacePaneLayout === "editor-agent")
-    layoutStore.setPaneCollapsed("right", false);
-  pendingPlanningFocus = activeLongConversation.value?.sessionId.value;
-  void nextTick(focusPlanningDraft);
-}
-async function stageIncubatorDraft(bookId: string, prompt: string) {
-  const source = incubator.value;
-  if (!source) return false;
-  if (!isLongWorkspaceActive.value || activeLongBookId.value !== bookId) {
-    if (!(await decompositionWorkspace.openLongBook(bookId))) return false;
-  }
-  await nextTick();
-  const controller = activeLongConversation.value;
-  await conversationRuntimeRegistry.drain();
-  if (
-    source !== incubator.value ||
-    !controller ||
-    controller !== activeLongConversation.value ||
-    !conversationRuntimeRegistry.historyReady(controller) ||
-    !isLongWorkspaceActive.value ||
-    longWorkspaceLoading.value ||
-    longProposalApprovalPending.value ||
-    !prepareFusionDraft(bookId, prompt)
-  )
-    return false;
-  return true;
 }
 const transformationWorkspace = createTransformationWorkspaceBridge({
   loadCatalog: loadCatalogSnapshot,
@@ -2908,9 +3116,7 @@ const activeAdaptationBook = computed(() => {
   const book = catalogSnapshot.value?.books.find(
     ({ id }) => id === writingConversationContext.value.agentBookId
   );
-  return book?.bookType === "script" && book.adaptationSource
-    ? book
-    : undefined;
+  return book?.bookType === "script" ? book : undefined;
 });
 const adaptationOriginal = computed(() =>
   longBooks.value.find(
@@ -2944,7 +3150,10 @@ watch(
   { immediate: true }
 );
 const adaptationSourceAvailable = computed(
-  () => adaptationPackAvailable.value || Boolean(adaptationOriginal.value)
+  () =>
+    !activeAdaptationBook.value?.adaptationSource ||
+    adaptationPackAvailable.value ||
+    Boolean(adaptationOriginal.value)
 );
 const adaptationDirty = computed(() =>
   documents.value.some(
@@ -3231,17 +3440,6 @@ async function refreshWorkspaceOnWindowFocus(): Promise<void> {
   );
   if (failure) throw failure.reason;
 }
-watch(
-  activeRightPanePreferenceKey,
-  (key) => {
-    if (smartFusion.value !== "open")
-      layoutStore.setActiveRightPanePreferenceKey(key);
-  },
-  {
-    flush: "sync",
-    immediate: true
-  }
-);
 
 const workspaceLifecycle = useWorkspaceLifecycleCoordinator({
   windowTarget: window,
@@ -3370,6 +3568,7 @@ onBeforeUnmount(() => {
     @export-diagnostics="exportDiagnostics"
     @update-permission-mode="updatePermissionMode"
     @update-auto-save="updateEditorAutoSave"
+    @update-state-extraction-model-id="updateStateExtractionModelId"
     @update-language="updateAppLanguage"
     @update-show-context-usage="updateShowContextUsage"
     @update-text-attachment-max-characters="updateTextAttachmentMaxCharacters"
@@ -3398,8 +3597,7 @@ onBeforeUnmount(() => {
       shellClasses,
       {
         'is-editor-agent-layout':
-          generalSettings.workspacePaneLayout === 'editor-agent',
-        'is-smart-fusion-open': smartFusion === 'open' && !incubator
+          generalSettings.workspacePaneLayout === 'editor-agent'
       }
     ]"
     :style="shellStyle"
@@ -3424,16 +3622,14 @@ onBeforeUnmount(() => {
       :active-primary-feature="
         chatAssistant.active.value
           ? 'chat-assistant'
-          : smartFusion === 'open' && !incubator
+          : isFusionSidebarActive
             ? 'smart-fusion'
             : activePrimaryFeature
       "
       :marketplace-display-name="marketplaceDisplayName"
       :long-tree-actions-disabled="longBookActionPending"
-      @before-navigate="parkFusion"
       @collapse="leftCollapsed = true"
       @open-fusion="openFusion"
-      @open-incubator="openIncubator()"
       @create-book="openCreateBookDialog"
       @open-adaptation-import="
         featureHost.openWorkspaceDialog(
@@ -3469,7 +3665,7 @@ onBeforeUnmount(() => {
       @create-character-item="requestCreateCharacterItem"
       @character-item-action="handleCharacterItemAction"
     />
-    <div class="workspace-surface-content" :inert="smartFusion === 'open'">
+    <div class="workspace-surface-content">
       <WorkspaceFeatureModules
         :writable-books="writableBooks"
         :active-book-key="activeWritableBookKey"
@@ -3503,7 +3699,8 @@ onBeforeUnmount(() => {
         @open-story-block-pack="decompositionWorkspace.openStoryBlockPack"
         @fuse-story-block-pack="fuseStoryBlockPack"
         @adapt-story-block-pack="adaptStoryBlockPack"
-        @rewrite-story-block-pack="rewriteStoryBlockPack"
+        @fuse-official-reference-block="fuseOfficialReferenceBlock"
+        @adapt-official-reference-block="adaptOfficialReferenceBlock"
         @decompose-story-blocks="
           featureHost.openWorkspaceDialog(
             'long-book-decomposition',
@@ -3530,6 +3727,19 @@ onBeforeUnmount(() => {
 
       <LongWorkspaceModule
         v-if="activeFeature === 'long-workspace'"
+        :fusion-editor-selection="
+          fusionEditorTarget?.open &&
+          fusionEditorTarget.projectType === 'long' &&
+          fusionEditorTarget.bookId === activeLongBookSummary?.id
+            ? (fusionEditorTarget.longSelection ?? null)
+            : null
+        "
+        :fusion-editor-target="
+          fusionEditorTarget?.projectType === 'long' &&
+          fusionEditorTarget.bookId === activeLongBookSummary?.id
+            ? fusionEditorTarget.target
+            : null
+        "
         @composer-ready="focusPlanningDraft"
         :conversation-controller="activeLongConversation"
         :book="activeLongBookSummary"
@@ -3553,8 +3763,6 @@ onBeforeUnmount(() => {
         :auto-save-enabled="editorAutoSaveEnabled"
         :long-api="resolveLongWorkspaceApi()"
         :story-block-api="storyBlockLibraryApi"
-        :rewrite-source-launch="rewriteSourceLaunch"
-        @rewrite-source-updated="handleRewriteSourceUpdated"
         @update:draft="updateLongComposerDraft"
         @editor-port-change="updateLongWorkspaceEditorPort"
         @expand-left="leftCollapsed = false"
@@ -3583,6 +3791,14 @@ onBeforeUnmount(() => {
         @retry-long-proposal-preview="retryLongProposalPreview"
         @locate-long-proposal="locateAcceptedLongProposal"
         @retry-workspace-refresh="retryActiveLongWorkspaceRefresh"
+        @open-plot-fusion="openBookPlotFusion"
+        @open-plot-fusion-target="openBookPlotFusionTarget"
+        @open-fusion-editor="
+          activeLongBookSummary &&
+          openBookPlotFusionEditor(activeLongBookSummary.id)
+        "
+        @close-fusion-editor="closeBookPlotFusionEditor"
+        @plot-fusion-migrated="openMigratedPlotFusion"
         @saved="handleLongDocumentSaved"
         @context-change="handleLongFileContextChange"
         @select-character="selectLongCharacterTab"
@@ -3604,17 +3820,24 @@ onBeforeUnmount(() => {
         @mutation="handleActiveLongStructureMutation"
       />
 
-      <RewriteStoryBlockDialog
-        v-if="rewritePackDialog"
-        :pack="rewritePackDialog"
-        :books="longBooks"
-        :busy="rewritePackBusy"
-        @close="rewritePackDialog = null"
-        @submit="submitRewritePack"
-      />
-
       <WritingWorkspaceModule
         v-if="activeFeature === 'conversation'"
+        :fusion-editor="
+          fusionEditorTarget?.open &&
+          fusionEditorTarget.projectType !== 'long' &&
+          fusionEditorTarget?.bookId ===
+            writingEditorViewModel.document.workspaceId
+            ? fusionWritingEditorViewModel
+            : null
+        "
+        :fusion-editor-target="
+          fusionEditorTarget &&
+          fusionEditorTarget.projectType !== 'long' &&
+          fusionEditorTarget?.bookId ===
+            writingEditorViewModel.document.workspaceId
+            ? fusionEditorTarget.target
+            : null
+        "
         :conversation-controller="activeConversation"
         :conversation-context="writingConversationContext"
         :editor="writingEditorViewModel"
@@ -3681,6 +3904,16 @@ onBeforeUnmount(() => {
           selectEditorEntrySearchResult($event, navigateToApprovalTarget)
         "
         @prepare-entry-search="prepareEditorEntrySearch"
+        @plot-cards-changed="loadCatalogSnapshot"
+        @select-plot-card="openBookPlotCard"
+        @open-plot-fusion="openBookPlotFusion"
+        @open-plot-fusion-target="openBookPlotFusionTarget"
+        @open-fusion-editor="
+          writingEditorViewModel.document.workspaceId &&
+          openBookPlotFusionEditor(writingEditorViewModel.document.workspaceId)
+        "
+        @close-fusion-editor="closeBookPlotFusionEditor"
+        @plot-fusion-migrated="openMigratedPlotFusion"
       />
 
       <div
@@ -3697,35 +3930,9 @@ onBeforeUnmount(() => {
         @keydown="handleResizeKeydown('left', $event)"
       />
     </div>
-
-    <SmartFusion
-      v-if="smartFusion !== 'closed' && desktopApi"
-      v-show="smartFusion === 'open' && !incubator"
-      :api="desktopApi"
-      :books="longBooks"
-      :settings="modelSettings"
-      :initial-pack-launch="fusionPackLaunch"
-      @close="closeFusion"
-      @incubate="incubateFusion"
-    />
-    <WorkspacePaneResizer v-if="smartFusion === 'open' && !incubator" />
   </div>
 
   <Teleport to="body">
-    <FusionIncubator
-      v-if="incubator"
-      :seed="incubator.seed"
-      :launch-version="incubator.launchVersion"
-      :reply="incubator.reply"
-      :discussion="incubator.discussion"
-      :books="longBooks"
-      :current-book-id="isLongWorkspaceActive ? activeLongBookId : null"
-      :settings="modelSettings"
-      :create-book="createInWorkspace"
-      :stage-draft="stageIncubatorDraft"
-      @close="closeIncubator"
-      @staged="showIncubatorDraft"
-    />
     <ChatAssistantOverlay
       v-if="chatAssistant.visible.value"
       active
@@ -3736,6 +3943,16 @@ onBeforeUnmount(() => {
       @minimize="chatAssistant.minimize"
     />
   </Teleport>
+
+  <FuseStoryBlockPackDialog
+    v-if="fusionPackDialog"
+    :pack="fusionPackDialog"
+    :books="fusionBooks"
+    :busy="fusionPackBusy"
+    @close="fusionPackDialog = undefined"
+    @create-new="createFusionBookFromPack"
+    @add-existing="addFusionPackToExistingBook"
+  />
 
   <AdaptStoryBlockDialog
     v-if="adaptationPackDialog"
@@ -3778,6 +3995,7 @@ onBeforeUnmount(() => {
     @open-template-settings="openTemplateSettings"
     @close-create-book="closeCreateBookDialog"
     @submit-create-book="createCreativeBook"
+    @migrate-legacy-plot-fusion="openMigratedPlotFusion"
     @close-book-transfer="bookTransferDialogMode = null"
     @select-book-transfer="handleBookTransferSelect"
     @close-continuation-import="closeContinuationImportDialog"

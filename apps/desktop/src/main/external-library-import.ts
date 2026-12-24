@@ -263,7 +263,7 @@ async function extractPdfText(bytes: Uint8Array): Promise<string> {
   }
 }
 
-async function readDocument(path: string): Promise<string> {
+export async function readDocument(path: string): Promise<string> {
   const extension = extname(path).toLowerCase();
   const metadata = await stat(path);
   const maximumBytes =

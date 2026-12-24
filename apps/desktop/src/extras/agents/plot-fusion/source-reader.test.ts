@@ -292,15 +292,22 @@ it("pages the real long body, not its card, using only Core read commands and a 
   ).rejects.toThrow(/版次/);
   const sources = await reader.listSources();
   expect(sources.some((s) => s.kind === "long" && s.id === book.id)).toBe(true);
-  const workId = sources.find((s) => s.kind === "shelf")!.id;
-  const shelf = await reader.listChapters({ kind: "shelf", workId });
-  const ref = shelf.blocks![0]!.sourceRef;
-  if (ref.kind !== "shelf") throw new Error("wrong ref");
-  const proof = await reader.previewBlock({
-    sourceRef: { ...ref, passages: ["伪造引文"] }
-  });
-  expect(proof.text).toBe(ref.passages.join("\n"));
-  expect(proof.text).not.toContain("伪造引文");
+  expect(
+    (await reader.listSources(book.id)).some(
+      (source) => source.kind === "long" && source.id === book.id
+    )
+  ).toBe(false);
+  expect(sources.map((source) => source.kind)).not.toContain("shelf");
+  const legacyRef: PlotFusionSourceRef = {
+    kind: "shelf",
+    workId: "retired-local-shelf",
+    episodeKey: "legacy-episode",
+    title: "旧精选事件",
+    chapterLabel: "第1章",
+    passages: ["会话保存的历史摘句"]
+  };
+  const proof = await reader.previewBlock({ sourceRef: legacyRef });
+  expect(proof.text).toBe("会话保存的历史摘句");
 });
 
 it.each([
@@ -346,7 +353,7 @@ it.each([
   ).rejects.toThrow("参考书章节序号");
 });
 
-it("returns shelf and reference blocks in strict chapter order", async () => {
+it("returns official reference blocks in strict chapter order without a local shelf", async () => {
   const reader = new PlotFusionSourceReader(
     {
       core: vi.fn(async (command: CommandEnvelope): Promise<CommandResult> => ({
@@ -357,7 +364,16 @@ it("returns shelf and reference blocks in strict chapter order", async () => {
       getWorkspaceDirectory: async () => null
     },
     {
-      listSources: async () => [],
+      listSources: async () => [
+        {
+          kind: "reference" as const,
+          id: "book:edition",
+          title: "测试书 · 测试",
+          chapterCount: 18,
+          catalogBookId: "book",
+          editionId: "edition"
+        }
+      ],
       getBookIndex: async () => ({
         catalogBookId: "book",
         editionId: "edition",
@@ -436,17 +452,8 @@ it("returns shelf and reference blocks in strict chapter order", async () => {
     } as unknown as PlotFusionReferenceLibrary
   );
   const sources = await reader.listSources();
-  const shelfSource = sources.find((source) => source.kind === "shelf");
-  if (shelfSource?.kind !== "shelf") throw new Error("missing shelf");
-  const shelf = await reader.listChapters({
-    kind: "shelf",
-    workId: shelfSource.id
-  });
-  const chapterOf = (block: NonNullable<typeof shelf.blocks>[number]) =>
-    Number(block.sourceRef.chapterLabel.match(/第(\d+)/u)?.[1]);
-  expect(shelf.blocks?.map(chapterOf)).toEqual(
-    [...shelf.blocks!].map(chapterOf).sort((a, b) => a - b)
-  );
+  expect(sources.some((source) => source.kind === "reference")).toBe(true);
+  expect(sources.map((source) => source.kind)).not.toContain("shelf");
   const reference = await reader.listChapters({
     kind: "reference",
     catalogBookId: "book",

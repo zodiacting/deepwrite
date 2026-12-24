@@ -134,6 +134,7 @@ const emit = defineEmits<WorkspaceDialogLayerEmits>();
     <CreateBookDialog
       v-else-if="module.kind === 'create-book'"
       open
+      :initial-creation-mode="module.initialCreationMode"
       :materials="module.materials"
       :material-groups="module.materialGroups"
       :skills="module.skills"
@@ -142,6 +143,7 @@ const emit = defineEmits<WorkspaceDialogLayerEmits>();
       :submitting="module.submitting"
       @close="emit('closeCreateBook')"
       @submit="emit('submitCreateBook', $event)"
+      @migrated-plot-fusion="emit('migrateLegacyPlotFusion', $event)"
     />
 
     <BookTransferDialog

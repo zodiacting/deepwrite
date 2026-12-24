@@ -191,3 +191,44 @@ it("uses fresh ownership for reused Renderer ids and preserves rejection request
   expect(f.owner()).not.toBe(oldOwner);
   expect(f.owner()).not.toBe("reused");
 });
+
+it("rejects the retired standalone plot-fusion chat before any model or run work", async () => {
+  const f = fixture();
+  const parsed = CommandEnvelopeSchema.parse(
+    createEnvelope(
+      "extrasAgent.run",
+      {
+        sessionId: "legacy_plot_fusion",
+        conversation: { message: "继续" },
+        task: {
+          agentId: "plot-fusion",
+          profileId: "default",
+          input: {
+            sessionId: "legacy_plot_fusion",
+            blocks: {},
+            tree: [],
+            includeRawText: false,
+            cacheRetention: "long"
+          }
+        }
+      },
+      {
+        id: "legacy-chat",
+        context: {
+          sessionId: "legacy_plot_fusion",
+          correlationId: "legacy-chat"
+        }
+      }
+    )
+  );
+  if (parsed.type !== "extrasAgent.run") throw new Error("Invalid fixture");
+
+  expect(await runExtrasAgent(f.deps, parsed)).toMatchObject({
+    status: "rejected",
+    requestId: "legacy-chat",
+    error: { code: "extras_agent.plot_fusion_retired" }
+  });
+  expect(f.resolve).not.toHaveBeenCalled();
+  expect(f.requestAgent).not.toHaveBeenCalled();
+  expect(f.activeRuns.size).toBe(0);
+});

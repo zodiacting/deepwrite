@@ -19,7 +19,8 @@ import { domainForKind, kindForDomain } from "./assertions";
 import {
   migrateLegacyBookProject,
   migrateV2BookProject,
-  migrateV3BookProject
+  migrateV3BookProject,
+  migrateV4BookProject
 } from "./migrations";
 import {
   assertTextByteLength,
@@ -162,7 +163,8 @@ export function indexBookFromManifest(
             sections: manifest.draft.sections.map((section) => ({
               id: section.id,
               title: section.title,
-              wordCountRequirement: section.wordCountRequirement,
+              ...(section.season?{season:section.season}:{}),
+          wordCountRequirement: section.wordCountRequirement,
               body: {
                 id: section.body.id,
                 title: section.body.title,
@@ -184,11 +186,16 @@ export function indexBookFromManifest(
             updatedAt: manifest.draft.updatedAt
           }
         }),
-    ...(manifest.schemaVersion === 3 || manifest.schemaVersion === 4
+    ...(manifest.schemaVersion === 3 ||
+    manifest.schemaVersion === 4 ||
+    manifest.schemaVersion === 5
       ? { plotStages: manifest.plotStages }
       : {}),
-    ...(manifest.schemaVersion === 4
+    ...(manifest.schemaVersion === 4 || manifest.schemaVersion === 5
       ? { characterStructure: manifest.characterStructure }
+      : {}),
+    ...(manifest.schemaVersion === 5
+      ? { plotStructure: manifest.plotStructure }
       : {}),
     createdAt: manifest.createdAt,
     updatedAt: manifest.updatedAt
@@ -349,8 +356,8 @@ export async function hydrateResource(
 ): Promise<FolderCatalogResource> {
   switch (manifest.kind) {
     case "deepwrite.book": {
-      if (manifest.schemaVersion !== 4) {
-        throw new Error("书籍项目未完成正文目录迁移。");
+      if (manifest.schemaVersion !== 5) {
+        throw new Error("书籍项目未完成剧情卡结构迁移。");
       }
       const draftFiles = manifest.draft.sections.flatMap((section) => [
         section.body,
@@ -372,6 +379,7 @@ export async function hydrateResource(
         linkedMaterialIdsByKind: manifest.linkedMaterialIdsByKind,
         linkedSkillIdsByKind: manifest.linkedSkillIdsByKind,
         characterStructure: manifest.characterStructure,
+        plotStructure: manifest.plotStructure,
         plotStages: manifest.plotStages,
         projectRevision: manifest.revision,
         documents: manifest.documents.map((document, index) => ({
@@ -387,7 +395,8 @@ export async function hydrateResource(
           sections: manifest.draft.sections.map((section, index) => ({
             id: section.id,
             title: section.title,
-            wordCountRequirement: section.wordCountRequirement,
+            ...(section.season?{season:section.season}:{}),
+          wordCountRequirement: section.wordCountRequirement,
             body: {
               id: section.body.id,
               title: section.body.title,
@@ -707,6 +716,7 @@ export async function writeResourceContents(
         sections.push({
           id: section.id,
           title: section.title,
+          ...(section.season?{season:section.season}:{}),
           wordCountRequirement: section.wordCountRequirement,
           body: {
             id: section.body.id,
@@ -728,7 +738,7 @@ export async function writeResourceContents(
       }
       return FolderCurrentBookProjectManifestSchema.parse({
         ...common,
-        schemaVersion: 4,
+        schemaVersion: 5,
         kind: kindForDomain(domain),
         bookType: book.bookType,
         genre: book.genre,
@@ -736,6 +746,7 @@ export async function writeResourceContents(
         linkedMaterialIdsByKind: book.linkedMaterialIdsByKind,
         linkedSkillIdsByKind: book.linkedSkillIdsByKind,
         characterStructure: book.characterStructure,
+        plotStructure: book.plotStructure,
         plotStages: book.plotStages,
         documents,
         draft: {
@@ -1011,6 +1022,18 @@ export async function readManifest<
     );
     assertManifestUniqueness(manifest);
     await assertManifestContentFilesUnique(root, manifest);
+  } else if (
+    manifest.kind === "deepwrite.book" &&
+    manifest.schemaVersion === 4
+  ) {
+    manifest = await migrateV4BookProject(
+      root,
+      manifest,
+      text,
+      store.maxManifestBytes
+    );
+    assertManifestUniqueness(manifest);
+    await assertManifestContentFilesUnique(root, manifest);
   }
   if (expectedKind && manifest.kind !== expectedKind) {
     throw new Error(
@@ -1034,8 +1057,8 @@ export async function readCurrentBookManifest(
     "deepwrite.book",
     expectedResourceId
   );
-  if (manifest.schemaVersion !== 4) {
-    throw new Error("书籍项目未完成人物结构迁移。");
+  if (manifest.schemaVersion !== 5) {
+    throw new Error("书籍项目未完成剧情卡列表迁移。");
   }
   return manifest;
 }

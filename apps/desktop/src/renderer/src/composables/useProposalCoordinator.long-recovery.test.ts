@@ -9,7 +9,6 @@ import {
   useAgentConversation
 } from "./useAgentConversation.test-support";
 import { longWorkspaceScaleFixture } from "../utils/longWorkspaceScale.test-support";
-import { fusionReviewPending } from "./agent-conversation/approvals";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentEditProposal } from "../types/conversation";
 import { parseStoredEditProposal } from "./agent-conversation/parse-proposal";
@@ -176,10 +175,11 @@ it.each(["reject", "accept", "conflict", "unverified"] as const)(
     try {
       conversation.conversationRole.value = "planning";
       conversation.selectApprovalMode("auto-approve");
+      conversation.overrideNextApprovalMode("request-approval");
       conversation.messages.value.push({
         id: "start",
         role: "user",
-        content: "【长篇向导 · 融梗试推】\n试推",
+        content: "根据融梗编排，生成剧情卡提案。",
         createdAt: updatedAt
       });
       conversation.draft.value = "确认长线，整理提案";
@@ -292,9 +292,6 @@ it.each(["reject", "accept", "conflict", "unverified"] as const)(
           );
         }
       }
-      expect(fusionReviewPending(conversation.messages.value, bookId)).toBe(
-        outcome !== "accept"
-      );
     } finally {
       await f.coordinator.dispose();
       conversation.dispose();

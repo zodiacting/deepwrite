@@ -31,5 +31,9 @@ export default {
   createScreenplay: "Create screenplay",
   createBook: "Create book",
   workspaceMessage: "Workspace · {arg0}",
-  newMessage: "New {arg0}"
+  newMessage: "New {arg0}",
+  creationMode: "Creation mode",
+  standardCreation: "Standard creation",
+  fusionCreation: "Fusion-first creation",
+  fusionCreationHint: "Open the plot-fusion canvas immediately after creation."
 };

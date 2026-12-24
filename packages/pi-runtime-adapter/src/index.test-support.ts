@@ -113,6 +113,7 @@ function screenplayWorkspace(): ScriptWorkspaceSnapshot {
     activeStageId: "draft",
     activeAgentId: "script",
     activeSectionId: "episode-1",
+    plotStructure: { format: "text" },
     characterStructure: { format: "text" },
     plotStages: createDefaultCreativePlotStages(),
     expertDraft: {

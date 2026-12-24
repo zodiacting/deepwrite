@@ -32,6 +32,7 @@ function fixtureBook(): ShortBook {
     },
     linkedSkillIdsByKind: { general: [], plot: [], style: [], other: [] },
     characterStructure: { format: "text" },
+    plotStructure: { format: "list", items: [] },
     plotStages: createDefaultBookPlotStages({ allEnabled: true }),
     documents: [],
     draft,

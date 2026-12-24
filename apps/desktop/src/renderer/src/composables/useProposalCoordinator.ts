@@ -1,3 +1,4 @@
+import {notifyAcceptedEpisode} from "./continuityPending";
 import { verifyLongProposalDocuments } from "./proposal-coordinator/refresh-saved-long-proposal";
 import { conversationVersionOrigin } from "./proposal-coordinator/version-origin";
 import {
@@ -92,10 +93,36 @@ import {
   withConfirmedDocumentHashes
 } from "./proposal-coordinator/long-stale-base";
 import { createAcceptedEditDiscardCoordinator } from "./accepted-edit-discard";
+import { linkApprovedFusionTargets } from "./proposal-coordinator/fusion-links";
+import { notifyBookPlotFusionTargetsChanged } from "../features/book-plot-fusion/target-refresh";
 import type { AgentConversationController } from "./useAgentConversation";
 import type { LongWorkspaceProposalEvent } from "./useLongWorkspaceProposals";
 
 const t = createScopedTranslator("workspace");
+
+function fusionProposalMetadata(payload: {
+  fusionBook?:
+    import("@maomaoxiezuo/contracts").BookPlotFusionBookRef | undefined;
+  fusionSourceNodeIds?: string[] | undefined;
+  fusionTargetLinks?:
+    import("@maomaoxiezuo/contracts").BookPlotFusionTargetLink[] | undefined;
+  bookId?: string | undefined;
+}) {
+  const fusionBook =
+    payload.fusionBook ??
+    (payload.bookId
+      ? { projectType: "long" as const, projectId: payload.bookId }
+      : undefined);
+  return {
+    ...(fusionBook ? { fusionBook } : {}),
+    ...(payload.fusionSourceNodeIds?.length
+      ? { fusionSourceNodeIds: [...payload.fusionSourceNodeIds] }
+      : {}),
+    ...(payload.fusionTargetLinks?.length
+      ? { fusionTargetLinks: [...payload.fusionTargetLinks] }
+      : {})
+  };
+}
 
 type LongChapterWriteProposalEvent = Extract<
   SystemEventEnvelope,
@@ -244,7 +271,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
     context.navigation;
   const proposalQueue = createProposalQueue({
     apply: (queued) =>
-      applyAgentEdit(
+      applyAgentEditAndLink(
         queued.conversation,
         {
           runId: queued.runId,
@@ -879,6 +906,130 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
     }
   }
 
+  async function acceptPlotCardStructureProposal(
+    conversation: AgentConversationController,
+    request: AgentEditReviewRequest,
+    proposal: AgentEditProposal,
+    automatic: boolean,
+    reserved = false
+  ): Promise<void> {
+    if (
+      (proposal.status === "accepting" && !reserved) ||
+      proposal.status === "accepted" ||
+      proposal.status === "rejected" ||
+      proposal.status === "conflict"
+    )
+      return;
+    const target = proposal.plotCardStructureTarget;
+    const book = catalogBook(proposal.workspaceId);
+    const currentApi = api();
+    if (
+      !target ||
+      !book ||
+      !currentApi ||
+      book.plotStructure.format !== "list"
+    ) {
+      const message = t("proposalCoordinator.plotCardListUnavailable");
+      conversation.updateEditProposal(request.runId, request.proposalId, {
+        status: "conflict",
+        statusMessage: message
+      });
+      uiMessage.warning(message);
+      return;
+    }
+    if (acceptingAgentEditWorkspaceIds.value.has(proposal.workspaceId)) {
+      conversation.updateEditProposal(request.runId, request.proposalId, {
+        status: automatic ? "error" : "pending",
+        statusMessage: t(
+          "proposalCoordinator.otherEditsToThisBookAreBeingSavedWait"
+        )
+      });
+      return;
+    }
+    conversation.updateEditProposal(request.runId, request.proposalId, {
+      status: "accepting",
+      statusMessage: automatic
+        ? t("proposalCoordinator.automaticallySavingPlotCard")
+        : t("proposalCoordinator.savingPlotCard")
+    });
+    setAgentEditWorkspaceAccepting(proposal.workspaceId, true);
+    try {
+      const updatedBook = await currentApi.catalog.mutateBookPlotStructure({
+        bookId: proposal.workspaceId,
+        baseProjectRevision: book.projectRevision ?? 0,
+        force: true,
+        mutation: {
+          type: "createItem",
+          title: target.title,
+          itemId: target.itemId
+        }
+      });
+      const created =
+        updatedBook.plotStructure.format === "list"
+          ? updatedBook.plotStructure.items.find(
+              ({ id }) => id === target.itemId
+            )
+          : undefined;
+      if (!created)
+        throw new Error(
+          t("proposalCoordinator.plotCardCreationReceiptMissing")
+        );
+      if (target.initialContent.trim()) {
+        await currentApi.catalog.saveDocument({
+          bookId: proposal.workspaceId,
+          documentId: target.itemId,
+          content: target.initialContent,
+          versionOrigin: conversationVersionOrigin(
+            conversation,
+            proposal.runId,
+            proposal.summary
+          ),
+          force: true
+        });
+      }
+      await loadCatalogSnapshot();
+      const createdDocument = documents.value.find(
+        (document) =>
+          document.workspaceId === proposal.workspaceId &&
+          document.catalogDocumentId === target.itemId
+      );
+      if (!createdDocument)
+        throw new Error(
+          t("proposalCoordinator.plotCardCreationReceiptMissing")
+        );
+      await loadProposalDocument(context, createdDocument);
+      conversation.updateEditProposal(request.runId, request.proposalId, {
+        status: "accepted",
+        proposedText: undefined,
+        ...(updatedBook.projectRevision === undefined
+          ? {}
+          : {
+              discardSnapshot: {
+                ...proposal.discardSnapshot,
+                appliedProjectRevision: updatedBook.projectRevision
+              }
+            }),
+        statusMessage: automatic
+          ? t("proposalCoordinator.plotCardAutomaticallySaved")
+          : t("proposalCoordinator.plotCardSaved")
+      });
+      if (!automatic) uiMessage.success(t("proposalCoordinator.plotCardSaved"));
+    } catch (error) {
+      await loadCatalogSnapshot();
+      const message = formatError(
+        error,
+        t("proposalCoordinator.failedToSavePlotCard")
+      );
+      conversation.updateEditProposal(request.runId, request.proposalId, {
+        status: isCatalogConflict(error) ? "conflict" : "error",
+        statusMessage: message
+      });
+      uiMessage.error(message);
+    } finally {
+      setAgentEditWorkspaceAccepting(proposal.workspaceId, false);
+    }
+  }
+
   async function acceptCharacterStructureProposal(
     conversation: AgentConversationController,
     request: AgentEditReviewRequest,
@@ -1059,6 +1210,89 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
     ) {
       return;
     }
+    if (mutationTarget?.kind === "plot-card-structure") {
+      const book = catalogBook(event.payload.workspaceId);
+      if (!book || book.plotStructure.format !== "list") {
+        const message = t("proposalCoordinator.plotCardListUnavailable");
+        sourceConversation.markToolConflict(
+          event.payload.runId,
+          event.payload.toolCallId,
+          message
+        );
+        uiMessage.warning(message);
+        return;
+      }
+      if (
+        book.plotStructure.items.some(
+          (item) => item.id === mutationTarget.mutation.provisionalItemId
+        )
+      ) {
+        const message = t("proposalCoordinator.plotCardIdAlreadyExists");
+        sourceConversation.markToolConflict(
+          event.payload.runId,
+          event.payload.toolCallId,
+          message
+        );
+        uiMessage.warning(message);
+        return;
+      }
+      const documentId = `plot-card-structure:${event.payload.toolCallId}`;
+      const proposalId = agentEditProposalId(
+        event.payload.runId,
+        event.payload.workspaceId,
+        "plot_design",
+        documentId
+      );
+      const beforeText = "";
+      const afterText = mutationTarget.mutation.initialContent;
+      const diff = buildAgentTextDiff(beforeText, afterText);
+      const proposal: AgentEditProposal = {
+        id: proposalId,
+        laneId: proposalId,
+        generation: 1,
+        approvalMode: runApprovalMode,
+        sourceBaseRevision: event.payload.baseRevision,
+        runId: event.payload.runId,
+        workspaceId: event.payload.workspaceId,
+        stageId: "plot_design",
+        documentId,
+        title: t("proposalCoordinator.createPlotCard", {
+          title: mutationTarget.mutation.title
+        }),
+        summary: event.payload.summary,
+        status: "pending",
+        baseRevision: event.payload.baseRevision,
+        proposedRevision: createShortWorkspaceContentRevision(afterText),
+        proposedText: afterText,
+        toolCallIds: [event.payload.toolCallId],
+        additions: diff.additions,
+        deletions: diff.deletions,
+        hunks: diff.hunks,
+        ...(diff.truncated ? { truncated: true } : {}),
+        createdAt: event.timestamp,
+        updatedAt: event.timestamp,
+        plotCardStructureTarget: {
+          itemId: mutationTarget.mutation.provisionalItemId,
+          title: mutationTarget.mutation.title,
+          initialContent: afterText
+        }
+      };
+      sourceConversation.upsertEditProposal(event.payload.runId, {
+        ...proposal,
+        ...fusionProposalMetadata(event.payload)
+      });
+      if (runApprovalMode === "auto-approve") {
+        queueAgentEdit(
+          sourceConversation,
+          event.payload.sessionId,
+          event.payload.runId,
+          proposalId,
+          true,
+          true
+        );
+      }
+      return;
+    }
     if (mutationTarget?.kind === "character-structure") {
       const book = catalogBook(event.payload.workspaceId);
       if (!book || book.characterStructure.format !== "list") {
@@ -1179,7 +1413,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
             : {})
         }
       };
-      sourceConversation.upsertEditProposal(event.payload.runId, proposal);
+      sourceConversation.upsertEditProposal(event.payload.runId, {
+        ...proposal,
+        ...fusionProposalMetadata(event.payload)
+      });
       if (runApprovalMode === "auto-approve") {
         queueAgentEdit(
           sourceConversation,
@@ -1286,7 +1523,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
             : {})
         }
       };
-      sourceConversation.upsertEditProposal(event.payload.runId, proposal);
+      sourceConversation.upsertEditProposal(event.payload.runId, {
+        ...proposal,
+        ...fusionProposalMetadata(event.payload)
+      });
       if (runApprovalMode === "auto-approve") {
         queueAgentEdit(
           sourceConversation,
@@ -1406,7 +1646,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
           title: mutationTarget.title
         }
       };
-      sourceConversation.upsertEditProposal(event.payload.runId, proposal);
+      sourceConversation.upsertEditProposal(event.payload.runId, {
+        ...proposal,
+        ...fusionProposalMetadata(event.payload)
+      });
       if (runApprovalMode === "auto-approve") {
         queueAgentEdit(
           sourceConversation,
@@ -1491,7 +1734,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
           title: mutationTarget.title
         }
       };
-      sourceConversation.upsertEditProposal(event.payload.runId, proposal);
+      sourceConversation.upsertEditProposal(event.payload.runId, {
+        ...proposal,
+        ...fusionProposalMetadata(event.payload)
+      });
       if (runApprovalMode === "auto-approve") {
         queueAgentEdit(
           sourceConversation,
@@ -1729,7 +1975,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
           ),
           provisionalExpertSection: false
         };
-        sourceConversation.upsertEditProposal(event.payload.runId, proposal);
+        sourceConversation.upsertEditProposal(event.payload.runId, {
+          ...proposal,
+          ...fusionProposalMetadata(event.payload)
+        });
         if (staleBase) {
           notifyAutomaticEditPaused(
             existing,
@@ -1877,7 +2126,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         updatedAt: event.timestamp,
         provisionalExpertSection: true
       };
-      sourceConversation.upsertEditProposal(event.payload.runId, proposal);
+      sourceConversation.upsertEditProposal(event.payload.runId, {
+        ...proposal,
+        ...fusionProposalMetadata(event.payload)
+      });
       if (!noChanges && runApprovalMode === "auto-approve") {
         queueAgentEdit(
           sourceConversation,
@@ -2009,7 +2261,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
           creationMutation.title
         )
       };
-      sourceConversation.upsertEditProposal(event.payload.runId, proposal);
+      sourceConversation.upsertEditProposal(event.payload.runId, {
+        ...proposal,
+        ...fusionProposalMetadata(event.payload)
+      });
       if (runApprovalMode === "auto-approve") {
         queueAgentEdit(
           sourceConversation,
@@ -2162,7 +2417,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         target.title
       )
     };
-    sourceConversation.upsertEditProposal(event.payload.runId, proposal);
+    sourceConversation.upsertEditProposal(event.payload.runId, {
+      ...proposal,
+      ...fusionProposalMetadata(event.payload)
+    });
     if (staleBase) {
       notifyAutomaticEditPaused(existing, runApprovalMode, target.title);
     } else if (!noChanges && runApprovalMode === "auto-approve") {
@@ -2260,7 +2518,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         batch: LongWorkspaceOperationBatchSchema.parse(event.payload.batch)
       }
     };
-    sourceConversation.upsertEditProposal(event.payload.runId, proposal);
+    sourceConversation.upsertEditProposal(event.payload.runId, {
+      ...proposal,
+      ...fusionProposalMetadata(event.payload)
+    });
     if (runApprovalMode === "auto-approve") {
       queueAgentEdit(
         sourceConversation,
@@ -2374,7 +2635,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         file
       }
     };
-    sourceConversation.upsertEditProposal(event.payload.runId, proposal);
+    sourceConversation.upsertEditProposal(event.payload.runId, {
+      ...proposal,
+      ...fusionProposalMetadata(event.payload)
+    });
     if (!noChanges && runApprovalMode === "auto-approve") {
       queueAgentEdit(
         sourceConversation,
@@ -2500,7 +2764,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         files
       }
     };
-    sourceConversation.upsertEditProposal(event.payload.runId, proposal);
+    sourceConversation.upsertEditProposal(event.payload.runId, {
+      ...proposal,
+      ...fusionProposalMetadata(event.payload)
+    });
     if (!noChanges && runApprovalMode === "auto-approve") {
       queueAgentEdit(
         sourceConversation,
@@ -2585,7 +2852,10 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         file
       }
     };
-    sourceConversation.upsertEditProposal(event.payload.runId, proposal);
+    sourceConversation.upsertEditProposal(event.payload.runId, {
+      ...proposal,
+      ...fusionProposalMetadata(event.payload)
+    });
     if (!noChanges && runApprovalMode === "auto-approve") {
       queueAgentEdit(
         sourceConversation,
@@ -2752,6 +3022,12 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         throw new Error(
           t("proposalCoordinator.chaptersCreatedButTheNewChaptersCouldNotBe")
         );
+      }
+      if (book.bookType === "script") {
+        for (const { section,clientSectionId } of created.sections) {
+          const content=target.sections.find(s=>s.provisionalSectionId===clientSectionId)?.bodyContent ?? section.body.content;
+          if(content.trim()) notifyAcceptedEpisode(proposal.workspaceId,section.id,section.title,content);
+        }
       }
       remapProvisionalExpertSectionFileProposals(
         conversation,
@@ -4326,6 +4602,17 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       return;
     }
 
+    if (proposal.plotCardStructureTarget) {
+      await acceptPlotCardStructureProposal(
+        conversation,
+        request,
+        proposal,
+        automatic,
+        reserved
+      );
+      return;
+    }
+
     if (proposal.characterStructureTarget) {
       await acceptCharacterStructureProposal(
         conversation,
@@ -5000,6 +5287,44 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
     }
   }
 
+  async function applyAgentEditAndLink(
+    conversation: AgentConversationController,
+    request: AgentEditReviewRequest,
+    automatic = false,
+    reservation?: {
+      decisionToken: string;
+      expectedProposedRevision: string;
+    }
+  ): Promise<void> {
+    await applyAgentEdit(conversation, request, automatic, reservation);
+    const proposal = conversation.getEditProposal(
+      request.runId,
+      request.proposalId
+    );
+    if (
+      proposal?.status !== "accepted" ||
+      !proposal.fusionBook ||
+      !proposal.fusionSourceNodeIds?.length ||
+      !proposal.fusionTargetLinks?.length
+    )
+      return;
+    const api = context.api();
+    if (!api) return;
+    try {
+      await linkApprovedFusionTargets(
+        api,
+        proposal.fusionBook,
+        proposal.fusionSourceNodeIds,
+        proposal.fusionTargetLinks
+      );
+      notifyBookPlotFusionTargetsChanged(proposal.fusionBook);
+    } catch {
+      uiMessage.warning(
+        t("proposalCoordinator.fusionTargetLinkFailedAfterSave")
+      );
+    }
+  }
+
   /** Long counterpart of holdStaleTextProposal; see long-stale-base.ts. */
   function holdStaleLongProposal(
     conversation: AgentConversationController,
@@ -5087,7 +5412,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       );
       return;
     }
-    await applyAgentEdit(conversation, request);
+    await applyAgentEditAndLink(conversation, request);
   }
 
   async function reviewLongAgentEdit(
@@ -5114,7 +5439,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       );
       return;
     }
-    await applyAgentEdit(conversation, request);
+    await applyAgentEditAndLink(conversation, request);
   }
 
   return {

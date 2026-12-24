@@ -9,8 +9,9 @@ export default {
   importPick: "Choose your novel",
   importReturn: "Return to current analysis",
   importHistory: "View saved tasks",
-  importFormats:
-    "Choose one TXT for the entire book, or a folder of TXT or Markdown chapter files.",
+  importFormats:"Choose a TXT, DOCX, text PDF, or a folder of TXT / Markdown chapters. Scanned PDFs need OCR first.",
+  inApp:"Choose a saved story or novel",shortBook:"Story",longBook:"Novel",paste:"Paste manuscript",pasted:"Pasted manuscript",importPaste:"Import pasted text",importFailed:"Could not read the saved manuscript.",
+  light:"Quick plot blocks · fewer tokens, then adapt from the library",deep:"Deep analysis · characters, foreshadowing and chapter cards",
   importLocked:
     "A task is in progress. Return to it and wait until it finishes before importing a new book.",
   importDirty:

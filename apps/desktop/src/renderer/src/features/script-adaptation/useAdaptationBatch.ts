@@ -1,10 +1,6 @@
 import { computed, onScopeDispose, ref, watch } from "vue";
-import {
-  readAdaptationCheckpoint,
-  type AdaptationGuideBook
-} from "@maomaoxiezuo/contracts/renderer";
+import type { AdaptationGuideBook } from "@maomaoxiezuo/contracts/renderer";
 import type { AgentConversationController } from "../../composables/useAgentConversation";
-import { scriptAdaptationGuideState } from "../../utils/scriptAdaptationGuide";
 import { checkScreenplay } from "./screenplayCheck";
 import { adaptationGuideT as t } from "./labels";
 
@@ -109,13 +105,14 @@ export function useAdaptationBatch(ports: Ports) {
     const c = ports.controller;
     return (
       !ports.dirty &&
-      ports.sourceAvailable &&
-      !c.draft.value.trim() &&
-      !c.followUps.items.value.length &&
+      !(c.draft?.value ?? "").trim() &&
+      !(c.followUps?.items.value.length ?? 0) &&
       !c.pendingUserInput.value &&
       !c.conversationError.value &&
-      !c.writeApprovalSubmitFailed.value &&
-      c.configuredModels.value.some((m) => m.id === c.selectedModelId.value)
+      !(c.writeApprovalSubmitFailed?.value ?? false) &&
+      (c.configuredModels?.value ?? []).some(
+        (m) => m.id === c.selectedModelId.value
+      )
     );
   };
   const canStart = computed(
@@ -123,7 +120,7 @@ export function useAdaptationBatch(ports: Ports) {
       !running.value &&
       ports.eligible &&
       safe() &&
-      ports.controller.followUps.canSendNow.value
+      (ports.controller.followUps?.canSendNow.value ?? true)
   );
   function stop(reason = t("batchStopped")) {
     active?.abort();
@@ -147,7 +144,7 @@ export function useAdaptationBatch(ports: Ports) {
   onScopeDispose(() => stop());
 
   async function start(count: number) {
-    if (!canStart.value || !Number.isInteger(count) || count < 1 || count > 5)
+    if (!canStart.value || !Number.isInteger(count) || count < 1 || count > 10)
       return;
     const batch = new AbortController();
     active = batch;
@@ -164,47 +161,30 @@ export function useAdaptationBatch(ports: Ports) {
       (s) => s.body.contentBytes
     ).length;
     end.value = saved + count;
-    let checkpoint = "";
-    async function verify(book: Book, n: number, initialCheck = false) {
-      const progress = await ports.readSaved(book, "adaptation_progress");
-      const record = readAdaptationCheckpoint(progress);
-      const state = scriptAdaptationGuideState(book, record);
+    async function verify(book: Book, n: number) {
+      const section = book.draft.sections[n - 1];
+      if (!section?.body.contentBytes) throw new BatchPause(t("batchEvidence"));
+      const body = await ports.readSaved(book, section.body.id);
+      const report = checkScreenplay(body);
       if (
-        !state.prepared ||
-        !state.planConfirmed ||
-        !state.trialConfirmed ||
-        state.trialCount !== 3 ||
-        state.missingStates ||
-        state.saved.length !== n ||
-        (checkpoint && checkpoint !== JSON.stringify(record)) ||
-        book.draft.sections.slice(0, n).some((s) => !s.body.contentBytes)
-      )
-        throw new BatchPause(t("batchEvidence"));
-      checkpoint = JSON.stringify(record);
-      // Verify the actual pages, including trial evidence at the first handoff.
-      const indices = initialCheck ? [...new Set([1, 2, 3, n])] : [n];
-      for (const i of indices) {
-        if (!valid()) return;
-        const section = book.draft.sections[i - 1]!;
-        const [body, stateText] = await Promise.all([
-          ports.readSaved(book, section.body.id),
-          ports.readSaved(book, section.characterState.id)
-        ]);
-        const report = checkScreenplay(body);
-        if (
-          report.episode !== i ||
-          !report.scenes ||
-          !stateText.trim() ||
-          (!initialCheck &&
-            (report.warnings.length ||
-              report.format !== (record.production?.format ?? "classic")))
+        !body.trim() ||
+        report.episode !== n ||
+        !report.scenes ||
+        report.warnings.some(({ code }) =>
+          ["episodeTitle", "sceneHeading", "noScene", "noAction"].includes(code)
         )
-          throw new BatchPause(t("batchPages", { episode: i }));
-      }
+      )
+        throw new BatchPause(t("batchPages", { episode: n }));
     }
     try {
       episode.value = saved + 1;
-      await verify(ports.book, saved, true);
+      if (
+        end.value > 500 ||
+        ports.book.draft.sections
+          .slice(0, saved)
+          .some((s) => !s.body.contentBytes)
+      )
+        throw new BatchPause(t("batchEvidence"));
       for (let n = saved + 1; n <= end.value && valid(); n++) {
         episode.value = n;
         const before = episodeStamps(ports.book);
@@ -236,7 +216,9 @@ export function useAdaptationBatch(ports: Ports) {
         if (
           reply.runId !== runId ||
           controller.messages.value.at(-1)?.runId !== runId ||
-          !reply.content.trimEnd().endsWith(`【${n}·OK】`)
+          /(?:【(?:超纲|已完结|完结)】|全剧[终完]|(?:剧本|故事|全剧)已完结|(?:已|明确)超纲|已超出(?:大纲|规划)|\[(?:OUT OF PLAN|FINISHED)\])(?:[。.!！\s]*)$/iu.test(
+            reply.content
+          )
         )
           throw new BatchPause(t("batchPause"));
       }

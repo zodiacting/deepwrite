@@ -60,6 +60,22 @@ const readCompactor: ToolCompactor = {
   }
 };
 
+const fusionSourceCompactor: ToolCompactor = {
+  result(result, call) {
+    const text = textOf(result.content);
+    if (result.isError || text.length <= SMALL_RESULT_CHARS) return undefined;
+    const blockId = call
+      ? stringArg(call.arguments ?? {}, "block_id")
+      : undefined;
+    const range = /原文码点：\d+–(\d+)\/(\d+)/u.exec(text);
+    return `〔已冷读剧情块${blockId ? ` ${blockId}` : ""}，共 ${count(text)} 字；原文页已移出上下文${range ? `，续读起点 ${range[1]}/${range[2]}` : ""}，需要时调用 read_fusion_source_block 重新读取。〕`;
+  },
+  refs(call) {
+    const blockId = stringArg(call.arguments ?? {}, "block_id");
+    return blockId ? { read: [`fusion:${blockId}`] } : {};
+  }
+};
+
 const searchCompactor: ToolCompactor = {
   result(result, call) {
     if (result.isError) return undefined;
@@ -206,6 +222,7 @@ export const WORKSPACE_TOOL_COMPACTORS: Readonly<
   read: readCompactor,
   search: searchCompactor,
   read_authoring_skill: readCompactor,
+  read_fusion_source_block: fusionSourceCompactor,
   edit: mutationCompactor,
   create: mutationCompactor,
   propose_continuity_commit: mutationCompactor,

@@ -21,6 +21,34 @@ type ReadState = (
   maxCharacters: number
 ) => Promise<{ content: string }>;
 
+function latestBatchCheckpoint(index: Index) {
+  const commit = [...index.ledger.commits]
+    .filter(({ mode }) => mode === "text_files_batch")
+    .sort((left, right) => right.sequence - left.sequence)[0];
+  if (!commit) return undefined;
+  const chapterId = commit.checkpointChapterCardId ?? commit.chapterCardId;
+  const chapter = index.chapters.find(
+    (entry) => entry.chapterCardId === chapterId && entry.commitId === commit.id
+  );
+  return chapter ? { commit, chapter } : undefined;
+}
+
+function shouldReadBatchCheckpoint(
+  index: Index,
+  checkpoint: NonNullable<ReturnType<typeof latestBatchCheckpoint>>
+): boolean {
+  const projection = index.ledger.projection;
+  if (!projection.latestHandoff) return true;
+  if (projection.latestHandoff.commitId === checkpoint.commit.id) return false;
+  const projectedSequence = index.ledger.commits.find(
+    ({ id }) => id === projection.throughCommitId
+  )?.sequence;
+  return (
+    projectedSequence === undefined ||
+    checkpoint.commit.sequence > projectedSequence
+  );
+}
+
 /** Private, partial Core reads never grant writing-tool read evidence. */
 export async function draftingLongState(
   index: Index | undefined,
@@ -67,6 +95,20 @@ export async function draftingLongState(
     )
     .slice(0, 3);
   const projection = index.ledger.projection;
+  const batchCheckpoint = latestBatchCheckpoint(index);
+  const batchCheckpointState =
+    batchCheckpoint && shouldReadBatchCheckpoint(index, batchCheckpoint)
+      ? await optional(async () => {
+          const [handoff, characterState] = await Promise.all([
+            read(batchCheckpoint.chapter.handoff.id, 0, 420),
+            read(batchCheckpoint.chapter.characterState.id, 0, 420)
+          ]);
+          return {
+            handoff: handoff.content,
+            characterState: characterState.content
+          };
+        })
+      : undefined;
   const facts = new Map(projection.facts.map((fact) => [fact.factId, fact]));
   const characterCards = await Promise.all(
     characters.map(async (character) => {
@@ -162,24 +204,38 @@ export async function draftingLongState(
     );
   const handoff = projection.latestHandoff;
   // Constraints precede the summary so a long recap cannot crowd them out.
-  const carry = handoff
+  const carry = batchCheckpointState
     ? clip(
         [
-          handoff.mustCarry.length
-            ? `${en ? "Carry" : "承接"}: ${line(handoff.mustCarry.slice(0, 2).join("; "), 120)}`
+          batchCheckpointState.characterState.trim()
+            ? `${en ? "Checkpoint character state" : "检查点人物状态"}: ${line(batchCheckpointState.characterState, 220)}`
             : "",
-          handoff.nextChapterConstraints.length
-            ? `${en ? "Next" : "下章约束"}: ${line(handoff.nextChapterConstraints.slice(0, 2).join("; "), 120)}`
-            : "",
-          handoff.summary
-            ? `${en ? "Summary" : "摘要"}: ${line(handoff.summary, 100)}`
+          batchCheckpointState.handoff.trim()
+            ? `${en ? "Checkpoint handoff" : "检查点交接"}: ${line(batchCheckpointState.handoff, 220)}`
             : ""
         ]
           .filter(Boolean)
           .join("\n"),
-        300
+        500
       )
-    : "";
+    : handoff
+      ? clip(
+          [
+            handoff.mustCarry.length
+              ? `${en ? "Carry" : "承接"}: ${line(handoff.mustCarry.slice(0, 2).join("; "), 120)}`
+              : "",
+            handoff.nextChapterConstraints.length
+              ? `${en ? "Next" : "下章约束"}: ${line(handoff.nextChapterConstraints.slice(0, 2).join("; "), 120)}`
+              : "",
+            handoff.summary
+              ? `${en ? "Summary" : "摘要"}: ${line(handoff.summary, 100)}`
+              : ""
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          300
+        )
+      : "";
   const cards = characterCards.filter((card) => card !== undefined);
   if (!cards.length && !threads.length && !carry) return "";
   const heading = en

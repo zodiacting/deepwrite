@@ -19,6 +19,9 @@ const props = defineProps<{
 }>();
 
 const preview = computed(() => props.item.preview);
+const showReviewedContent = computed(
+  () => props.item.approvalMode === "request-approval"
+);
 const operationCount = computed(() =>
   props.item.event.type === "long.mutation_proposal"
     ? props.item.event.payload.batch.operations.length
@@ -263,6 +266,7 @@ function ledgerRecordEditCount(edit: LongWorkspaceLedgerRecordEdit): number {
     <details
       class="proposal-details"
       :open="
+        showReviewedContent ||
         preview.impact.deletedEntityIds.length > 0 ||
         preview.impact.deletedFileIds.length > 0 ||
         preview.relationshipChanges.length > 0 ||
@@ -282,6 +286,7 @@ function ledgerRecordEditCount(edit: LongWorkspaceLedgerRecordEdit): number {
           v-for="change in preview.entityChanges"
           :key="`${change.action}:${change.kind}:${change.id}`"
           class="entity-change"
+          :open="showReviewedContent"
           :class="{ 'is-danger': change.action === 'delete' }"
         >
           <summary>
@@ -439,6 +444,7 @@ function ledgerRecordEditCount(edit: LongWorkspaceLedgerRecordEdit): number {
           v-for="write in preview.documentWrites"
           :key="write.proposalId"
           class="proposal-content"
+          :open="showReviewedContent"
         >
           <summary>
             {{ proposalFilePath(write.fileId) }} · {{ write.mode }}

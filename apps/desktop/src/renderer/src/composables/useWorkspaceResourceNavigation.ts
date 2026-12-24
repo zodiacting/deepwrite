@@ -56,7 +56,8 @@ export function useWorkspaceResourceNavigation(
     function openingNode(
       node: ResourceTreeNode | undefined
     ): ResourceTreeNode | undefined {
-      if (!node || node.unavailable || node.missing) return undefined;
+      if (!node || node.unavailable || node.missing || node.bookPlotFusionView)
+        return undefined;
       if (
         book.projectType === "long"
           ? node.longWorkspaceSelection?.key === "root:worldbuilding"
@@ -94,7 +95,8 @@ export function useWorkspaceResourceNavigation(
     function opening(
       node: ResourceTreeNode | undefined
     ): ResourceTreeNode | undefined {
-      if (!node || node.unavailable || node.missing) return undefined;
+      if (!node || node.unavailable || node.missing || node.bookPlotFusionView)
+        return undefined;
       if (
         target.kind === "long"
           ? node.longWorkspaceSelection?.key === "root:worldbuilding"

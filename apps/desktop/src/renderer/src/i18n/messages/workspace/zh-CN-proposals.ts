@@ -172,6 +172,17 @@ export default {
     characterStructureChangesAutomaticallyApprovedAndSaved:
       "已自动批准并保存人物结构变更。",
     characterStructureChangesSavedLocally: "人物结构变更已保存到本地。",
+    fusionTargetLinkFailedAfterSave:
+      "卡片已保存，但融梗回链未完成；刷新作品后可重试关联。",
+    plotCardListUnavailable: "当前作品剧情卡列表不可用，请刷新作品后重试。",
+    plotCardIdAlreadyExists: "剧情卡临时 id 已被占用，请重新生成提案。",
+    createPlotCard: "创建剧情卡《{title}》",
+    automaticallySavingPlotCard: "正在自动保存剧情卡…",
+    savingPlotCard: "正在保存剧情卡…",
+    plotCardCreationReceiptMissing: "Core 未返回已创建剧情卡回执。",
+    plotCardAutomaticallySaved: "剧情卡已自动审批并保存。",
+    plotCardSaved: "剧情卡已保存。",
+    failedToSavePlotCard: "剧情卡保存失败。",
     characterStructureChangesSaved: "人物结构变更已保存",
     failedToSaveCharacterStructureChanges: "人物结构变更保存失败。",
     theCurrentCharacterStructureIsNotListBasedThis:

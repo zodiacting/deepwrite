@@ -110,6 +110,7 @@ describe("FolderCatalogStore: libraries-and-registration", () => {
     ) as {
       schemaVersion: number;
       kind: string;
+      plotStructure: { format: string };
       documents: Array<{ id: string; path: string }>;
       draft: {
         sections: Array<{
@@ -119,7 +120,8 @@ describe("FolderCatalogStore: libraries-and-registration", () => {
         }>;
       };
     };
-    expect(manifest.schemaVersion).toBe(4);
+    expect(manifest.schemaVersion).toBe(5);
+    expect(manifest.plotStructure).toEqual({ format: "text" });
     expect(manifest.kind).toBe("deepwrite.book");
     expect(manifest.documents.some(({ id }) => id === "draft")).toBe(false);
     const firstSection = manifest.draft.sections.find(

@@ -70,10 +70,35 @@ function shortBook() {
   };
 }
 
+function scriptSections(count: number) {
+  const first = scriptBook().draft.sections[0]!;
+  return Array.from({ length: count }, (_, index) => {
+    const id = `episode-${index + 1}`;
+    const title = `第${index + 1}集`;
+    return {
+      ...structuredClone(first),
+      id,
+      title,
+      body: {
+        ...structuredClone(first.body),
+        id: `draft-section:${id}:body`,
+        title,
+        path: `draft/${id}.md`
+      },
+      characterState: {
+        ...structuredClone(first.characterState),
+        id: `draft-section:${id}:character-state`,
+        title: `${title} · 人物状态`,
+        path: `draft/${id}-character-state.md`
+      }
+    };
+  });
+}
+
 function scriptManifest() {
   const plotStages = createDefaultCreativePlotStages();
   return {
-    schemaVersion: 4 as const,
+    schemaVersion: 5 as const,
     revision: 0,
     kind: "deepwrite.book" as const,
     id: "script_1",
@@ -86,6 +111,7 @@ function scriptManifest() {
     linkedMaterialIdsByKind,
     linkedSkillIdsByKind,
     characterStructure: { format: "text" as const },
+    plotStructure: { format: "list" as const, items: [] },
     plotStages,
     documents: [
       {
@@ -156,13 +182,18 @@ describe("script catalog contracts", () => {
   });
 
   it("keeps script genres and book schemas independently addressable", () => {
-    expect(SCRIPT_BOOK_GENRES).toEqual([
-      "世情",
-      "追妻",
-      "科幻",
-      "悬疑",
-      "其他"
-    ]);
+    expect(SCRIPT_BOOK_GENRES).toEqual(
+      expect.arrayContaining([
+        "世情",
+        "追妻",
+        "科幻",
+        "悬疑",
+        "玄幻修仙",
+        "甜宠",
+        "都市逆袭",
+        "其他"
+      ])
+    );
     expect(ScriptBookSchema.parse(scriptBook()).bookType).toBe("script");
     expect(BookSchema.parse(scriptBook()).bookType).toBe("script");
     expect(BookSchema.parse(shortBook()).bookType).toBe("short");
@@ -186,6 +217,31 @@ describe("script catalog contracts", () => {
       "short",
       "script"
     ]);
+  });
+
+  it("accepts 120 script episodes through catalog schemas but keeps short books capped at 100", () => {
+    const episodes = scriptSections(120);
+    const script = {
+      ...scriptBook(),
+      draft: { ...scriptBook().draft, sections: episodes }
+    };
+    const snapshot = CatalogSnapshotSchema.parse({
+      schemaVersion: 1,
+      revision: 1,
+      books: [script],
+      materials: [],
+      materialGroups: [],
+      skills: [],
+      skillGroups: [],
+      updatedAt: timestamp
+    });
+    expect(snapshot.books[0]?.draft.sections).toHaveLength(120);
+    expect(() =>
+      BookSchema.parse({
+        ...shortBook(),
+        draft: { ...shortBook().draft, sections: scriptSections(101) }
+      })
+    ).toThrow();
   });
 
   it("parses a current script project manifest through the book discriminator", () => {

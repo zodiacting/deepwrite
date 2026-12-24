@@ -17,6 +17,9 @@ import { decompositionBlocks } from "./decomposition";
 import type { PlotFusionReferenceLibrary } from "./reference-library";
 
 type Preview = PlotFusionRequest<"previewBlock">;
+export type PlotFusionSourcePreview = PlotFusionResponse<"previewBlock"> & {
+  sourceEdition?: readonly unknown[];
+};
 
 function referenceChapterLabel(orders: number[]) {
   const unique = [...new Set(orders)].sort((a, b) => a - b);
@@ -51,7 +54,7 @@ export class PlotFusionSourceReader {
   ) {
     this.core = new FusionCore(context);
   }
-  async listSources() {
+  async listSources(excludeLongBookId?: string) {
     let reference: Awaited<
       ReturnType<PlotFusionReferenceLibrary["listSources"]>
     > = [];
@@ -61,8 +64,7 @@ export class PlotFusionSourceReader {
       // An unavailable private cloud catalog must not hide local sources.
     }
     return [
-      ...(await this.core.sources()),
-      ...(await import("./shelf")).shelfSources(),
+      ...(await this.core.sources(excludeLongBookId)),
       ...reference,
       ...(await this.core.storyBlockPacks()).map((pack) => ({
         kind: "story_block_pack" as const,
@@ -195,10 +197,9 @@ export class PlotFusionSourceReader {
       };
     }
     if (ref.kind === "shelf")
-      return {
-        chapters: [],
-        blocks: (await import("./shelf")).shelfBlocks(ref.workId)
-      };
+      throw new Error(
+        "旧版本地精选书架已停止提供；历史会话可继续查看已保存的短引。"
+      );
     if (ref.kind === "long") {
       const { bookUpdatedAt, chapters } = await this.core.long(ref.bookId);
       return {
@@ -314,9 +315,7 @@ export class PlotFusionSourceReader {
     sourceRef: ref,
     title,
     summary
-  }: Preview): Promise<
-    PlotFusionResponse<"previewBlock"> & { sourceEdition?: readonly unknown[] }
-  > {
+  }: Preview): Promise<PlotFusionSourcePreview> {
     if (ref.kind === "story_block_pack")
       return previewPackBlock(this.core, ref, title, summary);
     let sourceEdition: readonly unknown[] | undefined;
@@ -339,19 +338,9 @@ export class PlotFusionSourceReader {
       text = ref.text;
       title ??= ref.title;
     } else if (ref.kind === "shelf") {
-      const shelfRef = ref;
-      const known = (await import("./shelf"))
-        .shelfBlocks(shelfRef.workId)
-        .find(
-          (b) =>
-            b.sourceRef.kind === "shelf" &&
-            b.sourceRef.episodeKey === shelfRef.episodeKey
-        );
-      if (known?.sourceRef.kind !== "shelf")
-        throw new Error("精选剧情组不存在。");
-      ref = known.sourceRef;
-      title ??= known.title;
-      summary ??= known.summary;
+      // Legacy sessions stored the selected excerpt in sourceRef. Keep those
+      // sessions readable without bundling or enumerating the old local shelf.
+      title ??= ref.title;
       text = ref.passages.join("\n");
     } else if (ref.kind === "long") {
       const { chapters, start, end } = await this.long(ref);

@@ -1,11 +1,20 @@
 // @vitest-environment deepwrite-renderer
-import { nextTick } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ModelConfig } from "@maomaoxiezuo/contracts/renderer";
+import {
+  CONTINUITY_DRAFT_CONTEXT_KEY,
+  type ContinuityDraftContext
+} from "../composables/useContinuityStateDrafts";
+import type {
+  ContinuityStateDraft,
+  ModelConfig
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   activate,
   BindingNode,
+  bindingButton,
+  inputBinding,
   renderBindings
 } from "./bookBindings.test-support";
 import {
@@ -23,7 +32,7 @@ vi.mock("./ConversationMessageList.vue", () => ({
 }));
 vi.mock("./ConversationComposer.vue", () => ({
   default: {
-    template: "<div />",
+    template: '<div class="composer" />',
     setup(_props: unknown, { expose }: { expose(value: object): void }) {
       expose({ focusInput() {} });
       return {};
@@ -63,7 +72,10 @@ const starterModels = [
   }
 ] as unknown as ModelConfig[];
 
-function mount(overrides: Record<string, unknown> = {}) {
+function mount(
+  overrides: Record<string, unknown> = {},
+  continuity?: ContinuityDraftContext
+) {
   vi.stubGlobal(
     "window",
     Object.assign(new EventTarget(), { innerWidth: 1000, innerHeight: 800 })
@@ -115,7 +127,10 @@ function mount(overrides: Record<string, unknown> = {}) {
     rightCollapsed: false,
     ...overrides
   };
-  const view = renderBindings(AgentConversation, props, createPinia());
+  const view = renderBindings(AgentConversation, props, (app) => {
+    app.use(createPinia());
+    if (continuity) app.provide(CONTINUITY_DRAFT_CONTEXT_KEY, continuity);
+  });
   cleanup.push(() => view.app.unmount());
   return view;
 }
@@ -142,6 +157,74 @@ async function runTask(
     view.nodes().find((node) => node.props.class === "guide-start")!
   );
 }
+describe("AgentConversation continuity confirmation", () => {
+  it.each(["long", "script"] as const)(
+    "shows %s drafts above the input only for the current book",
+    async (workspaceType) => {
+      const drafts = ref<ContinuityStateDraft[]>([]);
+      const context = {
+        visible: computed(() => drafts.value),
+        saving: ref(false),
+        confirm: vi.fn(),
+        dismiss: vi.fn()
+      };
+      const view = mount(
+        { agentWorkspaceType: workspaceType, agentBookId: "book" },
+        context
+      );
+      const bar = () =>
+        view.nodes().find((n) => n.props.class === "continuity-draft-bar");
+      const draft: ContinuityStateDraft = {
+        workspaceType,
+        workspaceId: "book",
+        sectionId: "one",
+        sectionTitle: "第一节",
+        sourceRevision: "v1",
+        chapterEndState: "出发",
+        handoff: "抵达",
+        characterState: "平安",
+        foreshadowing: []
+      };
+      expect(bar()).toBeUndefined();
+      drafts.value = [{ ...draft, workspaceId: "other" }];
+      await nextTick();
+      expect(bar()).toBeUndefined();
+      drafts.value = [draft];
+      await nextTick();
+      const footer = bar()!.parent!;
+      expect(footer.props.class).toBe("composer-wrap");
+      const input = footer.children.find((n) => n.props.class === "composer");
+      expect(footer.children.indexOf(input!)).toBe(
+        footer.children.indexOf(bar()!) + 1
+      );
+      activate(bindingButton(footer, "预览 / 微调"));
+      await nextTick();
+      const field = view.nodes().find((n) => n.tag === "textarea")!;
+      inputBinding(field, "微调后");
+      const next = { ...draft, sectionId: "two", sectionTitle: "第二节" };
+      drafts.value = [draft, next];
+      await nextTick();
+      expect(context.confirm).not.toHaveBeenCalled();
+      const edited = {
+        ...draft,
+        [workspaceType === "long" ? "chapterEndState" : "characterState"]:
+          "微调后"
+      };
+      activate(bindingButton(footer, "确认入账"));
+      expect(context.confirm).toHaveBeenCalledWith([edited]);
+      activate(bindingButton(footer, "确认全部 2 份"));
+      expect(context.confirm).toHaveBeenLastCalledWith([edited, next]);
+      context.saving.value = true;
+      await nextTick();
+      expect(bindingButton(footer, "确认入账").props.disabled).toBe(true);
+      expect(bindingButton(footer, "确认全部 2 份").props.disabled).toBe(true);
+      drafts.value = [];
+      await nextTick();
+      expect(bar()).toBeUndefined();
+    }
+  );
+});
+
 describe("AgentConversation webnovel starter", () => {
   it.each([
     ["planning-model", "核对书名和故事"],
@@ -159,33 +242,22 @@ describe("AgentConversation webnovel starter", () => {
       expect(view.nodes().some((n) => n.props["data-step"])).toBe(false);
     }
   );
-  it.each([true, false])(
-    "routes fusion to planning with runtimeAvailable=%s",
-    async (runtimeAvailable) => {
-      const view = mount({ runtimeAvailable, conversationRole: "drafting" });
-      const emit = vi.spyOn(view.vm.$, "emit");
-      await runTask(view, "fusion", "破案 + 美食经营");
-      expect(emit).toHaveBeenCalledWith("workflowPrompt", {
-        prompt: expect.stringMatching(/破案 \+ 美食经营[\s\S]*"悬疑"/),
-        role: "planning",
-        sendImmediately: runtimeAvailable
-      });
-      expect(emit).not.toHaveBeenCalledWith("update:draft", expect.anything());
-    }
-  );
-
-  it.each([{ responding: true }, { selectedModelId: "" }])(
-    "blocks fusion without a ready model or while busy: %j",
-    async (overrides) => {
-      const view = mount(overrides);
-      const emit = vi.spyOn(view.vm.$, "emit");
-      await runTask(view, "fusion", "破案 + 美食经营");
-      expect(emit).not.toHaveBeenCalledWith(
-        "workflowPrompt",
-        expect.anything()
-      );
-    }
-  );
+  it("does not expose the retired standalone fusion action in long planning", async () => {
+    const view = mount({ conversationRole: "planning" });
+    await vi.waitFor(() => {
+      expect(view.nodes().some((node) => node.props["data-step"])).toBe(true);
+    });
+    const stepIds = view
+      .nodes()
+      .map((node) => node.props["data-step"])
+      .filter((id): id is string => typeof id === "string");
+    expect(stepIds).not.toContain("fusion");
+    expect(stepIds).toContain("idea");
+    expect(stepIds).toContain("cast");
+    expect(
+      view.nodes().some((node) => node.props.class === "incubator-link")
+    ).toBe(false);
+  });
 
   it("keeps both conversation areas visible and switches without creating a new chat", async () => {
     const view = mount({
@@ -371,8 +443,12 @@ describe("AgentConversation webnovel starter", () => {
     );
 
     await runTask(view, "idea");
-    expect(view.nodes().filter((node) => node.props["data-step"])).toHaveLength(
-      13
+    const planningSteps = view
+      .nodes()
+      .filter((node) => node.props["data-step"]);
+    expect(planningSteps).toHaveLength(12);
+    expect(planningSteps.map((node) => node.props["data-step"])).not.toContain(
+      "fusion"
     );
     expect(
       view.nodes().some((node) => node.props.class === "webnovel-starter-step")

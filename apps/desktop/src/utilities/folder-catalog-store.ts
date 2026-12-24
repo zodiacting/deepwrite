@@ -110,6 +110,8 @@ import {
   CatalogLegacyImportSchema,
   CatalogIndexBookSchema,
   CatalogIndexSnapshotSchema,
+  BookPlotFusionStateSchema,
+  type BookPlotFusionState,
   CatalogReadDocumentInputSchema,
   CatalogReadDocumentResultSchema,
   CatalogSnapshotSchema,
@@ -124,6 +126,7 @@ import {
   MoveDraftSectionInputSchema,
   DuplicateCatalogProjectInputSchema,
   LegacyBookProjectManifestSchema,
+  MutateBookPlotStructureInputSchema,
   MutateCharacterStructureInputSchema,
   MutatePlotStructureInputSchema,
   ReadWritingContextInputSchema,
@@ -153,6 +156,9 @@ import {
   catalogDraftBodyDocumentId,
   catalogDraftCharacterStateDocumentId,
   createDefaultBookCharacterStructure,
+  createDefaultBookPlotStructure,
+  BOOK_PLOT_OVERVIEW_DOCUMENT_ID,
+  BOOK_PLOT_OVERVIEW_TITLE,
   BookPlotStagesSchema,
   CreativePlotStagesSchema,
   createDefaultBookPlotStages,
@@ -206,6 +212,7 @@ import {
   type CatalogInstallMarketplaceSkillContentResult,
   type ImportLibraryEntriesInput,
   type ImportLibraryEntriesResult,
+  type MutateBookPlotStructureInput,
   type MutateCharacterStructureInput,
   type MutatePlotStructureInput,
   type ReadWritingContextInput,
@@ -227,7 +234,8 @@ import {
   type WriteWritingContextInput,
   type WriteWritingContextResult,
   type V2BookProjectManifest,
-  type V3BookProjectManifest
+  type V3BookProjectManifest,
+  type V4BookProjectManifest
 } from "@maomaoxiezuo/contracts";
 import {
   initializeWritingContextFile,
@@ -251,6 +259,13 @@ const DEFAULT_MAX_MARKDOWN_BYTES = 32 * 1024 * 1024;
 const DEFAULT_MAX_PROJECT_CONTENT_BYTES = 128 * 1024 * 1024;
 const DEFAULT_MAX_SNAPSHOT_CONTENT_BYTES = 256 * 1024 * 1024;
 const DEFAULT_MAX_DRAFT_RECOVERY_BYTES = 128 * 1024 * 1024;
+type BookFusionTargetKind = Extract<
+  BookPlotFusionState["tree"][number]["targetLinks"][number]["kind"],
+  | "catalog_plot_card"
+  | "catalog_character"
+  | "catalog_stage_doc"
+  | "catalog_draft_section"
+>;
 
 export const FolderBookProjectManifestSchema = BookProjectManifestSchema;
 export const FolderCurrentBookProjectManifestSchema =
@@ -1739,7 +1754,8 @@ export class FolderCatalogStore {
         (manifest.bookType !== "script" ||
           !manifest.adaptationSource ||
           manifest.adaptationSource.bookId !== input.adaptationSource.bookId ||
-          manifest.adaptationSource.storyBlockPackId !== input.adaptationSource.storyBlockPackId)
+          manifest.adaptationSource.storyBlockPackId !==
+            input.adaptationSource.storyBlockPackId)
       )
         throw new Error(
           "Only the saved screenplay source association can be refreshed."
@@ -1755,7 +1771,8 @@ export class FolderCatalogStore {
               adaptationSource: {
                 ...input.adaptationSource,
                 preparedAt: manifest.adaptationSource?.preparedAt,
-                preparedPackRevision: manifest.adaptationSource?.preparedPackRevision,
+                preparedPackRevision:
+                  manifest.adaptationSource?.preparedPackRevision,
                 preparedSourceUpdatedAt:
                   manifest.adaptationSource?.preparedSourceUpdatedAt
               }
@@ -2069,15 +2086,17 @@ export class FolderCatalogStore {
       const projectDirectory = await secureProjectRoot(
         registration.projectDirectory
       );
-      const manifest = await this.readCurrentBookManifest(
-        projectDirectory,
-        input.bookId
-      );
+      const { manifest, manifestText } =
+        await this.readCurrentBookManifestSnapshot(
+          projectDirectory,
+          input.bookId
+        );
       if (!input.force) {
         assertBaseRevision(input.baseProjectRevision, manifest.revision);
       }
       const now = this.now();
       const mutation = input.mutation;
+      let deletedTargetId: string | undefined;
       const overviewIndex = manifest.documents.findIndex(
         ({ id }) => id === "character_design"
       );
@@ -2369,6 +2388,7 @@ export class FolderCatalogStore {
             );
             if (documentIndex < 0) throw new Error("人物条目文件不存在。");
             deletedPath = documents[documentIndex]!.path;
+            deletedTargetId = mutation.itemId;
             documents.splice(documentIndex, 1);
             items.splice(index, 1);
           }
@@ -2383,20 +2403,227 @@ export class FolderCatalogStore {
             documents,
             updatedAt: now
           });
+          if (deletedPath) {
+            if (deletedTargetId) {
+              await this.commitBookTargetDeletion({
+                projectDirectory,
+                manifestText,
+                nextManifest: next,
+                deletedFiles: [deletedPath],
+                deletedTargets: [
+                  { kind: "catalog_character", targetId: deletedTargetId }
+                ],
+                now
+              });
+            }
+          } else {
+            await atomicWriteJson(
+              join(projectDirectory, MANIFEST_FILE),
+              next,
+              this.maxManifestBytes
+            );
+          }
+        }
+      }
+      await this.bumpRegistry(registry, now);
+      return (await this.readProject(projectDirectory, "book", input.bookId))
+        .resource as Book;
+    });
+  }
+
+  async mutateBookPlotStructure(
+    rawInput: MutateBookPlotStructureInput
+  ): Promise<Book> {
+    const input = MutateBookPlotStructureInputSchema.parse(rawInput);
+    return await this.mutate(async () => {
+      const registry = await this.ensureRegistry();
+      const registration = findRegistration(registry, input.bookId, "book");
+      const projectDirectory = await secureProjectRoot(
+        registration.projectDirectory
+      );
+      const { manifest, manifestText } =
+        await this.readCurrentBookManifestSnapshot(
+          projectDirectory,
+          input.bookId
+        );
+      if (!input.force) {
+        assertBaseRevision(input.baseProjectRevision, manifest.revision);
+      }
+      const now = this.now();
+      const mutation = input.mutation;
+      const documents = manifest.documents.map((document) => ({ ...document }));
+      let structure = manifest.plotStructure;
+      let createdPath: string | undefined;
+      let deletedPath: string | undefined;
+      let deletedTargetId: string | undefined;
+
+      if (mutation.type === "upgradeToList") {
+        if (structure.format === "list") {
+          return (
+            await this.readProject(projectDirectory, "book", input.bookId)
+          ).resource as Book;
+        }
+        const overviewIndex = documents.findIndex(
+          ({ id }) => id === BOOK_PLOT_OVERVIEW_DOCUMENT_ID
+        );
+        if (overviewIndex < 0) {
+          throw new Error("剧情设计缺少概览文件，无法安全升级。");
+        }
+        documents[overviewIndex] = {
+          ...documents[overviewIndex]!,
+          title: BOOK_PLOT_OVERVIEW_TITLE,
+          updatedAt: now
+        };
+        structure = { format: "list", items: [] };
+      } else {
+        if (structure.format !== "list") {
+          throw new Error("请先将旧剧情设计升级为剧情卡列表。");
+        }
+        const items = [...structure.items]
+          .sort((left, right) => left.order - right.order)
+          .map((item) => ({ ...item }));
+        if (mutation.type === "createItem") {
+          const title = mutation.title.trim();
+          if (
+            items.some(
+              (item) =>
+                item.title.toLocaleLowerCase() === title.toLocaleLowerCase()
+            )
+          ) {
+            throw new Error(`剧情卡“${title}”已存在。`);
+          }
+          if (
+            manifestContentItems(manifest).length >=
+            CATALOG_PROJECT_MAX_CONTENT_ITEMS
+          ) {
+            throw new Error("作品文件数量已达上限，无法新建剧情卡。");
+          }
+          const itemId = mutation.itemId ?? createCatalogId("plot");
+          if (documents.some(({ id }) => id === itemId)) {
+            throw new Error("剧情卡标识已存在。");
+          }
+          createdPath = await uniqueRelativeMarkdownPath(
+            projectDirectory,
+            "plot-cards",
+            itemId,
+            new Set(
+              manifestContentItems(manifest).map(({ path }) =>
+                portableContentPathKey(path)
+              )
+            )
+          );
+          items.push({ id: itemId, title, order: items.length + 1 });
+          documents.push({
+            id: itemId,
+            title,
+            path: createdPath,
+            createdAt: now,
+            updatedAt: now
+          });
+          structure = { format: "list", items };
+        } else {
+          const index = items.findIndex(({ id }) => id === mutation.itemId);
+          if (index < 0) throw new Error("剧情卡已删除或不存在。");
+          if (mutation.type === "updateItem") {
+            const title = mutation.title.trim();
+            if (
+              items.some(
+                (item, itemIndex) =>
+                  itemIndex !== index &&
+                  item.title.toLocaleLowerCase() === title.toLocaleLowerCase()
+              )
+            ) {
+              throw new Error(`剧情卡“${title}”已存在。`);
+            }
+            items[index] = { ...items[index]!, title };
+            const documentIndex = documents.findIndex(
+              ({ id }) => id === mutation.itemId
+            );
+            if (documentIndex < 0) throw new Error("剧情卡文件不存在。");
+            documents[documentIndex] = {
+              ...documents[documentIndex]!,
+              title,
+              updatedAt: now
+            };
+          } else if (mutation.type === "moveItem") {
+            const target = mutation.direction === "up" ? index - 1 : index + 1;
+            if (target < 0 || target >= items.length) {
+              throw new Error("剧情卡已经位于列表边界。");
+            }
+            [items[index], items[target]] = [items[target]!, items[index]!];
+          } else if (mutation.type === "reorderItem") {
+            if (!items.some(({ id }) => id === mutation.anchorId)) {
+              throw new Error("目标剧情卡已删除或不存在。");
+            }
+            const reordered = reorderItemsByAnchor(
+              items,
+              mutation.itemId,
+              mutation.anchorId,
+              mutation.position
+            );
+            if (!reordered.moved) {
+              return (
+                await this.readProject(projectDirectory, "book", input.bookId)
+              ).resource as Book;
+            }
+            items.splice(0, items.length, ...reordered.items);
+          } else {
+            const documentIndex = documents.findIndex(
+              ({ id }) => id === mutation.itemId
+            );
+            if (documentIndex < 0) throw new Error("剧情卡文件不存在。");
+            deletedPath = documents[documentIndex]!.path;
+            deletedTargetId = mutation.itemId;
+            documents.splice(documentIndex, 1);
+            items.splice(index, 1);
+          }
+          structure = {
+            format: "list",
+            items: items.map((item, itemIndex) => ({
+              ...item,
+              order: itemIndex + 1
+            }))
+          };
+        }
+      }
+
+      const next = FolderCurrentBookProjectManifestSchema.parse({
+        ...manifest,
+        revision: manifest.revision + 1,
+        plotStructure: structure,
+        documents,
+        updatedAt: now
+      });
+      if (createdPath) {
+        await commitProjectMarkdownUpdate(
+          await secureWritableProjectPath(projectDirectory, createdPath),
+          "",
+          undefined,
+          join(projectDirectory, MANIFEST_FILE),
+          next,
+          this.maxMarkdownBytes,
+          this.maxManifestBytes
+        );
+      } else {
+        if (deletedPath) {
+          if (deletedTargetId) {
+            await this.commitBookTargetDeletion({
+              projectDirectory,
+              manifestText,
+              nextManifest: next,
+              deletedFiles: [deletedPath],
+              deletedTargets: [
+                { kind: "catalog_plot_card", targetId: deletedTargetId }
+              ],
+              now
+            });
+          }
+        } else {
           await atomicWriteJson(
             join(projectDirectory, MANIFEST_FILE),
             next,
             this.maxManifestBytes
           );
-          if (deletedPath) {
-            await unlink(
-              await secureExistingProjectPath(
-                projectDirectory,
-                deletedPath,
-                false
-              )
-            ).catch(() => undefined);
-          }
         }
       }
       await this.bumpRegistry(registry, now);
@@ -2417,7 +2644,7 @@ export class FolderCatalogStore {
       const projectDirectory = await secureProjectRoot(
         registration.projectDirectory
       );
-      const manifest = await this.readCurrentBookManifest(
+      const { manifest } = await this.readCurrentBookManifestSnapshot(
         projectDirectory,
         registration.id
       );
@@ -2580,10 +2807,11 @@ export class FolderCatalogStore {
       const projectDirectory = await secureProjectRoot(
         registration.projectDirectory
       );
-      const manifest = await this.readCurrentBookManifest(
-        projectDirectory,
-        registration.id
-      );
+      const { manifest, manifestText } =
+        await this.readCurrentBookManifestSnapshot(
+          projectDirectory,
+          registration.id
+        );
       const stageIndex = manifest.plotStages.findIndex(
         ({ id }) => id === stageId
       );
@@ -2621,32 +2849,14 @@ export class FolderCatalogStore {
         updatedAt: now
       });
       if (deletedPath) {
-        const target = await secureExistingProjectPath(
+        await this.commitBookTargetDeletion({
           projectDirectory,
-          deletedPath,
-          false
-        );
-        const backup = `${target}.${randomHex8()}.plot-delete.bak`;
-        assertJsonByteLength(nextManifest, this.maxManifestBytes);
-        await rename(target, backup);
-        try {
-          await atomicWriteJson(
-            join(projectDirectory, MANIFEST_FILE),
-            nextManifest,
-            this.maxManifestBytes
-          );
-        } catch (error: unknown) {
-          try {
-            await rename(backup, target);
-          } catch (rollbackError: unknown) {
-            throw new AggregateError(
-              [error, rollbackError],
-              "剧情结构删除失败，且无法自动恢复 Markdown 文件。"
-            );
-          }
-          throw error;
-        }
-        await unlinkOptional(backup);
+          manifestText,
+          nextManifest,
+          deletedFiles: [deletedPath],
+          deletedTargets: [{ kind: "catalog_stage_doc", targetId: stageId }],
+          now
+        });
       } else {
         await atomicWriteJson(
           join(projectDirectory, MANIFEST_FILE),
@@ -3119,9 +3329,12 @@ export class FolderCatalogStore {
       if (!input.force) {
         assertBaseRevision(input.baseProjectRevision, manifest.revision);
       }
-      if (manifest.draft.sections.length >= 100) {
+      if (
+        manifest.draft.sections.length >=
+        (manifest.bookType === "script" ? 500 : 100)
+      ) {
         throw new Error(
-          `正文最多支持 100 个${manifest.bookType === "script" ? "剧集" : "小节"}。`
+          `正文最多支持 ${manifest.bookType === "script" ? 500 : 100} 个${manifest.bookType === "script" ? "剧集" : "小节"}。`
         );
       }
 
@@ -3285,9 +3498,12 @@ export class FolderCatalogStore {
       if (!input.force) {
         assertBaseRevision(input.baseProjectRevision, manifest.revision);
       }
-      if (manifest.draft.sections.length + input.sections.length > 100) {
+      if (
+        manifest.draft.sections.length + input.sections.length >
+        (manifest.bookType === "script" ? 500 : 100)
+      ) {
         throw new Error(
-          `正文最多支持 100 个${manifest.bookType === "script" ? "剧集" : "小节"}。`
+          `正文最多支持 ${manifest.bookType === "script" ? 500 : 100} 个${manifest.bookType === "script" ? "剧集" : "小节"}。`
         );
       }
 
@@ -3506,10 +3722,11 @@ export class FolderCatalogStore {
       const projectDirectory = await secureProjectRoot(
         registration.projectDirectory
       );
-      const manifest = await this.readCurrentBookManifest(
-        projectDirectory,
-        input.bookId
-      );
+      const { manifest, manifestText } =
+        await this.readCurrentBookManifestSnapshot(
+          projectDirectory,
+          input.bookId
+        );
       if (!input.force) {
         assertBaseRevision(input.baseProjectRevision, manifest.revision);
       }
@@ -3529,12 +3746,6 @@ export class FolderCatalogStore {
         );
       }
       const deletedSection = manifest.draft.sections[sectionIndex]!;
-      const deletedFileTargets = await Promise.all(
-        [deletedSection.body.path, deletedSection.characterState.path].map(
-          async (path) =>
-            await secureExistingProjectPath(projectDirectory, path, true)
-        )
-      );
       const now = this.now();
       const next = FolderCurrentBookProjectManifestSchema.parse({
         ...manifest,
@@ -3548,17 +3759,22 @@ export class FolderCatalogStore {
           updatedAt: now
         }
       });
-      await atomicWriteJson(
-        join(projectDirectory, MANIFEST_FILE),
-        next,
-        this.maxManifestBytes
-      );
-      // The manifest is committed first so a crash cannot leave it pointing at
-      // missing files. A failed post-commit cleanup can only leave harmless,
-      // unreferenced recovery files behind.
-      await Promise.allSettled(
-        deletedFileTargets.map(async (target) => await unlinkOptional(target))
-      );
+      await this.commitBookTargetDeletion({
+        projectDirectory,
+        manifestText,
+        nextManifest: next,
+        deletedFiles: [
+          deletedSection.body.path,
+          deletedSection.characterState.path
+        ],
+        deletedTargets: [
+          {
+            kind: "catalog_draft_section",
+            targetId: input.sectionId
+          }
+        ],
+        now
+      });
       await this.bumpRegistry(registry, now);
       return {
         bookId: input.bookId,
@@ -5193,6 +5409,18 @@ export class FolderCatalogStore {
       );
       assertManifestUniqueness(manifest);
       await assertManifestContentFilesUnique(root, manifest);
+    } else if (
+      manifest.kind === "deepwrite.book" &&
+      manifest.schemaVersion === 4
+    ) {
+      manifest = await migrateV4BookProject(
+        root,
+        manifest,
+        text,
+        this.maxManifestBytes
+      );
+      assertManifestUniqueness(manifest);
+      await assertManifestContentFilesUnique(root, manifest);
     }
     if (expectedKind && manifest.kind !== expectedKind) {
       throw new Error(
@@ -5217,10 +5445,112 @@ export class FolderCatalogStore {
       "deepwrite.book",
       expectedResourceId
     );
-    if (manifest.schemaVersion !== 4) {
-      throw new Error("书籍项目未完成人物结构迁移。");
+    if (manifest.schemaVersion !== 5) {
+      throw new Error("书籍项目未完成剧情卡结构迁移。");
     }
     return manifest;
+  }
+
+  private async readCurrentBookManifestSnapshot(
+    projectDirectory: string,
+    expectedResourceId: string
+  ): Promise<{
+    manifest: FolderCurrentBookProjectManifest;
+    manifestText: string;
+  }> {
+    await this.readCurrentBookManifest(projectDirectory, expectedResourceId);
+    const manifestPath = join(projectDirectory, MANIFEST_FILE);
+    const manifestText = await readRequiredUtf8File(
+      manifestPath,
+      this.maxManifestBytes,
+      "project manifest"
+    );
+    const manifest = FolderCurrentBookProjectManifestSchema.parse(
+      parseJson(manifestText, manifestPath)
+    );
+    if (manifest.id !== expectedResourceId) {
+      throw new Error("项目标识与注册信息不一致。");
+    }
+    return { manifest, manifestText };
+  }
+
+  private async commitBookTargetDeletion(input: {
+    projectDirectory: string;
+    manifestText: string;
+    nextManifest: FolderCurrentBookProjectManifest;
+    deletedFiles: readonly string[];
+    deletedTargets: readonly {
+      kind: BookFusionTargetKind;
+      targetId: string;
+    }[];
+    now: string;
+  }): Promise<void> {
+    const operations: ProjectTransactionFileOperation[] = [
+      {
+        path: MANIFEST_FILE,
+        content: JSON.stringify(
+          FolderCurrentBookProjectManifestSchema.parse(input.nextManifest)
+        ),
+        expectedSha256: structureSha(input.manifestText)
+      },
+      ...input.deletedFiles.map((path): ProjectTransactionFileOperation => ({
+        action: "delete",
+        path: CatalogProjectContentPathSchema.parse(path)
+      }))
+    ];
+
+    if (input.deletedTargets.length) {
+      const statePath = join(input.projectDirectory, "plot-fusion.json");
+      const stateText = await readOptionalUtf8File(
+        statePath,
+        16 * 1024 * 1024,
+        "book plot fusion state"
+      );
+      if (stateText !== undefined) {
+        const current = BookPlotFusionStateSchema.parse(
+          parseJson(stateText, statePath)
+        );
+        const deletedTargetKeys = new Set(
+          input.deletedTargets.map(
+            ({ kind, targetId }) => `${kind}\u0000${targetId}`
+          )
+        );
+        const tree = current.tree.map((node) => ({
+          ...node,
+          targetLinks: node.targetLinks.filter(
+            (link) =>
+              !deletedTargetKeys.has(`${link.kind}\u0000${link.targetId}`)
+          )
+        }));
+        const changed = tree.some(
+          (node, index) =>
+            node.targetLinks.length !== current.tree[index]!.targetLinks.length
+        );
+        if (changed) {
+          const nextState = BookPlotFusionStateSchema.parse({
+            ...current,
+            revision: current.revision + 1,
+            tree,
+            updatedAt: input.now
+          });
+          const serialized = `${JSON.stringify(nextState, null, 2)}\n`;
+          if (Buffer.byteLength(serialized, "utf8") > 16 * 1024 * 1024) {
+            throw new Error("作品融梗状态超过大小限制。");
+          }
+          operations.push({
+            path: "plot-fusion.json",
+            content: serialized,
+            expectedSha256: structureSha(stateText)
+          });
+        }
+      }
+    }
+
+    await commitProjectTransaction({
+      projectRoot: input.projectDirectory,
+      maxFileBytes: this.maxProjectContentBytes,
+      operations
+    });
   }
 
   private async readProject(
@@ -6415,8 +6745,9 @@ async function migrateLegacyBookProject(
   });
   const next = FolderCurrentBookProjectManifestSchema.parse({
     ...manifest,
-    schemaVersion: 4,
+    schemaVersion: 5,
     characterStructure: createDefaultBookCharacterStructure(),
+    plotStructure: createDefaultBookPlotStructure("text"),
     plotStages,
     documents,
     draft: {
@@ -6518,8 +6849,9 @@ async function migrateV2BookProject(
 
   const next = FolderCurrentBookProjectManifestSchema.parse({
     ...manifest,
-    schemaVersion: 4,
+    schemaVersion: 5,
     characterStructure: createDefaultBookCharacterStructure(),
+    plotStructure: createDefaultBookPlotStructure("text"),
     plotStages,
     documents
   });
@@ -6569,8 +6901,9 @@ async function migrateV3BookProject(
   });
   const next = FolderCurrentBookProjectManifestSchema.parse({
     ...manifest,
-    schemaVersion: 4,
+    schemaVersion: 5,
     characterStructure: createDefaultBookCharacterStructure(),
+    plotStructure: createDefaultBookPlotStructure("text"),
     documents
   });
   assertJsonByteLength(next, maxManifestBytes);
@@ -6585,6 +6918,34 @@ async function migrateV3BookProject(
   );
   if (currentManifestText !== originalManifestText) {
     throw new Error("书籍在人物结构迁移期间被外部修改，已中止迁移。");
+  }
+  await atomicWriteJson(
+    join(projectDirectory, MANIFEST_FILE),
+    next,
+    maxManifestBytes
+  );
+  return next;
+}
+
+async function migrateV4BookProject(
+  projectDirectory: string,
+  manifest: V4BookProjectManifest,
+  originalManifestText: string,
+  maxManifestBytes: number
+): Promise<FolderCurrentBookProjectManifest> {
+  const next = FolderCurrentBookProjectManifestSchema.parse({
+    ...manifest,
+    schemaVersion: 5,
+    plotStructure: createDefaultBookPlotStructure("text")
+  });
+  assertJsonByteLength(next, maxManifestBytes);
+  const currentManifestText = await readRequiredUtf8File(
+    join(projectDirectory, MANIFEST_FILE),
+    maxManifestBytes,
+    "project manifest"
+  );
+  if (currentManifestText !== originalManifestText) {
+    throw new Error("书籍在剧情卡列表迁移期间被外部修改，已中止迁移。");
   }
   await atomicWriteJson(
     join(projectDirectory, MANIFEST_FILE),
@@ -6739,7 +7100,7 @@ async function writeResourceContents(
       }
       return FolderCurrentBookProjectManifestSchema.parse({
         ...common,
-        schemaVersion: 4,
+        schemaVersion: 5,
         kind: kindForDomain(domain),
         bookType: book.bookType,
         genre: book.genre,
@@ -6750,6 +7111,7 @@ async function writeResourceContents(
           ? { adaptationSource: book.adaptationSource }
           : {}),
         characterStructure: book.characterStructure,
+        plotStructure: book.plotStructure,
         plotStages: book.plotStages,
         documents,
         draft: {
@@ -6938,11 +7300,16 @@ function indexBookFromManifest(
             updatedAt: manifest.draft.updatedAt
           }
         }),
-    ...(manifest.schemaVersion === 3 || manifest.schemaVersion === 4
+    ...(manifest.schemaVersion === 3 ||
+    manifest.schemaVersion === 4 ||
+    manifest.schemaVersion === 5
       ? { plotStages: manifest.plotStages }
       : {}),
-    ...(manifest.schemaVersion === 4
+    ...(manifest.schemaVersion === 4 || manifest.schemaVersion === 5
       ? { characterStructure: manifest.characterStructure }
+      : {}),
+    ...(manifest.schemaVersion === 5
+      ? { plotStructure: manifest.plotStructure }
       : {}),
     createdAt: manifest.createdAt,
     updatedAt: manifest.updatedAt
@@ -7103,8 +7470,8 @@ async function hydrateResource(
 ): Promise<FolderCatalogResource> {
   switch (manifest.kind) {
     case "deepwrite.book": {
-      if (manifest.schemaVersion !== 4) {
-        throw new Error("书籍项目未完成正文目录迁移。");
+      if (manifest.schemaVersion !== 5) {
+        throw new Error("书籍项目未完成剧情卡结构迁移。");
       }
       const draftFiles = manifest.draft.sections.flatMap((section) => [
         section.body,
@@ -7129,6 +7496,7 @@ async function hydrateResource(
           ? { adaptationSource: manifest.adaptationSource }
           : {}),
         characterStructure: manifest.characterStructure,
+        plotStructure: manifest.plotStructure,
         plotStages: manifest.plotStages,
         projectRevision: manifest.revision,
         documents: manifest.documents.map((document, index) => ({

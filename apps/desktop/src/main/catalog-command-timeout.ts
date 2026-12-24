@@ -12,6 +12,10 @@ const CATALOG_INTERACTIVE_WRITE_COMMANDS = new Set<CommandEnvelope["type"]>([
   "catalog.createLibraryEntry",
   "catalog.mutatePlotStructure",
   "catalog.mutateCharacterStructure",
+  "catalog.mutateBookPlotStructure",
+  "bookPlotFusion.updateState",
+  "bookPlotFusion.linkTargets",
+  "bookPlotFusion.migrateLegacySession",
   "catalog.createDraftSection",
   "catalog.createDraftSections",
   "catalog.deleteDraftSection",
@@ -19,6 +23,8 @@ const CATALOG_INTERACTIVE_WRITE_COMMANDS = new Set<CommandEnvelope["type"]>([
 ]);
 
 const CATALOG_INTERACTIVE_READ_COMMANDS = new Set<CommandEnvelope["type"]>([
+  "bookPlotFusion.getState",
+  "bookPlotFusion.listLegacySessions",
   "catalog.snapshot",
   "versions.list",
   "versions.read",

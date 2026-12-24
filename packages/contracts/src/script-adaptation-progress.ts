@@ -82,6 +82,8 @@ export function adaptationPlanEvidence(
   ]);
   if (book.characterStructure.format === "list")
     book.characterStructure.items.forEach(({ id }) => ids.add(id));
+  if (book.plotStructure.format === "list")
+    book.plotStructure.items.forEach(({ id }) => ids.add(id));
   return Object.fromEntries(
     book.documents
       .filter(({ id }) => ids.has(id))

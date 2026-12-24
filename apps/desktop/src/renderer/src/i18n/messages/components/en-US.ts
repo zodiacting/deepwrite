@@ -1,3 +1,4 @@
+import bookPlotFusion from "./bookPlotFusion/en-US";
 import officialModelsPanel from "./officialModelsPanel/en-US";
 import documentVersions from "./documentVersions/en-US";
 import bookImages from "./bookImages/en-US";
@@ -192,6 +193,7 @@ import writingContextPanel from "./writingContextPanel/en-US";
 import writingWorkspaceModule from "./writingWorkspaceModule/en-US";
 
 export default {
+  bookPlotFusion,
   officialModelsPanel,
   documentVersions,
   bookImages,

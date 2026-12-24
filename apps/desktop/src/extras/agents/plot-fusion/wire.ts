@@ -44,11 +44,12 @@ function selection(session: PlotFusionSession) {
 }
 
 // Source passages must never close the protocol's trusted instruction tags.
-const safe = (text: string) =>
+export const safeFusionWireText = (text: string) =>
   text.replace(
     /<(?=\/?(?:fusion_source_corpus|corpus_append|plot_tree_state|user_instruction|draft_summary|draft_rewrite_target)\b)/gu,
     "&lt;"
   );
+const safe = safeFusionWireText;
 
 function contentHash(
   block: PlotFusionBlock,

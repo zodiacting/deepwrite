@@ -72,16 +72,10 @@ export function startExtrasAgentTask(
   request: Omit<ExtrasAgentRunRequest, "sessionId">,
   callbacks: ExtrasAgentTaskCallbacks = {}
 ): ExtrasAgentTaskHandle {
-  // Persistent conversations reuse a Main-owned ID. Buffer early events until
-  // acceptance identifies this run, rather than trusting a previous run's tail.
-  const persistent =
-    request.task.agentId === "plot-fusion"
-      ? request.task.input.sessionId
-      : undefined;
-  const early: SystemEventEnvelope[] = [];
-  const sessionId =
-    persistent ??
-    createId(`${request.task.agentId.replaceAll("-", "_")}_session`);
+  // Each one-shot task receives a fresh Main-owned session identifier.
+  const sessionId = createId(
+    `${request.task.agentId.replaceAll("-", "_")}_session`
+  );
   const outputs: ExtrasAgentOutput[] = [];
   let runId: string | undefined;
   let stopping = false;
@@ -134,7 +128,6 @@ export function startExtrasAgentTask(
       if (settled) return;
       runId = accepted.runId;
       callbacks.onAccepted?.();
-      for (const event of early.splice(0)) handleEvent(event);
       if (settled) return;
       if (!stopping) return;
       try {
@@ -165,10 +158,6 @@ export function startExtrasAgentTask(
       event.payload.sessionId !== sessionId
     )
       return;
-    if (persistent && !runId) {
-      early.push(event);
-      return;
-    }
     if ("runId" in event.payload) {
       if (runId && event.payload.runId !== runId) return;
       runId = event.payload.runId;

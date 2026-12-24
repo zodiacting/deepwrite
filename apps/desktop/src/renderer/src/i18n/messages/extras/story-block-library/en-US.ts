@@ -1,5 +1,31 @@
 export default {
   title: "Story block library",
+  librarySources: "Story block sources",
+  myStoryBlocks: "My story blocks",
+  officialReferenceLibrary: "Official reference library",
+  officialBooks: "Official books",
+  officialBlocks: "Official story blocks",
+  searchOfficialBooks: "Search official books",
+  searchOfficialBlocks: "Search block title, summary or chapter",
+  officialReadOnly: "Official · read-only",
+  officialReadOnlyHelp:
+    "Official material is read-only; source text is loaded on demand with the current account's access.",
+  officialUnavailable:
+    "The official reference library is unavailable. Check the current account's access or refresh later.",
+  officialNoBooks: "No official books are available to the current account.",
+  officialNoBlocks: "This book has no browsable official story blocks.",
+  chooseOfficialBook: "Choose an official book to browse its story blocks.",
+  referenceLoadFailed:
+    "Could not load the official reference library. Refresh and try again.",
+  referenceReadFailed:
+    "Could not load the official story block text. Refresh and try again.",
+  officialBookMeta: "{count} chapters",
+  officialBlockCount: "{count} story blocks",
+  officialChars: "{count} characters",
+  preview: "Preview",
+  noSummary: "No summary available.",
+  previousPage: "Previous",
+  nextPage: "Next",
   packs: "Story block packs",
   timeline: "Story timeline",
   inspector: "Block details",
@@ -64,16 +90,23 @@ export default {
   bookTitle: "Book title",
   author: "Author",
   genre: "Genre",
-  fuse: "Browse in Smart Fusion",
-  fuseSelected: "Open Smart Fusion ({count})",
+  fuse: "Choose for Plot Fusion",
+  fuseSelected: "Choose for Plot Fusion ({count})",
+  fusionChoiceTitle: "Choose where to use Plot Fusion",
+  fusionChoiceHint:
+    "Add {count} blocks from “{title}” to a writing-space work.",
+  fusionCreateNew: "Create a new fusion work",
+  fusionChooseExisting: "Add to an existing work",
+  fusionChoosePlaceholder: "Choose a work",
+  fusionNoExistingBooks: "There are no existing works to add to.",
+  fusionAddExisting: "Add and open Plot Fusion",
+  fusionBookTypeShort: "Short story",
+  fusionBookTypeScript: "Screenplay",
+  fusionBookTypeLong: "Novel",
   adapt: "Adapt into a screenplay",
-  rewrite: "Rewrite as a novel",
   adaptTransition:
     "Direct adaptation from “{title}” is planned for M4. You can select the original in the existing import flow.",
-  rewriteTransition:
-    "Direct rewriting from “{title}” is planned for M5. You can open the existing novel transformation workspace.",
   adaptLegacy: "Open novel-to-screenplay import",
-  rewriteLegacy: "Open novel transformation",
   confirmDeletePack:
     "Delete “{title}” and its blocks and chapter snapshots? This cannot be undone.",
   confirmDeleteBlock: "Delete “{title}”? This cannot be undone.",
@@ -95,5 +128,12 @@ export default {
   saved: "Story block library updated.",
   deleted: "Story block pack deleted.",
   imported: "Story block pack imported.",
-  rewriteDialogTitle: "Rewrite as a novel", rewriteDialogHint: "Mount “{title}” in a long-form workspace.", rewriteDialogNew: "New novel", rewriteDialogExisting: "Existing novel", rewriteDialogBookTitle: "Book title", rewriteDialogChooseBook: "Choose a novel", rewriteDialogChoosePlaceholder: "Select a novel", rewriteDialogConfirm: "Mount reference pack", adaptDialogTitle: "Adapt into a screenplay", adaptDialogBlockCount: "{count} story blocks", adaptDialogName: "Screenplay name", adaptDialogCreate: "Create and open", adaptDialogBound: "Screenplays already linked to this pack", adaptDialogOpen: "Open"
+  adaptDialogTitle: "Adapt into a screenplay",
+  adaptDialogBlockCount: "{count} story blocks",
+  adaptDialogName: "Screenplay name",
+  adaptDialogCreate: "Create and open",
+  adaptDialogBound: "Screenplays already linked to this pack",
+  adaptDialogOpen: "Open",
+  takeForFusion: "Use in fusion",
+  takeForScript: "Adapt as screenplay"
 };

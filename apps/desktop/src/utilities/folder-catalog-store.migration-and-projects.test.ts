@@ -1,6 +1,10 @@
 import { denyFileReads } from "./file-read-permissions.test-support";
 import { basename } from "node:path";
 import {
+  BookPlotFusionStateSchema,
+  createDefaultBookPlotFusionState
+} from "@maomaoxiezuo/contracts";
+import {
   CatalogSnapshotSchema,
   FolderCatalogConflictError,
   FolderCatalogStore,
@@ -109,7 +113,7 @@ describe("FolderCatalogStore: migration-and-projects", () => {
       };
     };
     expect(bookManifest).toMatchObject({
-      schemaVersion: 4,
+      schemaVersion: 5,
       kind: "deepwrite.book"
     });
     expect(bookManifest.documents).toHaveLength(7);
@@ -979,12 +983,19 @@ describe("FolderCatalogStore: migration-and-projects", () => {
       const {
         plotStages: _plotStages,
         characterStructure: _characterStructure,
+        plotStructure: _plotStructure,
         ...withoutPlotStages
       } = current;
       await writeJson(manifestPath, {
         ...withoutPlotStages,
         schemaVersion: 2,
-        documents: current.documents.filter(({ id }) => !missingIds.has(id))
+        documents: current.documents
+          .map((document) =>
+            document.id === "plot_design"
+              ? { ...document, title: "剧情设计" }
+              : document
+          )
+          .filter(({ id }) => !missingIds.has(id))
       });
     }
 
@@ -1024,7 +1035,7 @@ describe("FolderCatalogStore: migration-and-projects", () => {
           "utf8"
         )
       ) as { schemaVersion: number; revision: number };
-      expect(migratedManifest).toMatchObject({ schemaVersion: 4, revision: 1 });
+      expect(migratedManifest).toMatchObject({ schemaVersion: 5, revision: 1 });
     }
   });
 
@@ -1041,6 +1052,8 @@ describe("FolderCatalogStore: migration-and-projects", () => {
     const manifestPath = join(opened.projectDirectory, "deepwrite.json");
     const current = JSON.parse(await readFile(manifestPath, "utf8")) as {
       characterStructure: unknown;
+      plotStructure: unknown;
+      documents: Array<{ id: string; title: string }>;
       plotStages: Array<{
         id: string;
         title: string;
@@ -1049,11 +1062,19 @@ describe("FolderCatalogStore: migration-and-projects", () => {
       }>;
       [key: string]: unknown;
     };
-    const { characterStructure: _characterStructure, ...withoutCharacters } =
-      current;
+    const {
+      characterStructure: _characterStructure,
+      plotStructure: _plotStructure,
+      ...withoutCharacters
+    } = current;
     await writeJson(manifestPath, {
       ...withoutCharacters,
       schemaVersion: 3,
+      documents: current.documents.map((document) =>
+        document.id === "plot_design"
+          ? { ...document, title: "剧情设计" }
+          : document
+      ),
       plotStages: current.plotStages.map(
         ({ enabled: _enabled, ...stage }) => stage
       )
@@ -1080,8 +1101,9 @@ describe("FolderCatalogStore: migration-and-projects", () => {
       }
     ]);
     expect(JSON.parse(await readFile(manifestPath, "utf8"))).toMatchObject({
-      schemaVersion: 4,
-      characterStructure: { format: "text" }
+      schemaVersion: 5,
+      characterStructure: { format: "text" },
+      plotStructure: { format: "text" }
     });
   });
 
@@ -1098,10 +1120,11 @@ describe("FolderCatalogStore: migration-and-projects", () => {
 
     expect(created.resource).toMatchObject({
       bookType: "script",
+      plotStructure: { format: "list", items: [] },
       documents: [
         { id: "character_design", title: "人物设计" },
         { id: "worldbuilding", title: "世界观" },
-        { id: "plot_design", title: "剧情设计" },
+        { id: "plot_design", title: "概览" },
         { id: "intro_design", title: "导语设计" },
         { id: "plot_refine", title: "剧情细化" },
         { id: "narrative_perspective", title: "叙事视角" },
@@ -1161,6 +1184,277 @@ describe("FolderCatalogStore: migration-and-projects", () => {
       "episode-2"
     ]);
   });
+
+  it("atomically deletes linked short and script plot and character cards and prunes only matching links", async () => {
+    const root = await makeTemporaryRoot("deepwrite-folder-plot-delete-");
+    const store = new FolderCatalogStore({
+      userDataPath: join(root, "user-data"),
+      now: tickingClock()
+    });
+    const books = [
+      await store.createShortBook(
+        { title: "短篇剧情卡删除", genre: "悬疑" },
+        join(root, "books")
+      ),
+      await store.createScriptBook(
+        { title: "剧本剧情卡删除", genre: "悬疑" },
+        join(root, "books")
+      )
+    ];
+
+    for (const [index, opened] of books.entries()) {
+      const itemId = `plot-card-${index + 1}`;
+      const withCard = await store.mutateBookPlotStructure({
+        bookId: opened.resource.id,
+        baseProjectRevision: 0,
+        mutation: { type: "createItem", itemId, title: "待删除剧情卡" }
+      });
+      const characterId = `character-card-${index + 1}`;
+      const characterList = await store.mutateCharacterStructure({
+        bookId: opened.resource.id,
+        baseProjectRevision: withCard.projectRevision!,
+        mutation: { type: "setFormat", format: "list" }
+      });
+      const withCharacter = await store.mutateCharacterStructure({
+        bookId: opened.resource.id,
+        baseProjectRevision: characterList.projectRevision!,
+        mutation: {
+          type: "createItem",
+          itemId: characterId,
+          title: "关联人物卡"
+        }
+      });
+      const initialFusion = createDefaultBookPlotFusionState(timestamp);
+      const block = {
+        blockId: `block-${index + 1}`,
+        sourceRef: {
+          kind: "paste" as const,
+          pasteId: `paste-${index + 1}`,
+          title: "参考来源",
+          chapterLabel: "第一章",
+          text: "守夜人找到一封旧信。"
+        },
+        title: "旧信",
+        summary: "守夜人找到一封旧信。",
+        charCount: 12,
+        estimatedTokens: 4
+      };
+      const fusion = BookPlotFusionStateSchema.parse({
+        ...initialFusion,
+        blocks: { [block.blockId]: block },
+        tree: [
+          {
+            nodeId: `node-${index + 1}`,
+            blockId: block.blockId,
+            parentId: null,
+            order: 0,
+            relation: "reference",
+            enabled: true,
+            rawTextOverride: "inherit",
+            styleAnchor: false,
+            instruction: "",
+            targetLinks: [
+              { kind: "catalog_plot_card", targetId: itemId },
+              { kind: "catalog_character", targetId: characterId }
+            ]
+          }
+        ]
+      });
+      const projectDirectory = opened.projectDirectory;
+      await writeJson(join(projectDirectory, "plot-fusion.json"), fusion);
+      const beforeManifest = await readFile(
+        join(projectDirectory, "deepwrite.json"),
+        "utf8"
+      );
+      const beforeManifestValue = JSON.parse(beforeManifest) as {
+        documents: Array<{ id: string; path: string }>;
+      };
+      const card = beforeManifestValue.documents.find(
+        ({ id }) => id === itemId
+      );
+      expect(card).toBeDefined();
+
+      const deleted = await store.mutateBookPlotStructure({
+        bookId: opened.resource.id,
+        baseProjectRevision: withCharacter.projectRevision!,
+        mutation: { type: "deleteItem", itemId }
+      });
+      expect(deleted.documents.some(({ id }) => id === itemId)).toBe(false);
+      await expect(
+        readFile(join(projectDirectory, card!.path), "utf8")
+      ).rejects.toMatchObject({ code: "ENOENT" });
+      const savedFusion = BookPlotFusionStateSchema.parse(
+        JSON.parse(
+          await readFile(join(projectDirectory, "plot-fusion.json"), "utf8")
+        )
+      );
+      expect(savedFusion.revision).toBe(1);
+      expect(savedFusion.tree[0]?.targetLinks).toEqual([
+        { kind: "catalog_character", targetId: characterId }
+      ]);
+
+      const deletedCharacter = await store.mutateCharacterStructure({
+        bookId: opened.resource.id,
+        baseProjectRevision: deleted.projectRevision!,
+        mutation: { type: "deleteItem", itemId: characterId }
+      });
+      expect(
+        deletedCharacter.documents.some(({ id }) => id === characterId)
+      ).toBe(false);
+      const afterCharacterDelete = BookPlotFusionStateSchema.parse(
+        JSON.parse(
+          await readFile(join(projectDirectory, "plot-fusion.json"), "utf8")
+        )
+      );
+      expect(afterCharacterDelete.revision).toBe(2);
+      expect(afterCharacterDelete.tree[0]?.targetLinks).toEqual([]);
+    }
+  });
+
+  it("does not partially delete a plot card when its fusion state is invalid", async () => {
+    const root = await makeTemporaryRoot(
+      "deepwrite-folder-plot-delete-invalid-fusion-"
+    );
+    const store = new FolderCatalogStore({
+      userDataPath: join(root, "user-data"),
+      now: tickingClock()
+    });
+    const opened = await store.createShortBook(
+      { title: "无效融梗状态保护", genre: "悬疑" },
+      join(root, "books")
+    );
+    const withCard = await store.mutateBookPlotStructure({
+      bookId: opened.resource.id,
+      baseProjectRevision: 0,
+      mutation: {
+        type: "createItem",
+        itemId: "plot-card-protected",
+        title: "保留卡"
+      }
+    });
+    const projectDirectory = opened.projectDirectory;
+    const manifestText = await readFile(
+      join(projectDirectory, "deepwrite.json"),
+      "utf8"
+    );
+    const manifest = JSON.parse(manifestText) as {
+      documents: Array<{ id: string; path: string }>;
+    };
+    const card = manifest.documents.find(
+      ({ id }) => id === "plot-card-protected"
+    );
+    expect(card).toBeDefined();
+    await writeFile(
+      join(projectDirectory, "plot-fusion.json"),
+      "{broken",
+      "utf8"
+    );
+
+    await expect(
+      store.mutateBookPlotStructure({
+        bookId: opened.resource.id,
+        baseProjectRevision: withCard.projectRevision!,
+        mutation: { type: "deleteItem", itemId: "plot-card-protected" }
+      })
+    ).rejects.toThrow();
+    expect(
+      await readFile(join(projectDirectory, "deepwrite.json"), "utf8")
+    ).toBe(manifestText);
+    await expect(
+      readFile(join(projectDirectory, card!.path), "utf8")
+    ).resolves.toBe("");
+  });
+
+  it("atomically prunes deleted stage-document and draft-section links", async () => {
+    const root = await makeTemporaryRoot(
+      "deepwrite-folder-fusion-child-delete-"
+    );
+    const store = new FolderCatalogStore({
+      userDataPath: join(root, "user-data"),
+      now: tickingClock()
+    });
+    const opened = await store.createShortBook(
+      { title: "剧情分节回链", genre: "悬疑" },
+      join(root, "books")
+    );
+    const withStage = await store.mutatePlotStructure({
+      bookId: opened.resource.id,
+      baseProjectRevision: 0,
+      mutation: {
+        type: "create",
+        title: "待删除的阶段文档",
+        description: "仅用于回链清理测试。"
+      }
+    });
+    const stage = withStage.plotStages.at(-1)!;
+    const section = await store.createDraftSection({
+      bookId: opened.resource.id,
+      baseProjectRevision: withStage.projectRevision!
+    });
+    const fusion = BookPlotFusionStateSchema.parse({
+      ...createDefaultBookPlotFusionState(timestamp),
+      blocks: {
+        block_children: {
+          blockId: "block_children",
+          sourceRef: {
+            kind: "paste",
+            pasteId: "paste_children",
+            title: "参考",
+            chapterLabel: "第一章",
+            text: "角色在夜里找到线索。"
+          },
+          title: "夜间线索",
+          summary: "角色在夜里找到线索。",
+          charCount: 11,
+          estimatedTokens: 4
+        }
+      },
+      tree: [
+        {
+          nodeId: "node_children",
+          blockId: "block_children",
+          parentId: null,
+          order: 0,
+          relation: "reference",
+          enabled: true,
+          rawTextOverride: "inherit",
+          styleAnchor: false,
+          instruction: "",
+          targetLinks: [
+            { kind: "catalog_stage_doc", targetId: stage.id },
+            { kind: "catalog_draft_section", targetId: section.id }
+          ]
+        }
+      ]
+    });
+    const fusionPath = join(opened.projectDirectory, "plot-fusion.json");
+    await writeJson(fusionPath, fusion);
+
+    const withoutStage = await store.mutatePlotStructure({
+      bookId: opened.resource.id,
+      baseProjectRevision: 2,
+      mutation: { type: "delete", stageId: stage.id }
+    });
+    const afterStageDelete = BookPlotFusionStateSchema.parse(
+      JSON.parse(await readFile(fusionPath, "utf8"))
+    );
+    expect(afterStageDelete.revision).toBe(1);
+    expect(afterStageDelete.tree[0]?.targetLinks).toEqual([
+      { kind: "catalog_draft_section", targetId: section.id }
+    ]);
+
+    await store.deleteDraftSection({
+      bookId: opened.resource.id,
+      sectionId: section.id,
+      baseProjectRevision: withoutStage.projectRevision!
+    });
+    const afterSectionDelete = BookPlotFusionStateSchema.parse(
+      JSON.parse(await readFile(fusionPath, "utf8"))
+    );
+    expect(afterSectionDelete.revision).toBe(2);
+    expect(afterSectionDelete.tree[0]?.targetLinks).toEqual([]);
+  });
+
   it("reorders plot stages and list character items by anchor", async () => {
     const root = await makeTemporaryRoot("deepwrite-folder-anchor-reorder-");
     const store = new FolderCatalogStore({

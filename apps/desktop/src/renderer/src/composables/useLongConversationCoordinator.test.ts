@@ -26,6 +26,10 @@ import type {
 } from "../types/longWorkspace";
 import type { ChatMessage } from "../types/conversation";
 import type { LibraryAttachmentBuildResult } from "../utils/libraryAttachments";
+import {
+  clearBookPlotFusionFocusIntent,
+  setBookPlotFusionFocusIntent
+} from "../features/book-plot-fusion/focus";
 
 const BOOK_ID = "long-book-one";
 const NOW = "2026-08-14T00:00:00.000Z";
@@ -653,7 +657,8 @@ describe("useLongConversationCoordinator", () => {
         expect(test.conversation.sendLongMessage).toHaveBeenCalledWith(
           expect.objectContaining({ bookId: BOOK_ID }),
           { attachedSkills: [cloud], attachedMaterials: [] },
-          []
+          [],
+          undefined
         );
       } else {
         const request = {
@@ -664,7 +669,8 @@ describe("useLongConversationCoordinator", () => {
         expect(test.conversation.resendLongMessage).toHaveBeenCalledWith(
           request,
           expect.objectContaining({ bookId: BOOK_ID }),
-          { attachedSkills: [cloud], attachedMaterials: [] }
+          { attachedSkills: [cloud], attachedMaterials: [] },
+          undefined
         );
       }
       expect(loadRuntimeSkills).toHaveBeenCalledWith({
@@ -672,6 +678,28 @@ describe("useLongConversationCoordinator", () => {
       });
     }
   );
+
+  it("forwards the open fusion drawer focus with a long-workspace send", async () => {
+    const test = createHarness();
+    const book = { projectType: "long" as const, projectId: BOOK_ID };
+    setBookPlotFusionFocusIntent(book, {
+      fullTree: false,
+      focusedNodeIds: ["chapter-node"],
+      enabledNodeIds: ["chapter-node", "neighbor-node"]
+    });
+    try {
+      await test.coordinator.sendLongMessage();
+      expect(test.conversation.sendLongMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ bookId: BOOK_ID }),
+        { attachedSkills: [], attachedMaterials: [] },
+        [],
+        { view: "fusion", focusedNodeIds: ["chapter-node"] }
+      );
+    } finally {
+      clearBookPlotFusionFocusIntent(book);
+      await test.coordinator.dispose();
+    }
+  });
 
   it("cancels a send if the book changes while cloud skills are loading", async () => {
     const gate = deferred<{ skills: []; notices: [] }>();
@@ -988,7 +1016,8 @@ describe("useLongConversationCoordinator", () => {
       expect.objectContaining({
         bookId: BOOK_ID
       }),
-      { attachedSkills: [], attachedMaterials: [] }
+      { attachedSkills: [], attachedMaterials: [] },
+      undefined
     );
     expect(test.conversation.sendLongMessage).not.toHaveBeenCalled();
     expect(test.conversation.draft.value).toBe("保留长篇主输入草稿");
@@ -1323,33 +1352,5 @@ it("does not change role or overwrite the draft during a pending send", async ()
   });
   expect(c.draft.value).toBe(before);
   expect(test.conversation.newConversation).not.toHaveBeenCalled();
-  await test.coordinator.dispose();
-});
-
-it("stages a transferred version only in a fresh matching planning chat without sending or overwriting drafts", async () => {
-  const test = createHarness();
-  const c = test.conversation.controller;
-  const prompt = "【长篇向导 · 融梗试推】\n目标书候选";
-  const stage = () => test.coordinator.prepareFusionDraft(BOOK_ID, prompt);
-  c.draft.value = "";
-  expect(stage()).toBe(false);
-  test.workspaceIndex.value = { ...test.workspaceIndex.value, bookId: BOOK_ID };
-  test.activeBookId.value = "wrong";
-  expect(stage()).toBe(false);
-  test.activeBookId.value = BOOK_ID;
-  c.draft.value = "我的未发送草稿";
-  expect(stage()).toBe(false);
-  expect(c.draft.value).toBe("我的未发送草稿");
-  c.draft.value = "";
-  test.sendPreflightPending.value = true;
-  expect(stage()).toBe(false);
-  expect(test.conversation.newConversation).not.toHaveBeenCalled();
-  test.sendPreflightPending.value = false;
-  expect(stage()).toBe(true);
-  expect(c.conversationRole.value).toBe("planning");
-  expect(c.draft.value).toBe(prompt);
-  expect(test.conversation.sendLongMessage).not.toHaveBeenCalled();
-  expect(stage()).toBe(false);
-  expect(test.conversation.newConversation).toHaveBeenCalledOnce();
   await test.coordinator.dispose();
 });

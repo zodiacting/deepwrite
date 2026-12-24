@@ -247,6 +247,54 @@ export type MutatePlotStructureInput = z.infer<
   typeof MutatePlotStructureInputSchema
 >;
 
+export const BookPlotStructureMutationSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("upgradeToList") }).strict(),
+  z
+    .object({
+      type: z.literal("createItem"),
+      title: CatalogTitleSchema,
+      itemId: CatalogIdSchema.optional()
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("updateItem"),
+      itemId: CatalogIdSchema,
+      title: CatalogTitleSchema
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("moveItem"),
+      itemId: CatalogIdSchema,
+      direction: z.enum(["up", "down"])
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("reorderItem"),
+      itemId: CatalogIdSchema,
+      anchorId: CatalogIdSchema,
+      position: z.enum(["before", "after"])
+    })
+    .strict(),
+  z.object({ type: z.literal("deleteItem"), itemId: CatalogIdSchema }).strict()
+]);
+export type BookPlotStructureMutation = z.infer<
+  typeof BookPlotStructureMutationSchema
+>;
+export const MutateBookPlotStructureInputSchema = z
+  .object({
+    bookId: CatalogIdSchema,
+    baseProjectRevision: z.number().int().nonnegative(),
+    force: z.boolean().optional(),
+    mutation: BookPlotStructureMutationSchema
+  })
+  .strict();
+export type MutateBookPlotStructureInput = z.infer<
+  typeof MutateBookPlotStructureInputSchema
+>;
+
 export const CharacterStructureMutationSchema = z.discriminatedUnion("type", [
   z
     .object({ type: z.literal("setFormat"), format: BookCharacterFormatSchema })

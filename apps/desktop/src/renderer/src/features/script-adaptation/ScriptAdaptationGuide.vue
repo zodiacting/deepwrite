@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed,ref,watch,onScopeDispose } from "vue";
+import {onBookPlotFusionStateChanged} from "../book-plot-fusion/state-refresh";
 import type { AdaptationGuideBook } from "@maomaoxiezuo/contracts/renderer";
 import type { AgentConversationController } from "../../composables/useAgentConversation";
 import { useScriptAdaptationGuide } from "../../composables/useScriptAdaptationGuide";
@@ -41,11 +42,23 @@ const guide = useScriptAdaptationGuide({
   changed: () => new Error(t("changed"))
 });
 const { state, production, loading, saving, unavailable } = guide;
+const hasTree=ref(false);
+let treeRequest=0;
+async function loadTree(id:string){
+ const request=++treeRequest;
+ try{ const state=await window.maomaoxiezuo?.bookPlotFusion?.getState({book:{projectType:"script",projectId:id}});
+ if(request===treeRequest)hasTree.value=Boolean(state?.tree.length);
+ }catch{if(request===treeRequest)hasTree.value=false;}
+}
+watch(()=>props.book.id,id=>{hasTree.value=false;void loadTree(id);},{immediate:true});
+const unsubscribe=onBookPlotFusionStateChanged(book=>{if(book.projectId===props.book.id)void loadTree(book.projectId);});
+onScopeDispose(()=>{treeRequest++;unsubscribe();});
 const phase = computed(() => {
   if (reviewing.value) return "review";
   if (props.controller.pendingUserInput.value) return "question";
   if (busy.value) return "running";
-  if (!props.sourceAvailable) return "sourceMissing";
+  if (!props.sourceAvailable && props.book.adaptationSource)
+    return "sourceMissing";
   if (!state.value.prepared) return "prepare";
   if (unavailable.value) return "progressError";
   if (props.dirty) return "dirty";
@@ -92,7 +105,7 @@ const action = computed(
 const steps = ["source", "plan", "write", "save", "trial"] as const;
 const wholePrompt = computed(() =>
   t(
-    props.book.adaptationSource?.storyBlockPackId
+    !props.book.adaptationSource?"freePlan":props.book.adaptationSource.storyBlockPackId
       ? "wholePrompt"
       : "wholeLongPrompt"
   )
@@ -241,12 +254,12 @@ function primary() {
       :refresh="refresh"
       :read-saved="guide.readSaved"
       :eligible="
-        state.prepared &&
-        state.hasPlan &&
-        state.planConfirmed &&
-        state.trialConfirmed &&
-        state.trialCount === 3 &&
-        !state.missingStates &&
+        (hasTree || state.hasPlan ||
+          book.documents.some(
+            (document) =>
+              (document.id === 'outline' || document.id === 'plot_design') &&
+              document.contentBytes > 0
+          )) &&
         !loading &&
         !saving &&
         !unavailable
@@ -263,7 +276,10 @@ function primary() {
     <details>
       <summary>{{ t("details") }}</summary>
       <div class="adaptation-guide-details">
-        <p>{{ t("source", { title: book.adaptationSource!.title }) }}</p>
+        <p v-if="book.adaptationSource">
+          {{ t("source", { title: book.adaptationSource.title }) }}
+        </p>
+        <p v-else>{{ t("sourceFreeform") }}</p>
         <p v-if="sourceChanged">{{ t("sourceChanged") }}</p>
         <ol class="adaptation-guide-steps">
           <li v-for="step in steps" :key="step">

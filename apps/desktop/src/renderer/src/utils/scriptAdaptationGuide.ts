@@ -13,7 +13,7 @@ export function scriptAdaptationGuideState(
   const saved = book.draft.sections.filter(({ body }) => body.contentBytes > 0);
   const trial = adaptationTrialEvidence(book);
   return {
-    prepared: Boolean(book.adaptationSource?.preparedAt),
+    prepared: book.adaptationSource ? Boolean(book.adaptationSource.preparedAt) : book.documents.some(d=>d.id==="adaptation_progress"),
     hasPlan: book.documents.some(
       ({ id, contentBytes }) => id === "outline" && contentBytes > 0
     ),

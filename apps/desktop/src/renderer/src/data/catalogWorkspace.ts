@@ -245,9 +245,16 @@ export function resolveDraftSectionResourceId(
   directoryNode: ResourceTreeNode | undefined,
   sectionId: string
 ): string | undefined {
-  return directoryNode?.children?.find(
-    (child) => child.expertSectionId === sectionId
-  )?.id;
+  const visit = (node: ResourceTreeNode | undefined): string | undefined => {
+    if (!node) return undefined;
+    if (node.expertSectionId === sectionId) return node.id;
+    for (const child of node.children ?? []) {
+      const found = visit(child);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  return visit(directoryNode);
 }
 
 export function resolveDraftSectionProjection(
@@ -466,6 +473,10 @@ function bookDocumentId(bookId: string, documentId: string): string {
   return catalogNodeId("book-document", bookId, documentId);
 }
 
+function bookPlotFusionDocumentId(bookId: string): string {
+  return catalogNodeId("book-plot-fusion", bookId);
+}
+
 function uniqueIds(values: readonly string[]): string[] {
   return [...new Set(values)];
 }
@@ -505,7 +516,8 @@ function createBookDocument(
   stageId: ShortWorkspaceStageId | undefined,
   plotStage: Book["plotStages"][number] | undefined,
   plotStageIndex: number,
-  characterItem?: { id: string; title: string; order: number }
+  characterItem?: { id: string; title: string; order: number },
+  plotItem?: { id: string; title: string; order: number }
 ): WorkspaceDocument {
   const stageLabel = () =>
     stageId === "character_design"
@@ -513,12 +525,22 @@ function createBookDocument(
         (book.characterStructure.format === "list"
           ? t("catalogWorkspace.overview")
           : t("catalogWorkspace.characters")))
-      : plotStage
-        ? plotStageLabel(plotStage)
-        : document.title;
+      : plotItem
+        ? plotItem.title
+        : plotStage
+          ? plotStageLabel(plotStage)
+          : document.title;
   const documentPath = () =>
     plotStage
-      ? [book.title, t("catalogWorkspace.plot"), plotStageLabel(plotStage)]
+      ? plotItem
+        ? [book.title, t("catalogWorkspace.plot"), plotItem.title]
+        : document.id === "plot_design" && book.plotStructure.format === "list"
+          ? [
+              book.title,
+              t("catalogWorkspace.plot"),
+              t("catalogWorkspace.overview")
+            ]
+          : [book.title, t("catalogWorkspace.plot"), plotStageLabel(plotStage)]
       : stageId === "character_design"
         ? characterItem
           ? [book.title, t("catalogWorkspace.characters"), characterItem.title]
@@ -535,9 +557,13 @@ function createBookDocument(
     !characterItem &&
     book.characterStructure.format === "list"
       ? t("catalogWorkspace.overview")
-      : plotStage && document.title === plotStage.title
-        ? plotStageLabel(plotStage)
-        : document.title;
+      : plotItem
+        ? plotItem.title
+        : document.id === "plot_design" && book.plotStructure.format === "list"
+          ? t("catalogWorkspace.overview")
+          : plotStage && document.title === plotStage.title
+            ? plotStageLabel(plotStage)
+            : document.title;
   return {
     id: bookDocumentId(book.id, document.id),
     domain: "creation",
@@ -588,6 +614,7 @@ function createBookDocument(
             plotStageOrder: plotStageIndex
           }
         : {}),
+    ...(plotItem ? { plotItemId: plotItem.id } : {}),
     catalogDocumentId: document.id,
     ...(book.projectRevision === undefined
       ? {}
@@ -670,6 +697,11 @@ function createBookProjection(book: Book): {
       ? book.characterStructure.items.map((item) => [item.id, item] as const)
       : []
   );
+  const plotItems = new Map(
+    book.plotStructure.format === "list"
+      ? book.plotStructure.items.map((item) => [item.id, item] as const)
+      : []
+  );
   const projected = book.documents
     .filter((document) => {
       return (
@@ -678,25 +710,31 @@ function createBookProjection(book: Book): {
     })
     .map((document) => {
       const characterItem = characterItems.get(document.id);
-      const stageId = characterItem
-        ? ("character_design" as const)
-        : inferWorkspaceStageId(document, enabledPlotStageIds);
+      const plotItem = plotItems.get(document.id);
+      const stageId = plotItem
+        ? ("plot_design" as const)
+        : characterItem
+          ? ("character_design" as const)
+          : inferWorkspaceStageId(document, enabledPlotStageIds);
       const plotStage = stageId ? enabledPlotStageById.get(stageId) : undefined;
       return {
         source: document,
         stageId,
         characterItem,
+        plotItem,
         document: createBookDocument(
           book,
           document,
           stageId,
           plotStage,
           plotStage ? (enabledPlotStageOrderById.get(plotStage.id) ?? -1) : -1,
-          characterItem
+          characterItem,
+          plotItem
         )
       };
     });
   const stageNodes = new Map<ShortWorkspaceStageId, ResourceTreeNode>();
+  const plotItemNodes: ResourceTreeNode[] = [];
   const otherNodes: ResourceTreeNode[] = [];
   for (const item of projected) {
     const node: ResourceTreeNode = {
@@ -709,13 +747,17 @@ function createBookProjection(book: Book): {
       icon: "file",
       catalogNodeType: "document",
       stageCategoryId: item.stageId ?? "other",
+      workspaceId: book.id,
       ...(item.stageId && enabledPlotStageById.has(item.stageId)
         ? { plotStageId: item.stageId }
         : {}),
       workspaceType: book.bookType,
+      ...(item.plotItem ? { plotItemId: item.plotItem.id } : {}),
       ...(item.stageId ? {} : { muted: false })
     };
-    if (item.stageId === "character_design" && item.characterItem) {
+    if (item.plotItem) {
+      plotItemNodes.push(node);
+    } else if (item.stageId === "character_design" && item.characterItem) {
       // List-style character items are projected under the synthetic character directory.
     } else if (item.stageId) {
       stageNodes.set(item.stageId, node);
@@ -755,7 +797,7 @@ function createBookProjection(book: Book): {
       )
     }))
   };
-  stageNodes.set("draft", {
+  const draftNode: ResourceTreeNode = {
     id: draftDirectoryId,
     get label() {
       return book.draft.title === "正文"
@@ -789,9 +831,67 @@ function createBookProjection(book: Book): {
       draftDirectoryId: book.draft.id,
       workspaceType: book.bookType
     }))
-  });
+  };
+  if (book.bookType === "script" && draftNode.children) {
+    const groups = new Map<number, ResourceTreeNode[]>();
+    draftNode.children.forEach((node, index) => {
+      const season = book.draft.sections[index]?.season ?? 1;
+      if (!groups.has(season)) groups.set(season, []);
+      groups.get(season)!.push(node);
+    });
+    if (groups.size > 1 || draftNode.children.length > 100)
+      draftNode.children = [...groups].map(([season, children]) => ({
+        id: catalogNodeId("book-draft-season", book.id, String(season)),
+        get label() {
+          return t("catalogWorkspace.season", { season });
+        },
+        icon: "folder",
+        catalogNodeType: "category",
+        workspaceType: "script",
+        children
+      }));
+  }
+  stageNodes.set("draft", draftNode);
 
-  const children: ResourceTreeNode[] = [];
+  const fusionDocumentId = bookPlotFusionDocumentId(book.id);
+  const fusionDocument: WorkspaceDocument = {
+    id: fusionDocumentId,
+    domain: "creation",
+    get title() {
+      return t("plotFusion");
+    },
+    get eyebrow() {
+      return `${LIBRARY_TYPE_LABELS[book.bookType]} · ${t("plotFusion")}`;
+    },
+    get path() {
+      return [book.title, t("plotFusion")];
+    },
+    content: "",
+    format: "设定",
+    workspaceId: book.id,
+    workspaceType: book.bookType,
+    workspaceTitle: book.title,
+    workspaceCategories: [book.genre],
+    stageId: "plot_design",
+    shortAgentId: book.bookType === "short" ? "short" : "script",
+    bookPlotFusionView: true,
+    catalogContentLoaded: true
+  };
+  const children: ResourceTreeNode[] = [
+    {
+      id: catalogNodeId("book-fusion-view", book.id),
+      get label() {
+        return t("plotFusion");
+      },
+      icon: "sparkles",
+      catalogNodeType: "category",
+      workspaceId: book.id,
+      workspaceType: book.bookType,
+      targetDocumentId: fusionDocumentId,
+      bookPlotFusionView: true,
+      selectableBranch: true
+    }
+  ];
   const character = stageNodes.get("character_design");
   if (character) {
     if (book.characterStructure.format === "list") {
@@ -837,8 +937,45 @@ function createBookProjection(book: Book): {
     }
   }
   const plotChildren = enabledPlotStages
+    .filter(
+      ({ id }) => book.plotStructure.format !== "list" || id !== "plot_design"
+    )
     .map(({ id }) => stageNodes.get(id))
     .filter((node): node is ResourceTreeNode => node !== undefined);
+  if (book.plotStructure.format === "list") {
+    const overview = stageNodes.get("plot_design");
+    if (overview) {
+      plotChildren.push({
+        id: catalogNodeId("book-plot-cards", book.id),
+        get label() {
+          return t("catalogWorkspace.plotDesign");
+        },
+        icon: "history",
+        catalogNodeType: "category",
+        stageCategoryId: "plot_design",
+        workspaceType: book.bookType,
+        targetDocumentId: overview.id,
+        selectableBranch: true,
+        children: [
+          {
+            ...overview,
+            get label() {
+              return t("catalogWorkspace.overview");
+            }
+          },
+          ...plotItemNodes.sort((left, right) => {
+            const a =
+              projected.find((item) => item.document.id === left.id)?.plotItem
+                ?.order ?? 0;
+            const b =
+              projected.find((item) => item.document.id === right.id)?.plotItem
+                ?.order ?? 0;
+            return a - b;
+          })
+        ]
+      });
+    }
+  }
   children.push({
     id: catalogNodeId("book-category", book.id, "plot"),
     get label() {
@@ -871,7 +1008,10 @@ function createBookProjection(book: Book): {
               ? { adaptationSourceBookId: book.adaptationSource.bookId }
               : {}),
             ...(book.adaptationSource.storyBlockPackId
-              ? { adaptationSourceStoryBlockPackId: book.adaptationSource.storyBlockPackId }
+              ? {
+                  adaptationSourceStoryBlockPackId:
+                    book.adaptationSource.storyBlockPackId
+                }
               : {})
           }
         : {}),
@@ -897,7 +1037,11 @@ function createBookProjection(book: Book): {
       },
       children
     },
-    documents: [...projected.map((item) => item.document), ...draftDocuments],
+    documents: [
+      ...projected.map((item) => item.document),
+      fusionDocument,
+      ...draftDocuments
+    ],
     draftDirectory
   };
 }

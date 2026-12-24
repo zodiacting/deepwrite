@@ -1,3 +1,4 @@
+import {notifyAcceptedEpisode} from "../continuityPending";
 import { conversationVersionOrigin } from "./version-origin";
 import { formatError } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
@@ -126,7 +127,7 @@ export function createDraftSectionLane(ctx: ProposalLaneContext) {
       uiMessage.warning(message);
       return;
     }
-    if (directory.sections.length + target.sections.length > 100) {
+    if (directory.sections.length + target.sections.length > (book.bookType==="script"?500:100)) {
       const message = t(
         "draftSectionLane.creatingThisChapterWouldExceedTheLimitOfManuscript"
       );
@@ -266,6 +267,12 @@ export function createDraftSectionLane(ctx: ProposalLaneContext) {
         throw new Error(
           t("proposalCoordinator.chaptersCreatedButTheNewChaptersCouldNotBe")
         );
+      }
+      if (book.bookType === "script") {
+        for (const { section,clientSectionId } of created.sections) {
+          const content=target.sections.find(s=>s.provisionalSectionId===clientSectionId)?.bodyContent ?? section.body.content;
+          if(content.trim()) notifyAcceptedEpisode(proposal.workspaceId,section.id,section.title,content);
+        }
       }
       remapProvisionalExpertSectionFileProposals(
         conversation,

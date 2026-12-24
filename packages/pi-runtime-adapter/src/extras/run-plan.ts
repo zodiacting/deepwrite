@@ -24,6 +24,7 @@ import { chatRoleplayAgent } from "./agents/chat-roleplay";
 import { longBookAnalysisAgent } from "./agents/long-book-analysis";
 import { longBookDecompositionAgent } from "./agents/long-book-decomposition/definition";
 import { longMaterialGuideAgent } from "./agents/long-material-guide";
+import { continuityStateAgent } from "./agents/continuity-state";
 import { longBookTransformationAgent } from "./agents/long-book-transformation/definition";
 import { revisionAnalysisAgent } from "./agents/revision-analysis";
 import { shortBookAnalysisAgent } from "./agents/short-book-analysis";
@@ -70,6 +71,8 @@ export function resolveExtrasAgent(
       return bindExtrasAgent(longBookTransformationAgent, task);
     case "long-material-guide":
       return bindExtrasAgent(longMaterialGuideAgent, task);
+    case "continuity-state":
+      return bindExtrasAgent(continuityStateAgent, task);
     case "style-comparison":
       return bindExtrasAgent(styleComparisonAgent, task);
     case "plot-fusion":

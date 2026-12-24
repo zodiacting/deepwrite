@@ -168,7 +168,9 @@ describe("linked screenplay source authority", () => {
     });
     expect(
       authorizeMainInternalCommand(
-        authorizationContext(command("storyBlockLibrary.getPack", "pack-current")),
+        authorizationContext(
+          command("storyBlockLibrary.getPack", "pack-current")
+        ),
         missingWorkspace
       )
     ).toMatchObject({ authorized: false });
@@ -634,4 +636,60 @@ it("binds full team result reads to the accepted session and creating prompt", (
       acceptedRun()
     )
   ).toMatchObject({ authorized: false });
+});
+
+describe("native book plot-fusion cold-read bridge", () => {
+  const fusionBook = {
+    projectType: "short" as const,
+    projectId: "short_fusion"
+  };
+  const coldReadCommand = () =>
+    CommandEnvelopeSchema.parse(
+      createEnvelope(
+        "bookPlotFusion.readRunSourceBlock",
+        { blockId: "block_fusion" },
+        {
+          id: "cold-read-fusion",
+          context: {
+            sessionId: SESSION_ID,
+            runId: RUN_ID,
+            resourceId: fusionBook.projectId
+          }
+        }
+      )
+    );
+
+  it("allows cold reads only for the accepted run's matching fusion book", () => {
+    const runs = acceptedRun({ bookPlotFusionBook: fusionBook });
+    expect(
+      authorizeMainInternalCommand(
+        authorizationContext(coldReadCommand()),
+        runs
+      )
+    ).toEqual(true);
+  });
+
+  it("rejects a different project id even if the block id is valid elsewhere", () => {
+    const runs = acceptedRun({ bookPlotFusionBook: fusionBook });
+    const mismatched = CommandEnvelopeSchema.parse(
+      createEnvelope(
+        "bookPlotFusion.readRunSourceBlock",
+        { blockId: "block_fusion" },
+        {
+          id: "cold-read-fusion-other-book",
+          context: {
+            sessionId: SESSION_ID,
+            runId: RUN_ID,
+            resourceId: "another_book"
+          }
+        }
+      )
+    );
+    expect(
+      authorizeMainInternalCommand(authorizationContext(mismatched), runs)
+    ).toMatchObject({
+      authorized: false,
+      code: "main.fusion_source_read_not_authorized"
+    });
+  });
 });

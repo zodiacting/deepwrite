@@ -4,7 +4,10 @@ import type {
   LongWorkspaceIndexSnapshot
 } from "@maomaoxiezuo/contracts";
 import { createPinia } from "pinia";
-import { createRenderer, h, nextTick } from "vue";
+import { createRenderer, h, nextTick, shallowRef } from "vue";
+import { fixture } from "../types/longWorkspace.test-support";
+import { createLongChapterSelection } from "../types/longWorkspace";
+import { state } from "../features/book-plot-fusion/fusion.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RIGHT_PANE_MIN, useLayoutStore } from "../stores/layoutStore";
 import LongWorkspaceModule from "./LongWorkspaceModule.vue";
@@ -15,10 +18,14 @@ vi.mock("./LongWorkspaceEditor.vue", async () => {
   const { defineComponent, h } = await import("vue");
   return {
     default: defineComponent({
-      setup() {
+      setup(_, { slots }) {
         return () => {
           editorRendered();
-          return h("section", { class: "test-editor" });
+          return h(
+            "section",
+            { class: "test-editor" },
+            slots["fusion-status"]?.()
+          );
         };
       }
     })
@@ -78,12 +85,14 @@ afterEach(() => {
 });
 
 function mount(
-  render: (layout: ReturnType<typeof useLayoutStore>) => ReturnType<typeof h>
+  render: (layout: ReturnType<typeof useLayoutStore>) => ReturnType<typeof h>,
+  platform?: object
 ) {
   vi.stubGlobal(
     "window",
     Object.assign(new EventTarget(), {
       innerWidth: 1400,
+      maomaoxiezuo: platform,
       localStorage: { getItem: () => null, setItem: vi.fn() },
       getComputedStyle: () => ({ getPropertyValue: () => "320px" })
     })
@@ -147,36 +156,82 @@ describe("workspace pane resizer", () => {
     expect(find(root, "role", "separator")).toBeUndefined();
   });
 
+  const longProps = {
+    book: { id: "book-test" } as LongBookSummary,
+    workspaceIndex: {} as LongWorkspaceIndexSnapshot,
+    selection: null,
+    conversationController: null,
+    agentProfile: null,
+    availableSkillReferences: [],
+    availableMaterialReferences: [],
+    proposalItems: [],
+    refreshStatus: null,
+    paneLayout: "agent-editor",
+    runtimeAvailable: false,
+    sendContextReady: false,
+    sendPreflightPending: false,
+    editorLocked: false,
+    editorLockedReason: undefined,
+    leftCollapsed: false,
+    loading: false,
+    defaultTextViewMode: "edit",
+    autoSaveEnabled: false
+  } satisfies Omit<
+    InstanceType<typeof LongWorkspaceModule>["$props"],
+    "rightCollapsed"
+  >;
+
+  it("places a linked chapter's status inside the editor even after switching chapters", async () => {
+    const { summary, workspaceIndex } = fixture(null);
+    const chapter = createLongChapterSelection(
+      summary,
+      workspaceIndex,
+      "chapter_one"
+    )!;
+    const selection = shallowRef(chapter);
+    const linked = structuredClone(state);
+    linked.tree[0]!.targetLinks = [
+      { kind: "long_chapter_card", targetId: "chapter_one" }
+    ];
+    const onOpenPlotFusion = vi.fn();
+    const { root } = mount(
+      (layout) =>
+        h(LongWorkspaceModule, {
+          ...longProps,
+          book: summary,
+          workspaceIndex,
+          selection: selection.value,
+          rightCollapsed: layout.rightCollapsed,
+          onOpenPlotFusion
+        }),
+      {
+        bookPlotFusion: {
+          getState: async () => linked,
+          listLegacySessions: async () => ({ sessions: [] })
+        }
+      }
+    );
+    await nextTick();
+    await nextTick();
+    const status = () => find(root, "class", "fusion-active-pill");
+    const editor = find(root, "class", "test-editor")!;
+    expect(status()?.parent).toBe(editor);
+    (status()!.props.onClick as () => void)();
+    expect(onOpenPlotFusion).toHaveBeenCalledWith(summary.id);
+    selection.value = { ...chapter, chapterCardId: "chapter_two" };
+    await nextTick();
+    expect(status()).toBeUndefined();
+    selection.value = chapter;
+    await nextTick();
+    expect(status()?.parent).toBe(editor);
+  });
+
   it("updates the shell and separator without rerendering the long workspace or its editor", async () => {
     const moduleUpdated = vi.fn();
-    const props = {
-      book: { id: "book-test" } as LongBookSummary,
-      workspaceIndex: {} as LongWorkspaceIndexSnapshot,
-      selection: null,
-      conversationController: null,
-      agentProfile: null,
-      availableSkillReferences: [],
-      availableMaterialReferences: [],
-      proposalItems: [],
-      refreshStatus: null,
-      paneLayout: "agent-editor",
-      runtimeAvailable: false,
-      sendContextReady: false,
-      sendPreflightPending: false,
-      editorLocked: false,
-      editorLockedReason: undefined,
-      leftCollapsed: false,
-      loading: false,
-      defaultTextViewMode: "edit",
-      autoSaveEnabled: false
-    } satisfies Omit<
-      InstanceType<typeof LongWorkspaceModule>["$props"],
-      "rightCollapsed"
-    >;
     const { root, layout } = mount((layout) =>
       h("div", { style: layout.shellStyle }, [
         h(LongWorkspaceModule, {
-          ...props,
+          ...longProps,
           rightCollapsed: layout.rightCollapsed,
           onVnodeUpdated: moduleUpdated
         })

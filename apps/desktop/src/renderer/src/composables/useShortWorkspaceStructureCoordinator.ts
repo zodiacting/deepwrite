@@ -875,7 +875,7 @@ export function useShortWorkspaceStructureCoordinator(
       );
       return;
     }
-    if (directory.sections.length >= 100) {
+    if (directory.sections.length >= (source.workspaceType==="script"?500:100)) {
       notifications.warning(
         t(
           "shortWorkspaceStructureCoordinator.aManuscriptSupportsUpToItemsOfType",
@@ -961,7 +961,7 @@ export function useShortWorkspaceStructureCoordinator(
         }
         return;
       }
-      if (directory.sections.length >= 100) {
+      if (directory.sections.length >= (source.workspaceType==="script"?500:100)) {
         if (canPublish(context)) {
           notifications.warning(
             t(

@@ -278,6 +278,9 @@ export function useLongProposalRuntimeCoordinator(
         return;
       }
       await workspaceProposals.approve(bookId, eventId);
+      if (state.activeBookId.value === bookId) {
+        await locateAcceptedProposal(eventId);
+      }
     } finally {
       state.proposalApprovalPending.value = false;
     }

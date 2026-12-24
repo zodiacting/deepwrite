@@ -1,5 +1,5 @@
 import { getActiveLocale } from "../i18n";
-const genreEnglish: Readonly<Record<string,string>> = {"灵异志怪": "Folklore", "无限流": "Infinite worlds", "青春校园": "Campus", "体育竞技": "Sports", "职业行业": "Professions", "娱乐文娱": "Entertainment", "轻小说": "Light novel", "都市异能": "Urban powers", "家庭婚恋": "Family", "日常治愈": "Cozy fiction", "冒险探索": "Adventure", "神话传说": "Mythology"};
+const genreEnglish: Readonly<Record<string,string>> = {"都市逆袭":"Urban comeback","甜宠":"Sweet romance","古装权谋":"Court intrigue","重生穿越":"Rebirth / time travel","家庭伦理":"Family drama","复仇爽剧":"Revenge","玄幻修仙":"Cultivation fantasy","末日生存":"Survival","系统脑洞":"System fantasy","喜剧":"Comedy","灵异志怪": "Folklore", "无限流": "Infinite worlds", "青春校园": "Campus", "体育竞技": "Sports", "职业行业": "Professions", "娱乐文娱": "Entertainment", "轻小说": "Light novel", "都市异能": "Urban powers", "家庭婚恋": "Family", "日常治愈": "Cozy fiction", "冒险探索": "Adventure", "神话传说": "Mythology"};
 import { t } from "../i18n";
 import type { TranslationKey } from "../i18n/messages";
 

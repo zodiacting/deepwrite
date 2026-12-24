@@ -2,7 +2,8 @@ import { isExtrasAgentOutputDetails } from "./extras/output";
 import type {
   AgentRuntimeRef,
   AgentUsage,
-  AgentUsageObservationStatus
+  AgentUsageObservationStatus,
+  BookPlotFusionTargetLink
 } from "@maomaoxiezuo/contracts";
 import type { AgentEvent, AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
@@ -16,6 +17,67 @@ import { isSubagentAuthoringToolDetails } from "./subagent-authoring-tools";
 import { toSubagentRuntimeEvents } from "./subagent-events";
 import { isSubagentToolProgressDetails } from "./subagent-runtime";
 import type { ToolCallAssistantEvent } from "./tool-stream";
+
+function shortFusionTargetLinks(
+  details: import("./short-agent-tools").ShortWorkspaceToolDetails
+): BookPlotFusionTargetLink[] {
+  if (!details.fusionSourceNodeIds?.length) return [];
+  switch (details.kind) {
+    case "workspace-editor-mutation":
+      return [{ kind: "catalog_stage_doc", targetId: details.stageId }];
+    case "workspace-character-file-mutation":
+      return [
+        {
+          kind: "catalog_character",
+          targetId: details.itemId ?? details.documentId
+        }
+      ];
+    case "workspace-character-structure-mutation":
+      return details.mutation.type === "deleteItem"
+        ? []
+        : [
+            {
+              kind: "catalog_character",
+              targetId:
+                details.mutation.type === "createItem"
+                  ? details.mutation.provisionalItemId
+                  : details.mutation.itemId
+            }
+          ];
+    case "workspace-plot-card-structure-mutation":
+      return [
+        {
+          kind: "catalog_plot_card",
+          targetId: details.mutation.provisionalItemId
+        }
+      ];
+    case "workspace-plot-card-file-mutation":
+      return [{ kind: "catalog_plot_card", targetId: details.itemId }];
+    case "workspace-plot-structure-mutation":
+      return [
+        {
+          kind: "catalog_stage_doc",
+          targetId:
+            details.mutation.type === "create"
+              ? details.mutation.provisionalStageId
+              : details.mutation.stageId
+        }
+      ];
+    case "workspace-expert-draft-file-mutation":
+      return [{ kind: "catalog_draft_section", targetId: details.sectionId }];
+    case "workspace-expert-draft-section-creation":
+      return details.sections.map(({ provisionalSectionId }) => ({
+        kind: "catalog_draft_section",
+        targetId: provisionalSectionId
+      }));
+    case "workspace-expert-draft-section-rename":
+      return [{ kind: "catalog_draft_section", targetId: details.sectionId }];
+    case "workspace-expert-draft-section-deletion":
+    case "workspace-stage-selection":
+    case "none":
+      return [];
+  }
+}
 
 /** @internal Exported for protocol regression tests. */
 export function toToolStreamRuntimeEvent(
@@ -300,6 +362,8 @@ export function toRuntimeEvents(
         details.kind === "workspace-character-file-mutation" ||
         details.kind === "workspace-character-structure-mutation" ||
         details.kind === "workspace-plot-structure-mutation" ||
+        details.kind === "workspace-plot-card-structure-mutation" ||
+        details.kind === "workspace-plot-card-file-mutation" ||
         details.kind === "workspace-expert-draft-file-mutation" ||
         details.kind === "workspace-expert-draft-section-creation" ||
         details.kind === "workspace-expert-draft-section-rename" ||
@@ -310,28 +374,34 @@ export function toRuntimeEvents(
             ? details.mutation.type === "create"
               ? details.mutation.content || `创建：${details.mutation.title}`
               : `${details.mutation.previousTitle} → ${details.mutation.title}\n${details.mutation.description}`
-            : details.kind === "workspace-character-structure-mutation"
-              ? details.mutation.type === "deleteItem"
-                ? details.mutation.deletedText
-                : details.mutation.type === "updateItem"
-                  ? `${details.mutation.previousTitle} → ${details.mutation.title}`
-                  : details.mutation.type === "moveItem"
-                    ? `${details.mutation.title}：${details.mutation.direction === "up" ? "上移" : "下移"}`
-                    : `创建：${details.mutation.title}`
-              : details.kind === "workspace-expert-draft-section-creation"
-                ? details.sections
-                    .map(
-                      (section, index) =>
-                        `${index + 1}. ${section.title}${section.wordCountRequirement ? `（${section.wordCountRequirement}）` : ""}`
-                    )
-                    .join("\n")
-                : details.kind === "workspace-expert-draft-section-rename"
-                  ? details.change
-                    ? details.summary
-                    : `${details.previousTitle} → ${details.title}`
-                  : details.kind === "workspace-expert-draft-section-deletion"
-                    ? `删除：${details.title}`
-                    : details.text;
+            : details.kind === "workspace-plot-card-structure-mutation"
+              ? details.mutation.initialContent ||
+                `创建：${details.mutation.title}`
+              : details.kind === "workspace-plot-card-file-mutation"
+                ? details.text
+                : details.kind === "workspace-character-structure-mutation"
+                  ? details.mutation.type === "deleteItem"
+                    ? details.mutation.deletedText
+                    : details.mutation.type === "updateItem"
+                      ? `${details.mutation.previousTitle} → ${details.mutation.title}`
+                      : details.mutation.type === "moveItem"
+                        ? `${details.mutation.title}：${details.mutation.direction === "up" ? "上移" : "下移"}`
+                        : `创建：${details.mutation.title}`
+                  : details.kind === "workspace-expert-draft-section-creation"
+                    ? details.sections
+                        .map(
+                          (section, index) =>
+                            `${index + 1}. ${section.title}${section.wordCountRequirement ? `（${section.wordCountRequirement}）` : ""}`
+                        )
+                        .join("\n")
+                    : details.kind === "workspace-expert-draft-section-rename"
+                      ? details.change
+                        ? details.summary
+                        : `${details.previousTitle} → ${details.title}`
+                      : details.kind ===
+                          "workspace-expert-draft-section-deletion"
+                        ? `删除：${details.title}`
+                        : details.text;
         events.push({
           type: "workspace.editor_mutation",
           runId: input.runId,
@@ -368,47 +438,71 @@ export function toRuntimeEvents(
                           : {})
                       }
                     }
-                  : details.kind === "workspace-plot-structure-mutation"
+                  : details.kind === "workspace-plot-card-structure-mutation"
                     ? {
                         mutationTarget: {
-                          kind: "plot-structure" as const,
+                          kind: "plot-card-structure" as const,
                           mutation: details.mutation
                         }
                       }
-                    : details.kind === "workspace-expert-draft-section-creation"
+                    : details.kind === "workspace-plot-card-file-mutation"
                       ? {
                           mutationTarget: {
-                            kind: "expert-draft-section-creation" as const,
-                            sections: details.sections,
-                            ...(details.afterSectionId
-                              ? { afterSectionId: details.afterSectionId }
-                              : {})
+                            kind: "plot-card-file" as const,
+                            documentId: details.documentId,
+                            itemId: details.itemId
                           }
                         }
-                      : details.kind === "workspace-expert-draft-section-rename"
+                      : details.kind === "workspace-plot-structure-mutation"
                         ? {
                             mutationTarget: {
-                              kind: "expert-draft-section-rename" as const,
-                              ...(details.change
-                                ? { change: details.change }
-                                : {}),
-                              sectionId: details.sectionId,
-                              previousTitle: details.previousTitle,
-                              title: details.title
+                              kind: "plot-structure" as const,
+                              mutation: details.mutation
                             }
                           }
                         : details.kind ===
-                            "workspace-expert-draft-section-deletion"
+                            "workspace-expert-draft-section-creation"
                           ? {
                               mutationTarget: {
-                                kind: "expert-draft-section-deletion" as const,
-                                sectionId: details.sectionId,
-                                title: details.title
+                                kind: "expert-draft-section-creation" as const,
+                                sections: details.sections,
+                                ...(details.afterSectionId
+                                  ? { afterSectionId: details.afterSectionId }
+                                  : {})
                               }
                             }
-                          : {}),
+                          : details.kind ===
+                              "workspace-expert-draft-section-rename"
+                            ? {
+                                mutationTarget: {
+                                  kind: "expert-draft-section-rename" as const,
+                                  ...(details.change
+                                    ? { change: details.change }
+                                    : {}),
+                                  sectionId: details.sectionId,
+                                  previousTitle: details.previousTitle,
+                                  title: details.title
+                                }
+                              }
+                            : details.kind ===
+                                "workspace-expert-draft-section-deletion"
+                              ? {
+                                  mutationTarget: {
+                                    kind: "expert-draft-section-deletion" as const,
+                                    sectionId: details.sectionId,
+                                    title: details.title
+                                  }
+                                }
+                              : {}),
             baseRevision: details.baseRevision,
             summary: details.summary,
+            ...(details.fusionBook ? { fusionBook: details.fusionBook } : {}),
+            ...(details.fusionSourceNodeIds?.length
+              ? { fusionSourceNodeIds: details.fusionSourceNodeIds }
+              : {}),
+            ...(shortFusionTargetLinks(details).length
+              ? { fusionTargetLinks: shortFusionTargetLinks(details) }
+              : {}),
             runtime
           }
         });
@@ -473,6 +567,12 @@ export function toRuntimeEvents(
             agentId: details.agentId,
             batch: details.batch,
             summary: details.summary,
+            ...(details.fusionSourceNodeIds?.length
+              ? { fusionSourceNodeIds: details.fusionSourceNodeIds }
+              : {}),
+            ...(details.fusionTargetLinks?.length
+              ? { fusionTargetLinks: details.fusionTargetLinks }
+              : {}),
             runtime
           }
         });
@@ -488,6 +588,12 @@ export function toRuntimeEvents(
             batch: details.batch,
             summary: details.summary,
             files: details.files,
+            ...(details.fusionSourceNodeIds?.length
+              ? { fusionSourceNodeIds: details.fusionSourceNodeIds }
+              : {}),
+            ...(details.fusionTargetLinks?.length
+              ? { fusionTargetLinks: details.fusionTargetLinks }
+              : {}),
             runtime
           }
         });
@@ -503,6 +609,12 @@ export function toRuntimeEvents(
             batch: details.batch,
             summary: details.summary,
             files: details.files,
+            ...(details.fusionSourceNodeIds?.length
+              ? { fusionSourceNodeIds: details.fusionSourceNodeIds }
+              : {}),
+            ...(details.fusionTargetLinks?.length
+              ? { fusionTargetLinks: details.fusionTargetLinks }
+              : {}),
             runtime
           }
         });
@@ -518,6 +630,12 @@ export function toRuntimeEvents(
             batch: details.batch,
             summary: details.summary,
             files: details.files,
+            ...(details.fusionSourceNodeIds?.length
+              ? { fusionSourceNodeIds: details.fusionSourceNodeIds }
+              : {}),
+            ...(details.fusionTargetLinks?.length
+              ? { fusionTargetLinks: details.fusionTargetLinks }
+              : {}),
             runtime
           }
         });
@@ -533,6 +651,12 @@ export function toRuntimeEvents(
             batch: details.batch,
             file: details.file,
             summary: details.summary,
+            ...(details.fusionSourceNodeIds?.length
+              ? { fusionSourceNodeIds: details.fusionSourceNodeIds }
+              : {}),
+            ...(details.fusionTargetLinks?.length
+              ? { fusionTargetLinks: details.fusionTargetLinks }
+              : {}),
             runtime
           }
         });

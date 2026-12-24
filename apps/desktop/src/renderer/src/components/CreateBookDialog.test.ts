@@ -380,7 +380,13 @@ describe("CreateBookDialog shared libraries", () => {
           expect(submitButton().props.disabled).toBe(false)
         );
         expect(textOf(picker("通用技能库"))).toContain(
-          `已选 ${availableSkills.filter(([id]) => id !== "maomao-webnovel-exemplars").length}`
+          `已选 ${
+            availableSkills.filter(
+              ([id]) =>
+                id !== "maomao-webnovel-long-team" &&
+                id !== "maomao-webnovel-exemplars"
+            ).length
+          }`
         );
         expect(textOf(picker("剧情设计技能库"))).toContain(
           completeCatalog ? "已选 1" : "不绑定"
@@ -396,7 +402,11 @@ describe("CreateBookDialog shared libraries", () => {
             workspaceType: "long",
             linkedSkillIdsByKind: {
               general: availableSkills
-                .filter(([id]) => id !== "maomao-webnovel-exemplars")
+                .filter(
+                  ([id]) =>
+                    id !== "maomao-webnovel-long-team" &&
+                    id !== "maomao-webnovel-exemplars"
+                )
                 .map(([id]) => `cloud:${id}`),
               plot: completeCatalog
                 ? ["cloud:maomao-webnovel-long-pacing"]
@@ -428,7 +438,11 @@ describe("CreateBookDialog shared libraries", () => {
         await clearSkills(
           "通用技能库",
           availableSkills
-            .filter(([id]) => id !== "maomao-webnovel-exemplars")
+            .filter(
+              ([id]) =>
+                id !== "maomao-webnovel-long-team" &&
+                id !== "maomao-webnovel-exemplars"
+            )
             .map(([, name]) => name)
         );
         if (completeCatalog) {
@@ -457,7 +471,13 @@ describe("CreateBookDialog shared libraries", () => {
         activate(tab("长篇"));
         await vi.waitFor(() =>
           expect(textOf(picker("通用技能库"))).toContain(
-            `已选 ${availableSkills.filter(([id]) => id !== "maomao-webnovel-exemplars").length}`
+            `已选 ${
+              availableSkills.filter(
+                ([id]) =>
+                  id !== "maomao-webnovel-long-team" &&
+                  id !== "maomao-webnovel-exemplars"
+              ).length
+            }`
           )
         );
       } finally {

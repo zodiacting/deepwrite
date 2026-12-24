@@ -115,6 +115,7 @@ describe("WebnovelOnboardingDialog", () => {
     async (workspaceType) => {
       const view = mount([{ ...book, workspaceType }]);
       view.state.trackPresetId = "qidian_serial";
+      view.state.narrativeMode = "shortdrama_adapted";
       await view.vm.$nextTick();
       view.state.saveAndApply();
       expect(view.save).toHaveBeenCalledWith(

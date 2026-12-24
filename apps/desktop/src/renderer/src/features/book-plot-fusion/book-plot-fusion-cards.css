@@ -1,0 +1,154 @@
+.fusion-plot-card-list {
+  display: grid;
+  max-height: 180px;
+  min-height: 48px;
+  overflow: auto;
+  grid-template-columns: minmax(0, 0.55fr) minmax(0, 1.45fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--theme-line-soft);
+  background: var(--surface-raised);
+}
+.fusion-plot-card-list > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.fusion-plot-card-list > header span {
+  color: var(--text-tertiary);
+}
+.fusion-card-upgrade-hint {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 10px;
+}
+.fusion-card-action,
+.fusion-create-plot-card button,
+.fusion-rename-row button {
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid var(--theme-line);
+  border-radius: 7px;
+  color: var(--text-primary);
+  background: var(--surface-main);
+  cursor: pointer;
+}
+.fusion-create-plot-card {
+  display: flex;
+  min-width: 0;
+  gap: 5px;
+}
+.fusion-create-plot-card input,
+.fusion-rename-row input {
+  min-width: 0;
+  flex: 1;
+  padding: 6px;
+  border: 1px solid var(--theme-line);
+  border-radius: 6px;
+  color: var(--text-primary);
+  background: var(--surface-main);
+}
+.fusion-card-action,
+.fusion-plot-card-items {
+  grid-column: 1 / -1;
+}
+.fusion-plot-card-items {
+  display: flex;
+  min-width: 0;
+  overflow: auto;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-tertiary) 34%, transparent)
+    transparent;
+}
+.fusion-plot-card-items li {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 8px;
+  background: var(--surface-main);
+}
+.fusion-plot-card-items li.is-current {
+  border-color: var(--accent);
+  background: var(--surface-selected);
+}
+.fusion-plot-card-items button {
+  max-width: 190px;
+  overflow: hidden;
+  border: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fusion-plot-card-items .fusion-plot-card-open {
+  color: var(--text-primary);
+}
+.fusion-rename-row {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 5px;
+}
+
+.fusion-legacy-import {
+  display: grid;
+  width: min(100%, 430px);
+  gap: 9px;
+  margin-top: 12px;
+}
+.fusion-secondary-button {
+  min-height: 31px;
+  padding: 6px 11px;
+  border: 1px solid var(--theme-line);
+  border-radius: 7px;
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+.fusion-secondary-button:hover,
+.fusion-secondary-button:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.fusion-legacy-session-list {
+  display: grid;
+  max-height: 180px;
+  gap: 6px;
+  overflow: auto;
+  padding: 2px;
+}
+.fusion-legacy-session {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 7px;
+  color: var(--text-primary);
+  background: var(--surface-main);
+  text-align: left;
+  cursor: pointer;
+}
+.fusion-legacy-session:hover,
+.fusion-legacy-session:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.fusion-legacy-session:disabled {
+  opacity: 0.56;
+  cursor: wait;
+}
+.fusion-legacy-session small {
+  color: var(--text-tertiary);
+  font-size: 10px;
+}

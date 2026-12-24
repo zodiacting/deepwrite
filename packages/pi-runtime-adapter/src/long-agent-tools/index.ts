@@ -6,6 +6,8 @@ import type {
   CommandEnvelope,
   CommandResult,
   LongAgentProfile,
+  BookPlotFusionRunPayload,
+  BookPlotFusionTargetLink,
   LongConversationRole,
   LongChapterBodyChange,
   LongCharacterFileChange,
@@ -56,6 +58,8 @@ export type LongAgentToolDetails =
       agentId: LongAgentProfile["id"];
       batch: LongWorkspaceOperationBatch;
       summary: string;
+      fusionSourceNodeIds?: string[];
+      fusionTargetLinks?: BookPlotFusionTargetLink[];
     }
   | {
       kind: "long-worldbuilding-file-proposal";
@@ -64,6 +68,8 @@ export type LongAgentToolDetails =
       batch: LongWorkspaceOperationBatch;
       summary: string;
       files: LongWorldbuildingFileChange[];
+      fusionSourceNodeIds?: string[];
+      fusionTargetLinks?: BookPlotFusionTargetLink[];
     }
   | {
       kind: "long-character-file-proposal";
@@ -72,6 +78,8 @@ export type LongAgentToolDetails =
       batch: LongWorkspaceOperationBatch;
       summary: string;
       files: LongCharacterFileChange[];
+      fusionSourceNodeIds?: string[];
+      fusionTargetLinks?: BookPlotFusionTargetLink[];
     }
   | {
       kind: "long-continuity-file-proposal";
@@ -80,6 +88,8 @@ export type LongAgentToolDetails =
       batch: LongWorkspaceOperationBatch;
       summary: string;
       files: LongContinuityFileChange[];
+      fusionSourceNodeIds?: string[];
+      fusionTargetLinks?: BookPlotFusionTargetLink[];
     }
   | {
       kind: "long-chapter-write-proposal";
@@ -88,6 +98,8 @@ export type LongAgentToolDetails =
       batch: LongWorkspaceOperationBatch;
       file: LongChapterBodyChange;
       summary: string;
+      fusionSourceNodeIds?: string[];
+      fusionTargetLinks?: BookPlotFusionTargetLink[];
     }
   | {
       kind: "long-ledger-commit-proposal";
@@ -108,6 +120,7 @@ export type LongAgentToolDetails =
 export interface BuildLongWorkspaceToolsInput extends TeamDispatchToolsInput {
   workspace: LongWorkspaceRuntimeContext;
   profile: LongAgentProfile;
+  bookPlotFusionRun?: BookPlotFusionRunPayload | undefined;
   conversationRole?: LongConversationRole | undefined;
   continuityTargetId?: string | undefined;
   sessionId: string;
@@ -118,7 +131,10 @@ export interface BuildLongWorkspaceToolsInput extends TeamDispatchToolsInput {
   queryMaterials?: MaterialQueryRunner | undefined;
   executor?: LongCommandExecutor;
   rewriteSourceBlockExecutor?: (
-    command: Extract<CommandEnvelope, { type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText" }>,
+    command: Extract<
+      CommandEnvelope,
+      { type: "storyBlockLibrary.getPack" | "storyBlockLibrary.readBlockText" }
+    >,
     signal?: AbortSignal
   ) => Promise<CommandResult>;
   requestUserInput?: AgentUserInputRequester;
@@ -154,7 +170,14 @@ export function buildLongWorkspaceTools(
   if (ctx.capabilities.has("commit_ledger")) {
     tools.push(buildLedgerCommitTool(ctx));
   }
-  const rewriteTool = buildRewriteSourceTool({ workspace: input.workspace, sessionId: input.sessionId, runId: input.runId, ...(input.rewriteSourceBlockExecutor ? { executor: input.rewriteSourceBlockExecutor } : {}) });
+  const rewriteTool = buildRewriteSourceTool({
+    workspace: input.workspace,
+    sessionId: input.sessionId,
+    runId: input.runId,
+    ...(input.rewriteSourceBlockExecutor
+      ? { executor: input.rewriteSourceBlockExecutor }
+      : {})
+  });
   if (rewriteTool) tools.push(rewriteTool);
   return input.conversationRole && input.conversationRole !== "auto"
     ? scopedWritingTools(tools, input.conversationRole)

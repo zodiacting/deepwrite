@@ -7,7 +7,9 @@ import {
 import { longFileContentTargets } from "./content-counts";
 import {
   LONG_CHARACTER_OVERVIEW_CHANGE_ID,
+  LONG_BOOK_LINE_FILE_ID,
   LongWorkspaceOperationBatchSchema,
+  type BookPlotFusionTargetLink,
   type LongChapterBodyChange,
   type LongCharacterFileChange,
   type LongContinuityFileChange,
@@ -144,6 +146,55 @@ function routeChange(input: LongFileChangeInput): RoutedChange {
   return { route: "mutation" };
 }
 
+export function fusionTargetsForBatch(
+  bookId: string,
+  operations: readonly LongWorkspaceOperation[],
+  changes: readonly LongFileChangeInput[]
+): BookPlotFusionTargetLink[] {
+  const links = new Map<string, BookPlotFusionTargetLink>();
+  const add = (kind: BookPlotFusionTargetLink["kind"], targetId: string) =>
+    links.set(`${kind}:${targetId}`, { kind, targetId });
+  for (const operation of operations) {
+    switch (operation.type) {
+      case "volume.create":
+        add("long_volume", operation.volume.id);
+        break;
+      case "volume.update":
+        add("long_volume", operation.id);
+        break;
+      case "arc.create":
+        add("long_arc", operation.arc.id);
+        break;
+      case "arc.update":
+        add("long_arc", operation.id);
+        break;
+      case "chapter.create":
+        add("long_chapter_card", operation.chapterCard.id);
+        break;
+      case "chapter.update":
+        add("long_chapter_card", operation.id);
+        break;
+      case "character.create":
+        add("long_character", operation.character.id);
+        break;
+      case "character.update":
+        add("long_character", operation.id);
+        break;
+      case "storyPlot.create":
+        add("long_arc", operation.storyPlot.id);
+        break;
+      case "storyPlot.update":
+        add("long_arc", operation.id);
+        break;
+      default:
+        break;
+    }
+  }
+  if (changes.some(({ file }) => file.id === LONG_BOOK_LINE_FILE_ID))
+    add("long_outline", bookId);
+  return [...links.values()];
+}
+
 export interface LongProposalInput {
   toolCallId: string;
   changes: readonly LongFileChangeInput[];
@@ -216,11 +267,21 @@ export function formLongProposal(
     longProposalResultSummary(ctx.input, input.message),
     input.contentTargets ?? longFileContentTargets(input.changes)
   );
+  const fusionSourceNodeIds = ctx.input.bookPlotFusionRun?.activeNodeIds;
+  const fusionTargetLinks = fusionTargetsForBatch(
+    ctx.workspace.bookId,
+    input.operations,
+    input.changes
+  );
   const base = {
     bookId: ctx.workspace.bookId,
     agentId: ctx.profile.id,
     batch,
-    summary: input.summary
+    summary: input.summary,
+    ...(fusionSourceNodeIds?.length
+      ? { fusionSourceNodeIds: [...fusionSourceNodeIds] }
+      : {}),
+    ...(fusionTargetLinks.length ? { fusionTargetLinks } : {})
   };
   const route = routed[0]?.route ?? "mutation";
   if (route === "worldbuilding") {

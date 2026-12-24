@@ -24,7 +24,10 @@ describe("conversation view behavior", () => {
     }
     expect(composerSource).not.toContain("selectAgentTeamMode");
     expect(composerSource).toContain("reviewPending");
-    expect(composerSource).toContain("openWebnovelOnboarding");
+    expect(conversationSource).toContain("<WebnovelOnboardingBanner");
+    expect(conversationSource).toContain(
+      `@open="emit('openWebnovelOnboarding')"`
+    );
   });
 
   it("does not rewrite the conversation scroll position for status-only proposal updates", () => {

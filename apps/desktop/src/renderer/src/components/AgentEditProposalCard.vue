@@ -9,6 +9,8 @@ import AgentEditProposalDiff from "./AgentEditProposalDiff.vue";
 import AgentEditProposalEditor from "./AgentEditProposalEditor.vue";
 import ApprovalDiscardButton from "./ApprovalDiscardButton.vue";
 import { proposalEditBaseText } from "../utils/agentProposalEdit";
+import { useBookPlotFusionLocalScan } from "../composables/useBookPlotFusionLocalScan";
+import FusionLocalScanBadge from "../features/book-plot-fusion/FusionLocalScanBadge.vue";
 import {
   isStaleProposal,
   longExpectedImpact as proposalExpectedImpact,
@@ -60,6 +62,13 @@ const emit = defineEmits<{
 const isStale = computed(() => isStaleProposal(props.proposal));
 const longExpectedImpact = computed(() =>
   proposalExpectedImpact(props.proposal)
+);
+const localScan = useBookPlotFusionLocalScan(
+  () => props.proposal.fusionBook ?? null,
+  () => props.proposal.fusionSourceNodeIds
+);
+const localScanResult = computed(() =>
+  localScan.scan(props.proposal.proposedText ?? "")
 );
 const longExpectedImpactSummary = computed(() =>
   longExpectedImpact.value
@@ -239,6 +248,14 @@ function discard(): void {
       v-else
       :proposal="proposal"
       :inline="variant === 'row'"
+    />
+
+    <FusionLocalScanBadge
+      v-if="proposal.fusionBook"
+      :result="localScanResult"
+      :loading="localScan.loading.value"
+      :source-count="localScan.sources.value.length"
+      @locate="locate"
     />
 
     <section
