@@ -2,18 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.3.1",
-  "title": "毛毛写作 2.3.1",
-  "publishedAt": "2026-12-24T04:26:37.756Z",
+  "version": "2.3.2",
+  "title": "毛毛写作 2.3.2",
+  "publishedAt": "2026-12-24T05:47:14.692Z",
   "releaseNotes": [
-    "融梗工作台补齐连续性回读、来源/章节上下文与目标刷新；长篇、短篇、剧本统一融梗流程。",
-    "记账小助手可后台生成长篇章节/剧本剧集状态草稿，作者确认后才入账；未确认草稿不阻断继续写作。",
-    "原创、融梗、改编剧本统一制作设置与拍摄检查；导入支持 TXT、DOCX、PDF、粘贴及软件内短篇/长篇，提供轻拆或整书拆解。",
-    "剧本最多 500 集，支持分季；批量续写每次 1–10 集，并对空稿、冲突、格式崩坏、额度/模型失败、完结或超纲暂停。",
-    "修正侧栏入口；支持短篇改剧本，以及官方参考剧情块拿去融梗/改剧本。"
+    "修复打开关联章节时正文工作台被分成两行的问题，恢复融梗对话中的侧栏收放。",
+    "长篇规划写入前展开变更内容供确认，确认后保留预览并打开首个受影响目标。",
+    "记账小助手的草稿确认条移至当前作品对话输入框上方，长内容可滚动预览。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.1",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.2",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
