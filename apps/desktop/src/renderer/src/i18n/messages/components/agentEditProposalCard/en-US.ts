@@ -24,6 +24,7 @@ export default {
   saveFailed: "Save failed",
   savingLabel: "Saving…",
   reviewImpact: "Review impact",
+  readProposal: "Read the proposed draft",
   confirmAgain: "Confirm again",
   confirmAndSave: "Confirm and save",
   retryAcceptingAndSaving: "Retry accepting and saving",

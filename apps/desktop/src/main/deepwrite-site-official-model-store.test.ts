@@ -3,13 +3,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("electron", () => ({
-  safeStorage: {
-    isEncryptionAvailable: () => true,
-    encryptString: (value: string) => Buffer.from(value, "utf8"),
-    decryptString: (value: Buffer) => value.toString("utf8")
-  }
-}));
+vi.mock("electron", async () => {
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  return {
+    app: {
+      // The imported writing-model service constructs auth state at module load.
+      // Keep that otherwise-unused singleton away from the real Electron profile.
+      getPath: () => join(tmpdir(), `deepwrite-model-store-auth-${process.pid}`)
+    },
+    safeStorage: {
+      isEncryptionAvailable: () => true,
+      encryptString: (value: string) => Buffer.from(value, "utf8"),
+      decryptString: (value: Buffer) => value.toString("utf8")
+    }
+  };
+});
 
 const { ModelConfigStore } = await import("./model-config-store");
 const {

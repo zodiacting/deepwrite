@@ -50,6 +50,7 @@ import {
 } from "../stores/cloudSkillSelection";
 import { scopeBookLibrariesToReadAccess } from "../utils/shortWorkspaceLibraryScope";
 import { createConversationHistoryRewriteDispatcher } from "./agent-conversation/history-rewrite-dispatcher";
+import { roleConversationKey } from "../utils/bookConversationKey";
 
 const t = createScopedTranslator("workspace");
 
@@ -93,6 +94,7 @@ interface ShortConversationDocumentDescriptor {
 
 interface ShortConversationSendTarget {
   requestId: number;
+  contextRevision: number;
   conversation: AgentConversationController;
   conversationKey: string;
   sessionId: string;
@@ -112,6 +114,10 @@ export interface ShortConversationCoordinatorOptions {
     ): AgentConversationController;
     synchronizeSessionModelSelection(source: AgentConversationController): void;
     synchronizeRunPreferences(
+      scope: string,
+      source: AgentConversationController
+    ): void;
+    restoreRunPreferences?(
       scope: string,
       source: AgentConversationController
     ): void;
@@ -289,20 +295,45 @@ export function useShortConversationCoordinator(
   options: ShortConversationCoordinatorOptions
 ) {
   const sendPreflightPending = ref(false);
+  const activeRole = ref<Exclude<LongConversationRole, "auto">>("planning");
   const activeDescriptor = stableDocumentDescriptor(
     options.resource.activeAgentDocument
   );
-  const activeConversationKey = computed(() =>
-    agentConversationKeyForDocument(options.resource.activeAgentDocument.value)
-  );
-  const activeConversationScope = computed(() =>
-    agentRunScopeForDocument(options.resource.activeAgentDocument.value)
-  );
+  const roleTabsAvailable = computed(() => {
+    const document = activeDescriptor.value;
+    return (
+      document.domain === "creation" &&
+      Boolean(document.workspaceId) &&
+      (document.workspaceType === "short" ||
+        document.workspaceType === "script")
+    );
+  });
+  const activeConversationKey = computed(() => {
+    const key = agentConversationKeyForDocument(
+      options.resource.activeAgentDocument.value
+    );
+    return roleTabsAvailable.value
+      ? roleConversationKey(key, activeRole.value)
+      : key;
+  });
+  const activeConversationScope = computed(() => {
+    const scope = agentRunScopeForDocument(
+      options.resource.activeAgentDocument.value
+    );
+    return roleTabsAvailable.value ? `${scope}:${activeRole.value}` : scope;
+  });
   const activeConversation = computed(() =>
     options.runtime.conversationForKey(
       activeConversationKey.value,
       activeConversationScope.value
     )
+  );
+  const stopRolePreferenceRestore = watch(
+    [activeConversation, activeConversationScope],
+    ([conversation, scope]) => {
+      options.runtime.restoreRunPreferences?.(scope, conversation);
+    },
+    { immediate: true, flush: "sync" }
   );
   // The editor lives outside the composer. Switch its unsent selections in the
   // same tick as the destination, including a new chat in the very same book.
@@ -450,12 +481,48 @@ export function useShortConversationCoordinator(
   });
 
   let disposed = false;
-  let sendRequestId = 0;
-  let activeSend: Promise<void> | null = null;
-  let activeSendConversation: AgentConversationController | null = null;
+  let contextRevision = 0;
+  const sendRequestIds = new WeakMap<AgentConversationController, number>();
+  const activeSends = new Map<AgentConversationController, Promise<void>>();
+  const preflightControllers = new Set<AgentConversationController>();
+  let preflightTail = Promise.resolve();
 
   function invalidateSendTarget(): void {
-    sendRequestId += 1;
+    contextRevision += 1;
+  }
+
+  function invalidateConversationTarget(
+    conversation: AgentConversationController
+  ): void {
+    sendRequestIds.set(
+      conversation,
+      (sendRequestIds.get(conversation) ?? 0) + 1
+    );
+  }
+
+  function nextSendRequestId(
+    conversation: AgentConversationController
+  ): number {
+    const next = (sendRequestIds.get(conversation) ?? 0) + 1;
+    sendRequestIds.set(conversation, next);
+    return next;
+  }
+
+  async function acquirePreflight(): Promise<() => void> {
+    const previous = preflightTail;
+    let release!: () => void;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    preflightTail = previous.then(() => current);
+    await previous;
+    return release;
+  }
+
+  function updatePreflightIndicator(): void {
+    sendPreflightPending.value = preflightControllers.has(
+      activeConversation.value
+    );
   }
 
   const stopResourceInvalidation = watch(
@@ -498,12 +565,18 @@ export function useShortConversationCoordinator(
     },
     { immediate: true, flush: "sync" }
   );
+  const stopPreflightIndicator = watch(
+    activeConversation,
+    updatePreflightIndicator,
+    { flush: "sync" }
+  );
 
   function captureSendTarget(): ShortConversationSendTarget {
     const conversation = activeConversation.value;
     const document = options.resource.activeAgentDocument.value;
     return {
-      requestId: ++sendRequestId,
+      requestId: nextSendRequestId(conversation),
+      contextRevision,
       conversation,
       conversationKey: activeConversationKey.value,
       sessionId: conversation.sessionId.value,
@@ -520,11 +593,14 @@ export function useShortConversationCoordinator(
     target: ShortConversationSendTarget,
     options_: { includeDraft?: boolean } = {}
   ): boolean {
-    if (disposed || target.requestId !== sendRequestId) return false;
+    if (
+      disposed ||
+      target.requestId !== sendRequestIds.get(target.conversation) ||
+      target.contextRevision !== contextRevision
+    )
+      return false;
     const document = options.resource.activeAgentDocument.value;
     return (
-      activeConversation.value === target.conversation &&
-      activeConversationKey.value === target.conversationKey &&
       target.conversation.sessionId.value === target.sessionId &&
       options.resource.selectedResourceId.value === target.selectedResourceId &&
       options.resource.activeCreationResourceId.value ===
@@ -548,12 +624,30 @@ export function useShortConversationCoordinator(
   }
 
   function updateDraft(value: string): void {
-    activeConversation.value.draft.value = value;
+    const conversation = activeConversation.value;
+    invalidateConversationTarget(conversation);
+    conversation.draft.value = value;
   }
 
   function newConversation(): void {
-    invalidateSendTarget();
     const conversation = activeConversation.value;
+    if (activeSends.has(conversation)) {
+      options.notifications.info(
+        t(
+          "shortConversationCoordinator.thePreviousMessageIsStillBeingPreparedPleaseWait"
+        )
+      );
+      return;
+    }
+    if (conversation.isBusy.value) {
+      options.notifications.warning(
+        t(
+          "shortConversationCoordinator.stopTheCurrentResponseBeforeStartingANewConversation"
+        )
+      );
+      return;
+    }
+    invalidateConversationTarget(conversation);
     if (conversation.isBusy.value) {
       options.notifications.warning(
         t(
@@ -580,7 +674,7 @@ export function useShortConversationCoordinator(
 
   const selectConversation = createConversationHistorySelection({
     prepare() {
-      invalidateSendTarget();
+      invalidateConversationTarget(activeConversation.value);
       if (
         options.edits.acceptingDocumentIds.value.size > 0 ||
         options.edits.acceptingWorkspaceIds.value.size > 0 ||
@@ -623,46 +717,14 @@ export function useShortConversationCoordinator(
         document.workspaceType !== "script")
     )
       return false;
-    if (sendPreflightPending.value || activeSend) {
-      options.notifications.info(
-        t(
-          "shortConversationCoordinator.thePreviousMessageIsStillBeingPreparedPleaseWait"
-        )
-      );
-      return false;
-    }
-    if (current.isBusy.value) {
-      options.notifications.warning(
-        t(
-          "shortConversationCoordinator.stopTheCurrentResponseBeforeSwitchingConversations"
-        )
-      );
-      return false;
-    }
-    if (current.conversationRole.value === role) return true;
-    const existing = current.history.value.find(
-      (item) => item.conversationRole === role
-    );
-    if (existing) {
-      await selectConversation(existing.sessionId);
-      if (current.sessionId.value !== existing.sessionId) return false;
-    } else {
-      const previous = current.sessionId.value;
-      newConversation();
-      // A pending history load or an edit approval can veto creation. Never
-      // reclassify the old conversation when that happens.
-      if (
-        current.sessionId.value === previous ||
-        current !== activeConversation.value
-      )
-        return false;
-      current.conversationRole.value = role;
-    }
+    if (activeRole.value === role) return true;
+    if (current) synchronizeActiveRunPreferences(current);
+    activeRole.value = role;
+    void activeConversation.value;
     return (
       !disposed &&
-      current === activeConversation.value &&
       document.workspaceId === activeDescriptor.value.workspaceId &&
-      current.conversationRole.value === role
+      activeRole.value === role
     );
   }
 
@@ -672,20 +734,25 @@ export function useShortConversationCoordinator(
     prepareScope?: () => boolean;
     appendToActiveDraft?: boolean;
   }): Promise<void> {
-    const current = activeConversation.value;
-    const originalSession = current.sessionId.value;
+    const source = activeConversation.value;
+    const originalSession = source.sessionId.value;
     const document = activeDescriptor.value;
     if (
       !(await openRoleConversation(payload.role)) ||
       disposed ||
-      current !== activeConversation.value ||
-      document !== activeDescriptor.value ||
+      document !== activeDescriptor.value
+    )
+      return;
+    const current = activeConversation.value;
+    if (
       current.conversationRole.value !== payload.role ||
-      current.isBusy.value
+      current.isBusy.value ||
+      activeSends.has(current)
     )
       return;
     const append =
       payload.appendToActiveDraft &&
+      source === current &&
       originalSession === current.sessionId.value;
     if (!append && current.draft.value.trim()) {
       options.notifications.info(
@@ -702,7 +769,9 @@ export function useShortConversationCoordinator(
   }
 
   function useSuggestion(value: string): void {
-    activeConversation.value.useSuggestion(value);
+    const conversation = activeConversation.value;
+    invalidateConversationTarget(conversation);
+    conversation.useSuggestion(value);
   }
 
   function sendMessage(
@@ -710,7 +779,8 @@ export function useShortConversationCoordinator(
     rewriteRequest?: ConversationMessageRewriteRequest
   ): Promise<void> {
     if (disposed) return Promise.resolve();
-    if (activeSend) {
+    const current = activeConversation.value;
+    if (activeSends.has(current)) {
       options.notifications.info(
         t(
           "shortConversationCoordinator.thePreviousMessageIsStillBeingPreparedPleaseWait"
@@ -720,7 +790,7 @@ export function useShortConversationCoordinator(
     }
     if (
       rewriteRequest &&
-      (!activeConversation.value.canRewriteHistory.value ||
+      (!current.canRewriteHistory.value ||
         options.edits.acceptingDocumentIds.value.size > 0 ||
         options.edits.acceptingWorkspaceIds.value.size > 0 ||
         options.edits.hasQueued())
@@ -733,9 +803,12 @@ export function useShortConversationCoordinator(
       return Promise.resolve();
     }
     const target = captureSendTarget();
-    sendPreflightPending.value = true;
+    preflightControllers.add(target.conversation);
+    updatePreflightIndicator();
     const operation = (async () => {
+      let releasePreflight: (() => void) | undefined;
       try {
+        releasePreflight = await acquirePreflight();
         const readAccess = activeShortAgentProfile.value?.readAccess;
         const contextDocuments = options.resource
           .contextDocuments()
@@ -895,6 +968,8 @@ export function useShortConversationCoordinator(
             ? { libraryWorkspace: libraryAgentContext }
             : {})
         };
+        releasePreflight();
+        releasePreflight = undefined;
         let rewriteStarted = true;
         if (rewriteRequest) {
           rewriteStarted = await target.conversation.resendMessage(
@@ -929,16 +1004,17 @@ export function useShortConversationCoordinator(
             )
           );
         }
+      } finally {
+        releasePreflight?.();
       }
     })().finally(() => {
-      if (activeSend === operation) {
-        activeSend = null;
-        activeSendConversation = null;
-        sendPreflightPending.value = false;
+      if (activeSends.get(target.conversation) === operation) {
+        activeSends.delete(target.conversation);
+        preflightControllers.delete(target.conversation);
+        updatePreflightIndicator();
       }
     });
-    activeSend = operation;
-    activeSendConversation = target.conversation;
+    activeSends.set(target.conversation, operation);
     return operation;
   }
 
@@ -1006,14 +1082,14 @@ export function useShortConversationCoordinator(
   }
 
   async function drain(): Promise<void> {
-    const pending = activeSend;
-    if (pending) await pending;
+    while (activeSends.size > 0) {
+      await Promise.allSettled([...activeSends.values()]);
+    }
   }
 
   async function dispose(): Promise<void> {
     if (disposed) return;
-    const pending = activeSend;
-    const conversation = activeSendConversation;
+    const conversations = [...activeSends.keys()];
     disposed = true;
     invalidateSendTarget();
     stopReferenceScope();
@@ -1021,13 +1097,16 @@ export function useShortConversationCoordinator(
     stopResourceInvalidation();
     stopConversationError();
     stopWebSearchSync();
+    stopRolePreferenceRestore();
+    stopPreflightIndicator();
     stopFollowUpDispatch();
     activeConversation.value.followUps.setDispatcher(null);
-    if (pending && conversation?.isBusy.value) {
+    for (const conversation of conversations) {
+      if (!conversation.isBusy.value) continue;
       try {
         await conversation.stopGeneration();
       } catch {
-        // Disposal is best-effort; the pending send is still drained below.
+        // Disposal is best-effort; pending sends are drained below.
       }
     }
     await drain();

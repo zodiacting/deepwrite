@@ -100,7 +100,11 @@ describe("AgentConversation edit proposal placement", () => {
     expect(composerSource).toContain("approvalFeedbackPlaceholder");
     expect(composerSource).toContain("requestAgentRevision");
     expect(processingItemSource).toContain("expand-pending-diff");
-    expect(proposalCardViewSource).toContain(':expand="expandPendingDiff');
+    expect(proposalCardViewSource).toContain("proposal.proposedText");
+    expect(proposalCardViewSource).toContain(
+      `:inline="variant === 'row' && !proposal.proposedText"`
+    );
+    expect(proposalCardViewSource).toContain("!proposal.proposedText");
   });
 
   it("moves right-pane collapse controls with the selected layout", () => {

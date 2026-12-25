@@ -22,7 +22,6 @@
     .fusion-shelf-toggle,
     .fusion-conversation-tools,
     .fusion-quick-actions,
-    .fusion-focus-toggle,
     .fusion-settings-heading,
     .fusion-status-raw-text,
     .fusion-channel-picker
@@ -35,7 +34,6 @@
   :is(
     .fusion-settings-trigger,
     .fusion-shelf-toggle,
-    .fusion-focus-toggle,
     .is-primary-action,
     .fusion-settings-heading button
   ) {
@@ -54,7 +52,6 @@
   :is(
     .fusion-settings-trigger,
     .fusion-shelf-toggle,
-    .fusion-focus-toggle,
     .is-primary-action,
     .fusion-settings-heading button
   ):is(:hover, :focus-visible):not(:disabled),
@@ -94,11 +91,20 @@
   font-weight: 550;
   color: var(--text-primary);
 }
-.fusion-quick-actions .popup-select .popup-select-label {
+.fusion-status-bar
+  .fusion-focus-toggle.popup-select.is-compact
+  .popup-select-trigger {
+  height: 30px;
+  font-size: 12px;
+  gap: 3px;
+  padding-inline: 4px;
+}
+.fusion-quick-actions .popup-select .popup-select-label,
+.fusion-status-bar .fusion-focus-toggle .popup-select-label.is-placeholder {
   color: inherit;
 }
 .fusion-quick-actions > .is-primary-action.is-suggested:not(:disabled),
-.fusion-status-bar .fusion-focus-toggle[aria-checked="true"] {
+.fusion-status-bar .fusion-focus-toggle.is-focused .popup-select-trigger {
   color: var(--accent);
   background: var(--accent-soft);
 }
@@ -236,8 +242,15 @@
     display: none;
   }
 }
+@container fusion-bar (650px < width <= 920px) {
+  .fusion-status-bar .fusion-focus-toggle .popup-select-prefix {
+    display: none;
+  }
+}
 @container fusion-bar (max-width: 650px) {
-  .fusion-status-bar .fusion-focus-toggle span,
+  .fusion-status-bar
+    .fusion-focus-toggle
+    :is(.popup-select-label, .popup-select-chevron),
   .fusion-status-bar .fusion-settings-trigger strong,
   .fusion-status-bar .fusion-settings-trigger svg:last-child {
     display: none;
@@ -261,8 +274,7 @@
     border: 0;
     gap: 0;
   }
-  .fusion-status-bar
-    :is(.fusion-settings-trigger, .fusion-shelf-toggle, .fusion-focus-toggle) {
+  .fusion-status-bar :is(.fusion-settings-trigger, .fusion-shelf-toggle) {
     padding-inline: 4px;
   }
   .fusion-status-bar .fusion-records .long-conversation-tabs.is-compact {

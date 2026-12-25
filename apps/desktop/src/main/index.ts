@@ -832,9 +832,9 @@ const supervisor: UtilitySupervisor = new UtilitySupervisor({
         );
       }
     )) ??
-    handleBookIdentitySubmission(context, activeRuns, (command) =>
+    (await handleBookIdentitySubmission(context, activeRuns, (command) =>
       supervisor.requestCommand("core", command, 60_000)
-    ) ??
+    )) ??
     (await handleBookPlotFusionRunSourceRead(
       context,
       activeRuns,

@@ -7,7 +7,7 @@ export default {
   batchStop: "Stop after this turn",
   batchRunning: "Processing episode {episode} of {end}",
   batchHelp:
-    "Each episode uses model quota. The next starts only after you approve and save the current episode. Stop this turn in the composer.",
+    "Each batch can contain 1–10 episodes; start another after this batch is saved. Each episode uses model quota, and the next starts only after you approve and save the current episode. Stop this turn in the composer.",
   batchStopped: "Batch stopped. Check this turn and its proposals.",
   batchEvidence:
     "Saved scope or approvals changed. Check the plan, order, pages and end states.",
@@ -16,8 +16,10 @@ export default {
   batchPause: "Paused. Review the episode result, finale or pending decisions.",
   batchDone:
     "Saved through episode {episode}. Read the batch before continuing.",
-  batchPrompt:"Write episode {episode} only. Check the outline or fusion tree, handoff and production settings. Propose the full script only for this blank episode, appending it if needed. Change no other episodes. If outside the plan or finished, stop and end your reply with [OUT OF PLAN] or [FINISHED].",
-  freePlan:"Plan episodes from this project's settings and available fusion tree, with a goal, conflict and handoff for each. Do not assume a source novel.",
+  batchPrompt:
+    "Write episode {episode} only. Check the outline or fusion tree, handoff and production settings. Propose the full script only for this blank episode, appending it if needed. Change no other episodes. If outside the plan or finished, stop and end your reply with [OUT OF PLAN] or [FINISHED].",
+  freePlan:
+    "Plan episodes from this project's settings and available fusion tree, with a goal, conflict and handoff for each. Do not assume a source novel.",
   production: "Production settings",
   commercial: "Commercial",
   mode: "Production mode",

@@ -10,7 +10,12 @@ const book = { projectType: "long" as const, projectId: "book-focus" };
 afterEach(() => clearBookPlotFusionFocusIntent(book));
 
 describe("book Plot Fusion focus intent", () => {
-  it("passes the current node as a focused subtree", () => {
+  it("leaves an unpinned full tree to Main without explicit link targets", () => {
+    setBookPlotFusionFocusIntent(book, { fullTree: true });
+    expect(getBookPlotFusionFocus(book)).toEqual({ view: "fusion" });
+  });
+
+  it("passes the chosen node as a focused subtree", () => {
     setBookPlotFusionFocusIntent(book, {
       fullTree: false,
       focusedNodeId: "node-2",
@@ -22,7 +27,7 @@ describe("book Plot Fusion focus intent", () => {
     });
   });
 
-  it("passes every enabled node only when full-tree mode is active", () => {
+  it("passes the captured IDs for an explicit full-tree workflow", () => {
     setBookPlotFusionFocusIntent(book, {
       fullTree: true,
       focusedNodeId: "node-2",

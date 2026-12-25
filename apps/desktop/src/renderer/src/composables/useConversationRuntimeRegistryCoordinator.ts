@@ -9,12 +9,41 @@ export type {
   ConversationControllerPersistenceHooks
 } from "./conversationRuntimeRegistryTypes";
 import type { AgentConversationController } from "./useAgentConversation";
+import type { AgentConversationPersistenceSnapshot } from "./useAgentConversation";
 import { createConversationRegistryPreferences } from "./conversationRegistryPreferences";
 import { conversationHistoryPersistenceKey } from "../utils/conversationPersistence";
+import { conversationHistoryOwnerKey } from "../utils/bookConversationKey";
+import { parseAgentConversationPersistenceSnapshot } from "./agent-conversation/persistence-snapshot";
+import type { LongConversationRole } from "@maomaoxiezuo/contracts";
 
 const t = createScopedTranslator(
   "workspace.conversationRuntimeRegistryCoordinator"
 );
+
+function roleFromScope(
+  scope: string
+): Exclude<LongConversationRole, "auto"> | undefined {
+  return /^(?:long|book):.+:(planning|drafting|review)$/u.exec(scope)?.[1] as
+    Exclude<LongConversationRole, "auto"> | undefined;
+}
+
+export function snapshotForRole(
+  parsed: AgentConversationPersistenceSnapshot,
+  role: Exclude<LongConversationRole, "auto">
+): AgentConversationPersistenceSnapshot | undefined {
+  const conversations = parsed.conversations.filter(
+    (record) =>
+      record.conversationRole === role ||
+      (role === "planning" && record.conversationRole === "auto")
+  );
+  if (!conversations.length) return undefined;
+  const activeSessionId = conversations.some(
+    ({ sessionId }) => sessionId === parsed.activeSessionId
+  )
+    ? parsed.activeSessionId
+    : conversations[0]!.sessionId;
+  return { ...parsed, activeSessionId, conversations };
+}
 
 /**
  * Owns the shared conversation-controller registry, persisted hydration, and
@@ -131,7 +160,9 @@ export function useConversationRuntimeRegistryCoordinator(
     let failed = false;
     try {
       try {
-        await options.persistenceAdapter?.prepareHistory?.(key);
+        await options.persistenceAdapter?.prepareHistory?.(
+          conversationHistoryOwnerKey(key)
+        );
       } catch (error) {
         failed = true;
         warnPersistenceError(
@@ -153,8 +184,16 @@ export function useConversationRuntimeRegistryCoordinator(
         });
         if (!controllerIsCurrent(key, conversation, generation)) return;
         if (snapshot !== undefined) {
+          const role = roleFromScope(scope);
+          const parsedSnapshot =
+            parseAgentConversationPersistenceSnapshot(snapshot);
+          const scopedSnapshot =
+            role && parsedSnapshot
+              ? snapshotForRole(parsedSnapshot, role)
+              : snapshot;
+          if (scopedSnapshot === undefined) return;
           const restored =
-            await conversation.restorePersistenceSnapshot(snapshot);
+            await conversation.restorePersistenceSnapshot(scopedSnapshot);
           if (restored && options.persistenceAdapter?.history)
             conversation.initializePersistenceBaseline();
         }
@@ -223,7 +262,9 @@ export function useConversationRuntimeRegistryCoordinator(
       return existing;
     }
 
-    const persistenceKey = conversationHistoryPersistenceKey(key);
+    const persistenceKey = conversationHistoryPersistenceKey(
+      conversationHistoryOwnerKey(key)
+    );
     function scheduleConversation(): void {
       if (!controllerIsCurrent(key, created)) return;
       if (options.store.scheduleControllerPersistence)
@@ -237,13 +278,16 @@ export function useConversationRuntimeRegistryCoordinator(
     const history = options.persistenceAdapter?.history
       ? createConversationRegistryHistory(
           options.persistenceAdapter.history,
-          persistenceKey
+          persistenceKey,
+          roleFromScope(scope)
         )
       : undefined;
     const created = options.createController({
-      ...(/^(?:long|book):[^:]+$/u.test(scope)
-        ? { conversationRole: "planning" as const }
-        : {}),
+      ...(roleFromScope(scope)
+        ? { conversationRole: roleFromScope(scope)! }
+        : /^(?:long|book):[^:]+$/u.test(scope)
+          ? { conversationRole: "planning" as const }
+          : {}),
       ...history?.hooks,
       onPersistenceChange: scheduleConversation,
       ...(persistenceEnabled && options.store.flushPersistence
@@ -279,7 +323,13 @@ export function useConversationRuntimeRegistryCoordinator(
     scope: string,
     conversation: AgentConversationController
   ): void {
-    const preferences = options.store.agentRunPreferences.value[scope];
+    const preferencesByScope = options.store.agentRunPreferences.value;
+    const role = roleFromScope(scope);
+    const preferences =
+      preferencesByScope[scope] ??
+      (role === "planning"
+        ? preferencesByScope[scope.replace(/:planning$/u, "")]
+        : undefined);
     if (preferences) applyAgentRunPreferences(conversation, preferences);
   }
 

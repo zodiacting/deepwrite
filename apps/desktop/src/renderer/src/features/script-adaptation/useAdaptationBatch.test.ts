@@ -15,7 +15,7 @@ import type { AgentConversationController } from "../../composables/useAgentConv
 import { useAdaptationBatch } from "./useAdaptationBatch";
 const scopes: ReturnType<typeof effectScope>[] = [];
 afterEach(() => scopes.splice(0).forEach((s) => s.stop()));
-function fixture(issue = "") {
+function fixture(issue = "", initialSaved = 3) {
   const book = guideBook();
   function save(n: number) {
     if (!book.draft.sections[n - 1]) {
@@ -40,7 +40,8 @@ function fixture(issue = "") {
     }
     book.projectRevision = (book.projectRevision ?? 0) + 1;
   }
-  for (let i = 1; i <= (issue === "one" ? 1 : 3); i++) save(i);
+  const savedCount = issue === "one" ? 1 : initialSaved;
+  for (let i = 1; i <= savedCount; i++) save(i);
   const progress = writeAdaptationCheckpoint("", {
     version: 1,
     production: { strategy: "commercial", mode: "motion", format: "studio" },
@@ -55,7 +56,7 @@ function fixture(issue = "") {
     starter.characterState.id = "starter_state";
     book.draft.sections.unshift(starter);
   }
-  let n = 3;
+  let n = savedCount;
   const readSaved = vi.fn(async (_: AdaptationGuideBook, id: string) => {
     if (id === "adaptation_progress") return progress;
     if (id.endsWith("state"))
@@ -78,6 +79,7 @@ function fixture(issue = "") {
     }[]
   >([]);
   const reviewing = ref(false);
+  const sourceAvailable = ref(true);
   const send = vi.fn(async (_content: string, guard: () => boolean) => {
     if (!guard()) return;
     n++;
@@ -130,7 +132,9 @@ function fixture(issue = "") {
       controller: c as unknown as AgentConversationController,
       eligible: true,
       dirty: false,
-      sourceAvailable: true,
+      get sourceAvailable() {
+        return sourceAvailable.value;
+      },
       readSaved,
       refresh: async () => {
         if (issue !== "unsaved") save(n);
@@ -140,7 +144,7 @@ function fixture(issue = "") {
       }
     })
   )!;
-  return { batch, c, messages, reviewing, book, send, scope };
+  return { batch, c, messages, reviewing, sourceAvailable, book, send, scope };
 }
 it.each(["auto", "review", "planning"])(
   "does not send episodes into a %s conversation",
@@ -152,6 +156,23 @@ it.each(["auto", "review", "planning"])(
     expect(f.send).not.toHaveBeenCalled();
   }
 );
+it("does not start when an adapted source is unavailable", async () => {
+  const f = fixture();
+  f.sourceAvailable.value = false;
+  expect(f.batch.canStart.value).toBe(false);
+  await f.batch.start(1);
+  expect(f.send).not.toHaveBeenCalled();
+});
+it("stops after the current turn when its adapted source becomes unavailable", async () => {
+  const f = fixture("wait");
+  const completion = f.batch.start(2);
+  await vi.waitFor(() => expect(f.send).toHaveBeenCalledOnce());
+  f.sourceAvailable.value = false;
+  await completion;
+  expect(f.send).toHaveBeenCalledOnce();
+  expect(f.batch.running.value).toBe(false);
+});
+
 it("sends only the requested turns, checking newly created pages and end states", async () => {
   const f = fixture();
   await f.batch.start(2);
@@ -229,6 +250,16 @@ it("accepts ten episodes without a source or OK markers and refuses eleven", asy
   await f.batch.start(10);
   expect(f.send).toHaveBeenCalledTimes(10);
   expect(f.batch.status.value).toContain("已保存至第 13 集");
+});
+
+it("continues a ten-episode hand-written run through repeated batches", async () => {
+  const f = fixture("", 10);
+  for (let batch = 0; batch < 6; batch++) await f.batch.start(10);
+  const prompts = f.send.mock.calls.map(([prompt]) => prompt);
+  expect(prompts).toHaveLength(60);
+  expect(prompts[0]).toContain("本轮只写第11集。");
+  expect(prompts.at(-1)).toContain("本轮只写第70集。");
+  expect(f.batch.status.value).toContain("已保存至第 70 集");
 });
 
 it("continues after three saved episodes without filling a duplicate empty starter", async () => {

@@ -85,7 +85,7 @@ export async function createScriptAdaptationSmokeModel() {
       if (step === 23 && raw.includes("三集候选对白"))
         throw new Error("Declined manuscript entered planning");
       const tool =
-        bridge ??
+        (step === 25 ? "read_fusion_source_block" : bridge) ??
         (step === 2 || step === 5 || step === 6
           ? "open_adaptation_workspace"
           : step === 3 || step === 7
@@ -114,7 +114,30 @@ export async function createScriptAdaptationSmokeModel() {
         throw new Error(
           "The edited novel plan did not carry exactly the intended context"
         );
-      if (step > 24) throw new Error("Unexpected model call after handoff.");
+      if (
+        step === 25 &&
+        (!raw.includes("讨债时发现欠条上有失踪伙计的签名") ||
+          !raw.includes("用刚拖入的事件继续规划") ||
+          !raw.includes("novel_ticket") ||
+          !raw.includes("丙书原文：账簿里夹着半张船票。"))
+      )
+        throw new Error(
+          "Newly dropped source missing in the same full-tree chat"
+        );
+      if (step === 26) {
+        const result = JSON.stringify(
+          body.messages?.filter((m) => m.role === "tool").at(-1)?.content ?? ""
+        );
+        if (
+          !result.includes("novel_ticket") ||
+          !result.includes("content_hash=") ||
+          !result.includes("丙书原文：账簿里夹着半张船票。")
+        )
+          throw new Error(
+            `Cold read did not return the verified new event: ${result.slice(0, 300)}`
+          );
+      }
+      if (step > 26) throw new Error("Unexpected model call after handoff.");
       const args =
         step === 19
           ? { task: "根据铜铃线索写三集剧本正文，交作者看草稿。" }
@@ -189,7 +212,9 @@ export async function createScriptAdaptationSmokeModel() {
                 type: "function",
                 function: {
                   name: tool,
-                  arguments: JSON.stringify(args)
+                  arguments: JSON.stringify(
+                    step === 25 ? { block_id: "novel_ticket" } : args
+                  )
                 }
               }
             ]
@@ -204,7 +229,9 @@ export async function createScriptAdaptationSmokeModel() {
                     ? "已确认规划：保留原著铜铃对白，第1集从雨夜开场。"
                     : step === 24
                       ? "成书方案草稿：讨债时发现欠条上有失踪伙计的签名。"
-                      : "已查阅原书讨论，等待作者命令。"
+                      : step === 26
+                        ? "核验后续纲：沿船票追查伙计的去向。"
+                        : "已查阅原书讨论，等待作者命令。"
           };
       response.writeHead(200, { "content-type": "text/event-stream" });
       response.end(

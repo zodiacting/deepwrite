@@ -207,6 +207,7 @@ const emit = defineEmits<{
       runId: string;
       proposalId: string;
       decision: "accept" | "reject";
+      editedText?: string;
     }
   ];
   locateEditProposal: [payload: { runId: string; proposalId: string }];
@@ -574,7 +575,6 @@ const {
             compact
             :role="conversationRole ?? 'auto'"
             :screenplay="agentWorkspaceType === 'script'"
-            :disabled="responding"
             @select="emit('openRoleConversation', $event)"
           />
           <ConversationHistoryMenu

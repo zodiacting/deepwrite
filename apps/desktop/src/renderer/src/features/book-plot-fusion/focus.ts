@@ -7,7 +7,9 @@ type FocusIntent = {
   fullTree: boolean;
   focusedNodeId?: string;
   focusedNodeIds?: string[];
-  enabledNodeIds: string[];
+  // Only a pinned full-tree workflow captures IDs. Otherwise Main resolves
+  // the current tree without turning every reference into a link target.
+  enabledNodeIds?: string[];
 };
 
 const intents = new Map<string, FocusIntent>();

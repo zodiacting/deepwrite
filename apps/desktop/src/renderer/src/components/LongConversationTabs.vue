@@ -5,7 +5,6 @@ import AppIcon from "./AppIcon.vue";
 
 defineProps<{
   role: LongConversationRole;
-  disabled?: boolean;
   screenplay?: boolean;
   compact?: boolean;
 }>();
@@ -40,8 +39,7 @@ const areas = [
           t(area.id === 'planning' ? 'planningArea' : 'draftingArea')
         "
         :title="t(area.id === 'planning' ? 'planningArea' : 'draftingArea')"
-        :disabled="disabled"
-        @click="!disabled && emit('select', area.id)"
+        @click="emit('select', area.id)"
       >
         <span class="mode-icon"><AppIcon :name="area.icon" :size="17" /></span>
         <span class="mode-copy">
@@ -215,10 +213,6 @@ const areas = [
 .mode-option:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-.mode-option:disabled {
-  cursor: wait;
-  opacity: 0.65;
 }
 @container (max-width: 38rem) {
   .long-conversation-tabs:not(.is-compact) .mode-label {

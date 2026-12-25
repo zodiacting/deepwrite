@@ -261,8 +261,14 @@ export default {
     "Adapt “{title}” into a {target} for this work and show me a draft.",
   quickActionsEmptyGuide:
     "Add or drag in a story block to enable these writing actions.",
-  sendFullTreeOn: "Send full tree",
-  sendFullTreeOff: "Focused context",
+  fullTreeReference: "Full tree",
+  chooseFocus: "Choose focus",
+  sendAllHint:
+    "Use all enabled nodes at send time, including new drops. Previewing nodes does not change the scope. Source text depends on settings and available context.",
+  sendPinnedTreeHint:
+    "This draft references the tree as it was when prepared. Choose Full tree to use the latest tree at send time.",
+  sendFocusHint:
+    "Focus for this draft: {scope}. Also includes descendants, neighbors, and style anchors for context. Choose Full tree to clear the focus.",
   editorDrawer: "Work editor",
   editorTab: "Work editor",
   sourceShelfTab: "Story block shelf",

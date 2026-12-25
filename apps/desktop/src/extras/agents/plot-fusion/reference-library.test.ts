@@ -308,7 +308,7 @@ it("verifies gzip and SHA-256 for index and chapter text", async () => {
   );
 });
 
-it("reads every full chapter in one multi-chapter event block in chapter order", async () => {
+it("shares prefetched chapters with concurrent and subsequent full-event reads in chapter order", async () => {
   root = await mkdtemp(join(tmpdir(), "pf-reference-full-arc-"));
   const f = fixture(3);
   const client = new PlotFusionReferenceLibrary(root, {
@@ -330,7 +330,14 @@ it("reads every full chapter in one multi-chapter event block in chapter order",
         sha256: sha(text)
       };
     });
-  const result = await client.readBlock(reference(ranges));
+  const ref = reference(ranges);
+  const [status, result] = await Promise.all([
+    client.prefetch([ref]),
+    client.readBlock(ref)
+  ]);
+  expect(status.readyChapters).toBe(3);
+  expect((await client.readBlock(ref)).text).toBe(f.chapterText.join("\n\n"));
+  expect(f.metrics().blobDownloadCount).toBe(3);
   expect(result.segments.map((segment) => segment.chapterId)).toEqual(
     ranges.map((range) => range.chapterId)
   );

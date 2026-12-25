@@ -109,6 +109,7 @@ export function useAdaptationBatch(ports: Ports) {
     return (
       c.conversationRole.value === "drafting" &&
       !ports.dirty &&
+      ports.sourceAvailable &&
       !(c.draft?.value ?? "").trim() &&
       !(c.followUps?.items.value.length ?? 0) &&
       !c.pendingUserInput.value &&

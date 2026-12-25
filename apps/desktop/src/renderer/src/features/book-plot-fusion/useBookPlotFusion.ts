@@ -24,7 +24,10 @@ import { uiMessage } from "../../ui-feedback";
 import { createScopedTranslator } from "../../i18n";
 import type { BookPlotFusionDragPayload } from "./plotFusionDrag";
 import { onBookPlotFusionTargetsChanged } from "./target-refresh";
-import { notifyBookPlotFusionStateChanged } from "./state-refresh";
+import {
+  notifyBookPlotFusionStateChanged,
+  prefetchAddedReferences
+} from "./state-refresh";
 import {
   appendBlocks,
   makeNode,
@@ -150,6 +153,7 @@ export function useBookPlotFusion(source: MaybeRefOrGetter<FusionBook>) {
         });
         if (request !== generation) return false;
         state.value = result;
+        if (patch.tree) void prefetchAddedReferences(api, current, result);
         notifyBookPlotFusionStateChanged(bookRef());
         if (!selectedNode.value) selectedNodeId.value = null;
         return true;

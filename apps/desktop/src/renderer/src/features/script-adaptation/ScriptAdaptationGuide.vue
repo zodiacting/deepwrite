@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed,ref,watch,onScopeDispose } from "vue";
-import {onBookPlotFusionStateChanged} from "../book-plot-fusion/state-refresh";
+import { computed, ref, watch, onScopeDispose } from "vue";
+import { onBookPlotFusionStateChanged } from "../book-plot-fusion/state-refresh";
 import type { AdaptationGuideBook } from "@maomaoxiezuo/contracts/renderer";
 import type { AgentConversationController } from "../../composables/useAgentConversation";
 import { useScriptAdaptationGuide } from "../../composables/useScriptAdaptationGuide";
@@ -43,17 +43,34 @@ const guide = useScriptAdaptationGuide({
   changed: () => new Error(t("changed"))
 });
 const { state, production, loading, saving, unavailable } = guide;
-const hasTree=ref(false);
-let treeRequest=0;
-async function loadTree(id:string){
- const request=++treeRequest;
- try{ const state=await window.maomaoxiezuo?.bookPlotFusion?.getState({book:{projectType:"script",projectId:id}});
- if(request===treeRequest)hasTree.value=Boolean(state?.tree.length);
- }catch{if(request===treeRequest)hasTree.value=false;}
+const hasTree = ref(false);
+let treeRequest = 0;
+async function loadTree(id: string) {
+  const request = ++treeRequest;
+  try {
+    const state = await window.maomaoxiezuo?.bookPlotFusion?.getState({
+      book: { projectType: "script", projectId: id }
+    });
+    if (request === treeRequest) hasTree.value = Boolean(state?.tree.length);
+  } catch {
+    if (request === treeRequest) hasTree.value = false;
+  }
 }
-watch(()=>props.book.id,id=>{hasTree.value=false;void loadTree(id);},{immediate:true});
-const unsubscribe=onBookPlotFusionStateChanged(book=>{if(book.projectId===props.book.id)void loadTree(book.projectId);});
-onScopeDispose(()=>{treeRequest++;unsubscribe();});
+watch(
+  () => props.book.id,
+  (id) => {
+    hasTree.value = false;
+    void loadTree(id);
+  },
+  { immediate: true }
+);
+const unsubscribe = onBookPlotFusionStateChanged((book) => {
+  if (book.projectId === props.book.id) void loadTree(book.projectId);
+});
+onScopeDispose(() => {
+  treeRequest++;
+  unsubscribe();
+});
 const phase = computed(() => {
   if (reviewing.value) return "review";
   if (props.controller.pendingUserInput.value) return "question";
@@ -113,9 +130,11 @@ const heading = computed(() =>
 );
 const wholePrompt = computed(() =>
   t(
-    !props.book.adaptationSource?"freePlan":props.book.adaptationSource.storyBlockPackId
-      ? "wholePrompt"
-      : "wholeLongPrompt"
+    !props.book.adaptationSource
+      ? "freePlan"
+      : props.book.adaptationSource.storyBlockPackId
+        ? "wholePrompt"
+        : "wholeLongPrompt"
   )
 );
 const files = computed(() =>
@@ -275,7 +294,9 @@ function primary() {
       :refresh="refresh"
       :read-saved="guide.readSaved"
       :eligible="
-        (hasTree || state.hasPlan ||
+        sourceAvailable &&
+        (hasTree ||
+          state.hasPlan ||
           book.documents.some(
             (document) =>
               (document.id === 'outline' || document.id === 'plot_design') &&

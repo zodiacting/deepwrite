@@ -6,6 +6,7 @@ import type { LongWorkspaceProposalItem } from "../composables/useLongWorkspaceP
 import AppIcon from "./AppIcon.vue";
 import LongLedgerFinalizationCard from "./LongLedgerFinalizationCard.vue";
 import LongProposalImpactDetails from "./LongProposalImpactDetails.vue";
+import MarkdownContent from "./MarkdownContent.vue";
 import {
   canDisplayContentFileDiff,
   contentFileTitle,
@@ -282,14 +283,60 @@ function diffLineMark(type: "context" | "addition" | "deletion"): string {
             </div>
           </div>
 
-          <component
-            :is="rowBody ? 'div' : 'details'"
+          <div
+            v-if="
+              rowBody &&
+              isContentFileProposalItem(item) &&
+              canDisplayContentFileDiff(item) &&
+              item.status !== 'accepted' &&
+              item.status !== 'submitting'
+            "
+            class="long-proposal-readable-preview is-inline"
+          >
+            <section
+              v-for="card in longContentFileDiffs(item)"
+              :key="`${card.file.fileId}:readable`"
+              class="long-proposal-readable-file"
+            >
+              <strong v-if="longContentFileDiffs(item).length > 1">
+                {{ contentFileTitle(item, card.file, workspaceIndex) }}
+              </strong>
+              <MarkdownContent :content="card.file.afterText" />
+            </section>
+          </div>
+          <details
+            v-else-if="
+              isContentFileProposalItem(item) &&
+              canDisplayContentFileDiff(item) &&
+              item.status !== 'accepted' &&
+              item.status !== 'submitting'
+            "
+            class="long-proposal-readable-preview"
+            :open="item.approvalMode === 'request-approval'"
+          >
+            <summary>{{ t("readProposal") }}</summary>
+            <section
+              v-for="card in longContentFileDiffs(item)"
+              :key="`${card.file.fileId}:readable`"
+              class="long-proposal-readable-file"
+            >
+              <strong v-if="longContentFileDiffs(item).length > 1">
+                {{ contentFileTitle(item, card.file, workspaceIndex) }}
+              </strong>
+              <MarkdownContent :content="card.file.afterText" />
+            </section>
+          </details>
+
+          <details
             v-if="showsContentDiff(item)"
             class="edit-proposal-diff"
             :class="{ 'is-inline': rowBody }"
-            :open="item.approvalMode === 'request-approval'"
+            :open="
+              item.approvalMode === 'request-approval' &&
+              !canDisplayContentFileDiff(item)
+            "
           >
-            <summary v-if="!rowBody">
+            <summary>
               <span>{{ t("viewChanges") }}</span>
               <small>
                 {{
@@ -346,7 +393,7 @@ function diffLineMark(type: "context" | "addition" | "deletion"): string {
                 </p>
               </section>
             </div>
-          </component>
+          </details>
           <p
             v-else-if="
               isContentFileProposalItem(item) &&
@@ -467,6 +514,43 @@ function diffLineMark(type: "context" | "addition" | "deletion"): string {
 
 .long-edit-diff-file + .long-edit-diff-file {
   border-top: 1px solid var(--theme-line-soft);
+}
+
+.long-proposal-readable-preview {
+  margin: 0 14px 10px;
+  overflow: hidden;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 8px;
+  background: var(--surface-main);
+}
+
+.long-proposal-readable-preview > summary {
+  padding: 9px 11px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.long-proposal-readable-file {
+  max-height: 38vh;
+  overflow: auto;
+  padding: 0 12px 12px;
+}
+
+.long-proposal-readable-file > strong {
+  display: block;
+  margin: 8px 0;
+}
+
+.long-proposal-readable-file :deep(.markdown-content) {
+  overflow-wrap: anywhere;
+}
+
+.long-proposal-readable-file :deep(.markdown-content > :first-child) {
+  margin-top: 0;
+}
+
+.long-proposal-readable-file :deep(.markdown-content > :last-child) {
+  margin-bottom: 0;
 }
 
 .long-edit-diff-file-label {

@@ -77,6 +77,9 @@ function descendants(
 function selectNodes(input: PlanBookPlotFusionPrefixInput) {
   const { state } = input;
   const enabled = state.tree.filter((node) => node.enabled);
+  // An unpinned fusion draft references the latest enabled tree. Do not
+  // synthesize focus IDs: those also designate explicit write-back targets.
+  if (input.fusionView && !input.focusedNodeIds?.length) return enabled;
   const anchors = enabled.filter((node) => node.styleAnchor);
   const validFocusIds = new Set(
     (input.focusedNodeIds ?? []).filter((id) =>

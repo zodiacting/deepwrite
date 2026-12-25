@@ -18,7 +18,7 @@ import {
   PROPOSAL_SETTLEMENT_TITLE_MAX_LENGTH,
   WRITE_APPROVAL_QUESTION_ID
 } from "@maomaoxiezuo/contracts/renderer";
-import type { ChatMessage } from "../../types/conversation";
+import type { AgentEditProposal, ChatMessage } from "../../types/conversation";
 import type { AgentUserInputController } from "./user-input";
 import { settlementStatus, toSettlement } from "./proposal-settlements";
 
@@ -27,6 +27,8 @@ export interface WriteApprovalItem {
   key: string;
   state: "waiting" | ProposalSettlementStatus;
   result: Omit<AgentWriteApprovalResult, "status">;
+  /** Exact content proposal for the inline paused-run review. */
+  proposal?: AgentEditProposal;
   /** Conversation edit proposals, which the waiting card can review in bulk. */
   target?:
     | { kind: "edit-proposal"; runId: string; proposalId: string }
@@ -107,6 +109,7 @@ function proposalItems(
               }
             : {})
         },
+        proposal,
         target: {
           kind: "edit-proposal",
           runId: proposal.runId,

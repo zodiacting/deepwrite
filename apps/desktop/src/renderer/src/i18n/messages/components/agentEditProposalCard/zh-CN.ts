@@ -22,6 +22,7 @@ export default {
   saveFailed: "保存失败",
   savingLabel: "保存中…",
   reviewImpact: "核对影响",
+  readProposal: "阅读拟稿",
   confirmAgain: "重新确认",
   confirmAndSave: "确认并保存",
   retryAcceptingAndSaving: "重试接受并保存",

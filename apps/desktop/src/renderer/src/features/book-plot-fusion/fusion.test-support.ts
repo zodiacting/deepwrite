@@ -18,6 +18,24 @@ export const block = (id: string, title: string): PlotFusionBlock => ({
   estimatedTokens: 3,
   meta: { characters: [], tags: [] }
 });
+export const referenceBlock = (id: string, title: string): PlotFusionBlock => ({
+  ...block(id, title),
+  sourceRef: {
+    kind: "reference",
+    catalogBookId: "book-test",
+    editionId: "edition-test",
+    bookTitle: "参考书",
+    chapterLabel: "第一章",
+    ranges: [
+      {
+        chapterId: id,
+        startCodePoint: 0,
+        endCodePoint: 2,
+        sha256: "a".repeat(64)
+      }
+    ]
+  }
+});
 export const node = (
   nodeId: string,
   blockId: string,

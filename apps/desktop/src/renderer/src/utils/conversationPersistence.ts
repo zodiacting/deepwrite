@@ -1,4 +1,5 @@
 import type { ConversationPersistenceApi } from "@maomaoxiezuo/contracts";
+import { t } from "../i18n";
 import {
   mergeAgentConversationPersistenceSnapshots,
   isCompletePersistenceSnapshot
@@ -234,7 +235,21 @@ export function createConversationPersistenceAdapter(
         }
       }
       if (key.startsWith(HISTORY_PREFIX)) {
-        await saveConversationEnvelope(persistenceApi, key, value);
+        const existing = await persistenceApi.load(key);
+        if (
+          existing !== undefined &&
+          !isCompletePersistenceSnapshot(existing)
+        ) {
+          throw new Error(
+            t(
+              "workspace.bookConversationPreparation.historyCouldNotBeFullyReadTheOriginalRecords"
+            )
+          );
+        }
+        const merged = mergeAgentConversationPersistenceSnapshots(value, [
+          existing
+        ]);
+        await saveConversationEnvelope(persistenceApi, key, merged ?? value);
         return;
       }
       return persistenceApi.save(key, value);

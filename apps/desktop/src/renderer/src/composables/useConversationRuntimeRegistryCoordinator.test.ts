@@ -1,12 +1,19 @@
-import type { ModelSettings, ThinkingLevel } from "@maomaoxiezuo/contracts";
+import type {
+  LongConversationRole,
+  ModelSettings,
+  ThinkingLevel
+} from "@maomaoxiezuo/contracts";
 import { ref, shallowRef } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import type {
+  AgentConversationPersistenceRecord,
+  AgentConversationPersistenceSnapshot,
   AgentConversationController,
   AgentRunSettings
 } from "./useAgentConversation";
 import {
   useConversationRuntimeRegistryCoordinator,
+  snapshotForRole,
   type ConversationControllerPersistenceHooks,
   type ConversationRuntimeRegistryCoordinatorOptions,
   type ConversationRuntimeRegistryStorePort
@@ -22,6 +29,44 @@ import type {
   AgentRunPreferencesByScope
 } from "../utils/agentRunPreferences";
 import { conversationHistoryPersistenceKey } from "../utils/conversationPersistence";
+
+describe("role-filtered conversation hydration", () => {
+  it("restores only the selected role and maps legacy auto history to planning", () => {
+    const timestamp = "2026-12-25T00:00:00.000Z";
+    const record = (
+      sessionId: string,
+      conversationRole: LongConversationRole
+    ): AgentConversationPersistenceRecord => ({
+      sessionId,
+      conversationRole,
+      messages: [],
+      draft: sessionId,
+      approvalMode: "request-approval",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      temperature: 0.7
+    });
+    const mixed: AgentConversationPersistenceSnapshot = {
+      version: 1,
+      activeSessionId: "drafting-session",
+      conversations: [
+        record("legacy-session", "auto"),
+        record("planning-session", "planning"),
+        record("drafting-session", "drafting")
+      ]
+    };
+
+    const planning = snapshotForRole(mixed, "planning");
+    expect(
+      planning?.conversations.map(({ sessionId }) => sessionId).sort()
+    ).toEqual(["legacy-session", "planning-session"]);
+    const drafting = snapshotForRole(mixed, "drafting");
+    expect(drafting?.activeSessionId).toBe("drafting-session");
+    expect(drafting?.conversations.map(({ sessionId }) => sessionId)).toEqual([
+      "drafting-session"
+    ]);
+  });
+});
 
 function deferred<Value>() {
   let resolve!: (value: Value) => void;

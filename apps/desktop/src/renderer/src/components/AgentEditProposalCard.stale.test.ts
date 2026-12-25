@@ -31,14 +31,16 @@ function proposal(patch: Partial<AgentEditProposal> = {}): AgentEditProposal {
 
 async function render(
   value: AgentEditProposal,
-  messageStatus: "streaming" | "completed" | "stopped" | "error" = "completed"
+  messageStatus: "streaming" | "completed" | "stopped" | "error" = "completed",
+  variant: "card" | "row" = "card"
 ): Promise<string> {
   const app = createSSRApp({
     render: () =>
       h(AgentEditProposalCard, {
         proposal: value,
         messageStatus,
-        allowLiveEditReview: true
+        allowLiveEditReview: true,
+        variant
       })
   });
   app.use(createPinia());
@@ -113,9 +115,68 @@ describe("AgentEditProposalCard after the user edited its target", () => {
     expect(html).toContain("用智能体版本覆盖");
   });
 
+  it("shows the readable proposal first and leaves exact line changes collapsed", async () => {
+    const html = await render(
+      proposal({
+        proposedText: "## 可读的完整拟稿\n\n主角在雨夜找到旧账本。",
+        hunks: [
+          {
+            oldStart: 1,
+            oldLines: 1,
+            newStart: 1,
+            newLines: 1,
+            lines: [
+              {
+                type: "addition",
+                text: "代码式差异行，仅供精确核对",
+                newLineNumber: 1
+              }
+            ]
+          }
+        ]
+      })
+    );
+
+    expect(html).toContain("阅读拟稿");
+    expect(html).toContain("主角在雨夜找到旧账本");
+    expect(html).toContain("查看差异");
+    expect(html).not.toContain("代码式差异行，仅供精确核对");
+  });
+
+  it("keeps expanded file rows readable and folds their exact line diff", async () => {
+    const html = await render(
+      proposal({
+        proposedText: "## 可读正文\n\n人物决定留下。",
+        hunks: [
+          {
+            oldStart: 1,
+            oldLines: 1,
+            newStart: 1,
+            newLines: 1,
+            lines: [
+              {
+                type: "addition",
+                text: "只用于精确差异查看",
+                newLineNumber: 1
+              }
+            ]
+          }
+        ]
+      }),
+      "completed",
+      "row"
+    );
+
+    expect(html).toContain("可读正文");
+    expect(html).toContain("查看差异");
+    expect(html).not.toContain("只用于精确差异查看");
+  });
+
   it("keeps the ordinary review wording for an untouched target", async () => {
     const html = await render(proposal());
     expect(html).not.toContain("你修改过");
     expect(html).toContain("拒绝");
+    expect(html).toContain("阅读拟稿");
+    expect(html).toContain("校对稿");
   });
 });

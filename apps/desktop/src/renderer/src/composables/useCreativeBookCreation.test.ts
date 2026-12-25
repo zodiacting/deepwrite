@@ -1,5 +1,5 @@
 import { reactive, ref } from "vue";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createDefaultCreativePlotStages,
   DEFAULT_SHORT_WORKSPACE_AGENT_SETTINGS,
@@ -8,6 +8,7 @@ import {
 } from "@maomaoxiezuo/contracts";
 import { useCreativeBookCreation } from "./useCreativeBookCreation";
 import type { CreateCreativeBookPayload } from "../components/WorkspaceDialogLayer.types";
+afterEach(() => vi.unstubAllGlobals());
 describe("creative book creation routing", () => {
   it.each(["short", "script", "long"] as const)(
     "submits cloneable %s book bindings from the reactive dialog draft",
@@ -120,6 +121,31 @@ describe("creative book creation routing", () => {
     };
     await flow.createCreativeBook(template);
     expect(createShort).toHaveBeenLastCalledWith(template);
+  });
+
+  it("routes standard, template, and plot-fusion creation dialog modes", () => {
+    vi.stubGlobal("window", { maomaoxiezuo: {} });
+    const open = ref(false);
+    const flow = useCreativeBookCreation({
+      open,
+      pending: () => false,
+      settings: ref([]),
+      catalog: ref(null),
+      createLong: vi.fn(async () => "long-id"),
+      createShort: vi.fn(async () => "short-id"),
+      openSettings: vi.fn(async () => {})
+    });
+
+    flow.openCreateBookDialog();
+    expect(open.value).toBe(true);
+    expect(flow.createFromTemplate.value).toBe(false);
+    expect(flow.initialCreationMode.value).toBe("standard");
+
+    open.value = false;
+    flow.openCreateBookDialog(true, "plot-fusion");
+    expect(open.value).toBe(true);
+    expect(flow.createFromTemplate.value).toBe(true);
+    expect(flow.initialCreationMode.value).toBe("plot-fusion");
   });
 
   it("still runs webnovel setup to persist narrativeMode when applyWebnovelPreset is false", async () => {

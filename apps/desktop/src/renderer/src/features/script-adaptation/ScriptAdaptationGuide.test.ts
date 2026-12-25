@@ -46,7 +46,7 @@ function text(node: BindingNode): string {
   return node.text + node.children.map(text).join("");
 }
 const outline = "第一单元：追查遗失物";
-async function mount(saved = false, packBound = false) {
+async function mount(saved = false, packBound = false, sourceAvailable = true) {
   const book = reactive(guideBook());
   if (packBound) book.adaptationSource!.storyBlockPackId = "pack_test";
   if (saved)
@@ -95,7 +95,7 @@ async function mount(saved = false, packBound = false) {
   const view = renderBindings(ScriptAdaptationGuide, {
     book,
     controller,
-    sourceAvailable: true,
+    sourceAvailable,
     sourceChanged: false,
     dirty: false,
     refresh: vi.fn(),
@@ -191,6 +191,14 @@ it.each(["stop", "switch"])("discards late checks after %s", async (action) => {
   expect(
     f.readDocument.mock.calls.map(([input]) => input.documentId)
   ).not.toContain("section_3_body");
+});
+
+it("hides batch continuation until a missing adaptation source is restored", async () => {
+  const f = await mount(false, false, false);
+  expect(f.content()).toContain(zh.sourceMissing);
+  expect(f.content()).toContain(zh.restoreSource);
+  expect(f.content()).not.toContain(zh.batchCount);
+  expect(f.content()).not.toContain(zh.batchStart);
 });
 
 it("previews studio layout and production choices without applying a draft selection", async () => {

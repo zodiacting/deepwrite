@@ -20,7 +20,7 @@ import {
   type ThinkingLevel,
   type UserPromptAttachment
 } from "@maomaoxiezuo/contracts";
-import { computed, nextTick, watch, type Ref } from "vue";
+import { computed, nextTick, ref, watch, type Ref } from "vue";
 import type {
   AgentConversationController,
   AgentRunSettings
@@ -43,6 +43,7 @@ import {
   selectedCloudSkillIds
 } from "../stores/cloudSkillSelection";
 import { createConversationHistoryRewriteDispatcher } from "./agent-conversation/history-rewrite-dispatcher";
+import { roleConversationKey } from "../utils/bookConversationKey";
 
 const t = createScopedTranslator("workspace.longConversationCoordinator");
 
@@ -64,6 +65,7 @@ export interface LongConversationFileContext {
 
 interface LongMessageSendTarget {
   requestId: number;
+  contextRevision: number;
   conversationRole: LongConversationRole;
   semanticSignature: string;
   bookId: string;
@@ -176,7 +178,6 @@ function semanticSelectionSignature(input: {
   fileId: LongFileId | null;
   activeRoot: LongWorkspaceRuntimeContext["activeRoot"];
   agentId: LongAgentProfile["id"] | null;
-  conversationKey: string | null;
 }): string {
   const { selection } = input;
   return [
@@ -190,8 +191,7 @@ function semanticSelectionSignature(input: {
     selection?.characterId ?? "",
     selection?.plotPointId ?? "",
     input.fileId ?? "",
-    input.agentId ?? "",
-    input.conversationKey ?? ""
+    input.agentId ?? ""
   ].join("\u0000");
 }
 
@@ -199,20 +199,24 @@ function semanticSelectionSignature(input: {
 export function useLongConversationCoordinator(
   options: LongConversationCoordinatorOptions
 ) {
+  const activeRole = ref<Exclude<LongConversationRole, "auto">>("planning");
   const activeConversationKey = computed<string | null>(() => {
     const summary = options.state.activeBookSummary.value;
     const profile = options.state.activeAgentProfile.value;
     if (!summary || !profile) return null;
     void profile;
-    return options.runtime.conversationKey(
-      summary.id,
-      options.state.activeRoot.value,
-      options.state.selection.value?.chapterCardId
+    return roleConversationKey(
+      options.runtime.conversationKey(
+        summary.id,
+        options.state.activeRoot.value,
+        options.state.selection.value?.chapterCardId
+      ),
+      activeRole.value
     );
   });
   const activeConversationScope = computed<string | null>(() => {
     const bookId = options.state.activeBookSummary.value?.id;
-    return bookId ? `long:${bookId}` : null;
+    return bookId ? `long:${bookId}:${activeRole.value}` : null;
   });
   const activeConversation = computed<AgentConversationController | null>(
     () => {
@@ -228,7 +232,7 @@ export function useLongConversationCoordinator(
   );
   const activeRoleScope = computed(() => {
     const bookId = options.state.activeBookSummary.value?.id;
-    return bookId ? `long:${bookId}:${activeConversationRole.value}` : null;
+    return bookId ? `long:${bookId}:${activeRole.value}` : null;
   });
   const resendLongMessage = createConversationHistoryRewriteDispatcher({
     conversation: () => activeConversation.value,
@@ -264,23 +268,70 @@ export function useLongConversationCoordinator(
         options.state.fileContext.value
       ),
       activeRoot: options.state.activeRoot.value,
-      agentId: profile?.id ?? null,
-      conversationKey: activeConversationKey.value
+      agentId: profile?.id ?? null
     });
   });
 
   let disposed = false;
-  let sendRequestId = 0;
-  let activeSend: Promise<void> | null = null;
-  let activeSendConversation: AgentConversationController | null = null;
+  let contextRevision = 0;
+  const sendRequestIds = new WeakMap<AgentConversationController, number>();
+  const activeSends = new Map<AgentConversationController, Promise<void>>();
+  const preflightControllers = new Set<AgentConversationController>();
+  let preflightTail = Promise.resolve();
 
-  function invalidateSendTarget(): void {
-    sendRequestId += 1;
+  function invalidateSendTarget(
+    conversation?: AgentConversationController
+  ): void {
+    if (!conversation) {
+      contextRevision += 1;
+      return;
+    }
+    sendRequestIds.set(
+      conversation,
+      (sendRequestIds.get(conversation) ?? 0) + 1
+    );
+  }
+
+  function nextSendRequestId(
+    conversation: AgentConversationController
+  ): number {
+    const next = (sendRequestIds.get(conversation) ?? 0) + 1;
+    sendRequestIds.set(conversation, next);
+    return next;
+  }
+
+  function preflightBlocks(
+    action: string,
+    conversation = activeConversation.value
+  ): boolean {
+    if (!conversation || !preflightControllers.has(conversation)) return false;
+    options.notifications.info(
+      t("savingAndPreparingToSendWaitBeforeYou", { action })
+    );
+    return true;
+  }
+
+  async function acquirePreflight(): Promise<() => void> {
+    const previous = preflightTail;
+    let release!: () => void;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    preflightTail = previous.then(() => current);
+    await previous;
+    return release;
+  }
+
+  function updatePreflightIndicator(): void {
+    const conversation = activeConversation.value;
+    options.state.sendPreflightPending.value = Boolean(
+      conversation && preflightControllers.has(conversation)
+    );
   }
 
   const stopSemanticInvalidation = watch(
     activeSemanticSignature,
-    invalidateSendTarget,
+    () => invalidateSendTarget(),
     {
       flush: "sync"
     }
@@ -297,8 +348,11 @@ export function useLongConversationCoordinator(
     ([conversation]) => {
       const key = activeConversationKey.value;
       const scope = activeRoleScope.value;
-      if (conversation && key && scope)
+      if (conversation && key && scope) {
+        updatePreflightIndicator();
         options.runtime.conversationForKey(key, scope);
+        options.runtime.restoreRunPreferences?.(scope, conversation);
+      }
     },
     { immediate: true, flush: "sync" }
   );
@@ -306,22 +360,13 @@ export function useLongConversationCoordinator(
   async function openRoleConversation(
     role: Exclude<LongConversationRole, "auto">
   ): Promise<void> {
-    const conversation = activeConversation.value;
-    if (!conversation || disposed || preflightBlocks(t("switchConversation")))
-      return;
-    if (conversation.conversationRole.value === role) return;
-    if (conversation.isBusy.value) {
-      options.notifications.warning(
-        t("stopTheCurrentResponseBeforeSwitchingConversations")
-      );
-      return;
-    }
-    synchronizeActiveRunPreferences(conversation);
-    const existing = conversation.history.value.find(
-      (item) => item.conversationRole === role
-    );
-    if (existing) await selectConversation(existing.sessionId);
-    else newConversation(role);
+    if (disposed || activeRole.value === role) return;
+    const current = activeConversation.value;
+    if (current) synchronizeActiveRunPreferences(current);
+    activeRole.value = role;
+    // Materialize the independent runtime immediately. Its generation may
+    // continue while this role is visible in the composer.
+    void activeConversation.value;
     options.showConversation();
   }
 
@@ -335,7 +380,7 @@ export function useLongConversationCoordinator(
       if (disposed) return;
       const conversation = activeConversation.value;
       if (!conversation) return;
-      invalidateSendTarget();
+      invalidateSendTarget(conversation);
       synchronizeActiveRunPreferences(conversation);
     },
     { flush: "sync" }
@@ -400,7 +445,8 @@ export function useLongConversationCoordinator(
       return null;
     }
     return {
-      requestId: ++sendRequestId,
+      requestId: nextSendRequestId(conversation),
+      contextRevision,
       conversationRole: activeConversationRole.value,
       semanticSignature: currentSemanticSignature(),
       bookId,
@@ -429,7 +475,8 @@ export function useLongConversationCoordinator(
   ): boolean {
     if (
       disposed ||
-      target.requestId !== sendRequestId ||
+      target.requestId !== sendRequestIds.get(target.conversation) ||
+      target.contextRevision !== contextRevision ||
       currentSemanticSignature() !== target.semanticSignature
     ) {
       return false;
@@ -438,9 +485,6 @@ export function useLongConversationCoordinator(
     return (
       options.state.activeBookId.value === target.bookId &&
       options.state.activeBookSummary.value?.id === target.bookId &&
-      activeConversationKey.value === target.conversationKey &&
-      activeConversation.value === target.conversation &&
-      activeConversationRole.value === target.conversationRole &&
       (selection?.key ?? null) === target.selectionKey &&
       (selection?.preferredRole ?? null) === target.preferredRole &&
       options.state.activeRoot.value === target.activeRoot &&
@@ -475,53 +519,39 @@ export function useLongConversationCoordinator(
     return false;
   }
 
-  function preflightBlocks(action: string): boolean {
-    if (!activeSend && !options.state.sendPreflightPending.value) return false;
-    options.notifications.info(
-      t("savingAndPreparingToSendWaitBeforeYou", { action: action })
-    );
-    return true;
-  }
-
   function updateDraft(value: string): void {
     if (disposed) return;
-    invalidateSendTarget();
     const conversation = activeConversation.value;
-    if (conversation) conversation.draft.value = value;
+    if (conversation) {
+      invalidateSendTarget(conversation);
+      conversation.draft.value = value;
+    }
   }
 
   function newConversation(role: LongConversationRole = "planning"): void {
-    if (disposed || preflightBlocks(t("newConversation"))) {
-      return;
-    }
+    if (disposed) return;
+    if (role !== "auto") activeRole.value = role;
     const conversation = activeConversation.value;
-    if (!conversation) return;
+    if (!conversation || preflightBlocks(t("newConversation"), conversation))
+      return;
     if (conversation.isBusy.value) {
       options.notifications.warning(
         t("stopTheCurrentNovelResponseBeforeStartingANew")
       );
       return;
     }
-    invalidateSendTarget();
+    invalidateSendTarget(conversation);
     const previous = conversation.sessionId.value;
     conversation.newConversation();
-    if (
-      conversation.sessionId.value === previous ||
-      conversation !== activeConversation.value
-    )
-      return;
-    conversation.conversationRole.value = role;
-    options.runtime.conversationForKey(
-      activeConversationKey.value!,
-      `long:${options.state.activeBookSummary.value!.id}:${role}`
-    );
+    if (conversation.sessionId.value === previous) return;
+    if (role !== "auto") conversation.conversationRole.value = role;
     options.showConversation();
   }
 
   const selectConversation = createConversationHistorySelection({
     prepare() {
       if (disposed || preflightBlocks(t("switchConversation"))) return false;
-      invalidateSendTarget();
+      invalidateSendTarget(activeConversation.value ?? undefined);
       return true;
     },
     current: () => activeConversation.value,
@@ -547,7 +577,6 @@ export function useLongConversationCoordinator(
       !current ||
       !bookId ||
       disposed ||
-      current.isBusy.value ||
       preflightBlocks(t("switchConversation"))
     )
       return;
@@ -560,28 +589,24 @@ export function useLongConversationCoordinator(
       approvalMode: current.approvalMode.value,
       webSearchEnabled: current.webSearchEnabled.value
     };
-    if (role !== "auto" && activeConversationRole.value !== role) {
-      const existing = current.history.value.find(
-        (item) => item.conversationRole === role
-      );
-      if (existing) {
-        await selectConversation(existing.sessionId);
-        if (current.sessionId.value !== existing.sessionId) return;
-      } else newConversation(role);
+    if (role !== "auto" && activeRole.value !== role) {
+      activeRole.value = role;
       await nextTick();
     }
+    const target = activeConversation.value;
     if (
       disposed ||
       options.state.activeBookId.value !== bookId ||
-      activeConversation.value !== current ||
-      activeConversationRole.value !== role
+      !target ||
+      (role !== "auto" && activeRole.value !== role) ||
+      target.isBusy.value ||
+      preflightBlocks(t("switchConversation"), target)
     )
       return;
     if (version !== options.state.workspaceIndex.value?.updatedAt) {
       options.notifications.info(t("workflowSourceChanged"));
       return;
     }
-    const target = activeConversation.value!;
     // A restored role can have its own unsent text. Never merge or send it.
     if (target.draft.value.trim()) {
       options.notifications.info(t("workflowDraftOccupied"));
@@ -600,8 +625,10 @@ export function useLongConversationCoordinator(
 
   function useSuggestion(value: string): void {
     if (disposed) return;
-    invalidateSendTarget();
-    activeConversation.value?.useSuggestion(value);
+    const conversation = activeConversation.value;
+    if (!conversation) return;
+    invalidateSendTarget(conversation);
+    conversation.useSuggestion(value);
   }
 
   function sendLongMessage(
@@ -620,7 +647,8 @@ export function useLongConversationCoordinator(
     }
     const promptAttachments = request;
     if (disposed) return Promise.resolve();
-    if (activeSend || options.state.sendPreflightPending.value) {
+    const currentConversation = activeConversation.value;
+    if (currentConversation && activeSends.has(currentConversation)) {
       options.notifications.info(
         t("thePreviousNovelMessageIsStillBeingPreparedPlease")
       );
@@ -649,9 +677,12 @@ export function useLongConversationCoordinator(
       (!target.conversation.followUps.dispatching.value &&
         /^(?:【长篇向导 · |\[Novel guide · )/u.test(target.draft.trimStart()));
     const version = options.state.workspaceIndex.value?.updatedAt;
-    options.state.sendPreflightPending.value = true;
+    preflightControllers.add(target.conversation);
+    updatePreflightIndicator();
     const operation = (async () => {
+      let releasePreflight: (() => void) | undefined;
       try {
+        releasePreflight = await acquirePreflight();
         await nextTick();
         if (!confirmSendTarget(target)) return;
 
@@ -865,6 +896,8 @@ export function useLongConversationCoordinator(
           (target.selectionKey === "root:plot-fusion"
             ? { view: "fusion" as const }
             : undefined);
+        releasePreflight();
+        releasePreflight = undefined;
         if (rewriteRequest) {
           const rewriteStarted = await target.conversation.resendLongMessage(
             rewriteRequest,
@@ -893,16 +926,17 @@ export function useLongConversationCoordinator(
         options.notifications.error(
           formatError(error, t("failedToSendTheNovelMessagePleaseTryAgain"))
         );
+      } finally {
+        releasePreflight?.();
       }
     })().finally(() => {
-      if (activeSend === operation) {
-        activeSend = null;
-        activeSendConversation = null;
-        options.state.sendPreflightPending.value = false;
+      if (activeSends.get(target.conversation) === operation) {
+        activeSends.delete(target.conversation);
+        preflightControllers.delete(target.conversation);
+        updatePreflightIndicator();
       }
     });
-    activeSend = operation;
-    activeSendConversation = target.conversation;
+    activeSends.set(target.conversation, operation);
     return operation;
   }
 
@@ -921,7 +955,7 @@ export function useLongConversationCoordinator(
     if (disposed || modelPreferenceBlocked()) return;
     const conversation = activeConversation.value;
     if (!conversation) return;
-    invalidateSendTarget();
+    invalidateSendTarget(conversation);
     conversation.selectModel(modelId);
     synchronizeActiveRunPreferences(conversation);
   }
@@ -930,7 +964,7 @@ export function useLongConversationCoordinator(
     if (disposed || modelPreferenceBlocked()) return;
     const conversation = activeConversation.value;
     if (!conversation) return;
-    invalidateSendTarget();
+    invalidateSendTarget(conversation);
     conversation.selectThinkingLevel(level);
     synchronizeActiveRunPreferences(conversation);
   }
@@ -939,7 +973,7 @@ export function useLongConversationCoordinator(
     if (disposed || modelPreferenceBlocked()) return;
     const conversation = activeConversation.value;
     if (!conversation) return;
-    invalidateSendTarget();
+    invalidateSendTarget(conversation);
     conversation.selectWebSearchEnabled(enabled);
     synchronizeActiveRunPreferences(conversation);
   }
@@ -948,7 +982,7 @@ export function useLongConversationCoordinator(
     if (disposed || modelPreferenceBlocked()) return;
     const conversation = activeConversation.value;
     if (!conversation) return;
-    invalidateSendTarget();
+    invalidateSendTarget(conversation);
     conversation.selectTemperature(value);
     synchronizeActiveRunPreferences(conversation);
   }
@@ -957,7 +991,7 @@ export function useLongConversationCoordinator(
     if (disposed || modelPreferenceBlocked()) return;
     const conversation = activeConversation.value;
     if (!conversation) return;
-    invalidateSendTarget();
+    invalidateSendTarget(conversation);
     options.settings.updatePermissionMode(mode);
     conversation.selectApprovalMode(mode);
     synchronizeActiveRunPreferences(conversation);
@@ -969,14 +1003,14 @@ export function useLongConversationCoordinator(
   }
 
   async function drain(): Promise<void> {
-    const pending = activeSend;
-    if (pending) await pending;
+    while (activeSends.size > 0) {
+      await Promise.allSettled([...activeSends.values()]);
+    }
   }
 
   async function dispose(): Promise<void> {
     if (disposed) return;
-    const pending = activeSend;
-    const conversation = activeSendConversation;
+    const conversations = [...activeSends.keys()];
     disposed = true;
     invalidateSendTarget();
     stopSemanticInvalidation();
@@ -985,11 +1019,12 @@ export function useLongConversationCoordinator(
     stopRoleScopeSync();
     stopFollowUpDispatch();
     activeConversation.value?.followUps.setDispatcher(null);
-    if (pending && conversation?.isBusy.value) {
+    for (const conversation of conversations) {
+      if (!conversation.isBusy.value) continue;
       try {
         await conversation.stopGeneration();
       } catch {
-        // Disposal is best-effort; the pending send is still drained below.
+        // Disposal is best-effort; pending sends are drained below.
       }
     }
     await drain();

@@ -207,8 +207,8 @@ export async function runDecompositionUiSmoke(window: BrowserWindow) {
     writingEntries = await window.webContents.executeJavaScript(
       `(${writingEntrySmoke.toString()})(${JSON.stringify({ ...entryBooks, reference: target.scriptBookId })})`
     );
-    // Only the author's explicit send of the edited novel plan may add a turn.
-    if (provider.requests() !== 24 || provider.failures().length)
+    // Two explicit planning sends plus one source-tool result.
+    if (provider.requests() !== 26 || provider.failures().length)
       throw new Error(
         "Opening a toolbar action dispatched an unrequested model turn"
       );

@@ -46,15 +46,16 @@ it("shows one selected work mode and emits the requested role", async () => {
   expect(emit).toHaveBeenCalledWith("drafting");
 });
 
-it("prevents switching while a response is active", async () => {
+it("keeps both work areas switchable while a response is active", async () => {
   const emit = vi.fn();
   const view = renderBindings(LongConversationTabs, {
     role: "drafting",
-    disabled: true,
     onSelect: emit
   });
   clean.push(() => view.app.unmount());
   await nextTick();
   const buttons = view.nodes().filter((node) => node.tagName === "BUTTON");
-  expect(buttons.every((button) => button.props.disabled)).toBe(true);
+  expect(buttons.every((button) => !button.props.disabled)).toBe(true);
+  await activate(buttons[0]!);
+  expect(emit).toHaveBeenCalledWith("planning");
 });

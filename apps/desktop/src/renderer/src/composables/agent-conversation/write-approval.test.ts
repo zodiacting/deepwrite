@@ -89,7 +89,7 @@ afterEach(() => {
 describe("write approval watcher", () => {
   it("reports only after every proposal of the step is settled", async () => {
     const { watcher, submit, update } = setup([
-      proposal("a", "call_1"),
+      proposal("a", "call_1", { proposedText: "可读的候选正文" }),
       proposal("b", "call_2"),
       proposal("other", "call_9")
     ]);
@@ -97,6 +97,9 @@ describe("write approval watcher", () => {
       "proposal:a",
       "proposal:b"
     ]);
+    expect(watcher.items.value?.[0]?.proposal).toEqual(
+      expect.objectContaining({ id: "a", proposedText: "可读的候选正文" })
+    );
 
     update("a", { status: "accepted", userEditedText: "我的版本" });
     await nextTick();

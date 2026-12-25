@@ -3,6 +3,7 @@ import {
   catalogFusionDocument,
   longFusionSelection
 } from "./features/book-plot-fusion/targets";
+import { prefetchAddedReferences } from "./features/book-plot-fusion/state-refresh";
 import { useRelatedScreenplays } from "./composables/relatedScreenplays";
 import { createDecompositionWritingContinuation } from "./composables/decompositionWritingContinuation";
 import { createScriptAdaptationHandoff } from "./composables/scriptAdaptationHandoff";
@@ -12,6 +13,7 @@ import {
   useContinuityStateDrafts
 } from "./composables/useContinuityStateDrafts";
 import { selectedCloudSkillIds } from "./stores/cloudSkillSelection";
+import { roleConversationKey } from "./utils/bookConversationKey";
 import type { CreationTreeReorderPayload } from "./types/workspace";
 import type { LongBookResourceNodeActionPayload } from "./types/workspace";
 import { createDecompositionWorkspaceBridge } from "./composables/decompositionWorkspaceBridge";
@@ -1883,7 +1885,8 @@ const {
   runtime: {
     conversationForKey,
     synchronizeSessionModelSelection: synchronizeSessionAgentModelSelection,
-    synchronizeRunPreferences: synchronizeAgentRunPreferences
+    synchronizeRunPreferences: synchronizeAgentRunPreferences,
+    restoreRunPreferences
   },
   resource: {
     selectedResourceId,
@@ -2673,12 +2676,14 @@ async function addFusionBlocksToBook(
         targetLinks: []
       }))
     ];
-    if (additions.length)
-      await fusionApi.updateState({
+    if (additions.length) {
+      const saved = await fusionApi.updateState({
         book,
         expectedRevision: current.revision,
         patch: { blocks, tree }
       });
+      void prefetchAddedReferences(fusionApi, current, saved);
+    }
     await loadCatalogSnapshot();
     if (openFusion) await openBookPlotFusion(book.projectId);
     return true;
@@ -3026,8 +3031,8 @@ const scriptAdaptation = createScriptAdaptationHandoff({
   source: (bookId) => longBooks.value.find((book) => book.id === bookId),
   conversation: (bookId) => {
     const conversation = conversationForKey(
-      longConversationKey(bookId, "draft"),
-      `long:${bookId}`
+      roleConversationKey(longConversationKey(bookId, "draft"), "drafting"),
+      `long:${bookId}:drafting`
     );
     return conversation
       ? {
@@ -3187,7 +3192,10 @@ const writingContinuation = createDecompositionWritingContinuation({
   },
   async adapt(bookId, options) {
     await loadLongBookList({ force: true });
-    conversationForKey(longConversationKey(bookId, "draft"), `long:${bookId}`);
+    conversationForKey(
+      roleConversationKey(longConversationKey(bookId, "draft"), "drafting"),
+      `long:${bookId}:drafting`
+    );
     await conversationRuntimeRegistry.drain();
     await scriptAdaptation.start(bookId, { ...options, teamMode: "normal" });
   },

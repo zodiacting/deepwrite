@@ -195,12 +195,13 @@ describe("Main book fusion hot-prefix planner", () => {
     });
     expect(unchanged.payload.corpusMode).toBe("none");
   });
-  it("focuses bound nodes with immediate neighbors and always retains style anchors", async () => {
+  it("keeps ordinary writing local but references the full tree without changing the bound target in fusion", async () => {
     const blocks = [
       makeBlock("block_before", 20),
       makeBlock("block_bound", 20),
       makeBlock("block_after", 20),
-      makeBlock("block_style", 20)
+      makeBlock("block_style", 20),
+      makeBlock("block_remote", 20)
     ];
     const state = makeState(blocks, [
       { nodeId: "node_before", blockId: blocks[0]!.blockId, targetId: "other" },
@@ -210,12 +211,12 @@ describe("Main book fusion hot-prefix planner", () => {
         targetId: "chapter-bound"
       },
       { nodeId: "node_after", blockId: blocks[2]!.blockId, targetId: "other" },
-      { nodeId: "node_style", blockId: blocks[3]!.blockId, targetId: "other" }
+      { nodeId: "node_style", blockId: blocks[3]!.blockId, targetId: "other" },
+      { nodeId: "node_remote", blockId: blocks[4]!.blockId, targetId: "other" }
     ]);
     state.tree[3]!.styleAnchor = true;
     const plan = await planBookPlotFusionPrefix(
       plannerInput(state, {
-        fusionView: true,
         targetIds: new Set(["chapter-bound"])
       })
     );
@@ -226,32 +227,89 @@ describe("Main book fusion hot-prefix planner", () => {
       "node_after",
       "node_style"
     ]);
-  });
-  it("keeps an unbound fusion view focused unless an explicit full-tree node list is sent", async () => {
-    const first = makeBlock("block_first", 20);
-    const second = makeBlock("block_second", 20);
-    const state = makeState(
-      [first, second],
-      [
-        { nodeId: "node_first", blockId: first.blockId, targetId: "other" },
-        { nodeId: "node_second", blockId: second.blockId, targetId: "other" }
-      ]
-    );
-    const focused = await planBookPlotFusionPrefix(
-      plannerInput(state, { fusionView: true })
-    );
-    const fullTree = await planBookPlotFusionPrefix(
+    const fusion = await planBookPlotFusionPrefix(
       plannerInput(state, {
         fusionView: true,
-        focusedNodeIds: ["node_first", "node_second"]
+        targetIds: new Set(["chapter-bound"])
       })
     );
-    expect(focused.payload.activeNodeIds).toEqual([]);
-    expect(fullTree.payload.activeNodeIds).toEqual([
-      "node_first",
-      "node_second"
-    ]);
+    expect(fusion.payload.activeNodeIds).toEqual(
+      state.tree.map((n) => n.nodeId)
+    );
+    expect(fusion.payload.linkNodeIds).toEqual(["node_bound"]);
   });
+  it("appends all newly enabled events by default without turning context into write targets", async () => {
+    const blocks = [
+      makeBlock("a", 20),
+      makeBlock("b", 25),
+      makeBlock("c", 40),
+      makeBlock("d", 50)
+    ];
+    const links = blocks.map(({ blockId }) => ({
+      blockId,
+      nodeId: `n_${blockId}`,
+      targetId: "elsewhere"
+    }));
+    const first = makeState(blocks.slice(0, 1), links.slice(0, 1));
+    first.tree[0]!.targetLinks = [];
+    const before = await planBookPlotFusionPrefix(
+      plannerInput(first, { fusionView: true })
+    );
+    expect(before.payload.corpusMessage).toContain("夜".repeat(20));
+    const next = makeState(blocks, links);
+    next.tree[0]!.targetLinks = [];
+    next.tree[2]!.targetLinks = [];
+    next.tree[3]!.targetLinks = [];
+    next.tree[3]!.enabled = false;
+    const after = await planBookPlotFusionPrefix(
+      plannerInput(next, { fusionView: true, previous: before.nextState })
+    );
+    expect(after.payload.activeNodeIds).toEqual(["n_a", "n_b", "n_c"]);
+    expect(after.payload.linkNodeIds).toEqual([]);
+    expect(after.payload.corpusMode).toBe("append");
+    expect(after.payload.corpusMessage).toContain("夜".repeat(40));
+    expect(after.payload.corpusMessage).not.toContain("剧情 a");
+    const explicit = await planBookPlotFusionPrefix(
+      plannerInput(next, { fusionView: true, focusedNodeIds: ["n_a"] })
+    );
+    expect(explicit.payload.activeNodeIds).toEqual(["n_a", "n_b"]);
+    expect(explicit.payload.linkNodeIds).toEqual(["n_a"]);
+    next.includeRawText = false;
+    const read = vi.fn(preview);
+    const summary = await planBookPlotFusionPrefix(
+      plannerInput(next, { fusionView: true, previewBlock: read })
+    );
+    expect(summary.payload.corpusMessage).toContain("梗概 c");
+    expect(read).not.toHaveBeenCalled();
+  });
+  it.each(["short", "script", "long"] as const)(
+    "distinguishes default references from an explicit full-tree plan for %s",
+    async (projectType) => {
+      const first = makeBlock("block_first", 20);
+      const second = makeBlock("block_second", 20);
+      const state = makeState(
+        [first, second],
+        [
+          { nodeId: "node_first", blockId: first.blockId, targetId: "other" },
+          { nodeId: "node_second", blockId: second.blockId, targetId: "other" }
+        ]
+      );
+      const input = {
+        ...plannerInput(state, { fusionView: true }),
+        book: { ...book, projectType }
+      };
+      const implicit = await planBookPlotFusionPrefix(input);
+      const ids = ["node_first", "node_second"];
+      const explicit = await planBookPlotFusionPrefix({
+        ...input,
+        focusedNodeIds: ids
+      });
+      expect(implicit.payload.activeNodeIds).toEqual(ids);
+      expect(implicit.payload.linkNodeIds).toEqual([]);
+      expect(explicit.payload.activeNodeIds).toEqual(ids);
+      expect(explicit.payload.linkNodeIds).toEqual(ids);
+    }
+  );
   it("continues an eight-event plan with three events, without duplicating sources on retry or losing them in a new session", async () => {
     const blocks = Array.from({ length: 11 }, (_, i) =>
       makeBlock(`event_${i + 1}`, 32 + i)

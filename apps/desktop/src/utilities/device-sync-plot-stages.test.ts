@@ -134,9 +134,15 @@ describe("同步剧情阶段与统一管理目录", () => {
         genre: "其他",
         defaultPlotStageIds: [stage.id]
       });
-      expect(
-        created.resource.plotStages.filter((item) => item.enabled)
-      ).toEqual([{ ...stage, enabled: true }]);
+      const enabledStageIds = created.resource.plotStages
+        .filter((item) => item.enabled)
+        .map((item) => item.id)
+        .sort();
+      expect(enabledStageIds).toEqual(["outline", stage.id].sort());
+      expect(created.resource.plotStages).toContainEqual({
+        ...stage,
+        enabled: true
+      });
       expect(
         created.resource.documents.find((item) => item.id === stage.id)?.content
       ).toBe("");

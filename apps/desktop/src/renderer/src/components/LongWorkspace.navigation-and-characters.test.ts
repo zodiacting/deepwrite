@@ -88,7 +88,10 @@ describe("long-form renderer vertical slice: navigation-and-characters", () => {
     expect(leftSidebarSource).toContain('emit("createBook")');
     expect(appSource).toContain('@create-book="openCreateBookDialog"');
     expect(creationSource).toContain(
-      "function openCreateBookDialog(fromTemplate = false)"
+      'creationMode: CreateBookMode = "standard"'
+    );
+    expect(creationSource).toContain(
+      "initialCreationMode.value = creationMode"
     );
     expect(creationSource).toContain("options.open.value = true");
     expect(sectionSource).toContain("newWork");

@@ -7,7 +7,7 @@ import {
   settleBindings,
   useBindingInteractions
 } from "../../components/bookBindings.test-support";
-import { block, state } from "./fusion.test-support";
+import { block, node, referenceBlock, state } from "./fusion.test-support";
 import { useBookPlotFusion } from "./useBookPlotFusion";
 import { notifyBookPlotFusionTargetsChanged } from "./target-refresh";
 
@@ -27,12 +27,14 @@ async function setup() {
       return current;
     }
   );
+  const prefetchReferenceBlocks = vi.fn(async () => {});
   const getState = vi.fn(async () => current);
   const listLegacySessions = vi.fn(async () => ({ sessions: [] }));
   Object.assign(window, {
     maomaoxiezuo: {
       bookPlotFusion: {
         getState,
+        prefetchReferenceBlocks,
         updateState,
         listLegacySessions
       }
@@ -55,6 +57,7 @@ async function setup() {
   return {
     fusion,
     projectId,
+    prefetchReferenceBlocks,
     listLegacySessions,
     getState,
     updateState,
@@ -72,6 +75,52 @@ describe("book fusion CAS", () => {
     await fusion.refreshLegacySessions();
     expect(fusion.legacyLoadFailed.value).toBe(false);
     expect(fusion.state.value?.tree).toEqual(state.tree);
+  });
+  it("warms only new official blocks after each drop without waiting for the previous download", async () => {
+    const { fusion, prefetchReferenceBlocks, updateState } = await setup();
+    const c = referenceBlock("c", "初见");
+    const d = referenceBlock("d", "追逐");
+    let release!: () => void;
+    prefetchReferenceBlocks.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        })
+    );
+    prefetchReferenceBlocks.mockRejectedValueOnce(new Error("offline"));
+    const target = { parentId: null, placement: "root_end" } as const;
+    expect(await fusion.insertBlockAt(c, target)).toBe(true);
+    expect(prefetchReferenceBlocks).toHaveBeenCalledWith({
+      blocks: [c.sourceRef]
+    });
+    expect(await fusion.insertBlockAt(d, target)).toBe(true);
+    release();
+    expect(prefetchReferenceBlocks).toHaveBeenLastCalledWith({
+      blocks: [d.sourceRef]
+    });
+    expect(fusion.selectedNodeId.value).toBeNull();
+    expect(fusion.state.value?.revision).toBe(3);
+    await fusion.insertBlockAt(c, target);
+    await fusion.addBlocks([d, block("paste", "本地")]);
+    await fusion.updateNode("n-a", { instruction: "注释" });
+    updateState.mockRejectedValueOnce(new Error("conflict"));
+    expect(await fusion.addBlocks([referenceBlock("e", "未保存")])).toBe(false);
+    expect(prefetchReferenceBlocks).toHaveBeenCalledTimes(2);
+    for (const message of uiMessageItems.value) dismissUiMessage(message.id);
+  });
+  it("batches unique newly acknowledged references within the IPC limit", async () => {
+    const { fusion, prefetchReferenceBlocks } = await setup();
+    const refs = Array.from({ length: 257 }, (_, i) =>
+      referenceBlock(`ref_${i}`, `事件${i}`)
+    );
+    await fusion.addBlocks([...refs, refs[0]!, state.blocks.a!]);
+    expect(prefetchReferenceBlocks).toHaveBeenCalledTimes(2);
+    expect(prefetchReferenceBlocks).toHaveBeenNthCalledWith(1, {
+      blocks: refs.slice(0, 256).map((b) => b.sourceRef)
+    });
+    expect(prefetchReferenceBlocks).toHaveBeenNthCalledWith(2, {
+      blocks: [refs[256]!.sourceRef]
+    });
   });
   it("adds three events after eight and does not write duplicates on retry", async () => {
     const { fusion, updateState } = await setup();
@@ -183,19 +232,27 @@ describe("book fusion CAS", () => {
     ]);
   });
   it("does not apply late receipts or queued writes to a different project", async () => {
-    const { fusion, updateState, projectId, order } = await setup();
+    const { fusion, updateState, projectId, order, prefetchReferenceBlocks } =
+      await setup();
     let resolve!: (value: typeof state) => void;
     updateState.mockImplementationOnce(
       () => new Promise((done) => (resolve = done))
     );
-    const writing = fusion.addBlocks([block("c", "旧作")]);
+    const old = referenceBlock("c", "旧作");
+    const writing = fusion.addBlocks([old]);
     const queued = fusion.moveNode("n-b", null, "n-a", "before");
     await settleBindings();
     projectId.value = "another";
     await settleBindings();
-    resolve({ ...state, tree: [], revision: 2 });
+    resolve({
+      ...state,
+      blocks: { ...state.blocks, c: old },
+      tree: [...state.tree, node("n-c", "c", null, 1)],
+      revision: 2
+    });
     expect(await Promise.all([writing, queued])).toEqual([false, false]);
     expect(updateState).toHaveBeenCalledOnce();
+    expect(prefetchReferenceBlocks).not.toHaveBeenCalled();
     expect(order()).toEqual(["a", "b"]);
     expect(fusion.state.value?.revision).toBe(1);
   });

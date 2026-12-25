@@ -95,7 +95,16 @@ export async function listConversationHistoryIndex(
     });
     activeSessionId = page.activeSessionId;
     for (const session of page.sessions) {
-      if (session.deleted === deleted && session.messageCount > 0)
+      const role = LongConversationRoleSchema.safeParse(
+        session.metadata.conversationRole
+      ).data;
+      const hasDraft =
+        typeof session.metadata.draft === "string" &&
+        session.metadata.draft.trim().length > 0;
+      if (
+        session.deleted === deleted &&
+        (session.messageCount > 0 || role !== undefined || hasDraft)
+      )
         items.push(
           conversationHistoryItem(
             await withHistoryDates(api, key, session),

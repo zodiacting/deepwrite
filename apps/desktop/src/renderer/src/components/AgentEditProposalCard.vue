@@ -8,6 +8,8 @@ import AppIcon from "./AppIcon.vue";
 import AgentEditProposalDiff from "./AgentEditProposalDiff.vue";
 import AgentEditProposalEditor from "./AgentEditProposalEditor.vue";
 import ApprovalDiscardButton from "./ApprovalDiscardButton.vue";
+import MarkdownContent from "./MarkdownContent.vue";
+import ConversationDetails from "./ConversationDetails.vue";
 import {
   proposalDraftKey,
   proposalEditBaseText
@@ -275,14 +277,33 @@ function discard(): void {
       @update:model-value="edit"
       :label="t('editProposalText', { title: proposal.title })"
     />
-    <pre v-else-if="hasDraft" class="review-draft">{{
-      proposal.reviewDraft
-    }}</pre>
+    <ConversationDetails
+      v-else-if="hasDraft"
+      :detail-id="`${proposal.id}:review-draft`"
+      :open="proposal.status === 'pending'"
+      class="edit-proposal-readable-preview"
+    >
+      <template #summary>{{ t("readProposal") }}</template>
+      <MarkdownContent :content="proposal.reviewDraft ?? ''" />
+    </ConversationDetails>
+    <ConversationDetails
+      v-else-if="proposal.proposedText && proposal.status === 'pending'"
+      :detail-id="`${proposal.id}:readable-proposal`"
+      :open="proposal.approvalMode === 'request-approval'"
+      class="edit-proposal-readable-preview"
+    >
+      <template #summary>{{ t("readProposal") }}</template>
+      <MarkdownContent :content="proposal.proposedText" />
+    </ConversationDetails>
     <AgentEditProposalDiff
-      v-else
+      v-if="!editing"
       :proposal="proposal"
-      :inline="variant === 'row'"
-      :expand="expandPendingDiff && proposal.status === 'pending'"
+      :inline="variant === 'row' && !proposal.proposedText"
+      :expand="
+        expandPendingDiff &&
+        proposal.status === 'pending' &&
+        !proposal.proposedText
+      "
     />
 
     <FusionLocalScanBadge
@@ -362,16 +383,29 @@ function discard(): void {
 </template>
 
 <style scoped>
-.review-draft {
-  max-height: 36vh;
+.edit-proposal-readable-preview {
+  max-height: 38vh;
+  margin: 8px 14px 0;
   overflow: auto;
-  padding: 12px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--theme-line-soft);
+  border-radius: 8px;
   color: var(--text-primary);
   background: var(--surface-main);
 }
+
+.edit-proposal-readable-preview :deep(.markdown-content) {
+  overflow-wrap: anywhere;
+}
+
+.edit-proposal-readable-preview :deep(.markdown-content > :first-child) {
+  margin-top: 0;
+}
+
+.edit-proposal-readable-preview :deep(.markdown-content > :last-child) {
+  margin-bottom: 0;
+}
+
 .long-proposal-impact {
   display: grid;
   gap: 6px;

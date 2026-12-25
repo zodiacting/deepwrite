@@ -69,6 +69,7 @@ export default {
   goToTargetFile: "跳转文件",
   valueLinesAddedValueLinesRemoved: "增加 {arg0} 行，删除 {arg1} 行",
   viewChanges: "查看差异",
+  readProposal: "阅读拟稿",
   thisDiffIsLargeSoOnlySomeChangesAre:
     "差异较大，仅显示部分变更；行数统计包含完整提案。",
   fileIdentityAndSourceContentHaveNotPassedValidation:

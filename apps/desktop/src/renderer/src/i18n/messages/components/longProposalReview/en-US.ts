@@ -71,6 +71,7 @@ export default {
   goToTargetFile: "Go to file",
   valueLinesAddedValueLinesRemoved: "{arg0} lines added, {arg1} lines removed",
   viewChanges: "View changes",
+  readProposal: "Read the proposed draft",
   thisDiffIsLargeSoOnlySomeChangesAre:
     "This diff is large, so only some changes are shown. Line counts cover the full proposal.",
   fileIdentityAndSourceContentHaveNotPassedValidation:

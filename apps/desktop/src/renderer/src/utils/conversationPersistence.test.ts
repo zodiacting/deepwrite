@@ -162,22 +162,17 @@ describe("conversation persistence adapter", () => {
   });
 
   it("forwards structured values without serialization", async () => {
-    const stored = snapshot(
-      "stored",
-      "placeholder",
-      "2026-09-01T00:00:00.000Z"
-    );
     const api = {
-      load: vi.fn(async () => stored),
+      load: vi.fn(async () => undefined),
       save: vi.fn(async () => undefined),
       remove: vi.fn(async () => undefined)
     };
     const adapter = createConversationPersistenceAdapter(api)!;
     const value = { conversations: [{ messages: ["占位内容"] }] };
 
-    await expect(adapter.load("conversation-history:test")).resolves.toEqual(
-      stored
-    );
+    await expect(
+      adapter.load("conversation-history:test")
+    ).resolves.toBeUndefined();
     await adapter.save("conversation-history:test", value);
     await adapter.remove!("conversation-history:test");
 

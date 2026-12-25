@@ -624,7 +624,7 @@ export async function writingEntrySmoke(input: {
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await new Promise((resolve) => requestAnimationFrame(resolve));
   };
-  // Independent sources. The only model turn here is an explicit send to the loopback fixture.
+  // Independent sources. Only explicit sends may reach the loopback fixture.
   const novel = { projectType: "long" as const, projectId: input.novel };
   const empty = await api.bookPlotFusion.getState({ book: novel });
   const novelRoot = await row(`long-book:${input.novel}`);
@@ -732,7 +732,7 @@ export async function writingEntrySmoke(input: {
         [
           ".fusion-settings-trigger",
           ".fusion-quick-actions .popup-select-trigger",
-          ".fusion-focus-toggle",
+          ".fusion-focus-toggle .popup-select-trigger",
           ".agent-activity-toggle",
           ".mode-option",
           ".conversation-history-control > button",
@@ -750,7 +750,7 @@ export async function writingEntrySmoke(input: {
     for (const button of controls) {
       const rect = button.getBoundingClientRect();
       const text = button.querySelector(
-        ".mode-copy strong, .fusion-quick-actions .popup-select-label"
+        ".mode-copy strong, .fusion-quick-actions .popup-select-label, .fusion-focus-toggle .popup-select-label"
       );
       if (
         !rect.width ||
@@ -866,7 +866,9 @@ export async function writingEntrySmoke(input: {
     const text = composer()?.value;
     return text?.includes("成书方案") &&
       hasScope(2) &&
-      document.querySelector('.fusion-focus-toggle[aria-checked="true"]') &&
+      document
+        .querySelector(".fusion-focus-toggle")
+        ?.textContent?.includes("全树参考") &&
       document
         .querySelector(".fusion-records .mode-option.is-active")
         ?.textContent?.includes("规划栏")
@@ -941,23 +943,103 @@ export async function writingEntrySmoke(input: {
       ?.textContent?.includes("讨债时发现欠条上有失踪伙计的签名")
   )
     throw new Error("Guide replaced the current conversation");
-  await commands("续纲与设定（1）");
+  // A second drop must not require opening a preview. The loopback also
+  // requests a cold read before returning the new plan.
+  const transfer = new DataTransfer();
+  const text = "丙书原文：账簿里夹着半张船票。";
+  transfer.setData(
+    "application/x-book-plot-fusion-block",
+    JSON.stringify({
+      kind: "source_block",
+      block: {
+        blockId: "novel_ticket",
+        title: "丙书查账",
+        summary: "查账",
+        charCount: text.length,
+        estimatedTokens: 8,
+        sourceRef: {
+          kind: "paste",
+          pasteId: "book_2",
+          title: "丙书查账",
+          chapterLabel: "第二章",
+          text
+        }
+      }
+    })
+  );
+  const end = await wait("novel drop target", () =>
+    document.querySelector(".fusion-root-end-drop")
+  );
+  end.dispatchEvent(
+    new DragEvent("drop", {
+      dataTransfer: transfer,
+      bubbles: true,
+      cancelable: true
+    })
+  );
+  await wait(
+    "new event in default full tree",
+    () =>
+      document
+        .querySelector(".fusion-focus-toggle")
+        ?.textContent?.includes("全树参考") &&
+      !document.querySelector(".draft-fusion-scope") &&
+      [...document.querySelectorAll(".fusion-outline-card")].some((el) =>
+        el.textContent?.includes("丙书查账")
+      )
+  );
+  const added = await api.bookPlotFusion.getState({ book: novel });
+  if (
+    added.revision !== seeded.revision + 1 ||
+    document.querySelector(".fusion-inspector-scroll")
+  )
+    throw new Error("Expected a single drop without opening the inspector");
+  await writeDraft("用刚拖入的事件继续规划，并核验原文。");
+  await click(
+    "",
+    ".fusion-conversation-panel .composer .send-button:not(.stop-button)"
+  );
+  await wait(
+    "second plan and verified tool result",
+    () =>
+      document
+        .querySelector(".fusion-conversation-panel")
+        ?.textContent?.includes("核验后续纲：沿船票追查伙计的去向") &&
+      !document.querySelector(".fusion-conversation-panel .stop-button")
+  );
+  const scopeTrigger = ".fusion-focus-toggle .popup-select-trigger";
+  const focusDraft = "先看第二件的衔接";
+  await writeDraft(focusDraft);
+  await click("全树参考", scopeTrigger);
+  await click("02 乙书寻人", ".popup-select-menu .popup-select-option");
+  await wait("explicit focus on one event", () => hasScope(1));
+  await click("重点 1 件", scopeTrigger);
+  await click("全树参考", ".popup-select-menu .popup-select-option");
+  await wait(
+    "live full tree without changing draft",
+    () =>
+      !document.querySelector(".draft-fusion-scope") &&
+      composer()?.value === focusDraft
+  );
+  await writeDraft("");
+  await commands("续纲与设定（2）");
   await wait(
     "novel continuation only",
     () =>
-      hasScope(1) &&
+      hasScope(2) &&
+      composer()?.value.includes("丙书查账") &&
       composer()?.value.includes("乙书寻人") &&
       !composer()?.value.includes("甲书追债")
   );
   if (
     (await api.bookPlotFusion.getState({ book: novel })).revision !==
-    seeded.revision
+    added.revision
   )
     throw new Error("Planning changed the novel tree");
   await click("返回");
   await wait(
     "back from novel continuation",
-    () => !document.querySelector(".book-plot-fusion-workspace") && hasScope(1)
+    () => !document.querySelector(".book-plot-fusion-workspace") && hasScope(2)
   );
   const plan = await add(1, 8);
   const extended = await add(9, 11);
@@ -1241,7 +1323,8 @@ export async function writingEntrySmoke(input: {
     fusionToolbarHeight,
     guideReopenedInChat: true,
     novelPlanSources: 2,
-    novelContinuationEvents: 1,
+    fullTreeDropReadBack: true,
+    novelContinuationEvents: 2,
     originalScreenplay: true,
     returns: 7,
     treeToFusion: true,

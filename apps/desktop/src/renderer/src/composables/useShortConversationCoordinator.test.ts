@@ -140,6 +140,27 @@ function createHarness(
   overrides: Partial<ShortConversationCoordinatorOptions> = {}
 ) {
   const conversation = controllerFixture();
+  const roleConversations = new Map<
+    "planning" | "drafting" | "review",
+    ReturnType<typeof controllerFixture>
+  >();
+  roleConversations.set("planning", conversation);
+  conversation.controller.conversationRole.value = "planning";
+  function conversationForScope(scope?: string) {
+    const role = scope?.split(":").at(-1);
+    if (role !== "planning" && role !== "drafting" && role !== "review")
+      return conversation.controller;
+    let roleConversation = roleConversations.get(role);
+    if (!roleConversation) {
+      roleConversation = controllerFixture();
+      roleConversation.controller.conversationRole.value = role;
+      roleConversation.sessionId.value = `session-${role}`;
+      roleConversation.draft.value = "";
+      roleConversation.messages.value = [];
+      roleConversations.set(role, roleConversation);
+    }
+    return roleConversation.controller;
+  }
   const selectedResourceId = ref("document-one");
   const activeCreationResourceId = ref("document-one");
   const activeDocument = shallowRef(workspaceDocument());
@@ -159,7 +180,7 @@ function createHarness(
   const clearEditorSelectionReferences = vi.fn();
   const options: ShortConversationCoordinatorOptions = {
     runtime: {
-      conversationForKey: vi.fn(() => conversation.controller),
+      conversationForKey: vi.fn((_key, scope) => conversationForScope(scope)),
       synchronizeSessionModelSelection: vi.fn(),
       synchronizeRunPreferences: vi.fn()
     },
@@ -209,6 +230,8 @@ function createHarness(
     activeDocument,
     clearEditorSelectionReferences,
     conversation,
+    roleConversations,
+    conversationForScope,
     coordinator,
     ensureDocumentsLoaded,
     hydratedCatalogSnapshot,
@@ -233,7 +256,8 @@ describe("useShortConversationCoordinator", () => {
       const h = createHarness();
       h.activeDocument.value = workspaceDocument({ workspaceType });
       const scope = vi.fn(() => true);
-      const { controller } = h.conversation;
+      const controller = h.coordinator.activeConversation.value;
+      controller.draft.value = "";
       await h.coordinator.prepareWorkflowPrompt({
         prompt: "续写大纲",
         role: "planning",
@@ -257,16 +281,9 @@ describe("useShortConversationCoordinator", () => {
 
   it("restores an existing role without overwriting its draft or taking a stale scope", async () => {
     const h = createHarness();
-    const { controller } = h.conversation;
-    Object.assign(controller, {
-      history: ref([{ sessionId: "known", conversationRole: "drafting" }])
-    });
-    h.conversation.selectConversation.mockImplementation((id) => {
-      controller.sessionId.value = id;
-      controller.conversationRole.value = "drafting";
-      controller.draft.value = "作者的正文";
-      return true;
-    });
+    const controller = h.conversationForScope("book:book-one:drafting");
+    controller.sessionId.value = "known";
+    controller.draft.value = "作者的正文";
     const scope = vi.fn(() => true);
     await h.coordinator.prepareWorkflowPrompt({
       prompt: "别合并我",
@@ -274,7 +291,7 @@ describe("useShortConversationCoordinator", () => {
       prepareScope: scope,
       appendToActiveDraft: true
     });
-    expect(h.conversation.selectConversation).toHaveBeenCalledWith("known");
+    expect(h.coordinator.activeConversation.value).toBe(controller);
     expect(controller.draft.value).toBe("作者的正文");
     expect(scope).not.toHaveBeenCalled();
     expect(controller.newConversation).not.toHaveBeenCalled();
@@ -288,21 +305,14 @@ describe("useShortConversationCoordinator", () => {
     await h.coordinator.dispose();
   });
 
-  it("does not relabel legacy history when busy, vetoed, or outside a writing book", async () => {
+  it("switches independent roles while busy and keeps tabs unavailable outside writing books", async () => {
     const h = createHarness();
-    const { controller } = h.conversation;
-    h.options.edits.acceptingWorkspaceIds.value.add("book-one");
-    expect(await h.coordinator.openRoleConversation("planning")).toBe(false);
-    h.options.edits.acceptingWorkspaceIds.value.clear();
+    const controller = h.coordinator.activeConversation.value;
     h.conversation.isBusy.value = true;
-    expect(await h.coordinator.openRoleConversation("drafting")).toBe(false);
-    h.conversation.isBusy.value = false;
-    h.conversation.newConversation.mockImplementationOnce(() => {});
-    expect(await h.coordinator.openRoleConversation("drafting")).toBe(false);
+    expect(await h.coordinator.openRoleConversation("drafting")).toBe(true);
+    expect(h.coordinator.activeConversation.value).not.toBe(controller);
     h.activeDocument.value = workspaceDocument({ domain: "material" });
     expect(await h.coordinator.openRoleConversation("planning")).toBe(false);
-    expect(controller.conversationRole.value).toBe("auto");
-    expect(controller.draft.value).toBe("请继续写");
     await h.coordinator.dispose();
   });
 
@@ -549,7 +559,9 @@ describe("useShortConversationCoordinator", () => {
     const first = test.coordinator.sendMessage();
     await test.coordinator.sendMessage();
 
-    expect(test.ensureDocumentsLoaded).toHaveBeenCalledOnce();
+    await vi.waitFor(() =>
+      expect(test.ensureDocumentsLoaded).toHaveBeenCalledOnce()
+    );
     expect(test.notifications.info).toHaveBeenCalledWith(
       "正在准备上一条消息，请稍候。"
     );

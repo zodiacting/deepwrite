@@ -9,7 +9,7 @@ import {
   settleBindings,
   useBindingInteractions
 } from "../../components/bookBindings.test-support";
-import { block, node, state } from "./fusion.test-support";
+import { block, node, referenceBlock, state } from "./fusion.test-support";
 import { getActiveFusionDrag } from "./plotFusionDrag";
 import { getBookPlotFusionFocus } from "./focus";
 import { fusionWidths } from "./useFusionColumns";
@@ -21,7 +21,7 @@ import LongPlanningActions from "../../components/LongPlanningActions.vue";
 import BookPlotFusionWorkspace from "./BookPlotFusionWorkspace.vue";
 
 const render = useBindingInteractions();
-const source = block("new", "归途");
+const source = referenceBlock("new", "归途");
 async function workspace(
   projectType: "long" | "short" | "script" = "long",
   withLinkedTarget: boolean | "all" = false,
@@ -64,7 +64,8 @@ async function workspace(
       { kind: "decomposition", id: "job", title: "事件集" }
     ]),
     listDecompositionBlocks: async () => [source, current.blocks.a],
-    previewBlock: async () => ({ text: "只读原文" })
+    prefetchReferenceBlocks: vi.fn(async () => ({})),
+    previewBlock: vi.fn(async () => ({ text: "只读原文" }))
   };
   Object.assign(window, { maomaoxiezuo: { bookPlotFusion: api } });
   vi.stubGlobal("Document", EventTarget);
@@ -358,28 +359,17 @@ describe("persistent three-column workspace", () => {
       "node_10",
       "node_11"
     ]);
-    await activate(ui.one("fusion-focus-toggle"));
-    await settleBindings();
-    expect(getBookPlotFusionFocus(book)?.focusedNodeIds).toHaveLength(12);
+    await ui.choose(ui.root, "指定重点", "全树参考");
+    expect(getBookPlotFusionFocus(book)).toEqual({ view: "fusion" });
+    expect(ui.draftScope.value).toBeUndefined();
+    expect(ui.input.props.value).toBe(prompt);
   });
 
-  it("drops the former book’s full-tree scope when the same workspace switches books", async () => {
+  it("drops the former book’s explicit focus when the same workspace switches books", async () => {
     const ui = await workspace("script");
     const old = { projectType: "script" as const, projectId: "sandbox" };
-    await activate(
-      ui
-        .nodes()
-        .find(
-          (n) =>
-            n.props.role === "switch" &&
-            String(n.props.class).includes("fusion") &&
-            bindingText(n).includes("聚焦")
-        )!
-    );
-    await settleBindings();
-    expect(getBookPlotFusionFocus(old)?.focusedNodeIds?.length).toBeGreaterThan(
-      0
-    );
+    await ui.choose(ui.root, "指定重点", "01 根节点");
+    expect(getBookPlotFusionFocus(old)?.focusedNodeIds).toEqual(["n-a"]);
     ui.projectId.value = "next";
     await settleBindings();
     expect(getBookPlotFusionFocus(old)).toBeUndefined();
@@ -452,10 +442,7 @@ describe("persistent three-column workspace", () => {
       expect(selectedResourceId.value).toBe(selectedBefore);
       expect(
         getBookPlotFusionFocus({ projectType, projectId: "sandbox" })
-      ).toEqual({
-        view: "fusion",
-        focusedNodeIds: ["n-a"]
-      });
+      ).toEqual({ view: "fusion" });
       await activate(
         one("fusion-middle-tabs").children.find((n) => n.tag === "button")!
       );
@@ -529,6 +516,91 @@ describe("persistent three-column workspace", () => {
       expect(api.getState).toHaveBeenCalledOnce();
     }
   );
+  it.each(["short", "script", "long"] as const)(
+    "references the latest %s tree until the author explicitly pins a focus, independent of previews",
+    async (projectType) => {
+      const ui = await workspace(projectType);
+      const book = { projectType, projectId: "sandbox" };
+      const toggle = ui.one("fusion-focus-toggle");
+      expect(bindingText(toggle)).toContain("全树参考");
+      expect(toggle.props.title).toContain("新拖入");
+      expect(getBookPlotFusionFocus(book)).toEqual({ view: "fusion" });
+      await activate(ui.one("fusion-outline-card"));
+      await settleBindings();
+      expect(getBookPlotFusionFocus(book)).toEqual({ view: "fusion" });
+      await ui.choose(ui.root, "指定重点", "01 根节点");
+      expect(ui.draftScope.value).toEqual({
+        book,
+        fullTree: false,
+        revision: 1,
+        nodeIds: ["n-a"]
+      });
+      expect(bindingText(toggle)).toContain("重点 1 件");
+      expect(toggle.props.title).toContain("根节点");
+      await activate(
+        ui.nodes().find((n) => n.props["aria-label"] === "下一节点")!
+      );
+      await settleBindings();
+      expect(bindingText(ui.one("fusion-inspector-scroll"))).toContain(
+        "子节点"
+      );
+      expect(getBookPlotFusionFocus(book)?.focusedNodeIds).toEqual(["n-a"]);
+      await ui.choose(ui.root, "指定重点", "全树参考");
+      expect(getBookPlotFusionFocus(book)).toEqual({ view: "fusion" });
+      expect(ui.input.props.value).toBe("未发送");
+      await ui.choose(ui.root, "指定重点", "01.1 子节点");
+      expect(getBookPlotFusionFocus(book)?.focusedNodeIds).toEqual(["n-b"]);
+      ui.draftScope.value = undefined;
+      await settleBindings();
+      expect(bindingText(toggle)).toContain("全树参考");
+      expect(getBookPlotFusionFocus(book)).toEqual({ view: "fusion" });
+      expect(ui.api.updateState).not.toHaveBeenCalled();
+    }
+  );
+  it("only offers enabled events and keeps an explicit reference pinned across drops until reset", async () => {
+    const ui = await workspace();
+    const current = ui.current();
+    current.tree[1]!.enabled = false;
+    ui.projectId.value = "pinned";
+    await settleBindings();
+    const book = { projectType: "long" as const, projectId: "pinned" };
+    await activate(
+      ui.nodes().find((n) => n.props["aria-label"] === "指定重点")!
+    );
+    await settleBindings();
+    expect(
+      ui
+        .nodes()
+        .filter((n) => n.props.role === "option")
+        .map(bindingText)
+    ).toEqual(["全树参考", "01 根节点"]);
+    await activate(bindingButton(ui.body, "01 根节点"));
+    await settleBindings();
+    const original = ui.draftScope.value;
+    expect(original?.nodeIds).toEqual(["n-a"]);
+    const row = ui.one("fusion-outline-row");
+    activate(ui.one("fusion-source-card"), "onDragstart");
+    await activate(row, "onDrop", { currentTarget: row, clientY: 38 });
+    await settleBindings();
+    expect(ui.current().revision).toBe(current.revision + 1);
+    expect(ui.draftScope.value).toBe(original);
+    expect(getBookPlotFusionFocus(book)?.focusedNodeIds).toEqual(["n-a"]);
+    await ui.choose(ui.root, "指定重点", "全树参考");
+    expect(getBookPlotFusionFocus(book)).toEqual({ view: "fusion" });
+    expect(ui.input.props.value).toBe("未发送");
+  });
+  it("pins a card request to its node but never overwrites an existing draft reference", async () => {
+    const ui = await workspace();
+    await activate(ui.one("fusion-outline-card"));
+    await activate(bindingButton(ui.root, "卡片映射"));
+    const create = bindingButton(ui.root, "由此节点生成作品卡片");
+    await activate(create);
+    expect(ui.draftScope.value?.nodeIds).toEqual(["n-a"]);
+    await ui.choose(ui.root, "指定重点", "01.1 子节点");
+    await activate(create);
+    expect(ui.draftScope.value?.nodeIds).toEqual(["n-b"]);
+    expect(ui.api.updateState).not.toHaveBeenCalled();
+  });
   it("enlarges the inspector text without another read and returns to the same inspector", async () => {
     const { one, all, api } = await workspace();
     const preview = vi.spyOn(api, "previewBlock");
@@ -582,10 +654,15 @@ describe("persistent three-column workspace", () => {
     });
     expect(all("fusion-inspector-scroll")).toHaveLength(0);
     expect(all("is-pulsing")).toHaveLength(1);
+    expect(api.prefetchReferenceBlocks).toHaveBeenCalledWith({
+      blocks: [source.sourceRef]
+    });
+    expect(api.previewBlock).not.toHaveBeenCalled();
     await drop(3);
     await drop(5);
     expect(current().tree).toHaveLength(3);
     expect(api.updateState).toHaveBeenCalledTimes(2);
+    expect(api.prefetchReferenceBlocks).toHaveBeenCalledOnce();
     await activate(bindingButton(one("fusion-source-card"), "已在树中 · 定位"));
     expect(bindingText(one("fusion-inspector-scroll"))).toContain("归途");
   });

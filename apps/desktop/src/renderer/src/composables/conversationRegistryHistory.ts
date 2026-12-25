@@ -1,13 +1,21 @@
-import type { ConversationHistoryApi } from "@maomaoxiezuo/contracts";
+import type {
+  ConversationHistoryApi,
+  LongConversationRole
+} from "@maomaoxiezuo/contracts";
 import { loadConversationHistoryRecord } from "../utils/conversationHistoryRecordLoader";
-import { listConversationHistoryIndex } from "../utils/conversationHistoryIndex";
+import {
+  conversationHistoryItem,
+  listConversationHistoryIndex,
+  withHistoryDates
+} from "../utils/conversationHistoryIndex";
 import type { UseAgentConversationOptions } from "./useAgentConversation";
 
 type Management = NonNullable<UseAgentConversationOptions["historyManagement"]>;
 
 export function createConversationRegistryHistory(
   api: ConversationHistoryApi,
-  key: string
+  key: string,
+  role?: Exclude<LongConversationRole, "auto">
 ) {
   // Management is opened by the user; restoring the active conversation needs
   // only the paginated reader, not deletion receipts and recovery orchestration.
@@ -37,15 +45,49 @@ export function createConversationRegistryHistory(
   };
   async function initialHistory(fallbackSessionId: string) {
     const index = await listConversationHistoryIndex(api, key);
-    const activeSessionId = index.items.some(
-      (item) => item.sessionId === index.activeSessionId
-    )
-      ? index.activeSessionId!
-      : (index.items[0]?.sessionId ?? fallbackSessionId);
-    const active = index.items.length
+    const items = role
+      ? index.items.filter(
+          (item) =>
+            item.conversationRole === role ||
+            (role === "planning" && item.conversationRole === "auto")
+        )
+      : index.items;
+    if (role && index.activeSessionId) {
+      const activeSession = await api.session({
+        key,
+        sessionId: index.activeSessionId,
+        maxBytes: 64 * 1024
+      });
+      const activeRole = activeSession?.metadata.conversationRole;
+      if (
+        activeSession &&
+        !activeSession.deleted &&
+        (activeRole === role ||
+          (role === "planning" && activeRole === "auto")) &&
+        !items.some(({ sessionId }) => sessionId === activeSession.sessionId)
+      ) {
+        items.push(
+          conversationHistoryItem(
+            await withHistoryDates(api, key, activeSession),
+            activeSession.sessionId
+          )
+        );
+        items.sort(
+          (left, right) =>
+            Date.parse(right.updatedAt) - Date.parse(left.updatedAt)
+        );
+      }
+    }
+    const activeSessionId = items[0]?.sessionId ?? fallbackSessionId;
+    const active = items.length
       ? await loadConversationHistoryRecord(api, key, activeSessionId)
       : undefined;
-    return { ...index, activeSessionId, ...(active ? { active } : {}) };
+    return {
+      ...index,
+      activeSessionId,
+      items,
+      ...(active ? { active } : {})
+    };
   }
   return { hooks, initialHistory };
 }

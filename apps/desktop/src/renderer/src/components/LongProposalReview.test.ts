@@ -49,6 +49,10 @@ describe("LongProposalReview content file cards", () => {
     expect(source).toContain(
       '<header v-if="!rowBody" class="edit-proposal-header">'
     );
+    expect(source).toContain(
+      'class="long-proposal-readable-preview is-inline"'
+    );
+    expect(source).toContain('v-if="showsContentDiff(item)"');
   });
 
   it("uses the existing text-edit card surface for every Markdown proposal", () => {
@@ -75,6 +79,10 @@ describe("LongProposalReview content file cards", () => {
     expect(source).not.toContain("worldbuilding-file-card");
     expect(source).not.toContain("查看提交内容");
     expect(source).toContain("contentProposalDiffStats(item)");
+    expect(source).toContain("long-proposal-readable-preview");
+    expect(source).toContain(
+      '<MarkdownContent :content="card.file.afterText" />'
+    );
     expect(source).toContain("automaticallyApprovedAndSavedToLocalMarkdown");
     expect(source).toContain("acceptToApplyToTheCorrespondingMarkdownFilesAnd");
     expect(source).not.toContain("重试接受并保存");
@@ -127,9 +135,7 @@ describe("LongProposalReview content file cards", () => {
     );
     expect(impactDetailsSource).toContain("showReviewedContent");
     expect(impactDetailsSource).toContain(':open="showReviewedContent"');
-    expect(source).toContain(
-      ":open=\"item.approvalMode === 'request-approval'\""
-    );
+    expect(source).toContain("item.approvalMode === 'request-approval'");
     expect(impactDetailsSource).toContain("preview.ledgerRecordEdits.length");
     expect(impactDetailsSource).toContain(
       "continuityLedgerRecordImpactMessage"

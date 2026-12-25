@@ -292,8 +292,9 @@ describe("AgentConversation webnovel starter", () => {
     expect(emit).not.toHaveBeenCalledWith("newConversation", "drafting");
   });
 
-  it("keeps the drafting tab selected and blocks switching during generation", () => {
+  it("keeps role tabs switchable while a response is running", async () => {
     const view = mount({ conversationRole: "drafting", responding: true });
+    const emit = vi.spyOn(view.vm.$, "emit");
     const tabs = view
       .nodes()
       .filter((node) => node.props["aria-pressed"] !== undefined);
@@ -301,7 +302,9 @@ describe("AgentConversation webnovel starter", () => {
       false,
       true
     ]);
-    expect(tabs.every((node) => node.props.disabled)).toBe(true);
+    expect(tabs.every((node) => !node.props.disabled)).toBe(true);
+    await activate(tabs[0]!);
+    expect(emit).toHaveBeenCalledWith("openRoleConversation", "planning");
   });
 
   it("does not add long-form tabs to ordinary or short-form conversations", () => {

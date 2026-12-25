@@ -1,5 +1,21 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+## 2026-12-25 规划与正文独立并行会话（v2.3.5 后本地工作树，未发布）
+
+- **任务契约**：让规划 AI 与正文 AI 在同一作品上下文中分别运行；用户生成期间可以切栏，第一章正文进行时可直接规划第五章。不改模型、作品写入审批或提案授权，不引入依赖。
+- **调研与取舍**：复核 Vue 官方[状态管理](https://vuejs.org/guide/scaling-up/state-management.html)与[Composable](https://vuejs.org/guide/reusability/composables.html)指南，并沿用本项目已有控制器注册表、会话历史增量存储和 run/session 提案路由。单控制器加锁无法支持两个同时运行；只移除 UI 禁用会混用会话草稿、历史和运行状态。最终按角色隔离控制器/key，在同一作品历史 owner 下筛选各自记录，不加第二套存储/状态框架。
+- **实现边界**：规划、正文及短篇/剧本规划/正文使用独立控制器、草稿、session 运行和偏好；同作品上下文及持久化历史 API 保持原样，旧 `auto` 历史兼容归入规划。共享写入准备阶段串行，但模型生成按角色并行；事件仍依 session/run 匹配提案。长篇 drafting 辅助入口改为角色 key。
+- **验证**：角色 key 与旧历史筛选、空消息草稿历史索引、切栏期间并行长篇运行、短篇/剧本角色隔离及标签可操作回归通过。`pnpm typecheck`、Renderer boundary、i18n、定向 ESLint 及完整 `pnpm build` 通过；本轮 `pnpm test` 已启动并暴露多类既有失败，随后在磁盘集长时间无进展后中止，未形成整仓全绿结论。构建反映包含同期其他本地增量的完整工作树，不是安装包。
+- **人工体验与回退**：需由作者用实际长篇连续体验“第一章执笔同时规划第五章”，检查切栏响应、流式更新、草稿和审批是否自然；代码验证不能代替该 Gate。回退仅撤角色 key/筛选/隔离运行、可切标签和对应测试；不得删除共同历史、已有草稿、消息、提案或会话存储。
+
+## 2026-12-25 智能融梗：默认全树参考、二次入树后直接规划与按需回读（v2.3.5 后本地工作树，未发布）
+
+- **契约**：长篇、短篇和剧本在同一创作会话追加事件，无须逐个点开或手动切换全树；保留草稿和明确选区、原文策略、预算、账号授权与提案审批。仅改桌面现有路径，不新增 IPC、依赖或原文文件，不改作品格式。见[融梗规格 §5.1](docs/创作空间原生智能融梗-执行规格.md)及 [Web 基线](docs/migration/web-migration-checklist.md)。
+- **排查与取舍**：对照 MDN 的 `async function`、`??` 语义与 Electron IPC 分层，`handleBookIdentitySubmission` 必须先等待空结果，再尝试 Main 融梗读取，否则命令误落 Core。对照 TanStack Query 预取模式，复用已有官方库加密缓存和在途请求，不另引客户端查询库。只在 Core 确认入树后预取新官方块，失败可按需重试；后台下载可能增加流量，不阻塞下一次保存。
+- **范围**：对照 [Vue 计算属性](https://vuejs.org/guide/essentials/computed.html)与 [WAI-ARIA 选择模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)，复用 `PopupSelect`、草稿引用与原有版本校验，不增加控件库。默认「全树参考」在 Main 发送时读取最新启用节点，不传全量重点 ID，避免把参考误作审批关联。浏览节点和关联文稿不改范围；从菜单指定重点、使用成书或续纲指令才按明确草稿范围处理。大树可能增加上下文消耗，沿用原文开关、70% 预算、提示和按需回读。普通写作视图不变。
+- **验证**：新增用例修复前 4 项失败；修复并改为默认全树后，26 个文件 248 项定向测试通过，覆盖真实素材架拖放、连续保存、批量/冲突、跨章缓存复用、上下文范围与工具授权。以发布基线 `c9bf53b9` 只叠加本次改动，隔离 evaluation `electron-smoke.mjs --decomposition-only` 通过。修复 760px 宽度下菜单挤出素材架按钮；回归 14/24px 字号与 480–1170px 的七档宽度、指定重点后恢复全树且保留文字、续纲仅引用待规划的两件。含同期会话改动的工作树快照在较早的剧本交接第 6 步停止；另用临时测试入口单跑该快照的长篇规划段通过（2 次发送、1 次工具结果），回环模型在第二次规划收到新增正文，并通过实际工具响应核对正文与哈希。`typecheck`、普通构建与 `smoke:renderer`、定向 ESLint/Prettier、Renderer 边界、i18n 与 `git diff --check` 通过。
+- **人工验收与回退**：真实账号下用官方跨章事件连续拖入、直接续规划，确认全树参考、手动指定重点与新旧情节衔接。自动化未使用真实账号或付费模型。按需撤销本次预取、范围菜单、前缀选择、分发及配套提示与测试，不动已有作品、会话和缓存格式。
+
 ## 2026-12-25 剧情树与智能融梗：对话中常驻创作指令（v2.3.4 后本地工作树，未发布）
 
 - **契约**：只收敛作品剧情树和智能融梗的顶部，聊天后仍能使用方案和续纲，保留作者未发内容、已有记录与手动确认。普通开书不变，不动拆书、模型服务、作品格式和已安装软件。详见[创作指令与范围](docs/创作空间原生智能融梗-执行规格.md#fusion-continuation)、[三栏顶栏](docs/智能融梗工作台-三栏空间与直拖重构-执行规格.md#fusion-one-row)及 [Web 基线](docs/migration/web-migration-checklist.md)。
@@ -2390,3 +2406,17 @@ M vitest.config.ts
 - 剧情树单行顶栏、会话内创作指令与续纲、融梗规划嵌入工作流。类型检查、Renderer 边界、本地化检查通过；4 个定向测试文件共 57 项通过。
 - 生产构建与 Renderer 预算通过：strict initial 182,721 B raw / 70,160 B gzip；app-ready JS 1,436,490 B raw / 457,543 B gzip；语言数据 957,142 B raw / 290,818 B gzip；合计 2,393,632 B raw。安装包内容 459 项审计通过，sourceDigest `06c56ee60e4cb199a0c33adb1f3bb6a81c7594276b4598f14b263a8b47e4077f`。
 - Windows x64 NSIS 安装包 108,595,348 B，SHA-256 `1e8b6f45a219927326e7ebd1c0a95baaf8918543e85a01756ed37189b77c732a`；安装包、blockmap、latest.yml、releases.json、update.json 已上传 COS，发布工具验证通过。macOS cross-build 不等于 Windows 实机安装验证，需人工连续体验 Gate。
+
+## 2026-12-25 写入审批可读性与逐项处理（v2.3.5 后本地增量，未发布）
+
+- **问题**：暂停审批卡只在底部提供整批接受/拒绝；单项提案卡的 Markdown 行差异用代码样式呈现，作者难以读懂候选正文。
+- **选择**：复用安全 `MarkdownContent`、现有 proposal payload、`AgentEditProposalDiff` 与 `reviewEdit` 回路，不引入 UI/Markdown/diff 依赖，不新增存储或 IPC。每个可审提案在暂停卡中独立展开，先显示实际拟稿 Markdown、摘要和精确差异（次级折叠），并能单项接受或拒绝；批量操作保留为次级可选捷径。普通提案卡和长篇内容提案默认突出阅读稿，精确行差异不再抢占正文。
+- **边界**：不让模型生成的摘要代替真实候选文本；该做法只覆盖文本/Markdown 提案。结构化作品数据仍需要按领域展示，遇到无法解释的原始载荷不能假称已可读。任何接受仍由作者显式触发并遵循原版本校验及 Core 回执。
+- **验证**：审批相关 5 个定向 Vitest 文件 55/55 通过；审批卡增加真实 Vue 渲染交互回归：展开后能读到完整拟稿而非差异代码，实测手改后单项接受及另一项单独拒绝都携带正确 proposal ID 和编辑文本；原有 SSR 还验证单项不暴露“只能全部接受”、多项才提供批量入口。另修正长篇工作台创建对话框的过期源码断言，并补足 standard / 模板融梗模式路由行为测试；设备同步测试同时核验保留的内置「大纲」阶段；官方模型存储测试为导入期创建的 AuthService 单例补充隔离临时 userData 路径，定向通过。当前全部 24 个本地改动测试文件，311/311 通过；其中审批与剧本续写核心回归最新一轮 65/65，规划/正文角色会话隔离回归 92/92。`pnpm typecheck`、改动文件 ESLint、Prettier、`pnpm lint:i18n`、Renderer boundary、`git diff --check`、`pnpm build` 与 Renderer 预算通过。构建实测 strict initial 182,721 B raw / 70,165 B gzip；app-ready JS 1,439,460 B raw / 458,626 B gzip；语言数据 958,264 B raw / 291,252 B gzip；总计 2,397,724 B raw。数字覆盖同期工作树，不单独归因此改动；源码未发布。本轮整仓 `pnpm test` 已实际启动，先出现多类失败（包括 `App.performance.test.ts` 的既存 WorkspaceShell 行数门槛和若干运行时/源码断言），进入磁盘集后长时间无进展，主动中止；不能把这些失败证明为基线，也不能以中止结果声称整仓通过。此前至少 4 个具体问题（旧源文本断言、设备同步断言、长篇入口断言、官方模型存储 Mock）已单独修复并通过。已知 `App.performance.test.ts` 还因 `WorkspaceShell.vue` 约 4,365 行超过 2,800 行检查而失败；这是既存大文件架构问题，本轮不扩大拆分冒险。作者仍需在真实工作区连续验收长稿滚动、直接手改保存、逐项拒绝/接受、对话要求修改及切栏恢复。
+
+
+## 2026-12-25 Windows x64 stable `v2.3.6` 发布记录
+
+- 角色会话/历史隔离、审批候选可读与编辑、融梗回读/范围刷新、剧本改编分批续写。类型、Renderer 边界、本地化检查通过；24 个定向测试文件共 311 项通过。
+- 生产构建与 Renderer 预算通过：strict initial 182,721 B raw / 70,165 B gzip；app-ready JS 1,439,460 B raw / 458,626 B gzip；语言数据 958,264 B raw / 291,252 B gzip；合计 2,397,724 B raw。包内 459 项校验通过，sourceDigest `e7b3dd966924de6d16c2618353cd8a2c198d52bf64fbafc0924f2437c8f449c6`。
+- Windows x64 NSIS 安装包 108,598,780 B，SHA-256 `1f4cbca6f724b1e408a4798144d78babd1385f540b81bfd73b0000dc399173e6`；安装包、blockmap、latest.yml、releases.json、update.json 已上传并逐文件公网回读一致。macOS cross-build 不等于 Windows 实机安装验证，需人工连续体验 Gate。

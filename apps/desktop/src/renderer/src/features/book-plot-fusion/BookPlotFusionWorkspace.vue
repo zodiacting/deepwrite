@@ -16,6 +16,9 @@ import type {
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../../i18n";
 import AppIcon from "../../components/AppIcon.vue";
+import PopupSelect, {
+  type PopupSelectValue
+} from "../../components/PopupSelect.vue";
 import WorkspaceFeatureFrame from "../../components/WorkspaceFeatureFrame.vue";
 import { uiMessage } from "../../ui-feedback";
 import { useBookPlotFusion } from "./useBookPlotFusion";
@@ -25,7 +28,7 @@ import {
   getActiveFusionDrag,
   readFusionDragPayload
 } from "./plotFusionDrag";
-import type { FusionDropTarget } from "./plotFusionTree";
+import { outlineRows, type FusionDropTarget } from "./plotFusionTree";
 import {
   fusionBookGuideKey,
   type FusionBook,
@@ -108,7 +111,6 @@ const compare = ref(false);
 const inspecting = ref(false);
 const prefixWarning = ref<string | undefined>();
 const reference = shallowRef<PlotFusionBlock | null>(null);
-const manualFullTree = ref(false);
 const pinned = computed(() => {
   const scope = props.draftScope?.value;
   return scope?.book.projectId === props.book.projectId &&
@@ -116,19 +118,30 @@ const pinned = computed(() => {
     ? scope
     : undefined;
 });
-const fullTree = computed(() => pinned.value?.fullTree ?? manualFullTree.value);
-const continuationIds = computed(() => pinned.value?.nodeIds ?? []);
+const fullTree = computed(() => pinned.value?.fullTree ?? true);
 const scopeLabel = computed(() =>
-  continuationIds.value.length && !fullTree.value
-    ? t("continueScope", { count: continuationIds.value.length })
-    : t(fullTree.value ? "sendFullTreeOn" : "sendFullTreeOff")
+  fullTree.value
+    ? t("fullTreeReference")
+    : t("continueScope", { count: pinned.value?.nodeIds.length ?? 0 })
 );
-watch(
-  () => props.sessionId,
-  () => {
-    manualFullTree.value = false;
-  }
-);
+const scopeOptions = computed(() => {
+  const current = state.value;
+  const group = { key: "focus", label: t("chooseFocus") };
+  return [
+    { value: 0, label: t("fullTreeReference") },
+    ...outlineRows(current?.tree ?? []).flatMap(({ node, number }) => {
+      const title = current?.blocks[node.blockId]?.title;
+      return node.enabled && title
+        ? [{ value: node.nodeId, label: `${number} ${title}`, group }]
+        : [];
+    })
+  ];
+});
+function chooseScope(value: PopupSelectValue) {
+  if (value === 0) {
+    if (pinned.value && props.draftScope) props.draftScope.value = undefined;
+  } else if (typeof value === "string") pinScope([value], false);
+}
 function pinScope(ids: string[], all: boolean) {
   if (!props.draftScope || !state.value || !ids.length) return;
   const { projectId, projectType } = props.book;
@@ -184,13 +197,6 @@ if (props.book.projectType === "long") {
     }
   });
 }
-function toggleScope() {
-  const next = !fullTree.value;
-  if (pinned.value && props.draftScope) {
-    if (next) pinScope(enabledIds(), true);
-    else props.draftScope.value = undefined;
-  } else manualFullTree.value = next;
-}
 const drawerTarget = computed(() =>
   props.editorOpen ? (props.editorTarget ?? null) : null
 );
@@ -236,7 +242,6 @@ function handleWorkflowAction(action: PlotFusionWorkflowAction) {
     // a different tree or a conversation that has left this workspace.
     prepareScope() {
       if (!conversation.value || source !== state.value) return false;
-      manualFullTree.value = false;
       const ids = action.fullTree ? enabledIds() : action.focusedNodeIds;
       if (ids?.length) pinScope(ids, action.fullTree);
       void nextTick(() =>
@@ -285,7 +290,6 @@ watch(
         projectType: oldType,
         projectId: oldId
       });
-      manualFullTree.value = false;
       prefixWarning.value = undefined;
       showMapping(false);
       endDrag();
@@ -298,41 +302,30 @@ onBeforeUnmount(() => {
   endDrag();
   clearBookPlotFusionFocusIntent(props.book);
 });
+const scopeHint = computed(() => {
+  const scope = pinned.value;
+  if (!scope) return t("sendAllHint");
+  if (scope.fullTree) return t("sendPinnedTreeHint");
+  const ids = scope.nodeIds;
+  const node =
+    ids.length === 1 && nodes.value.find((item) => item.nodeId === ids[0]);
+  const title = node && state.value?.blocks[node.blockId]?.title;
+  return t("sendFocusHint", { scope: title || scopeLabel.value });
+});
+// Only explicit draft references carry IDs. Browsing nodes or opening the
+// linked editor never narrows the live tree resolved by Main at send time.
 watch(
-  [
-    () => props.book.projectType,
-    () => props.book.projectId,
-    nodes,
-    selectedNodeId,
-    fullTree,
-    continuationIds,
-    drawerTarget
-  ],
+  [() => props.book.projectType, () => props.book.projectId, pinned],
   () => {
-    const targetFocus = drawerTarget.value
-      ? nodes.value
-          .filter((node) =>
-            node.targetLinks.some(
-              (link) =>
-                link.kind === drawerTarget.value?.kind &&
-                link.targetId === drawerTarget.value.targetId
-            )
-          )
-          .map((node) => node.nodeId)
-      : [];
-    const enabledNodeIds = enabledIds();
-    const remaining = continuationIds.value;
-    setBookPlotFusionFocusIntent(props.book, {
-      fullTree: fullTree.value,
-      ...(remaining.length
-        ? { focusedNodeIds: remaining }
-        : targetFocus.length
-          ? { focusedNodeIds: targetFocus }
-          : selectedNodeId.value
-            ? { focusedNodeId: selectedNodeId.value }
-            : {}),
-      enabledNodeIds
-    });
+    const scope = pinned.value;
+    setBookPlotFusionFocusIntent(
+      props.book,
+      !scope
+        ? { fullTree: true }
+        : scope.fullTree
+          ? { fullTree: true, enabledNodeIds: scope.nodeIds }
+          : { fullTree: false, focusedNodeIds: scope.nodeIds }
+    );
   },
   { immediate: true }
 );
@@ -420,10 +413,12 @@ function createCardPrompt() {
     props.book.projectType === "long"
       ? t("longCardType")
       : t("catalogCardType");
-  if (selectedBlock.value)
-    void prompt(
-      t("createCardPrompt", { title: selectedBlock.value.title, target })
-    );
+  if (!selectedBlock.value) return;
+  if (!pinned.value && selectedNode.value?.enabled)
+    pinScope([selectedNode.value.nodeId], false);
+  void prompt(
+    t("createCardPrompt", { title: selectedBlock.value.title, target })
+  );
 }
 function discuss(event: DragEvent, drop = false) {
   const payload = readFusionDragPayload(event);
@@ -515,18 +510,22 @@ async function migrateLegacySession(sessionId: string) {
           :state="state"
           @prompt="handleWorkflowAction"
         />
-        <button
+        <PopupSelect
           class="fusion-focus-toggle"
-          type="button"
-          role="switch"
-          :aria-checked="fullTree"
-          :aria-label="scopeLabel"
-          :title="scopeLabel"
-          @click="toggleScope"
+          :class="{ 'is-focused': !fullTree }"
+          variant="compact"
+          size="small"
+          :model-value="pinned ? '' : 0"
+          :placeholder="scopeLabel"
+          :accessible-label="t('chooseFocus')"
+          :title="scopeHint"
+          :options="scopeOptions"
+          @update:model-value="chooseScope"
         >
-          <AppIcon :name="fullTree ? 'list' : 'pin'" :size="14" />
-          <span>{{ scopeLabel }}</span>
-        </button>
+          <template #prefix>
+            <AppIcon :name="fullTree ? 'list' : 'pin'" :size="14" />
+          </template>
+        </PopupSelect>
       </div>
       <div ref="headerTarget" class="fusion-records" />
     </PlotFusionStatusBar>

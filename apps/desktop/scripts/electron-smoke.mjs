@@ -324,8 +324,10 @@ child.on("close", async (code) => {
         summary.decompositionUi?.writingEntries?.fusionToolbarHeight !== 44 ||
         summary.decompositionUi?.writingEntries?.guideReopenedInChat !== true ||
         summary.decompositionUi?.writingEntries?.novelPlanSources !== 2 ||
+        summary.decompositionUi?.writingEntries?.fullTreeDropReadBack !==
+          true ||
         summary.decompositionUi?.writingEntries?.novelContinuationEvents !==
-          1 ||
+          2 ||
         summary.decompositionUi?.writingEntries?.returns !== 7 ||
         summary.decompositionUi?.writingEntries?.roleDraftsRestored !== true ||
         summary.decompositionUi?.writingEntries?.scopedDraftReturned !== true ||

@@ -139,7 +139,7 @@ export default {
   promptManualContinue:
     "请先看本书已有的正文、大纲和人物设定，对照当前剧情树，接着我写到的地方拟一段续纲，只补需要变化的设定。衔接位置不明确时先和我确认，不要把已写的事件再写一遍。先给我看草稿，不修改旧稿。",
   quickContinue: "续纲与设定（{count}）",
-  continueScope: "聚焦 {count} 件",
+  continueScope: "重点 {count} 件",
   promptContinue:
     "先看我已写的正文、大纲和人物设定。这 {count} 件事还没关联到规划：{events}。请按剧情树的位置接上，给我看续纲和需要补充的设定。若和已有内容冲突，把建议的改动单独列出来。",
   promptOutline:
@@ -240,8 +240,14 @@ export default {
   catalogCardType: "独立剧情卡",
   createCardPrompt: "把「{title}」改成适合这部作品的{target}，先给我看草稿。",
   quickActionsEmptyGuide: "先拖入或添加剧情块，再启用这些写作快捷动作。",
-  sendFullTreeOn: "发送全树",
-  sendFullTreeOff: "聚焦发送",
+  fullTreeReference: "全树参考",
+  chooseFocus: "指定重点",
+  sendAllHint:
+    "发送时参考全树已启用的节点，包括新拖入的剧情块。查看节点不改变范围。原文受设置和上下文容量限制。",
+  sendPinnedTreeHint:
+    "这条草稿已引用准备时的全树。选择「全树参考」可改为发送时的最新剧情树。",
+  sendFocusHint:
+    "本次重点：{scope}。同时参考子节点、相邻节点和文风基准。选择「全树参考」可取消重点。",
   editorDrawer: "作品编辑器",
   editorTab: "作品编辑器",
   sourceShelfTab: "剧情块素材架",
