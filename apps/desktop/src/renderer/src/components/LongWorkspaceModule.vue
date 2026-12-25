@@ -436,8 +436,10 @@ function forwardPreviewMutation(
       @workflow-prompt="emit('workflowPrompt', $event)"
       @migrated="emit('plotFusionMigrated', $event)"
     >
-      <template #conversation>
+      <template #conversation="{ headerTarget, channelTarget }">
         <BookPlotFusionLongConversation
+          :header-target="headerTarget"
+          :channel-target="channelTarget"
           :controller="conversationController"
           :profile="agentProfile"
           :book="book"

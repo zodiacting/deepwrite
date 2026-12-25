@@ -47,6 +47,11 @@ function toggleBooks() {
   open.value = !open.value;
   if (open.value && !sources.value.length) void loadSources();
 }
+defineExpose({
+  showSources: () => {
+    if (!open.value) toggleBooks();
+  }
+});
 </script>
 <template>
   <aside

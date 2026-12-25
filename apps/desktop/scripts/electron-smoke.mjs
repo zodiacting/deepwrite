@@ -321,6 +321,8 @@ child.on("close", async (code) => {
         summary.decompositionUi?.writingEntries?.originalEventSaved !== true ||
         summary.decompositionUi?.writingEntries?.distinctDividers !== true ||
         summary.decompositionUi?.writingEntries?.linkedEpisodeOpened !== true ||
+        summary.decompositionUi?.writingEntries?.fusionToolbarHeight !== 44 ||
+        summary.decompositionUi?.writingEntries?.guideReopenedInChat !== true ||
         summary.decompositionUi?.writingEntries?.novelPlanSources !== 2 ||
         summary.decompositionUi?.writingEntries?.novelContinuationEvents !==
           1 ||

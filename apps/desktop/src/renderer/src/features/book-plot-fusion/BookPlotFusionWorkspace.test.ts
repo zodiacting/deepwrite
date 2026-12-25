@@ -17,15 +17,17 @@ import type { FusionTargetOption } from "./types";
 import longConversationSource from "./BookPlotFusionLongConversation.vue?raw";
 import longWorkspaceModuleSource from "../../components/LongWorkspaceModule.vue?raw";
 import { notifyBookPlotFusionPrefixWarning } from "../../composables/agent-conversation/book-plot-fusion-warning";
+import LongPlanningActions from "../../components/LongPlanningActions.vue";
 import BookPlotFusionWorkspace from "./BookPlotFusionWorkspace.vue";
 
 const render = useBindingInteractions();
 const source = block("new", "归途");
 async function workspace(
   projectType: "long" | "short" | "script" = "long",
-  withLinkedTarget = false,
+  withLinkedTarget: boolean | "all" = false,
   withEditorSlot = false,
-  fromTree = false
+  fromTree = false,
+  guide?: "empty" | "disabled" | "ready" | "chat"
 ) {
   let current = structuredClone(state);
   current.tree[0]!.styleAnchor = true;
@@ -38,6 +40,10 @@ async function workspace(
     current.tree[0]!.targetLinks = [
       { kind: mappedTarget.kind, targetId: mappedTarget.targetId }
     ];
+  if (withLinkedTarget === "all")
+    current.tree[1]!.targetLinks = [...current.tree[0]!.targetLinks];
+  if (guide === "empty") current.tree = [];
+  if (guide === "disabled") current.tree.forEach((n) => (n.enabled = false));
   const updateState = vi.fn(
     async ({ patch, expectedRevision }: BookPlotFusionUpdateStateInput) => {
       expect(expectedRevision).toBe(current.revision);
@@ -108,7 +114,18 @@ async function workspace(
               onCloseEditor
             },
             {
-              conversation: () => h("textarea", { value: draft.value }),
+              conversation: () => [
+                h("textarea", { value: draft.value }),
+                guide &&
+                  h(LongPlanningActions, {
+                    workspaceIndex: null,
+                    role: "planning",
+                    disabled: false,
+                    active: guide === "chat",
+                    modelReady: false,
+                    onPrompt: ({ value }) => onQuickPrompt(value)
+                  })
+              ],
               editor: () =>
                 h(
                   "div",
@@ -153,6 +170,88 @@ async function workspace(
 }
 
 describe("persistent three-column workspace", () => {
+  it("keeps settings out of chat and closes them without touching the tree or draft", async () => {
+    const ui = await workspace();
+    expect(
+      ui.one("fusion-status-bar").contains(ui.one("fusion-quick-actions"))
+    ).toBe(true);
+    expect(ui.chat.contains(ui.one("fusion-quick-actions"))).toBe(false);
+    const panel = ui.one("fusion-settings-panel");
+    expect(panel.props.hidden).toBe(true);
+    await activate(ui.one("fusion-settings-trigger"));
+    expect(panel.props.hidden).toBe(false);
+    await activate(ui.one("fusion-settings"), "onKeydown", { key: "Escape" });
+    expect(panel.props.hidden).toBe(true);
+    expect(ui.input.props.value).toBe("未发送");
+    expect(ui.api.updateState).not.toHaveBeenCalled();
+  });
+  it.each(["empty", "disabled", "ready"] as const)(
+    "guides a %s novel tree without sending or enabling nodes",
+    async (guide) => {
+      const ui = await workspace("long", false, false, true, guide);
+      expect(bindingText(ui.chat)).toContain("融梗成书方案");
+      expect(bindingText(ui.chat)).not.toContain("新书灵感");
+      await activate(ui.one("guide-start"));
+      await settleBindings();
+      if (guide === "ready") {
+        expect(ui.onWorkflowPrompt).toHaveBeenCalledWith(
+          expect.objectContaining({
+            role: "planning",
+            sendImmediately: false,
+            prompt: expect.stringContaining("成书方案")
+          })
+        );
+        expect(ui.draftScope.value?.nodeIds).toEqual(["n-a", "n-b"]);
+      } else {
+        expect(
+          ui.one(guide === "empty" ? "fusion-books" : "fusion-inspector-scroll")
+        ).toBeDefined();
+        expect(ui.onWorkflowPrompt).not.toHaveBeenCalled();
+        expect(ui.input.props.value).toBe("未发送");
+      }
+      expect(ui.api.updateState).not.toHaveBeenCalled();
+      expect(ui.onQuickPrompt).not.toHaveBeenCalled();
+    }
+  );
+  it("updates both entry points after appending a block during an existing chat", async () => {
+    const ui = await workspace("long", "all", false, false, "chat");
+    expect(bindingText(ui.one("fusion-quick-actions"))).toContain(
+      "生成大纲与设定"
+    );
+    const row = ui.all("fusion-outline-row").at(-1)!;
+    activate(ui.one("fusion-source-card"), "onDragstart");
+    await activate(row, "onDrop", { currentTarget: row, clientY: 38 });
+    await settleBindings();
+    expect(bindingText(ui.one("fusion-quick-actions"))).toContain(
+      "续纲与设定（1）"
+    );
+    await ui.choose(ui.root, "创作指令", "展开创作向导");
+    expect(ui.one("fusion-conversation-panel")).toBe(ui.chat);
+    expect(ui.onWorkflowPrompt).not.toHaveBeenCalled();
+    expect(ui.input.props.value).toBe("未发送");
+    await activate(ui.one("guide-start"));
+    const added = ui.current().tree.find((n) => n.blockId === "new")!;
+    expect(ui.draftScope.value).toMatchObject({
+      nodeIds: [added.nodeId],
+      fullTree: false,
+      revision: ui.current().revision
+    });
+    expect(ui.api.updateState).toHaveBeenCalledOnce();
+  });
+  it("reopens the guide from an ongoing conversation and focuses the continuation without a new session", async () => {
+    const ui = await workspace("long", true, false, true, "chat");
+    expect(ui.all("guide-start")).toHaveLength(0);
+    await ui.choose(ui.root, "创作指令", "展开创作向导");
+    expect(bindingText(ui.one("guide-start"))).toContain("续纲与设定（1）");
+    expect(ui.input.props.value).toBe("未发送");
+    await activate(ui.one("guide-start"));
+    expect(ui.draftScope.value?.nodeIds).toEqual(["n-b"]);
+    await ui.choose(ui.root, "创作指令", "收起创作向导");
+    expect(ui.all("guide-start")).toHaveLength(0);
+    expect(ui.api.updateState).not.toHaveBeenCalled();
+    expect(ui.onWorkflowPrompt).toHaveBeenCalledOnce();
+    expect(ui.onQuickPrompt).not.toHaveBeenCalled();
+  });
   it.each(["short", "script", "long"] as const)(
     "opens the %s tree without loading sources and expands the shelf in the same workspace",
     async (kind) => {

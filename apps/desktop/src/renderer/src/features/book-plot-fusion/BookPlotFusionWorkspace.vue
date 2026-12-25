@@ -4,6 +4,7 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
+  provide,
   ref,
   shallowRef,
   watch
@@ -14,6 +15,7 @@ import type {
   PlotFusionBlock
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../../i18n";
+import AppIcon from "../../components/AppIcon.vue";
 import WorkspaceFeatureFrame from "../../components/WorkspaceFeatureFrame.vue";
 import { uiMessage } from "../../ui-feedback";
 import { useBookPlotFusion } from "./useBookPlotFusion";
@@ -24,7 +26,11 @@ import {
   readFusionDragPayload
 } from "./plotFusionDrag";
 import type { FusionDropTarget } from "./plotFusionTree";
-import type { FusionBook, FusionTargetOption } from "./types";
+import {
+  fusionBookGuideKey,
+  type FusionBook,
+  type FusionTargetOption
+} from "./types";
 import PlotFusionStatusBar from "./PlotFusionStatusBar.vue";
 import PlotFusionOutlineRail from "./PlotFusionOutlineRail.vue";
 import PlotFusionNodeInspector from "./PlotFusionNodeInspector.vue";
@@ -94,6 +100,10 @@ const treeOnly = computed(
 );
 const rail = ref<InstanceType<typeof PlotFusionOutlineRail>>();
 const conversation = ref<HTMLElement>();
+const headerTarget = shallowRef<HTMLElement>();
+const channelTarget = shallowRef<HTMLElement>();
+const quickActions = ref<InstanceType<typeof PlotFusionQuickActions>>();
+const shelf = ref<InstanceType<typeof PlotFusionSourceShelf>>();
 const compare = ref(false);
 const inspecting = ref(false);
 const prefixWarning = ref<string | undefined>();
@@ -108,6 +118,11 @@ const pinned = computed(() => {
 });
 const fullTree = computed(() => pinned.value?.fullTree ?? manualFullTree.value);
 const continuationIds = computed(() => pinned.value?.nodeIds ?? []);
+const scopeLabel = computed(() =>
+  continuationIds.value.length && !fullTree.value
+    ? t("continueScope", { count: continuationIds.value.length })
+    : t(fullTree.value ? "sendFullTreeOn" : "sendFullTreeOff")
+);
 watch(
   () => props.sessionId,
   () => {
@@ -126,6 +141,48 @@ function pinScope(ids: string[], all: boolean) {
 }
 function enabledIds() {
   return nodes.value.filter((node) => node.enabled).map((node) => node.nodeId);
+}
+if (props.book.projectType === "long") {
+  const enabled = computed(() => enabledIds().length);
+  const status = computed(() => {
+    if (loading.value) return "loading";
+    if (!state.value) return "error";
+    if (!nodes.value.length) return "empty";
+    return enabled.value ? "ready" : "disabled";
+  });
+  provide(fusionBookGuideKey, {
+    enabled,
+    status,
+    guideOpen: shallowRef(),
+    pending: computed(() => quickActions.value?.pending ?? 0),
+    start(intent) {
+      switch (status.value) {
+        case "loading":
+          return;
+        case "error":
+          void fusion.refresh();
+          return;
+        case "empty":
+          if (props.editorOpen) emit("closeEditor");
+          collapsed.value = false;
+          void nextTick(() => shelf.value?.showSources());
+          return;
+        case "disabled":
+          showMapping(false);
+          selectNode(nodes.value[0]!.nodeId);
+          void nextTick(() =>
+            body.value
+              ?.querySelector?.<HTMLInputElement>(
+                ".fusion-inspector-scroll .fusion-toggle input"
+              )
+              ?.focus()
+          );
+          return;
+        case "ready":
+          quickActions.value?.prepareGuide(intent);
+      }
+    }
+  });
 }
 function toggleScope() {
   const next = !fullTree.value;
@@ -410,12 +467,14 @@ async function migrateLegacySession(sessionId: string) {
 <template>
   <WorkspaceFeatureFrame
     class="book-plot-fusion-workspace"
+    data-conversation-surface
     :label="treeOnly ? t('outline') : t('title')"
     :left-collapsed="leftCollapsed"
     expand-button-class="fusion-expand-sidebar"
     @expand-left="emit('expandLeft')"
   >
     <PlotFusionStatusBar
+      :book="book"
       :nodes="nodes"
       :state="state"
       :targets="targets"
@@ -432,20 +491,45 @@ async function migrateLegacySession(sessionId: string) {
       @update:main-source="setMainSource"
       @update:include-raw-text="fusion.setIncludeRawText"
       @update:blocked-names="fusion.setBlockedNames"
-    />
-    <PlotFusionLegacyDraftArchive
-      :drafts="state?.legacyDrafts ?? []"
-      :active-draft-id="state?.activeLegacyDraftId ?? null"
-    />
-    <PlotFusionStepRoadmap
-      v-if="book.projectType !== 'short'"
-      :book="book"
-      :node-count="nodes.length"
-      :target="drawerTarget"
-    />
-    <div class="fusion-legacy-upgrade">
-      <slot name="legacy-upgrade" />
-    </div>
+    >
+      <template #settings>
+        <div v-if="book.projectType === 'long'" ref="channelTarget" />
+        <PlotFusionLegacyDraftArchive
+          :drafts="state?.legacyDrafts ?? []"
+          :active-draft-id="state?.activeLegacyDraftId ?? null"
+        />
+        <PlotFusionStepRoadmap
+          v-if="book.projectType !== 'short'"
+          :book="book"
+          :node-count="nodes.length"
+          :target="drawerTarget"
+        />
+        <div class="fusion-legacy-upgrade">
+          <slot name="legacy-upgrade" />
+        </div>
+      </template>
+      <div class="fusion-conversation-tools">
+        <PlotFusionQuickActions
+          ref="quickActions"
+          :project-type="book.projectType"
+          :state="state"
+          @prompt="handleWorkflowAction"
+        />
+        <button
+          class="fusion-focus-toggle"
+          type="button"
+          role="switch"
+          :aria-checked="fullTree"
+          :aria-label="scopeLabel"
+          :title="scopeLabel"
+          @click="toggleScope"
+        >
+          <AppIcon :name="fullTree ? 'list' : 'pin'" :size="14" />
+          <span>{{ scopeLabel }}</span>
+        </button>
+      </div>
+      <div ref="headerTarget" class="fusion-records" />
+    </PlotFusionStatusBar>
     <div
       ref="body"
       class="fusion-workspace-body"
@@ -461,29 +545,10 @@ async function migrateLegacySession(sessionId: string) {
         @drop.capture="discuss($event, true)"
         @dragleave="leave"
       >
-        <div class="fusion-conversation-tools">
-          <PlotFusionQuickActions
-            :project-type="book.projectType"
-            :state="state"
-            @prompt="handleWorkflowAction"
-          />
-          <button
-            class="fusion-focus-toggle"
-            type="button"
-            role="switch"
-            :aria-checked="fullTree"
-            @click="toggleScope"
-          >
-            {{
-              continuationIds.length && !fullTree
-                ? t("continueScope", { count: continuationIds.length })
-                : fullTree
-                  ? t("sendFullTreeOn")
-                  : t("sendFullTreeOff")
-            }}
-          </button>
-        </div>
-        <slot name="conversation"
+        <slot
+          name="conversation"
+          :header-target="headerTarget"
+          :channel-target="channelTarget"
           ><div class="fusion-inspector-placeholder">
             {{ t("conversationUnavailable") }}
           </div></slot
@@ -538,6 +603,7 @@ async function migrateLegacySession(sessionId: string) {
         </section>
         <PlotFusionSourceShelf
           v-else
+          ref="shelf"
           :key="`${book.projectType}:${book.projectId}`"
           class="fusion-shelf"
           :book="book"

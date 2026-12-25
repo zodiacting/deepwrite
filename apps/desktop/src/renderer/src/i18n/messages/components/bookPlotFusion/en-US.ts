@@ -37,7 +37,12 @@ export default {
   workCards: "Work cards",
   missingTarget: "Target unavailable",
   cardsFailed: "Could not load the project cards.",
-  moreActions: "More actions",
+  settingsLabel: "Plot Fusion settings",
+  enabledCount: "{count} active",
+  closeSettings: "Close settings",
+  createMenu: "Commands",
+  openGuide: "Open writing guide",
+  hideGuide: "Hide writing guide",
   quickActions: "Plot Fusion shortcuts",
   conversationUnavailable:
     "The current conversation controller is unavailable.",
@@ -114,6 +119,20 @@ export default {
   showLegacySessions: "View past Plot Fusion chats",
   noLegacySessions: "No past chats to import.",
   quickBookPlan: "Plan a novel from the tree",
+  guideGoal: "How could these events become a novel?",
+  guideInput: "Tree order, rewrite notes and existing work",
+  guideOutput:
+    "Discuss what the protagonist wants, which events drive the story and where a scene is missing. You can start with just the opening.",
+  guideDecision: "Which scenes to keep and where the story should go",
+  guideAdd: "Add blocks to the plot tree on the right or write an event there.",
+  guideChoose: "Choose blocks",
+  guideDisabled:
+    "All events are off. Open an event and enable it to include it in the plan.",
+  guideInspect: "View inactive events",
+  guideReady:
+    "{count} events enabled. Arrange them, then discuss the plan with AI.",
+  guidePrepare: "Prepare book plan",
+  guideManual: "Draft only. You send it.",
   bookPlanHint:
     "Prepare an editable message in Planning using all enabled blocks. Send it when ready.",
   bookPlanEmptyGuide:
@@ -123,6 +142,15 @@ export default {
   quickNovelOutline: "Outline and setting",
   promptNovelOutline:
     "Draft an outline and plot cards for this part of the tree, adding any necessary character and setting details. Follow the book plan we agreed on, if any. Otherwise start directly from the events in the tree. Build on the existing manuscript and plans. Show me a draft first.",
+  continueManual: "Continue outline & settings",
+  guidePending:
+    "{count} events have no outline or card link. Check where they fit before continuing.",
+  continueGoal: "How do the new events fit in?",
+  continueOutput:
+    "Build on the existing story and relationships. Preview the next outline and setting changes, with conflicts listed separately.",
+  continueDecision: "Where to continue and which details change",
+  promptManualContinue:
+    "Compare the current tree with my existing prose, outline and character notes. Continue where I left off, with only necessary setting changes. If the handoff is unclear, ask me first. Do not replay existing events. Show me a draft without editing prior work.",
   quickContinue: "Continue outline ({count})",
   continueScope: "Focus: {count}",
   promptContinue:

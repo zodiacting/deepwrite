@@ -23,6 +23,8 @@ const t = createScopedTranslator("components.bookPlotFusion");
 const roleT = createScopedTranslator("components.agentConversation");
 
 defineProps<{
+  headerTarget?: HTMLElement | undefined;
+  channelTarget?: HTMLElement | undefined;
   controller: AgentConversationController | null;
   profile: LongAgentProfile | null;
   book: LongBookSummary;
@@ -95,21 +97,25 @@ function switchRole(value: string) {
 </script>
 
 <template>
-  <div class="fusion-channel-picker">
-    <span>{{ t("channelLabel") }}</span>
-    <PopupSelect
-      variant="compact"
-      size="small"
-      model-value=""
-      :placeholder="roleT(controller?.conversationRole?.value ?? 'auto')"
-      :accessible-label="t('channelLabel')"
-      :options="roleOptions"
-      :disabled="!controller || controller.isBusy.value"
-      @update:model-value="switchRole(String($event))"
-    />
-  </div>
+  <Teleport v-if="channelTarget" :to="channelTarget">
+    <div class="fusion-channel-picker">
+      <span>{{ t("channelLabel") }}</span>
+      <PopupSelect
+        variant="compact"
+        size="small"
+        model-value=""
+        :placeholder="roleT(controller?.conversationRole?.value ?? 'auto')"
+        :accessible-label="t('channelLabel')"
+        :options="roleOptions"
+        :disabled="!controller || controller.isBusy.value"
+        @update:model-value="switchRole(String($event))"
+      />
+    </div>
+  </Teleport>
   <AgentConversation
     v-if="controller && profile"
+    :header-target="headerTarget"
+    guide-draft-only
     class="fusion-long-conversation"
     @composer-ready="emit('composerReady')"
     :messages="controller.messages.value"

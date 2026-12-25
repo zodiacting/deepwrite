@@ -236,8 +236,9 @@ async function prepareAdaptationPrompt(
     @open-editor="emit('openFusionEditor')"
     @migrated="emit('plotFusionMigrated', $event)"
   >
-    <template #conversation>
+    <template #conversation="{ headerTarget }">
       <AgentConversation
+        :header-target="headerTarget"
         ref="conversationView"
         v-bind="conversationContext"
         :left-collapsed="false"

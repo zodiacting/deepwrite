@@ -194,9 +194,11 @@ describe("AgentConversation continuity confirmation", () => {
       const footer = bar()!.parent!;
       expect(footer.props.class).toBe("composer-wrap");
       const input = footer.children.find((n) => n.props.class === "composer");
-      expect(footer.children.indexOf(input!)).toBe(
-        footer.children.indexOf(bar()!) + 1
+      // An inactive approval stack leaves a Vue comment, not a visible row.
+      const elements = footer.children.filter(
+        (child) => child.tag !== "#comment"
       );
+      expect(elements[elements.indexOf(bar()!) + 1]).toBe(input);
       activate(bindingButton(footer, "预览 / 微调"));
       await nextTick();
       const field = view.nodes().find((n) => n.tag === "textarea")!;
@@ -309,6 +311,16 @@ describe("AgentConversation webnovel starter", () => {
         view.nodes().filter((node) => node.props["aria-pressed"] !== undefined)
       ).toHaveLength(0);
     }
+  });
+
+  it("prepares other writing-guide tasks instead of sending them inside the plot tree", async () => {
+    const view = mount({ guideDraftOnly: true, canSend: true });
+    const emit = vi.spyOn(view.vm.$, "emit");
+    await runTask(view, "cast");
+    expect(emit).toHaveBeenCalledWith(
+      "workflowPrompt",
+      expect.objectContaining({ role: "planning", sendImmediately: false })
+    );
   });
 
   it.each(["idea", "scan", "cast", "chapter_card", "voice"])(

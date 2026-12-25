@@ -1,5 +1,13 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+## 2026-12-25 剧情树与智能融梗：对话中常驻创作指令（v2.3.4 后本地工作树，未发布）
+
+- **契约**：只收敛作品剧情树和智能融梗的顶部，聊天后仍能使用方案和续纲，保留作者未发内容、已有记录与手动确认。普通开书不变，不动拆书、模型服务、作品格式和已安装软件。详见[创作指令与范围](docs/创作空间原生智能融梗-执行规格.md#fusion-continuation)、[三栏顶栏](docs/智能融梗工作台-三栏空间与直拖重构-执行规格.md#fusion-one-row)及 [Web 基线](docs/migration/web-migration-checklist.md)。
+- **取舍与风险**：对照 [Vue Teleport](https://vuejs.org/guide/built-ins/teleport.html)、[MDN 容器查询](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries) 与 [WAI-ARIA 披露模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)，沿用原会话头、`PopupSelect` 和作用域内向导，避免并行会话、常驻第二排或新依赖。按顶栏实际可用宽度折叠重复按钮，不因移动素材架改变菜单项。重点防范大字号遮挡、浮层错位、切栏覆盖原稿和误判进度。
+- **实现**：`BookPlotFusionWorkspace`、`PlotFusionStatusBar`、`AgentConversation` 共享 44px 单行顶栏。`PlotFusionQuickActions` 的「创作指令」常驻，已开始的长篇聊天可开合 `LongPlanningActions`。此处向导首项替换为成书方案，空树可选材；有计划关联时按未关联事件续纲，无可靠分界可手动续纲。长篇树内向导和快捷操作只准备消息。规划/正文、历史、新建及素材收放仍可直接访问。
+- **证据**：27 个文件 226 项定向测试通过；`typecheck`、定向 ESLint/Prettier、Renderer 边界、i18n、普通构建与体积门禁、`git diff --check` 通过。隔离 evaluation `electron-smoke.mjs --decomposition-only` 用样书与回环模型覆盖空树选材、已有回复后开合向导、未发稿防覆盖、续纲只引一件/三件、设置与历史。实测 14/24px 字号、480/560/720/760/820/940/1170px 宽度，修正大字号下范围按钮与会话控件重叠；已恢复普通构建。未安装、未发布。
+- **连续体验与回退**：作者用实际作品连聊、追加事件、核对续纲接点并手改后发送，判断是否顺手及 AI 是否尊重旧设定。自动化不验证真实创作质量。回退仅撤本轮顶栏、向导、样式、文案和配套回归，保留原作品、事件关联、会话与草稿，不迁移数据。
+
 ## 2026-12-25 创作记录：规划与正文按任务交接、原处审稿（v2.3.3 后工作树，未发布）
 
 - **任务与取舍**：按[第 180 题](docs/写作写入审批与轻量化体验-执行规格.md#writing-area-transfer)保留两栏和各自记录，作者不负责手动调度。参考 LangChain JS handoffs / subagents 的选择性传递，复用现有 Pi 工具、角色计划、审稿与历史增量，不增加框架、关键词路由或每轮分类请求。不更换模型、不动拆书、云端资源、正式作品及安装包。
@@ -2375,3 +2383,10 @@ M vitest.config.ts
 - 本次提交包含融梗成书方案、同书规划/正文交接、写入审批期间查看提案并要求 AI 修改，以及会话写作交接。类型检查、Renderer 边界、本地化检查通过；11 个定向测试文件共 121 项通过。
 - 生产构建与 Renderer 预算通过：strict initial 182,695 B raw / 70,148 B gzip；app-ready JS 1,432,223 B raw / 456,207 B gzip；语言数据 953,915 B raw / 289,688 B gzip；合计 2,386,138 B raw。安装包内容 458 项审计通过，sourceDigest `59275563cd524c93476d61cc8ef16f57d6c9b6244fefff78b86afa2d341870f6`。
 - Windows x64 NSIS 安装包 108,590,308 B，SHA-256 `da400b9313cd96a864c696563f2e525932c0b8af31abab834af7a71817b7142f`；安装包、blockmap、latest.yml、releases.json、update.json 已上传 COS，发布工具回读验证通过。macOS cross-build 不等于 Windows 实机安装验证，需人工连续体验 Gate。
+
+
+## 2026-12-25 Windows x64 stable `v2.3.5` 发布记录
+
+- 剧情树单行顶栏、会话内创作指令与续纲、融梗规划嵌入工作流。类型检查、Renderer 边界、本地化检查通过；4 个定向测试文件共 57 项通过。
+- 生产构建与 Renderer 预算通过：strict initial 182,721 B raw / 70,160 B gzip；app-ready JS 1,436,490 B raw / 457,543 B gzip；语言数据 957,142 B raw / 290,818 B gzip；合计 2,393,632 B raw。安装包内容 459 项审计通过，sourceDigest `06c56ee60e4cb199a0c33adb1f3bb6a81c7594276b4598f14b263a8b47e4077f`。
+- Windows x64 NSIS 安装包 108,595,348 B，SHA-256 `1e8b6f45a219927326e7ebd1c0a95baaf8918543e85a01756ed37189b77c732a`；安装包、blockmap、latest.yml、releases.json、update.json 已上传 COS，发布工具验证通过。macOS cross-build 不等于 Windows 实机安装验证，需人工连续体验 Gate。

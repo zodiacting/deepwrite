@@ -203,6 +203,7 @@ export async function runDecompositionUiSmoke(window: BrowserWindow) {
       window.webContents.once("did-finish-load", resolve);
       window.reload();
     });
+    window.setSize(1540, 850);
     writingEntries = await window.webContents.executeJavaScript(
       `(${writingEntrySmoke.toString()})(${JSON.stringify({ ...entryBooks, reference: target.scriptBookId })})`
     );

@@ -627,6 +627,34 @@ export async function writingEntrySmoke(input: {
   // Independent sources. The only model turn here is an explicit send to the loopback fixture.
   const novel = { projectType: "long" as const, projectId: input.novel };
   const empty = await api.bookPlotFusion.getState({ book: novel });
+  const novelRoot = await row(`long-book:${input.novel}`);
+  if (novelRoot.getAttribute("aria-expanded") !== "true") novelRoot.click();
+  const originalRow = await row(`long-book:${input.novel}:root:draft`);
+  originalRow.click();
+  await wait("novel composer", () =>
+    document.querySelector(".long-agent-column .composer textarea")
+  );
+  await wait("ordinary guide", () =>
+    document.querySelector('[data-step="idea"]')
+  );
+  (await row(`long-book:${input.novel}:root:plot-fusion`)).click();
+  await click("选择剧情块", ".fusion-conversation-panel .guide-start");
+  await wait(
+    "open sources from empty guide",
+    () => document.querySelector(".fusion-books")?.getClientRects().length
+  );
+  if (
+    (await api.bookPlotFusion.getState({ book: novel })).revision !==
+    empty.revision
+  )
+    throw new Error("Source selection edited the tree");
+  originalRow.click();
+  await wait(
+    "back from empty tree",
+    () =>
+      !document.querySelector(".book-plot-fusion-workspace") &&
+      document.querySelector('[data-step="idea"]')
+  );
   const blocks = await Promise.all(
     ["甲书追债", "乙书寻人"].map(async (title, i) => {
       const { block } = await api.bookPlotFusion.previewBlock({
@@ -665,39 +693,72 @@ export async function writingEntrySmoke(input: {
       }))
     }
   });
-  const novelRoot = await row(`long-book:${input.novel}`);
-  if (novelRoot.getAttribute("aria-expanded") !== "true") novelRoot.click();
-  const originalRow = await row(`long-book:${input.novel}:root:draft`);
-  originalRow.click();
-  await wait("novel composer", () =>
-    document.querySelector(".long-agent-column .composer textarea")
-  );
   await switchRole("正文栏", "");
   await writeDraft("保留我的正文草稿");
   await click("智能融梗");
-  const actions = ".fusion-quick-actions > button";
-  const hasScope = (n: number) =>
-    document
-      .querySelector(".draft-fusion-scope")
-      ?.textContent?.includes(`${n} 件事件`);
-  await click("融梗成书方案", actions);
-  const panel = await wait("novel actions", () =>
-    document.querySelector<HTMLElement>(".fusion-conversation-panel")
-  );
-  // Test the actual container query, even on displays with a wide default column.
-  panel.style.maxWidth = "280px";
-  try {
-    const bounds = panel.getBoundingClientRect();
-    const controls = panel.querySelectorAll<HTMLButtonElement>(
-      ".fusion-quick-actions > .is-primary-action, .fusion-quick-actions .popup-select-trigger, .fusion-focus-toggle"
+  const commands = async (label: string) => {
+    await click("创作指令", ".fusion-quick-actions .popup-select-trigger");
+    await click(label, ".popup-select-menu .popup-select-option");
+  };
+  const checkToolbar = async (shortcuts?: number) => {
+    const bar = await wait("fusion toolbar", () =>
+      document.querySelector<HTMLElement>(
+        ".fusion-status-bar:has(.fusion-records .mode-option)"
+      )
     );
-    if (controls.length !== 4) throw new Error("Missing novel action");
+    const bounds = bar.getBoundingClientRect();
+    const chat = document.querySelector(
+      ".fusion-conversation-panel .conversation-body"
+    );
+    if (
+      Math.abs(bounds.height - 44) > 1 ||
+      !chat ||
+      Math.abs(chat.getBoundingClientRect().top - bounds.bottom) > 1 ||
+      document.querySelector(".fusion-conversation-panel .conversation-header")
+    )
+      throw new Error(
+        `Fusion toolbar height ${bounds.height}, chat starts ${chat?.getBoundingClientRect().top} vs ${bounds.bottom}`
+      );
+    const visibleShortcuts = [
+      ...bar.querySelectorAll<HTMLElement>(".fusion-quick-actions > button")
+    ].filter((el) => el.getClientRects().length);
+    if (shortcuts !== undefined && visibleShortcuts.length !== shortcuts)
+      throw new Error(
+        `Expected ${shortcuts} shortcuts at ${bounds.width}, got ${visibleShortcuts.length}`
+      );
+    const controls = [
+      ...visibleShortcuts,
+      ...bar.querySelectorAll<HTMLElement>(
+        [
+          ".fusion-settings-trigger",
+          ".fusion-quick-actions .popup-select-trigger",
+          ".fusion-focus-toggle",
+          ".agent-activity-toggle",
+          ".mode-option",
+          ".conversation-history-control > button",
+          ".conversation-header-actions > button",
+          ".conversation-header-actions > .popup-select > button",
+          ".fusion-shelf-toggle"
+        ].join(",")
+      )
+    ];
+    if (
+      controls.length < 8 + visibleShortcuts.length ||
+      bar.querySelectorAll(".mode-option").length !== 2
+    )
+      throw new Error(`Missing toolbar actions: ${controls.length}`);
     for (const button of controls) {
       const rect = button.getBoundingClientRect();
+      const text = button.querySelector(
+        ".mode-copy strong, .fusion-quick-actions .popup-select-label"
+      );
       if (
         !rect.width ||
         rect.left < bounds.left ||
         rect.right > bounds.right + 1 ||
+        rect.top < bounds.top - 1 ||
+        rect.bottom > bounds.bottom + 1 ||
+        (text && text.scrollWidth > text.clientWidth + 1) ||
         !button.contains(
           document.elementFromPoint(
             rect.left + rect.width / 2,
@@ -705,25 +766,116 @@ export async function writingEntrySmoke(input: {
           )
         )
       )
-        throw new Error(`Hidden novel action: ${button.textContent}`);
+        throw new Error(
+          `Hidden toolbar control ${button.textContent?.trim()} at ${bounds.width}: ${rect.x}, ${rect.width}, text ${text?.clientWidth}/${text?.scrollWidth}`
+        );
+    }
+    return bounds.height;
+  };
+  const hasScope = (n: number) =>
+    document
+      .querySelector(".draft-fusion-scope")
+      ?.textContent?.includes(`${n} 件事件`);
+  await wait("novel guide", () =>
+    document.querySelector(
+      '.fusion-conversation-panel [data-step="tree_book_plan"]'
+    )
+  );
+  const workspace = document.querySelector<HTMLElement>(
+    ".book-plot-fusion-workspace"
+  )!;
+  const settle = () =>
+    new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    );
+  const rootStyle = document.documentElement.style;
+  const previousFont = rootStyle.getPropertyValue("--ui-font-size");
+  try {
+    for (const font of ["14px", "24px"]) {
+      rootStyle.setProperty("--ui-font-size", font);
+      for (const [width, shortcuts] of [
+        [480, 0],
+        [560, 0],
+        [720, 0],
+        [760, 1],
+        [820, 1],
+        [940, 2],
+        [1170, 2]
+      ] as const) {
+        workspace.style.maxWidth = `${width}px`;
+        await settle();
+        await checkToolbar(shortcuts);
+      }
     }
   } finally {
-    panel.style.removeProperty("max-width");
+    workspace.style.removeProperty("max-width");
+    rootStyle.setProperty("--ui-font-size", previousFont);
   }
+  await settle();
+  const fusionToolbarHeight = await checkToolbar();
+  await click("", ".fusion-settings-trigger");
+  const settings = await wait("visible settings", () =>
+    document.querySelector<HTMLElement>(
+      ".fusion-settings-panel:not([hidden]):has(.fusion-channel-picker)"
+    )
+  );
+  const escape = (el: Element) =>
+    el.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true
+      })
+    );
+  await click(
+    "",
+    ".fusion-settings-panel .fusion-anchor-select .popup-select-trigger"
+  );
+  await wait("nested setting", () =>
+    document.querySelector(".popup-select-menu")
+  );
+  escape(settings.querySelector(".popup-select-trigger")!);
+  await wait(
+    "nested menu closed only",
+    () =>
+      !document.querySelector(".popup-select-menu") &&
+      settings.getClientRects().length
+  );
+  escape(settings);
+  await wait("settings closed", () => !settings.getClientRects().length);
+  await click("", ".fusion-records .conversation-history-control > button");
+  const history = await wait("visible history in the same workspace", () => {
+    const el = document.querySelector<HTMLElement>(
+      ".fusion-records .conversation-history-panel"
+    );
+    const r = el?.getBoundingClientRect();
+    return r &&
+      r.top >= 40 &&
+      r.right <= innerWidth &&
+      el?.contains(document.elementFromPoint(r.left + 20, r.top + 20))
+      ? el
+      : null;
+  });
+  escape(history);
+  await wait(
+    "close history",
+    () => !document.querySelector(".conversation-history-panel")
+  );
+  await commands("融梗成书方案");
   const proposal = await wait("two-source planning request", () => {
     const text = composer()?.value;
     return text?.includes("成书方案") &&
       hasScope(2) &&
       document.querySelector('.fusion-focus-toggle[aria-checked="true"]') &&
       document
-        .querySelector(".fusion-conversation-panel .mode-option.is-active")
+        .querySelector(".fusion-records .mode-option.is-active")
         ?.textContent?.includes("规划栏")
       ? text
       : null;
   });
   const edited = `${proposal}\n先聊这两件事。`;
   await writeDraft(edited);
-  await click("续纲与设定（1）", actions);
+  await click("续纲与设定（1）", ".fusion-quick-actions > button");
   await wait("occupied planning draft", () =>
     document.body.innerText.includes("当前对话有未发送的草稿")
   );
@@ -759,7 +911,37 @@ export async function writingEntrySmoke(input: {
       !hasScope(2)
   );
   await click("智能融梗");
-  await click("续纲与设定（1）", actions);
+  await wait(
+    "ongoing novel chat",
+    () =>
+      document.querySelector(
+        ".fusion-conversation-panel .long-workflow-card.is-active"
+      ) && !document.querySelector(".fusion-conversation-panel .guide-panel")
+  );
+  await settle();
+  const activeChat = document.querySelector(
+    ".fusion-conversation-panel .conversation-body"
+  )!;
+  const bottom = activeChat.getBoundingClientRect().bottom;
+  const composerBottom = activeChat
+    .querySelector(".composer")!
+    .getBoundingClientRect().bottom;
+  if (bottom - composerBottom > 35 || composerBottom > bottom + 1)
+    throw new Error("Collapsed guide displaced the composer");
+  await commands("展开创作向导");
+  await wait("guide in current conversation", () =>
+    document
+      .querySelector(".fusion-conversation-panel .guide-start")
+      ?.textContent?.includes("续纲与设定（1）")
+  );
+  await commands("收起创作向导");
+  if (
+    !document
+      .querySelector(".fusion-conversation-panel")
+      ?.textContent?.includes("讨债时发现欠条上有失踪伙计的签名")
+  )
+    throw new Error("Guide replaced the current conversation");
+  await commands("续纲与设定（1）");
   await wait(
     "novel continuation only",
     () =>
@@ -856,6 +1038,7 @@ export async function writingEntrySmoke(input: {
         ? document.querySelector<HTMLElement>("#fusion-tree")
         : null;
     });
+    await checkToolbar();
     if (kind === "short") {
       await wait("empty tree", () =>
         document.querySelector("#fusion-tree .fusion-empty-state")
@@ -939,7 +1122,7 @@ export async function writingEntrySmoke(input: {
         "return from linked episode",
         () => !document.querySelector(".fusion-editor-drawer")
       );
-      await click("续纲与设定（3）", ".fusion-quick-actions > button");
+      await commands("续纲与设定（3）");
       const draft = await wait("continue only unlinked events", () => {
         const text = document.querySelector<HTMLTextAreaElement>(
           ".fusion-conversation-panel .composer textarea"
@@ -948,7 +1131,7 @@ export async function writingEntrySmoke(input: {
       });
       if (
         !document
-          .querySelector(".fusion-conversation-panel .mode-option.is-active")
+          .querySelector(".fusion-records .mode-option.is-active")
           ?.textContent?.includes("规划栏") ||
         draft.includes("正文原话") ||
         !draft.includes("事件9") ||
@@ -1055,6 +1238,8 @@ export async function writingEntrySmoke(input: {
   return {
     status: "ok",
     short: true,
+    fusionToolbarHeight,
+    guideReopenedInChat: true,
     novelPlanSources: 2,
     novelContinuationEvents: 1,
     originalScreenplay: true,

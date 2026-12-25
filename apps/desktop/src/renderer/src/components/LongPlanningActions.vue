@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type {
   LongConversationRole,
   LongWorkspaceIndexSnapshot
 } from "@maomaoxiezuo/contracts/renderer";
-import { locale } from "../i18n";
+import { createScopedTranslator, locale } from "../i18n";
+import { fusionBookGuideKey } from "../features/book-plot-fusion/types";
 import { resolveLongWorkspaceApi } from "../types/longWorkspace";
 import {
   guideCardStatus,
@@ -31,9 +32,64 @@ const emit = defineEmits<{
   ];
 }>();
 const en = computed(() => locale.value === "en-US");
-const steps = computed(() => writingGuide(en.value));
+const fusion = inject(fusionBookGuideKey, null);
+const fusionText = createScopedTranslator("components.bookPlotFusion");
+const pending = computed(() => fusion?.pending.value ?? 0);
+const steps = computed(() => {
+  const items = writingGuide(en.value);
+  const idea = items.findIndex((item) => item.id === "idea");
+  if (fusion && idea >= 0) {
+    items[idea] = {
+      id: "tree_book_plan",
+      role: "planning",
+      title: fusionText("quickBookPlan"),
+      goal: fusionText(pending.value ? "continueGoal" : "guideGoal"),
+      input: fusionText("guideInput"),
+      output: fusionText(pending.value ? "continueOutput" : "guideOutput"),
+      decision: fusionText(pending.value ? "continueDecision" : "guideDecision")
+    };
+  }
+  return items;
+});
+const planAction = computed(() => {
+  if (!fusion) return;
+  switch (fusion.status.value) {
+    case "loading":
+      return {
+        hint: fusionText("stateLoading"),
+        label: fusionText("quickBookPlan")
+      };
+    case "error":
+      return { hint: fusionText("loadFailed"), label: fusionText("retry") };
+    case "empty":
+      return { hint: fusionText("guideAdd"), label: fusionText("guideChoose") };
+    case "disabled":
+      return {
+        hint: fusionText("guideDisabled"),
+        label: fusionText("guideInspect")
+      };
+    default:
+      return pending.value
+        ? {
+            hint: fusionText("guidePending", { count: pending.value }),
+            label: fusionText("quickContinue", { count: pending.value })
+          }
+        : {
+            hint: fusionText("guideReady", { count: fusion.enabled.value }),
+            label: fusionText("guidePrepare")
+          };
+  }
+});
 const context = computed(() => guideContext(props.workspaceIndex));
 const open = ref(!props.active);
+if (fusion) {
+  onMounted(() => {
+    fusion.guideOpen.value = open;
+  });
+  onBeforeUnmount(() => {
+    fusion.guideOpen.value = undefined;
+  });
+}
 const overview = ref(false);
 const selected = ref("");
 const chapterId = ref("");
@@ -117,7 +173,9 @@ const recommendation = computed(() => {
   );
 });
 const initial = computed(() =>
-  props.role === "planning" || props.role === "auto"
+  props.role === "planning" ||
+  props.role === "auto" ||
+  (fusion && !context.value.written && props.role !== "review")
     ? steps.value[0]!.id
     : props.role === "review" && context.value.written
       ? "ecg_review"
@@ -127,6 +185,9 @@ const step = computed(
   () =>
     steps.value.find((s) => s.id === (selected.value || initial.value)) ??
     steps.value[0]!
+);
+const treePlan = computed(() =>
+  step.value.id === "tree_book_plan" ? planAction.value : undefined
 );
 const drafting = computed(() => step.value.id === "slow_draft");
 const recording = computed(() => step.value.id === "state");
@@ -212,7 +273,9 @@ watch(
 const blocked = computed(
   () =>
     props.disabled ||
-    props.modelReady === false ||
+    (treePlan.value
+      ? fusion?.status.value === "loading"
+      : props.modelReady === false) ||
     (drafting.value && cardStatus.value !== "ready") ||
     loading.value ||
     (needsTarget.value && !target.value) ||
@@ -264,6 +327,11 @@ watch(
 );
 async function start() {
   if (blocked.value || !open.value) return;
+  if (treePlan.value) {
+    // Use the same tree revision, draft protection and explicit send as the toolbar.
+    fusion?.start(pending.value ? "continue" : "plan");
+    return;
+  }
   const version = revision;
   const card = target.value;
   const label = card
@@ -285,7 +353,11 @@ async function start() {
 </script>
 
 <template>
-  <section class="long-workflow-card" :class="{ 'is-active': active }">
+  <section
+    v-show="!fusion || !active || open"
+    class="long-workflow-card"
+    :class="{ 'is-active': active }"
+  >
     <button
       class="guide-heading"
       type="button"
@@ -331,7 +403,8 @@ async function start() {
         </button>
       </nav>
       <div class="preview">
-        <p v-if="!selected" class="next-step">
+        <p v-if="treePlan" class="next-step">{{ treePlan.hint }}</p>
+        <p v-else-if="!selected" class="next-step">
           {{ en ? "Next · " : "建议下一步 · " }}{{ recommendation.reason }}
         </p>
         <h3>{{ step.goal }}</h3>
@@ -424,7 +497,7 @@ async function start() {
             {{ en ? "Plan now" : "现在去规划" }}
           </button>
         </div>
-        <p v-if="modelReady === false" role="status">
+        <p v-if="!treePlan && modelReady === false" role="status">
           {{
             en
               ? "No model selected. Refresh Cloud models in Settings."
@@ -437,27 +510,46 @@ async function start() {
           }}
         </p>
         <div class="guide-footer">
-          <span
+          <template v-if="treePlan">
+            <button
+              v-if="fusion?.status.value === 'ready'"
+              type="button"
+              class="guide-alternate"
+              :disabled="blocked"
+              :title="fusionText('guideManual')"
+              @click="fusion.start(pending ? 'plan' : 'continue')"
+            >
+              {{ fusionText(pending ? "guidePrepare" : "continueManual") }}
+            </button>
+          </template>
+          <span v-else
             >{{ lane }} · {{ en ? "Manual approval" : "本次手动审批" }}</span
           >
           <button
             type="button"
             class="guide-start"
+            :title="
+              treePlan && fusion?.status.value === 'ready'
+                ? fusionText('guideManual')
+                : undefined
+            "
             :disabled="blocked"
             @click="start"
           >
             {{
-              drafting && planningGate.id !== "ready"
-                ? en
-                  ? "Continue anyway"
-                  : "仍然继续写作"
-                : canRun === false
+              treePlan
+                ? treePlan.label
+                : drafting && planningGate.id !== "ready"
                   ? en
-                    ? "Prepare draft"
-                    : "填入草稿"
-                  : en
-                    ? "Start task"
-                    : "开始任务"
+                    ? "Continue anyway"
+                    : "仍然继续写作"
+                  : canRun === false
+                    ? en
+                      ? "Prepare draft"
+                      : "填入草稿"
+                    : en
+                      ? "Start task"
+                      : "开始任务"
             }}<AppIcon name="chevron" :size="14" />
           </button>
         </div>
@@ -641,6 +733,14 @@ input {
   justify-content: space-between;
   flex-wrap: wrap;
   margin-top: 16px;
+}
+.guide-alternate {
+  color: var(--accent);
+  padding: 5px 0;
+  font-size: 0.82rem;
+}
+.guide-alternate:hover:not(:disabled) {
+  text-decoration: underline;
 }
 .guide-start {
   background: var(--text-primary);

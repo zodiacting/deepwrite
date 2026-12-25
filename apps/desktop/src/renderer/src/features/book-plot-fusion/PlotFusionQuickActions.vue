@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { outlineRows } from "./plotFusionTree";
 import PopupSelect from "../../components/PopupSelect.vue";
-import { computed } from "vue";
+import { computed, inject } from "vue";
+import { fusionBookGuideKey } from "./types";
 import type {
   BookPlotFusionBookRef,
   BookPlotFusionState,
   LongConversationRole
 } from "@maomaoxiezuo/contracts/renderer";
-import { createScopedTranslator } from "../../i18n";
+import { createScopedTranslator, locale } from "../../i18n";
 
 export interface PlotFusionWorkflowAction {
   prompt: string;
@@ -81,21 +82,41 @@ const actions = computed<QuickAction[]>(() => [
       ]
     : []),
   {
-    label: continuation.value
-      ? t("quickContinue", { count: continuation.value.ids.length })
-      : t(isNovel.value ? "quickNovelOutline" : "quickOutline"),
     key: "quickOutline",
-    primary: true,
-    prompt: continuation.value
-      ? t("promptContinue", {
-          count: continuation.value.ids.length,
-          events: continuation.value.names
-        })
-      : t(isNovel.value ? "promptNovelOutline" : "promptOutline"),
+    label: t(isNovel.value ? "quickNovelOutline" : "quickOutline"),
+    prompt: t(isNovel.value ? "promptNovelOutline" : "promptOutline"),
     role: "planning",
-    fullTree: !continuation.value,
-    ...(continuation.value ? { focusedNodeIds: continuation.value.ids } : {})
+    fullTree: true,
+    primary: !continuation.value
   },
+  ...(continuation.value
+    ? [
+        {
+          key: "quickContinue",
+          label: t("quickContinue", { count: continuation.value.ids.length }),
+          hint: t("guidePending", { count: continuation.value.ids.length }),
+          prompt: t("promptContinue", {
+            count: continuation.value.ids.length,
+            events: continuation.value.names
+          }),
+          role: "planning" as const,
+          fullTree: false,
+          focusedNodeIds: continuation.value.ids,
+          primary: true
+        }
+      ]
+    : isNovel.value
+      ? [
+          {
+            // A handwritten plan may have no links. Don't guess the boundary.
+            key: "quickContinue",
+            label: t("continueManual"),
+            prompt: t("promptManualContinue"),
+            role: "planning" as const,
+            fullTree: true
+          }
+        ]
+      : []),
   {
     label: t("quickCharacters"),
     key: "quickCharacters",
@@ -132,48 +153,88 @@ const actions = computed<QuickAction[]>(() => [
     fullTree: true
   }
 ]);
-const more = computed(() =>
-  actions.value
-    .filter((action) => !action.primary)
-    .map(({ label, key }) => ({ label, value: key }))
+const guide = inject(fusionBookGuideKey, null);
+const suggested = computed(() =>
+  continuation.value
+    ? "quickContinue"
+    : isNovel.value
+      ? "quickBookPlan"
+      : "quickOutline"
+);
+const primary = computed(() =>
+  actions.value.filter((action) => action.primary)
 );
 const hasTree = computed(() =>
   Boolean(props.state?.tree.some((node) => node.enabled))
 );
+// Keep the same commands available after the first turn, even if the guide is folded.
+const menu = computed(() => {
+  const open = guide?.guideOpen.value;
+  return [
+    ...(open
+      ? [{ value: "guide", label: t(open.value ? "hideGuide" : "openGuide") }]
+      : []),
+    ...actions.value.map(({ label, key }) => ({
+      label,
+      value: key,
+      disabled: !hasTree.value
+    }))
+  ];
+});
+const hint = computed(() =>
+  hasTree.value
+    ? undefined
+    : t(isNovel.value ? "bookPlanEmptyGuide" : "quickActionsEmptyGuide")
+);
 function activate(key: string) {
+  if (key === "guide" && guide?.guideOpen.value) {
+    const open = guide.guideOpen.value;
+    open.value = !open.value;
+    return;
+  }
   if (!hasTree.value) return;
   const action = actions.value.find((candidate) => candidate.key === key);
   if (action) emit("prompt", action);
 }
+defineExpose({
+  pending: computed(() => continuation.value?.ids.length ?? 0),
+  prepareGuide: (intent: "plan" | "continue") =>
+    activate(intent === "plan" ? "quickBookPlan" : "quickContinue")
+});
 </script>
 
 <template>
-  <div class="fusion-quick-action-group" :aria-label="t('quickActions')">
-    <div class="fusion-quick-actions">
-      <button
-        v-for="action in actions"
-        :key="action.key"
-        :class="{ 'is-primary-action': action.primary }"
-        :title="action.hint"
-        type="button"
-        :disabled="!hasTree"
-        @click="activate(action.key)"
-      >
-        {{ action.label }}
-      </button>
-      <PopupSelect
-        variant="compact"
-        size="small"
-        model-value=""
-        :disabled="!hasTree"
-        :placeholder="t('moreActions')"
-        :accessible-label="t('moreActions')"
-        :options="more"
-        @update:model-value="activate(String($event))"
-      />
-    </div>
-    <p v-if="!hasTree" class="fusion-quick-action-guidance">
-      {{ t(isNovel ? "bookPlanEmptyGuide" : "quickActionsEmptyGuide") }}
-    </p>
+  <div
+    class="fusion-quick-actions"
+    :class="{ 'is-english': locale === 'en-US' }"
+    role="group"
+    :aria-label="t('quickActions')"
+    :title="hint"
+    :aria-description="hint"
+  >
+    <PopupSelect
+      variant="compact"
+      size="small"
+      model-value=""
+      :disabled="!hasTree && !guide?.guideOpen.value"
+      :placeholder="t('createMenu')"
+      :accessible-label="t('createMenu')"
+      :options="menu"
+      :menu-max-height="420"
+      :menu-min-width="locale === 'en-US' ? 260 : 190"
+      @update:model-value="activate(String($event))"
+    />
+    <button
+      v-for="action in primary"
+      :key="action.key"
+      class="is-primary-action"
+      :class="{ 'is-suggested': action.key === suggested }"
+      :title="hint ?? action.hint"
+      type="button"
+      :disabled="!hasTree"
+      @click="activate(action.key)"
+    >
+      {{ action.label }}
+    </button>
   </div>
 </template>

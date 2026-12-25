@@ -67,6 +67,8 @@ const t = createScopedTranslator("components.agentConversation");
 
 const props = withDefaults(
   defineProps<{
+    headerTarget?: HTMLElement | undefined;
+    guideDraftOnly?: boolean;
     messages: ChatMessage[];
     conversationHistory: ConversationHistoryItem[];
     currentSessionId: string;
@@ -401,15 +403,19 @@ watch(
 );
 
 const starterStepLoading = ref(false);
+const canRunGuide = computed(
+  () =>
+    !props.guideDraftOnly &&
+    (props.canSend || props.canSendAttachments) &&
+    props.runtimeAvailable
+);
 async function dispatchGuidePrompt(
   prompt: string,
   role: "planning" | "drafting" | "review" = "planning"
 ): Promise<boolean> {
   if (showRoleTabs.value) {
     const sendImmediately =
-      props.agentWorkspaceType === "long" &&
-      (props.canSend || props.canSendAttachments) &&
-      props.runtimeAvailable;
+      props.agentWorkspaceType === "long" && canRunGuide.value;
     emit("workflowPrompt", { prompt, role, sendImmediately });
     return sendImmediately;
   }
@@ -486,131 +492,143 @@ const {
     ref="pane"
     class="conversation-pane"
     :class="{
-      'has-workflow': Boolean($slots.workflow)
+      'has-workflow': Boolean($slots.workflow),
+      'has-external-header': Boolean(headerTarget)
     }"
     :aria-label="t('agentConversation')"
   >
-    <header
-      class="conversation-header"
-      :class="{ 'has-role-tabs': showRoleTabs }"
-    >
-      <div class="conversation-heading-start">
-        <button
-          v-if="leftCollapsed"
-          class="icon-button"
-          type="button"
-          :aria-label="t('expandSidebar')"
-          @click="emit('toggleLeft')"
-        >
-          <AppIcon name="panel-left" :size="18" />
-        </button>
-        <button
-          v-if="agentActivity"
-          ref="agentActivityToggle"
-          class="icon-button agent-activity-toggle"
-          :class="{ 'is-collapsed': agentActivityCollapsed }"
-          type="button"
-          :aria-label="
-            agentActivityCollapsed
-              ? t('expandAgentActivityList')
-              : t('collapseAgentActivityList')
-          "
-          :aria-expanded="!agentActivityCollapsed"
-          aria-controls="agent-activity-panel"
-          @click="agentActivity.toggleCollapsed()"
-        >
-          <AppIcon
-            class="agent-activity-toggle-icon"
-            name="panel-top"
-            :size="18"
-          />
-          <span
-            v-if="agentActivityCollapsed && agentActivityItems.length"
-            class="agent-activity-toggle-badge"
-            aria-hidden="true"
+    <Teleport :to="headerTarget" :disabled="!headerTarget">
+      <header
+        class="conversation-header"
+        :class="{ 'has-role-tabs': showRoleTabs }"
+      >
+        <div class="conversation-heading-start">
+          <button
+            v-if="leftCollapsed && !headerTarget"
+            class="icon-button"
+            type="button"
+            :aria-label="t('expandSidebar')"
+            @click="emit('toggleLeft')"
           >
-            {{ Math.min(agentActivityItems.length, 9)
-            }}{{ agentActivityItems.length > 9 ? "+" : "" }}
-          </span>
-        </button>
-        <div>
-          <strong class="conversation-title" :title="conversationTitle">{{
-            conversationTitle
-          }}</strong>
-          <LongConversationRoleBadge
-            v-if="
-              agentWorkspaceType === 'long' ||
-              (showRoleTabs && conversationRole === 'review')
+            <AppIcon name="panel-left" :size="18" />
+          </button>
+          <button
+            v-if="agentActivity"
+            ref="agentActivityToggle"
+            class="icon-button agent-activity-toggle"
+            :class="{ 'is-collapsed': agentActivityCollapsed }"
+            type="button"
+            :aria-label="
+              agentActivityCollapsed
+                ? t('expandAgentActivityList')
+                : t('collapseAgentActivityList')
             "
-            :role="conversationRole ?? 'auto'"
-          />
-          <span
-            v-if="libraryDomain || !agentWorkspaceType"
-            class="context-caption"
-            >{{ contextTitle }}</span
+            :aria-expanded="!agentActivityCollapsed"
+            aria-controls="agent-activity-panel"
+            @click="agentActivity.toggleCollapsed()"
           >
+            <AppIcon
+              class="agent-activity-toggle-icon"
+              name="panel-top"
+              :size="18"
+            />
+            <span
+              v-if="agentActivityCollapsed && agentActivityItems.length"
+              class="agent-activity-toggle-badge"
+              aria-hidden="true"
+            >
+              {{ Math.min(agentActivityItems.length, 9)
+              }}{{ agentActivityItems.length > 9 ? "+" : "" }}
+            </span>
+          </button>
+          <div
+            v-if="
+              !headerTarget ||
+              conversationRole === 'review' ||
+              conversationRole === 'auto'
+            "
+          >
+            <strong
+              v-if="!headerTarget"
+              class="conversation-title"
+              :title="conversationTitle"
+              >{{ conversationTitle }}</strong
+            >
+            <LongConversationRoleBadge
+              v-if="
+                agentWorkspaceType === 'long' ||
+                (showRoleTabs && conversationRole === 'review')
+              "
+              :role="conversationRole ?? 'auto'"
+            />
+            <span
+              v-if="libraryDomain || !agentWorkspaceType"
+              class="context-caption"
+              >{{ contextTitle }}</span
+            >
+          </div>
         </div>
-      </div>
-      <div class="conversation-header-actions">
-        <LongConversationTabs
-          v-if="showRoleTabs"
-          compact
-          :role="conversationRole ?? 'auto'"
-          :screenplay="agentWorkspaceType === 'script'"
-          :disabled="responding"
-          @select="emit('openRoleConversation', $event)"
-        />
-        <ConversationHistoryMenu
-          :conversation-history="conversationHistory"
-          :current-session-id="currentSessionId"
-          :responding="responding"
-          :book-scoped="Boolean(agentWorkspaceType)"
-          :long-scoped="showRoleTabs"
-          @select-conversation="emit('selectConversation', $event)"
-        />
-        <LongConversationControls
-          v-if="agentWorkspaceType === 'long'"
-          @create="emit('newConversation', $event)"
-        />
-        <button
-          v-else
-          class="header-text-button"
-          type="button"
-          :aria-label="t('newConversation')"
-          :title="t('newConversation')"
-          @click="emit('newConversation')"
-        >
-          <AppIcon name="plus" :size="16" />
-          <span>{{ t("newConversation") }}</span>
-        </button>
-        <button
-          v-if="rightCollapsed && !rightPane"
-          class="icon-button"
-          type="button"
-          :aria-label="t('expandTextPane')"
-          :title="t('expandTextPane')"
-          :aria-expanded="!rightCollapsed"
-          @click="emit('toggleRight')"
-        >
-          <AppIcon name="panel-right" :size="18" />
-        </button>
-        <button
-          v-if="rightPane"
-          class="icon-button"
-          type="button"
-          :aria-label="
-            rightCollapsed ? t('expandAgentPane') : t('collapseAgentPane')
-          "
-          :title="
-            rightCollapsed ? t('expandAgentPane') : t('collapseAgentPane')
-          "
-          :aria-expanded="!rightCollapsed"
-          @click="emit('toggleRight')"
-        >
-          <AppIcon name="panel-right" :size="18" />
-        </button>
-      </div>
-    </header>
+        <div class="conversation-header-actions">
+          <LongConversationTabs
+            v-if="showRoleTabs"
+            compact
+            :role="conversationRole ?? 'auto'"
+            :screenplay="agentWorkspaceType === 'script'"
+            :disabled="responding"
+            @select="emit('openRoleConversation', $event)"
+          />
+          <ConversationHistoryMenu
+            :conversation-history="conversationHistory"
+            :current-session-id="currentSessionId"
+            :responding="responding"
+            :book-scoped="Boolean(agentWorkspaceType)"
+            :long-scoped="showRoleTabs"
+            @select-conversation="emit('selectConversation', $event)"
+          />
+          <LongConversationControls
+            v-if="agentWorkspaceType === 'long'"
+            @create="emit('newConversation', $event)"
+          />
+          <button
+            v-else
+            class="header-text-button"
+            type="button"
+            :aria-label="t('newConversation')"
+            :title="t('newConversation')"
+            @click="emit('newConversation')"
+          >
+            <AppIcon name="plus" :size="16" />
+            <span>{{ t("newConversation") }}</span>
+          </button>
+          <button
+            v-if="rightCollapsed && !rightPane"
+            class="icon-button"
+            type="button"
+            :aria-label="t('expandTextPane')"
+            :title="t('expandTextPane')"
+            :aria-expanded="!rightCollapsed"
+            @click="emit('toggleRight')"
+          >
+            <AppIcon name="panel-right" :size="18" />
+          </button>
+          <button
+            v-if="rightPane"
+            class="icon-button"
+            type="button"
+            :aria-label="
+              rightCollapsed ? t('expandAgentPane') : t('collapseAgentPane')
+            "
+            :title="
+              rightCollapsed ? t('expandAgentPane') : t('collapseAgentPane')
+            "
+            :aria-expanded="!rightCollapsed"
+            @click="emit('toggleRight')"
+          >
+            <AppIcon name="panel-right" :size="18" />
+          </button>
+        </div>
+      </header>
+    </Teleport>
 
     <slot name="workflow" />
 
@@ -646,7 +664,7 @@ const {
         :model-ready="Boolean(selectedModel)"
         :disabled="responding || starterStepLoading"
         :active="messages.length > 0"
-        :can-run="(canSend || canSendAttachments) && runtimeAvailable"
+        :can-run="canRunGuide"
         @prompt="runPlanningPrompt"
       />
       <div class="conversation-scroll-shell">
@@ -899,6 +917,10 @@ html[data-platform="darwin"] .conversation-pane {
   grid-template-rows: 52px minmax(0, 1fr);
 }
 
+.conversation-pane.has-external-header:not(.has-workflow) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
 .conversation-pane.has-workflow {
   grid-template-rows: 50px auto minmax(0, 1fr);
 }
@@ -940,6 +962,13 @@ html[data-platform="darwin"] .conversation-pane.has-workflow {
 }
 .conversation-body.has-guide {
   grid-template-rows: auto minmax(0, 1fr) auto;
+}
+/* A folded tree guide has no visible row. Keep chat flexible and the composer at the bottom. */
+.has-external-header .has-guide > .conversation-scroll-shell {
+  grid-row: 2;
+}
+.has-external-header .has-guide > .composer-wrap {
+  grid-row: 3;
 }
 .conversation-body.is-start {
   grid-template-rows: minmax(0, 1fr) 0 auto;

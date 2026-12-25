@@ -37,7 +37,12 @@ export default {
   workCards: "作品卡片",
   missingTarget: "关联目标不可用",
   cardsFailed: "作品卡片读取失败。",
-  moreActions: "更多动作",
+  settingsLabel: "融梗设置",
+  enabledCount: "已启用 {count} 块",
+  closeSettings: "关闭设置",
+  createMenu: "创作指令",
+  openGuide: "展开创作向导",
+  hideGuide: "收起创作向导",
   quickActions: "融梗快捷动作",
   conversationUnavailable: "当前会话控制器暂不可用。",
   close: "关闭",
@@ -103,6 +108,18 @@ export default {
   showLegacySessions: "查看历史融梗会话",
   noLegacySessions: "没有可导入的历史会话。",
   quickBookPlan: "融梗成书方案",
+  guideGoal: "这些剧情能串成怎样的一本书？",
+  guideInput: "剧情树的顺序、改写备注和本书已有内容",
+  guideOutput:
+    "先聊主角想要什么、哪些事件能连成主线、哪里还缺一场戏。只排了开头，也可以先聊这一段。",
+  guideDecision: "保留哪些戏，往哪个方向写",
+  guideAdd: "先选剧情块加入右侧剧情树，或在树里直接「写事件」。",
+  guideChoose: "选择剧情块",
+  guideDisabled: "树里的事件都已停用。打开事件，勾选「参与创作」后再聊方案。",
+  guideInspect: "查看停用事件",
+  guideReady: "已启用 {count} 个事件。调整好顺序，就可以和 AI 聊成书方案。",
+  guidePrepare: "准备成书方案",
+  guideManual: "只填入草稿，由你发送",
   bookPlanHint:
     "在规划栏预填讨论请求，引用全树已启用的剧情块。可修改后再发送。",
   bookPlanEmptyGuide:
@@ -112,6 +129,15 @@ export default {
   quickNovelOutline: "生成大纲与设定",
   promptNovelOutline:
     "请按当前剧情树拟一段大纲和剧情卡，补充必要的人物与设定。如果我们已经敲定了成书方案，就按那个方向展开；否则直接从树上的事件开始。接着本书已有的正文和规划写，先给我看草稿。",
+  continueManual: "续纲与设定",
+  guidePending:
+    "还有 {count} 个事件未关联大纲或剧情卡。先核对衔接位置，再决定怎么接。",
+  continueGoal: "新剧情怎么接上已有大纲？",
+  continueOutput:
+    "沿用已有正文和人物关系，只补后续情节与设定。与旧稿冲突的地方单独列出，先看草稿再决定。",
+  continueDecision: "从哪里接，哪些设定要变",
+  promptManualContinue:
+    "请先看本书已有的正文、大纲和人物设定，对照当前剧情树，接着我写到的地方拟一段续纲，只补需要变化的设定。衔接位置不明确时先和我确认，不要把已写的事件再写一遍。先给我看草稿，不修改旧稿。",
   quickContinue: "续纲与设定（{count}）",
   continueScope: "聚焦 {count} 件",
   promptContinue:

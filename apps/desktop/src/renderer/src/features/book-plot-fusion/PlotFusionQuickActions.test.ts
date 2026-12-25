@@ -19,10 +19,12 @@ it("keeps contextual actions visible but disabled before a source node exists", 
   expect(bindingText(view.root)).not.toContain("融梗成书方案");
   const buttons = view.nodes().filter((node) => node.tagName === "BUTTON");
   expect(buttons.filter((node) => node.props.role !== "combobox")).toHaveLength(
-    6
+    1
   );
   expect(buttons.every((node) => node.props.disabled)).toBe(true);
-  expect(bindingText(view.root)).toContain("先拖入或添加剧情块");
+  expect(
+    buttons.find((button) => button.props.role !== "combobox")!.props.title
+  ).toContain("先拖入或添加剧情块");
 });
 
 it("dispatches the selected native creation action for a non-empty fusion tree", async () => {
@@ -35,10 +37,10 @@ it("dispatches the selected native creation action for a non-empty fusion tree",
   });
   const buttons = view.nodes().filter((node) => node.tagName === "BUTTON");
   const actions = buttons.filter((button) => button.props.role !== "combobox");
-  expect(actions).toHaveLength(6);
+  expect(actions).toHaveLength(1);
   expect(bindingText(view.root)).not.toContain("融梗成书方案");
   expect(
-    buttons.some((button) => button.props["aria-label"] === "更多动作")
+    buttons.some((button) => button.props["aria-label"] === "创作指令")
   ).toBe(true);
   const outline = buttons.find((node) =>
     bindingText(node).includes("生成大纲与剧情卡")
@@ -51,26 +53,18 @@ it("dispatches the selected native creation action for a non-empty fusion tree",
     fullTree: true
   });
   expect(onPrompt.mock.calls[0]?.[0].prompt).toContain("大纲");
-  await view.choose(view.root, "更多动作", "提取人物卡");
+  await view.choose(view.root, "创作指令", "提取人物卡");
   expect(onPrompt.mock.calls[1]?.[0]).toMatchObject({
     role: "planning",
     fullTree: false
   });
   expect(onPrompt.mock.calls[1]?.[0].prompt).toContain("人物");
-  const draft = buttons.find((node) =>
-    bindingText(node).includes("按文风试写正文")
-  );
-  expect(draft).toBeDefined();
-  await activate(draft!);
+  await view.choose(view.root, "创作指令", "按文风试写正文");
   expect(onPrompt.mock.calls[2]?.[0]).toMatchObject({
     role: "drafting",
     fullTree: false
   });
-  const audit = buttons.find((node) =>
-    bindingText(node).includes("卖点与开篇体检")
-  );
-  expect(audit).toBeDefined();
-  await activate(audit!);
+  await view.choose(view.root, "创作指令", "卖点与开篇体检");
   expect(onPrompt.mock.calls[3]?.[0]).toMatchObject({
     role: "review",
     fullTree: true
@@ -94,7 +88,7 @@ it.each(["empty", "disabled"])(
     });
     const plan = bindingButton(view.root, "融梗成书方案");
     expect(plan.props.disabled).toBe(true);
-    expect(bindingText(view.root)).toContain("至少启用一个");
+    expect(plan.props.title).toContain("至少启用一个");
     await activate(plan);
     expect(onPrompt).not.toHaveBeenCalled();
   }
@@ -130,9 +124,55 @@ it("offers a novel plan and a direct outline without requiring a plan first", as
     )
   });
   expect(onPrompt.mock.calls[1]?.[0].prompt).not.toContain("原文");
-  await view.choose(view.root, "更多动作", "因果与爽点审计");
+  await view.choose(view.root, "创作指令", "因果与爽点审计");
   expect(onPrompt.mock.calls[2]?.[0]).toMatchObject({
     role: "review",
     fullTree: true
+  });
+});
+
+it("keeps manual continuation available without inferring progress from an unlinked tree", async () => {
+  vi.stubGlobal("Document", EventTarget);
+  const onPrompt = vi.fn();
+  const view = renderBindings(PlotFusionQuickActions, {
+    projectType: "long",
+    state,
+    onPrompt
+  });
+  for (const label of ["融梗成书方案", "生成大纲与设定", "续纲与设定"])
+    await view.choose(view.root, "创作指令", label);
+  expect(onPrompt.mock.calls.map(([action]) => action.key)).toEqual([
+    "quickBookPlan",
+    "quickOutline",
+    "quickContinue"
+  ]);
+  expect(onPrompt.mock.calls[2]![0]).toMatchObject({
+    role: "planning",
+    fullTree: true,
+    prompt: expect.stringMatching(/衔接位置.*确认.*不修改旧稿/u)
+  });
+});
+
+it("retains full outline in the menu when the shortcut focuses new events", async () => {
+  vi.stubGlobal("Document", EventTarget);
+  const onPrompt = vi.fn();
+  const linked = structuredClone(state);
+  linked.tree[0]!.targetLinks = [{ kind: "long_outline", targetId: "book" }];
+  const view = renderBindings(PlotFusionQuickActions, {
+    projectType: "long",
+    state: linked,
+    onPrompt
+  });
+  expect(bindingText(view.root)).toContain("续纲与设定（1）");
+  expect(bindingText(view.root)).not.toContain("生成大纲与设定");
+  await view.choose(view.root, "创作指令", "生成大纲与设定");
+  await view.choose(view.root, "创作指令", "续纲与设定（1）");
+  expect(onPrompt.mock.calls[0]![0]).toMatchObject({
+    fullTree: true,
+    key: "quickOutline"
+  });
+  expect(onPrompt.mock.calls[1]![0]).toMatchObject({
+    fullTree: false,
+    focusedNodeIds: ["n-b"]
   });
 });

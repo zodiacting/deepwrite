@@ -40,7 +40,7 @@ const {
 function positionPanel(): void {
   if (!historyOpen.value || !trigger.value) return;
   const surface = trigger.value.closest<HTMLElement>(
-    ".conversation-pane, .chat-assistant-window"
+    ".conversation-pane, .chat-assistant-window, [data-conversation-surface]"
   );
   if (!surface) return;
   const position = conversationHistoryPosition(
@@ -67,7 +67,7 @@ watch(historyOpen, async (open) => {
   if (typeof ResizeObserver !== "undefined") {
     surfaceObserver = new ResizeObserver(positionPanel);
     const surface = trigger.value.closest<HTMLElement>(
-      ".conversation-pane, .chat-assistant-window"
+      ".conversation-pane, .chat-assistant-window, [data-conversation-surface]"
     );
     if (surface) surfaceObserver.observe(surface);
   }

@@ -1,43 +1,276 @@
-.fusion-quick-actions {
+/* One shared row for the plot tree, story shelf and the existing conversation. */
+.fusion-status-bar {
+  position: relative;
+  container: fusion-bar / inline-size;
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 0 44px;
+  min-width: 0;
   align-items: center;
-  gap: 4px;
-  flex: 0 0 auto;
-  padding: 6px 8px;
+  gap: 6px;
+  padding: 0 10px;
   border-bottom: 1px solid var(--theme-line-soft);
+  font-size: 12px;
+  -webkit-app-region: drag;
 }
-.fusion-quick-actions > .popup-select {
-  display: none;
+.fusion-status-bar
+  :is(button, .fusion-settings, .fusion-quick-actions, .fusion-settings-panel) {
+  -webkit-app-region: no-drag;
 }
-@container (max-width: 760px) {
-  .fusion-quick-actions > button:not(.is-primary-action) {
-    display: none;
-  }
-  .fusion-quick-actions > .popup-select {
-    display: inline-flex;
-    min-width: 0;
-  }
+.fusion-status-bar
+  :is(
+    .fusion-settings-trigger,
+    .fusion-shelf-toggle,
+    .fusion-conversation-tools,
+    .fusion-quick-actions,
+    .fusion-focus-toggle,
+    .fusion-settings-heading,
+    .fusion-status-raw-text,
+    .fusion-channel-picker
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.fusion-quick-actions > button {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  flex: 0 0 auto;
-  padding: 6px 7px;
-  border: 1px solid var(--theme-line-soft);
-  border-radius: 14px;
+.fusion-status-bar
+  :is(
+    .fusion-settings-trigger,
+    .fusion-shelf-toggle,
+    .fusion-focus-toggle,
+    .is-primary-action,
+    .fusion-settings-heading button
+  ) {
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 8px;
+  height: 30px;
+  background: transparent;
   color: var(--text-secondary);
-  background: var(--surface-main);
-  font-size: 10px;
   cursor: pointer;
+  white-space: nowrap;
+  font-size: 12px;
 }
-.fusion-quick-actions > button:is(:hover, :focus-visible):not(:disabled) {
-  color: var(--text-primary);
+.fusion-status-bar
+  :is(
+    .fusion-settings-trigger,
+    .fusion-shelf-toggle,
+    .fusion-focus-toggle,
+    .is-primary-action,
+    .fusion-settings-heading button
+  ):is(:hover, :focus-visible):not(:disabled),
+.fusion-settings-trigger[aria-expanded="true"] {
   background: var(--surface-hover);
+  color: var(--text-primary);
 }
-.fusion-quick-actions > button:disabled {
+.fusion-settings-trigger strong {
+  font-weight: 620;
+  color: var(--text-primary);
+}
+.fusion-settings-trigger svg:last-child {
+  transform: rotate(90deg);
+}
+.fusion-settings-trigger[aria-expanded="true"] svg:last-child {
+  transform: rotate(-90deg);
+}
+.fusion-enabled-count {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.fusion-book-title {
+  min-width: 0;
+  max-width: 15em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fusion-conversation-tools {
+  flex: none;
+  border-left: 1px solid var(--theme-line-soft);
+  padding-left: 6px;
+}
+.fusion-quick-actions .popup-select.is-compact .popup-select-trigger {
+  height: 30px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--text-primary);
+}
+.fusion-quick-actions .popup-select .popup-select-label {
+  color: inherit;
+}
+.fusion-quick-actions > .is-primary-action.is-suggested:not(:disabled),
+.fusion-status-bar .fusion-focus-toggle[aria-checked="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.fusion-quick-actions .is-primary-action:disabled {
   color: var(--text-tertiary);
   cursor: default;
+}
+.fusion-records {
+  margin-left: auto;
+  flex: 0 0 306px;
+}
+.fusion-status-bar .fusion-records .conversation-header {
+  min-height: 0;
+  height: 42px;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0;
+  border: none;
+}
+.fusion-records .conversation-heading-start {
+  flex: none;
+  gap: 2px;
+}
+.fusion-status-bar .fusion-records .long-conversation-tabs.is-compact {
+  width: 186px;
+}
+.fusion-status-bar .fusion-records .mode-switch .mode-copy strong {
+  font-size: clamp(11px, 0.76rem, 13px);
+}
+.fusion-status-bar .fusion-records .mode-label {
+  display: none;
+}
+.fusion-status-bar .fusion-records .mode-switch .mode-option {
+  min-height: 27px;
+}
+.fusion-settings-panel {
+  position: absolute;
+  z-index: 85;
+  top: calc(100% + 4px);
+  left: 8px;
+  width: min(350px, 100% - 16px);
+  max-height: min(560px, 100vh - 170px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+  border: 1px solid var(--theme-line);
+  border-radius: 12px;
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  box-shadow: 0 8px 28px
+    color-mix(in srgb, var(--text-primary) 14%, transparent);
+}
+.fusion-settings-panel:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.fusion-settings-panel :is(.fusion-settings-heading, .fusion-channel-picker) {
+  justify-content: space-between;
+}
+.fusion-settings-panel p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.fusion-settings-panel .fusion-prefix-warning,
+.fusion-settings-trigger .fusion-warning-dot {
+  color: var(--danger-text);
+  font-weight: 650;
+}
+.fusion-anchor-select,
+.fusion-blocked-names {
+  display: grid;
+  gap: 6px;
+}
+.fusion-anchor-select:has(> .popup-select + .popup-select) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.fusion-anchor-select > span:first-child {
+  grid-column: 1 / -1;
+}
+.fusion-blocked-names input {
+  min-width: 0;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--theme-line);
+  border-radius: 7px;
+  background: var(--surface-main);
+  color: var(--text-primary);
+  font: inherit;
+}
+.fusion-settings-panel .fusion-channel-picker {
+  padding-top: 6px;
+  border-top: 1px solid var(--theme-line-soft);
+}
+/* The menu always lists all commands. Collapse just the redundant shortcuts,
+   using toolbar content width after the native window controls and sidebar. */
+@container fusion-bar (max-width: 1160px) {
+  .fusion-status-bar
+    .fusion-quick-actions.is-english
+    .is-primary-action:not(.is-suggested) {
+    display: none;
+  }
+}
+@container fusion-bar (max-width: 920px) {
+  .fusion-status-bar .fusion-quick-actions.is-english .is-primary-action {
+    display: none;
+  }
+}
+@container fusion-bar (max-width: 880px) {
+  .fusion-status-bar
+    .fusion-quick-actions
+    .is-primary-action:not(.is-suggested) {
+    display: none;
+  }
+}
+@container fusion-bar (max-width: 720px) {
+  .fusion-status-bar .fusion-quick-actions .is-primary-action {
+    display: none;
+  }
+}
+@container fusion-bar (max-width: 1140px) {
+  .fusion-status-bar .fusion-enabled-count,
+  .fusion-status-bar .fusion-shelf-toggle span {
+    display: none;
+  }
+  .fusion-status-bar .fusion-records {
+    flex-basis: 288px;
+  }
+}
+@container fusion-bar (max-width: 810px) {
+  .fusion-status-bar .fusion-book-title {
+    display: none;
+  }
+}
+@container fusion-bar (max-width: 650px) {
+  .fusion-status-bar .fusion-focus-toggle span,
+  .fusion-status-bar .fusion-settings-trigger strong,
+  .fusion-status-bar .fusion-settings-trigger svg:last-child {
+    display: none;
+  }
+  .fusion-status-bar .fusion-records {
+    flex-basis: 254px;
+  }
+  .fusion-status-bar .fusion-records .long-conversation-tabs.is-compact {
+    width: 144px;
+  }
+  .fusion-status-bar .fusion-records .mode-switch .mode-icon {
+    display: none;
+  }
+}
+@container fusion-bar (max-width: 480px) {
+  .fusion-status-bar .fusion-records {
+    flex-basis: 234px;
+  }
+  .fusion-status-bar .fusion-conversation-tools {
+    padding: 0;
+    border: 0;
+    gap: 0;
+  }
+  .fusion-status-bar
+    :is(.fusion-settings-trigger, .fusion-shelf-toggle, .fusion-focus-toggle) {
+    padding-inline: 4px;
+  }
+  .fusion-status-bar .fusion-records .long-conversation-tabs.is-compact {
+    width: 126px;
+  }
+  .fusion-status-bar .fusion-records .mode-switch .mode-option {
+    padding-inline: 1px;
+  }
 }
 .fusion-active-pill {
   display: inline-flex;
