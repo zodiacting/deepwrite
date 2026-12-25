@@ -1,4 +1,7 @@
-import { LongConversationRoleSchema } from "@maomaoxiezuo/contracts/renderer";
+import {
+  LongConversationRoleSchema,
+  FusionDraftScopeSchema
+} from "@maomaoxiezuo/contracts/renderer";
 import type { ChatMessage } from "../../types/conversation";
 import type {
   AgentConversationPersistenceRecord,
@@ -45,7 +48,12 @@ export function parsePersistenceRecord(
     .map(parseStoredMessage)
     .filter((message): message is ChatMessage => message !== undefined);
   if (messages.length !== value.messages.length) return undefined;
+  const scope =
+    value.draft?.trim() && value.draftFusionScope
+      ? FusionDraftScopeSchema.safeParse(value.draftFusionScope).data
+      : undefined;
   return {
+    ...(scope ? { draftFusionScope: scope } : {}),
     sessionId: value.sessionId,
     conversationRole:
       LongConversationRoleSchema.safeParse(value.conversationRole).data ??

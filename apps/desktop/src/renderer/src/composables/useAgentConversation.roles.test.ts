@@ -99,7 +99,7 @@ describe("long conversation role persistence and transport", () => {
       ).conversationRole
     ).toBe("auto");
   });
-  it("carries the role only to a long workspace session prompt", async () => {
+  it("carries explicit roles to book sessions only, retaining the legacy auto defaults", async () => {
     let payload: unknown;
     const api = {
       session: {
@@ -124,6 +124,27 @@ describe("long conversation role persistence and transport", () => {
       }
     });
     expect(payload).toMatchObject({ conversationRole: "review" });
+    for (const kind of ["shortWorkspace", "scriptWorkspace"]) {
+      const workspace = {
+        workspaceContext: { [kind]: { bookId: "book" } } as never
+      };
+      await submitConversationTurn(
+        api,
+        { ...turn, conversationRole: "planning" },
+        { workspace }
+      );
+      expect(payload).toMatchObject({ conversationRole: "planning" });
+      await submitConversationTurn(
+        api,
+        { ...turn, conversationRole: "auto" },
+        { workspace }
+      );
+      expect(payload).not.toHaveProperty("conversationRole");
+    }
+    await submitConversationTurn(api, turn, {
+      workspace: { workspaceContext: { libraryWorkspace: {} } as never }
+    });
+    expect(payload).not.toHaveProperty("conversationRole");
     await submitConversationTurn(api, turn, { workspace: {} });
     expect(payload).not.toHaveProperty("conversationRole");
   });

@@ -1,4 +1,5 @@
 import {
+  CLOUD_SKILL_REFERENCE_DIRECTORY,
   CloudSkillRuntimeSkillSchema,
   type CloudSkillCatalogItem,
   type CloudSkillResolveResult,
@@ -78,6 +79,6 @@ export function buildCloudSkillRuntime(
     (skill) => skill.id !== `cloud:${item.skillId}`
   );
   if (references.length)
-    skills[0]!.content += `\n\n【可按任务通过 load_skill 读取以下附带内容，资源名对应原技能中的文件引用】\n${references.map((skill) => `- ${skill.title}（ID：${skill.id}）`).join("\n")}`;
+    skills[0]!.content += `${CLOUD_SKILL_REFERENCE_DIRECTORY}${references.map((skill) => `- ${skill.title}（ID：${skill.id}）`).join("\n")}`;
   return skills.map((skill) => CloudSkillRuntimeSkillSchema.parse(skill));
 }

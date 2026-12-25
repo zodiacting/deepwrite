@@ -1,3 +1,4 @@
+import { shallowReactive } from "vue";
 import { formatError } from "../../i18n/errors";
 import { createScopedTranslator } from "../../i18n";
 import type { AgentEditProposal } from "../../types/conversation";
@@ -47,11 +48,13 @@ function proposalQueueBaseToken(proposal: AgentEditProposal): string {
 }
 
 export function createProposalQueue(options: ProposalQueueOptions) {
-  const queuedAgentEdits = new Map<string, QueuedAgentEdit>();
-  const deferredAgentEditKeys = new Set<string>();
+  // Consumers cache the busy state. Track membership while preserving the
+  // exact controller, queued object and task identities used during commits.
+  const queuedAgentEdits = shallowReactive(new Map<string, QueuedAgentEdit>());
+  const deferredAgentEditKeys = shallowReactive(new Set<string>());
   const agentEditCommitQueue = createKeyedSerialTaskQueue<string>();
   const activeInvocations = new Set<Promise<void>>();
-  const activeAgentEditCommitTasks = new Set<Promise<void>>();
+  const activeAgentEditCommitTasks = shallowReactive(new Set<Promise<void>>());
   let disposed = false;
   let disposePromise: Promise<void> | undefined;
   let decisionSequence = 0;

@@ -105,7 +105,9 @@ export function createConversationHistory(options: {
     const history = [...byId.values()].filter(
       (item) =>
         item.sessionId !== options.sessionId.value &&
-        (item.messageCount > 0 || isLongConversationArea(item.conversationRole))
+        (item.messageCount > 0 ||
+          Boolean(item.preview?.trim()) ||
+          isLongConversationArea(item.conversationRole))
     );
     if (
       summary.messageCount > 0 ||

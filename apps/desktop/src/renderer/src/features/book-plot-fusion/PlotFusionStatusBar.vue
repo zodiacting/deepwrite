@@ -21,6 +21,8 @@ const props = withDefaults(
     targets?: readonly FusionTargetOption[];
     stateLoading: boolean;
     collapsed: boolean;
+    treeOnly?: boolean;
+    editorOpen?: boolean;
     warning?: string | undefined;
   }>(),
   { targets: () => [] }
@@ -113,7 +115,7 @@ function commitBlockedNames() {
 </script>
 <template>
   <header class="fusion-status-bar">
-    <strong>{{ t("title") }}</strong>
+    <strong>{{ treeOnly ? t("outline") : t("title") }}</strong>
     <span class="fusion-status-cache" :title="t('cacheDetails')"
       ><span class="fusion-cache-dot" /><span>{{
         stateLoading ? t("stateLoading") : t("cacheReady", { count: active })
@@ -184,7 +186,13 @@ function commitBlockedNames() {
       @click="emit('toggle')"
     >
       <span aria-hidden="true">{{ collapsed ? "‹" : "›" }}</span
-      >{{ collapsed ? t("expandShelf") : t("collapseShelf") }}
+      >{{
+        editorOpen ? t("backToTree") : treeOnly
+          ? t("openFusion")
+          : collapsed
+            ? t("expandShelf")
+            : t("collapseShelf")
+      }}
     </button>
   </header>
 </template>

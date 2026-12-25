@@ -65,20 +65,28 @@ function canonicalReading(
         {
           ...reading,
           title: chapter.title,
-          chapterEvents: resolveChapterEventRanges(
-            chapter.id,
-            chapter.order,
-            chapter.text,
-            reading.chapterEvents,
-            {
-              ...(chunk.segment ? { segment: chunk.segment } : {}),
-              fallback: {
-                title:
-                  chapter.title.trim().slice(0, 120) || `第${chapter.order}章`,
-                summary: reading.summary
-              }
-            }
-          ),
+          // Explicit empty arrays mean non-narrative front matter in a new
+          // light read. Absent events on legacy cards still get the fallback.
+          chapterEvents:
+            job.mode === "story-blocks" &&
+            (!text.trim() ||
+              (reading.chapterEvents?.length === 0 && !reading.events.length))
+              ? []
+              : resolveChapterEventRanges(
+                  chapter.id,
+                  chapter.order,
+                  chapter.text,
+                  reading.chapterEvents,
+                  {
+                    ...(chunk.segment ? { segment: chunk.segment } : {}),
+                    fallback: {
+                      title:
+                        chapter.title.trim().slice(0, 120) ||
+                        `第${chapter.order}章`,
+                      summary: reading.summary
+                    }
+                  }
+                ),
           ...(chunk.segment ? { segmentIndex: chunk.segment.index } : {})
         }
       ],

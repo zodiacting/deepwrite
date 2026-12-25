@@ -8,6 +8,7 @@ import {
 import PopupSelect from "./PopupSelect.vue";
 const t = createScopedTranslator("extras.webnovelPolish");
 const props = defineProps<{
+  screenplay?: boolean;
   disabled?: boolean;
   busy?: boolean;
   readonly?: boolean;
@@ -17,10 +18,15 @@ const emit = defineEmits<{
   action: [action: WebnovelPolishAction];
 }>();
 const disabled = computed(() => props.disabled || props.busy || props.readonly);
+const label = computed(() => t(props.screenplay ? "screenplayMenu" : "menu"));
 const options = computed(() =>
   WEBNOVEL_POLISH_ACTIONS.map((value) => ({
     value,
-    label: t(value),
+    label: t(
+      props.screenplay && value === "rewrite_ending_hook"
+        ? "episodeEnding"
+        : value
+    ),
     description: t(`${value}Help`)
   }))
 );
@@ -49,8 +55,8 @@ function select(value: unknown) {
     <PopupSelect
       model-value=""
       :options="options"
-      :accessible-label="t('menu')"
-      :placeholder="t('menu')"
+      :accessible-label="label"
+      :placeholder="label"
       :disabled="disabled"
       variant="compact"
       size="small"

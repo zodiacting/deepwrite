@@ -369,6 +369,13 @@ describe("useProposalCoordinator lifecycle", () => {
       fixture.coordinator.resumeRecoveredAutomaticAgentEdits();
       await fixture.coordinator.drain();
 
+      expect(fixture.previewOperations).not.toHaveBeenCalled();
+      await fixture.coordinator.reviewLongAgentEdit({
+        runId: "run-long-delete",
+        proposalId: "proposal-long-delete",
+        decision: "accept"
+      });
+      await fixture.coordinator.drain();
       expect(fixture.previewOperations).toHaveBeenCalledTimes(1);
       expect(fixture.applyOperations).not.toHaveBeenCalled();
       expect(fixture.proposal()).toMatchObject({

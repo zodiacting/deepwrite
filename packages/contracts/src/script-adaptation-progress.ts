@@ -1,6 +1,6 @@
 import { AdaptationProductionSchema } from "./script-adaptation";
 import { z } from "zod";
-import type { CatalogIndexSnapshot } from "./catalog";
+import type { CatalogDraftSection, CatalogIndexSnapshot } from "./catalog";
 
 export type AdaptationGuideBook = Extract<
   CatalogIndexSnapshot["books"][number],
@@ -91,12 +91,35 @@ export function adaptationPlanEvidence(
   );
 }
 
+/** A separate, approved first episode can follow the empty default slot.
+ * This changes presentation and counting only. Never reuse or delete a file. */
+export function scriptEpisodeOffset(
+  sections: readonly CatalogDraftSection[]
+): 0 | 1 {
+  const [starter, first] = sections;
+  const hasText = (file: CatalogDraftSection["body"]) =>
+    Boolean(file.content || ("contentBytes" in file && file.contentBytes));
+  return starter?.id === "episode-1" &&
+    starter.title === "第一集" &&
+    !starter.wordCountRequirement &&
+    (starter.season ?? 1) === 1 &&
+    !hasText(starter.body) &&
+    !hasText(starter.characterState) &&
+    first &&
+    (first.season ?? 1) === 1 &&
+    /^第(?:0*1|一)集/u.test(first.title) &&
+    hasText(first.body)
+    ? 1
+    : 0;
+}
+
 /** Only the first consecutive saved episodes qualify for the trial read-through. */
 export function adaptationTrialEvidence(
   book: AdaptationGuideBook
 ): Record<string, string> {
   const evidence: Record<string, string> = {};
-  for (const section of book.draft.sections.slice(0, 3)) {
+  const start = scriptEpisodeOffset(book.draft.sections);
+  for (const section of book.draft.sections.slice(start, start + 3)) {
     if (!section.body.contentBytes) break;
     evidence[section.body.id] = section.body.contentStamp;
     evidence[section.characterState.id] = section.characterState.contentStamp;

@@ -209,6 +209,9 @@ html[data-platform="darwin"] .book-plot-fusion-workspace {
   min-width: 0;
   min-height: 0;
 }
+.fusion-middle-panel.folded {
+  grid-template-rows: 0 minmax(0, 1fr);
+}
 .fusion-middle-tabs button {
   min-width: 0;
   overflow: hidden;
@@ -365,7 +368,7 @@ html[data-platform="darwin"] .book-plot-fusion-workspace {
   touch-action: none;
   user-select: none;
 }
-.fusion-shelf:not(.is-collapsed) + .fusion-panel-resizer {
+.fusion-panel-resizer.beside-middle {
   grid-column: 4;
 }
 .fusion-panel-resizer::after {
@@ -400,7 +403,7 @@ html[data-platform="darwin"] .book-plot-fusion-workspace {
   background: var(--accent-soft);
   color: var(--accent);
 }
-.fusion-shelf .fusion-primary-button {
+:is(.fusion-shelf, .fusion-author-event) .fusion-primary-button {
   color: var(--surface-main);
   background: var(--text-primary);
 }

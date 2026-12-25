@@ -122,6 +122,8 @@ export interface BuildLongWorkspaceToolsInput extends TeamDispatchToolsInput {
   profile: LongAgentProfile;
   bookPlotFusionRun?: BookPlotFusionRunPayload | undefined;
   conversationRole?: LongConversationRole | undefined;
+  /** Read scope may narrow to review inside either channel; mutations still use conversationRole. */
+  reviewOnlyContext?: boolean;
   continuityTargetId?: string | undefined;
   sessionId: string;
   runId: string;
@@ -179,9 +181,8 @@ export function buildLongWorkspaceTools(
       : {})
   });
   if (rewriteTool) tools.push(rewriteTool);
-  return input.conversationRole && input.conversationRole !== "auto"
-    ? scopedWritingTools(tools, input.conversationRole)
-    : tools;
+  const scope = input.reviewOnlyContext ? "review" : input.conversationRole;
+  return scope && scope !== "auto" ? scopedWritingTools(tools, scope) : tools;
 }
 
 export { isLongAgentToolDetails } from "./tool-details";

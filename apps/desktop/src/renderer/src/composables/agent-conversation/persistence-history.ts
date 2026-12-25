@@ -13,6 +13,7 @@ type PersistenceHistoryContext = Pick<
   | "sessionId"
   | "messages"
   | "draft"
+  | "draftFusionScope"
   | "approvalMode"
   | "currentCreatedAt"
   | "currentUpdatedAt"
@@ -31,6 +32,9 @@ export function currentStoredConversation(
       .filter((message) => !message.activityOnly || Boolean(message.runId))
       .map(cloneMessageForPersistence),
     draft: ctx.draft.value,
+    ...(ctx.draftFusionScope.value && ctx.draft.value.trim()
+      ? { draftFusionScope: ctx.draftFusionScope.value }
+      : {}),
     approvalMode: ctx.approvalMode.value,
     createdAt: ctx.currentCreatedAt.value,
     updatedAt: ctx.currentUpdatedAt.value,
@@ -50,6 +54,7 @@ export function hasConversationContent(
 ): boolean {
   return (
     conversation.messages.length > 0 ||
+    Boolean(conversation.draft?.trim()) ||
     isLongConversationArea(conversation.conversationRole)
   );
 }

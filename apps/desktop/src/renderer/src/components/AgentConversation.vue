@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { proposalDraftKey, setProposalDraft } from "../utils/agentProposalEdit";
 import { createScopedTranslator } from "../i18n";
 import {
   computed,
   defineAsyncComponent,
   inject,
+  provide,
   nextTick,
   ref,
   useSlots,
@@ -89,6 +91,9 @@ const props = withDefaults(
     agentLabel: string;
     agentId: WorkspaceAgentId | LongAgentId | undefined;
     agentWorkspaceType?: "short" | "script" | "long";
+    draftScope?: import("vue").Ref<
+      import("@maomaoxiezuo/contracts").FusionDraftScope | undefined
+    >;
     conversationRole?: import("@maomaoxiezuo/contracts").LongConversationRole;
     draftingAvailable?: boolean;
     agentBookId?: string | undefined;
@@ -209,6 +214,10 @@ const emit = defineEmits<{
   retryWriteApproval: [];
 }>();
 
+provide(proposalDraftKey, (proposal, text) =>
+  setProposalDraft(props.messages, proposal, text)
+);
+
 // A paused run only resumes after its proposals are reviewed, so they stay
 // reviewable although the reply is still streaming.
 const waitingForWriteApproval = computed(
@@ -322,6 +331,16 @@ const LongPlanningActions = defineAsyncComponent(
   () => import("./LongPlanningActions.vue")
 );
 const slots = useSlots();
+const showRoleTabs = computed(
+  () =>
+    !props.libraryDomain &&
+    (props.agentWorkspaceType === "long" ||
+      Boolean(
+        props.agentBookId &&
+        (props.agentWorkspaceType === "short" ||
+          props.agentWorkspaceType === "script")
+      ))
+);
 const showLongGuide = computed(
   () =>
     props.agentWorkspaceType === "long" &&
@@ -366,9 +385,11 @@ async function dispatchGuidePrompt(
   prompt: string,
   role: "planning" | "drafting" | "review" = "planning"
 ): Promise<boolean> {
-  if (props.agentWorkspaceType === "long") {
+  if (showRoleTabs.value) {
     const sendImmediately =
-      (props.canSend || props.canSendAttachments) && props.runtimeAvailable;
+      props.agentWorkspaceType === "long" &&
+      (props.canSend || props.canSendAttachments) &&
+      props.runtimeAvailable;
     emit("workflowPrompt", { prompt, role, sendImmediately });
     return sendImmediately;
   }
@@ -446,7 +467,7 @@ const {
     class="conversation-pane"
     :class="{
       'has-workflow': Boolean($slots.workflow),
-      'has-role-tabs': agentWorkspaceType === 'long'
+      'has-role-tabs': showRoleTabs
     }"
     :aria-label="t('agentConversation')"
   >
@@ -495,7 +516,10 @@ const {
             conversationTitle
           }}</strong>
           <LongConversationRoleBadge
-            v-if="agentWorkspaceType === 'long'"
+            v-if="
+              agentWorkspaceType === 'long' ||
+              (showRoleTabs && conversationRole === 'review')
+            "
             :role="conversationRole ?? 'auto'"
           />
           <span
@@ -511,7 +535,7 @@ const {
           :current-session-id="currentSessionId"
           :responding="responding"
           :book-scoped="Boolean(agentWorkspaceType)"
-          :long-scoped="agentWorkspaceType === 'long'"
+          :long-scoped="showRoleTabs"
           @select-conversation="emit('selectConversation', $event)"
         />
         <LongConversationControls
@@ -549,8 +573,9 @@ const {
     </header>
 
     <LongConversationTabs
-      v-if="agentWorkspaceType === 'long'"
+      v-if="showRoleTabs"
       :role="conversationRole ?? 'auto'"
+      :screenplay="agentWorkspaceType === 'script'"
       :disabled="responding"
       @select="emit('openRoleConversation', $event)"
     />
@@ -561,6 +586,7 @@ const {
       class="conversation-body"
       :class="{
         'is-welcome':
+          !showRoleTabs &&
           !showLongGuide &&
           messages.length === 0 &&
           !userInputRequest &&
@@ -730,6 +756,16 @@ const {
           v-if="!userInputRequest && agentWorkspaceType"
           @open="emit('openWebnovelOnboarding')"
         />
+        <button
+          v-if="!userInputRequest && draftScope?.value && draft.trim()"
+          type="button"
+          class="draft-fusion-scope"
+          :title="t('removeFusionScope')"
+          @click="draftScope.value = undefined"
+        >
+          {{ t("fusionScope", { count: draftScope.value.nodeIds.length }) }} ·
+          {{ t("removeFusionScope") }} ×
+        </button>
         <ContinuityStateDraftBar
           v-if="continuity && conversationDrafts.length"
           :drafts="conversationDrafts"
@@ -843,6 +879,9 @@ html[data-platform="darwin"] .conversation-pane.has-role-tabs {
 html[data-platform="darwin"] .conversation-pane.has-role-tabs.has-workflow {
   grid-template-rows: auto auto auto minmax(0, 1fr);
 }
+.has-workflow > .conversation-body {
+  grid-row: -2 / -1;
+}
 .has-workflow .conversation-body.is-welcome {
   grid-template-rows: minmax(0, 1fr) auto;
   row-gap: 0;
@@ -908,7 +947,19 @@ html[data-platform="darwin"] .conversation-pane.has-role-tabs.has-workflow {
   padding: 0;
 }
 
-.composer-wrap:has(> .continuity-draft-bar) {
+.draft-fusion-scope {
+  align-self: flex-start;
+  margin: 4px 0;
+  padding: 4px 8px;
+  border: 1px solid var(--theme-line);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.composer-wrap:has(> .continuity-draft-bar),
+.composer-wrap:has(> .draft-fusion-scope) {
   display: flex;
   flex-direction: column;
   gap: 8px;

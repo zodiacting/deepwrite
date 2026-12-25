@@ -43,6 +43,7 @@ type SendMessageContext = Pick<
   | "options"
   | "messages"
   | "draft"
+  | "draftFusionScope"
   | "conversationError"
   | "isBusy"
   | "hasPendingEditReview"
@@ -77,6 +78,7 @@ type SendMessageContext = Pick<
   | "activeRunId"
   | "markRunError"
   | "queuedDispatch"
+  | "followUps"
   | "nextApprovalMode"
 >;
 export async function sendMessage(
@@ -106,10 +108,13 @@ export async function sendMessage(
   const requestChatTask = chatTask ? cloneChatTask(chatTask) : undefined;
   // A queued follow-up brings its own words; the draft may hold the next one.
   const queued = preparedRewrite ? null : ctx.queuedDispatch;
+  const submittedDraft = ctx.draft.value;
+  const scope =
+    !queued && !preparedRewrite ? ctx.draftFusionScope.value : undefined;
   const content =
     preparedRewrite?.content ??
     (queued?.content ||
-      ctx.draft.value.trim() ||
+      submittedDraft.trim() ||
       (requestAttachments.length
         ? t("pleaseReadAndAnalyzeTheAttachmentsIUploaded")
         : ""));
@@ -187,8 +192,28 @@ export async function sendMessage(
       : preparedContext;
   if (!resolvedContext || (queued?.isCurrent && !queued.isCurrent())) return;
   const { contextSnapshot } = resolvedContext;
+  if (queued?.editorSelection && contextSnapshot?.bookPlotFusionFocus?.view === "fusion")
+    delete contextSnapshot.bookPlotFusionFocus;
+  if (scope) {
+    const { projectType, projectId } = scope.book;
+    const id =
+      projectType === "long"
+        ? contextSnapshot?.longWorkspace?.bookId
+        : projectType === "short"
+          ? contextSnapshot?.shortWorkspace?.id
+          : contextSnapshot?.scriptWorkspace?.id;
+    if (!contextSnapshot || id !== projectId) {
+      ctx.conversationError.value = t("fusionScopeMismatch");
+      return;
+    }
+    contextSnapshot.bookPlotFusionFocus = {
+      view: "fusion",
+      focusedNodeIds: [...scope.nodeIds],
+      expectedRevision: scope.revision
+    };
+  }
   // Read-only extras chat has no workspace. Never load book anchors for a trial.
-  if (contextSnapshot) {
+  if (contextSnapshot?.shortWorkspace || contextSnapshot?.longWorkspace) {
     try {
       const { prepareInitialBookStyleAnchor } =
         await import("../../utils/initialBookStyleAnchor");
@@ -204,6 +229,10 @@ export async function sendMessage(
   if (
     ctx.epoch !== sendEpoch ||
     ctx.sessionId.value !== sendSessionId ||
+    (!preparedRewrite &&
+      !queued &&
+      (ctx.draft.value !== submittedDraft ||
+        ctx.draftFusionScope.value !== scope)) ||
     (queued?.isCurrent && !queued.isCurrent())
   )
     return;
@@ -256,10 +285,11 @@ export async function sendMessage(
   // This attempt snapshot drives both the runtime request and proposal staging.
   // Follow-up messages (including queued ones) do not repeat the guide heading.
   const configuredMode = ctx.nextApprovalMode ?? ctx.approvalMode.value;
-  // Story planning changes the book's durable outline/cards, so the author
-  // must review the concrete proposal even when routine writing is automatic.
+  // Author decisions are per proposal, never inherited from legacy preferences.
   const mode: AgentApprovalMode =
-    contextSnapshot?.longWorkspace && ctx.conversationRole.value === "planning"
+    contextSnapshot?.longWorkspace ||
+    contextSnapshot?.shortWorkspace ||
+    contextSnapshot?.scriptWorkspace
       ? "request-approval"
       : configuredMode;
   ctx.approvalModeByAttempt.set(attemptId, mode);
@@ -323,13 +353,15 @@ export async function sendMessage(
             workspace: {
               writeApprovalMode: ctx.approvalModeByAttempt.get(attemptId),
               ...(proposalSettlements ? { proposalSettlements } : {}),
-              ...(contextSnapshot?.shortWorkspace ||
-              contextSnapshot?.scriptWorkspace ||
-              contextSnapshot?.longWorkspace
-                ? {}
-                : {}),
               ...workspaceWebSearchPromptFields(ctx.webSearchEnabled.value),
-              ...(contextSnapshot ? { workspaceContext: {...contextSnapshot,...pendingReferences(contextSnapshot)} } : {})
+              ...(contextSnapshot
+                ? {
+                    workspaceContext: {
+                      ...contextSnapshot,
+                      ...pendingReferences(contextSnapshot)
+                    }
+                  }
+                : {})
             }
           }
     );
@@ -387,6 +419,9 @@ export async function sendMessage(
       rememberBounded(ctx.finishedRunIds, accepted.runId);
       return;
     }
+    if (!queued && requestAttachments.length) {
+      ctx.followUps.acknowledgeAttachments(requestAttachments);
+    }
     if (accepted.bookPlotFusionBook) {
       notifyBookPlotFusionPrefixWarning({
         book: accepted.bookPlotFusionBook,
@@ -425,10 +460,15 @@ export async function sendMessage(
     }
     if (queued) queued.failed = true;
     else if (
-      ctx.unconfirmedUserMessageId === userMessage.id &&
+      !preparedRewrite &&
+      !ctx.observedRunByAttempt.has(attemptId) &&
       !ctx.draft.value
     ) {
-      ctx.draft.value = content;
+      // Saving the local user message is not a runtime acknowledgement. Reuse
+      // that message on retry, but never overwrite text entered since dispatch.
+      ctx.unconfirmedUserMessageId = userMessage.id;
+      ctx.draft.value = submittedDraft;
+      ctx.draftFusionScope.value = scope;
     }
     const failureHeadline = t(
       savedBeforeSending

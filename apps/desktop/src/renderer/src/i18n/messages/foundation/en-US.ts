@@ -10,14 +10,14 @@ export default {
 
   historicalContinuityReadOnly:
     "Earlier continuity records are read-only. Only the latest recorded chapter is editable.",
-  permissions: "Permissions",
+  permissions: "Library write permissions",
   approvalLabel: "Default agent approval mode",
   requestApproval: "Ask for approval",
   requestApprovalDescription:
-    "Review and approve changes before the agent edits or writes your manuscript.",
+    "Review library edits. Novel, screenplay and planning changes always require approval.",
   autoApproval: "Approve automatically",
   autoApprovalDescription:
-    "Automatically approve agent edits and save them sequentially in the background. Automatic approval can make mistakes.",
+    "Automatically approve library changes only. Manuscript drafts still require approval.",
   general: "General",
   diagnostics: "Diagnostics",
   exportDiagnostics: "AI run logs",

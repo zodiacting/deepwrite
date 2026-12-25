@@ -247,6 +247,12 @@ describe("WorkspaceAgentConfigStore", () => {
     const root = await makeTemporaryRoot();
     await mkdir(join(root, "config"));
     const customized = customizedInput("custom-v4");
+    // Model an actual saved v4 choice, not the current installation defaults.
+    customized.defaultPlotStageIds = [
+      "plot_design",
+      "intro_design",
+      "plot_refine"
+    ];
     await writeFile(
       join(root, "config", "workspace-agents.json"),
       JSON.stringify({ version: 4, ...customized })

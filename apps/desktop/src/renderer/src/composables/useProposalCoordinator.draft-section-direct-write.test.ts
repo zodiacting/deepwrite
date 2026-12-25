@@ -382,6 +382,19 @@ function createFixture(
   };
 }
 
+async function approve(fixture: ReturnType<typeof createFixture>, index = 0) {
+  const proposal = fixture.conversation.listEditProposals(RUN_ID)[index]!;
+  expect(proposal).toMatchObject({
+    status: "pending",
+    approvalMode: "request-approval"
+  });
+  await fixture.coordinator.reviewAgentEdit({
+    runId: RUN_ID,
+    proposalId: proposal.id,
+    decision: "accept"
+  });
+}
+
 describe("short/script section creation followed by direct writes", () => {
   it.each(["short", "script"] as const)(
     "reviews %s batch text and commits all submitted files with the creation",
@@ -402,6 +415,8 @@ describe("short/script section creation followed by direct writes", () => {
           1
         )
       );
+      expect(fixture.createDraftSections).not.toHaveBeenCalled();
+      await approve(fixture);
       await vi.waitFor(() =>
         expect(fixture.createDraftSections).toHaveBeenCalledOnce()
       );
@@ -469,6 +484,7 @@ describe("short/script section creation followed by direct writes", () => {
           2
         )
       );
+      await approve(fixture, 1);
       await fixture.coordinator.drain();
       expect(fixture.saveDocument).toHaveBeenCalledWith({
         bookId: BOOK_ID,
@@ -510,6 +526,8 @@ describe("short/script section creation followed by direct writes", () => {
           1
         )
       );
+      expect(fixture.createDraftSections).not.toHaveBeenCalled();
+      await approve(fixture);
       await vi.waitFor(() =>
         expect(fixture.createDraftSections).toHaveBeenCalledTimes(1)
       );
@@ -563,6 +581,8 @@ describe("short/script section creation followed by direct writes", () => {
         ]
       });
       expect(createInput).not.toHaveProperty("baseProjectRevision");
+      await approve(fixture, 1);
+      await approve(fixture, 2);
       fixture.createResult.resolve({
         operationId: createInput.operationId,
         bookId: BOOK_ID,
@@ -671,6 +691,8 @@ describe("short/script section creation followed by direct writes", () => {
         1
       )
     );
+    expect(fixture.createDraftSections).not.toHaveBeenCalled();
+    await approve(fixture);
     await vi.waitFor(() =>
       expect(fixture.createDraftSections).toHaveBeenCalledOnce()
     );

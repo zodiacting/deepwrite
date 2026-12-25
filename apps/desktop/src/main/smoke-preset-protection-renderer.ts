@@ -59,22 +59,30 @@ export async function presetProtectionUiSmoke() {
     if (more?.getAttribute("aria-expanded") !== "true") await click(more);
     await click(document.querySelector(`[data-feature-id="${agentId}"]`));
     const manageLabels = decomposition
-      ? ["方案管理", "Plan management", "Analysis plan management"]
-      : ["预设管理", "Preset management", "Analysis preset management"];
-    const findManager = () =>
-      manageLabels.map((label) => button(label)).find(Boolean) ??
-      [...document.querySelectorAll<HTMLButtonElement>("button")].find(
-        (item) => {
-          const text = item.textContent?.trim() ?? "";
-          return (
-            text.includes(decomposition ? "方案" : "预设") ||
-            text.toLowerCase().includes(decomposition ? "plan" : "preset")
-          );
-        }
-      );
-    if (decomposition && !findManager()) {
-      const newTask = button("新任务");
-      if (newTask) await click(newTask);
+      ? ["方案管理", "Profile management"]
+      : ["预设管理", "Manage presets"];
+    const findManager = () => {
+      const root = decomposition
+        ? document.querySelector(".long-book-decomposition-page")
+        : document;
+      if (!root) return;
+      return manageLabels
+        .map((label) => button(label, root))
+        .find((item) => item && !item.disabled);
+    };
+    if (decomposition) {
+      // The lazy page may restore a selected job after mount. Wait for its
+      // controls instead of sampling once while the page is still loading.
+      const newTask = () => {
+        const bar = document.querySelector(
+          ".long-book-decomposition-page .decomposition-taskbar"
+        );
+        if (!bar) return;
+        const item = button("新任务", bar) ?? button("New task", bar);
+        return item && !item.disabled ? item : undefined;
+      };
+      await until(() => findManager() ?? newTask(), "decomposition controls");
+      if (!findManager()) await click(newTask());
     }
     await until(findManager, `${agentId} manager entry`);
     const original = await api.extrasAgents.profiles.list(agentId);

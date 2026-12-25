@@ -88,8 +88,7 @@ export function fitBriefSections(
 /** Chapter summaries, plot events and foreshadowing beats of some cards. */
 export function chapterDigestSections(
   cards: DecompositionReadingCard[],
-  title: string,
-  includeChapterEvents = false
+  title: string
 ): BriefSection[] {
   return [
     {
@@ -100,23 +99,6 @@ export function chapterDigestSections(
             `### 第${chapter.order}章 ${chapter.title}`,
             `梗概：${chapter.summary}`,
             chapter.events.length ? `事件：${chapter.events.join("；")}` : "",
-            ...(includeChapterEvents
-              ? (chapter.chapterEvents ?? []).map((event) =>
-                  [
-                    `[${chapter.chapterId}:${event.localId}] ${event.title}：${event.summary}`,
-                    event.characters?.length
-                      ? `人物：${event.characters.join("、")}`
-                      : "",
-                    event.conflict ? `冲突：${event.conflict}` : "",
-                    event.hookOrPayoff
-                      ? `钩子/兑现：${event.hookOrPayoff}`
-                      : "",
-                    event.tags?.length ? `标签：${event.tags.join("、")}` : ""
-                  ]
-                    .filter(Boolean)
-                    .join("｜")
-                )
-              : []),
             chapter.scene ? `场景：${chapter.scene}` : "",
             chapter.hook ? `钩子：${chapter.hook}` : ""
           ]

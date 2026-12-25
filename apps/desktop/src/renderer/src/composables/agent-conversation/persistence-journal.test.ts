@@ -23,6 +23,7 @@ function setup(messages = [message("m")]) {
       ref<import("@maomaoxiezuo/contracts").LongConversationRole>("auto"),
     sessionId: ref("local"),
     draft: ref(""),
+    draftFusionScope: shallowRef(undefined),
     approvalMode: ref("request-approval"),
     currentCreatedAt: ref(timestamp),
     currentUpdatedAt: ref(timestamp),
@@ -227,7 +228,15 @@ describe("conversation journal ownership and confirmed retention", () => {
       });
       hydrated.draft.value = "local draft wins";
       expect(await loading).toBe(false);
-      expect(hydrated.capturePersistenceChanges().conversations).toEqual([]);
+      // Unsent first words are now journaled. A late-loaded remote record
+      // must still never be submitted as a local baseline put.
+      expect(hydrated.capturePersistenceChanges().conversations).toEqual([
+        {
+          sessionId: hydrated.sessionId.value,
+          metadata: expect.objectContaining({ draft: "local draft wins" }),
+          operations: []
+        }
+      ]);
       expect(hydrated.selectConversation(record.sessionId)).toBe(true);
       expect(
         hydrated

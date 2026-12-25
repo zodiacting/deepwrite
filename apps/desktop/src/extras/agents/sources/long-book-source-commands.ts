@@ -60,10 +60,14 @@ export async function handleLongBookSourceCommands(
   if (command.type === "longBookAnalysis.chooseSource") {
     try {
       const { kind, multiLimit } = command.payload;
-      if(command.payload.textSource){
-        if(multiLimit || kind!=="txt")throw new Error("文本来源不能与文件夹或多选混用。");
-        const {name,text}=command.payload.textSource;
-        return sourceCommand(context,command,{operation:"import",source:textSource(text,name)});
+      if (command.payload.textSource) {
+        if (multiLimit || kind !== "txt")
+          throw new Error("文本来源不能与文件夹或多选混用。");
+        const { name, text, origin } = command.payload.textSource;
+        return sourceCommand(context, command, {
+          operation: "import",
+          source: { ...textSource(text, name), ...(origin ? { origin } : {}) }
+        });
       }
       if (multiLimit && kind !== "txt")
         throw new Error("只能批量导入 TXT 文件。");

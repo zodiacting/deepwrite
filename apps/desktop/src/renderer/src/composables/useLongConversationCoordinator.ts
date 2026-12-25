@@ -503,7 +503,13 @@ export function useLongConversationCoordinator(
       return;
     }
     invalidateSendTarget();
+    const previous = conversation.sessionId.value;
     conversation.newConversation();
+    if (
+      conversation.sessionId.value === previous ||
+      conversation !== activeConversation.value
+    )
+      return;
     conversation.conversationRole.value = role;
     options.runtime.conversationForKey(
       activeConversationKey.value!,
@@ -533,6 +539,7 @@ export function useLongConversationCoordinator(
     prompt: string;
     role?: Exclude<LongConversationRole, "auto">;
     sendImmediately: boolean;
+    prepareScope?: () => boolean;
   }): Promise<void> {
     const current = activeConversation.value;
     const bookId = options.state.activeBookId.value;
@@ -580,6 +587,7 @@ export function useLongConversationCoordinator(
       options.notifications.info(t("workflowDraftOccupied"));
       return;
     }
+    if (payload.prepareScope && !payload.prepareScope()) return;
     target.selectedModelId.value = preferences.selectedModelId;
     target.thinkingLevel.value = preferences.thinkingLevel;
     target.temperature.value = preferences.temperature;
@@ -638,7 +646,8 @@ export function useLongConversationCoordinator(
     // A prepared guide draft can be sent later, after the runtime reconnects.
     const guided =
       fromGuide ||
-      /^(?:【长篇向导 · |\[Novel guide · )/u.test(target.draft.trimStart());
+      (!target.conversation.followUps.dispatching.value &&
+        /^(?:【长篇向导 · |\[Novel guide · )/u.test(target.draft.trimStart()));
     const version = options.state.workspaceIndex.value?.updatedAt;
     options.state.sendPreflightPending.value = true;
     const operation = (async () => {

@@ -108,6 +108,122 @@ describe("BookPlotFusionStore", () => {
     ).rejects.toThrow(/不能把当前正在创作的长篇作为自身融梗来源/u);
   });
 
+  it("preserves the first eight event links, saved outline and author edits when three more events arrive", async () => {
+    const f = await fixture();
+    const script = await f.catalog.createScriptBook(
+      { title: "剧情接续", genre: "悬疑" },
+      join(f.root, "books")
+    );
+    const book = {
+      projectId: script.resource.id,
+      projectType: "script" as const
+    };
+    const read = (documentId: string) =>
+      f.catalog.readDocument({
+        projectId: book.projectId,
+        target: "document",
+        documentId
+      });
+    const save = async (documentId: string, content: string) =>
+      f.catalog.saveDocument({
+        bookId: book.projectId,
+        documentId,
+        content,
+        baseProjectRevision: (await read(documentId)).projectRevision
+      });
+    const events = Array.from({ length: 11 }, (_, order) => {
+      const blockId = `event_${order + 1}`;
+      return {
+        blockId,
+        title: `事件 ${order + 1}`,
+        sourceRef: {
+          kind: "paste" as const,
+          pasteId: blockId,
+          title: "旧城",
+          chapterLabel: "第一章",
+          text: "旧城"
+        },
+        summary: "雨中来客",
+        charCount: 2,
+        estimatedTokens: 2
+      };
+    });
+    const patch = (count: number) => ({
+      blocks: Object.fromEntries(
+        events.slice(0, count).map((b) => [b.blockId, b])
+      ),
+      tree: events.slice(0, count).map(({ blockId }, order) => ({
+        nodeId: `node_${order + 1}`,
+        blockId,
+        parentId: null,
+        order,
+        relation: "sequence" as const,
+        enabled: true,
+        styleAnchor: false,
+        instruction: "",
+        rawTextOverride: "inherit" as const,
+        targetLinks: []
+      }))
+    });
+    const initial = await f.store.updateState({
+      book,
+      expectedRevision: 0,
+      patch: patch(8)
+    });
+    await save("outline", "第八件事结束时，约好三天后见面。");
+    await save("worldbuilding", "每月初一封城。");
+    const confirmed = await f.store.updateState({
+      book,
+      expectedRevision: initial.revision,
+      patch: {
+        tree: initial.tree.map((n) => ({
+          ...n,
+          targetLinks: [
+            {
+              kind: "catalog_stage_doc",
+              targetId: "outline",
+              relation: "source"
+            },
+            {
+              kind: "catalog_stage_doc",
+              targetId: "worldbuilding",
+              relation: "source"
+            }
+          ]
+        }))
+      }
+    });
+    const stale = await read("outline");
+    await save("outline", "作者改为两天后见面。");
+    const more = patch(11);
+    const append = {
+      book,
+      expectedRevision: confirmed.revision,
+      patch: { ...more, tree: [...confirmed.tree, ...more.tree.slice(8)] }
+    };
+    await f.store.updateState(append);
+    await expect(f.store.updateState(append)).rejects.toBeInstanceOf(
+      BookPlotFusionConflictError
+    );
+    const reopened = await new BookPlotFusionStore({
+      userDataPath: f.userDataPath,
+      catalog: f.catalog,
+      longWorkspace: f.longWorkspace,
+      now: () => at
+    }).getState(book);
+    expect(reopened.tree).toEqual(append.patch.tree);
+    await expect(
+      f.catalog.saveDocument({
+        bookId: book.projectId,
+        documentId: "outline",
+        baseProjectRevision: stale.projectRevision,
+        content: "过期候选"
+      })
+    ).rejects.toThrow();
+    expect((await read("outline")).content).toBe("作者改为两天后见面。");
+    expect((await read("worldbuilding")).content).toBe("每月初一封城。");
+  });
+
   it("atomically initializes and CAS-updates short, script, and long state", async () => {
     const f = await fixture();
     const short = await f.catalog.createShortBook(

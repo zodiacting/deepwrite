@@ -200,6 +200,19 @@ export async function planBookPlotFusionPrefix(
   input: PlanBookPlotFusionPrefixInput
 ): Promise<PlannedBookPlotFusionPrefix> {
   const selectedNodes = selectNodes(input);
+  const focus = new Set(input.focusedNodeIds);
+  const linkNodeIds = selectedNodes
+    .filter((node) =>
+      focus.size
+        ? focus.has(node.nodeId)
+        : node.targetLinks.some(
+            (link) =>
+              link.relation !== "style" &&
+              link.relation !== "contrast" &&
+              input.targetIds.has(link.targetId)
+          )
+    )
+    .map((node) => node.nodeId);
   const selected = selectedNodes.flatMap((node) => {
     const block = input.state.blocks[node.blockId];
     if (!block) throw new Error("剧情树引用的剧情块不存在，请重新载入。");
@@ -343,6 +356,7 @@ export async function planBookPlotFusionPrefix(
     generation,
     scopeKey: input.scopeKey,
     activeNodeIds: selectedNodes.map(({ nodeId }) => nodeId),
+    linkNodeIds,
     corpusRootHash,
     corpusMode,
     ...(corpusMessage ? { corpusMessage } : {}),

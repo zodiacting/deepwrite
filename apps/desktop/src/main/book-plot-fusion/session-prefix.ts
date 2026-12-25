@@ -147,6 +147,21 @@ export async function prepareBookPlotFusionPrompt(
   if (stateResult.status !== "accepted")
     throw new Error(stateResult.error.message);
   const state = BookPlotFusionStateSchema.parse(stateResult.payload);
+  const focus = input.workspaceContext?.bookPlotFusionFocus;
+  if (focus?.expectedRevision !== undefined) {
+    const enabled = new Set(
+      state.tree.filter((node) => node.enabled).map((node) => node.nodeId)
+    );
+    if (
+      state.revision !== focus.expectedRevision ||
+      !focus.focusedNodeIds?.length ||
+      focus.focusedNodeIds.some((id) => !enabled.has(id))
+    ) {
+      throw new Error(
+        "剧情树已变化，请回到智能融梗重新选择事件，或移除本次引用后再发送。"
+      );
+    }
+  }
   if (!state.tree.length) {
     sessionPrefixStates.delete(input.sessionId);
     return undefined;

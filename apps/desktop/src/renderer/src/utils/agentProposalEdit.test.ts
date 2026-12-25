@@ -46,6 +46,33 @@ function shortProposal(
 }
 
 describe("editing a proposal before accepting it", () => {
+  it("edits only the initial body, leaving directory identity intact; never parses mixed or multi-file previews", () => {
+    const section = {
+      title: "第一集",
+      wordCountRequirement: "500",
+      provisionalSectionId: "pending:s1",
+      bodyContent: agent
+    };
+    const target = { createWithContents: true as const, sections: [section] };
+    const proposal = shortProposal({ draftSectionCreationTarget: target });
+    expect(
+      editedProposalPatch(proposal, "作者首稿")?.draftSectionCreationTarget
+        ?.sections
+    ).toEqual([{ ...section, bodyContent: "作者首稿" }]);
+    expect(section.bodyContent).toBe(agent);
+    for (const sections of [
+      [section, section],
+      [{ ...section, characterStateContent: "另有状态" }],
+      [{ ...section, bodyContent: "旧式目录预览" }]
+    ]) {
+      expect(
+        editedProposalPatch(
+          { ...proposal, draftSectionCreationTarget: { ...target, sections } },
+          "错误覆盖"
+        )
+      ).toBeUndefined();
+    }
+  });
   it("recovers the original text from the diff and rebuilds it for the user's version", () => {
     const proposal = shortProposal();
     expect(proposalEditBaseText(proposal)).toBe(before);

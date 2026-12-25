@@ -35,6 +35,7 @@ export default {
   emptySummary: "No summary has been added.",
   sourceBlock: "Reference block",
   workCards: "Work cards",
+  missingTarget: "Target unavailable",
   cardsFailed: "Could not load the project cards.",
   moreActions: "More actions",
   quickActions: "Plot Fusion shortcuts",
@@ -52,6 +53,19 @@ export default {
   sourceKind_story_block_pack: "Local story block pack",
   sourceKind_saved: "Imported novel",
   sourceKind_decomposition: "Decomposition result",
+  sourceKind_script: "Existing screenplay",
+  scriptRangeNotice:
+    "Only saved episodes are read. Preview and add a reference snapshot without linking or changing the original screenplay.",
+  scriptChanged:
+    "This screenplay has changed or an episode is empty. Select the screenplay and episodes again.",
+  scriptListFailed:
+    "Screenplays could not be listed. Other sources are still available.",
+  scriptRangeTooLong:
+    "The selected episodes exceed the limit for a single excerpt. Select a smaller range.",
+  selectEpisodes: "Select all written episodes",
+  clearEpisodes: "Deselect all",
+  selectedEpisodes: "{count} episodes selected",
+  scriptSnapshot: "Screenplay snapshot v{revision} · {label}",
   sourceKind_long: "Creative workspace novel",
   sourceKind_shelf: "Legacy curated excerpt",
   relationSequence: "Sequence",
@@ -97,24 +111,34 @@ export default {
   confirmDelete: "Confirm delete",
   save: "Save",
   cancel: "Cancel",
+  showLegacySessions: "View past Plot Fusion chats",
+  noLegacySessions: "No past chats to import.",
+  quickContinue: "Continue outline ({count})",
+  continueScope: "Focus: {count}",
+  promptContinue:
+    "Check my existing draft, outline, characters and setting. These {count} events have no planning links: {events}. Work them into their positions in the plot tree and show me a continuation with any new setting details. Flag changes to existing material separately.",
   promptOutline:
-    "Draft a new-book outline and plot-card proposals from the enabled fusion tree and style anchor. Separate source events from adaptation; use tools and wait for Diff approval and Core read-back before any write.",
+    "Draft an outline and plot cards for this part of the tree. Include any necessary characters and setting details, building on what I already have.",
   promptCharacters:
-    "Extract candidate character relationships and character cards from the current fusion tree. Do not copy names or lines; submit a Diff and wait for approval.",
+    "Build on the existing cast and plot. Suggest character relationships and cards.",
   promptChapter:
-    "Propose chapter or episode cards from the current plot tree, preserve causal continuity, and submit changes through controlled tools.",
-  promptDraft:
-    "Draft prose for the current card in the selected style. Cold-read source text when needed and never claim a file was written without a receipt.",
+    "Use the plot tree and what I have already written to draft chapter cards or an episode outline.",
+  promptDraft: "Try a passage for this card in my selected style.",
   promptAudit:
-    "Audit causality, conflict progression, and foreshadowing payoff in the current plot tree. Give actionable advice without changing files.",
+    "Where could the causes, conflicts and payoffs in this plot tree be stronger? Let’s discuss before editing.",
   outline: "Plot tree",
   compare: "Card mapping",
   aiConversation: "AI conversation",
   styleAnchor: "Style anchor",
   cacheReady: "{count} active · resolved on send",
   stateLoading: "Loading Plot Fusion state…",
-  emptyTitle: "Start with a story block",
-  emptyBody: "Drag a block here to begin.",
+  writeEvent: "Write an event",
+  authorEvent: "Original event",
+  eventPlaceholder: "What happens? For example: After the rain, she finds a letter addressed to her on the doorstep.",
+  eventUnsaved: "Not saved yet. Add this event to the tree to keep it.",
+  eventTooLong: "Split events longer than 32,000 characters before adding them.",
+  emptyTitle: "Start with one event",
+  emptyBody: "Write an event above or drag a block from the Plot Fusion shelf.",
   importLegacySessions: "Import legacy Plot Fusion sessions ({count})",
   legacyMigrationFailed:
     "Could not migrate the legacy Plot Fusion session. Try again.",
@@ -173,7 +197,7 @@ export default {
   deletePlotCard: "Delete plot card",
   cardTitle: "Card title",
   cacheDetails:
-    "Resolved only when sending a message using the focused card, volume, and style anchor; browsing does not rotate the hot prefix.",
+    "Browsing sends nothing. When you send a message, the selected events, related scenes and style references provide context.",
   promptOpeningCheck:
     "Review the new work's hook, opening pace, central suspense, and reader promise against the current fusion plan. Give actionable, verifiable improvements without editing files.",
   quickOpeningCheck: "Review hook and opening",
@@ -194,7 +218,7 @@ export default {
   longCardType: "plot point or chapter card",
   catalogCardType: "independent plot card",
   createCardPrompt:
-    "Create a new {target} in this work based on the selected fusion node “{title}”. Read the necessary summary or use the cold-read tool as needed. Propose content adapted to this new work through a controlled tool and Diff approval; wait for Core read-back and never claim it was saved before confirmation.",
+    "Adapt “{title}” into a {target} for this work and show me a draft.",
   quickActionsEmptyGuide:
     "Add or drag in a story block to enable these writing actions.",
   sendFullTreeOn: "Send full tree",

@@ -93,7 +93,7 @@ describe("catalog contracts", () => {
     ]);
     expect(
       newBookStages.filter((stage) => stage.enabled).map(({ id }) => id)
-    ).toEqual(["plot_design", "intro_design", "plot_refine"]);
+    ).toEqual(["plot_design", "intro_design", "plot_refine", "outline"]);
     expect(
       newBookStages.find((stage) => stage.id === "worldbuilding")?.enabled
     ).toBe(false);

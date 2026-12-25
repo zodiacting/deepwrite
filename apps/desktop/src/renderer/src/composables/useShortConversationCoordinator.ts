@@ -1,3 +1,4 @@
+import { appendAdaptationPrompt } from "../utils/appendAdaptationPrompt";
 import { builtinAgentLabel } from "../i18n/builtinLabels";
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
@@ -14,6 +15,7 @@ import {
   type GeneralPermissionMode,
   type LibraryAgentDomain,
   type LibraryAgentSettings,
+  type LongConversationRole,
   type ThinkingLevel,
   type UserPromptAttachment,
   type WorkspaceAgentId,
@@ -120,7 +122,7 @@ export interface ShortConversationCoordinatorOptions {
     activeAgentDocument: Readonly<Ref<WorkspaceDocument>>;
     activePromptDocument: Readonly<Ref<WorkspaceDocument>>;
     liveWorkspaceDocuments: Readonly<Ref<WorkspaceDocument[]>>;
-    pendingEditorReferences: Readonly<Ref<EditorTextReference[]>>;
+    pendingEditorReferences: Ref<EditorTextReference[]>;
     leftCollapsed: Readonly<Ref<boolean>>;
     rightCollapsed: Readonly<Ref<boolean>>;
     clearEditorSelectionReferences(): void;
@@ -301,6 +303,23 @@ export function useShortConversationCoordinator(
       activeConversationKey.value,
       activeConversationScope.value
     )
+  );
+  // The editor lives outside the composer. Switch its unsent selections in the
+  // same tick as the destination, including a new chat in the very same book.
+  const parkedReferences = new Map<string, EditorTextReference[]>();
+  const stopReferenceScope = watch(
+    () =>
+      JSON.stringify([
+        activeConversationKey.value,
+        activeConversation.value.sessionId.value
+      ]),
+    (next, previous) => {
+      const refs = options.resource.pendingEditorReferences;
+      if (refs.value.length) parkedReferences.set(previous, refs.value);
+      refs.value = parkedReferences.get(next) ?? [];
+      parkedReferences.delete(next);
+    },
+    { flush: "sync" }
   );
   const resendMessage = createConversationHistoryRewriteDispatcher({
     conversation: () => activeConversation.value,
@@ -557,7 +576,6 @@ export function useShortConversationCoordinator(
     }
     options.showConversation();
     conversation.newConversation();
-    options.resource.clearEditorSelectionReferences();
   }
 
   const selectConversation = createConversationHistorySelection({
@@ -586,12 +604,102 @@ export function useShortConversationCoordinator(
       "shortConversationCoordinator.thisConversationIsUnavailableReopenTheHistoryList"
     ),
     selected(conversation) {
-      options.resource.clearEditorSelectionReferences();
       queueMicrotask(() => {
         if (!disposed) options.edits.resumeRecovered([conversation]);
       });
     }
   });
+
+  type BookRole = Exclude<LongConversationRole, "auto">;
+
+  async function openRoleConversation(role: BookRole): Promise<boolean> {
+    const document = activeDescriptor.value;
+    const current = activeConversation.value;
+    if (
+      disposed ||
+      document.domain !== "creation" ||
+      !document.workspaceId ||
+      (document.workspaceType !== "short" &&
+        document.workspaceType !== "script")
+    )
+      return false;
+    if (sendPreflightPending.value || activeSend) {
+      options.notifications.info(
+        t(
+          "shortConversationCoordinator.thePreviousMessageIsStillBeingPreparedPleaseWait"
+        )
+      );
+      return false;
+    }
+    if (current.isBusy.value) {
+      options.notifications.warning(
+        t(
+          "shortConversationCoordinator.stopTheCurrentResponseBeforeSwitchingConversations"
+        )
+      );
+      return false;
+    }
+    if (current.conversationRole.value === role) return true;
+    const existing = current.history.value.find(
+      (item) => item.conversationRole === role
+    );
+    if (existing) {
+      await selectConversation(existing.sessionId);
+      if (current.sessionId.value !== existing.sessionId) return false;
+    } else {
+      const previous = current.sessionId.value;
+      newConversation();
+      // A pending history load or an edit approval can veto creation. Never
+      // reclassify the old conversation when that happens.
+      if (
+        current.sessionId.value === previous ||
+        current !== activeConversation.value
+      )
+        return false;
+      current.conversationRole.value = role;
+    }
+    return (
+      !disposed &&
+      current === activeConversation.value &&
+      document.workspaceId === activeDescriptor.value.workspaceId &&
+      current.conversationRole.value === role
+    );
+  }
+
+  async function prepareWorkflowPrompt(payload: {
+    prompt: string;
+    role: BookRole;
+    prepareScope?: () => boolean;
+    appendToActiveDraft?: boolean;
+  }): Promise<void> {
+    const current = activeConversation.value;
+    const originalSession = current.sessionId.value;
+    const document = activeDescriptor.value;
+    if (
+      !(await openRoleConversation(payload.role)) ||
+      disposed ||
+      current !== activeConversation.value ||
+      document !== activeDescriptor.value ||
+      current.conversationRole.value !== payload.role ||
+      current.isBusy.value
+    )
+      return;
+    const append =
+      payload.appendToActiveDraft &&
+      originalSession === current.sessionId.value;
+    if (!append && current.draft.value.trim()) {
+      options.notifications.info(
+        t("longConversationCoordinator.workflowDraftOccupied")
+      );
+      return;
+    }
+    if (payload.prepareScope && !payload.prepareScope()) return;
+    updateDraft(
+      append
+        ? appendAdaptationPrompt(current.draft.value, payload.prompt)
+        : payload.prompt
+    );
+  }
 
   function useSuggestion(value: string): void {
     activeConversation.value.useSuggestion(value);
@@ -908,6 +1016,8 @@ export function useShortConversationCoordinator(
     const conversation = activeSendConversation;
     disposed = true;
     invalidateSendTarget();
+    stopReferenceScope();
+    parkedReferences.clear();
     stopResourceInvalidation();
     stopConversationError();
     stopWebSearchSync();
@@ -930,6 +1040,8 @@ export function useShortConversationCoordinator(
     dispose,
     drain,
     newConversation,
+    openRoleConversation,
+    prepareWorkflowPrompt,
     selectApprovalMode,
     selectConversation,
     selectModel,

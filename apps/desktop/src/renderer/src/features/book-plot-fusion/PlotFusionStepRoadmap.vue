@@ -10,7 +10,7 @@ const props = defineProps<{
   nodeCount: number;
   target: FusionTargetOption | null;
 }>();
-const collapsed = ref(false);
+const collapsed = ref(true);
 const steps = computed(() =>
   props.book.projectType === "long"
     ? [

@@ -24,7 +24,14 @@ export function withShortBookDefaultPlotStages<
   const shortSettings = settings.find(
     (candidate) => candidate.workspaceType === "short"
   );
-  const configuredIds = new Set(shortSettings?.defaultPlotStageIds);
+  // Never replace a missing settings snapshot with the first unrelated stage.
+  if (!shortSettings) return input;
+  if (!plotStages.length)
+    return {
+      ...input,
+      defaultPlotStageIds: [...shortSettings.defaultPlotStageIds]
+    };
+  const configuredIds = new Set(shortSettings.defaultPlotStageIds);
   const defaultPlotStageIds = plotStages
     .filter(({ id }) => configuredIds.has(id))
     .map(({ id }) => id);

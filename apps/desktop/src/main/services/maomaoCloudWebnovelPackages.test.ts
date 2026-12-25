@@ -132,8 +132,10 @@ describe("commercial web-novel suite delivery", () => {
         )!.content;
       const writing = card("anti-ai-slop");
       const review = card("anti-ai-review");
-      expect(writing).toContain("不逐句打勾，不拆成电报体");
-      expect(writing).toContain("心理、必要的因果说明");
+      expect(writing).toContain("完整语意");
+      expect(review).toContain("电报体");
+      expect(writing).toContain("人物的思考、回忆和判断可以连贯展开");
+      expect(review).toContain("心理、必要的因果说明");
       expect(writing).not.toContain("情绪写成一个动作");
       expect(writing.length).toBeLessThanOrEqual(2_500);
       expect(review.length).toBeLessThanOrEqual(4_400);
@@ -156,13 +158,13 @@ describe("commercial web-novel suite delivery", () => {
         suite === "webnovel-long" ? 4 : suite === "webnovel-short" ? 3 : 1
       );
       expect(delivery.runtime).toHaveLength(
-        suite === "webnovel-long" ? 31 : suite === "webnovel-short" ? 18 : 23
+        suite === "webnovel-long" ? 30 : suite === "webnovel-short" ? 17 : 23
       );
       const version =
         suite === "webnovel-long"
-          ? "1.8.3"
+          ? "1.8.7"
           : suite === "webnovel-short"
-            ? "1.7.4"
+            ? "1.7.7"
             : "1.6.0";
       const manifest = JSON.parse(
         await readFile(join(delivery.source, "manifest.json"), "utf8")
@@ -176,8 +178,23 @@ describe("commercial web-novel suite delivery", () => {
             "utf8"
           )
         ) as { contentVersion: string; description: string; summary: string };
-        expect(publish.contentVersion).toBe(version);
-        expect(publish.description).toContain(`内容版本${version}`);
+        // Retired team sources retain their own historical versions. They are
+        // present only because this fixture asks for a compatibility ZIP.
+        if (bundle.purpose === "team") {
+          expect(bundle.skillId).toBe(delivery.receipt.teamReference?.skillId);
+          expect(publish.contentVersion).toBe(
+            suite === "webnovel-long" ? "1.8.4" : "1.7.5"
+          );
+          continue;
+        }
+        const packageVersion =
+          bundle.skillId === "maomao-webnovel-long-market"
+            ? "1.8.6"
+            : bundle.skillId === "maomao-webnovel-short-structure"
+              ? "1.7.6"
+              : version;
+        expect(publish.contentVersion).toBe(packageVersion);
+        expect(publish.description).toContain(`内容版本${packageVersion}`);
         expect(publish.description).not.toContain("1.1.0");
         if (suite === "webnovel-exemplars") {
           expect(publish.summary).toContain(`内容版本${version}`);
@@ -227,69 +244,24 @@ describe("commercial web-novel suite delivery", () => {
           ),
           "utf8"
         );
-        expect(narrativeCard.length).toBeGreaterThanOrEqual(2_200);
-        expect(narrativeCard.length).toBeLessThanOrEqual(3_200);
-        for (const phrase of [
-          "短剧改编向",
-          "正常网文向",
-          "主角限知",
-          "主角主动动作",
-          "P0"
-        ])
-          expect(narrativeCard).toContain(phrase);
+        expect(narrativeCard).toContain("视角");
+        expect(narrativeCard).toContain("作者");
+        expect(narrativeCard).not.toMatch(/P0|至少 85|不能连续两段/u);
         expect(narrativeSkill).toContain("narrative-track-and-pov.md");
-        for (const document of [teamSkill, roomContract]) {
-          expect(document).toContain("短剧改编向");
-          expect(document).toContain("正常网文向");
-          expect(document).toContain("创作轨道");
-          expect(document).toContain("视角锚点（POV）");
-          expect(document).toContain("主角主动动作主语");
-          expect(document).toContain("强制");
-          expect(document).toContain("不可跳过");
-          expect(document).toContain("阶段");
-          expect(document).toContain("P0");
-          expect(document).toContain("1 轮");
+        expect(narrativeSkill).not.toContain("写作、续写直接交付正文");
+        expect(teamSkill).toContain("兼容");
+        expect(roomContract).toContain("规划");
+        const members = delivery.team!.profile.settings.teams[0]!.subagents;
+        expect(members).toHaveLength(4);
+        for (const member of members) {
+          expect(member.agentMode).toBe("pure-read");
+          expect(member.systemPrompt.trim()).not.toBe("");
         }
-        const teamJson = JSON.stringify(delivery.team);
-        for (const phrase of [
-          "短剧改编向",
-          "正常网文向",
-          "主角本场目标与主动动作",
-          "双轨能动性与视角 P0 拒收",
-          "先剧透底牌再假蓄压",
-          "未铺垫人物",
-          "硬上限4人"
-        ])
-          expect(teamJson).toContain(phrase);
-        expect(teamJson).not.toContain("承接（10%）");
-        if (suite === "webnovel-long") {
-          for (const member of delivery.team!.profile.settings.teams[0]!
-            .subagents)
-            for (const genre of [
-              "男频/女频分轨",
-              "古代种田",
-              "修仙种田",
-              "女频玄幻仙侠",
-              "快穿",
-              "星际",
-              "武侠"
-            ])
-              expect(member.systemPrompt, member.name).toContain(genre);
-        }
-        for (const document of [teamSkill, roomContract]) {
-          expect(document).toContain("非机械字数配比");
-          expect(document).toContain("先剧透底牌再假蓄压");
-          expect(document).toContain("瞬移");
-          expect(document).toContain("未铺垫人物");
-          expect(document).toContain("25/75");
-          expect(document).toContain("程序实测排版几何");
-        }
-        if (suite === "webnovel-short") {
-          for (const document of [teamSkill, roomContract, teamJson]) {
-            expect(document).not.toContain("每章目标 2000–3500");
-            expect(document).not.toContain("主动拆章");
-          }
-        }
+        expect(
+          delivery.runtime.some(({ title }) =>
+            title.includes("initial-prose-anchors")
+          )
+        ).toBe(false);
       }
       expect(delivery.runtime.length).toBeLessThan(
         ATTACHED_CONTEXT_MAX_ITEMS / 2
@@ -400,31 +372,11 @@ describe("commercial web-novel suite delivery", () => {
     }
   );
 
-  it("ships consistent long-team length rules and a complete 17-item prose checklist", async () => {
+  it("keeps length author-led and ships 18 evidence-based review prompts without quota gates", async () => {
     const delivery = delivered.find(({ suite }) => suite === "webnovel-long")!;
     const preset = webnovelTrackPresetBody("zh-CN", "qidian_serial");
-    expect(preset).toContain("2100–3200字");
-    expect(preset).toContain("不强套反转或半拍断章");
-    const team = delivery.bundles.find(
-      ({ entry }) => entry.skillId === "maomao-webnovel-long-team"
-    )!;
-    const reviewer = delivery.team!.profile.settings.teams[0]!.subagents.find(
-      ({ id }) => id === "webnovel_long_reader_critic"
-    )!;
-    expect(reviewer.systemPrompt).toContain("3,000 字合规");
-    for (const rules of [
-      ...team.bundle.resources
-        .filter(({ name }) =>
-          ["SKILL.md", "references/room-contract.md"].includes(name)
-        )
-        .map(({ content }) => content),
-      reviewer.systemPrompt
-    ]) {
-      expect(rules).toContain("AGENTS.md");
-      expect(rules).toContain("B 档");
-      expect(rules).toContain("qidian_serial");
-      expect(rules).toContain("2,100–3,200 字");
-    }
+    expect(preset).toContain("按故事需要决定篇幅和节奏");
+    expect(preset).not.toMatch(/2100–3200字|2,100–3,200 字/);
     const prose = delivery.bundles.find(
       ({ entry }) => entry.skillId === "maomao-webnovel-long-prose"
     )!;
@@ -433,10 +385,11 @@ describe("commercial web-novel suite delivery", () => {
         .content;
     const checklist = file("references/reader-poison-checklist.md");
     expect(checklist).toMatch(/^# .*18 大毒点/u);
+    expect(checklist).not.toMatch(/P0|必须除恶务尽|超过 4 人/u);
     expect(
       [...checklist.matchAll(/^(\d+)\. \*\*/gmu)].map((item) => Number(item[1]))
     ).toEqual(Array.from({ length: 18 }, (_, index) => index + 1));
-    expect(file("SKILL.md")).toContain("18 大毒点自检清单");
+    expect(file("SKILL.md")).not.toContain("reader-poison-checklist.md");
     expect(file("skill.publish.json")).toContain("18大");
     expect(
       await readFile(resolve("docs/网文创作团队与技能包.md"), "utf8")
@@ -556,7 +509,7 @@ describe("commercial web-novel suite delivery", () => {
     {
       suite: "webnovel-short",
       genre: "追妻",
-      prompt: "去AI味",
+      prompt: "写正文",
       names: ["genre-wife-chasing.md", "anti-ai-slop-short.md"]
     },
     {
@@ -592,19 +545,19 @@ describe("commercial web-novel suite delivery", () => {
     {
       suite: "webnovel-short",
       genre: "仙侠替身火葬场",
-      prompt: "去AI味",
+      prompt: "写正文",
       names: ["genre-wife-chasing.md", "anti-ai-slop-short.md"]
     },
     {
       suite: "webnovel-short",
       genre: "古言换嫁和离",
-      prompt: "去AI味",
+      prompt: "写正文",
       names: ["genre-revenge-slap.md", "anti-ai-slop-short.md"]
     },
     {
       suite: "webnovel-short",
       genre: "末世重生囤货断亲",
-      prompt: "去AI味",
+      prompt: "写正文",
       names: ["genre-family-drama.md", "anti-ai-slop-short.md"]
     },
     {
@@ -612,7 +565,7 @@ describe("commercial web-novel suite delivery", () => {
       genre: "科幻",
       prompt:
         "依据已确认的第 1 章章卡写出正文，强制执行番茄大白话与去AI味规范，核查 AI 套话与文青精修匠气",
-      names: ["anti-ai-slop.md", "platform-fanqie.md"]
+      names: ["anti-ai-slop.md", "genre-wasteland-scifi-craft.md"]
     }
   ])(
     "matches actual authorized $suite cards by genre and craft while unrelated requests remain lazy",
@@ -645,15 +598,14 @@ describe("commercial web-novel suite delivery", () => {
       const selected = selectRelevantSkillReferences(input, entries);
       expect(
         selected.map((skill) => skill.title.split("/").at(-1)!.trim()).sort()
-      ).toEqual(
-        (prompt.includes("写出正文")
-          ? [
-              ...names.filter((name) => !name.startsWith("genre-")),
-              "anti-ai-contrastive-examples.md"
-            ]
-          : names
-        ).sort()
-      );
+      ).toEqual([...names].sort());
+      if (prompt.includes("正文")) {
+        const genreCard = selected.find((card) =>
+          card.title.includes("/genre-")
+        );
+        expect(genreCard?.content).toContain("正文题材方法");
+        expect(genreCard?.content).not.toMatch(/规划时看什么|可选故事驱动/);
+      }
       expect(
         selected.reduce((count, skill) => count + skill.content.length, 0)
       ).toBeLessThanOrEqual(8000);
@@ -711,7 +663,59 @@ describe("commercial web-novel suite delivery", () => {
     }
   );
 
-  it("routes every selectable saved suite using the packaged genre and exemplar cards", () => {
+  it("keeps open directions usable without a preset or an invented style anchor", () => {
+    for (const [type, genres] of [
+      ["long", LONG_BOOK_GENRES],
+      ["short", SHORT_BOOK_GENRES]
+    ] as const) {
+      const attachedSkills = delivered.find(
+        ({ suite }) => suite === `webnovel-${type}`
+      )!.runtime;
+      const entries = attachedSkills.filter(({ id }) =>
+        /^cloud:[^:]+$/u.test(id)
+      );
+      for (const genre of genres)
+        for (const suite of genreSuitesForSelection(type, genre)) {
+          const agentsMd = webnovelGenreSuiteAnchorBody(type, genre, suite.id);
+          expect(webnovelTrackPresetBody("zh-CN", suite.trackPresetId)).toBe(
+            ""
+          );
+          expect(
+            genreStyleAnchorForBook(type, genre, "新书", suite.trackPresetId)
+          ).toBeNull();
+          const current =
+            type === "long"
+              ? {
+                  longWorkspace: {
+                    ...workspace("long", "draft", "chapter_one"),
+                    agentsMd,
+                    genre
+                  }
+                }
+              : {
+                  shortWorkspace: {
+                    ...shortWorkspace("draft"),
+                    agentsMd,
+                    categories: [genre]
+                  }
+                };
+          const cards = selectRelevantSkillReferences(
+            {
+              runId: "open",
+              sessionId: "open",
+              prompt: "只做规划",
+              workspaceContext: { ...current, attachedSkills }
+            },
+            entries
+          );
+          expect(cards.map((card) => card.title).join(" ")).not.toMatch(
+            /anti-ai-|exemplar-|initial-prose-anchors|samples\//u
+          );
+        }
+    }
+  });
+
+  it("routes older saved suites using packaged genre cards without reviving exemplars", () => {
     const locale = i18n.global.locale;
     const initialLocale = locale.value;
     const auditedSuites = new Set<string>();
@@ -734,7 +738,12 @@ describe("commercial web-novel suite delivery", () => {
         );
         const title = "雨夜来信";
         for (const genre of genres) {
-          for (const suite of genreSuitesForSelection(type, genre)) {
+          for (const suite of WEBNOVEL_GENRE_SUITES.filter(
+            (profile) =>
+              !profile.id.startsWith("open_") &&
+              profile.workspaceTypes.includes(type) &&
+              profile.genres.includes(genre)
+          )) {
             combinations += 1;
             const track = upsertTrackPresetInAgentsMd(
               initialContent,
@@ -759,7 +768,7 @@ describe("commercial web-novel suite delivery", () => {
             if (!saved.ok) throw new Error(saved.reason);
             const selectedSuite = upsertGenreSuiteInAgentsMd(
               mode.content,
-              webnovelGenreSuiteAnchorBody(type, genre, suite.id)
+              `题材套件（${genre} · ${suite.label["zh-CN"]}｜匹配标签：${suite.routingKeywords}｜${suite.rhythmTier}档）\n${suite.cadenceRule}`
             );
             if (!selectedSuite.ok) throw new Error(selectedSuite.reason);
             const currentAnchor = upsertStyleAnchorInAgentsMd(
@@ -865,17 +874,21 @@ describe("commercial web-novel suite delivery", () => {
     } finally {
       locale.value = initialLocale;
     }
-    expect(combinations).toBe(141);
+    expect(combinations).toBe(152);
     expect(auditedSuites.size).toBe(77);
     expect(auditedSuites).toEqual(
-      new Set(WEBNOVEL_GENRE_SUITES.map(({ id }) => id))
+      new Set(
+        WEBNOVEL_GENRE_SUITES.filter(({ id }) => !id.startsWith("open_")).map(
+          ({ id }) => id
+        )
+      )
     );
     expect(auditedSuites).toEqual(new Set(expectedSavedSuiteRoutes.keys()));
     expect(mismatches).toEqual([]);
   }, 30_000);
 
   it.each(["webnovel-long", "webnovel-short"] as const)(
-    "auto-matches the %s POV card from the full narrative-mode anchor",
+    "matches the %s POV card in planning, not on a draft continuation",
     (suite) => {
       const delivery = delivered.find((item) => item.suite === suite)!;
       const entries = delivery.runtime.filter((skill) =>
@@ -898,6 +911,7 @@ describe("commercial web-novel suite delivery", () => {
             };
       const selected = selectRelevantSkillReferences(
         {
+          conversationRole: "planning",
           runId: "narrative-mode-match",
           sessionId: "narrative-mode-match-session",
           prompt: "继续",
@@ -913,6 +927,23 @@ describe("commercial web-novel suite delivery", () => {
           skill.title.includes("narrative-track-and-pov.md")
         )
       ).toBe(true);
+      const drafting = selectRelevantSkillReferences(
+        {
+          runId: "pov-drafting",
+          sessionId: "narrative-mode-match-session",
+          prompt: "继续",
+          workspaceContext: {
+            ...workspaceContext,
+            attachedSkills: delivery.runtime
+          }
+        },
+        entries
+      );
+      expect(
+        drafting.some((skill) =>
+          skill.title.includes("narrative-track-and-pov.md")
+        )
+      ).toBe(false);
     }
   );
 
@@ -923,7 +954,8 @@ describe("commercial web-novel suite delivery", () => {
         links += validateCloudWritingMarkdownLinks(
           await cloudWritingBundleEntries(join(delivery.source, entry.skillId))
         );
-    expect(links).toBe(82);
+    // Review cards and the title guide are now listed only in the matching stage.
+    expect(links).toBe(78);
     const exemplars = delivered.find(
       (delivery) => delivery.suite === "webnovel-exemplars"
     )!;
@@ -949,8 +981,7 @@ describe("commercial web-novel suite delivery", () => {
       .flatMap((delivery) => delivery.runtime);
     expect(longAndExemplars).toHaveLength(53);
     expect(shortAndExemplars).toHaveLength(40);
-    // Long and short suites are preselected separately by workspace type;
-    // selecting all three suites in one session (68 items) exceeds the cap.
+    // The legacy combined attachment budget still applies; no auto-selection.
     expect(ATTACHED_CONTEXT_MAX_ITEMS).toBe(64);
     expect(longAndExemplars.length).toBeLessThanOrEqual(
       ATTACHED_CONTEXT_MAX_ITEMS

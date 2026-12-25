@@ -179,11 +179,17 @@ describe("development reload recovery", () => {
   it("cancels a queued recovery and removes listeners when the window closes", async () => {
     const { window, fail, onFailure } = setup();
     fail();
+    const contents = window.webContents;
     window.isDestroyed.mockReturnValue(true);
+    Object.defineProperty(window, "webContents", {
+      get() {
+        throw new Error("Object has been destroyed");
+      }
+    });
     window.emit("closed");
     await Promise.resolve();
     expect(window.loadFile).not.toHaveBeenCalled();
-    expect(window.webContents.listenerCount("did-fail-load")).toBe(0);
+    expect(contents.listenerCount("did-fail-load")).toBe(0);
     expect(onFailure).not.toHaveBeenCalled();
   });
 });

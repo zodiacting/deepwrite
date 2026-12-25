@@ -1,3 +1,5 @@
+export { eventSpans } from "./event-spans.mjs";
+
 export function nowIso(): string {
   return new Date().toISOString();
 }

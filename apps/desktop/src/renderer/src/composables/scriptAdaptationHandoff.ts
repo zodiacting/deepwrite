@@ -23,8 +23,8 @@ export interface ScriptAdaptationHandoffPorts {
     | undefined;
   saveSource(bookId: string): Promise<boolean>;
   teamCatalogChanged(catalog: AgentTeamCatalogView): void;
-  open(book: ScriptBook, teamMode?: AgentTeamRunMode): Promise<void>;
-  resume?(bookId: string, task: string): void;
+  open(book: ScriptBook, teamMode?: AgentTeamRunMode): Promise<boolean>;
+  resume?(bookId: string, task: string): void | Promise<void>;
   warn(message: string): void;
   success(message: string): void;
 }

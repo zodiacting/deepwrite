@@ -67,6 +67,35 @@ afterEach(async () => {
   );
 });
 
+it("retains the originating book on an isolated Core import and revision without using its title as identity", async () => {
+  const { workspace, context, dialog } = await setup();
+  const origin = { id: "novel-a", kind: "short" as const };
+  const imported = await handleLongBookSourceCommands(
+    context,
+    createEnvelope("longBookAnalysis.chooseSource", {
+      kind: "txt",
+      textSource: {
+        origin,
+        name: "同名书",
+        text: "第一章 来信\n他赶在入夜之前收到来信。"
+      }
+    })
+  );
+  if (imported?.status !== "accepted") throw new Error("Import failed");
+  const source = LongBookAnalysisSourceSchema.parse(imported.payload);
+  expect(source.origin).toEqual(origin);
+  expect(dialog.showOpenDialog).not.toHaveBeenCalled();
+  const store = new LongBookAnalysisSourceStore(workspace);
+  await store.saveChapters({
+    sourceId: source.id,
+    baseRevision: source.revision!,
+    chapters: source.chapters
+  });
+  expect(
+    (await new LongBookAnalysisSourceStore(workspace).load(source.id)).origin
+  ).toEqual(origin);
+});
+
 describe("long analysis source deletion", () => {
   it("removes the selected snapshot, revisions and confirmations while preserving originals and outputs", async () => {
     const { workspace, dialog, context } = await setup();

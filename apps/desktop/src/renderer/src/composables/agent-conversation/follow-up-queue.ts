@@ -4,6 +4,7 @@ import {
   ref,
   shallowRef,
   watch,
+  type WritableComputedRef,
   type ComputedRef
 } from "vue";
 import type {
@@ -46,6 +47,7 @@ export type FollowUpDispatcher = (
 /** Read by `sendMessage` while a queued message is being sent. */
 export interface QueuedDispatch {
   readonly content: string;
+  readonly editorSelection?: boolean;
   sent: boolean;
   failed: boolean;
   isCurrent?: () => boolean;
@@ -59,6 +61,10 @@ interface FollowUpQueueState {
 }
 
 export interface FollowUpQueueController {
+  /** Window-local only. Attachments must never be serialized into chat history. */
+  draftAttachments: WritableComputedRef<UserPromptAttachment[]>;
+  acceptedReferences: ComputedRef<readonly string[]>;
+  acknowledgeAttachments(attachments: readonly UserPromptAttachment[]): void;
   items: ComputedRef<readonly QueuedComposerMessage[]>;
   /** Waiting above the composer for the run to end. */
   waitingItems: ComputedRef<readonly QueuedComposerMessage[]>;
@@ -71,7 +77,7 @@ export interface FollowUpQueueController {
   reviewPending: ComputedRef<boolean>;
   /** A queued message is on its way out; the draft is not being sent. */
   dispatching: ComputedRef<boolean>;
-  /** Moves the draft into the queue; false when the queue is full. */
+  /** False keeps the complete draft in the composer, including its references. */
   enqueue(attachments: UserPromptAttachment[]): boolean;
   /** Removes a queued message so the composer can take it back. */
   withdraw(itemId: string): QueuedComposerMessage | undefined;
@@ -82,10 +88,17 @@ export interface FollowUpQueueController {
     content: string,
     isCurrent: () => boolean
   ): Promise<string | undefined>;
+  /** Explicit toolbar request. Only its own selection is sent, never the composer. */
+  dispatchEditorSelection(
+    content: string,
+    attachment: UserPromptAttachment,
+    isCurrent: () => boolean
+  ): Promise<string | undefined>;
   setDispatcher(dispatcher: FollowUpDispatcher | null): void;
   markDelivered(steerId: string): void;
   /** Unsent texts of the current conversation, for folding into the draft. */
   takeTexts(): string[];
+  forgetSession(sessionId: string, replacementId?: string): void;
   stop(): void;
 }
 
@@ -94,12 +107,14 @@ type FollowUpContext = Pick<
   | "options"
   | "sessionId"
   | "draft"
+  | "draftFusionScope"
   | "messages"
   | "isBusy"
   | "activeRunId"
   | "hasPendingEditReview"
   | "deferredPersistenceSessions"
   | "queuedDispatch"
+  | "submitting"
 >;
 
 function textAttachments(item: QueuedComposerMessage): PromptTextAttachment[] {
@@ -114,6 +129,16 @@ function textAttachments(item: QueuedComposerMessage): PromptTextAttachment[] {
 export function createFollowUpQueue(
   ctx: FollowUpContext
 ): FollowUpQueueController {
+  // Keep the upload chips through pane remounts without sharing them between sessions.
+  const uploads = ref(new Map<string, UserPromptAttachment[]>());
+  const receipts = ref(new Map<string, string[]>());
+  const draftAttachments = computed({
+    get: () => uploads.value.get(ctx.sessionId.value) ?? [],
+    set: (items: UserPromptAttachment[]) => {
+      if (items.length) uploads.value.set(ctx.sessionId.value, items);
+      else uploads.value.delete(ctx.sessionId.value);
+    }
+  });
   const queues = ref<Record<string, FollowUpQueueState>>({});
   const dispatcher = shallowRef<FollowUpDispatcher | null>(null);
   const dispatching = ref(false);
@@ -196,7 +221,8 @@ export function createFollowUpQueue(
   async function dispatch(
     sessionId: string,
     item: QueuedComposerMessage,
-    isCurrent?: () => boolean
+    isCurrent?: () => boolean,
+    editorSelection = false
   ): Promise<string | undefined> {
     const send = dispatcher.value;
     if (!send || dispatching.value) return;
@@ -204,6 +230,7 @@ export function createFollowUpQueue(
     item.state = "sending";
     const queued: QueuedDispatch = {
       content: item.content,
+      ...(editorSelection ? { editorSelection: true } : {}),
       ...(isCurrent ? { isCurrent } : {}),
       sent: false,
       failed: false,
@@ -283,6 +310,21 @@ export function createFollowUpQueue(
   });
 
   return {
+    draftAttachments,
+    acceptedReferences: computed(
+      () => receipts.value.get(ctx.sessionId.value) ?? []
+    ),
+    acknowledgeAttachments(attachments) {
+      const ids = new Set(attachments.map((item) => item.id));
+      draftAttachments.value = draftAttachments.value.filter(
+        (item) => !ids.has(item.id)
+      );
+      const references = [...ids].filter((id) =>
+        id.startsWith("editor_reference_")
+      );
+      if (references.length)
+        receipts.value.set(ctx.sessionId.value, references);
+    },
     items,
     waitingItems: computed(() => items.value.filter((item) => !item.sentNow)),
     sentItems: computed(() => items.value.filter((item) => item.sentNow)),
@@ -294,9 +336,16 @@ export function createFollowUpQueue(
       () =>
         Boolean(ctx.options.api()) &&
         ctx.isBusy.value &&
+        !ctx.submitting.value &&
         !ctx.deferredPersistenceSessions.value.has(ctx.sessionId.value)
     ),
     enqueue(attachments) {
+      // Steering has no plot-tree scope or revision check. Keep the original
+      // draft intact rather than sending it against a different selection.
+      if (ctx.draftFusionScope.value) {
+        uiMessage.warning(t("waitForScopedDraft"));
+        return false;
+      }
       const queue = queueFor(ctx.sessionId.value);
       if (queue.items.length >= FOLLOW_UP_QUEUE_MAX_ITEMS) {
         uiMessage.warning(
@@ -349,11 +398,40 @@ export function createFollowUpQueue(
       const runId = ctx.activeRunId.value;
       if (runId) submitSteer(item, runId);
     },
+    async dispatchEditorSelection(content, attachment, isCurrent) {
+      if (
+        !canSendNewTurn.value ||
+        items.value.length ||
+        !content.trim() ||
+        attachment.kind !== "text" ||
+        attachment.mediaType !== "text/plain; source=editor-selection" ||
+        !isCurrent()
+      )
+        return;
+      const sessionId = ctx.sessionId.value;
+      return dispatch(
+        sessionId,
+        {
+          id: id("selection"),
+          content,
+          attachments: [attachment],
+          createdAt: new Date().toISOString(),
+          state: "queued"
+        },
+        () =>
+          ctx.sessionId.value === sessionId &&
+          !items.value.length &&
+          isCurrent(),
+        true
+      );
+    },
     async dispatchIfIdle(content, isCurrent) {
       if (
         !canSendNewTurn.value ||
         items.value.length ||
         ctx.draft.value.trim() ||
+        draftAttachments.value.length ||
+        ctx.draftFusionScope.value ||
         !content.trim() ||
         !isCurrent()
       )
@@ -371,6 +449,8 @@ export function createFollowUpQueue(
         () =>
           ctx.sessionId.value === sessionId &&
           !ctx.draft.value.trim() &&
+          !draftAttachments.value.length &&
+          !ctx.draftFusionScope.value &&
           !items.value.length &&
           isCurrent()
       );
@@ -389,7 +469,19 @@ export function createFollowUpQueue(
       delete queues.value[sessionId];
       return texts;
     },
+    forgetSession(sessionId, replacementId) {
+      // Only a confirmed deletion ends ownership. A late edited draft may
+      // receive a new ID, but a restored history must never replay a queue.
+      const files = uploads.value.get(sessionId);
+      if (replacementId && files?.length)
+        uploads.value.set(replacementId, files);
+      uploads.value.delete(sessionId);
+      receipts.value.delete(sessionId);
+      delete queues.value[sessionId];
+    },
     stop() {
+      uploads.value.clear();
+      receipts.value.clear();
       scope.stop();
     }
   };

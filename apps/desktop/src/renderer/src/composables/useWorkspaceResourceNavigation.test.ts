@@ -1,13 +1,17 @@
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ResourceTreeNode, WorkspaceDocument } from "../types/workspace";
 import type { WorkspaceResourceCoordinatorOptions } from "./useWorkspaceResourceCoordinator";
-import { useWorkspaceResourceNavigation } from "./useWorkspaceResourceNavigation";
+import {
+  useWorkspaceResourceNavigation,
+  useWritingReturn
+} from "./useWorkspaceResourceNavigation";
 
 const resources = vi.hoisted(() => ({
   findResourceNodeWhere: vi.fn(),
   documentForResourceId: vi.fn(),
   selectResource: vi.fn(),
+  trySelectResource: vi.fn(),
   liveWorkspaceDocuments: { value: [] as WorkspaceDocument[] }
 }));
 vi.mock("./useWorkspaceResourceCoordinator", () => ({
@@ -58,6 +62,7 @@ function document(
 beforeEach(() => {
   resources.findResourceNodeWhere.mockReset();
   resources.documentForResourceId.mockReset();
+  resources.trySelectResource.mockReset();
   resources.selectResource.mockReset().mockResolvedValue(undefined);
   resources.liveWorkspaceDocuments.value = [];
 });
@@ -190,4 +195,70 @@ describe("workspace resource navigation", () => {
     await navigation.selectLongEntrySearchResult("file_a", navigate);
     expect(navigate).not.toHaveBeenCalled();
   });
+});
+
+it("reports external target selection failure even when a readable tree node exists", async () => {
+  const { navigation } = fixture();
+  const root = { id: "book_a", label: "样书", catalogNodeType: "book" };
+  resources.findResourceNodeWhere.mockReturnValue(root);
+  resources.documentForResourceId.mockReturnValue(document("doc_a"));
+  resources.trySelectResource
+    .mockResolvedValueOnce(false)
+    .mockResolvedValueOnce(true);
+  const target = { kind: "short" as const, id: root.id };
+  expect(await navigation.openExternalTarget(target)).toBe(false);
+  expect(await navigation.openExternalTarget(target)).toBe(true);
+  expect(resources.trySelectResource).toHaveBeenCalledWith(root);
+});
+
+it("keeps the novel return path after failed analysis handoff and failed fusion entry", async () => {
+  const creationBook = ref<{
+    id: string;
+    title: string;
+    kind: "short" | "script";
+  }>({ id: "novel", title: "小说", kind: "short" });
+  const analysis = ref(false);
+  const activeDocument = ref(document("body", { workspaceId: "novel" }));
+  const selectedResourceId = ref("body");
+  const nav = useWritingReturn({
+    creationBook,
+    activeDocument: computed(() => activeDocument.value),
+    selectedResourceId,
+    activeLongSelection: ref(null),
+    isLongWorkspaceActive: ref(false),
+    documentForResourceId: resources.documentForResourceId,
+    findResourceNodeWhere: resources.findResourceNodeWhere,
+    resourceNode: vi.fn(),
+    trySelectResource: resources.trySelectResource,
+    inAnalysis: () => analysis.value,
+    capture: () => undefined,
+    unavailable: vi.fn()
+  });
+  await nav.openAnalysis(async () => {
+    analysis.value = true;
+  });
+  expect(nav.returnTitle.value).toBe("测试条目");
+  const handoff = () =>
+    nav.openScreenplay("script", "novel", async () => false);
+  expect(await handoff()).toBe(false);
+  expect(nav.returnTitle.value).toBe("测试条目");
+  expect(
+    await nav.openScreenplay("script", "novel", async () => {
+      analysis.value = false;
+      creationBook.value = { id: "script", title: "另一本", kind: "script" };
+      activeDocument.value = document("episode", {
+        workspaceId: "script",
+        title: "第一集"
+      });
+      return true;
+    })
+  ).toBe(true);
+  resources.trySelectResource.mockResolvedValueOnce(false);
+  await nav.selectFromSidebar({
+    id: "tree",
+    label: "剧情树",
+    workspaceId: "script",
+    bookPlotFusionView: true
+  });
+  expect(nav.returnTitle.value).toBe("测试条目");
 });

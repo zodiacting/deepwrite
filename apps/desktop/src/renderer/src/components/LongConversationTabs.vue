@@ -3,7 +3,11 @@ import type { LongConversationRole } from "@maomaoxiezuo/contracts";
 import { createScopedTranslator } from "../i18n";
 import AppIcon from "./AppIcon.vue";
 
-defineProps<{ role: LongConversationRole; disabled?: boolean }>();
+defineProps<{
+  role: LongConversationRole;
+  disabled?: boolean;
+  screenplay?: boolean;
+}>();
 const emit = defineEmits<{ select: [role: "planning" | "drafting"] }>();
 const t = createScopedTranslator("components.agentConversation");
 const areas = [
@@ -32,7 +36,15 @@ const areas = [
             t(area.id === "planning" ? "planningArea" : "draftingArea")
           }}</strong>
           <small>{{
-            t(area.id === "planning" ? "planningAreaHint" : "draftingAreaHint")
+            t(
+              area.id === "planning"
+                ? screenplay
+                  ? "scriptPlanningHint"
+                  : "planningAreaHint"
+                : screenplay
+                  ? "scriptDraftingHint"
+                  : "draftingAreaHint"
+            )
           }}</small>
         </span>
         <span

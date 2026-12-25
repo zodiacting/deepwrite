@@ -8,6 +8,14 @@ import { deferred } from "./conversation-history-reader/reader.test-support";
 import { historyItemFor } from "./agent-conversation/conversation-history";
 import { HistoryDeletionNotCommittedError } from "./agent-conversation/history-management-errors";
 
+const upload = {
+  id: "upload",
+  kind: "image" as const,
+  name: "cover.png",
+  mediaType: "image/png" as const,
+  size: 3,
+  data: "AAAA"
+};
 const controllers: AgentConversationController[] = [];
 afterEach(() => {
   for (const controller of controllers.splice(0)) controller.dispose();
@@ -170,6 +178,27 @@ describe("acknowledged conversation history management", () => {
     );
   });
 
+  it("drops uploads and queued turns only after acknowledged deletion, even if the same ID returns", async () => {
+    const { controller, first, backend } = setup();
+    controller.draft.value = "不能在恢复时自动发";
+    controller.followUps.enqueue([]);
+    controller.followUps.draftAttachments.value = [upload];
+    backend.delete.mockRejectedValueOnce(
+      new HistoryDeletionNotCommittedError(new Error("refused"))
+    );
+    await expect(controller.deleteConversation("first")).rejects.toThrow(
+      "refused"
+    );
+    expect(controller.followUps.draftAttachments.value).toEqual([upload]);
+    expect(controller.followUps.items.value).toHaveLength(1);
+    expect(await controller.deleteConversation("first")).toBe(true);
+    backend.restore.mockResolvedValueOnce(first);
+    expect(await controller.restoreConversation("first")).toBe(true);
+    expect(await controller.openConversation("first")).toBe(true);
+    expect(controller.followUps.draftAttachments.value).toEqual([]);
+    expect(controller.followUps.items.value).toEqual([]);
+  });
+
   it("preserves edits arriving during deletion ACK in a new session", async () => {
     const { controller, backend } = setup();
     const acknowledgement = deferred<void>();
@@ -177,11 +206,13 @@ describe("acknowledged conversation history management", () => {
     const pending = controller.deleteConversation("first");
     await vi.waitFor(() => expect(backend.delete).toHaveBeenCalledOnce());
     controller.draft.value = "late local draft";
+    controller.followUps.draftAttachments.value = [upload];
     acknowledgement.resolve();
     expect(await pending).toBe(true);
     expect(controller.sessionId.value).not.toBe("first");
     expect(controller.sessionId.value).not.toBe("second");
     expect(controller.draft.value).toBe("late local draft");
+    expect(controller.followUps.draftAttachments.value).toEqual([upload]);
     expect(controller.messages.value[0]!.content).toBe("first content");
     const changes = controller.capturePersistenceChanges();
     expect(changes.conversations.map((value) => value.sessionId)).not.toContain(
@@ -280,7 +311,7 @@ describe("separate history summaries and complete active data", () => {
       controller
         .capturePersistenceChanges()
         .conversations.map((value) => value.sessionId)
-    ).toEqual([]);
+    ).toEqual([current]);
   });
 
   it("does not turn a missing active detail into an empty conversation", async () => {

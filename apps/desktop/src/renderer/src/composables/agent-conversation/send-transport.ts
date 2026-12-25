@@ -67,6 +67,12 @@ export function submitConversationTurn(
       }
     });
   }
+  const context = target.workspace.workspaceContext;
+  const explicitBookRole =
+    !context?.libraryWorkspace &&
+    (context?.shortWorkspace || context?.scriptWorkspace) &&
+    turn.conversationRole &&
+    turn.conversationRole !== "auto";
   return api.session.prompt({
     sessionId: turn.sessionId,
     message: turn.message,
@@ -79,7 +85,7 @@ export function submitConversationTurn(
     ...(turn.attachments.length ? { attachments: turn.attachments } : {}),
     ...turn.model,
     ...target.workspace,
-    ...(target.workspace.workspaceContext?.longWorkspace
+    ...(context?.longWorkspace || explicitBookRole
       ? { conversationRole: turn.conversationRole ?? "auto" }
       : {})
   });

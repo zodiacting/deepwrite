@@ -17,6 +17,31 @@ const settings: WorkspaceAgentSettings[] = [
 const plotStages = createDefaultCreativePlotStages().reverse();
 
 describe("withShortBookDefaultPlotStages", () => {
+  it("offers an outline on a fresh installation and defers missing settings to Core", () => {
+    const input = {
+      workspaceType: "short",
+      title: "短篇",
+      genre: "其他"
+    } as const;
+    expect(
+      withShortBookDefaultPlotStages(
+        input,
+        [DEFAULT_SHORT_WORKSPACE_AGENT_SETTINGS],
+        plotStages
+      )
+    ).toMatchObject({
+      defaultPlotStageIds: [
+        "outline",
+        "plot_refine",
+        "intro_design",
+        "plot_design"
+      ]
+    });
+    expect(withShortBookDefaultPlotStages(input, [], plotStages)).toBe(input);
+    expect(withShortBookDefaultPlotStages(input, settings, [])).toMatchObject({
+      defaultPlotStageIds: ["plot_design", "plot_refine"]
+    });
+  });
   it("adds the saved defaults to a short-book creation input", () => {
     expect(
       withShortBookDefaultPlotStages(

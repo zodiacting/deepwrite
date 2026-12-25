@@ -98,6 +98,10 @@ export type CloudSkillResolveResult = z.infer<
   typeof CloudSkillResolveResultSchema
 >;
 
+/** Main appends a discovery index; role-scoped prompts rebuild it from visible resources. */
+export const CLOUD_SKILL_REFERENCE_DIRECTORY =
+  "\n\n【可按任务通过 load_skill 读取以下附带内容，资源名对应原技能中的文件引用】\n";
+
 export const CloudSkillRuntimeSkillSchema = z.object({
   id: z.string().startsWith("cloud:"),
   skillId: CloudSkillIdentifierSchema,

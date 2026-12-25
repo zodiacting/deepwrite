@@ -23,6 +23,7 @@ import { registryMergeInput } from "./registry-merge";
 import { sampleDecompositionPassages } from "./passage-sampling";
 import { briefContext, buildDecompositionBrief } from "./briefs";
 import { pageJsonValue } from "./query-json-page";
+import { readChronicleCards } from "./chronicle-event-refs";
 
 /** Matches per chapter and per lookup; evidence packs carry the bulk. */
 const SEARCH_PER_CHAPTER = 3;
@@ -199,7 +200,12 @@ async function querySnapshot(
         : []
     );
   } else {
-    let cards = await readDecompositionCards(job, reader);
+    let cards =
+      request.kind === "cards" && request.unitId?.startsWith("chronicle:")
+        ? await readChronicleCards(job, request.unitId, (id) =>
+            reader.record(job, id)
+          )
+        : await readDecompositionCards(job, reader);
     cards = cards.filter(
       (card) =>
         card.chapters.some(
@@ -207,14 +213,6 @@ async function querySnapshot(
         ) &&
         (!chunk || card.chunkId === chunk.id)
     );
-    if (request.kind === "cards" && request.unitId?.startsWith("chronicle:")) {
-      const segment = job.chronicleSegments.find(
-        ({ id }) => id === request.unitId
-      );
-      cards = cards.filter(({ chunkId }) =>
-        segment?.chunkIds.includes(chunkId)
-      );
-    }
     if (request.kind === "cardDigest")
       result = cards.map(({ chunkId, chapters }) => ({
         chunkId,

@@ -11,23 +11,33 @@ function message(
 }
 
 describe("conversation history summaries", () => {
-  it("does not store empty sessions or unsent drafts, then persists the first message", () => {
+  it("retains a first unsent line without synthesizing messages, then clears it", () => {
     const controller = useAgentConversation({ api: () => undefined });
     try {
       expect(controller.capturePersistenceChanges().conversations).toEqual([]);
-      controller.draft.value = "未发送的草稿";
+      controller.draft.value = "等他把门推开，就";
       expect(controller.history.value).toEqual([]);
+      const snapshot = controller.capturePersistenceSnapshot();
+      const restored = useAgentConversation({
+        api: () => undefined,
+        initialPersistenceSnapshot: snapshot
+      });
+      expect(restored.draft.value).toBe(controller.draft.value);
+      expect(restored.messages.value).toEqual([]);
+      restored.dispose();
+      const first = controller.capturePersistenceChanges();
+      expect(first.conversations[0]).toMatchObject({
+        metadata: { draft: controller.draft.value },
+        operations: []
+      });
+      controller.acknowledgePersistenceChanges(first.revision);
+      controller.draft.value = "";
+      expect(
+        controller.capturePersistenceChanges().conversations[0]?.metadata.draft
+      ).toBe("");
       expect(controller.capturePersistenceSnapshot().conversations).toEqual([]);
-      const empty = controller.capturePersistenceChanges();
-      expect(empty.conversations).toEqual([]);
-      controller.acknowledgePersistenceChanges(empty.revision);
-      controller.newConversation();
-      expect(controller.capturePersistenceChanges().conversations).toEqual([]);
       controller.messages.value.push(message("first", "user", "第一条消息"));
       expect(controller.history.value[0]?.title).toBe("第一条消息");
-      expect(
-        controller.capturePersistenceSnapshot().conversations
-      ).toHaveLength(1);
       expect(
         controller.capturePersistenceChanges().conversations[0]?.operations
       ).toEqual([
@@ -40,7 +50,7 @@ describe("conversation history summaries", () => {
 
   it("hides previously saved empty conversations without hiding real history", () => {
     const record = {
-      draft: "旧草稿",
+      draft: "",
       createdAt: "2026-09-07T00:00:00.000Z",
       updatedAt: "2026-09-07T00:00:00.000Z"
     };

@@ -24,6 +24,23 @@ const chain: Partial<AgentEditProposal>[] = [
 
 afterEach(() => vi.unstubAllGlobals());
 
+async function accept(
+  fixture: ReturnType<typeof createLongProposalRecoveryFixture>,
+  proposalId: string,
+  run = runId
+) {
+  const request = { runId: run, proposalId, decision: "accept" as const };
+  await fixture.coordinator.reviewLongAgentEdit(request);
+  await fixture.coordinator.drain();
+  if (
+    fixture.proposal(proposalId).status === "pending" &&
+    fixture.proposal(proposalId).longPlotDesignTarget?.expectedImpact
+  ) {
+    await fixture.coordinator.reviewLongAgentEdit(request);
+    await fixture.coordinator.drain();
+  }
+}
+
 describe("long proposal dependency recovery", () => {
   it("retains a follower after a save failure and resumes it after the predecessor is retried", async () => {
     const fixture = createLongProposalRecoveryFixture(chain);
@@ -35,6 +52,9 @@ describe("long proposal dependency recovery", () => {
       fixture.coordinator.resumeRecoveredAutomaticAgentEdits();
       await fixture.coordinator.drain();
 
+      expect(fixture.applyOperations).not.toHaveBeenCalled();
+      await accept(fixture, firstId);
+      await accept(fixture, laterId);
       expect(fixture.proposal().status).toBe("error");
       expect(fixture.proposal(laterId)).toMatchObject({
         status: "pending",
@@ -55,6 +75,11 @@ describe("long proposal dependency recovery", () => {
       await fixture.coordinator.reviewLongAgentEdit(request);
       await fixture.coordinator.drain();
       expect(fixture.proposal().status).toBe("accepted");
+      expect(fixture.proposal(laterId)).toMatchObject({
+        status: "pending",
+        approvalMode: "request-approval"
+      });
+      await accept(fixture, laterId);
       expect(fixture.proposal(laterId).status).toBe("accepted");
       expect(fixture.applyOperations).toHaveBeenCalledTimes(3);
     } finally {
@@ -62,7 +87,7 @@ describe("long proposal dependency recovery", () => {
     }
   });
 
-  it("keeps a legacy manual hold reviewable and continues its automatic followers after confirmation", async () => {
+  it("keeps a legacy manual hold reviewable and requires separate approval for a legacy automatic follower", async () => {
     const fixture = createLongProposalRecoveryFixture([
       { approvalMode: "request-approval" },
       chain[1]!
@@ -71,6 +96,7 @@ describe("long proposal dependency recovery", () => {
       fixture.coordinator.resumeRecoveredAutomaticAgentEdits();
       await fixture.coordinator.drain();
       expect(fixture.applyOperations).not.toHaveBeenCalled();
+      await accept(fixture, laterId);
       expect(fixture.proposal(laterId).statusMessage).toContain("剧情设计变更");
 
       const request = {
@@ -84,6 +110,11 @@ describe("long proposal dependency recovery", () => {
       await fixture.coordinator.reviewLongAgentEdit(request);
       await fixture.coordinator.drain();
       expect(fixture.proposal().status).toBe("accepted");
+      expect(fixture.proposal(laterId)).toMatchObject({
+        status: "pending",
+        approvalMode: "request-approval"
+      });
+      await accept(fixture, laterId);
       expect(fixture.proposal(laterId).status).toBe("accepted");
     } finally {
       await fixture.coordinator.dispose();
@@ -100,6 +131,8 @@ describe("long proposal dependency recovery", () => {
       fixture.coordinator.resumeRecoveredAutomaticAgentEdits();
       await fixture.coordinator.drain();
       expect(fixture.proposal().status).toBe("error");
+      expect(fixture.applyOperations).not.toHaveBeenCalled();
+      await accept(fixture, newId, "run-new-conversation");
       expect(fixture.proposal(newId).status).toBe("accepted");
       expect(fixture.applyOperations).toHaveBeenCalledTimes(1);
     } finally {
@@ -120,6 +153,9 @@ describe("long proposal dependency recovery", () => {
       fixture.conversation.updateEditProposal(runId, laterId, restored!);
       fixture.coordinator.resumeRecoveredAutomaticAgentEdits();
       await fixture.coordinator.drain();
+      expect(fixture.applyOperations).not.toHaveBeenCalled();
+      await accept(fixture, firstId);
+      await accept(fixture, laterId);
       expect(fixture.proposal().status).toBe("accepted");
       expect(fixture.proposal(laterId).status).toBe("accepted");
       expect(fixture.applyOperations).toHaveBeenCalledTimes(2);
@@ -136,6 +172,7 @@ describe("long proposal dependency recovery", () => {
     try {
       fixture.coordinator.resumeRecoveredAutomaticAgentEdits();
       await fixture.coordinator.drain();
+      await accept(fixture, laterId);
       expect(fixture.proposal(laterId).status).toBe("conflict");
       expect(fixture.applyOperations).not.toHaveBeenCalled();
     } finally {

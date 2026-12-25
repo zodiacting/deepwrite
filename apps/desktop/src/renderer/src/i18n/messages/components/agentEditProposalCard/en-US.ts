@@ -86,9 +86,10 @@ export default {
     "This content changed after the agent read it. Overwrite replaces it with the agent's version; Keep mine discards this change.",
   keepMine: "Keep mine",
   edit: "Edit",
-  cancelEdit: "Cancel",
-  saveEdited: "Save edits",
-  editHint: "Save when done; your version is written to the work.",
+  cancelEdit: "Close draft",
+  notAdopted: "Draft · Not applied",
+  saveEdited: "Apply edited draft",
+  editHint: "Edits remain a draft until you apply them.",
   editProposalText: "Edit “{title}”",
   acceptedWithEdits: "Saved with your edits",
   overwriteWithAgentVersion: "Overwrite with agent's version"

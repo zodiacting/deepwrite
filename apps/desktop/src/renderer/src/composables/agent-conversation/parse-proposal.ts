@@ -1,4 +1,8 @@
-import { LibraryStructurePlanSchema } from "@maomaoxiezuo/contracts/renderer";
+import {
+  BookPlotFusionBookRefSchema,
+  BookPlotFusionTargetLinkSchema,
+  LibraryStructurePlanSchema
+} from "@maomaoxiezuo/contracts/renderer";
 import type {
   AgentApprovalMode,
   AgentEditProposal,
@@ -31,6 +35,35 @@ import {
   parseStoredLongPlotDesignTarget,
   parseStoredLongDraftTarget
 } from "./parse-long-targets";
+// Links are optional provenance, not authority. Keep a readable candidate even
+// if old or damaged metadata cannot be safely linked to the same work.
+function storedFusionLinks(value: Record<string, unknown>, long: boolean) {
+  if (!value.fusionBook || value.stageId === "library") return {};
+  const book = BookPlotFusionBookRefSchema.safeParse(value.fusionBook);
+  if (
+    !book.success ||
+    long !== (book.data.projectType === "long") ||
+    value.workspaceId !==
+      (long ? `long:${book.data.projectId}` : book.data.projectId)
+  )
+    return {};
+  const ids = value.fusionSourceNodeIds;
+  if (
+    !Array.isArray(ids) ||
+    !ids.length ||
+    ids.length > 2048 ||
+    !ids.every((id) => typeof id === "string" && id.trim() && id.length <= 256)
+  )
+    return {};
+  const links = BookPlotFusionTargetLinkSchema.array()
+    .max(256)
+    .safeParse(value.fusionTargetLinks);
+  return {
+    fusionBook: book.data,
+    fusionSourceNodeIds: [...ids] as string[],
+    ...(links.success ? { fusionTargetLinks: links.data } : {})
+  };
+}
 export function parseStoredEditProposal(
   value: unknown
 ): AgentEditProposal | undefined {
@@ -202,6 +235,7 @@ export function parseStoredEditProposal(
   }
   return {
     id: value.id,
+    ...storedFusionLinks(value, isLongFormProposal),
     ...(value.laneId === undefined ? {} : { laneId: value.laneId }),
     ...(value.generation === undefined
       ? {}
@@ -236,6 +270,11 @@ export function parseStoredEditProposal(
       : {}),
     ...(!isLongFormProposal && typeof value.proposedRevision === "string"
       ? { proposedRevision: value.proposedRevision }
+      : {}),
+    ...(typeof value.reviewDraft === "string" &&
+    value.status !== "accepted" &&
+    value.status !== "rejected"
+      ? { reviewDraft: value.reviewDraft }
       : {}),
     ...(value.proposedText === undefined
       ? {}

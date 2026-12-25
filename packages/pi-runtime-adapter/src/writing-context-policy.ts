@@ -1,8 +1,10 @@
 import {
+  extractGenreSuiteBlockFromAgentsMd,
+  extractLegacyGenreSuiteFromAgentsMd,
+  upsertGenreSuiteInAgentsMd,
   styleAnchorSourceFromAgentsMd,
   isUserStyleSample
 } from "@maomaoxiezuo/contracts";
-import { extractGenreSuiteBlockFromAgentsMd } from "@maomaoxiezuo/contracts";
 import {
   hasUserStyleExemplarOverride,
   isAfterFirstChapter
@@ -62,10 +64,17 @@ export const WRITING_CONTEXT_POLICIES = {
 } as const;
 
 export function writingContextRole(input: AgentRunInput): WritingContextRole {
+  // Review is a task inside either conversation, not a change of channel or permissions.
+  if (
+    /^(?:请|帮我|麻烦)?\s*(?:这次|本轮)?\s*(?:只(?:做)?(?:审稿|审校|审读|审一下|审这|检查正文|检查剧本)|(?:审稿|审校|审读|审一下)(?:$|[，。！\s]|这)|(?:review|audit) only\b)/iu.test(
+      input.prompt.trim()
+    )
+  )
+    return "review";
   if (input.conversationRole && input.conversationRole !== "auto")
     return input.conversationRole;
   if (
-    /(?:不要|别|禁止|不)\s*(?:重写|续写|写|起草).*正文|(?:只做规划|只(?:给|写|出)(?:大纲|章卡|人设|设定))|(?:do not|don['’]t).*?(?:write|draft|rewrite).*?prose|(?:outline|chapter card) only|chapter\s+\d+\s+(?:outline|card)/iu.test(
+    /(?:不要|别|禁止|不)\s*(?:重写|续写|写|起草).*正文|(?:只做规划|只(?:给|写|出)(?:大纲|章卡|人设|设定)|(?:不要|别|不)写(?:分场|剧本|台词)|分集(?:计划|大纲|规划))|(?:do not|don['’]t).*?(?:write|draft|rewrite).*?prose|(?:outline|chapter card) only|chapter\s+\d+\s+(?:outline|card)/iu.test(
       input.prompt
     )
   )
@@ -91,6 +100,13 @@ export function writingContextRole(input: AgentRunInput): WritingContextRole {
   )
     return "planning";
   if (
+    input.workspaceContext?.scriptWorkspace &&
+    /(?:写|起草|润色|修改|只改|续接).{0,10}(?:集|场|剧本|对白|台词)|(?:continue|write|draft|rewrite|polish)\s+(?:the\s+)?(?:episode|scene|script|screenplay|dialogue)\b/iu.test(
+      input.prompt
+    )
+  )
+    return "drafting";
+  if (
     /润色|重写|修改正文|续写|动笔|交稿|正文|polish|rewrite|draft/iu.test(
       input.prompt
     )
@@ -101,7 +117,8 @@ export function writingContextRole(input: AgentRunInput): WritingContextRole {
       input.prompt.trim()
     ) &&
     (input.workspaceContext?.longWorkspace?.activeRoot === "draft" ||
-      input.workspaceContext?.shortWorkspace?.activeStageId === "draft")
+      input.workspaceContext?.shortWorkspace?.activeStageId === "draft" ||
+      input.workspaceContext?.scriptWorkspace?.activeStageId === "draft")
   )
     return "drafting";
   return "planning";
@@ -198,6 +215,23 @@ export function applyWritingContextPolicy(
     policy.styleAnchor &&
     (styleAnchorSourceFromAgentsMd(agentsMd ?? "") !== "book_chapter_1" ||
       (isAfterFirstChapter(input) && !hasUserStyleExemplarOverride(input)));
+  const bookNotes = (markdown: string) => {
+    if (anchorAllowed(markdown)) return markdown;
+    const facts = stripStyleAnchorContext(markdown);
+    // Some older books stored the genre only in the generated anchor heading.
+    // Keep only its routing metadata in this read-only copy, never its excerpt.
+    if (
+      !policy.genreCards ||
+      extractGenreSuiteBlockFromAgentsMd(facts) ||
+      (markdown.includes("<!-- maomao:style-source:") &&
+        styleAnchorSourceFromAgentsMd(markdown) !== "initial_preset")
+    )
+      return facts;
+    const legacy = extractLegacyGenreSuiteFromAgentsMd(markdown);
+    if (!legacy) return facts;
+    const routed = upsertGenreSuiteInAgentsMd(facts, legacy);
+    return routed.ok ? routed.content : facts;
+  };
   const {
     conversationHistory: _history,
     conversationCheckpoint: _checkpoint,
@@ -208,7 +242,7 @@ export function applyWritingContextPolicy(
   const preserveHistory =
     policy.userSamples ||
     Boolean(
-      context.longWorkspace &&
+      (context.longWorkspace || context.shortWorkspace) &&
       input.conversationRole &&
       input.conversationRole !== "auto"
     );
@@ -295,9 +329,7 @@ export function applyWritingContextPolicy(
         ? {
             longWorkspace: {
               ...context.longWorkspace,
-              agentsMd: anchorAllowed(context.longWorkspace.agentsMd)
-                ? context.longWorkspace.agentsMd
-                : stripStyleAnchorContext(context.longWorkspace.agentsMd ?? "")
+              agentsMd: bookNotes(context.longWorkspace.agentsMd ?? "")
             }
           }
         : {}),
@@ -305,9 +337,7 @@ export function applyWritingContextPolicy(
         ? {
             shortWorkspace: {
               ...context.shortWorkspace,
-              agentsMd: anchorAllowed(context.shortWorkspace.agentsMd)
-                ? context.shortWorkspace.agentsMd
-                : stripStyleAnchorContext(context.shortWorkspace.agentsMd ?? "")
+              agentsMd: bookNotes(context.shortWorkspace.agentsMd ?? "")
             }
           }
         : {})

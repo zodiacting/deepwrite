@@ -163,13 +163,19 @@ describe("required selected skill loading", () => {
       const system = events.find(
         (event) => event.type === "agent.evaluation_snapshot"
       )?.payload.snapshot.systemPrompt;
+      // Compare the actual non-prose part of the version under test, rather
+      // than a sentence that may have been removed from the source card.
+      const planning = content
+        .split("<!-- maomao:prose-method:end -->")[1]
+        ?.trim();
+      expect(planning).toBeTruthy();
       expect(system).toContain("叙述不必仿古");
-      if (conversationRole === "drafting") {
+      if (conversationRole !== "planning") {
         expect(system).not.toContain(market.content);
-        expect(system).not.toContain("制度性稀缺下沉");
+        expect(system).not.toContain(planning!);
       } else {
         expect(system).toContain(market.content);
-        expect(system).toContain("制度性稀缺下沉");
+        expect(system).toContain(planning!);
       }
       expect(JSON.stringify(loaded)).not.toContain("正文题材方法");
       expect(JSON.stringify(loaded)).not.toContain("仅供语流参考的短片段");

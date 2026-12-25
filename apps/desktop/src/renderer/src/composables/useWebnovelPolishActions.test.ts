@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { computed, ref } from "vue";
+import { ref, watch } from "vue";
 import type {
   MaomaoxiezuoApi,
   ModelConfig,
@@ -66,24 +66,23 @@ function fixture(
   const controllerSelectModel = vi.fn();
   const controllerSelectThinkingLevel = vi.fn();
   const controllerSelectTemperature = vi.fn();
+  const send = vi.fn(async () => "polish-run");
   const controller = {
     draft,
     sessionId,
+    conversationRole: ref("drafting"),
+    conversationError: ref(null),
+    followUps: {
+      canSendNow: ref(overrides?.canSend ?? true),
+      dispatchEditorSelection: send
+    },
     isBusy: busy,
     hasPendingEditReview: pendingReview,
     configuredModels: ref(sampleModels),
     selectModel: controllerSelectModel,
     selectThinkingLevel: controllerSelectThinkingLevel,
-    selectTemperature: controllerSelectTemperature,
-    canSend: computed(() =>
-      overrides?.canSend === undefined
-        ? Boolean(draft.value)
-        : overrides.canSend
-    )
+    selectTemperature: controllerSelectTemperature
   } as unknown as AgentConversationController;
-  const send = vi.fn(async () => {
-    draft.value = "";
-  });
   const read = vi.fn(async ({ bookId }: { bookId: string }) => ({
     bookId,
     content: "# Existing",
@@ -99,7 +98,6 @@ function fixture(
     book: () => book.value,
     controller: () => controller,
     busy: () => controller.isBusy.value,
-    send,
     ...(overrides?.selectModel ? { selectModel: overrides.selectModel } : {}),
     ...(overrides?.selectThinking
       ? { selectThinking: overrides.selectThinking }
@@ -121,27 +119,61 @@ function fixture(
     send,
     read,
     write,
-    ...actions
+    ...actions,
+    dispatch: (
+      request: Omit<Parameters<typeof actions.dispatch>[0], "isCurrent">
+    ) => actions.dispatch({ ...request, isCurrent: () => true })
   };
 }
 describe("polish action dispatch", () => {
-  it("sends bounded local instructions with the editor attachment and restores unsent input", async () => {
+  it("sends only the editor selection without even transiently changing unsent input", async () => {
     const f = fixture();
-    let sent = "";
-    f.send.mockImplementation(async () => {
-      sent = f.draft.value;
-      f.draft.value = "";
-    });
+    const changed = vi.fn();
+    const stop = watch(f.draft, changed, { flush: "sync" });
     await f.dispatch({ action: "de_ai_voice", reference });
-    expect(sent).toContain("replacements");
-    expect(f.send).toHaveBeenCalledWith([
+    stop();
+    expect(changed).not.toHaveBeenCalled();
+    expect(f.send).toHaveBeenCalledWith(
+      expect.stringContaining("replacements"),
       expect.objectContaining({
         content: "Favorite prose",
         mediaType: "text/plain; source=editor-selection"
-      })
-    ]);
+      }),
+      expect.any(Function)
+    );
     expect(f.draft.value).toBe("Unsent author notes");
     expect(f.write).not.toHaveBeenCalled();
+  });
+  it.each(["planning", "review"] as const)(
+    "does not send prose into %s",
+    async (role) => {
+      const f = fixture("script");
+      f.controller.conversationRole.value = role;
+      await f.dispatch({ action: "rewrite_ending_hook", reference });
+      expect(f.send).not.toHaveBeenCalled();
+      expect(uiMessage.info).toHaveBeenCalledWith(
+        expect.stringContaining("正文栏")
+      );
+      expect(f.draft.value).toBe("Unsent author notes");
+    }
+  );
+  it("cancels a stale session or book during lazy loading and uses episode terminology for scripts", async () => {
+    const f = fixture("script");
+    const action = "rewrite_ending_hook";
+    const switching = f.dispatch({ action, reference });
+    f.sessionId.value = "other";
+    await switching;
+    expect(f.send).not.toHaveBeenCalled();
+    const changingBook = f.dispatch({ action, reference });
+    f.book.value = { ...f.book.value, id: "other-book" };
+    await changingBook;
+    expect(f.send).not.toHaveBeenCalled();
+    await f.dispatch({ action, reference });
+    expect(f.send).toHaveBeenCalledWith(
+      expect.stringContaining("这一集"),
+      expect.anything(),
+      expect.any(Function)
+    );
   });
   it.each(["short", "script", "long"] as const)(
     "saves a style anchor to the current %s context without running an agent",
@@ -197,12 +229,14 @@ describe("polish action dispatch", () => {
     const f = fixture();
     f.send.mockImplementationOnce(async () => {
       f.draft.value = "New input";
+      return "sent";
     });
     await f.dispatch({ action: "de_ai_voice", reference });
     expect(f.draft.value).toBe("New input");
     f.send.mockImplementationOnce(async () => {
       f.draft.value = "";
       f.sessionId.value = "another";
+      return "sent";
     });
     await f.dispatch({ action: "de_ai_voice", reference });
     expect(f.draft.value).toBe("");
@@ -233,7 +267,7 @@ describe("polish action dispatch", () => {
     });
     f.send.mockImplementationOnce(async () => {
       order.push("send");
-      f.draft.value = "";
+      return "sent";
     });
     await f.dispatch({ action: "de_ai_voice", reference });
     expect(order).toEqual(["send"]);

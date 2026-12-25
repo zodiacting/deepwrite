@@ -5,6 +5,7 @@ export async function createScriptAdaptationSmokeModel() {
   if (process.env.MAOMAOXIEZUO_SMOKE !== "1")
     throw new Error("Adaptation smoke requires an isolated profile.");
   let requests = 0;
+  let stateDrafts = 0;
   let sourceFileId = "",
     sectionId = "";
   const failures: string[] = [];
@@ -13,9 +14,56 @@ export async function createScriptAdaptationSmokeModel() {
       let raw = "";
       for await (const chunk of request) raw += chunk;
       const body = JSON.parse(raw) as {
+        messages?: { role: string; content: unknown }[];
         tools?: { function: { name: string } }[];
       };
+      // The separate continuity assistant is triggered by an accepted episode, not by
+      // opening a script. Do not count its read-only draft as a writing turn.
+      if (
+        !body.tools?.length &&
+        raw.includes("sourceRevision") &&
+        raw.includes("chapterEndState")
+      ) {
+        const user = body.messages
+          ?.filter((m) => m.role === "user")
+          .at(-1)?.content;
+        const text = Array.isArray(user)
+          ? user.map((part) => part.text).join("")
+          : String(user);
+        const input = JSON.parse(text);
+        if (
+          input.workspaceType !== "script" ||
+          !input.body?.includes("铜铃") ||
+          !input.sourceRevision
+        )
+          throw new Error("Unexpected continuity source");
+        const content = JSON.stringify({
+          workspaceType: "script",
+          workspaceId: input.workspaceId,
+          sectionId: input.sectionId,
+          sectionTitle: input.sectionTitle,
+          sourceRevision: input.sourceRevision,
+          chapterEndState: "剧集",
+          handoff: "剧集",
+          characterState: "少女听见铜铃。",
+          foreshadowing: []
+        });
+        response.writeHead(200, { "content-type": "text/event-stream" });
+        response.end(
+          `data: ${JSON.stringify({ id: `state-${++stateDrafts}`, object: "chat.completion.chunk", created: 0, model: "adaptation-fixture", choices: [{ index: 0, delta: { content }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`
+        );
+        return;
+      }
       const step = ++requests;
+      if (
+        step === 10 &&
+        (!raw.includes("少女：你终于回来了。") ||
+          !raw.includes("强化口语对白") ||
+          raw.includes("这句先留在输入框不发送"))
+      )
+        throw new Error(
+          "Polish must send the selection instead of the composer draft"
+        );
       const tool =
         step === 2 || step === 5 || step === 6
           ? "open_adaptation_workspace"
@@ -54,7 +102,7 @@ export async function createScriptAdaptationSmokeModel() {
                       kind: "draft_section",
                       meta: { title: "第1集 雨夜铜铃" },
                       content:
-                        "1-1 外景 雨巷 夜\n△铜铃响了。\n少女：你终于回来了。",
+                        "1-1 外景 雨巷 夜\n△铜铃响了一声。\n少女：你终于回来了。",
                       summary: "第一集完整候选稿"
                     }
                   : tool === "read"
@@ -67,14 +115,14 @@ export async function createScriptAdaptationSmokeModel() {
                           {
                             original_text:
                               step === 17
-                                ? "少女：你终于回来了。\n△她握紧铜铃。"
+                                ? "少女：你终于回来了。\n△她把铜铃藏进袖口。"
                                 : "少女：你终于回来了。",
                             new_text:
                               step === 11
                                 ? "少女：这一稿应被拒绝。"
                                 : step === 14
                                   ? "少女：你终于回来了。\n△她握紧铜铃。"
-                                  : "少女：你终于回来了。\n△她握紧铜铃。\n来客：我没有忘记约定。"
+                                  : "少女：你终于回来了。\n△她把铜铃藏进袖口。\n来客：我没有忘记约定。"
                           }
                         ],
                         summary: "按作者反馈修改第一集"
@@ -97,7 +145,7 @@ export async function createScriptAdaptationSmokeModel() {
             content:
               step === 1
                 ? "已确认规划：保留原著铜铃对白，第1集从雨夜开场。"
-                : "已回读剧本大纲中的原书规划，等待作者命令。"
+                : "已查阅原书讨论，等待作者命令。"
           };
       response.writeHead(200, { "content-type": "text/event-stream" });
       response.end(
@@ -120,6 +168,7 @@ export async function createScriptAdaptationSmokeModel() {
   return {
     baseUrl: `http://127.0.0.1:${address.port}/v1`,
     requests: () => requests,
+    stateDrafts: () => stateDrafts,
     failures: () => failures,
     setTargets: (sourceId: string, targetSectionId = "") => {
       sourceFileId = sourceId;

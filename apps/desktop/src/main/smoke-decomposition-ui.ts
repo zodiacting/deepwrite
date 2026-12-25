@@ -6,7 +6,10 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { decompositionUiStep } from "./smoke-decomposition-ui-renderer";
 import { createScriptAdaptationSmokeModel } from "./smoke-script-adaptation-model";
-import { scriptAdaptationUiSmoke } from "./smoke-script-adaptation-renderer";
+import {
+  scriptAdaptationUiSmoke,
+  writingEntrySmoke
+} from "./smoke-script-adaptation-renderer";
 import { scriptAdaptationWritingUiSmoke } from "./smoke-script-adaptation-writing-renderer";
 import { decompositionAdaptationUiSmoke } from "./smoke-decomposition-adaptation-renderer";
 import { setDecompositionSmokeModel } from "./smoke-model-config";
@@ -32,6 +35,14 @@ export async function runDecompositionUiSmoke(window: BrowserWindow) {
     contextWindow: 128000,
     maxTokens: 8192
   });
+  // The optional analysis page is hidden by default. Enable it in this disposable
+  // profile only; the primary adaptation action remains available either way.
+  await window.webContents.executeJavaScript(`(async () => {
+    const api = window.maomaoxiezuo;
+    const {settings} = await api.generalSettings.list();
+    await api.generalSettings.save({...settings, moreFeatures: settings.moreFeatures.map(item =>
+      item.id === "long-book-decomposition" ? {...item, visible: true} : item)});
+  })()`);
   await new Promise<void>((resolve) => {
     window.webContents.once("did-finish-load", resolve);
     window.reload();
@@ -103,9 +114,10 @@ export async function runDecompositionUiSmoke(window: BrowserWindow) {
   let adaptation: unknown;
   let adaptationWriting: unknown;
   let adaptationReopen: unknown;
+  let writingEntries: unknown;
   try {
     await window.webContents.executeJavaScript(
-      `(async () => { const api = window.maomaoxiezuo; const { settings } = await api.generalSettings.list(); await api.generalSettings.save({ ...settings, permissionMode: "request-approval" }); })()`
+      `(async () => { const api = window.maomaoxiezuo; const { settings } = await api.generalSettings.list(); await api.generalSettings.save({ ...settings, permissionMode: "auto-approve" }); })()`
     );
     setDecompositionSmokeModel({
       id: "adaptation-ui-fixture",
@@ -153,12 +165,44 @@ export async function runDecompositionUiSmoke(window: BrowserWindow) {
     adaptationReopen = await window.webContents.executeJavaScript(
       `(${scriptAdaptationWritingUiSmoke.toString()})(${JSON.stringify({ sourceBookId, scriptBookId: target.scriptBookId, sectionId: (adaptationWriting as { sectionId: string }).sectionId })})`
     );
-    if (provider.requests() !== 18 || provider.failures().length)
+    if (
+      provider.requests() !== 18 ||
+      !provider.stateDrafts() ||
+      provider.failures().length
+    )
       throw new Error(
         `Adaptation writing request mismatch: ${provider.requests()}; ${provider.failures().join("; ")}`
       );
+    adaptationWriting = {
+      ...(adaptationWriting as object),
+      writingRequests: provider.requests(),
+      stateDrafts: provider.stateDrafts()
+    };
     await writeFile(
       join(tmpdir(), "deepwrite-associated-screenplay.png"),
+      (await window.capturePage()).toPNG()
+    );
+    const entryBooks = await window.webContents.executeJavaScript(`(async()=>{
+      const api=window.maomaoxiezuo;
+      const short=await api.catalog.createShortBook({title:"短篇入口样书",genre:"其他"});
+      const script=await api.catalog.createScriptBook({title:"原创剧本入口样书",genre:"其他"});
+      const {settings}=await api.generalSettings.list();
+      await api.generalSettings.save({...settings,moreFeatures:settings.moreFeatures.map(item=>item.id==="long-book-decomposition"?{...item,visible:false}:item)});
+      return {short:short.id,script:script.id};
+    })()`);
+    await new Promise<void>((resolve) => {
+      window.webContents.once("did-finish-load", resolve);
+      window.reload();
+    });
+    writingEntries = await window.webContents.executeJavaScript(
+      `(${writingEntrySmoke.toString()})(${JSON.stringify({...entryBooks, reference: target.scriptBookId})})`
+    );
+    if (provider.requests() !== 18)
+      throw new Error(
+        "Opening a toolbar action dispatched an unrequested model turn"
+      );
+    await writeFile(
+      join(tmpdir(), "deepwrite-original-screenplay.png"),
       (await window.capturePage()).toPNG()
     );
   } catch (error) {
@@ -181,7 +225,8 @@ export async function runDecompositionUiSmoke(window: BrowserWindow) {
     adaptationModeReopen,
     adaptation,
     adaptationWriting,
-    adaptationReopen
+    adaptationReopen,
+    writingEntries
   };
 }
 

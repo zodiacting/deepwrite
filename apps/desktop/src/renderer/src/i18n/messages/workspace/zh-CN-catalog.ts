@@ -30,6 +30,7 @@ export default {
     startWith: "从{replace}开始"
   },
   catalogWorkspace: {
+    emptyStarter: "{title}（空白稿）",
     season: "第 {season} 季",
     unbound: "未绑定",
     mixed: "综合",

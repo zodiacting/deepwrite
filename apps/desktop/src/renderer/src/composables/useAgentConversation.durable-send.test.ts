@@ -1,3 +1,5 @@
+import { effectScope, nextTick, ref } from "vue";
+import { useConversationComposer } from "./useConversationComposer";
 import { describe, expect, it, vi } from "vitest";
 import {
   createDeferredApi,
@@ -130,4 +132,121 @@ describe("durable user messages", () => {
       controller.dispose();
     }
   });
+});
+
+it("keeps uploads and manuscript selections until a matching runtime receipt, including on retry", async () => {
+  const deferred = createDeferredApi();
+  const c = useAgentConversation({ api: () => deferred.api });
+  const scope = effectScope();
+  const pendingAttachments = c.followUps.draftAttachments;
+  const upload = {
+    id: "note",
+    kind: "text" as const,
+    mediaType: "text/plain",
+    name: "note.txt",
+    size: 12,
+    content: "独立附件"
+  };
+  pendingAttachments.value = [upload];
+  const selected = {
+    id: "quote",
+    resourceId: "one",
+    documentId: "file",
+    documentTitle: "A",
+    documentPath: [],
+    text: "只供参考",
+    start: 0,
+    end: 4,
+    startLine: 1,
+    endLine: 1,
+    label: "A"
+  };
+  const refs = ref([selected]);
+  let sent: Promise<void> | undefined;
+  const composer = scope.run(() =>
+    useConversationComposer({
+      draft: () => c.draft.value,
+      canSend: () => c.canSend.value,
+      canSendAttachments: () => c.canSendAttachments.value,
+      runtimeAvailable: () => true,
+      libraryDomain: () => undefined,
+      availableSkills: () => [],
+      availableMaterials: () => [],
+      availableTeamMembers: () => null,
+      editorReferences: () => refs.value,
+      textAttachmentMaxCharacters: () => 4000,
+      textAttachmentsTotalMaxCharacters: () => 12000,
+      pendingAttachments,
+      readingAttachments: ref(false),
+      emitDraft: vi.fn(),
+      emitSend: (items) => {
+        sent = c.sendMessage(document, [], {}, items);
+      },
+      acceptedReferences: () => c.followUps.acceptedReferences.value,
+      emitClearEditorReferences: () => {
+        refs.value = [];
+      },
+      removeReference: (id) => {
+        refs.value = refs.value.filter((r) => r.id !== id);
+      }
+    })
+  )!;
+  try {
+    const draft = "  保留这句原话。\n";
+    c.draft.value = draft;
+    composer.submitMessage();
+    deferred.rejectPrompt(0, new Error("offline"));
+    await sent;
+    expect(c.draft.value).toBe(draft);
+    expect(pendingAttachments.value).toEqual([upload]);
+    expect(refs.value).toEqual([selected]);
+    expect(JSON.stringify(c.capturePersistenceSnapshot())).not.toContain(
+      upload.content
+    );
+    composer.submitMessage();
+    expect(c.followUps.canQueue.value).toBe(false);
+    pendingAttachments.value = [upload, { ...upload, id: "next" }];
+    refs.value.push({ ...selected, id: "new" });
+    deferred.resolveAccepted(1, {
+      sessionId: c.sessionId.value,
+      runId: "run-accepted",
+      acceptedAt: new Date().toISOString(),
+      runtime
+    });
+    await sent;
+    await nextTick();
+    expect(pendingAttachments.value.map((a) => a.id)).toEqual(["next"]);
+    expect(refs.value.map((a) => a.id)).toEqual(["new"]);
+    expect(c.messages.value.filter((m) => m.role === "user")).toHaveLength(1);
+  } finally {
+    scope.stop();
+    c.dispose();
+  }
+});
+
+it("parks attachments in the originating session, not in history or the next chat", () => {
+  const deferred = createDeferredApi();
+  const c = useAgentConversation({ api: () => deferred.api });
+  try {
+    const session = c.sessionId.value;
+    const pending = c.followUps.draftAttachments;
+    pending.value = [
+      {
+        id: "a",
+        kind: "text",
+        mediaType: "text/plain",
+        name: "secret.txt",
+        size: 1,
+        content: "A"
+      }
+    ];
+    c.draft.value = "附件说明";
+    c.newConversation();
+    expect(c.sessionId.value).not.toBe(session);
+    expect(pending.value).toEqual([]);
+    expect(c.selectConversation(session)).toBe(true);
+    expect(pending.value[0]?.id).toBe("a");
+  } finally {
+    c.dispose();
+  }
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { computed } from "vue";
 import type { AgentEditProposal } from "../../types/conversation";
 import type { AgentConversationController } from "../useAgentConversation";
 import { createProposalQueue } from "./queue";
@@ -90,6 +91,8 @@ describe("proposal approval queue", () => {
       }
     });
 
+    const locked = computed(() => queue.hasQueuedAgentEdits());
+    expect(locked.value).toBe(false);
     queue.queueAgentEdit(
       fixture.conversation,
       "session-queue",
@@ -107,7 +110,9 @@ describe("proposal approval queue", () => {
       false
     );
     queue.scheduleQueuedAgentEdits(() => true);
+    expect(locked.value).toBe(true);
     await queue.drain();
+    expect(locked.value).toBe(false);
 
     expect(fixture.proposal("create-section").status).toBe("error");
     expect(fixture.proposal("write-section").status).toBe("pending");

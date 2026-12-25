@@ -219,6 +219,26 @@ function toggleBooks() {
           <p v-if="selectedSource?.kind === 'reference'">
             {{ t("referenceRangeNotice") }}
           </p>
+          <template v-if="selectedSource?.kind === 'script'">
+            <p>{{ t("scriptRangeNotice") }}</p>
+            <button
+              type="button"
+              @click="
+                chapterIds =
+                  chapterIds.length === catalog.chapters.length
+                    ? []
+                    : catalog.chapters.map((c) => c.id)
+              "
+            >
+              {{
+                t(
+                  chapterIds.length === catalog.chapters.length
+                    ? "clearEpisodes"
+                    : "selectEpisodes"
+                )
+              }}
+            </button>
+          </template>
           <label v-for="chapter in catalog.chapters" :key="chapter.id"
             ><input
               v-model="chapterIds"
@@ -240,10 +260,14 @@ function toggleBooks() {
         </button>
       </div>
       <div v-else-if="chapterIds.length" class="fusion-shelf-tools">
+        <small v-if="selectedSource?.kind === 'script'">{{
+          t("selectedEpisodes", { count: chapterIds.length })
+        }}</small>
         <button type="button" :disabled="reading" @click="readChapters()">
           {{ t("previewSource") }}</button
         ><button
           type="button"
+          v-if="selectedSource?.kind !== 'script'"
           :disabled="reading"
           class="fusion-primary-button"
           @click="readChapters(true)"

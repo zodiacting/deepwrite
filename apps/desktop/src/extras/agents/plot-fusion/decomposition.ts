@@ -12,14 +12,12 @@ export async function decompositionBlocks(
 ) {
   const blocks: PlotFusionBlock[] = [];
   const units = Object.entries(job.units);
-  // Prefer complete arcs; reading cards are a fallback, not thousands of extra IPC reads.
-  const hasChronicle =
-    !filter &&
-    units.some(([id, u]) => id.startsWith("chronicle:") && u.status === "done");
+  // Persisted reading references still preview, but chapter summaries are
+  // never offered as new event cards when an old job has no chronicle.
   for (const [unitId, unit] of units) {
     if (
       (filter && filter !== unitId) ||
-      (hasChronicle && !unitId.startsWith("chronicle:")) ||
+      (!filter && !unitId.startsWith("chronicle:")) ||
       unit.status !== "done" ||
       !/^(chronicle|reading):/u.test(unitId)
     )

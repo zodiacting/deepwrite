@@ -15,6 +15,74 @@ import longMenuSource from "./LongBookActionMenu.vue?raw";
 import groupMenuSource from "./LibraryGroupActionMenu.vue?raw";
 
 describe("TreeNodeItem actions", () => {
+  it.each(["short", "script", "long"] as const)(
+    "opens the actual %s outline from the closed group without selecting the group",
+    async (kind) => {
+      const long = kind === "long";
+      const outline = {
+        id: "book-specific-outline",
+        label: "作者重命名的提纲",
+        ...(long
+          ? {
+              longWorkspaceSelection: {
+                key: "plot-design:book-line",
+                files: []
+              }
+            }
+          : { plotStageId: "outline" })
+      };
+      const onSelect = vi.fn();
+      const view = renderBindings(TreeNodeItem, {
+        node: {
+          id: "group",
+          label: "剧情",
+          ...(long
+            ? { longWorkspaceSelection: { key: "root:plot_design", files: [] } }
+            : { stageCategoryId: "plot" }),
+          children: [{ id: "other", label: "大纲" }, outline]
+        },
+        resourceDomain: "creation",
+        selectedId: "",
+        depth: 1,
+        onSelect
+      });
+      try {
+        const shortcut = view
+          .nodes()
+          .find((n) => n.props["data-outline-target"] === outline.id);
+        expect(shortcut?.props.title).toBe(outline.label);
+        await activate(shortcut!);
+        expect(onSelect).toHaveBeenCalledExactlyOnceWith(outline);
+        expect(
+          view.nodes().some((n) => n.props["data-resource-id"] === outline.id)
+        ).toBe(false);
+      } finally {
+        view.app.unmount();
+      }
+    }
+  );
+
+  it("does not create shortcuts for hidden outlines or matching titles", () => {
+    const view = renderBindings(TreeNodeItem, {
+      node: {
+        id: "group",
+        label: "剧情",
+        stageCategoryId: "plot",
+        children: [{ id: "other", label: "大纲", plotStageId: "custom" }]
+      },
+      resourceDomain: "creation",
+      selectedId: "",
+      depth: 1
+    });
+    try {
+      expect(view.nodes().some((n) => n.props["data-outline-target"])).toBe(
+        false
+      );
+    } finally {
+      view.app.unmount();
+    }
+  });
+
   it.each(["skill", "material"] as const)(
     "renders export only for material libraries and groups (%s)",
     async (domain) => {

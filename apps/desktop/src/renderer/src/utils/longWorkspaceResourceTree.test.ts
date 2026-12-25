@@ -1,3 +1,4 @@
+import { longFusionSelection } from "../features/book-plot-fusion/targets";
 import { describe, expect, it } from "vitest";
 import type {
   LongBookSummary,
@@ -227,6 +228,44 @@ function indexFixture(): LongWorkspaceIndexSnapshot {
 }
 
 describe("long workspace resource-tree projection", () => {
+  it("opens exact tree targets by identity even when character and arc rows are not visible", async () => {
+    const summary = summaryFixture();
+    const index = indexFixture();
+    index.featureSettings.characterAndContinuityItemLayout = "top-tabs";
+    index.featureSettings.plotItemLayout = "top-tabs";
+    const resolve = (
+      kind: Parameters<typeof longFusionSelection>[2]["kind"],
+      targetId: string
+    ) => longFusionSelection(summary, index, { kind, targetId });
+    expect(await resolve("long_outline", summary.id)).toMatchObject({
+      preferredFileId: index.bookLine.id
+    });
+    expect(await resolve("long_outline", "outline")).toMatchObject({
+      preferredFileId: index.bookLine.id
+    });
+    expect(await resolve("long_volume", "volume_two")).toMatchObject({
+      bookLineVolumeId: "volume_two"
+    });
+    expect(await resolve("long_arc", "arc_three")).toMatchObject({
+      plotPointId: "arc_three"
+    });
+    expect(await resolve("long_character", "character_three")).toMatchObject({
+      characterId: "character_three"
+    });
+    expect(await resolve("long_chapter_card", "chapter_one")).toMatchObject({
+      preferredRole: "card",
+      preferredFileId: "file_chapter_one:card"
+    });
+    expect(await resolve("long_chapter_card", "missing")).toBeUndefined();
+    expect(
+      await longFusionSelection(
+        summary,
+        { ...index, bookId: "longbook_other" },
+        { kind: "long_outline", targetId: "outline" }
+      )
+    ).toBeUndefined();
+  });
+
   it("keeps group counts and ordered volume/chapter output", () => {
     const roots = projectLongWorkspaceNavigation(summaryFixture());
     const characters = roots.find(({ label }) => label === "人物设计");

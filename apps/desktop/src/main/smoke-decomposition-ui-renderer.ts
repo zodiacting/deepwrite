@@ -144,9 +144,7 @@ export async function decompositionUiStep(
     "live appearance"
   );
   await click(".settings-back");
-  if (
-    !document.querySelector('.analysis-workbench[aria-label="长篇整书拆解"]')
-  ) {
+  if (!document.querySelector(".long-book-decomposition-page")) {
     const more = await until(
       () => document.querySelector<HTMLButtonElement>('[data-nav-id="more"]'),
       "more features"
@@ -154,10 +152,7 @@ export async function decompositionUiStep(
     if (more.getAttribute("aria-expanded") !== "true") more.click();
     await click('[data-feature-id="long-book-decomposition"]');
     await until(
-      () =>
-        document.querySelector(
-          '.analysis-workbench[aria-label="长篇整书拆解"]'
-        ),
+      () => document.querySelector(".long-book-decomposition-page"),
       "decomposition page"
     );
   }
@@ -176,12 +171,12 @@ export async function decompositionUiStep(
       () => document.querySelector(".decomposition-range .is-success"),
       "source confirmed"
     );
-    await click('.popup-select-trigger[aria-label="产出模式"]');
+    await click('.popup-select-trigger[aria-label="拆解模式"]');
     ensure(
       [...document.querySelectorAll(".popup-select-option")]
         .map((node) => node.textContent?.trim())
-        .join("|") === "续写模式|改编模式|素材模式",
-      "three modes in the approved order"
+        .join("|") === "续写模式|改编模式|素材模式|仅拆剧情块（轻拆）",
+      "analysis modes in the approved order"
     );
     await option("改编模式");
     ensure(
@@ -240,7 +235,7 @@ export async function decompositionUiStep(
       action: "delete"
     });
     await click(".analysis-refresh-button");
-    await click('.popup-select-trigger[aria-label="产出模式"]');
+    await click('.popup-select-trigger[aria-label="拆解模式"]');
     await option("改编模式");
   } else if (step === "progress") {
     await click('.popup-select-trigger[aria-label="已保存任务"]');
@@ -275,9 +270,7 @@ export async function decompositionUiStep(
           ...document.querySelectorAll<HTMLElement>(".tree-row.is-selected")
         ].some((node) =>
           Object.values(target.libraryIds).some(
-            (id) =>
-              node.dataset.resourceId ===
-              `catalog:material-overview:${encodeURIComponent(id)}`
+            (id) => node.dataset.resourceId === id
           )
         ),
       "material target overview opened"

@@ -338,7 +338,12 @@ export function validateStageInstructions(entries) {
     /槽位派工|每次派工|派工模板|退回局部修改|时派发|总编向成员|交总编|交写作岗|审稿.{0,8}只标明|团队成员|统一智能体(?:指派|派发)|你运行在pure-read|审稿(?:只定位|仅定位|不自行改写)|审写分离|修订由作者处理|交给总编|交写作岗|唯一独立审稿|正文主笔|审稿编辑|团队运行与交接边界|团队模式按当前缺口派工|(?<![\w:./-])0[1-4](?:\/0[1-4])*(?![\w:./-])/u;
   for (const entry of entries) {
     if (!/\.(?:md|json)$/u.test(entry.name)) continue;
-    if (retired.test(entry.data.toString("utf8")))
+    // Normalize only a complete chapter number for this check. Keep the rest
+    // of the line (including any real handoff such as 交回03) under review.
+    const instructions = entry.data
+      .toString("utf8")
+      .replace(/第0([1-4])章/gu, "第$1章");
+    if (retired.test(instructions))
       throw new Error(`Retired team instruction: ${entry.name}`);
   }
 }

@@ -28,12 +28,13 @@ async function setup() {
     }
   );
   const getState = vi.fn(async () => current);
+  const listLegacySessions = vi.fn(async () => ({ sessions: [] }));
   Object.assign(window, {
     maomaoxiezuo: {
       bookPlotFusion: {
         getState,
         updateState,
-        listLegacySessions: async () => ({ sessions: [] })
+        listLegacySessions
       }
     }
   });
@@ -54,6 +55,7 @@ async function setup() {
   return {
     fusion,
     projectId,
+    listLegacySessions,
     getState,
     updateState,
     order: () => fusion.nodes.value.map((n) => n.blockId)
@@ -61,6 +63,30 @@ async function setup() {
 }
 
 describe("book fusion CAS", () => {
+  it("reads old sessions only on request and can retry an interrupted lookup without disturbing the work", async () => {
+    const { fusion, listLegacySessions } = await setup();
+    expect(listLegacySessions).not.toHaveBeenCalled();
+    listLegacySessions.mockRejectedValueOnce(new Error("account changed"));
+    await fusion.refreshLegacySessions();
+    expect(fusion.legacyLoadFailed.value).toBe(true);
+    await fusion.refreshLegacySessions();
+    expect(fusion.legacyLoadFailed.value).toBe(false);
+    expect(fusion.state.value?.tree).toEqual(state.tree);
+  });
+  it("adds three events after eight and does not write duplicates on retry", async () => {
+    const { fusion, updateState } = await setup();
+    const additions = Array.from({ length: 9 }, (_, i) =>
+      block(`id_${i + 3}`, `第${i + 3}件`)
+    );
+    await fusion.addBlocks(additions.slice(0, 6));
+    const old = fusion.state.value!.tree;
+    expect(old).toHaveLength(8);
+    await fusion.addBlocks(additions.slice(6));
+    await fusion.addBlocks(additions);
+    expect(updateState).toHaveBeenCalledTimes(2);
+    expect(fusion.state.value!.tree.slice(0, 8)).toEqual(old);
+    expect(fusion.state.value!.tree).toHaveLength(11);
+  });
   it("refreshes target links after an approved creation notification", async () => {
     const { getState, fusion } = await setup();
     notifyBookPlotFusionTargetsChanged({

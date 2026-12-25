@@ -26,7 +26,14 @@ function fixture(issue = "") {
       item.characterState.id = `${item.id}_state`;
       book.draft.sections.push(item);
     }
-    const s = book.draft.sections[n - 1]!;
+    const s =
+      book.draft.sections[
+        n -
+          1 +
+          Number(
+            issue === "starter" && book.draft.sections[0]?.id === "episode-1"
+          )
+      ]!;
     for (const doc of [s.body, s.characterState]) {
       doc.contentBytes = 12;
       doc.contentStamp = `saved:${doc.id}`;
@@ -40,6 +47,14 @@ function fixture(issue = "") {
     plan: { at: guideAt, evidence: adaptationPlanEvidence(book) },
     readThrough: { at: guideAt, evidence: adaptationTrialEvidence(book) }
   });
+  if (issue === "starter") {
+    const starter = structuredClone(book.draft.sections[3]!);
+    starter.id = "episode-1";
+    starter.title = "第一集";
+    starter.body.id = "starter_body";
+    starter.characterState.id = "starter_state";
+    book.draft.sections.unshift(starter);
+  }
   let n = 3;
   const readSaved = vi.fn(async (_: AdaptationGuideBook, id: string) => {
     if (id === "adaptation_progress") return progress;
@@ -93,6 +108,7 @@ function fixture(issue = "") {
   });
   const c = {
     sessionId: ref("session"),
+    conversationRole: ref("drafting"),
     approvalMode: ref("request-approval"),
     draft: ref(""),
     pendingUserInput: ref(null),
@@ -126,6 +142,16 @@ function fixture(issue = "") {
   )!;
   return { batch, c, messages, reviewing, book, send, scope };
 }
+it.each(["auto", "review", "planning"])(
+  "does not send episodes into a %s conversation",
+  async (role) => {
+    const f = fixture();
+    f.c.conversationRole.value = role;
+    expect(f.batch.canStart.value).toBe(false);
+    await f.batch.start(1);
+    expect(f.send).not.toHaveBeenCalled();
+  }
+);
 it("sends only the requested turns, checking newly created pages and end states", async () => {
   const f = fixture();
   await f.batch.start(2);
@@ -203,4 +229,13 @@ it("accepts ten episodes without a source or OK markers and refuses eleven", asy
   await f.batch.start(10);
   expect(f.send).toHaveBeenCalledTimes(10);
   expect(f.batch.status.value).toContain("已保存至第 13 集");
+});
+
+it("continues after three saved episodes without filling a duplicate empty starter", async () => {
+  const f = fixture("starter");
+  const starter = structuredClone(f.book.draft.sections[0]);
+  await f.batch.start(1);
+  expect(f.send.mock.calls[0]?.[0]).toContain("本轮只写第4集");
+  expect(f.batch.status.value).toContain("已保存至第 4 集");
+  expect(f.book.draft.sections[0]).toEqual(starter);
 });

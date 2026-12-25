@@ -64,7 +64,7 @@ describe("FuseStoryBlockPackDialog", () => {
       .find(
         (node) =>
           node.tag === "button" &&
-          bindingText(node).includes("加入并打开融梗编排")
+          bindingText(node).includes("加入并打开智能融梗")
       );
     expect(add).toBeDefined();
     await activate(add!);

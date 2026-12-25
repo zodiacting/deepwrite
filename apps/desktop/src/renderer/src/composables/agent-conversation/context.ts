@@ -6,6 +6,7 @@ import {
   type ShallowRef
 } from "vue";
 import type {
+  FusionDraftScope,
   LongConversationRole,
   AgentRuntimeRef,
   AgentTeamRunMode,
@@ -51,6 +52,7 @@ export interface AgentConversationState {
   storedEnvelope: AgentConversationPersistenceSnapshot | undefined;
   messages: Ref<ChatMessage[]>;
   draft: Ref<string>;
+  draftFusionScope: ShallowRef<FusionDraftScope | undefined>;
   sessionId: Ref<string>;
   conversationRole: Ref<LongConversationRole>;
   approvalMode: Ref<AgentApprovalMode>;
@@ -154,6 +156,7 @@ export function createAgentConversationState(
     storedEnvelope,
     messages,
     draft: ref(storedActive?.draft ?? ""),
+    draftFusionScope: shallowRef(storedActive?.draftFusionScope),
     sessionId: ref(storedActive?.sessionId ?? id("session")),
     conversationRole: ref(
       storedActive?.conversationRole ?? options.conversationRole ?? "auto"

@@ -20,6 +20,7 @@ export default {
   browserPreviewsCannotCreateLocalGroupsUseTheDesktop:
     "浏览器预览不能创建本地分组，请使用桌面客户端。",
   thisResourceActionIsTemporarilyUnavailable: "当前资源操作暂不可用。",
+  fusionUnavailable: "找不到本书的剧情树，请刷新作品列表后重试。",
   theTargetEntryNoLongerExists: "目标条目已不存在，无法跳转。",
   theTargetEntryCannotBeOpenedRightNow: "目标条目暂时无法打开。",
   theTargetNovelEntryCannotBeOpenedRightNow: "目标长篇条目暂时无法打开。",

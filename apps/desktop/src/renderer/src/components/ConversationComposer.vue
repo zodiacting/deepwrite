@@ -124,6 +124,7 @@ const {
   removePendingAttachment
 } = useConversationAttachments({
   currentSessionId: () => props.currentSessionId,
+  sessionAttachments: () => props.followUps?.draftAttachments,
   closeReferenceMenu: () => closeReferenceMenuHolder.run(),
   textAttachmentMaxCharacters: () =>
     settingsStore.generalSettings.textAttachmentMaxCharacters,
@@ -171,6 +172,8 @@ const {
   readingAttachments,
   emitDraft: (value) => emit("update:draft", value),
   emitSend: (attachments) => emit("send", attachments),
+  acceptedReferences: () => props.followUps?.acceptedReferences.value,
+  removeReference: (id) => emit("removeEditorReference", id),
   emitQueue: (attachments) => props.followUps?.enqueue(attachments) ?? false,
   emitClearEditorReferences: () => emit("clearEditorReferences")
 });
@@ -531,6 +534,7 @@ defineExpose({ focusInput });
                   :disabled="responding"
                 />
                 <PopupSelect
+                  v-if="!agentBookId || libraryDomain"
                   :model-value="approvalMode"
                   :options="approvalOptions"
                   :accessible-label="t('selectManuscriptEditingPermission')"

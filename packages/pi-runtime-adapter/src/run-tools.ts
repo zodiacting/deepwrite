@@ -37,7 +37,7 @@ import {
   createShortWorkspaceToolSharedState
 } from "./short-agent-tools";
 import { buildSubagentAuthoringTools } from "./subagent-authoring-tools";
-import { isTeamOrchestrationSkill } from "./workspace-selected-skills";
+import { projectWritingSkills } from "./workspace-skill-references";
 import { buildCloudWebSearchTools } from "./maomao-web-search-tool";
 import { buildScriptAdaptationHandoffTools } from "./script-adaptation-handoff-tool";
 import { buildReadFusionSourceBlockTool } from "./book-plot-fusion-source-tool";
@@ -74,10 +74,8 @@ export function buildRunTools(
   input: AgentRunInput,
   options: BuildRunToolsOptions
 ): AgentTool[] {
-  input = applyWritingContextPolicy(input);
-  const attachedSkills = input.workspaceContext?.attachedSkills?.filter(
-    (skill) => !isTeamOrchestrationSkill(skill)
-  );
+  input = projectWritingSkills(applyWritingContextPolicy(input));
+  const attachedSkills = input.workspaceContext?.attachedSkills;
   const { requestUserInput, onContextCompacted } = options;
   const {
     shortWorkspace,
@@ -119,7 +117,11 @@ export function buildRunTools(
       return buildScriptWorkspaceTools({
         promptLocale: input.promptLocale,
         ...(input.bookPlotFusionRun
-          ? { fusionSourceNodeIds: input.bookPlotFusionRun.activeNodeIds }
+          ? {
+              fusionSourceNodeIds:
+                input.bookPlotFusionRun.linkNodeIds ??
+                input.bookPlotFusionRun.activeNodeIds
+            }
           : {}),
         writingReader: createWritingReader(input, scriptWorkspace.id, "script"),
         workspace: scriptWorkspace,
@@ -142,7 +144,11 @@ export function buildRunTools(
           ...localPolish,
           promptLocale: input.promptLocale,
           ...(input.bookPlotFusionRun
-            ? { fusionSourceNodeIds: input.bookPlotFusionRun.activeNodeIds }
+            ? {
+                fusionSourceNodeIds:
+                  input.bookPlotFusionRun.linkNodeIds ??
+                  input.bookPlotFusionRun.activeNodeIds
+              }
             : {}),
           writingReader: createWritingReader(input, shortWorkspace.id, "short"),
           workspace: shortWorkspace,
@@ -172,6 +178,7 @@ export function buildRunTools(
             ? { bookPlotFusionRun: input.bookPlotFusionRun }
             : {}),
           conversationRole: input.conversationRole,
+          reviewOnlyContext: writingContextRole(input) === "review",
           ...(input.antiAiMode ? { antiAiMode: input.antiAiMode } : {}),
           profile: input.longAgentProfile,
           sessionId: input.sessionId,

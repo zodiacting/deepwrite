@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.3.2",
-  "title": "毛毛写作 2.3.2",
-  "publishedAt": "2026-12-24T05:47:14.692Z",
+  "version": "2.3.3",
+  "title": "毛毛写作 2.3.3",
+  "publishedAt": "2026-12-25T03:03:01.411Z",
   "releaseNotes": [
-    "修复打开关联章节时正文工作台被分成两行的问题，恢复融梗对话中的侧栏收放。",
-    "长篇规划写入前展开变更内容供确认，确认后保留预览并打开首个受影响目标。",
-    "记账小助手的草稿确认条移至当前作品对话输入框上方，长内容可滚动预览。"
+    "长篇拆书新增事件时间线与段内误切复核，并按最终剧情块回读来源。",
+    "写作技能按当前创作任务筛选，保持作者手选授权与既有审批边界。",
+    "增强创作入口、角色会话、候选审阅、恢复冲突与退出保护，并改进相关剧本和剧情树定位。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.2",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.3",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }

@@ -1,3 +1,4 @@
+import { ref } from "vue";
 import { formatError } from "../i18n/errors";
 import { t } from "../i18n";
 import type {
@@ -11,7 +12,7 @@ export function useLazyProposalCoordinator(
   let coordinator: ProposalCoordinator | undefined;
   let coordinatorPromise: Promise<ProposalCoordinator> | undefined;
   let invocationTail: Promise<void> = Promise.resolve();
-  let pendingInvocationCount = 0;
+  const pendingInvocationCount = ref(0);
   let disposed = false;
   let disposePromise: Promise<void> | undefined;
 
@@ -38,7 +39,7 @@ export function useLazyProposalCoordinator(
     if (disposed) {
       return Promise.resolve(undefined as Awaited<Result>);
     }
-    pendingInvocationCount += 1;
+    pendingInvocationCount.value += 1;
     const result = invocationTail.then(async () =>
       operation(await loadCoordinator())
     );
@@ -47,7 +48,10 @@ export function useLazyProposalCoordinator(
       () => undefined
     );
     return result.finally(() => {
-      pendingInvocationCount = Math.max(0, pendingInvocationCount - 1);
+      pendingInvocationCount.value = Math.max(
+        0,
+        pendingInvocationCount.value - 1
+      );
     }) as Promise<Awaited<Result>>;
   }
 
@@ -75,7 +79,8 @@ export function useLazyProposalCoordinator(
       );
     };
   const hasQueuedAgentEdits: ProposalCoordinator["hasQueuedAgentEdits"] = () =>
-    pendingInvocationCount > 0 || (coordinator?.hasQueuedAgentEdits() ?? false);
+    pendingInvocationCount.value > 0 ||
+    (coordinator?.hasQueuedAgentEdits() ?? false);
   const reviewAgentEdit: ProposalCoordinator["reviewAgentEdit"] = (...args) =>
     enqueue((loaded) => loaded.reviewAgentEdit(...args)).catch(reportFailure);
   const reviewLongAgentEdit: ProposalCoordinator["reviewLongAgentEdit"] = (
@@ -127,7 +132,10 @@ export function useLazyProposalCoordinator(
       const observedTail = invocationTail;
       await observedTail;
       await coordinator?.drain();
-      if (observedTail === invocationTail && pendingInvocationCount === 0) {
+      if (
+        observedTail === invocationTail &&
+        pendingInvocationCount.value === 0
+      ) {
         return;
       }
     }

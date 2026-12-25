@@ -53,18 +53,20 @@ describe("long workspace editor crash recovery", () => {
     expect(implementationSource).toContain("value.bookId !== expectedBookId");
     expect(implementationSource).toContain("value.fileId !== expectedFileId");
     expect(implementationSource).toContain(
-      "readRecoveryRecord(bookId, firstPage.file.id)"
+      "readRecoveryRecord(bookId, firstPage.file.id, content)"
     );
   });
 
-  it("restores local unsaved content without a document-version gate", () => {
+  it("restores only when the saved baseline still matches and guards the subsequent write", () => {
     expect(implementationSource).toContain(
-      "recovery && recovery.content !== content ? recovery.content : content"
+      "recovery?.savedContent === content ? recovery.content : content"
     );
     expect(implementationSource).toContain("content: recoveredContent");
     expect(implementationSource).toContain("savedContent: content");
     expect(implementationSource).toContain("restoredUnsavedLocalContentFor");
-    expect(implementationSource).toContain("restoredUnsavedLocalContentFor");
+    expect(implementationSource).toContain(
+      "expectedUpdatedAt: state.file.updatedAt"
+    );
   });
 
   it("keeps disk text as the saved baseline while editing the recovered copy", () => {
@@ -86,7 +88,7 @@ describe("long workspace editor crash recovery", () => {
       /const savedState = documentStates\.value\[key\][\s\S]*savedState\?\.content === savedState\?\.savedContent[\s\S]*clearRecoveryRecordForKey/
     );
     expect(implementationSource).toContain(
-      "resolveRecoveryStorage()?.removeItem(recoveryStorageKey(bookId, fileId))"
+      "storage.getItem(slot) === observed"
     );
     expect(implementationSource).toMatch(
       /else if \(savedState\) \{[\s\S]*persistRecoveryForKey\(key\)/

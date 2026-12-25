@@ -142,6 +142,11 @@ export * from "./extras-agent/plot-fusion";
 export * from "./extras-agent/plot-fusion-api";
 export type * from "./extras-agent/plot-fusion-reference";
 export type * from "./book-plot-fusion";
+export { FusionDraftScopeSchema } from "./book-plot-fusion/runtime";
+export {
+  BookPlotFusionBookRefSchema,
+  BookPlotFusionTargetLinkSchema
+} from "./book-plot-fusion/state";
 export {
   plotFusionSourceId,
   plotFusionSourceTitle,
@@ -642,6 +647,7 @@ export {
   preserveAdaptationCheckpoint,
   adaptationPlanEvidence,
   adaptationTrialEvidence,
+  scriptEpisodeOffset,
   sameAdaptationEvidence
 } from "./script-adaptation-progress";
 export type {

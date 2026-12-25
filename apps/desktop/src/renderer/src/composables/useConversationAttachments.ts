@@ -1,6 +1,6 @@
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator, locale } from "../i18n";
-import { onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
 import {
   PROMPT_ATTACHMENT_MAX_ITEMS,
   PROMPT_IMAGE_ATTACHMENTS_MAX_BYTES,
@@ -30,12 +30,20 @@ export function attachmentPreview(
 
 export function useConversationAttachments(options: {
   currentSessionId: () => string;
+  sessionAttachments?: () => Ref<UserPromptAttachment[]> | undefined;
   closeReferenceMenu: () => void;
   textAttachmentMaxCharacters: () => number;
   textAttachmentsTotalMaxCharacters: () => number;
 }) {
   const attachmentInput = ref<HTMLInputElement>();
-  const pendingAttachments = ref<UserPromptAttachment[]>([]);
+  const local = ref<UserPromptAttachment[]>([]);
+  const storage = () => options.sessionAttachments?.() ?? local;
+  const pendingAttachments = computed({
+    get: () => storage().value,
+    set: (items: UserPromptAttachment[]) => {
+      storage().value = items;
+    }
+  });
   const readingAttachments = ref(false);
   let attachmentReadEpoch = 0;
 
@@ -110,11 +118,15 @@ export function useConversationAttachments(options: {
             failures.push(capacityError);
             continue;
           }
-          pendingAttachments.value.push(result.attachment);
+          pendingAttachments.value = [
+            ...pendingAttachments.value,
+            result.attachment
+          ];
           existing.add(duplicateKey);
           added += 1;
           if (result.warning) uiMessage.warning(result.warning);
         } catch (error: unknown) {
+          if (readEpoch !== attachmentReadEpoch) return;
           failures.push(
             formatError(
               error,
@@ -182,10 +194,14 @@ export function useConversationAttachments(options: {
   }
 
   watch(
-    () => options.currentSessionId(),
+    [options.currentSessionId, storage],
     () => {
-      resetAttachments();
-    }
+      attachmentReadEpoch += 1;
+      readingAttachments.value = false;
+      local.value = [];
+      options.closeReferenceMenu();
+    },
+    { flush: "sync" }
   );
 
   onBeforeUnmount(() => {

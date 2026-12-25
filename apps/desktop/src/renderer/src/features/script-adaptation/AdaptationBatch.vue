@@ -14,6 +14,7 @@ const props = defineProps<{
   readSaved: (book: AdaptationGuideBook, id: string) => Promise<string>;
   refresh: () => Promise<unknown>;
 }>();
+const emit = defineEmits<{ openDrafting: [] }>();
 const count = ref(3);
 const { status, episode, end, canStart, running, start, stop } =
   useAdaptationBatch({
@@ -46,6 +47,14 @@ const { status, episode, end, canStart, running, start, stop } =
       <strong>{{ t("batchRunning", { episode, end }) }}</strong>
       <button type="button" @click="stop()">{{ t("batchStop") }}</button>
     </template>
+    <button
+      v-else-if="eligible && controller.conversationRole?.value !== 'drafting'"
+      type="button"
+      :disabled="controller.isBusy.value"
+      @click="emit('openDrafting')"
+    >
+      {{ t("batchDrafting") }}
+    </button>
     <template v-else-if="eligible">
       <label
         >{{ t("batchCount") }}

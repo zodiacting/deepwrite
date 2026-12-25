@@ -100,7 +100,8 @@ export function useLongEditorDocumentSession(options: {
   ) => Promise<boolean>;
   readRecoveryRecord: (
     bookId: string,
-    fileId: LongFileId
+    fileId: LongFileId,
+    disk?: string
   ) => LongEditorRecoveryRecord | null;
   clearRecoveryRecordForKey: (
     key: string,
@@ -461,10 +462,10 @@ export function useLongEditorDocumentSession(options: {
         const editable =
           !selectedFile.readOnly && isEditableLongFile(firstPage.file);
         const recovery = editable
-          ? options.readRecoveryRecord(bookId, firstPage.file.id)
+          ? options.readRecoveryRecord(bookId, firstPage.file.id, content)
           : null;
         const recoveredContent =
-          recovery && recovery.content !== content ? recovery.content : content;
+          recovery?.savedContent === content ? recovery.content : content;
         replaceDocumentState(key, {
           bookId,
           file: firstPage.file,
@@ -477,7 +478,7 @@ export function useLongEditorDocumentSession(options: {
         });
         if (recovery?.content === content) {
           options.clearRecoveryRecordForKey(key, bookId, firstPage.file.id);
-        } else if (recovery) {
+        } else if (recoveredContent !== content) {
           uiMessage.info(
             t("restoredUnsavedLocalContentFor", {
               value: props.selection?.title ?? firstPage.file.path
@@ -579,7 +580,7 @@ export function useLongEditorDocumentSession(options: {
     await Promise.all(files.map((file) => loadWorkspaceDocument(file)));
     return files.every((file) => {
       const state = documentStates.value[stateKey(file.file.id)];
-      return Boolean(state?.loaded || state?.content);
+      return Boolean(state?.loaded && !state.loading && !state.loadError);
     });
   }
 
@@ -611,6 +612,7 @@ export function useLongEditorDocumentSession(options: {
       const result = await api.writeDocument({
         bookId,
         fileId: state.file.id,
+        expectedUpdatedAt: state.file.updatedAt,
         content: submittedContent
       });
       const latest = documentStates.value[key];

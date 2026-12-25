@@ -19,6 +19,8 @@ export const DecompositionChapterEventSchema = z.object({
   localId: z.string().trim().min(1).max(64),
   title: z.string().trim().min(1).max(120),
   summary: z.string().trim().min(1).max(2000),
+  /** A local conflict/goal shared by successive beats, never a global ID. */
+  eventThread: z.string().trim().min(1).max(120).optional(),
   startAnchor: z.string().trim().min(1).max(200).optional(),
   endAnchor: z.string().trim().min(1).max(200).optional(),
   characters: z.array(z.string().trim().min(1).max(120)).max(60).optional(),

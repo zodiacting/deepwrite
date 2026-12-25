@@ -1,3 +1,4 @@
+import type { InjectionKey } from "vue";
 import {
   createShortWorkspaceContentRevision,
   WRITE_APPROVAL_EDITED_TEXT_MAX_LENGTH
@@ -8,6 +9,36 @@ import type {
   AgentTextDiffHunk
 } from "../types/conversation";
 import { buildAgentTextDiff } from "./agentTextDiff";
+
+export const proposalDraftKey: InjectionKey<
+  (proposal: AgentEditProposal, text: string) => void
+> = Symbol("proposalDraft");
+
+/** Mutate the tracked message, not the view's possibly cloned proposal. */
+export function setProposalDraft(
+  messages: readonly import("../types/conversation").ChatMessage[],
+  candidate: AgentEditProposal,
+  text: string
+) {
+  const target = messages
+    .find(
+      (message) =>
+        message.runId === candidate.runId &&
+        message.editProposals?.some((p) => p.id === candidate.id)
+    )
+    ?.editProposals?.find((p) => p.id === candidate.id);
+  if (
+    !target ||
+    target.status !== "pending" ||
+    target.workspaceId !== candidate.workspaceId ||
+    target.documentId !== candidate.documentId ||
+    target.generation !== candidate.generation ||
+    target.proposedText !== candidate.proposedText
+  )
+    return;
+  if (text === target.proposedText) delete target.reviewDraft;
+  else target.reviewDraft = text;
+}
 
 function splitLines(value: string): string[] {
   return value
@@ -78,12 +109,23 @@ export function proposalEditBaseText(
     proposal.libraryStructureTarget ||
     proposal.characterStructureTarget ||
     proposal.plotStructureTarget ||
-    proposal.draftSectionCreationTarget ||
     proposal.draftSectionRenameTarget ||
     proposal.draftSectionDeletionTarget ||
     proposal.longPlotDesignTarget
   ) {
     return undefined;
+  }
+  const creation = proposal.draftSectionCreationTarget;
+  if (creation) {
+    const single = creation.sections[0];
+    return creation.createWithContents &&
+      creation.sections.length === 1 &&
+      single &&
+      !single.realSectionId &&
+      !single.characterStateContent &&
+      single.bodyContent === proposal.proposedText
+      ? ""
+      : undefined;
   }
   const long = longEditTarget(proposal);
   if (long) return long.beforeText;
@@ -176,6 +218,16 @@ export function editedProposalPatch(
     userEditedText: text.slice(0, WRITE_APPROVAL_EDITED_TEXT_MAX_LENGTH),
     ...(text.length > WRITE_APPROVAL_EDITED_TEXT_MAX_LENGTH
       ? { userEditedTextTruncated: true }
+      : {}),
+    ...(proposal.draftSectionCreationTarget
+      ? {
+          draftSectionCreationTarget: {
+            ...proposal.draftSectionCreationTarget,
+            sections: proposal.draftSectionCreationTarget.sections.map(
+              (section) => ({ ...section, bodyContent: text })
+            )
+          }
+        }
       : {}),
     ...editedLongTargets(proposal, text)
   };

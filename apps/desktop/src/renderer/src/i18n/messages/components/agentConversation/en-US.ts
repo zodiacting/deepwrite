@@ -1,4 +1,9 @@
 export default {
+  scriptPlanningHint: "Episode outlines · Cast",
+  scriptDraftingHint: "Episodes · Continue · Revise",
+  fusionScope: "Plot tree: {count} events",
+  removeFusionScope: "Remove reference",
+
   auto: "Legacy auto",
   planning: "Planning / Outline",
   drafting: "Drafting",

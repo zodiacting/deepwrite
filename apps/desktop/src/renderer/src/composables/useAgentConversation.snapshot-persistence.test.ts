@@ -1,5 +1,7 @@
+import { setProposalDraft } from "../utils/agentProposalEdit";
 import type { AgentConversationPersistenceSnapshot } from "./useAgentConversation.test-support";
 import {
+  vi,
   createDeferredApi,
   createEditProposal,
   createEnvelope,
@@ -21,6 +23,62 @@ const normalChat = {
 };
 
 describe("agent conversation controller: snapshot-persistence", () => {
+  it("keeps hand edits as unapproved candidates through snapshot and journal restoration", () => {
+    const controller = useAgentConversation({ api: () => undefined });
+    const p = createEditProposal({
+      fusionBook: { projectId: "short_story_1", projectType: "short" },
+      fusionSourceNodeIds: ["node-9", "node-10", "node-11"],
+      fusionTargetLinks: [{ kind: "catalog_stage_doc", targetId: "outline" }]
+    });
+    controller.upsertEditProposal(p.runId, p);
+    setProposalDraft(controller.messages.value, p, "我的候选稿");
+    setProposalDraft(
+      controller.messages.value,
+      { ...p, generation: 3 },
+      "迟到的修改"
+    );
+    const snapshot = controller.capturePersistenceSnapshot();
+    expect(JSON.stringify(controller.capturePersistenceChanges())).toContain(
+      "我的候选稿"
+    );
+    const restored = useAgentConversation({
+      api: () => undefined,
+      initialPersistenceSnapshot: snapshot
+    });
+    expect(restored.getEditProposal(p.runId, p.id)).toMatchObject({
+      fusionBook: p.fusionBook,
+      fusionSourceNodeIds: p.fusionSourceNodeIds,
+      fusionTargetLinks: p.fusionTargetLinks,
+      reviewDraft: "我的候选稿",
+      proposedText: p.proposedText,
+      status: "pending"
+    });
+    setProposalDraft(restored.messages.value, p, p.proposedText!);
+    expect(
+      restored.getEditProposal(p.runId, p.id)?.reviewDraft
+    ).toBeUndefined();
+    controller.dispose();
+    restored.dispose();
+  });
+  it("keeps the proposal but drops a different work's fusion linkage", () => {
+    const controller = useAgentConversation({ api: () => undefined });
+    const p = createEditProposal({
+      fusionBook: { projectId: "other", projectType: "short" },
+      fusionSourceNodeIds: ["node-9"],
+      fusionTargetLinks: [{ kind: "catalog_stage_doc", targetId: "outline" }]
+    });
+    controller.upsertEditProposal(p.runId, p);
+    const restored = useAgentConversation({
+      api: () => undefined,
+      initialPersistenceSnapshot: controller.capturePersistenceSnapshot()
+    });
+    const copy = restored.getEditProposal(p.runId, p.id);
+    expect(copy?.status).toBe("pending");
+    expect(copy?.fusionBook).toBeUndefined();
+    expect(copy?.fusionTargetLinks).toBeUndefined();
+    controller.dispose();
+    restored.dispose();
+  });
   it("sends chat turns as extras agent runs without workspace or write context", async () => {
     const deferred = createDeferredApi();
     const controller = useAgentConversation({ api: () => deferred.api });
@@ -363,6 +421,7 @@ describe("agent conversation controller: snapshot-persistence", () => {
     const sessionId = controller.sessionId.value;
     const sending = controller.sendMessage(document);
 
+    await vi.waitFor(() => expect(deferred.prompts).toHaveLength(1));
     expect(deferred.prompts[0]?.writeApprovalMode).toBe("auto-approve");
 
     expect(controller.acceptsRunEvent(sessionId, "run_auto_approval")).toBe(
@@ -580,7 +639,7 @@ describe("agent conversation controller: snapshot-persistence", () => {
     expect(changes).toEqual(["changed"]);
     expect(eagerSnapshots).toEqual([]);
     expect(controller.capturePersistenceSnapshot()).toMatchObject({
-      conversations: []
+      conversations: [{ draft: controller.draft.value, messages: [] }]
     });
     controller.dispose();
   });
@@ -625,6 +684,7 @@ describe("agent conversation controller: snapshot-persistence", () => {
     controller.draft.value = "评估这一轮";
     const sessionId = controller.sessionId.value;
     const sending = controller.sendMessage(document);
+    await vi.waitFor(() => expect(deferred.prompts).toHaveLength(1));
     const runId = "run_evaluation_snapshot";
 
     controller.handleEvent(

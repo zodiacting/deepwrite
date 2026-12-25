@@ -12,11 +12,11 @@ export const DECOMPOSITION_ROLES = {
   ],
   chronicler: [
     "分卷编年员",
-    "按故事主序和因果组织剧情点，给出准确章节范围与 sourceEventRefs（用材料标注的 <chapterId>:<localId>），保留转折、高潮和阶段结果。只把相邻或连续跨章的同一事件合为一块；不同事件分别记录。startOrder、endOrder 为参与章节的首尾，填 chapterOrders 时须包含两端和实际参与的章节。meta 写人物 characters、冲突 conflict、钩子或兑现 hookOrPayoff、转折 turnSummary、标签 tags。"
+    "先看完整进展线，按人物目标、冲突推进和阶段结果归并。同一候选内若已结案须拆开；不同阅读块用词不同但因果紧接也应合并。章末悬念接下章行动、同一场冲突连续升级时合为一块；冲突已解决又另起一事则分开，允许单章独立或同章多件。章名、阅读记录和候选区间都不是答案，不能按固定章数切。用动作和结果命名，未完事件只写到已知进展。按主序给出真实范围与 sourceEventRefs（材料里的 <chapterId>:<localId>，同章多事须分别引用）；不清楚时用 read_cards 按章核对。startOrder、endOrder 为参与章节的首尾，填 chapterOrders 时须包含两端和实际参与的章节。meta 写人物 characters、冲突 conflict、钩子或兑现 hookOrPayoff、转折 turnSummary、标签 tags。"
   ],
   stitcher: [
     "编年缝合员",
-    "只依据相邻编年段的交界简报，判断同一连续事件是否因分段或分卷被截开。用 write_chronicle_stitch 提交 merges，pointRefs 沿用原始 unitId 和从 0 开始的 pointIndex；同一剧情点只能出现一次。合写标题、摘要和适用元信息。相似主题、人物或伏笔不足以证明是同一事件；无把握时提交 merges: []。"
+    "只依据边界简报，复核同段内逐章切分（相同 unitId、不同 pointIndex）和跨段、跨卷交界。若上一点尚未解决的冲突在下一点直接推进或兑现，合并同一连续事件，连续多点一次归为一组。各自已闭环的单元故事不合并，不追求固定长度。用 write_chronicle_stitch 提交 merges，pointRefs 沿用原始 unitId 和从 0 开始的 pointIndex；同一剧情点只能出现一次。合写标题、摘要和适用元信息。相似主题、人物或伏笔不足以证明是同一事件；无把握时提交 merges: []。"
   ],
   plot_architect: [
     "剧情架构师",

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import source from "./WorkspaceShell.vue?raw";
 import longWorkspaceSource from "./components/LongWorkspaceModule.vue?raw";
 import writingWorkspaceSource from "./components/WritingWorkspaceModule.vue?raw";
+import editorSource from "./components/RightEditorPane.vue?raw";
 // @ts-expect-error Loaded as source text by the Vitest-only virtual module.
 import stylesSource from "virtual:deepwrite-renderer-styles";
 import coordinatorSource from "./composables/useGeneralSettingsCoordinator.ts?raw";
@@ -81,25 +82,33 @@ describe("App general settings integration", () => {
     expect(source).toContain(
       ':pane-layout="generalSettings.workspacePaneLayout"'
     );
+    expect(editorSource).toContain(
+      'v-show="!rightPane || !rightPaneCollapsed"'
+    );
     expect(writingWorkspaceSource).toContain(
-      "paneLayout === 'editor-agent' || !rightPane.collapsed"
+      `:right-pane="paneLayout === 'agent-editor'"`
     );
     expect(longWorkspaceSource).toContain(
-      "paneLayout === 'editor-agent' || !rightPane.collapsed"
+      `v-show="paneLayout === 'editor-agent' || !rightCollapsed"`
     );
-    expect(stylesSource).toContain(
-      ".desktop-shell.is-editor-agent-layout > .conversation-pane"
-    );
-    expect(stylesSource).toContain(
-      ".desktop-shell.is-editor-agent-layout > .editor-pane"
-    );
-    const swappedLayoutStyles = stylesSource.slice(
-      stylesSource.indexOf(
-        ".desktop-shell.is-editor-agent-layout > .conversation-pane"
-      ),
-      stylesSource.indexOf(".long-workspace-loading-state strong")
-    );
-    expect(swappedLayoutStyles.match(/grid-row:\s*1/g)).toHaveLength(2);
+    for (const workspace of [writingWorkspaceSource, longWorkspaceSource]) {
+      expect(workspace).toContain(
+        `v-show="paneLayout === 'agent-editor' || !rightCollapsed"`
+      );
+    }
+    const styles = stylesSource.replace(/\s+/g, " ");
+    const swapped =
+      ".desktop-shell.is-editor-agent-layout > .workspace-surface-content > ";
+    for (const [pane, column] of [
+      [".conversation-pane", 3],
+      [".editor-pane", 2]
+    ] as const) {
+      const start = styles.indexOf(swapped + pane);
+      expect(start).toBeGreaterThanOrEqual(0);
+      const rule = styles.slice(start, styles.indexOf("}", start));
+      expect(rule).toContain("grid-row: 1;");
+      expect(rule).toContain(`grid-column: ${column};`);
+    }
   });
 
   it("persists and applies the default text view mode to every editor", () => {

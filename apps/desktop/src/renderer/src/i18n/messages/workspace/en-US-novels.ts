@@ -1,5 +1,5 @@
 export default {
-  plotFusion: "Plot Fusion",
+  plotFusion: "Plot tree",
   plotFusionDescription:
     "Organize source plots, style anchors, and linked cards inside this work.",
 
@@ -193,10 +193,24 @@ export default {
       "This entry and its content file will be deleted. Category contents and continuity projections will be updated."
   },
   longEditorRecovery: {
+    anotherCopy: "Another unsaved copy",
+    compare: "Compare",
+    current: "Current text",
+    unsaved: "Unsaved copy",
+    separate:
+      "Both versions are retained. Copy a passage or replace the entire editor text with the unsaved copy. Normal save settings apply. Save current edits first.",
+    later: "Decide later",
+    useCopy: "Replace with unsaved copy",
+    discard: "Delete unsaved copy",
+    confirmDiscard:
+      "Delete only this unsaved copy? Your current text will not change.",
+
     thisNovelFileIsTooLargeToSaveA:
       "This novel file is too large to save a local recovery copy. Save it manually now.",
     localStorageIsUnavailableANovelRecoveryCopyCannot:
       "Local storage is unavailable. A novel recovery copy cannot be saved. Save manually now.",
+    otherWindowRecovery:
+      "A newer recovery copy from another window was kept. Save your current file manually now.",
     failedToSaveTheNovelRecoveryCopySaveThe:
       "Failed to save the novel recovery copy. Save the current file manually now."
   },

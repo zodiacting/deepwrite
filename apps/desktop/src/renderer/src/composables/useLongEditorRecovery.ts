@@ -1,3 +1,4 @@
+import { longRecoveryAlternatives } from "./longRecoveryAlternatives";
 import { createScopedTranslator } from "../i18n";
 import { onBeforeUnmount, onMounted, type ComputedRef, type Ref } from "vue";
 import type {
@@ -37,6 +38,7 @@ export function useLongEditorRecovery(options: {
   documentStates: Ref<Record<string, LongEditorRecoverableDocumentState>>;
   hasUnsavedChanges: ComputedRef<boolean>;
 }): {
+  alternatives: ReturnType<typeof longRecoveryAlternatives>;
   recoveryStorageKey: (bookId: string, fileId: string) => string;
   resolveRecoveryStorage: () => Storage | null;
   cancelRecoveryWrite: (key: string) => void;
@@ -52,7 +54,8 @@ export function useLongEditorRecovery(options: {
   ) => LongEditorRecoveryRecord | null;
   readRecoveryRecord: (
     bookId: string,
-    fileId: LongFileId
+    fileId: LongFileId,
+    disk?: string
   ) => LongEditorRecoveryRecord | null;
   persistRecoveryForKey: (key: string) => void;
   scheduleRecoveryWrite: (key: string) => void;
@@ -61,6 +64,9 @@ export function useLongEditorRecovery(options: {
 } {
   const recoveryWriteTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const recoveryWriteWarningKeys = new Set<string>();
+  // Only replace a non-empty slot if this editor loaded or wrote that exact copy.
+  // Background probes must not silently claim a second window's later edits.
+  const observedCopies = new Map<string, string>();
 
   function recoveryStorageKey(bookId: string, fileId: string): string {
     return `${RECOVERY_STORAGE_PREFIX}${encodeURIComponent(bookId)}:${encodeURIComponent(fileId)}`;
@@ -82,9 +88,30 @@ export function useLongEditorRecovery(options: {
     }
   }
 
-  function removeStoredRecovery(bookId: string, fileId: string): void {
+  const alternatives = longRecoveryAlternatives(
+    resolveRecoveryStorage,
+    parseStoredRecovery,
+    (key) =>
+      warnRecoveryWriteFailure(
+        key,
+        t("failedToSaveTheNovelRecoveryCopySaveThe")
+      ),
+    removeStoredRecovery
+  );
+
+  function removeStoredRecovery(slot: string): void {
+    if (alternatives.protectedSlots.has(slot)) return;
     try {
-      resolveRecoveryStorage()?.removeItem(recoveryStorageKey(bookId, fileId));
+      const storage = resolveRecoveryStorage();
+      const observed = observedCopies.get(slot);
+      if (
+        storage &&
+        observed !== undefined &&
+        storage.getItem(slot) === observed
+      ) {
+        storage.removeItem(slot);
+      }
+      observedCopies.delete(slot);
     } catch {
       // A disabled or unavailable localStorage must never break the editor.
     }
@@ -96,7 +123,24 @@ export function useLongEditorRecovery(options: {
     fileId: string
   ): void {
     cancelRecoveryWrite(key);
-    removeStoredRecovery(bookId, fileId);
+    const slot = recoveryStorageKey(bookId, fileId);
+    removeStoredRecovery(slot);
+    const state = options.documentStates.value[key];
+    if (
+      state &&
+      state.content === state.savedContent &&
+      alternatives.copies
+        .get(slot)
+        ?.some((copy) => copy.content === state.savedContent)
+    ) {
+      alternatives.reconcile(
+        slot,
+        state.bookId,
+        state.file.id,
+        state.savedContent,
+        null
+      );
+    }
     recoveryWriteWarningKeys.delete(key);
   }
 
@@ -143,17 +187,39 @@ export function useLongEditorRecovery(options: {
 
   function readRecoveryRecord(
     bookId: string,
-    fileId: LongFileId
+    fileId: LongFileId,
+    disk?: string
+  ): LongEditorRecoveryRecord | null {
+    const live = readLiveRecovery(bookId, fileId, disk !== undefined);
+    if (disk !== undefined)
+      alternatives.reconcile(
+        recoveryStorageKey(bookId, fileId),
+        bookId,
+        fileId,
+        disk,
+        live
+      );
+    return live;
+  }
+
+  function readLiveRecovery(
+    bookId: string,
+    fileId: LongFileId,
+    loading: boolean
   ): LongEditorRecoveryRecord | null {
     const storage = resolveRecoveryStorage();
     if (!storage) return null;
     const storageKey = recoveryStorageKey(bookId, fileId);
     try {
+      if (loading) observedCopies.delete(storageKey);
       const raw = storage.getItem(storageKey);
       if (raw === null) return null;
       const record = parseStoredRecovery(raw, bookId, fileId);
-      if (record) return record;
-      storage.removeItem(storageKey);
+      if (record) {
+        if (loading) observedCopies.set(storageKey, raw);
+        return record;
+      }
+      if (storage.getItem(storageKey) === raw) storage.removeItem(storageKey);
     } catch {
       // Corrupt or inaccessible recovery state is ignored without blocking load.
     }
@@ -170,6 +236,17 @@ export function useLongEditorRecovery(options: {
     cancelRecoveryWrite(key);
     const state = options.documentStates.value[key];
     if (!state || !state.loaded || !isEditableLongFile(state.file)) return;
+    if (
+      alternatives.protectedSlots.has(
+        recoveryStorageKey(state.bookId, state.file.id)
+      )
+    ) {
+      warnRecoveryWriteFailure(
+        key,
+        t("failedToSaveTheNovelRecoveryCopySaveThe")
+      );
+      return;
+    }
     if (state.content === state.savedContent) {
       clearRecoveryRecordForKey(key, state.bookId, state.file.id);
       return;
@@ -188,13 +265,11 @@ export function useLongEditorRecovery(options: {
       state.content.length + state.savedContent.length >
       RECOVERY_MAX_RECORD_CHARACTERS - 16 * 1024
     ) {
-      removeStoredRecovery(state.bookId, state.file.id);
       warnRecoveryWriteFailure(key, t("thisNovelFileIsTooLargeToSaveA"));
       return;
     }
     const serialized = JSON.stringify(record);
     if (serialized.length > RECOVERY_MAX_RECORD_CHARACTERS) {
-      removeStoredRecovery(state.bookId, state.file.id);
       warnRecoveryWriteFailure(key, t("thisNovelFileIsTooLargeToSaveA"));
       return;
     }
@@ -208,15 +283,18 @@ export function useLongEditorRecovery(options: {
       return;
     }
     try {
-      storage.setItem(
-        recoveryStorageKey(state.bookId, state.file.id),
-        serialized
-      );
+      const slot = recoveryStorageKey(state.bookId, state.file.id);
+      const current = storage.getItem(slot);
+      if (current !== null && current !== observedCopies.get(slot)) {
+        warnRecoveryWriteFailure(key, t("otherWindowRecovery"));
+        return;
+      }
+      storage.setItem(slot, serialized);
+      observedCopies.set(slot, serialized);
       recoveryWriteWarningKeys.delete(key);
     } catch {
-      // setItem is atomic, but an older value may still exist after quota failure.
-      // Removing it prevents a later restart from restoring an outdated copy.
-      removeStoredRecovery(state.bookId, state.file.id);
+      // A failed setItem leaves the last successful copy intact. Keep it until
+      // the author saves or reverts; a newer disk version is compared on load.
       warnRecoveryWriteFailure(
         key,
         t("failedToSaveTheNovelRecoveryCopySaveThe")
@@ -267,6 +345,7 @@ export function useLongEditorRecovery(options: {
   });
 
   return {
+    alternatives,
     recoveryStorageKey,
     resolveRecoveryStorage,
     cancelRecoveryWrite,

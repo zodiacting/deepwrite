@@ -1,3 +1,11 @@
+import { createPinia, setActivePinia } from "pinia";
+import {
+  createHarness as longHarness,
+  editorPort,
+  index,
+  selection,
+  summary
+} from "./useLongWorkspaceSessionCoordinator.test-support";
 import type {
   Book,
   CatalogSnapshot,
@@ -251,6 +259,48 @@ function createHarness(
 }
 
 describe("useWorkspaceResourceCoordinator", () => {
+  it("keeps both the chapter and its selected row when the real long editor refuses the switch", async () => {
+    setActivePinia(createPinia());
+    const f = createHarness(undefined, false, true);
+    const long = longHarness();
+    const id = "longbook_a";
+    long.store.publishBook(summary(id), index(id));
+    long.store.publishSelection(id, selection("chapter:68"));
+    const saveAllChanges = vi.fn(async () => false);
+    long.coordinator.editor.value = editorPort({ saveAllChanges });
+    Object.assign(f.options.longNavigation, {
+      activeBookId: long.refs.activeBookId,
+      activeBookSummary: long.refs.activeBookSummary,
+      workspaceIndex: long.refs.workspaceIndex,
+      selectWorkspaceFile: long.coordinator.selectWorkspaceFile,
+      saveActiveEditorBeforeLeaving:
+        long.coordinator.saveActiveEditorBeforeLeaving
+    });
+    const target = {
+      id: "new-outline",
+      label: "纲",
+      longBookId: id,
+      longWorkspaceSelection: selection("root:plot_design")
+    };
+    expect(await f.coordinator.trySelectResource(target)).toBe(false);
+    expect(saveAllChanges).toHaveBeenCalledOnce();
+    expect(f.selectedResourceId.value).toBe("long-detail");
+    expect(long.refs.selection.value?.key).toBe("chapter:68");
+    expect(f.showConversation).not.toHaveBeenCalled();
+    saveAllChanges.mockResolvedValue(true);
+    expect(await f.coordinator.trySelectResource(target)).toBe(true);
+    expect(f.selectedResourceId.value).toBe(target.id);
+    expect(long.refs.selection.value?.key).toBe("root:plot_design");
+  });
+
+  it("does not unmount a long manuscript if the target short file fails to load", async () => {
+    const f = createHarness(undefined, false, true);
+    f.documents.value[0]!.catalogContentLoaded = false;
+    expect(await f.coordinator.trySelectResource(f.nodes[0]!)).toBe(false);
+    expect(f.options.longNavigation.activeBookId.value).toBe("long-book");
+    expect(f.selectedResourceId.value).toBe("long-detail");
+  });
+
   it("keeps a short-form selection current when leaving long-form contracts the tree", async () => {
     const harness = createHarness(undefined, false, true);
 
@@ -259,6 +309,17 @@ describe("useWorkspaceResourceCoordinator", () => {
     expect(harness.selectedResourceId.value).toBe("resource-b");
     expect(harness.activeCreationResourceId.value).toBe("resource-b");
     expect(harness.showConversation).toHaveBeenCalledTimes(1);
+  });
+
+  it("invalidates an outstanding catalog lookup on a new selection and on dispose", async () => {
+    const { coordinator, nodes } = createHarness();
+    const current = coordinator.reserveNavigation();
+    expect(current()).toBe(true);
+    await coordinator.selectResource(nodes[0]!);
+    expect(current()).toBe(false);
+    const pending = coordinator.reserveNavigation();
+    coordinator.dispose();
+    expect(pending()).toBe(false);
   });
 
   it("publishes only the latest resource selection when body reads settle out of order", async () => {

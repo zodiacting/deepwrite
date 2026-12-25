@@ -290,6 +290,8 @@ export default {
     webAccessOffForLocalModel: "联网已关闭：当前模型不支持联网搜索"
   },
   followUpQueue: {
+    waitForScopedDraft:
+      "这条消息引用了剧情树，不能排队。文字和引用已保留，请在本轮结束后发送。",
     steerFailed: "插话失败，已放回排队。",
     queueIsFull: "最多排队 {count} 条。"
   },
@@ -331,6 +333,8 @@ export default {
       "智能体运行已停止，工具调用未返回完整终态。"
   },
   sendMessage: {
+    fusionScopeMismatch:
+      "剧情事件来自另一部作品。请移除本次引用，或返回原作品再发送。",
     acceptStalled: "接受修改超时，请重试。",
     messageExceedsContextBudget:
       "消息和附件约 {used} token，超过当前可用的 {limit} token。已按压缩上下文上限 {budget} token 预留 10% 余量，请缩短内容或调整设置。",

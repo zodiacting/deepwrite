@@ -25,9 +25,6 @@ function fixture() {
   } as unknown as LongBookSummary;
   let existing: ScriptBook | undefined;
   const createScriptBook = vi.fn(async (input) => {
-    outlineContent = [outlineContent, input.adaptation.planningNotes].join(
-      "\n\n"
-    );
     existing = {
       id: "script-target",
       bookType: "script",
@@ -45,6 +42,7 @@ function fixture() {
   }));
   const saveDocument = vi.fn(async (input) => {
     outlineContent = input.content;
+    return { projectRevision: "saved-revision" };
   });
   const updateBook = vi.fn(async (input) => {
     existing = { ...existing!, ...input, id: existing!.id };
@@ -69,7 +67,9 @@ function fixture() {
       setBookBinding
     }
   } as unknown as Pick<MaomaoxiezuoApi, "catalog" | "agentTeams">;
-  const open = vi.fn(async () => {});
+  const open = vi.fn(async () => true);
+  const resume = vi.fn();
+  const success = vi.fn();
   const warn = vi.fn();
   const saveSource = vi.fn(async () => true);
   const teamCatalogChanged = vi.fn();
@@ -95,8 +95,9 @@ function fixture() {
     saveSource,
     teamCatalogChanged,
     open,
+    resume,
     warn,
-    success: vi.fn()
+    success
   });
   return {
     planning,
@@ -110,12 +111,30 @@ function fixture() {
     saveSource,
     conversation,
     open,
+    resume,
+    success,
     warn,
     handoff
   };
 }
 
 describe("adaptation handoff in the existing workspace", () => {
+  it("never hands writing to a failed selection, for new and reused scripts", async () => {
+    const f = fixture();
+    f.open.mockResolvedValue(false);
+    const options = { writingTask: "写第一集" };
+    await f.handoff.start("longbook_source", options);
+    await f.handoff.start("longbook_source", options);
+    expect(f.open).toHaveBeenCalledTimes(2);
+    expect(f.createScriptBook).toHaveBeenCalledOnce();
+    expect(f.resume).not.toHaveBeenCalled();
+    expect(f.success).not.toHaveBeenCalled();
+    expect(f.warn).toHaveBeenCalledTimes(2);
+    f.open.mockResolvedValue(true);
+    await f.handoff.start("longbook_source", options);
+    expect(f.resume).toHaveBeenCalledExactlyOnceWith("script-target", "写第一集");
+    expect(f.createScriptBook).toHaveBeenCalledOnce();
+  });
   it("shows the actionable Core failure instead of only a generic handoff message", async () => {
     const f = fixture();
     f.createScriptBook.mockRejectedValueOnce({
@@ -136,7 +155,7 @@ describe("adaptation handoff in the existing workspace", () => {
     expect(f.saveDocument).not.toHaveBeenCalled();
     expect(f.open).toHaveBeenCalledTimes(2);
   });
-  it("reuses the same screenplay across original sessions and preserves new menu planning exactly once", async () => {
+  it("retains the references to both source sessions without adopting either discussion", async () => {
     const f = fixture();
     await f.handoff.start("longbook_source");
     f.conversation.sessionId = "second-planning";
@@ -150,10 +169,8 @@ describe("adaptation handoff in the existing workspace", () => {
     ];
     await f.handoff.start("longbook_source");
     expect(f.createScriptBook).toHaveBeenCalledOnce();
-    expect(f.saveDocument).toHaveBeenCalledOnce();
-    expect((await f.readDocument()).content).toContain(
-      "补充方案：第二集保留母女对话。"
-    );
+    expect(f.saveDocument).not.toHaveBeenCalled();
+    expect((await f.readDocument()).content).toBe("作者原有规划，必须保留。");
     expect(f.updateBook).toHaveBeenCalledWith(
       expect.objectContaining({
         bookId: "script-target",
@@ -165,57 +182,37 @@ describe("adaptation handoff in the existing workspace", () => {
     );
     await f.handoff.start("longbook_source");
     expect(f.createScriptBook).toHaveBeenCalledOnce();
-    expect(f.saveDocument).toHaveBeenCalledOnce();
+    expect(f.saveDocument).not.toHaveBeenCalled();
   });
-  it("appends the latest full plan to an existing screenplay once, preserving author text and using revision checks", async () => {
+  it("keeps rejected ideas out of the outline and retains explicit legacy plans once as source records", async () => {
     const f = fixture();
+    f.conversation.messages[0]!.content = "已经否决的想法，不要放进大纲";
     await f.handoff.start("longbook_source");
-    f.conversation.messages[0]!.content += "\n追加：第一集保留雨声。";
-    await f.handoff.start("longbook_source", {
-      preferExisting: true,
-      handoffId: "next-run",
-      teamMode: "team"
-    });
+    expect(f.createScriptBook.mock.calls[0]![0].adaptation.planningNotes).toBe(
+      ""
+    );
+    await f.handoff.start("longbook_source", { planningNotes: f.planning });
+    await f.handoff.start("longbook_source", { planningNotes: f.planning });
     expect(f.createScriptBook).toHaveBeenCalledOnce();
     expect(f.saveDocument).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         bookId: "script-target",
-        documentId: "outline",
+        documentId: "adaptation_sources",
         baseRevision: "outline-revision",
         baseProjectRevision: "project-revision"
       })
     );
-    const content = f.saveDocument.mock.calls[0]![0].content;
-    expect(content).toContain("作者原有规划，必须保留。");
-    expect(content).toContain(f.planning);
-    expect(content).toContain("adaptation-handoff:planning-session:next-run");
-    await f.handoff.start("longbook_source", {
-      preferExisting: true,
-      handoffId: "next-run"
-    });
-    expect(f.saveDocument).toHaveBeenCalledOnce();
-    expect(f.open).toHaveBeenCalledTimes(3);
+    const text = (await f.readDocument()).content;
+    expect(text).toContain(f.planning);
+    expect(text).not.toContain("已经否决");
   });
-
-  it("keeps the current view and screenplay body intact when the planning revision conflicts", async () => {
+  it("does not continue after a conflicting source record write", async () => {
     const f = fixture();
-    await f.handoff.start("longbook_source");
-    f.open.mockClear();
-    const before = (await f.readDocument()).content;
-    f.conversation.messages[0]!.content += "\n需要保存的新规划。";
     f.saveDocument.mockRejectedValueOnce(new Error("revision conflict"));
-    await f.handoff.start("longbook_source", {
-      preferExisting: true,
-      handoffId: "next-run"
-    });
+    await f.handoff.start("longbook_source", { planningNotes: f.planning });
     expect(f.open).not.toHaveBeenCalled();
     expect(f.warn).toHaveBeenCalled();
-    expect((await f.readDocument()).content).toBe(before);
-    expect(
-      f.saveDocument.mock.calls.every(
-        ([input]) => input.documentId === "outline"
-      )
-    ).toBe(true);
+    expect((await f.readDocument()).content).toBe("作者原有规划，必须保留。");
   });
 
   it("does not steal navigation if the author leaves while creation is in flight", async () => {
@@ -237,12 +234,12 @@ describe("adaptation handoff in the existing workspace", () => {
     expect(f.open).not.toHaveBeenCalled();
     expect(f.handoff.pending.value).toBe(false);
   });
-  it("carries the full planning conversation, chosen skills and actual drama team without materials", async () => {
+  it("carries source session identity, chosen skills and actual drama team without materials", async () => {
     const f = fixture();
     await f.handoff.start("longbook_source");
     expect(f.createScriptBook).toHaveBeenCalledOnce();
     const input = f.createScriptBook.mock.calls[0]![0];
-    expect(input.adaptation.planningNotes).toContain(f.planning);
+    expect(input.adaptation.planningNotes).toBe("");
     expect(input.adaptation.source).toEqual({
       bookId: "longbook_source",
       title: "原著",

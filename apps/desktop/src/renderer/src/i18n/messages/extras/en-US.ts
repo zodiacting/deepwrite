@@ -34,6 +34,9 @@ export default {
     chapterAnchorRetry: "Reload",
 
     menu: "Polish",
+    screenplayMenu: "Polish script",
+    episodeEnding: "Rewrite the episode ending",
+    useDrafting: "Switch to Drafting to polish. Your current chat and unsent draft are unchanged.",
     de_ai_voice: "Naturalize the voice",
     de_ai_voiceHelp: "Remove filler; preserve plot facts.",
     sharpen_dialogue: "Sharpen dialogue and tension",

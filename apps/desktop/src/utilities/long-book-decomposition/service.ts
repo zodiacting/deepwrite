@@ -261,7 +261,8 @@ export class DecompositionService {
         job,
         input.unitId,
         input.data.asset.points,
-        (id) => this.reader.record(job, id)
+        (id) => this.reader.record(job, id),
+        job.mode === "story-blocks"
       );
     if (input.data.kind === "asset-part")
       return stageDecompositionPart(this, job, input.unitId, input.data.asset);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AdaptationOriginSchema } from "../long-book-analysis-sources";
 import { StoryBlockPackIdSchema } from "../story-blocks/schema";
 import { ThinkingLevelSchema } from "../models";
 import { decompositionInputBudget, DecompositionChunkSchema } from "./chunking";
@@ -21,6 +22,7 @@ import {
 
 export const DecompositionSourceRefSchema = z.object({
   sourceId: DecompositionIdSchema,
+  origin: AdaptationOriginSchema.optional(),
   sourceRevision: z.number().int().positive(),
   title: z.string().min(1).max(1024),
   fingerprint: z.string().regex(/^[a-f0-9]{64}$/u),
@@ -72,7 +74,12 @@ export const DecompositionUnitSchema = z.object({
   stitchBatch: z
     .object({
       startBoundary: z.number().int().nonnegative(),
-      endBoundary: z.number().int().positive()
+      endBoundary: z.number().int().nonnegative(),
+      // Inclusive original point offsets of the first/last review windows.
+      // Absent on historical batches, which only compare segment edges.
+      pointWindow: z
+        .tuple([z.number().int().nonnegative(), z.number().int().nonnegative()])
+        .optional()
     })
     .optional(),
   /** Names of a registry part, by the numbers its evidence pack shows. */

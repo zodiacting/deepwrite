@@ -5,7 +5,7 @@ import {
 import { createPersistenceJournal } from "./agent-conversation/persistence-journal";
 import { createHistoryLoader } from "./agent-conversation/history-loading";
 import { createHistoryManagement } from "./agent-conversation/history-management";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import {
   selectedCloudSkillIds,
   restoreCloudSkillSelection
@@ -111,12 +111,20 @@ export function useAgentConversation(
   ctx.persistenceJournal = createPersistenceJournal(ctx);
   const historyLoader = createHistoryLoader(ctx);
   const historyManagement = createHistoryManagement(ctx, historyLoader);
+  const stopDraftScope = watch(
+    ctx.draft,
+    (text) => {
+      if (!text.trim()) ctx.draftFusionScope.value = undefined;
+    },
+    { flush: "sync" }
+  );
   ctx.stopPersistenceWatch = watchConversationPersistence(
     ctx.messageMutations,
     [
       ctx.sessionId,
       ctx.conversationRole,
       ctx.draft,
+      ctx.draftFusionScope,
       ctx.approvalMode,
       ctx.selectedModelId,
       ctx.thinkingLevel,
@@ -158,6 +166,7 @@ export function useAgentConversation(
     activeRunId: ctx.activeRunId,
     messages: ctx.messages,
     draft: ctx.draft,
+    draftFusionScope: ctx.draftFusionScope,
     sessionId: ctx.sessionId,
     conversationRole: ctx.conversationRole,
     approvalMode: ctx.approvalMode,
@@ -232,6 +241,7 @@ export function useAgentConversation(
       // Unsent follow-ups go back into the saved draft rather than vanish.
       const queuedTexts = ctx.followUps.takeTexts();
       ctx.followUps.stop();
+      stopDraftScope();
       stopAcceptingWatchdog();
       writeApproval.stop();
       if (queuedTexts.length && !disposeOptions?.clearPersistence) {

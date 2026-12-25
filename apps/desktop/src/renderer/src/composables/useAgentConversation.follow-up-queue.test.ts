@@ -1,7 +1,12 @@
 import { nextTick } from "vue";
 import type { UserPromptAttachment } from "@maomaoxiezuo/contracts";
 import {
+  clearBookPlotFusionFocusIntent,
+  setBookPlotFusionFocusIntent
+} from "../features/book-plot-fusion/focus";
+import {
   createDeferredApi,
+  createScriptWorkspaceDocuments,
   createEnvelope,
   describe,
   document,
@@ -305,6 +310,33 @@ describe("agent conversation controller: follow-up queue", () => {
     expect(controller.draft.value).toBe("留在队列\n正在写");
   });
 
+  it("keeps a scoped draft and uploads out of unscoped follow-ups and steering", async () => {
+    const { controller, deferred, sessionId, runId } = await startRun();
+    const scope = {
+      book: { projectType: "script" as const, projectId: "script-A" },
+      revision: 7,
+      nodeIds: ["9", "10", "11"],
+      fullTree: false
+    };
+    controller.draft.value = "只接这三件事";
+    controller.draftFusionScope.value = scope;
+    controller.followUps.draftAttachments.value = [image];
+    expect(controller.followUps.enqueue([image])).toBe(false);
+    controller.handleEvent(completed(sessionId, runId));
+    await settle();
+    expect(controller.followUps.items.value).toEqual([]);
+    expect(controller.draft.value).toBe("只接这三件事");
+    expect(controller.draftFusionScope.value).toEqual(scope);
+    expect(controller.followUps.draftAttachments.value).toEqual([image]);
+    controller.draft.value = "";
+    expect(
+      await controller.followUps.dispatchIfIdle("写下一集", () => true)
+    ).toBeUndefined();
+    expect(deferred.prompts).toHaveLength(1);
+    expect(deferred.steers).toEqual([]);
+    controller.dispose();
+  });
+
   it("refuses more than five queued messages", async () => {
     const { controller } = await startRun();
     for (let index = 0; index < 5; index += 1) {
@@ -315,6 +347,64 @@ describe("agent conversation controller: follow-up queue", () => {
     expect(controller.followUps.enqueue([])).toBe(false);
     expect(controller.draft.value).toBe("第六条");
   });
+});
+
+it("sends a toolbar selection without the composer's text, upload or plot-tree focus", async () => {
+  const deferred = createDeferredApi();
+  const controller = useAgentConversation({ api: () => deferred.api });
+  const documents = createScriptWorkspaceDocuments();
+  const body = documents.find((doc) => doc.draftFileKind === "body")!;
+  const book = { projectType: "script" as const, projectId: body.workspaceId! };
+  const scope = { book, nodeIds: ["event-9"], revision: 9, fullTree: false };
+  setBookPlotFusionFocusIntent(book, {
+    fullTree: true,
+    enabledNodeIds: scope.nodeIds
+  });
+  const selection = {
+    kind: "text" as const,
+    id: "editor_reference_excerpt",
+    name: "episode",
+    mediaType: "text/plain; source=editor-selection" as const,
+    size: 4,
+    content: "Rain"
+  };
+  try {
+    controller.followUps.setDispatcher((files) =>
+      controller.sendMessage(body, documents, {}, files)
+    );
+    controller.conversationRole.value = "drafting";
+    controller.draft.value = "稍后再发的内容";
+    controller.draftFusionScope.value = scope;
+    controller.followUps.draftAttachments.value = [image];
+    deferred.resolveAccepted(0, {
+      sessionId: controller.sessionId.value,
+      runId: "polish",
+      acceptedAt: new Date().toISOString(),
+      runtime
+    });
+    const run = await controller.followUps.dispatchEditorSelection(
+      "精修对白",
+      selection,
+      () => true
+    );
+    expect(run).toBe("polish");
+    expect(deferred.prompts[0]).toMatchObject({
+      message: "精修对白",
+      attachments: [selection],
+      conversationRole: "drafting"
+    });
+    expect(
+      deferred.prompts[0]?.workspaceContext?.bookPlotFusionFocus
+    ).toBeUndefined();
+    expect(controller.draft.value).toBe("稍后再发的内容");
+    expect(controller.draftFusionScope.value).toEqual(scope);
+    expect(controller.followUps.draftAttachments.value).toEqual([image]);
+    expect(controller.followUps.acceptedReferences.value).toEqual([]);
+    expect(controller.followUps.items.value).toEqual([]);
+  } finally {
+    clearBookPlotFusionFocusIntent(book);
+    controller.dispose();
+  }
 });
 
 it("sends one guarded turn through normal approval, without scheduling retries or clearing user text", async () => {

@@ -285,17 +285,19 @@ it.each(["planning", "review"] as const)(
         createdAt: "2026-12-09T00:00:00Z"
       }
     ];
-    const scoped = applyWritingContextPolicy({
-      ...input,
-      conversationRole,
-      conversationHistory,
-      workspaceContext: {
-        ...input.workspaceContext,
-        longWorkspace: {} as never
-      }
-    });
-    expect(scoped.conversationHistory).toEqual(conversationHistory);
-    expect(JSON.stringify(scoped)).not.toContain("私有样章");
+    for (const workspace of ["shortWorkspace", "longWorkspace"]) {
+      const scoped = applyWritingContextPolicy({
+        ...input,
+        conversationRole,
+        conversationHistory,
+        workspaceContext: {
+          ...input.workspaceContext,
+          [workspace]: {}
+        }
+      });
+      expect(scoped.conversationHistory).toEqual(conversationHistory);
+      expect(JSON.stringify(scoped)).not.toContain("私有样章");
+    }
   }
 );
 
@@ -305,3 +307,32 @@ it.each(["去AI味", "去除 AI 味", "消除ai味", "remove AI tone"])(
     expect(writingContextRole({ ...input, prompt })).toBe("local_polish");
   }
 );
+
+it("recovers only the genre header of an old preset, never the voice or an author's imitation", async () => {
+  const { upsertStyleAnchorInAgentsMd } =
+    await import("@maomaoxiezuo/contracts");
+  const { shortWorkspace } = await import("./short-agent-tools.test-support");
+  for (const source of [undefined, "initial_preset", "author_prose"] as const) {
+    const anchor = upsertStyleAnchorInAgentsMd(
+      "已知事实：钥匙在门外。",
+      "《旧书》的初始文风锚点（世情 · 旧式家庭｜匹配标签：世情反杀｜A档）：PRIVATE_VOICE\nPRIVATE_SAMPLE",
+      source
+    );
+    if (!anchor.ok) throw Error("fixture");
+    const run = {
+      ...input,
+      workspaceContext: {
+        shortWorkspace: { ...shortWorkspace("draft"), agentsMd: anchor.content }
+      }
+    };
+    const scoped = applyWritingContextPolicy(run, "planning");
+    const notes = scoped.workspaceContext!.shortWorkspace!.agentsMd!;
+    expect(notes).toContain("钥匙在门外");
+    expect(notes.includes("世情反杀")).toBe(source !== "author_prose");
+    expect(notes).not.toMatch(/PRIVATE_|文风锚点/);
+    expect(applyWritingContextPolicy(scoped, "planning")).toEqual(scoped);
+    expect(run.workspaceContext.shortWorkspace.agentsMd).toContain(
+      "PRIVATE_SAMPLE"
+    );
+  }
+});

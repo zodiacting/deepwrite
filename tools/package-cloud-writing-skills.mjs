@@ -1,4 +1,4 @@
-import { SCRIPT_ADAPTATION_WORKFLOW } from "../packages/contracts/src/script-adaptation.ts";
+import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
@@ -6,6 +6,20 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createZip } from "../apps/desktop/src/main/zip-writer.ts";
 import { AI_DRAMA_DELIVERY_REFERENCE } from "../packages/contracts/src/screenplay-delivery.ts";
+
+// The shared workflow imports extensionless TS modules. Use the same pinned
+// loader as the suite validator instead of copying the contract into this CLI.
+let adaptation;
+async function adaptationContract() {
+  const require = createRequire(
+    new URL("../apps/desktop/package.json", import.meta.url)
+  );
+  const { createJiti } = createRequire(require.resolve("vite"))("jiti");
+  adaptation ??= createJiti(import.meta.url, { fsCache: false }).import(
+    "../packages/contracts/src/script-adaptation.ts"
+  );
+  return adaptation;
+}
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const CLOUD_WRITING_SUITES = Object.freeze([
@@ -54,6 +68,7 @@ export async function cloudWritingBundleEntries(directory, prefix = "") {
     }
   }
   if (!prefix && writingBundleIds.has(basename(directory))) {
+    const { SCRIPT_ADAPTATION_WORKFLOW } = await adaptationContract();
     if (entries.some((entry) => entry.name === generatedContractName))
       throw new Error(
         "AI-drama contract is generated; remove the duplicate source."

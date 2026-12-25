@@ -42,6 +42,7 @@ type SessionLifecycleContext = Pick<
   | "conversationRole"
   | "sessionId"
   | "draft"
+  | "draftFusionScope"
   | "currentCreatedAt"
   | "currentUpdatedAt"
   | "isBusy"
@@ -118,6 +119,7 @@ export function newConversation(ctx: SessionLifecycleContext): void {
     ctx.sessionId.value = sessionId;
     ctx.messages.value = [];
     ctx.draft.value = "";
+    ctx.draftFusionScope.value = undefined;
     ctx.currentCreatedAt.value = timestamp;
     ctx.currentUpdatedAt.value = timestamp;
   });
@@ -151,6 +153,7 @@ export function selectConversation(
       selectedConversation.messages.map(cloneMessage)
     );
     ctx.draft.value = selectedConversation.draft;
+    ctx.draftFusionScope.value = selectedConversation.draftFusionScope;
     ctx.currentCreatedAt.value = selectedConversation.createdAt;
     ctx.currentUpdatedAt.value = selectedConversation.updatedAt;
     selected = true;

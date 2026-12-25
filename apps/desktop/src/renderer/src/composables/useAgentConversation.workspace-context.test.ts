@@ -129,6 +129,69 @@ describe("agent conversation controller: workspace-context", () => {
     }
   );
 
+  it.each(["short", "script"] as const)(
+    "restores only the pinned %s draft scope after leaving fusion, switching roles, reopening and retrying",
+    async (projectType) => {
+      const deferred = createDeferredApi();
+      const first = useAgentConversation({ api: () => deferred.api });
+      const docs =
+        projectType === "short"
+          ? createShortWorkspaceDocuments()
+          : createScriptWorkspaceDocuments();
+      const doc = docs.find((d) => d.stageId === "draft")!;
+      const book = { projectType, projectId: doc.workspaceId! };
+      const scope = {
+        book,
+        revision: 9,
+        nodeIds: ["n9", "n10", "n11"],
+        fullTree: false
+      };
+      first.conversationRole.value = "planning";
+      first.draft.value = "接续这三件事";
+      first.draftFusionScope.value = scope;
+      expect(
+        first.capturePersistenceChanges().conversations[0]?.metadata
+          .draftFusionScope
+      ).toEqual(scope);
+      const id = first.sessionId.value;
+      first.newConversation();
+      first.conversationRole.value = "drafting";
+      expect(first.draftFusionScope.value).toBeUndefined();
+      first.draft.value = "不带入正文";
+      const snapshot = first.capturePersistenceSnapshot();
+      first.dispose();
+      const controller = useAgentConversation({
+        api: () => deferred.api,
+        initialPersistenceSnapshot: snapshot
+      });
+      expect(controller.draftFusionScope.value).toBeUndefined();
+      expect(controller.selectConversation(id)).toBe(true);
+      expect(controller.draftFusionScope.value).toEqual(scope);
+      const wrongBook = { ...scope, book: { ...book, projectId: "other" } };
+      controller.draftFusionScope.value = wrongBook;
+      await controller.sendMessage(doc, docs);
+      expect(deferred.prompts).toHaveLength(0);
+      expect(controller.draft.value).toBe("接续这三件事");
+      controller.draftFusionScope.value = scope;
+      const sending = controller.sendMessage(doc, docs);
+      await vi.waitFor(() => expect(deferred.prompts).toHaveLength(1));
+      expect(deferred.prompts[0]?.conversationRole).toBe("planning");
+      expect(
+        deferred.prompts[0]?.workspaceContext?.bookPlotFusionFocus
+      ).toEqual({
+        view: "fusion",
+        focusedNodeIds: scope.nodeIds,
+        expectedRevision: 9
+      });
+      deferred.rejectPrompt(0, new Error("stale tree"));
+      await sending;
+      expect(controller.draftFusionScope.value).toEqual(scope);
+      controller.draft.value = "";
+      expect(controller.draftFusionScope.value).toBeUndefined();
+      controller.dispose();
+    }
+  );
+
   it("ignores the legacy team selection and dispatch callback", async () => {
     const deferred = createDeferredApi();
     const isTeamDispatchOnly = vi.fn(() => true);
@@ -162,7 +225,7 @@ describe("agent conversation controller: workspace-context", () => {
       workspaceContext: {
         shortWorkspace: { id: activeDocument.workspaceId }
       },
-      writeApprovalMode: "auto-approve"
+      writeApprovalMode: "request-approval"
     });
     expect(deferred.prompts[0]).not.toHaveProperty("agentTeamMode");
     expect(deferred.prompts[0]).not.toHaveProperty("teamDispatchOnly");
@@ -808,7 +871,7 @@ describe("agent conversation controller: workspace-context", () => {
     controller.dispose();
   });
 
-  it("records truncation metadata for a document over the context limit", () => {
+  it("records truncation metadata for a document over the context limit", async () => {
     const deferred = createDeferredApi();
     const controller = useAgentConversation({
       api: () => deferred.api,
@@ -817,6 +880,7 @@ describe("agent conversation controller: workspace-context", () => {
     controller.draft.value = "验证长文快照";
     void controller.sendMessage({ ...document, content: "长".repeat(20_010) });
 
+    await vi.waitFor(() => expect(deferred.prompts).toHaveLength(1));
     expect(deferred.prompts[0]?.workspaceContext?.activeResource).toMatchObject(
       {
         truncated: true,

@@ -297,12 +297,29 @@ child.on("close", async (code) => {
         summary.decompositionUi?.adaptationWriting?.explicitTaskContinued !==
           true ||
         summary.decompositionUi?.adaptationWriting?.creationReviewed !== true ||
+        summary.decompositionUi?.adaptationWriting?.polishKeptDraft !== true ||
+        summary.decompositionUi?.adaptationWriting?.editorSelectionReturned !== true ||
+        summary.decompositionUi?.adaptationWriting?.editedDraftAdopted !== true ||
+        summary.decompositionUi?.adaptationWriting?.inDraftingConversation !== true ||
         summary.decompositionUi?.adaptationWriting?.rejectionPreserved !==
           true ||
         summary.decompositionUi?.adaptationWriting?.editSaved !== true ||
         summary.decompositionUi?.adaptationReopen?.reopenedAndContinued !==
           true ||
-        summary.decompositionUi?.adaptationReopen?.originalPreserved !== true
+        summary.decompositionUi?.adaptationReopen?.originalPreserved !== true ||
+        summary.decompositionUi?.writingEntries?.short !== true ||
+        summary.decompositionUi?.writingEntries?.originalScreenplay !== true ||
+        summary.decompositionUi?.writingEntries?.oldScriptReference !== true ||
+        summary.decompositionUi?.writingEntries?.treeToFusion !== true ||
+        summary.decompositionUi?.writingEntries?.outlineShortcuts !== true ||
+        summary.decompositionUi?.writingEntries?.originalEventSaved !== true ||
+        summary.decompositionUi?.writingEntries?.distinctDividers !== true ||
+        summary.decompositionUi?.writingEntries?.linkedEpisodeOpened !== true ||
+        summary.decompositionUi?.writingEntries?.returns !== 5 ||
+        summary.decompositionUi?.writingEntries?.roleDraftsRestored !== true ||
+        summary.decompositionUi?.writingEntries?.scopedDraftReturned !== true ||
+        summary.decompositionUi?.writingEntries?.continuationDraft !== 3 ||
+        summary.decompositionUi?.writingEntries?.noNewScript !== true
       )
         throw new Error("Decomposition UI smoke incomplete.");
       console.log(

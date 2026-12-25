@@ -245,8 +245,8 @@
       "source": "drama-skills",
       "sourcePath": "skills/short-drama-develop/references/episode-design.md",
       "sha256": "627af4a28539a04a62ede57b9fb8472490a1e8f1fd7b8b54a33b23e7527c3c29",
-      "adaptation": "Rewritten screenplay-only episode design; removed upstream file/tool protocols, production rhythm fields and fixed numeric recommendations; retained state/causality method",
-      "adaptedSha256": "e8d99ed18410d326d0558679231090d6d6f5febf9727de16f124e8bbe3a4a673"
+      "adaptation": "Rewritten screenplay-only episode design; removed upstream file/tool protocols, production rhythm fields and fixed numeric recommendations; retained state/causality method; clarified commercial cuts and downstream dependencies, optional planning fields",
+      "adaptedSha256": "20a086a2513805f71e072864e2bf4bc9085dcaf9ffbfe2d8c7509607660f4c4a"
     },
     {
       "bundle": "maomao-drama-story-design",
@@ -254,8 +254,8 @@
       "source": "drama-skills",
       "sourcePath": "skills/short-drama-develop/references/adaptation-craft.md",
       "sha256": "89fba935b04e70a5040b555c1e1f8e36f5ddba2433919d204570df1a4ee49201",
-      "adaptation": "Adapted source mapping, compression, causal compensation and addition tracking; removed production stages, upstream paths and OS/VO conventions; project format takes precedence; added project-specific beat/carrier handoff, information density and source-boundary guidance; default fidelity and original dialogue preservation, structural compression/reordering only within explicit user scope; named OS inner voice without an on-screen-only restriction; clarified emotion-first beat design, clear-source fidelity, context-based clarification and the scope of explicitly authorized changes; replaced role handoffs with single-agent stages and retained author decisions for changes to facts or relationships",
-      "adaptedSha256": "1399974c4e4781c378715fc439e01ebc91920e894f8c845bc791b605b0d0877e"
+      "adaptation": "Adapted source mapping and causal compensation to author-led commercial adaptations: analyze the source, plan from selected events, track dependencies when merging or reordering, preserve locked facts and distinguish proposed additions. Retained MIT attribution and project-specific action, dialogue and OS/VO guidance.",
+      "adaptedSha256": "f5a68918f27bb6bcb4110c061c3b173c6db5bdf6f849c7c6801186771b3fab37"
     },
     {
       "bundle": "maomao-drama-story-design",
@@ -272,8 +272,8 @@
       "source": "short-drama-factory",
       "sourcePath": "references/script-doctor-protocol.md",
       "sha256": "c79436902c55e8beebf59f227a5e3689d1ad7ee35953e2c192c9d3db8ffd35c2",
-      "adaptation": "Adapted evidence cards, independent review/repair, scope/coverage and regression checks; removed platform numeric gates and script dependencies",
-      "adaptedSha256": "a980a58b9e08cd7b134fb2d3daf62782bff336834b64526df6befbc7b6c34b4a"
+      "adaptation": "Adapted evidence cards, independent review/repair, scope/coverage and regression checks; removed platform numeric gates and script dependencies; focused reviews on the requested version and scope without automatic re-review",
+      "adaptedSha256": "ed3c864033353e6d252282f6eafd16fd6f1c8835090290076381b8b86bd291e0"
     },
     {
       "bundle": "maomao-drama-quality-review",

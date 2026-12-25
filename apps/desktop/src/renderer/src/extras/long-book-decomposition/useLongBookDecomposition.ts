@@ -98,14 +98,22 @@ export function useLongBookDecomposition(options: {
         const [catalog,longs]=await Promise.all([api().catalog.index(),api().long.list()]);
         return [...catalog.books.filter(b=>b.bookType==="short").map(b=>({id:b.id,title:b.title,kind:"short" as const})),...longs.books.map(b=>({id:b.id,title:b.title,kind:"long" as const}))];
       },
-      async selectBook(book:{id:string;kind:"short"|"long";title:string}){
-        if(closed()||importLocked.value)return false;
-        const {readAdaptationBook}=await import("./readAdaptationBook");
-        const text=await readAdaptationBook(api(),book,closed);
-        if(closed()||importLocked.value)return false;
-        return picker.chooseSource("txt",{name:book.title,text});
+      async selectBook(book: {
+        id: string;
+        kind: "short" | "long";
+        title: string;
+      }) {
+        if (closed() || importLocked.value) return false;
+        const { readAdaptationBook } = await import("./readAdaptationBook");
+        const text = await readAdaptationBook(api(), book, closed);
+        if (closed() || importLocked.value) return false;
+        return picker.chooseSource("txt", {
+          name: book.title.slice(0, 256),
+          text,
+          origin: { id: book.id, kind: book.kind }
+        });
       },
-      accept(light=false) {
+      accept(light = false) {
         if (closed() || importLocked.value || !picker.source.value)
           return false;
         sources.source.value = picker.source.value;

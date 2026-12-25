@@ -7,13 +7,13 @@ export default {
   versionHistoryDescription:
     "每轮对话修改的文件各保存一个版本，可在编辑器查看与回退。版本只保存在本机，不参与双端同步。",
 
-  permissions: "权限",
+  permissions: "资料库写入权限",
   approvalLabel: "智能体默认审批方式",
   requestApproval: "请求批准",
-  requestApprovalDescription: "智能体修改或写入正文前，需要由你确认。",
+  requestApprovalDescription:
+    "资料库修改前需要确认。小说、剧本和剧情规划始终由你确认。",
   autoApproval: "替我审批",
-  autoApprovalDescription:
-    "智能体产生写入后立即自动批准，并在后台串行保存。自动审批可能会出错。",
+  autoApprovalDescription: "仅对资料库修改自动批准，不自动采用作品草稿。",
   general: "常规",
   diagnostics: "诊断",
   exportDiagnostics: "AI 运行日志",

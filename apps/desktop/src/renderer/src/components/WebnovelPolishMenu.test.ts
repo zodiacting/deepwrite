@@ -78,6 +78,12 @@ function mount(props = {}) {
   return { ...view, trigger, wrapper, menu, capture, action };
 }
 describe("manuscript polish menu", () => {
+  it("uses a screenplay label without changing the novel menu", () => {
+    expect(mount({ screenplay: true }).trigger().props["aria-label"]).toBe(
+      "剧本精修"
+    );
+    expect(mount().trigger().props["aria-label"]).toBe("网文精修");
+  });
   it("captures the editor selection and prevents focus theft before opening all five actions", async () => {
     const view = mount();
     const preventDefault = vi.fn();

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { outlineRows } from "./plotFusionTree";
 import PopupSelect from "../../components/PopupSelect.vue";
 import { computed } from "vue";
 import type { BookPlotFusionState } from "@maomaoxiezuo/contracts/renderer";
@@ -9,20 +10,66 @@ export interface PlotFusionWorkflowAction {
   prompt: string;
   role: Exclude<LongConversationRole, "auto">;
   fullTree: boolean;
+  focusedNodeIds?: string[];
 }
 
 const t = createScopedTranslator("components.bookPlotFusion");
 const props = defineProps<{ state: BookPlotFusionState | null }>();
 const emit = defineEmits<{ prompt: [action: PlotFusionWorkflowAction] }>();
+// A planning link is a navigation hint, not proof the scene has been written.
+// Never infer a chapter number or a timeline from the last linked node.
+const continuation = computed(() => {
+  const state = props.state;
+  if (!state) return;
+  const active = outlineRows(state.tree).filter(
+    ({ node }) => node.enabled && node.relation !== "reference"
+  );
+  const unlinked = active.filter(
+    ({ node }) =>
+      !node.targetLinks.some(
+        (link) =>
+          link.relation !== "style" &&
+          link.relation !== "contrast" &&
+          (link.kind === "long_outline" ||
+            link.kind === "long_arc" ||
+            link.kind === "long_chapter_card" ||
+            link.kind === "catalog_plot_card" ||
+            (link.kind === "catalog_stage_doc" &&
+              ["outline", "plot_design", "plot_refine"].includes(
+                link.targetId
+              )))
+      )
+  );
+  if (!unlinked.length || unlinked.length === active.length) return;
+  const names = unlinked
+    .slice(0, 6)
+    .map(
+      ({ node, number }) =>
+        `${number} ${state.blocks[node.blockId]?.title.slice(0, 50) ?? ""}`
+    )
+    .join(" · ");
+  return {
+    ids: unlinked.map(({ node }) => node.nodeId),
+    names: names + (unlinked.length > 6 ? " …" : "")
+  };
+});
 const actions = computed<
   Array<PlotFusionWorkflowAction & { label: string; key: string }>
 >(() => [
   {
-    label: t("quickOutline"),
+    label: continuation.value
+      ? t("quickContinue", { count: continuation.value.ids.length })
+      : t("quickOutline"),
     key: "quickOutline",
-    prompt: t("promptOutline"),
+    prompt: continuation.value
+      ? t("promptContinue", {
+          count: continuation.value.ids.length,
+          events: continuation.value.names
+        })
+      : t("promptOutline"),
     role: "planning",
-    fullTree: true
+    fullTree: !continuation.value,
+    ...(continuation.value ? { focusedNodeIds: continuation.value.ids } : {})
   },
   {
     label: t("quickCharacters"),
@@ -63,7 +110,9 @@ const actions = computed<
 const more = computed(() =>
   actions.value.slice(1).map(({ label, prompt }) => ({ label, value: prompt }))
 );
-const hasTree = computed(() => Boolean(props.state?.tree.length));
+const hasTree = computed(() =>
+  Boolean(props.state?.tree.some((node) => node.enabled))
+);
 function activate(prompt: string) {
   if (!hasTree.value) return;
   const action = actions.value.find((candidate) => candidate.prompt === prompt);

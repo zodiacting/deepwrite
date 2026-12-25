@@ -92,8 +92,15 @@ describe("window startup", () => {
 
   it("cancels the timer and ignores a load rejection after the window closes", () => {
     const { window, onFailure, guard } = setup();
+    const contents = window.webContents;
     window.isDestroyed.mockReturnValue(true);
+    Object.defineProperty(window, "webContents", {
+      get() {
+        throw new Error("Object has been destroyed");
+      }
+    });
     window.emit("closed");
+    expect(contents.listenerCount("did-finish-load")).toBe(0);
     guard.fail(new Error("ERR_ABORTED"));
     vi.advanceTimersByTime(2000);
     expect(onFailure).not.toHaveBeenCalled();

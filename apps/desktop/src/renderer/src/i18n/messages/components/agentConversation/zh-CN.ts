@@ -1,4 +1,9 @@
 export default {
+  scriptPlanningHint: "分集大纲 · 人物",
+  scriptDraftingHint: "剧集 · 续写 · 修订",
+  fusionScope: "本次引用剧情树 {count} 件事件",
+  removeFusionScope: "移除引用",
+
   auto: "兼容旧会话",
   planning: "规划 / 大纲",
   drafting: "正文写作",

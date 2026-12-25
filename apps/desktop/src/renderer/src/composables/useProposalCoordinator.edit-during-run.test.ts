@@ -152,6 +152,12 @@ describe("editing a document while the agent runs", () => {
     fixture.coordinator.stageAgentEditProposal(
       mutationEvent("tool-proofread", AGENT_TEXT, revision(INITIAL_CONTENT), 1)
     );
+    expect(fixture.saveDocument).not.toHaveBeenCalled();
+    await fixture.coordinator.reviewAgentEdit({
+      runId: RUN_ID,
+      proposalId: fixture.conversation.listEditProposals(RUN_ID)[0]!.id,
+      decision: "accept"
+    });
     await fixture.coordinator.drain();
 
     const [proposal] = fixture.conversation.listEditProposals(RUN_ID);

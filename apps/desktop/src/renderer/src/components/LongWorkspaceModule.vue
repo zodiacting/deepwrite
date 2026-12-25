@@ -80,6 +80,7 @@ const props = defineProps<{
   longApi?: LongPreloadApi | undefined;
   storyBlockApi?: StoryBlockLibraryApi | undefined;
   fusionEditorSelection?: LongWorkspaceSelection | null | undefined;
+  treeVisit?: { bookId: string } | undefined;
   fusionEditorTarget?: FusionTargetOption | null | undefined;
 }>();
 
@@ -119,7 +120,6 @@ const emit = defineEmits<{
     request: UserPromptAttachment[] | ConversationMessageRewriteRequest,
     completion?: (started: boolean) => void
   ];
-  polishSend: [attachments: UserPromptAttachment[], completion: () => void];
   stop: [];
   suggestion: [value: string];
   selectModel: [modelId: string];
@@ -275,9 +275,7 @@ const polishActions = useWebnovelPolishActions({
     props.sendPreflightPending ||
     props.editorLocked ||
     !props.sendContextReady ||
-    Boolean(props.conversationController?.isBusy.value),
-  send: (attachments) =>
-    new Promise<void>((resolve) => emit("polishSend", attachments, resolve))
+    Boolean(props.conversationController?.isBusy.value)
 });
 const conversationDraft = computed({
   get: () => props.conversationController?.draft.value ?? "",
@@ -285,7 +283,7 @@ const conversationDraft = computed({
 });
 function prepareFusionPrompt(value: string): void {
   props.conversationController?.overrideNextApprovalMode("request-approval");
-  const current = conversationDraft.value.trim();
+  const current = conversationDraft.value;
   conversationDraft.value = current ? `${current}\n\n${value}` : value;
 }
 const activeStageLabel = computed(
@@ -308,8 +306,14 @@ const {
 } = usePendingEditorReferences(uiMessage);
 
 watch(
-  () => [props.book?.id, props.selection?.key] as const,
-  clearEditorReferences
+  () =>
+    [
+      props.book?.id,
+      props.selection?.key,
+      props.conversationController?.sessionId.value
+    ] as const,
+  clearEditorReferences,
+  { flush: "sync" }
 );
 
 function submitEditedMessage(
@@ -414,6 +418,9 @@ function forwardPreviewMutation(
     <BookPlotFusionWorkspace
       v-if="fusionView"
       :book="{ projectType: 'long', projectId: book.id, title: book.title }"
+      :tree-visit="treeVisit"
+      :draft-scope="conversationController?.draftFusionScope"
+      :session-id="conversationController?.sessionId.value"
       :targets="fusionTargets"
       :left-collapsed="leftCollapsed"
       :editor-open="fusionEditorOpen"
@@ -559,6 +566,7 @@ function forwardPreviewMutation(
           :submit-edited-message="submitEditedMessage"
           :can-stop="conversationController.canStop.value"
           :follow-ups="conversationController.followUps"
+          :draft-scope="conversationController.draftFusionScope"
           :runtime-available="runtimeAvailable"
           :models="conversationController.configuredModels.value"
           :selected-model-id="conversationController.selectedModelId.value"

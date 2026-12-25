@@ -16,6 +16,7 @@ import {
   stitchBriefTitle,
   readChronicleSegments
 } from "./chronicle-stitch";
+import { chronicleBrief } from "./chronicle-brief";
 import { characterBriefs, domainBriefs } from "./brief-assets";
 import {
   briefTokens,
@@ -167,33 +168,29 @@ async function registryBrief(
   };
 }
 
-async function chronicleBrief(context: BriefContext, unitId: string) {
-  const segment = context.job.chronicleSegments.find(({ id }) => id === unitId);
-  if (!segment) throw new Error("编年段不存在。");
-  const cards = (await context.cards()).filter(({ chunkId }) =>
-    segment.chunkIds.includes(chunkId)
-  );
-  const sections = chapterDigestSections(
-    cards,
-    `【${unitId} 阅读记录摘要】`,
-    true
-  );
-  return context.job.mode === "story-blocks" ? sections.slice(0, 1) : sections;
-}
-
 async function stitchBrief(
   context: BriefContext,
-  unitId: string
-): Promise<BriefSection> {
+  unitId: string,
+  budget: number
+) {
   const segments = await readChronicleSegments(
     context.job,
     context.asset,
     unitId
   );
-  return {
-    title: stitchBriefTitle,
-    lines: stitchBoundaryLines(segments).filter(Boolean)
-  };
+  const brief = [
+    stitchBriefTitle,
+    ...stitchBoundaryLines(segments).filter(Boolean)
+  ].join("\n");
+  if (briefTokens(brief) <= budget) return brief;
+  // An in-flight batch may have been budgeted before conflict and payoff
+  // excerpts were added. Preserve all original points before failing it.
+  const legacy = [
+    "【相邻编年段交界】",
+    ...stitchBoundaryLines(segments, false).filter(Boolean)
+  ].join("\n");
+  if (briefTokens(legacy) <= budget) return legacy;
+  throw new Error("缝合简报超出证据预算，无法完整提交交界内容。");
 }
 
 async function plotBrief(context: BriefContext, unitId: string) {
@@ -242,7 +239,7 @@ function stagedSection(unitId: string, draft: DecompositionAssetPart) {
             );
   return {
     title: `【${unitId} 已暂存 ${titles.length} 条】下面这些已保存在暂存区，不要重交；只提交其余条目，最后一批省略 batch_mode 完成本单元。若条目已交齐，补齐必填文字字段并提交空条目列表即可收尾，不要重新生成已暂存内容。`,
-    lines: [titles.join("、")]
+    lines: draft.kind === "chronicle" ? titles : [titles.join("、")]
   };
 }
 
@@ -264,19 +261,16 @@ export async function buildDecompositionBrief(
   }
   if (unitIds.some(isChronicleStitchUnit)) {
     if (unitIds.length !== 1) throw new Error("每次只能获取一个缝合批次。");
-    const { title, lines } = await stitchBrief(context, unitIds[0]!);
-    const content = [title, ...lines].join("\n");
-    if (briefTokens(content) > budget)
-      throw new Error("缝合简报超出证据预算，无法完整提交交界内容。");
-    return content;
+    return stitchBrief(context, unitIds[0]!, budget);
   }
   const sections: BriefSection[] = [];
   for (const id of unitIds) {
     if (id.startsWith("registry:"))
       sections.push(await registryBrief(context, id));
-    else if (id.startsWith("chronicle:"))
-      sections.push(...(await chronicleBrief(context, id)));
-    else if (id.startsWith("plot:"))
+    else if (id.startsWith("chronicle:")) {
+      if (unitIds.length !== 1)
+        throw new Error("每次只整理一个编年段，以免遗漏章节。");
+    } else if (id.startsWith("plot:"))
       sections.push(...(await plotBrief(context, id)));
     else if (id.startsWith("character"))
       sections.push(...(await characterBriefs(context, id)));
@@ -287,6 +281,8 @@ export async function buildDecompositionBrief(
     const draft = await context.draft(id);
     if (draft) sections.push(stagedSection(id, draft));
   }
+  if (unitIds[0]?.startsWith("chronicle:"))
+    return chronicleBrief(context, unitIds[0], budget, sections);
   return fitBriefSections(
     sections.filter(({ lines }) => lines.length),
     budget

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createScopedTranslator } from "../i18n";
-import { computed, ref, watch } from "vue";
+import { computed, inject, ref, watch } from "vue";
 import type { AgentEditProposal, ChatMessage } from "../types/conversation";
 import { longImpactSummary } from "../utils/longImpactSummary";
 import { useLongWorkspaceStore } from "../stores/longWorkspaceStore";
@@ -8,7 +8,10 @@ import AppIcon from "./AppIcon.vue";
 import AgentEditProposalDiff from "./AgentEditProposalDiff.vue";
 import AgentEditProposalEditor from "./AgentEditProposalEditor.vue";
 import ApprovalDiscardButton from "./ApprovalDiscardButton.vue";
-import { proposalEditBaseText } from "../utils/agentProposalEdit";
+import {
+  proposalDraftKey,
+  proposalEditBaseText
+} from "../utils/agentProposalEdit";
 import { useBookPlotFusionLocalScan } from "../composables/useBookPlotFusionLocalScan";
 import FusionLocalScanBadge from "../features/book-plot-fusion/FusionLocalScanBadge.vue";
 import {
@@ -105,7 +108,31 @@ function review(decision: "accept" | "reject", editedText?: string): void {
 
 // Edit mode: the user rewrites the agent's text on the card, then saves it.
 const editing = ref(false);
+const cacheDraft = inject(proposalDraftKey, undefined);
 const editedText = ref("");
+const hasDraft = computed(
+  () =>
+    props.proposal.status === "pending" &&
+    props.proposal.reviewDraft !== undefined &&
+    !props.remoteDevice
+);
+function edit(text: string) {
+  if (!canEdit.value) return;
+  editedText.value = text;
+  cacheDraft?.(props.proposal, text);
+}
+watch(
+  () =>
+    [
+      props.proposal.runId,
+      props.proposal.id,
+      props.proposal.generation,
+      props.proposal.proposedText
+    ] as const,
+  (next, prev) => {
+    if (next.some((value, i) => value !== prev[i])) editing.value = false;
+  }
+);
 const canEdit = computed(
   () =>
     !props.remoteDevice &&
@@ -118,7 +145,8 @@ watch(canEdit, (value) => {
 });
 
 function startEditing(): void {
-  editedText.value = props.proposal.proposedText ?? "";
+  editedText.value =
+    props.proposal.reviewDraft ?? props.proposal.proposedText ?? "";
   editing.value = true;
 }
 
@@ -241,9 +269,13 @@ function discard(): void {
 
     <AgentEditProposalEditor
       v-if="editing"
-      v-model="editedText"
+      :model-value="editedText"
+      @update:model-value="edit"
       :label="t('editProposalText', { title: proposal.title })"
     />
+    <pre v-else-if="hasDraft" class="review-draft">{{
+      proposal.reviewDraft
+    }}</pre>
     <AgentEditProposalDiff
       v-else
       :proposal="proposal"
@@ -269,7 +301,11 @@ function discard(): void {
 
     <footer v-if="showFooter" class="edit-proposal-footer">
       <span class="edit-proposal-message">{{
-        editing ? t("editHint") : proposalStatusMessage(props)
+        editing
+          ? t("editHint")
+          : hasDraft
+            ? t("notAdopted")
+            : proposalStatusMessage(props)
       }}</span>
       <div v-if="editing" class="edit-proposal-actions">
         <button
@@ -313,9 +349,9 @@ function discard(): void {
           class="edit-review-button is-accept"
           type="button"
           :disabled="proposalReviewDisabled(props, 'accept')"
-          @click="review('accept')"
+          @click="review('accept', proposal.reviewDraft)"
         >
-          {{ proposalAcceptLabel(proposal) }}
+          {{ hasDraft ? t("saveEdited") : proposalAcceptLabel(proposal) }}
         </button>
       </div>
     </footer>
@@ -323,6 +359,16 @@ function discard(): void {
 </template>
 
 <style scoped>
+.review-draft {
+  max-height: 36vh;
+  overflow: auto;
+  padding: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--surface-main);
+}
 .long-proposal-impact {
   display: grid;
   gap: 6px;

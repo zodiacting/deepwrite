@@ -1,3 +1,4 @@
+import { genreProseMethod } from "./genre-prose-method";
 import {
   allowedWritingSkill,
   applyWritingContextPolicy,
@@ -5,6 +6,7 @@ import {
   type WritingContextRole
 } from "./writing-context-policy";
 import {
+  CLOUD_SKILL_REFERENCE_DIRECTORY,
   extractGenreSuiteBlockFromAgentsMd,
   extractLegacyGenreSuiteFromAgentsMd,
   extractNarrativeModeBlockFromAgentsMd,
@@ -159,6 +161,80 @@ export function isExemplarSkill(skill: AttachedSkillSnapshot): boolean {
     skill.id.includes(":ref:exemplar-") ||
     skill.id.startsWith("cloud:maomao-webnovel-exemplars:ref:")
   );
+}
+
+// Use package identities, not display-name keywords: authors can name their own
+// methods freely. Main gives resources opaque IDs and puts the path in the title.
+function officialMethodRole(
+  skill: AttachedSkillSnapshot
+): WritingContextRole | "genre" | undefined {
+  const parent = skill.id.split(/:ref:|:part-/u, 1)[0];
+  switch (parent) {
+    case "cloud:maomao-drama-market-radar":
+    case "cloud:maomao-drama-story-design":
+      return "planning";
+    case "cloud:maomao-drama-screenplay":
+      return "drafting";
+    case "cloud:maomao-drama-quality-review":
+      return "review";
+    case "cloud:maomao-webnovel-long-market":
+    case "cloud:maomao-webnovel-long-pacing":
+    case "cloud:maomao-webnovel-short-structure":
+      return skill.id.includes(":ref:") && isGenreCraft(skill)
+        ? "genre"
+        : "planning";
+    case "cloud:maomao-webnovel-long-prose":
+    case "cloud:maomao-webnovel-short-prose": {
+      const path = `${skill.id} ${skill.title}`;
+      if (/(?:[/:])title-and-opening-templates\.md\b/u.test(path))
+        return "planning";
+      if (
+        /(?:[/:])(?:anti-ai-review(?:-short)?|reader-poison-checklist)\.md\b/u.test(
+          path
+        )
+      )
+        return "review";
+      return "drafting";
+    }
+  }
+  return undefined;
+}
+
+/** One view for discovery, preload ranking, on-demand reads and rehydration.
+ * Keep Main's complete selected snapshot separate for required-entry checks. */
+export function projectWritingSkills(
+  input: AgentRunInput,
+  role = writingContextRole(input)
+): AgentRunInput {
+  const context = input.workspaceContext;
+  if (!context?.attachedSkills?.length) return input;
+  const writing =
+    !context.libraryWorkspace &&
+    (context.scriptWorkspace ||
+      context.longWorkspace ||
+      context.shortWorkspace);
+  const attachedSkills = context.attachedSkills.flatMap((skill) => {
+    if (
+      /^cloud:maomao-(?:webnovel-(?:long|short)|shortdrama)-team(?::|$)/u.test(
+        skill.id
+      )
+    )
+      return [];
+    const method = writing && officialMethodRole(skill);
+    if (!method) return [skill];
+    if (method === "genre") {
+      if (role === "planning") return [skill];
+      if (role !== "drafting" && role !== "review") return [];
+      const content = genreProseMethod(skill.content);
+      return content ? [{ ...skill, content }] : [];
+    }
+    if (method !== (role === "local_polish" ? "drafting" : role)) return [];
+    if (skill.id.includes(":ref:")) return [skill];
+    // Main appends the entire directory. The prompt already lists visible resources.
+    const content = skill.content.split(CLOUD_SKILL_REFERENCE_DIRECTORY, 1)[0]!;
+    return [content === skill.content ? skill : { ...skill, content }];
+  });
+  return { ...input, workspaceContext: { ...context, attachedSkills } };
 }
 
 export function isDraftingPrompt(promptQuery: string): boolean {
@@ -401,7 +477,7 @@ export function selectRelevantSkillReferences(
   entries: readonly AttachedSkillSnapshot[],
   role: WritingContextRole = writingContextRole(input)
 ): AttachedSkillSnapshot[] {
-  input = applyWritingContextPolicy(input, role);
+  input = projectWritingSkills(applyWritingContextPolicy(input, role), role);
   const context = input.workspaceContext;
   const writing = context?.scriptWorkspace ?? context?.shortWorkspace;
   const long = context?.longWorkspace;

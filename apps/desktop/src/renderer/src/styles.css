@@ -175,6 +175,16 @@ ol {
   transition: grid-template-columns 180ms ease;
 }
 
+.desktop-shell.has-creation-actions {
+  box-sizing: border-box;
+  --creation-bar-height: max(40px, 2.3rem);
+  padding-top: var(--creation-bar-height);
+}
+
+.desktop-shell.has-creation-actions > .pane-resizer {
+  top: var(--creation-bar-height);
+}
+
 .workspace-surface-content {
   display: contents;
 }

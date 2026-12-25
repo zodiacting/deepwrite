@@ -9,6 +9,35 @@ import proposals from "./en-US-proposals";
 
 export default {
   scriptAdaptation: {
+    handoffPaused:
+      "The screenplay is open but the writing request was not sent. Check the Drafting conversation for pending drafts or approvals before continuing.",
+    noLink:
+      "No verified link found. You can still open older screenplays from your library.",
+    lookingUp: "Looking for related screenplays…",
+    lookupFailed:
+      "Some analysis records could not be checked. Open a listed screenplay or close and retry.",
+    toScript: "Adapt as screenplay",
+    fromNovel: "Adapt a novel",
+    plan: "Adaptation plan",
+    fusion: "Plot fusion",
+    resume: "Continue a screenplay",
+    analyze: "Analyze novel for a new screenplay",
+    choose: "Select or import a novel",
+    separate:
+      "Analyze the source before planning a separate screenplay. This script stays unchanged and unlinked.",
+    novelHint:
+      "The novel stays unchanged. Open an existing script or start with source analysis.",
+    back: "Back to {title}",
+    tools: "Screenplay tools",
+    close: "Close",
+    legacyReference: "## Earlier plan (reference only, not adopted)",
+    created:
+      "Linked screenplay created. Source discussion is not part of the outline.",
+    openPaused:
+      "The linked screenplay is saved but did not open. Reopen it from the novel’s Adapt to screenplay menu. No writing request was sent.",
+    saveFirst: "Save current changes before reading the source.",
+    actions: "Writing tools",
+
     stopBatch:
       "A batch task for this source is still running. Stop it in Adaptation and Refinement before continuing with the saved plan and manuscript.",
     teamBindingFailed:
@@ -23,8 +52,7 @@ export default {
       "Finish generation and resolve pending proposals before handing off the adaptation.",
     sourceUnavailable: "The source novel is unavailable. Reopen it first.",
     scriptTitle: "{title} · Screenplay adaptation",
-    created:
-      "Linked screenplay created. The current planning conversation is saved in Outline; continue with your screenwriting studio.",
+
     createdButOpenFailed:
       "The screenplay was created, but handoff is incomplete. Open it in Creation Space and retry team binding.",
     failed: "Adaptation handoff failed. The source novel is preserved."

@@ -234,6 +234,18 @@ it("pins the revision for saved and chronicle sources, validates IDs and bounds 
   await expect(
     reader.sliceInput({ ...slice.input, endChapterIndex: 4 })
   ).rejects.toThrow(/超出/);
+  job.units[unitId]!.status = "skipped";
+  expect(await reader.listDecompositionBlocks(job.id)).toEqual([]);
+  const historic = await reader.previewBlock({
+    sourceRef: {
+      ...ref,
+      unitId: reading,
+      pointId: `${reading}:0`,
+      startOrder: 4,
+      endOrder: 4
+    }
+  });
+  expect(historic.text).toBe(next.text);
 });
 it("pages the real long body, not its card, using only Core read commands and a stable version", async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), "pf-long-")));

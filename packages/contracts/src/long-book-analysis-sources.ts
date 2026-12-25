@@ -32,9 +32,17 @@ export type LongBookAnalysisDiagnostic = z.infer<
   typeof LongBookAnalysisDiagnosticSchema
 >;
 
+/** Navigation only. It never grants an agent access to the original book. */
+export const AdaptationOriginSchema = z
+  .object({
+    id: z.string().trim().min(1).max(512),
+    kind: z.enum(["short", "long"])
+  })
+  .strict();
 export const LongBookAnalysisSourceSchema = z
   .object({
     id: LongBookAnalysisIdSchema,
+    origin: AdaptationOriginSchema.optional(),
     revision: z.number().int().positive().optional(),
     fingerprint: z
       .string()
@@ -81,8 +89,14 @@ export type LongBookAnalysisSource = z.infer<
   typeof LongBookAnalysisSourceSchema
 >;
 
-export const AdaptationTextInputSchema=z.object({name:z.string().trim().min(1).max(256),text:z.string().trim().min(1).max(LONG_BOOK_ANALYSIS_MAX_TOTAL_CHARACTERS)}).strict();
-export type AdaptationTextInput=z.infer<typeof AdaptationTextInputSchema>;
+export const AdaptationTextInputSchema = z
+  .object({
+    origin: AdaptationOriginSchema.optional(),
+    name: z.string().trim().min(1).max(256),
+    text: z.string().trim().min(1).max(LONG_BOOK_ANALYSIS_MAX_TOTAL_CHARACTERS)
+  })
+  .strict();
+export type AdaptationTextInput = z.infer<typeof AdaptationTextInputSchema>;
 export const LongBookAnalysisSourceKindSchema = z.enum(["txt", "directory"]);
 export type LongBookAnalysisSourceKind = z.infer<
   typeof LongBookAnalysisSourceKindSchema

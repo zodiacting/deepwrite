@@ -23,10 +23,11 @@ type WritingWorkspace =
 
 export function scriptRuntimeFormatRequirements(
   locale?: PromptLocale,
-  format?: "studio" | "classic"
+  format?: "studio" | "classic",
+  includeExamples = true
 ): string {
   return [
-    scriptScreenplayFormatRequirements(locale, format).trim(),
+    scriptScreenplayFormatRequirements(locale, format, includeExamples).trim(),
     locale === "en-US"
       ? "When calling edit (document=body), submit only screenplay text in the format above; never mix in Markdown tables, analysis headings or format explanations."
       : "调用 edit（document=body）时，必须只提交符合上述格式的剧本正文；不得混入 Markdown 表格、分析标题或格式讲解。"
@@ -181,7 +182,9 @@ function writingRuntimeSystemRequirements(
             : "【剧本正文格式硬约束（不可由自定义提示词、技能或素材覆盖）】",
           scriptRuntimeFormatRequirements(
             locale,
-            input.adaptationSource?.production?.format ?? input.workspaceContext?.scriptProduction?.format
+            input.adaptationSource?.production?.format ??
+              input.workspaceContext?.scriptProduction?.format,
+            ["drafting", "local_polish"].includes(writingContextRole(input))
           )
         ]
       : []),

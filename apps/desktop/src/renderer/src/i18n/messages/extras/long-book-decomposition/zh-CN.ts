@@ -23,9 +23,9 @@ export default {
     "已预选“改编模式”和“新建长篇”，用来保存原文和拆书成果。核对通读、整合模型和预估后，点“创建拆解任务”再点“开始拆解”。开始后会消耗模型额度。",
   importScript: "进入关联剧本",
   importScriptHelp:
-    "拆书完成后点“进入关联剧本”。在“小说改编”里查看制作设置和场例，点“整书改漫剧”，检查指令后发送。",
+    "整书拆解完成后点“进入关联剧本”，再点顶部“改编方案”。轻拆完成后点“查看剧情块集”，从剧情块库开始改编。",
   importExisting:
-    "原著已在创作空间？点长篇书名旁的“…” → “改编为剧本”，不用重新拆书。",
+    "已改编过？打开原小说，点顶部“改编为剧本”，可直接继续已有剧本。",
   createGroup: "新建素材组",
   selectGroup: "选择素材组",
   mode: "拆解模式",
@@ -119,9 +119,9 @@ export default {
   storyBlocksTitle: "剧情块集名称",
   existingStoryBlocks: "选择剧情块集",
   modeHelpStoryBlocks:
-    "只通读和整理剧情块，跨段时检查缝合。更新已有集需使用同一来源版次与章节范围。",
+    "按事件整理剧情块，自动复核逐章误切和跨卷衔接。更新已有集需使用同一来源版次与章节范围。",
   storyBlocksLoadFailed: "无法读取剧情块集",
-  unitChronicleStitch: "跨段剧情缝合",
+  unitChronicleStitch: "复核剧情边界",
   storyBlocksSaved: "已保存到剧情块库",
   openStoryBlockPack: "查看剧情块集",
   modeHelpMaterials: "素材模式写入素材分组，并补齐五类长篇素材库。",

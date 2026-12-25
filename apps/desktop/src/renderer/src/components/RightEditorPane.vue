@@ -830,6 +830,7 @@ onBeforeUnmount(() => {
     @close="versionOpen = false"
   />
   <aside
+    v-show="!rightPane || !rightPaneCollapsed"
     class="editor-pane"
     :class="{
       'has-section-tabs': showSectionTabs
@@ -921,6 +922,7 @@ onBeforeUnmount(() => {
       >
         <WebnovelPolishMenu
           v-if="catalogBodyTextKind(document)"
+          :screenplay="document.workspaceType === 'script'"
           :disabled="
             editorReadOnly || saving || document.catalogContentLoaded === false
           "

@@ -30,8 +30,7 @@ export { DEFAULT_SCRIPT_SYSTEM_PROMPT } from "./writing-agent-prompts";
 export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS =
   STUDIO_DRAMA_BODY_REQUIREMENTS;
 
-/** English counterpart of {@link SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS}. */
-export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN = `All new screenplay pages must use the Chinese studio layout below, regardless of UI language:
+const STUDIO_FORMAT_RULES_EN = `All new screenplay pages must use the Chinese studio layout below, regardless of UI language:
 - Put 第1集 on its own line, then scene headings in the form 场1-1 夜 内 地点, with consecutive scene numbers.
 - Put 人物：甲 乙 immediately below each scene heading, using space-separated names.
 - Put visible action and reactions on their own lines beginning with △. Legacy ▲ may be read but new output must use △.
@@ -39,7 +38,10 @@ export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN = `All new screenplay page
 - Use named 人物（OS）：... for inner voice and 【VO】人物：... for off-screen voice. Identify the source of phone, system and broadcast voices.
 - Use subtitles, sound and flashback markers only when needed, and make flashback return locations clear.
 - End on a playable action or line showing danger, reveal, unfinished choice or relationship movement. Do not add a routine end marker to studio pages.
-- A complete episode means all agreed scenes, actions and dialogue, not an outline, placeholder or abbreviated sample.
+- A complete episode means all agreed scenes, actions and dialogue, not an outline, placeholder or abbreviated sample.`;
+
+/** English counterpart of {@link SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS}. */
+export const SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN = `${STUDIO_FORMAT_RULES_EN}
 - The full episode reference below teaches layout and density only. Never copy its names, setting, props, events, dialogue or distinctive wording.
 `;
 
@@ -48,11 +50,22 @@ Episode writing, local dialogue edits and reviews keep their authorized scope; d
 
 export function scriptScreenplayFormatRequirements(
   locale: PromptLocale | undefined,
-  format: "studio" | "classic" = "studio"
+  format: "studio" | "classic" = "studio",
+  includeExamples = true
 ): string {
+  const scope =
+    locale === "en-US" ? AI_DRAMA_DELIVERY_SCOPE_EN : AI_DRAMA_DELIVERY_SCOPE;
+  if (format === "studio" && !includeExamples) {
+    return [
+      scope,
+      locale === "en-US"
+        ? STUDIO_FORMAT_RULES_EN
+        : STUDIO_DRAMA_BODY_REQUIREMENTS
+    ].join("\n");
+  }
   if (format === "studio")
     return [
-      locale === "en-US" ? AI_DRAMA_DELIVERY_SCOPE_EN : AI_DRAMA_DELIVERY_SCOPE,
+      scope,
       locale === "en-US"
         ? SCRIPT_SCREENPLAY_FORMAT_REQUIREMENTS_EN
         : STUDIO_DRAMA_BODY_REQUIREMENTS,
@@ -69,13 +82,17 @@ export function scriptScreenplayFormatRequirements(
       ...STUDIO_SCENE_EXAMPLES.map(({ body }) => `\n${body}\n`)
     ].join("\n");
   return [
-    locale === "en-US" ? AI_DRAMA_DELIVERY_SCOPE_EN : AI_DRAMA_DELIVERY_SCOPE,
+    scope,
     locale === "en-US"
       ? "Legacy classic layout only. Use 第一集, 1-1 地点 日 内, 出场人物：甲，乙 and (本集完). Do not use this layout for new output unless the existing manuscript is already classic or the user explicitly requests it."
       : CLASSIC_DRAMA_BODY_REQUIREMENTS,
-    locale === "en-US"
-      ? SCREENPLAY_DELIVERY_EXAMPLE_EN
-      : `${SCREENPLAY_DELIVERY_EXAMPLE}`
+    ...(includeExamples
+      ? [
+          locale === "en-US"
+            ? SCREENPLAY_DELIVERY_EXAMPLE_EN
+            : SCREENPLAY_DELIVERY_EXAMPLE
+        ]
+      : [])
   ].join("\n");
 }
 

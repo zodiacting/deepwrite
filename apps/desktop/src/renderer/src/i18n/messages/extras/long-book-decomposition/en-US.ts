@@ -24,9 +24,9 @@ export default {
     "Adaptation and a new novel are preselected to store the original and analysis. Check both models and the estimate. Create the task, then start decomposition to use model quota.",
   importScript: "Open the linked screenplay",
   importScriptHelp:
-    "After analysis, open the linked screenplay. Review production settings and examples, then prepare and send the whole-book adaptation prompt.",
+    "After full analysis, open the linked screenplay and choose Adaptation plan at the top. For a light analysis, open the story block pack to adapt it.",
   importExisting:
-    "Already have the novel in your workspace? Open its … menu and choose Adapt to screenplay, without repeating analysis.",
+    "Already adapted this novel? Open it and choose Adapt to screenplay at the top to resume a linked script.",
   createGroup: "Create material group",
   selectGroup: "Select material group",
   mode: "Mode",
@@ -122,9 +122,9 @@ export default {
   storyBlocksTitle: "Story block pack name",
   existingStoryBlocks: "Choose a story block pack",
   modeHelpStoryBlocks:
-    "Read and organize story blocks, stitching across segment boundaries when needed. Updating a pack requires the same source revision and chapter range.",
+    "Group by event and check for splits across chapters and volumes. Updating a pack requires the same source revision and chapter range.",
   storyBlocksLoadFailed: "Could not load story block packs",
-  unitChronicleStitch: "Stitch story blocks across segments",
+  unitChronicleStitch: "Review event boundaries",
   storyBlocksSaved: "Saved to the story block library",
   openStoryBlockPack: "View story block pack",
   modeHelpMaterials:

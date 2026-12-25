@@ -1,10 +1,13 @@
 export default {
+  original: "Original screenplay",
+  planEpisodes: "Plan episodes",
+  batchDrafting: "Set up a batch in Drafting",
   batchCount: "Episodes",
   batchStart: "Start batch",
   batchStop: "Stop after this turn",
   batchRunning: "Processing episode {episode} of {end}",
   batchHelp:
-    "Each episode uses model quota and the current approval settings. Stop the current turn at the composer.",
+    "Each episode uses model quota. The next starts only after you approve and save the current episode. Stop this turn in the composer.",
   batchStopped: "Batch stopped. Check this turn and its proposals.",
   batchEvidence:
     "Saved scope or approvals changed. Check the plan, order, pages and end states.",
@@ -20,6 +23,7 @@ export default {
   mode: "Production mode",
   strategy: "Adaptation scope",
   format: "Script layout",
+  originalAuto: "Based on this work",
   auto: "Recommend from source",
   motion: "AI motion comic",
   narrated: "Narrated comic",

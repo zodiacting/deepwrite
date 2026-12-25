@@ -91,6 +91,8 @@ function controllerFixture() {
   });
   const stopGeneration = vi.fn(async () => true);
   const controller = {
+    conversationRole: ref("auto"),
+    history: ref([]),
     sessionId,
     draft,
     messages,
@@ -225,6 +227,116 @@ afterEach(() => {
 });
 
 describe("useShortConversationCoordinator", () => {
+  it.each(["short", "script"] as const)(
+    "uses a separate %s planning session and never sends a workflow draft",
+    async (workspaceType) => {
+      const h = createHarness();
+      h.activeDocument.value = workspaceDocument({ workspaceType });
+      const scope = vi.fn(() => true);
+      const { controller } = h.conversation;
+      await h.coordinator.prepareWorkflowPrompt({
+        prompt: "续写大纲",
+        role: "planning",
+        prepareScope: scope
+      });
+      expect(controller.conversationRole.value).toBe("planning");
+      expect(controller.draft.value).toBe("续写大纲");
+      expect(scope).toHaveBeenCalledOnce();
+      await h.coordinator.prepareWorkflowPrompt({
+        prompt: "另一个请求",
+        role: "planning",
+        prepareScope: scope
+      });
+      expect(scope).toHaveBeenCalledOnce();
+      expect(controller.draft.value).toBe("续写大纲");
+      expect(h.notifications.info).toHaveBeenCalled();
+      expect(controller.sendMessage).not.toHaveBeenCalled();
+      await h.coordinator.dispose();
+    }
+  );
+
+  it("restores an existing role without overwriting its draft or taking a stale scope", async () => {
+    const h = createHarness();
+    const { controller } = h.conversation;
+    Object.assign(controller, {
+      history: ref([{ sessionId: "known", conversationRole: "drafting" }])
+    });
+    h.conversation.selectConversation.mockImplementation((id) => {
+      controller.sessionId.value = id;
+      controller.conversationRole.value = "drafting";
+      controller.draft.value = "作者的正文";
+      return true;
+    });
+    const scope = vi.fn(() => true);
+    await h.coordinator.prepareWorkflowPrompt({
+      prompt: "别合并我",
+      role: "drafting",
+      prepareScope: scope,
+      appendToActiveDraft: true
+    });
+    expect(h.conversation.selectConversation).toHaveBeenCalledWith("known");
+    expect(controller.draft.value).toBe("作者的正文");
+    expect(scope).not.toHaveBeenCalled();
+    expect(controller.newConversation).not.toHaveBeenCalled();
+    controller.draft.value = "";
+    await h.coordinator.prepareWorkflowPrompt({
+      prompt: "过时请求",
+      role: "drafting",
+      prepareScope: () => false
+    });
+    expect(controller.draft.value).toBe("");
+    await h.coordinator.dispose();
+  });
+
+  it("does not relabel legacy history when busy, vetoed, or outside a writing book", async () => {
+    const h = createHarness();
+    const { controller } = h.conversation;
+    h.options.edits.acceptingWorkspaceIds.value.add("book-one");
+    expect(await h.coordinator.openRoleConversation("planning")).toBe(false);
+    h.options.edits.acceptingWorkspaceIds.value.clear();
+    h.conversation.isBusy.value = true;
+    expect(await h.coordinator.openRoleConversation("drafting")).toBe(false);
+    h.conversation.isBusy.value = false;
+    h.conversation.newConversation.mockImplementationOnce(() => {});
+    expect(await h.coordinator.openRoleConversation("drafting")).toBe(false);
+    h.activeDocument.value = workspaceDocument({ domain: "material" });
+    expect(await h.coordinator.openRoleConversation("planning")).toBe(false);
+    expect(controller.conversationRole.value).toBe("auto");
+    expect(controller.draft.value).toBe("请继续写");
+    await h.coordinator.dispose();
+  });
+
+  it("does not carry quoted manuscript text into another book or chat; restores on return", async () => {
+    const h = createHarness();
+    const refs = h.options.resource.pendingEditorReferences;
+    refs.value = [
+      {
+        id: "q",
+        resourceId: "one",
+        documentId: "file",
+        documentTitle: "A",
+        documentPath: [],
+        text: "甲的私稿",
+        start: 0,
+        end: 4,
+        startLine: 1,
+        endLine: 1,
+        label: "A"
+      }
+    ];
+    h.activeDocument.value = workspaceDocument({
+      workspaceType: "script",
+      workspaceId: "book-two"
+    });
+    expect(refs.value).toEqual([]);
+    h.activeDocument.value = workspaceDocument();
+    expect(refs.value[0]?.text).toBe("甲的私稿");
+    h.conversation.sessionId.value = "session-two";
+    expect(refs.value).toEqual([]);
+    h.conversation.sessionId.value = "session-one";
+    expect(refs.value[0]?.text).toBe("甲的私稿");
+    await h.coordinator.dispose();
+  });
   it.each(["short", "script", "material", "skill"] as const)(
     "lists the four selected cloud skills in %s and reacts to deselection and session changes",
     (kind) => {

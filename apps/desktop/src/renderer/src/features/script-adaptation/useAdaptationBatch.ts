@@ -1,5 +1,8 @@
 import { computed, onScopeDispose, ref, watch } from "vue";
-import type { AdaptationGuideBook } from "@maomaoxiezuo/contracts/renderer";
+import {
+  scriptEpisodeOffset,
+  type AdaptationGuideBook
+} from "@maomaoxiezuo/contracts/renderer";
 import type { AgentConversationController } from "../../composables/useAgentConversation";
 import { checkScreenplay } from "./screenplayCheck";
 import { adaptationGuideT as t } from "./labels";
@@ -104,6 +107,7 @@ export function useAdaptationBatch(ports: Ports) {
   const safe = () => {
     const c = ports.controller;
     return (
+      c.conversationRole.value === "drafting" &&
       !ports.dirty &&
       !(c.draft?.value ?? "").trim() &&
       !(c.followUps?.items.value.length ?? 0) &&
@@ -157,12 +161,13 @@ export function useAdaptationBatch(ports: Ports) {
       controller === ports.controller &&
       initial === identity() &&
       safe();
+    const offset = scriptEpisodeOffset(ports.book.draft.sections);
     const saved = ports.book.draft.sections.filter(
       (s) => s.body.contentBytes
     ).length;
     end.value = saved + count;
     async function verify(book: Book, n: number) {
-      const section = book.draft.sections[n - 1];
+      const section = book.draft.sections[offset + n - 1];
       if (!section?.body.contentBytes) throw new BatchPause(t("batchEvidence"));
       const body = await ports.readSaved(book, section.body.id);
       const report = checkScreenplay(body);
@@ -179,9 +184,9 @@ export function useAdaptationBatch(ports: Ports) {
     try {
       episode.value = saved + 1;
       if (
-        end.value > 500 ||
+        end.value + offset > 500 ||
         ports.book.draft.sections
-          .slice(0, saved)
+          .slice(offset, offset + saved)
           .some((s) => !s.body.contentBytes)
       )
         throw new BatchPause(t("batchEvidence"));
@@ -206,8 +211,11 @@ export function useAdaptationBatch(ports: Ports) {
         if (!valid()) return;
         const after = episodeStamps(ports.book);
         if (
-          after.length !== Math.max(before.length, n) ||
-          before.some((stamp, i) => i !== n - 1 && stamp !== after[i]) ||
+          scriptEpisodeOffset(ports.book.draft.sections) !== offset ||
+          after.length !== Math.max(before.length, offset + n) ||
+          before.some(
+            (stamp, i) => i !== offset + n - 1 && stamp !== after[i]
+          ) ||
           ports.book.projectRevision === revision
         )
           throw new BatchPause(t("batchEvidence"));

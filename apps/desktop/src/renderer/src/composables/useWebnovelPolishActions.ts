@@ -1,5 +1,4 @@
 import { ref } from "vue";
-import type { UserPromptAttachment } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
 import { uiMessage } from "../ui-feedback";
 import { formatError } from "../i18n/errors";
@@ -12,7 +11,6 @@ export interface WebnovelPolishActionOptions {
   book(): WritableBook | null;
   controller(): AgentConversationController | null;
   busy(): boolean;
-  send(attachments: UserPromptAttachment[]): Promise<unknown>;
 }
 
 export function useWebnovelPolishActions(options: WebnovelPolishActionOptions) {
@@ -25,11 +23,28 @@ export function useWebnovelPolishActions(options: WebnovelPolishActionOptions) {
       return;
     }
     const controller = options.controller();
+    const session = controller?.sessionId.value;
+    const role = controller?.conversationRole.value;
+    const isCurrent = () => {
+      const live = options.book();
+      return (
+        live?.id === book.id &&
+        live.workspaceType === book.workspaceType &&
+        options.controller() === controller &&
+        controller?.sessionId.value === session &&
+        controller?.conversationRole.value === role &&
+        request.isCurrent()
+      );
+    };
     pending.value = true;
     try {
       const { executeWebnovelPolishAction } =
         await import("./webnovelPolishExecution");
-      await executeWebnovelPolishAction(options, request, book, controller);
+      if (!isCurrent()) {
+        uiMessage.info(t("selectionChanged"));
+        return;
+      }
+      await executeWebnovelPolishAction(request, book, controller, isCurrent);
     } catch (error) {
       uiMessage.error(formatError(error, t("failed")));
     } finally {

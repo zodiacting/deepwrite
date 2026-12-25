@@ -197,6 +197,12 @@ try {
     events.some((event) => event.type === "flush" && event.ok === true)
   );
   assert.ok(!events.some((event) => event.type === "flush" && !event.ok));
+  assert.ok(!events.some((event) => event.type === "main-exception"));
+  assert.ok(
+    events.some(
+      (event) => event.type === "flush-result" && event.status === "accepted"
+    )
+  );
   assert.ok(
     !events.some(
       (event) =>

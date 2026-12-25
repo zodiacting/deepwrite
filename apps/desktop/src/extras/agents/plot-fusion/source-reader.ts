@@ -225,7 +225,11 @@ export class PlotFusionSourceReader {
     };
   }
   async listDecompositionBlocks(jobId: string) {
-    return decompositionBlocks(this.core, await this.core.job(jobId));
+    const job = await this.core.job(jobId);
+    if (!job.storyBlockPackId) return decompositionBlocks(this.core, job);
+    // Use the same stitched ranges, revisions and block IDs as the library.
+    const catalog = await listPackBlocks(this.core, job.storyBlockPackId, job);
+    return catalog.blocks ?? [];
   }
   async sliceInput(input: PlotFusionSliceTaskInput) {
     const {

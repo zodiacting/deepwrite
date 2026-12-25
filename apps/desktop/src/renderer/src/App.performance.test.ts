@@ -5,7 +5,6 @@ import catalogLoaderSource from "./composables/useCatalogDocumentLoader.ts?raw";
 import catalogProjectionSource from "./composables/useCatalogWorkspaceProjectionCoordinator.ts?raw";
 import libraryTransactionsSource from "./composables/useCatalogLibraryTransactionsCoordinator.ts?raw";
 import lifecycleSource from "./composables/useWorkspaceLifecycleCoordinator.ts?raw";
-import layoutStoreSource from "./stores/layoutStore.ts?raw";
 import lazyLongBookLifecycleSource from "./composables/useLazyLongBookLifecycleCoordinator.ts?raw";
 import lazyLongStructureTransactionsSource from "./composables/useLazyLongStructureTransactionsCoordinator.ts?raw";
 import lazyShortBookLifecycleSource from "./composables/useLazyShortBookLifecycleCoordinator.ts?raw";
@@ -278,8 +277,11 @@ describe("App performance boundaries", () => {
     expect(source).toContain(
       "const writingEditorViewModel = computed(() => ({"
     );
-    expect(layoutStoreSource).toContain(
-      "const writingRightPaneViewModel = computed(() => ({"
+    expect(writingWorkspaceSource).toContain(
+      "const rightPane = computed(() => ({ collapsed: props.rightCollapsed }))"
+    );
+    expect(writingWorkspaceSource).toContain(
+      ':right-pane-collapsed="rightPane.collapsed"'
     );
     expect(source).toContain(':conversation-controller="activeConversation"');
     expect(source).toContain(':editor="writingEditorViewModel"');

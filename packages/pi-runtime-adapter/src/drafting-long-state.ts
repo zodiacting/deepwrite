@@ -4,6 +4,7 @@ import {
   type LongForeshadowingBeat
 } from "@maomaoxiezuo/contracts";
 import { optional } from "./drafting-context-preview";
+import { orderedLongChapterCards } from "./long-agent-tools/chapter-ordering";
 
 /** Preview budgets use UTF-16 length too, matching the outer prompt renderer. */
 function clip(text: string, cap: number): string {
@@ -21,9 +22,13 @@ type ReadState = (
   maxCharacters: number
 ) => Promise<{ content: string }>;
 
-function latestBatchCheckpoint(index: Index) {
+function latestBatchCheckpoint(index: Index, visible: ReadonlySet<string>) {
   const commit = [...index.ledger.commits]
-    .filter(({ mode }) => mode === "text_files_batch")
+    .filter(
+      (item) =>
+        item.mode === "text_files_batch" &&
+        visible.has(item.checkpointChapterCardId ?? item.chapterCardId)
+    )
     .sort((left, right) => right.sequence - left.sequence)[0];
   if (!commit) return undefined;
   const chapterId = commit.checkpointChapterCardId ?? commit.chapterCardId;
@@ -65,8 +70,13 @@ export async function draftingLongState(
   )
     return "";
   const en = locale === "en-US";
-  const chapter = index.plot.chapterCards.find(({ id }) => id === chapterId);
+  const ordered = orderedLongChapterCards(index);
+  const position = ordered.findIndex(({ id }) => id === chapterId);
+  const chapter = ordered[position];
   if (!chapter) return "";
+  // A later ledger projection cannot reconstruct overwritten earlier facts.
+  // Omit those rows instead of importing the future or inventing old values.
+  const visible = new Set(ordered.slice(0, position + 1).map(({ id }) => id));
   const matches = (text: string) =>
     index.characters.filter((character) =>
       [character.name, ...character.aliases].some(
@@ -95,9 +105,15 @@ export async function draftingLongState(
     )
     .slice(0, 3);
   const projection = index.ledger.projection;
-  const batchCheckpoint = latestBatchCheckpoint(index);
+  const handoff =
+    projection.latestHandoff &&
+    visible.has(projection.latestHandoff.chapterCardId)
+      ? projection.latestHandoff
+      : undefined;
+  const batchCheckpoint = latestBatchCheckpoint(index, visible);
   const batchCheckpointState =
-    batchCheckpoint && shouldReadBatchCheckpoint(index, batchCheckpoint)
+    batchCheckpoint &&
+    (!handoff || shouldReadBatchCheckpoint(index, batchCheckpoint))
       ? await optional(async () => {
           const [handoff, characterState] = await Promise.all([
             read(batchCheckpoint.chapter.handoff.id, 0, 420),
@@ -109,13 +125,23 @@ export async function draftingLongState(
           };
         })
       : undefined;
-  const facts = new Map(projection.facts.map((fact) => [fact.factId, fact]));
+  const facts = new Map(
+    projection.facts
+      .filter((fact) => visible.has(fact.sourceChapterCardId))
+      .map((fact) => [fact.factId, fact])
+  );
+  const knowledge = projection.knowledge.filter((entry) =>
+    visible.has(entry.sourceChapterCardId)
+  );
   const characterCards = await Promise.all(
     characters.map(async (character) => {
-      const latest = latestCommittedContinuityChapter(index, (entry) =>
-        entry.characterContinuity.some(
-          ({ characterId }) => characterId === character.id
-        )
+      const latest = latestCommittedContinuityChapter(
+        index,
+        (entry) =>
+          visible.has(entry.chapterCardId) &&
+          entry.characterContinuity.some(
+            ({ characterId }) => characterId === character.id
+          )
       )?.characterContinuity.find(
         ({ characterId }) => characterId === character.id
       );
@@ -123,7 +149,7 @@ export async function draftingLongState(
         ? await optional(() => read(latest.currentState.id, 0, 280))
         : undefined;
       const relatedFacts = new Set(
-        projection.knowledge
+        knowledge
           .filter(
             (entry) =>
               entry.audienceType === "character" &&
@@ -131,9 +157,9 @@ export async function draftingLongState(
           )
           .map(({ factId }) => factId)
       );
-      for (const fact of projection.facts)
+      for (const fact of facts.values())
         if (fact.subjectId === character.id) relatedFacts.add(fact.factId);
-      const boundaries = projection.knowledge
+      const boundaries = knowledge
         .filter(
           (entry) =>
             (entry.audienceType === "character" &&
@@ -202,7 +228,6 @@ export async function draftingLongState(
       ({ thread, next }) =>
         `- ${line(thread.title, 28)}: ${line(thread.coreQuestion, 42)}${next ? `; ${next.type}: ${line(next.note, 40)}` : ""}`
     );
-  const handoff = projection.latestHandoff;
   // Constraints precede the summary so a long recap cannot crowd them out.
   const carry = batchCheckpointState
     ? clip(
@@ -241,6 +266,13 @@ export async function draftingLongState(
   const heading = en
     ? "[Scene State Card (Character States / Knowledge Boundaries / Pending Foreshadowing)]"
     : "【本章现场状态卡（人物状态 / 知情边界 / 待推进伏笔）】";
+  const asOf = index.chapters.some(
+    (entry) => entry.chapterCardId === chapterId && entry.commitId
+  )
+    ? en
+      ? "Through the end of this chapter, not the opening scene."
+      : "最晚到本章结尾，不代表开场时已知。"
+    : "";
   const pending = threads.length
     ? `${en ? "Pending / Due Foreshadowing" : "待推进伏笔"}\n${threads.join("\n")}`
     : "";
@@ -252,7 +284,7 @@ export async function draftingLongState(
       ? "Active Characters / Knowledge Boundaries"
       : "出场人物 / 知情边界"
     : "";
-  const fixed = [heading, stateHeading, pending, handoffText]
+  const fixed = [heading, asOf, stateHeading, pending, handoffText]
     .filter(Boolean)
     .join("\n\n");
   const perCharacter = Math.floor(
@@ -281,7 +313,7 @@ export async function draftingLongState(
     );
   });
   return clip(
-    [heading, stateHeading, ...states, pending, handoffText]
+    [heading, asOf, stateHeading, ...states, pending, handoffText]
       .filter(Boolean)
       .join("\n\n"),
     1500

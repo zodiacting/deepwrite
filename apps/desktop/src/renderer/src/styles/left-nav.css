@@ -12,11 +12,15 @@
 }
 
 /* Mac: keep a blank strip for traffic lights; brand sits on the next row. */
-html[data-platform="darwin"] .left-sidebar {
+html[data-platform="darwin"]
+  .desktop-shell:not(.has-creation-actions)
+  .left-sidebar {
   grid-template-rows: 36px 48px auto minmax(0, 1fr) 58px;
 }
 
-html[data-platform="darwin"] .left-sidebar::before {
+html[data-platform="darwin"]
+  .desktop-shell:not(.has-creation-actions)
+  .left-sidebar::before {
   grid-column: 1;
   height: 36px;
   -webkit-app-region: drag;
@@ -426,6 +430,31 @@ html[data-platform="darwin"] .sidebar-brand-row {
 .tree-node {
   position: relative;
   min-width: 0;
+}
+
+.tree-node.has-outline-jump {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.has-outline-jump > .tree-children {
+  grid-column: 1 / -1;
+}
+
+.tree-outline-jump {
+  min-height: 26px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  background: var(--surface-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.tree-outline-jump:is(:hover, :focus-visible) {
+  color: var(--text-primary);
+  background: var(--accent-soft);
 }
 
 .tree-node-action-area {

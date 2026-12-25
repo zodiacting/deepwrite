@@ -6,6 +6,7 @@ import {
   catalogDraftCharacterStateDocumentId,
   type CatalogSnapshot
 } from "@maomaoxiezuo/contracts";
+import { catalogFusionDocument } from "../features/book-plot-fusion/targets";
 import type { ResourceTreeNode } from "../types/workspace";
 import {
   findProjectedDraftDirectoryForWorkspace,
@@ -384,6 +385,19 @@ describe("catalog workspace projection", () => {
     ).toBeUndefined();
   });
 
+  it("opens only the linked manuscript file, never another book, a state tab or the virtual tree", () => {
+    const source = fixture();
+    const first = source.books[0]!;
+    source.books.push({ ...structuredClone(first), id: "same-title" });
+    const docs = projectCatalogWorkspace(source).workspaceDocuments;
+    const id = first.draft.sections[0]!.id;
+    const link = {kind: "catalog_draft_section" as const, targetId:id};
+    expect(catalogFusionDocument([...docs].reverse(), "same-title", link)).toMatchObject({workspaceId:"same-title", expertSectionId:id,draftFileKind:"body"});
+    expect(catalogFusionDocument(docs, "gone", link)).toBeUndefined();
+    expect(catalogFusionDocument(docs, first.id, {kind:"catalog_stage_doc",targetId:"plot_design"})).toMatchObject({catalogDocumentId:"plot_design"});
+    expect(catalogFusionDocument(docs, first.id, {kind:"catalog_character",targetId:"character_design"})).toMatchObject({characterFileKind:"overview"});
+  });
+
   it("resolves a draft child back to its book and sibling section resource", () => {
     const source = fixture();
     source.books.push({
@@ -582,7 +596,7 @@ describe("catalog workspace projection", () => {
       "material-plot"
     ]);
     expect(book?.children?.map((node) => node.label)).toEqual([
-      "融梗编排",
+      "剧情树",
       "人物",
       "剧情",
       "正文"
@@ -653,6 +667,45 @@ describe("catalog workspace projection", () => {
     ).toEqual(["迁移短篇", "剧情", "迁移备注"]);
   });
 
+  it("opens the saved first episode by default but keeps the blank starter selectable", () => {
+    const source = fixture();
+    const base = source.books[0]!;
+    source.books = [{ ...base, bookType: "script", genre: "悬疑" }];
+    const [starter, saved] = base.draft.sections;
+    Object.assign(starter!, {
+      id: "episode-1",
+      title: "第一集",
+      wordCountRequirement: ""
+    });
+    starter!.body.content = "";
+    starter!.characterState.content = "";
+    saved!.title = "第1集 雨夜";
+    const projection = projectCatalogWorkspace(source);
+    const directory = projection.draftDirectories[0]!;
+    const nodes = findProjectedResourceNode(
+      projection,
+      directory.id
+    )!.children!;
+    expect(nodes[0]).toMatchObject({
+      emptyStarter: true,
+      label: "第一集（空白稿）"
+    });
+    expect(nodes[1]!.emptyStarter).toBeUndefined();
+    expect(resolveDraftSectionProjection(directory)).toBe(
+      directory.sections[1]
+    );
+    expect(
+      resolveProjectedResourceTargetDocumentId(projection, directory.id)
+    ).toBe(directory.sections[1]!.bodyDocumentId);
+    expect(resolveDraftSectionProjection(directory, starter!.id)).toBe(
+      directory.sections[0]
+    );
+    expect(
+      resolveDraftSectionProjection(directory, undefined, starter!.id)
+    ).toBe(directory.sections[0]);
+    expect(starter!.title).toBe("第一集");
+  });
+
   it("projects scripts with the shared plot structure and episode terminology", () => {
     const source = fixture();
     const base = structuredClone(source.books[0]!);
@@ -700,7 +753,7 @@ describe("catalog workspace projection", () => {
       badge: "剧本",
       workspaceType: "script"
     });
-    expect(book.children?.map((node) => node.label)).toContain("融梗编排");
+    expect(book.children?.map((node) => node.label)).toContain("剧情树");
     const plotNode = book.children?.find(
       (node) => node.stageCategoryId === "plot"
     );
@@ -767,6 +820,9 @@ describe("catalog workspace projection", () => {
       projection.resourceSections[0]?.nodes[0]?.children?.find(
         (node) => node.stageCategoryId === "character_design"
       );
+    expect(catalogFusionDocument(projection.workspaceDocuments, book.id, {
+      kind:"catalog_character",targetId:"character-suyao"
+    })?.content).toBe("苏遥保管底片。");
     expect(characterNode).toMatchObject({
       label: "人物",
       selectableBranch: true,

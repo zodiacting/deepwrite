@@ -67,7 +67,9 @@ export async function decompositionAdaptationUiSmoke() {
       ];
       return (
         buttons.length === 2 &&
-        buttons[0]?.textContent?.trim() === "续写或改编" &&
+        ["续写或改编", "进入关联剧本"].includes(
+          buttons[0]?.textContent?.trim() ?? ""
+        ) &&
         buttons[1]?.textContent?.trim() === "转为素材库"
       );
     }, "two completion actions");
@@ -128,6 +130,15 @@ export async function decompositionAdaptationUiSmoke() {
             "legacy intent persisted"
           );
         }
+        await until(
+          () =>
+            document
+              .querySelector(
+                ".decomposition-progress .analysis-run-actions button:first-child"
+              )
+              ?.textContent?.trim() === "进入关联剧本",
+          "linked screenplay action"
+        );
         await click(
           ".decomposition-progress .analysis-run-actions button:first-child"
         );

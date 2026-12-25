@@ -6,6 +6,7 @@ import {
   ScriptAgentReadAccessSchema,
   ScriptWorkspaceAgentSettingsInputSchema,
   ShortAgentReadAccessSchema,
+  ShortDefaultPlotStageIdsSchema,
   ShortWorkspaceAgentSettingsInputSchema,
   type ScriptWorkspaceAgentSettingsInput,
   type ShortWorkspaceAgentSettingsInput
@@ -44,7 +45,9 @@ export function normalizeShortWorkspaceAgentDisk(
       defaultPlotStageIds:
         candidate.version === 5
           ? candidate.defaultPlotStageIds
-          : defaults.defaultPlotStageIds,
+          : (ShortDefaultPlotStageIdsSchema.safeParse(
+              candidate.defaultPlotStageIds
+            ).data ?? defaults.defaultPlotStageIds),
       agents: candidate.agents
     });
     if (!parsed.success) {

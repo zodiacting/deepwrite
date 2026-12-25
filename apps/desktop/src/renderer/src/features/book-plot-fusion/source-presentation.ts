@@ -5,39 +5,42 @@ import {
   type Ref,
   type ShallowRef
 } from "vue";
-import type {
-  PlotFusionBlock,
-  PlotFusionResponse
-} from "@maomaoxiezuo/contracts/renderer";
+import type { PlotFusionBlock } from "@maomaoxiezuo/contracts/renderer";
 import type { PopupSelectOption } from "../../types/popupSelect";
 
-type PlotFusionSourceSummary = PlotFusionResponse<"listSources">[number];
+import type { ShelfSource } from "./source-import";
 
-const SOURCE_KINDS: readonly PlotFusionSourceSummary["kind"][] = [
+const SOURCE_KINDS: readonly ShelfSource["kind"][] = [
   "reference",
   "story_block_pack",
   "saved",
   "decomposition",
   "long",
+  "script",
   "shelf"
 ];
 
 export function createPlotFusionSourcePresentation(input: {
-  sources: ShallowRef<PlotFusionSourceSummary[]>;
-  selectedSource: ShallowRef<PlotFusionSourceSummary | null>;
+  sources: ShallowRef<ShelfSource[]>;
+  selectedSource: ShallowRef<ShelfSource | null>;
   directBlocks: ComputedRef<PlotFusionBlock[]>;
   search: Ref<string>;
   kind: Ref<string>;
   existingBlockIds: () => readonly string[];
   allSourcesLabel: string;
-  sourceKindLabels: Record<PlotFusionSourceSummary["kind"], string>;
+  sourceKindLabels: Record<ShelfSource["kind"], string>;
 }) {
-  const sourceKindLabel = (sourceKind: PlotFusionSourceSummary["kind"]) =>
+  const sourceKindLabel = (sourceKind: ShelfSource["kind"]) =>
     input.sourceKindLabels[sourceKind];
 
   const kinds = computed<PopupSelectOption[]>(() => [
     { value: "all", label: input.allSourcesLabel },
-    ...SOURCE_KINDS.map((sourceKind) => ({
+    ...SOURCE_KINDS.filter(
+      (kind) =>
+        kind !== "script" ||
+        input.sources.value.some((s) => s.kind === kind) ||
+        input.kind.value === kind
+    ).map((sourceKind) => ({
       value: sourceKind,
       label: sourceKindLabel(sourceKind)
     }))
@@ -73,6 +76,7 @@ export function createPlotFusionSourcePresentation(input: {
     () =>
       input.selectedSource.value?.kind === "reference" ||
       input.selectedSource.value?.kind === "long" ||
+      input.selectedSource.value?.kind === "script" ||
       input.selectedSource.value?.kind === "saved"
   );
 

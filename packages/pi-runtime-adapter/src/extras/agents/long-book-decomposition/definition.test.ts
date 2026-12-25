@@ -248,6 +248,56 @@ describe("decomposition child execution boundaries", () => {
     ]);
   });
 
+  it("asks a light reader to repair missing events without saving a chapter placeholder", async () => {
+    const { task, prepareReader, submit } = fixture("ok");
+    task.input.mode = "story-blocks";
+    const child = await prepareReader("通读 chunk:2");
+    const tool = toolNamed(child.tools, "submit_chapter_reading");
+    const data = reading("chapter_2", 2);
+    if (data.kind !== "reading") throw new Error("reading data");
+    const send = () =>
+      callAsModel(tool, { items: [{ unitId: "reading:chapter_2", data }] });
+    await expect(send()).rejects.toThrow("chapterEvents");
+    const chapter = data.card.chapters[0]!;
+    chapter.events = ["他把绳子扔下桥。"];
+    chapter.chapterEvents = [];
+    await expect(send()).rejects.toThrow("chapterEvents");
+    expect(submit).not.toHaveBeenCalled();
+    chapter.chapterEvents = [
+      { localId: "e1", title: "抛绳", summary: "落水者还未抓住绳子。" }
+    ];
+    await send();
+    expect(submit.mock.calls.map(([input]) => input.unitId)).toEqual([
+      "reading:chapter_2",
+      "chunk:2"
+    ]);
+  });
+
+  it("scopes an event evidence lookup to the assigned chronicle", async () => {
+    const { task, prepareRole, query } = fixture();
+    task.input.phase = "integrate";
+    task.input.unitIds = ["chronicle:1", "chronicle:2"];
+    task.input.units = Object.fromEntries(
+      task.input.unitIds.map((id) => [
+        id,
+        { ...task.input.units["chunk:1"]!, phase: "integrate" }
+      ])
+    );
+    await expect(
+      prepareRole("chronicler", "整理 chronicle:1 和 chronicle:2")
+    ).rejects.toThrow("一个编年段");
+    const child = await prepareRole("chronicler", "整理 chronicle:1");
+    await toolNamed(child.tools, "read_cards").execute("check", {
+      unitId: "chronicle:2",
+      range: { start: 2, end: 3 }
+    });
+    expect(query).toHaveBeenLastCalledWith("job_test", {
+      kind: "cards",
+      unitId: "chronicle:1",
+      range: { start: 2, end: 3 }
+    });
+  });
+
   it.each(["chronicle:stitch", "chronicle:stitch:2"])(
     "gives %s only its boundary brief and merge submission tool",
     async (stitchId) => {

@@ -85,6 +85,67 @@ const cjk =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 
 describe("long scene state preview", () => {
+  it("does not read a later chapter's character states, checkpoint, handoff or new knowledge when revisiting an earlier chapter", async () => {
+    const { index } = fixture();
+    const second = twoWrittenChaptersIndex();
+    const later = second.chapters[1]!;
+    later.commitId = "commit_later";
+    later.characterContinuity = structuredClone(
+      index.chapters[0]!.characterContinuity
+    );
+    later.characterContinuity[0]!.currentState.id = "future-state";
+    index.chapters.unshift(later);
+    index.plot.chapterCards.unshift(second.plot.chapterCards[1]!);
+    index.ledger.commits.push({
+      ...index.ledger.commits[0]!,
+      mode: "text_files_batch",
+      id: "commit_later",
+      sequence: 2,
+      chapterCardId: later.chapterCardId,
+      checkpointChapterCardId: later.chapterCardId,
+      chapterCardIds: [later.chapterCardId]
+    });
+    const projection = index.ledger.projection;
+    projection.latestHandoff = {
+      chapterCardId: later.chapterCardId,
+      commitId: "commit_later",
+      mustCarry: ["后文交接"],
+      summary: "后文结局",
+      openLoops: [],
+      nextChapterConstraints: []
+    };
+    projection.knowledge[0]!.sourceChapterCardId = later.chapterCardId;
+    projection.knowledge[0]!.level = "knows";
+    projection.facts.push({
+      ...projection.facts[0]!,
+      factId: "fact_future",
+      sourceChapterCardId: later.chapterCardId,
+      value: "后文才揭晓的秘密"
+    });
+    projection.knowledge.push({
+      ...projection.knowledge[1]!,
+      factId: "fact_future"
+    });
+    const current = index.chapters[1]!.characterContinuity[0]!.currentState.id;
+    const read = vi.fn(async (file: string) => ({
+      content: file === current ? "仍在寻找" : "后文已知"
+    }));
+    const card = await draftingLongState(
+      index,
+      "chapter_one",
+      { card: "Alice" },
+      read
+    );
+    expect(read).toHaveBeenCalledExactlyOnceWith(current, 0, 280);
+    expect(card).toContain("仍在寻找");
+    expect(card).toContain("本章结尾");
+    expect(card).toContain("读者 [knows]");
+    expect(card).not.toMatch(/后文|Alice \[knows\]/u);
+    projection.latestHandoff = null;
+    read.mockClear();
+    await draftingLongState(index, "chapter_one", { card: "Alice" }, read);
+    expect(read).toHaveBeenCalledExactlyOnceWith(current, 0, 280);
+  });
   it("matches aliases, reads committed states and shows concrete character/reader knowledge", async () => {
     const { index, read } = fixture();
     const text = await draftingLongState(

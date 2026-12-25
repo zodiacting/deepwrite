@@ -8,13 +8,14 @@ import {
   settleBindings,
   useBindingInteractions
 } from "../../components/bookBindings.test-support";
+import { dismissUiMessage, uiMessageItems } from "../../ui-feedback";
 import { getActiveFusionDrag } from "./plotFusionDrag";
 import { block } from "./fusion.test-support";
 import PlotFusionSourceShelf from "./PlotFusionSourceShelf.vue";
 const render = useBindingInteractions();
 const a = block("a", "旧桥"),
   b = block("b", "归途");
-async function mount(overrides = {}) {
+async function mount(overrides = {}, catalog?: object) {
   const api = {
     listSources: vi.fn(async (input?: { excludeLongBookId?: string }) =>
       [
@@ -34,11 +35,11 @@ async function mount(overrides = {}) {
     previewBlock: vi.fn(async () => ({ block: b, text: "核验内容" })),
     ...overrides
   };
-  Object.assign(window, { maomaoxiezuo: { bookPlotFusion: api } });
+  Object.assign(window, { maomaoxiezuo: { bookPlotFusion: api, catalog } });
   const addBlocks = vi.fn(async () => true),
     onLocate = vi.fn();
   const view = render(PlotFusionSourceShelf, {
-    book: { projectType: "long", projectId: "book" },
+    book: { projectType: catalog ? "script" : "long", projectId: "book" },
     collapsed: false,
     existingBlockIds: ["a"],
     addBlocks,
@@ -182,5 +183,129 @@ describe("fusion shelf", () => {
   it("skips unavailable or empty sources on entry", async () => {
     const { root } = await mount({ listDecompositionBlocks: async () => [] });
     expect(bindingText(root)).toContain("开头");
+  });
+});
+
+function screenplayCatalog() {
+  const sections = [1, 2, 3].map((n) => ({
+    title: `第${n}集`,
+    body: {
+      id: `body${n}`,
+      contentBytes: n === 2 ? 0 : 16,
+      contentStamp: `stamp${n}`
+    },
+    characterState: { id: `notes${n}`, contentBytes: 42 }
+  }));
+  const script = {
+    id: "old",
+    title: "盐港旧剧",
+    bookType: "script",
+    projectRevision: 9,
+    draft: { sections }
+  };
+  const index = vi.fn(async () => ({
+    books: [
+      script,
+      { ...script, id: "book", title: "正在写的新剧" },
+      { ...script, id: "novel", bookType: "short", title: "不是剧本" }
+    ]
+  }));
+  const readDocument = vi.fn(
+    async ({ documentId }: { documentId: string }) => ({
+      projectId: "old",
+      projectRevision: 9,
+      target: "document",
+      documentId,
+      content: `正文:${documentId}`
+    })
+  );
+  return { index, readDocument };
+}
+
+async function openScript() {
+  const reader = screenplayCatalog();
+  const previewBlock = vi.fn(
+    async (input: { sourceRef: { text: string } }) => ({
+      block: { ...b, ...input },
+      text: input.sourceRef.text
+    })
+  );
+  const view = await mount({ previewBlock }, reader);
+  expect(reader.index).not.toHaveBeenCalled();
+  await activate(view.find("fusion-book-pill"));
+  await settleBindings();
+  expect(bindingText(view.root)).not.toContain("正在写的新剧");
+  expect(bindingText(view.root)).not.toContain("不是剧本");
+  await activate(
+    view
+      .nodes()
+      .find((n) => n.tag === "button" && bindingText(n).includes("盐港旧剧"))!
+  );
+  await settleBindings();
+  expect(bindingText(view.root)).not.toContain("第2集");
+  await activate(bindingButton(view.root, "全选有正文的剧集"));
+  await settleBindings();
+  expect(reader.readDocument).not.toHaveBeenCalled();
+  return { ...view, reader, previewBlock };
+}
+
+describe("existing screenplay as a local reference", () => {
+  it("lists on demand, reads only saved bodies and appends a snapshot after preview", async () => {
+    const { root, reader, addBlocks, previewBlock } = await openScript();
+    expect(bindingText(root)).toContain("已选 2 集");
+    await activate(bindingButton(root, "预览原文"));
+    await vi.waitFor(() => expect(previewBlock).toHaveBeenCalledTimes(1));
+    expect(reader.readDocument.mock.calls.map(([input]) => input)).toEqual(
+      ["body1", "body3"].map((documentId) => ({
+        projectId: "old",
+        target: "document",
+        documentId
+      }))
+    );
+    expect(previewBlock.mock.calls[0]?.[0]).toMatchObject({
+      sourceRef: {
+        kind: "paste",
+        title: "盐港旧剧",
+        chapterLabel: "剧本快照 v9 · 第1集、第3集",
+        text: "第1集\n正文:body1\n\n第3集\n正文:body3"
+      }
+    });
+    expect(addBlocks).not.toHaveBeenCalled();
+    await settleBindings();
+    await activate(bindingButton(root, "加入树尾"));
+    expect(addBlocks).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops reading when a preview is dismissed and ignores the late body", async () => {
+    const { root, reader, find, previewBlock, addBlocks } = await openScript();
+    let release!: () => void;
+    const get = reader.readDocument.getMockImplementation()!;
+    reader.readDocument.mockImplementationOnce(async (input) => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return get(input);
+    });
+    activate(bindingButton(root, "预览原文"));
+    await settleBindings();
+    await activate(find("fusion-source-preview"), "onCancel");
+    release();
+    await settleBindings();
+    expect(reader.readDocument).toHaveBeenCalledTimes(1);
+    expect(previewBlock).not.toHaveBeenCalled();
+    expect(addBlocks).not.toHaveBeenCalled();
+  });
+
+  it("rejects a changed episode even when the project revision did not advance", async () => {
+    const { root, reader, previewBlock, addBlocks } = await openScript();
+    const latest = await reader.index();
+    latest.books[0]!.draft.sections[0]!.body.contentStamp = "changed";
+    await activate(bindingButton(root, "预览原文"));
+    await settleBindings();
+    const warning = uiMessageItems.value.find((item) => item.kind === "error");
+    expect(warning?.content).toContain("旧剧已变更");
+    dismissUiMessage(warning!.id);
+    expect(previewBlock).not.toHaveBeenCalled();
+    expect(addBlocks).not.toHaveBeenCalled();
   });
 });

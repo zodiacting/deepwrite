@@ -26,9 +26,8 @@ describe("WritingWorkspaceModule boundary", () => {
     expect(source).toContain(
       "paneLayout === 'agent-editor' || !rightCollapsed"
     );
-    expect(source).toContain(
-      "paneLayout === 'editor-agent' || !rightCollapsed"
-    );
+    expect(rightEditorSource).toContain('v-show="!rightPane || !rightPaneCollapsed"');
+    expect(source).toContain(':right-pane-collapsed="rightPane.collapsed"');
     expect(source).toContain(":right-pane=\"paneLayout === 'editor-agent'\"");
     expect(source).toContain(":right-pane=\"paneLayout === 'agent-editor'\"");
     expect(appSource).toContain("<WritingWorkspaceModule");

@@ -1,3 +1,4 @@
+import { longWorkspaceSummaryFromIndex } from "../utils/longWorkspaceSummary";
 import { formatError } from "../i18n/errors";
 import { createScopedTranslator } from "../i18n";
 import {
@@ -115,6 +116,7 @@ export function useLongWorkspaceSessionCoordinator<TimerHandle>(
   let catalogRetryAttempts = 0;
   let catalogRetryTimer: TimerHandle | undefined;
   let disposed = false;
+  let fileRequest = 0;
   const refresh = useLongWorkspaceRefreshCoordinator({
     state,
     api: context.api,
@@ -241,9 +243,17 @@ export function useLongWorkspaceSessionCoordinator<TimerHandle>(
 
   async function openBook(
     bookId: string,
-    requestedSelection: LongWorkspaceSelection | null = null
+    requestedSelection: LongWorkspaceSelection | null = null,
+    navigationCurrent: () => boolean = () => true
   ): Promise<void> {
-    if (disposed) return;
+    const request = ++fileRequest;
+    const previousBook = state.activeBookId.value;
+    const current = () =>
+      !disposed &&
+      request === fileRequest &&
+      navigationCurrent() &&
+      previousBook === state.activeBookId.value;
+    if (!current()) return;
     const api = context.api();
     if (!api) {
       notifications.warning(
@@ -253,20 +263,40 @@ export function useLongWorkspaceSessionCoordinator<TimerHandle>(
       );
       return;
     }
-    if (!(await saveActiveEditorBeforeLeaving(bookId)) || disposed) return;
-
-    const featureDependencies = context.prepareOpenDependencies();
-    context.activateProposalBook(bookId);
-    store.activateBook(bookId, requestedSelection, true);
-    refresh.invalidate(bookId);
+    if (!(await saveActiveEditorBeforeLeaving(bookId)) || !current()) return;
     try {
-      await Promise.all([
-        featureDependencies,
-        // The store derives navigation only after rejecting stale responses.
-        store.ensureWorkspace(bookId, () => api.getWorkspaceIndex({ bookId }))
+      // Keep the current editor mounted until the destination really exists.
+      const [payload] = await Promise.all([
+        api.getWorkspaceIndex({ bookId }),
+        context.prepareOpenDependencies()
       ]);
+      if (!current()) return;
+      if (
+        payload.bookId !== bookId ||
+        payload.workspaceIndex.bookId !== bookId
+      ) {
+        throw new Error(
+          t("longWorkspaceSessionCoordinator.couldNotOpenTheLongFormProject")
+        );
+      }
+      const nextSummary = longWorkspaceSummaryFromIndex(
+        payload,
+        state.longBooks.value.find((book) => book.id === bookId)
+      );
+      // Typing during a slow read must not be lost on the final switch.
+      if (
+        editor.value?.hasUnsavedEdits() &&
+        (!(await saveActiveEditorChanges()) ||
+          !current() ||
+          editor.value?.hasUnsavedEdits())
+      )
+        return;
+      context.activateProposalBook(bookId);
+      store.activateBook(bookId, requestedSelection, true);
+      refresh.invalidate(bookId);
+      store.publishWorkspace({ ...payload, summary: nextSummary });
     } catch (error: unknown) {
-      if (disposed) return;
+      if (disposed || request !== fileRequest || !navigationCurrent()) return;
       notifications.error(
         formatError(
           error,
@@ -277,9 +307,17 @@ export function useLongWorkspaceSessionCoordinator<TimerHandle>(
   }
 
   async function selectWorkspaceFile(
-    nextSelection: LongWorkspaceSelection
+    nextSelection: LongWorkspaceSelection,
+    navigationCurrent: () => boolean = () => true
   ): Promise<boolean> {
-    if (disposed) return false;
+    const request = ++fileRequest;
+    const bookId = state.activeBookId.value;
+    const current = () =>
+      !disposed &&
+      fileRequest === request &&
+      state.activeBookId.value === bookId &&
+      navigationCurrent();
+    if (!current()) return false;
     if (
       (state.selection.value?.key !== nextSelection.key ||
         state.selection.value?.worldbuildingItemId !==
@@ -295,6 +333,7 @@ export function useLongWorkspaceSessionCoordinator<TimerHandle>(
     ) {
       return false;
     }
+    if (!current()) return false;
     const preferredFile =
       nextSelection.files.find(
         ({ file }) => file.id === nextSelection.preferredFileId
@@ -303,10 +342,23 @@ export function useLongWorkspaceSessionCoordinator<TimerHandle>(
         (file) => file.role === nextSelection.preferredRole
       ) ??
       nextSelection.files[0];
-    if (preferredFile) {
-      await editor.value?.ensureDocumentsLoaded([preferredFile]);
-    }
-    if (disposed) return false;
+    const port = editor.value;
+    if (
+      preferredFile &&
+      port &&
+      !(await port.ensureDocumentsLoaded([preferredFile]))
+    )
+      return false;
+    if (!current() || port !== editor.value) return false;
+    if (
+      port?.hasUnsavedEdits() &&
+      state.selection.value?.key !== nextSelection.key &&
+      (!(await saveActiveEditorChanges()) ||
+        !current() ||
+        port !== editor.value ||
+        port.hasUnsavedEdits())
+    )
+      return false;
     if (state.fileContext.value?.fileId !== preferredFile?.file.id) {
       state.fileContext.value = null;
     }
@@ -360,6 +412,7 @@ export function useLongWorkspaceSessionCoordinator<TimerHandle>(
   }
 
   function deactivateActiveBook(): void {
+    fileRequest++;
     const bookId = state.activeBookId.value;
     if (bookId) refresh.invalidate(bookId);
     store.clearActiveBook();
@@ -372,6 +425,7 @@ export function useLongWorkspaceSessionCoordinator<TimerHandle>(
   }
 
   function activateOpenedBook(opened: LongOpenBookResult): void {
+    fileRequest++;
     context.activateProposalBook(opened.book.id);
     refresh.invalidate(opened.book.id);
     state.refreshStatus.value = null;

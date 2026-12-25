@@ -12,6 +12,19 @@ import {
   savedDocument
 } from "./useProposalCoordinator.short-script.test-support";
 
+async function confirmLatest(fixture: ReturnType<typeof createFixture>) {
+  const proposal = fixture.conversation.listEditProposals(RUN_ID).at(-1)!;
+  expect(proposal).toMatchObject({
+    status: "pending",
+    approvalMode: "request-approval"
+  });
+  await fixture.coordinator.reviewAgentEdit({
+    runId: RUN_ID,
+    proposalId: proposal.id,
+    decision: "accept"
+  });
+}
+
 describe("short/script agent direct document writes", () => {
   it.each(["short", "script"] as const)(
     "reviews and saves %s length targets through the existing document pair",
@@ -27,6 +40,7 @@ describe("short/script agent direct document writes", () => {
         after: "after"
       };
       fixture.coordinator.stageAgentEditProposal(event);
+      await confirmLatest(fixture);
       await fixture.coordinator.drain();
       expect(fixture.saveDocument).toHaveBeenCalledWith({
         bookId: BOOK_ID,
@@ -56,6 +70,7 @@ describe("short/script agent direct document writes", () => {
       fixture.coordinator.stageAgentEditProposal(
         mutationEvent("tool-first", firstText, revision(INITIAL_CONTENT), 1)
       );
+      await confirmLatest(fixture);
       await vi.waitFor(() =>
         expect(fixture.saveDocument).toHaveBeenCalledTimes(1)
       );
@@ -88,6 +103,7 @@ describe("short/script agent direct document writes", () => {
 
       const firstInput = fixture.saveDocument.mock.calls[0]![0];
       fixture.firstSave.resolve(savedDocument(firstInput, 8));
+      await confirmLatest(fixture);
       await fixture.coordinator.drain();
 
       expect(fixture.saveDocument).toHaveBeenCalledTimes(2);
@@ -147,6 +163,7 @@ describe("short/script agent direct document writes", () => {
       fixture.coordinator.stageAgentEditProposal(
         renameEvent("tool-rename", renamedTitle, 1)
       );
+      await confirmLatest(fixture);
       await vi.waitFor(() =>
         expect(fixture.saveDocument).toHaveBeenCalledTimes(1)
       );
@@ -171,6 +188,7 @@ describe("short/script agent direct document writes", () => {
         force: true
       });
       fixture.firstSave.resolve(savedDocument(renameInput, 8, renamedTitle));
+      await confirmLatest(fixture);
       await fixture.coordinator.drain();
 
       expect(fixture.saveDocument).toHaveBeenCalledTimes(2);

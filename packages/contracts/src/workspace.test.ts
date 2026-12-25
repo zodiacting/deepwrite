@@ -143,7 +143,8 @@ describe("short workspace contracts", () => {
     expect(DEFAULT_SHORT_WORKSPACE_AGENT_SETTINGS.defaultPlotStageIds).toEqual([
       "plot_design",
       "intro_design",
-      "plot_refine"
+      "plot_refine",
+      "outline"
     ]);
     expect(
       ShortWorkspaceAgentSettingsInputSchema.safeParse({

@@ -1,8 +1,4 @@
-import {
-  applyWritingContextPolicy,
-  isNovelWritingContext,
-  writingContextRole
-} from "./writing-context-policy";
+import { applyWritingContextPolicy } from "./writing-context-policy";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import {
   isExemplarSkill,
@@ -12,12 +8,14 @@ import {
   isProseCraft,
   isReviewerPoisonChecklist,
   isReviewerProseCard,
+  projectWritingSkills,
   selectRelevantSkillReferences
 } from "./workspace-skill-references";
 export { selectRelevantSkillReferences } from "./workspace-skill-references";
-import type {
-  AgentRuntimeRef,
-  WorkspaceRuntimeContext
+import {
+  CLOUD_SKILL_REFERENCE_DIRECTORY,
+  type AgentRuntimeRef,
+  type WorkspaceRuntimeContext
 } from "@maomaoxiezuo/contracts";
 type AttachedSkillSnapshot = NonNullable<
   WorkspaceRuntimeContext["attachedSkills"]
@@ -44,21 +42,6 @@ function selectedEntries(input: AgentRunInput) {
         .map((skill) => [skill.id, skill])
     ).values()
   ];
-}
-
-export function isTeamOrchestrationSkill(skill: { id: string }): boolean {
-  return /^cloud:maomao-(?:webnovel-(?:long|short)|shortdrama)-team(?::|$)/u.test(
-    skill.id
-  );
-}
-
-/** A novel draft needs the reviewed genre advice, not the planning manuals. */
-export function isPlanningHandbook(skill: AttachedSkillSnapshot): boolean {
-  return (
-    /^cloud:maomao-webnovel-(?:long-market|long-pacing|short-structure)(?::|$)/u.test(
-      skill.id
-    ) && !(skill.id.includes(":ref:") && isGenreCraft(skill))
-  );
 }
 
 function instructions(
@@ -93,8 +76,16 @@ function instructions(
 /** Share selected methods and a discovery list, never unread reference bodies. */
 export function selectedSkillMethods(input: AgentRunInput): string {
   input = applyWritingContextPolicy(input);
+  const parents = selectedEntries(input);
+  const references = selectRelevantSkillReferences(input, parents);
+  input = projectWritingSkills(input);
   const entries = selectedEntries(input);
-  const references = selectRelevantSkillReferences(input, entries);
+  const stageCards = references.filter(
+    (skill) =>
+      isGenreCraft(skill) ||
+      isReviewerProseCard(skill) ||
+      isReviewerPoisonChecklist(skill)
+  );
   const exemplars = references.filter(isExemplarSkill);
   const exemplarBlock = exemplars.length
     ? [
@@ -125,6 +116,7 @@ export function selectedSkillMethods(input: AgentRunInput): string {
           input.promptLocale === "en-US"
         )
       ),
+      ...stageCards.map((skill) => `#### ${skill.title}\n\n${skill.content}`),
       ...(exemplarBlock ? [exemplarBlock] : []),
       ...(proseCraftBlock ? [proseCraftBlock] : [])
     ],
@@ -133,9 +125,7 @@ export function selectedSkillMethods(input: AgentRunInput): string {
       .filter(
         (skill) =>
           /:ref:|:part-/u.test(skill.id) &&
-          selectedEntries(input).some((entry) =>
-            skill.id.startsWith(entry.id + ":")
-          )
+          parents.some((entry) => skill.id.startsWith(entry.id + ":"))
       )
       .map((skill) => `- ${skill.title} (${skill.id})`),
     input.promptLocale === "en-US"
@@ -178,27 +168,6 @@ export function classifyChildSkillRole(
   return "other";
 }
 
-function filterEntriesForRole(
-  entries: ReturnType<typeof selectedEntries>,
-  role: ChildSkillRole
-) {
-  if (role === "other") return entries;
-  return entries.filter((entry) => {
-    // Never dump the team-lead orchestration handbook into individual team members.
-    if (isTeamOrchestrationSkill(entry)) return false;
-    // Writers and reviewers don't need the broad opening/market encyclopedia entry.
-    if (
-      (role === "writer" || role === "reviewer") &&
-      /^cloud:maomao-webnovel-(?:long|short)-market$/u.test(entry.id)
-    )
-      return false;
-    // Reviewers don't need the exemplar catalog index entry.
-    if (role === "reviewer" && entry.id === "cloud:maomao-webnovel-exemplars")
-      return false;
-    return true;
-  });
-}
-
 /**
  * Role-scoped child skill injection:
  * - Strips irrelevant team-lead handbooks to cut prompt noise and latency.
@@ -213,30 +182,21 @@ export function selectedSkillMethodsForChild(
 ): string {
   const role = classifyChildSkillRole(definition, request);
   if (role === "landing" || role === "local_polish") return "";
-  input = applyWritingContextPolicy(
-    input,
+  if (role === "other") return selectedSkillMethods(input);
+  const stage =
     role === "planner"
       ? "planning"
       : role === "reviewer"
         ? "review"
-        : "drafting"
-  );
-  if (role === "other") return selectedSkillMethods(input);
+        : "drafting";
+  input = applyWritingContextPolicy(input, stage);
   const allEntries = selectedEntries(input);
   if (!allEntries.length) return "";
   const english = input.promptLocale === "en-US";
-  const entries = filterEntriesForRole(allEntries, role);
-  const effectiveEntries = entries.length ? entries : allEntries;
   const parentIds = new Set(allEntries.map((entry) => entry.id));
-  const references = selectRelevantSkillReferences(
-    input,
-    allEntries,
-    role === "planner"
-      ? "planning"
-      : role === "reviewer"
-        ? "review"
-        : "drafting"
-  );
+  const references = selectRelevantSkillReferences(input, allEntries, stage);
+  input = projectWritingSkills(input, stage);
+  const effectiveEntries = selectedEntries(input);
   const genreCards = references.filter(isGenreCraft);
   const genreBlock = genreCards.length
     ? [
@@ -360,21 +320,27 @@ export function selectedSkillPreparation(
   input = applyWritingContextPolicy(input);
   const entries = selectedEntries(input);
   if (!entries.length) return undefined;
-  const drafting =
-    isNovelWritingContext(input) && writingContextRole(input) === "drafting";
+  const visible = new Map(
+    selectedEntries(projectWritingSkills(input)).map((entry) => [
+      entry.id,
+      entry
+    ])
+  );
   const suppressGenericExemplar =
     !input.teamDispatchOnly && hasUserStyleExemplarOverride(input);
   const references = selectRelevantSkillReferences(input, entries).filter(
-    (skill) =>
-      !isTeamOrchestrationSkill(skill) &&
-      !(drafting && isPlanningHandbook(skill)) &&
-      !(suppressGenericExemplar && isExemplarSkill(skill))
+    (skill) => !(suppressGenericExemplar && isExemplarSkill(skill))
   );
-  const required = [...entries, ...references];
+  const hidden = entries.filter((entry) => !visible.has(entry.id));
+  const required = [
+    ...entries.map((entry) => visible.get(entry.id) ?? entry),
+    ...references
+  ];
   return async ({ signal, emit }) => {
     const loader = tools.find((tool) => tool.name === "load_skill");
-    const orchestrationLoader = buildAttachedSkillTool(
-      entries.filter(isTeamOrchestrationSkill),
+    // This loader validates off-stage selections only. Never expose it as a model tool.
+    const validationLoader = buildAttachedSkillTool(
+      hidden,
       undefined,
       input.promptLocale === "en-US"
     );
@@ -399,10 +365,10 @@ export function selectedSkillPreparation(
         args
       });
       try {
-        if (!skill.content.trim()) throw new Error("Empty selected skill");
-        const selectedLoader = isTeamOrchestrationSkill(skill)
-          ? orchestrationLoader
-          : loader;
+        if (!skill.content.split(CLOUD_SKILL_REFERENCE_DIRECTORY, 1)[0]!.trim())
+          throw new Error("Empty selected skill");
+        const validateOnly = hidden.includes(skill);
+        const selectedLoader = validateOnly ? validationLoader : loader;
         if (!selectedLoader)
           throw new Error("Selected skill loader is unavailable");
         const result = await selectedLoader.execute(toolCallId, args, signal);
@@ -415,12 +381,7 @@ export function selectedSkillPreparation(
         // boundary is not evidence that an authorized skill failed to load.
         if (!text.includes(skill.content.trim()))
           throw new Error("Selected skill was not loaded");
-        // Validate every selected entry, even when its manual is not auto-injected.
-        if (
-          !isTeamOrchestrationSkill(skill) &&
-          !(drafting && isPlanningHandbook(skill))
-        )
-          bodies.push(text);
+        if (!validateOnly) bodies.push(text);
         forward({
           type: "tool_execution_end",
           toolCallId,

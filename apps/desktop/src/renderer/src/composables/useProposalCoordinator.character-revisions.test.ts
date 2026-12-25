@@ -16,10 +16,24 @@ import { RUN_ID } from "./useProposalCoordinator.short-script.test-support";
 type Fixture = ReturnType<typeof createCharacterFixture>;
 const fixtures: Fixture[] = [];
 
+async function confirmLatest(fixture: Fixture, runId = RUN_ID) {
+  const proposal = fixture.conversation.listEditProposals(runId).at(-1)!;
+  expect(proposal).toMatchObject({
+    status: "pending",
+    approvalMode: "request-approval"
+  });
+  await fixture.coordinator.reviewAgentEdit({
+    runId,
+    proposalId: proposal.id,
+    decision: "accept"
+  });
+}
+
 async function createdCharacter(bookType: "short" | "script" = "short") {
   const fixture = createCharacterFixture(bookType);
   fixtures.push(fixture);
   await fixture.coordinator.stageAgentEditProposal(createCharacterEvent());
+  await confirmLatest(fixture);
   await fixture.coordinator.drain();
   expect(fixture.conversation.listEditProposals(RUN_ID)[0]?.status).toBe(
     "accepted"
@@ -53,11 +67,13 @@ describe("same-conversation character revision safety", () => {
       expect(fixture.readDocument).toHaveBeenCalledOnce();
 
       await fixture.coordinator.stageAgentEditProposal(editCharacterEvent());
+      await confirmLatest(fixture);
       await fixture.coordinator.drain();
       const nextText = `${REVISED_CHARACTER}\n再次补充人物关系。`;
       await fixture.coordinator.stageAgentEditProposal(
         editCharacterEvent(nextText, REVISED_CHARACTER, 3)
       );
+      await confirmLatest(fixture);
       await fixture.coordinator.drain();
 
       const proposals = contentProposals(fixture);
@@ -94,6 +110,7 @@ describe("same-conversation character revision safety", () => {
     expect(fixture.documents.value[0]?.catalogContentLoaded).toBe(false);
 
     await fixture.coordinator.stageAgentEditProposal(editCharacterEvent());
+    await confirmLatest(fixture);
     await fixture.coordinator.drain();
 
     const [proposal] = contentProposals(fixture);
@@ -121,8 +138,10 @@ describe("same-conversation character revision safety", () => {
       return save(input);
     });
     await fixture.coordinator.stageAgentEditProposal(createCharacterEvent());
+    await confirmLatest(fixture);
     await vi.waitFor(() => expect(fixture.saveDocument).toHaveBeenCalledOnce());
     await fixture.coordinator.stageAgentEditProposal(editCharacterEvent());
+    await confirmLatest(fixture);
     const staged = contentProposals(fixture)[0];
     release();
     await fixture.coordinator.drain();
@@ -144,6 +163,7 @@ describe("same-conversation character revision safety", () => {
     async (userText) => {
       const fixture = await createdCharacter();
       await fixture.coordinator.stageAgentEditProposal(editCharacterEvent());
+      await confirmLatest(fixture);
       await fixture.coordinator.drain();
       fixture.saveExternalText(userText);
 
@@ -171,6 +191,7 @@ describe("same-conversation character revision safety", () => {
   it("uses the saved version on the next turn of the same conversation", async () => {
     const fixture = await createdCharacter();
     await fixture.coordinator.stageAgentEditProposal(editCharacterEvent());
+    await confirmLatest(fixture);
     await fixture.coordinator.drain();
     vi.spyOn(fixture.conversation, "acceptsRunEvent").mockReturnValue(true);
     const runId = "run-next-character-turn";
@@ -180,6 +201,7 @@ describe("same-conversation character revision safety", () => {
       ...event,
       payload: { ...event.payload, runId }
     });
+    await confirmLatest(fixture, runId);
     await fixture.coordinator.drain();
 
     const [proposal] = fixture.conversation.listEditProposals(runId);

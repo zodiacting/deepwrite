@@ -88,7 +88,11 @@ import {
   longEditorScrollMemoryKey,
   useLongEditorScrollMemory
 } from "../composables/useLongEditorScrollMemory";
-import { useLongEditorRecovery } from "../composables/useLongEditorRecovery";
+import LongRecoveryComparison from "./LongRecoveryComparison.vue";
+import {
+  useLongEditorRecovery,
+  type LongEditorRecoveryRecord
+} from "../composables/useLongEditorRecovery";
 import {
   useLongEditorStructureSelection,
   type LongEditorStructureHost,
@@ -962,6 +966,8 @@ const {
 });
 
 const {
+  alternatives,
+  recoveryStorageKey,
   clearRecoveryRecordForKey,
   readRecoveryRecord,
   persistRecoveryForKey,
@@ -1269,6 +1275,34 @@ const {
   clearRecoveryRecordForKey,
   scheduleRecoveryWrite
 });
+
+const recoverySlot = computed(() => {
+  const state = currentState.value;
+  return state?.loaded &&
+    !isDocumentContentBusy.value &&
+    !currentIsStructuredText.value &&
+    !currentIsForeshadowingView.value &&
+    !currentSelectionFile.value?.readOnly
+    ? recoveryStorageKey(state.bookId, state.file.id)
+    : "";
+});
+const otherCopies = computed(() => alternatives.copies.get(recoverySlot.value));
+const recoveryDisabled = computed(
+  () =>
+    currentReadOnly.value ||
+    currentDirty.value ||
+    currentSaving.value ||
+    editorComposition.isComposing.value
+);
+function restoreCopy(copy: LongEditorRecoveryRecord) {
+  if (recoveryDisabled.value || !otherCopies.value?.includes(copy)) return;
+  const delta = recordProgrammaticChange(copy.content, { start: 0, end: 0 });
+  updateCurrentContent(copy.content);
+  updateVisibleCharacterCount(copy.content, delta);
+  // A failed save must leave both the pending copy and the recovery slot intact.
+  if (currentState.value?.content === copy.content)
+    persistRecoveryForKey(stateKey(copy.fileId));
+}
 
 const resolveImage = useBookImageResolver();
 const imageInsertion = useBookImageInsertion({
@@ -1672,6 +1706,16 @@ onBeforeUnmount(() => {
     />
     <template v-if="selection">
       <slot name="fusion-status" />
+      <LongRecoveryComparison
+        v-if="otherCopies?.length"
+        :key="recoverySlot"
+        :copies="otherCopies"
+        :title="currentDocumentTitle"
+        :content="currentVisibleContent"
+        :disabled="recoveryDisabled"
+        @restore="restoreCopy"
+        @discard="alternatives.discard(recoverySlot, $event)"
+      />
       <LongCharacterNavigation
         v-if="currentUsesTopCharacterTabs"
         mode="top-tabs"

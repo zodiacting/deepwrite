@@ -569,13 +569,20 @@ describe("FolderCatalogStore: migration-and-projects", () => {
       now: tickingClock()
     });
     const opened = await store.createShortBook(
-      { title: "剧情结构测试", genre: "悬疑" },
+      {
+        title: "剧情结构测试",
+        genre: "悬疑",
+        defaultPlotStageIds: ["plot_design", "intro_design", "plot_refine"]
+      },
       join(root, "books")
     );
     const secondBook = await store.createShortBook(
       { title: "剧情结构顺序同步", genre: "其他" },
       join(root, "books")
     );
+    expect(
+      secondBook.resource.plotStages.find(({ id }) => id === "outline")?.enabled
+    ).toBe(true);
     const created = await store.mutatePlotStructure({
       bookId: opened.resource.id,
       baseProjectRevision: 0,

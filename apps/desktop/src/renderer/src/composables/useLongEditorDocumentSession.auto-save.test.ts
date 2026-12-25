@@ -20,6 +20,7 @@ import shellSource from "../WorkspaceShell.vue?raw";
 import moduleSource from "../components/LongWorkspaceModule.vue?raw";
 import editorSource from "../components/LongWorkspaceEditor.vue?raw";
 import { useEditorComposition } from "./useEditorComposition";
+import { useLongEditorRecovery } from "./useLongEditorRecovery";
 import { useLongEditorHistory } from "./useLongEditorHistory";
 
 const renderer = createRenderer({
@@ -35,7 +36,10 @@ const renderer = createRenderer({
   nextSibling: () => null
 });
 
-function setupEditor(editorInput: HTMLTextAreaElement | null = null) {
+function setupEditor(
+  editorInput: HTMLTextAreaElement | null = null,
+  storage?: Storage
+) {
   const file = {
     id: "file-1" as LongFileId,
     path: "draft/chapter.md",
@@ -70,13 +74,21 @@ function setupEditor(editorInput: HTMLTextAreaElement | null = null) {
     nextOffset: null
   }));
   const composition = useEditorComposition();
+  let recovery!: ReturnType<typeof useLongEditorRecovery>;
   let history!: ReturnType<typeof useLongEditorHistory>;
   vi.stubGlobal("window", {
+    localStorage: storage,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
     maomaoxiezuo: { long: { writeDocument, readDocument } }
   });
   const app = renderer.createApp(
     defineComponent({
       setup() {
+        recovery = useLongEditorRecovery({
+          documentStates,
+          hasUnsavedChanges: computed(() => false)
+        });
         useLongEditorDocumentSession({
           props,
           emit: () => {},
@@ -98,9 +110,7 @@ function setupEditor(editorInput: HTMLTextAreaElement | null = null) {
           activeStoryPlotId: ref(null),
           saveVolumeOutline: async () => true,
           savePlotPointContent: async () => true,
-          readRecoveryRecord: () => null,
-          clearRecoveryRecordForKey: () => {},
-          persistRecoveryForKey: () => {}
+          ...recovery
         });
         history = useLongEditorHistory({
           documentStates,
@@ -127,8 +137,8 @@ function setupEditor(editorInput: HTMLTextAreaElement | null = null) {
             documentStates.value[key]!.content = content;
           },
           scrollEditorToRange: () => {},
-          clearRecoveryRecordForKey: () => {},
-          scheduleRecoveryWrite: () => {}
+          clearRecoveryRecordForKey: recovery.clearRecoveryRecordForKey,
+          scheduleRecoveryWrite: recovery.scheduleRecoveryWrite
         });
         return () => null;
       }
@@ -137,6 +147,7 @@ function setupEditor(editorInput: HTMLTextAreaElement | null = null) {
   app.mount({});
   return {
     app,
+    recovery,
     props,
     documentStates,
     file,
@@ -193,6 +204,132 @@ afterEach(() => {
 });
 
 describe("long editor auto-save", () => {
+  it.each(["quota", "oversized", "second window"])(
+    "keeps the latest recoverable text on %s",
+    async (scenario) => {
+      vi.useFakeTimers();
+      const data = new Map<string, string>();
+      let full = false;
+      const storage = {
+        getItem: (k: string) => data.get(k) ?? null,
+        removeItem: (k: string) => data.delete(k),
+        setItem: (k: string, v: string) => {
+          if (full) throw Error("quota");
+          data.set(k, v);
+        }
+      } as unknown as Storage;
+      const editor = setupEditor(null, storage);
+      const { key, history, recovery, file } = editor;
+      const slot = recovery.recoveryStorageKey("book-1", file.id);
+      history.updateCurrentContent("第一份未存稿");
+      recovery.persistRecoveryForKey(key);
+      const original = data.get(slot)!;
+      expect(JSON.parse(original).content).toBe("第一份未存稿");
+      if (scenario === "second window") {
+        data.set(
+          slot,
+          JSON.stringify({
+            ...JSON.parse(original),
+            content: "另一个窗口的未存稿"
+          })
+        );
+        expect(recovery.readRecoveryRecord("book-1", file.id)?.content).toBe(
+          "另一个窗口的未存稿"
+        );
+      }
+      const expected = data.get(slot);
+      full = scenario === "quota";
+      history.updateCurrentContent(
+        scenario === "oversized" ? "字".repeat(4 * 1024 * 1024) : "正在续写"
+      );
+      await vi.advanceTimersByTimeAsync(400);
+      expect(data.get(slot)).toBe(expected);
+      if (scenario === "second window") {
+        history.updateCurrentContent("初稿");
+        expect(data.get(slot)).toBe(expected);
+      }
+      editor.app.unmount();
+      expect(data.get(slot)).toBe(expected);
+    }
+  );
+
+  it.each(["相同底稿", "另存新版", "空间不足"])(
+    "guards recovery on reload: %s",
+    async (scenario) => {
+      vi.useFakeTimers();
+      const data = new Map<string, string>();
+      const store = {
+        getItem: (k: string) => data.get(k) ?? null,
+        removeItem: (k: string) => data.delete(k),
+        setItem: (k: string, v: string) => {
+          if (scenario === "空间不足" && k.endsWith(":alternatives"))
+            throw Error("quota");
+          data.set(k, v);
+        }
+      } as unknown as Storage;
+      const first = setupEditor(null, store);
+      const slot = first.recovery.recoveryStorageKey(
+        first.props.bookId,
+        first.file.id
+      );
+      first.history.updateCurrentContent("未存稿 B");
+      first.app.unmount();
+      expect(data.get(slot)).toContain("未存稿 B");
+      async function reopen(content: string) {
+        const editor = setupEditor(null, store);
+        editor.documentStates.value = {};
+        editor.props.autoSaveEnabled = true;
+        editor.readDocument.mockResolvedValueOnce({
+          file: editor.file,
+          content,
+          offset: 0,
+          totalCharacters: content.length,
+          nextOffset: null
+        });
+        editor.selectedFile.value = {
+          file: editor.file,
+          role: "body",
+          label: "第68章"
+        };
+        await nextTick();
+        await vi.advanceTimersByTimeAsync(1200);
+        return editor;
+      }
+      const same = scenario === "相同底稿";
+      const second = await reopen(same ? "初稿" : "另存 C");
+      expect(second.documentStates.value[second.key]?.content).toBe(
+        same ? "未存稿 B" : "另存 C"
+      );
+      if (same) {
+        expect(second.writeDocument).toHaveBeenCalledWith(
+          expect.objectContaining({
+            content: "未存稿 B",
+            expectedUpdatedAt: second.file.updatedAt
+          })
+        );
+        expect(data.size).toBe(0);
+        second.app.unmount();
+        return;
+      }
+      expect(second.writeDocument).not.toHaveBeenCalled();
+      expect(second.recovery.alternatives.copies.get(slot)?.[0]?.content).toBe(
+        "未存稿 B"
+      );
+      second.history.updateCurrentContent("手改 D");
+      await nextTick();
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(second.writeDocument).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ content: "手改 D" })
+      );
+      second.app.unmount();
+      const third = await reopen("手改 D");
+      expect(third.writeDocument).not.toHaveBeenCalled();
+      expect(third.recovery.alternatives.copies.get(slot)?.[0]?.content).toBe(
+        "未存稿 B"
+      );
+      third.app.unmount();
+    }
+  );
   it("defers same-file reloads that would make an active IME candidate read-only", async () => {
     const editor = setupEditor();
     editor.selectedFile.value = {
@@ -277,6 +414,7 @@ describe("long editor auto-save", () => {
     expect(editor.writeDocument).toHaveBeenCalledExactlyOnceWith({
       bookId: "book-1",
       fileId: "file-1",
+      expectedUpdatedAt: editor.file.updatedAt,
       content: "初稿你好"
     });
     expect(editor.history.textHistory.undo("初稿你好")?.content).toBe("初稿");
@@ -301,6 +439,7 @@ describe("long editor auto-save", () => {
     expect(editor.writeDocument).toHaveBeenCalledExactlyOnceWith({
       bookId: "book-1",
       fileId: "file-1",
+      expectedUpdatedAt: editor.file.updatedAt,
       content: "第一稿你"
     });
     editor.app.unmount();
@@ -333,6 +472,7 @@ describe("long editor auto-save", () => {
     expect(editor.writeDocument).toHaveBeenCalledExactlyOnceWith({
       bookId: "book-1",
       fileId: "file-1",
+      expectedUpdatedAt: editor.file.updatedAt,
       content: "第二稿"
     });
     expect(editor.documentStates.value[editor.key]!.savedContent).toBe(
@@ -432,6 +572,7 @@ describe("long editor auto-save", () => {
     expect(editor.writeDocument).toHaveBeenLastCalledWith({
       bookId: "book-1",
       fileId: "file-1",
+      expectedUpdatedAt: editor.file.updatedAt,
       content: "第二稿"
     });
     expect(editor.documentStates.value[editor.key]!.savedContent).toBe(

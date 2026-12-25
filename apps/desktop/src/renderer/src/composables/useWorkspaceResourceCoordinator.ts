@@ -86,9 +86,13 @@ export interface WorkspaceResourceLongNavigationPort {
   saveActiveEditorBeforeLeaving(nextBookId?: string): Promise<boolean>;
   openBook(
     bookId: string,
-    requestedSelection?: LongWorkspaceSelection | null
+    requestedSelection?: LongWorkspaceSelection | null,
+    navigationCurrent?: () => boolean
   ): Promise<void>;
-  selectWorkspaceFile(selection: LongWorkspaceSelection): Promise<unknown>;
+  selectWorkspaceFile(
+    selection: LongWorkspaceSelection,
+    current?: () => boolean
+  ): Promise<unknown>;
   deactivateActiveBook(): void;
 }
 
@@ -113,6 +117,7 @@ export function useWorkspaceResourceCoordinator(
 ) {
   const { catalog, longNavigation, notifications, state, tree } = options;
   let navigationRequestId = 0;
+  let openingLongBook: { request: number; id: string } | undefined;
   let editorReferenceNavigationClock = 0;
   let disposed = false;
 
@@ -123,6 +128,12 @@ export function useWorkspaceResourceCoordinator(
 
   function navigationRequestIsCurrent(requestId: number): boolean {
     return !disposed && requestId === navigationRequestId;
+  }
+
+  // A catalog refresh is part of the navigation, not a new click when it finishes.
+  function reserveNavigation() {
+    const request = beginNavigationRequest();
+    return () => navigationRequestIsCurrent(request);
   }
 
   function findResourceNodeIn(
@@ -415,7 +426,7 @@ export function useWorkspaceResourceCoordinator(
     );
     return (directory?.sections ?? []).map((section) => ({
       id: section.id,
-      title: section.title
+      title: section.displayTitle ?? section.title
     }));
   });
   const activeExpertSectionId = computed(
@@ -668,7 +679,12 @@ export function useWorkspaceResourceCoordinator(
         )
       );
       if (!selectedMissing && !activeCreationMissing) return;
-      beginNavigationRequest();
+      // The old long book contracts while a successful explicit switch is published.
+      if (
+        openingLongBook?.request !== navigationRequestId ||
+        openingLongBook.id !== longNavigation.activeBookId.value
+      )
+        beginNavigationRequest();
       if (selectedMissing) {
         state.selectedResourceId.value = fallbackCreationResourceId(
           previousSections ?? [],
@@ -685,9 +701,12 @@ export function useWorkspaceResourceCoordinator(
     { flush: "sync" }
   );
 
-  async function selectResource(node: ResourceTreeNode): Promise<void> {
-    let requestId = beginNavigationRequest();
-    if (disposed) return;
+  async function trySelectResource(
+    node: ResourceTreeNode,
+    fileKind: DraftFileKind = "body"
+  ): Promise<boolean> {
+    const requestId = beginNavigationRequest();
+    if (disposed) return false;
     if (node.longBookId) {
       if (
         !(await longNavigation.saveActiveEditorBeforeLeaving(
@@ -695,21 +714,25 @@ export function useWorkspaceResourceCoordinator(
         )) ||
         !navigationRequestIsCurrent(requestId)
       ) {
-        return;
+        return false;
       }
-      options.showConversation();
-      state.selectedResourceId.value = node.id;
-      options.revealEditor();
       if (
         longNavigation.activeBookId.value !== node.longBookId ||
         !longNavigation.workspaceIndex.value
       ) {
-        await longNavigation.openBook(
-          node.longBookId,
-          node.longWorkspaceSelection ?? null
-        );
+        openingLongBook = { request: requestId, id: node.longBookId };
+        try {
+          await longNavigation.openBook(
+            node.longBookId,
+            node.longWorkspaceSelection ?? null,
+            () => navigationRequestIsCurrent(requestId)
+          );
+        } finally {
+          if (openingLongBook?.request === requestId)
+            openingLongBook = undefined;
+        }
       }
-      if (!navigationRequestIsCurrent(requestId)) return;
+      if (!navigationRequestIsCurrent(requestId)) return false;
       if (
         node.longWorkspaceSelection &&
         longNavigation.activeBookSummary.value?.id === node.longBookId &&
@@ -720,33 +743,37 @@ export function useWorkspaceResourceCoordinator(
           longNavigation.workspaceIndex.value,
           node.longWorkspaceSelection
         );
-        if (selection) {
-          await longNavigation.selectWorkspaceFile(selection);
-        }
+        if (
+          !selection ||
+          (await longNavigation.selectWorkspaceFile(selection, () =>
+            navigationRequestIsCurrent(requestId)
+          )) === false
+        )
+          return false;
       }
-      return;
+      if (
+        !navigationRequestIsCurrent(requestId) ||
+        longNavigation.activeBookId.value !== node.longBookId ||
+        !longNavigation.workspaceIndex.value
+      )
+        return false;
+      options.showConversation();
+      state.selectedResourceId.value = node.id;
+      options.revealEditor();
+      return true;
     }
     if (
       !(await longNavigation.saveActiveEditorBeforeLeaving()) ||
       !navigationRequestIsCurrent(requestId)
     ) {
-      return;
-    }
-    if (longNavigation.activeBookId.value) {
-      longNavigation.deactivateActiveBook();
-      // Deactivating a long workspace synchronously contracts its resource
-      // tree. Selection reconciliation may advance the navigation generation
-      // when the previously selected long node disappears. Reassert this
-      // explicit short-form selection after that contraction so the user's
-      // cross-workspace navigation is not mistaken for a stale request.
-      requestId = beginNavigationRequest();
+      return false;
     }
     const directory = draftDirectoryForResourceId(node.id);
     const document =
       directory && node.expertSectionId
-        ? draftFileDocument(directory, node.expertSectionId, "body")
+        ? draftFileDocument(directory, node.expertSectionId, fileKind)
         : documentForResourceId(node.id);
-    if (!document) return;
+    if (!document) return false;
     const owner = document.workspaceId
       ? catalog.findBook(document.workspaceId)
       : undefined;
@@ -762,14 +789,23 @@ export function useWorkspaceResourceCoordinator(
           error instanceof Error ? error.message : String(error)
         );
       }
-      if (!navigationRequestIsCurrent(requestId)) return;
+      if (!navigationRequestIsCurrent(requestId)) return false;
     }
     const loadedDocument = await ensureCatalogDocumentLoaded(document);
     if (
       !navigationRequestIsCurrent(requestId) ||
       loadedDocument.catalogContentLoaded === false
     ) {
-      return;
+      return false;
+    }
+    if (longNavigation.activeBookId.value) {
+      // A missing or unreadable target must leave the original draft on screen.
+      if (
+        !(await longNavigation.saveActiveEditorBeforeLeaving()) ||
+        !navigationRequestIsCurrent(requestId)
+      )
+        return false;
+      longNavigation.deactivateActiveBook();
     }
     if (directory && node.expertSectionId) {
       state.selectedExpertSectionIds.value = {
@@ -778,7 +814,7 @@ export function useWorkspaceResourceCoordinator(
       };
       state.selectedDraftFileKinds.value = {
         ...state.selectedDraftFileKinds.value,
-        [directory.id]: "body"
+        [directory.id]: fileKind
       };
     }
     options.showConversation();
@@ -787,6 +823,14 @@ export function useWorkspaceResourceCoordinator(
       state.activeCreationResourceId.value = node.id;
     }
     options.revealEditor();
+    return true;
+  }
+
+  async function selectResource(
+    node: ResourceTreeNode,
+    fileKind?: DraftFileKind
+  ): Promise<void> {
+    await trySelectResource(node, fileKind);
   }
 
   async function selectExpertSection(sectionId: string): Promise<void> {
@@ -1013,6 +1057,7 @@ export function useWorkspaceResourceCoordinator(
     locateEditorSelectionReference,
     promptDocumentForResourceId,
     removeEditorSelectionReference,
+    reserveNavigation,
     resourceIdForDocumentId,
     resourceNode,
     resourceSelectionExists,
@@ -1021,6 +1066,7 @@ export function useWorkspaceResourceCoordinator(
     selectedDraftSection,
     selectExpertSection,
     selectResource,
+    trySelectResource,
     shortCatalogContextDocuments,
     showEditorDeleteSection
   };

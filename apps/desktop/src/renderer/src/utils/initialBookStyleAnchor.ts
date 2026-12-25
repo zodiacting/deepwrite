@@ -13,7 +13,8 @@ import { mergeBookAgentsMd, type WritableBook } from "./bookAgentsMd";
 export async function ensureInitialBookStyleAnchor(
   api: MaomaoxiezuoApi,
   book: WritableBook,
-  query: string
+  query: string,
+  onUnanchoredRead?: (content: string) => void
 ): Promise<string> {
   const result = await mergeBookAgentsMd(
     api,
@@ -30,6 +31,7 @@ export async function ensureInitialBookStyleAnchor(
       }
       if (source !== "none" && source !== "initial_preset")
         return { ok: true as const, content };
+      if (source === "none") onUnanchoredRead?.(content);
       if (!api.maomaoCloudSkills?.initialStyleAnchor)
         throw new Error(
           "真实文风片段服务不可用，请更新客户端或指定真实样章/章节锚点。"
@@ -60,6 +62,7 @@ export async function prepareInitialBookStyleAnchor(
   if (!workspace) return;
   const long = context.longWorkspace;
   const short = context.shortWorkspace;
+  let verifiedRules: string | undefined;
   try {
     workspace.agentsMd = await ensureInitialBookStyleAnchor(
       api,
@@ -69,11 +72,18 @@ export async function prepareInitialBookStyleAnchor(
         workspaceType: long ? "long" : "short"
       },
       [long?.genre, ...(short?.categories ?? [])].filter(Boolean).join(" ") ||
-        workspace.title
+        workspace.title,
+      (content) => {
+        verifiedRules = content;
+      }
     );
   } catch (error) {
     // A previous snapshot cannot stand in for the author's latest selection.
-    workspace.agentsMd = "";
+    // Keep fresh book rules when the optional initial excerpt is unavailable;
+    // never use a stale anchor or fabricate a field on a failed first read.
+    if (verifiedRules !== undefined && workspace.agentsMd !== undefined)
+      workspace.agentsMd = verifiedRules;
+    else if (workspace.agentsMd !== undefined) workspace.agentsMd = "";
     throw error;
   }
 }

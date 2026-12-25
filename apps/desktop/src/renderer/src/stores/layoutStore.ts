@@ -44,14 +44,12 @@ function initialViewportWidth(): number {
 
 export function defaultLeftPaneWidth(viewportWidth: number): number {
   return Math.round(
-    Math.min(LEFT_PANE_MAX, Math.max(LEFT_PANE_MIN, viewportWidth * 0.24))
+    Math.min(LEFT_PANE_MAX, Math.max(LEFT_PANE_MIN, viewportWidth * 0.2))
   );
 }
 
 export function defaultRightPaneWidth(viewportWidth: number): number {
-  return viewportWidth <= 1220
-    ? 395
-    : Math.min(650, Math.max(410, viewportWidth * 0.34));
+  return Math.round(Math.max(RIGHT_PANE_MIN, viewportWidth * 0.35));
 }
 
 function initialRightPanePreferences(): RightPanePreferences {

@@ -93,7 +93,7 @@ export default {
   fusionChooseExisting: "加入已有作品",
   fusionChoosePlaceholder: "选择一部作品",
   fusionNoExistingBooks: "当前没有可加入的作品。",
-  fusionAddExisting: "加入并打开融梗编排",
+  fusionAddExisting: "加入并打开智能融梗",
   fusionBookTypeShort: "短篇",
   fusionBookTypeScript: "剧本",
   fusionBookTypeLong: "长篇",

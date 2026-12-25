@@ -154,6 +154,7 @@ describe("Main book fusion hot-prefix planner", () => {
         targetIds: new Set(["chapter-bound"])
       })
     );
+    expect(plan.payload.linkNodeIds).toEqual(["node_bound"]);
     expect(plan.payload.activeNodeIds).toEqual([
       "node_before",
       "node_bound",
@@ -186,6 +187,75 @@ describe("Main book fusion hot-prefix planner", () => {
       "node_second"
     ]);
   });
+  it("continues an eight-event plan with three events, without duplicating sources on retry or losing them in a new session", async () => {
+    const blocks = Array.from({ length: 11 }, (_, i) =>
+      makeBlock(`event_${i + 1}`, 32 + i)
+    );
+    const links = blocks.map(({ blockId }, i) => ({
+      nodeId: `node_${i + 1}`,
+      blockId,
+      targetId: "original-plan"
+    }));
+    const first = makeState(blocks.slice(0, 8), links.slice(0, 8));
+    const all = makeState(blocks, links);
+    for (const node of all.tree.slice(8)) node.targetLinks = [];
+    const plan = (
+      state: typeof first,
+      previous?: Awaited<
+        ReturnType<typeof planBookPlotFusionPrefix>
+      >["nextState"]
+    ) =>
+      planBookPlotFusionPrefix(
+        plannerInput(state, {
+          fusionView: true,
+          focusedNodeIds: state.tree.map((n) => n.nodeId),
+          ...(previous ? { previous } : {})
+        })
+      );
+    const initial = await plan(first);
+    const next = await plan(all, initial.nextState);
+    expect(next.payload.corpusMode).toBe("append");
+    expect(next.payload.corpusMessage?.match(/【剧情 event_\d+ /gu)).toEqual([
+      "【剧情 event_9 ",
+      "【剧情 event_10 ",
+      "【剧情 event_11 "
+    ]);
+    expect(next.payload.activeNodeIds).toEqual(links.map((n) => n.nodeId));
+    expect(JSON.parse(next.payload.treeMessage!.split("\n")[1]!)).toMatchObject(
+      all.tree.map(({ nodeId, order, targetLinks }) => ({
+        nodeId,
+        order,
+        targetLinks
+      }))
+    );
+    const focused = await planBookPlotFusionPrefix(
+      plannerInput(all, {
+        fusionView: true,
+        focusedNodeIds: links.slice(8).map((n) => n.nodeId)
+      })
+    );
+    expect(focused.payload.activeNodeIds).toEqual([
+      "node_8",
+      "node_9",
+      "node_10",
+      "node_11"
+    ]);
+    expect(focused.payload.linkNodeIds).toEqual([
+      "node_9",
+      "node_10",
+      "node_11"
+    ]);
+    const retry = await plan(all, next.nextState);
+    expect(retry.payload.corpusMode).toBe("none");
+    expect(retry.payload.treeMessage).toBeUndefined();
+    const reopened = await plan(all);
+    expect(reopened.payload.corpusMode).toBe("base");
+    expect(
+      reopened.payload.corpusMessage?.match(/【剧情 event_/gu)
+    ).toHaveLength(11);
+    expect(reopened.payload.treeMessage).toBe(next.payload.treeMessage);
+  });
+
   it("keeps the sent base byte-identical and appends only newly selected same-volume blocks", async () => {
     const first = makeBlock("block_1", 90);
     const second = makeBlock("block_2", 240);

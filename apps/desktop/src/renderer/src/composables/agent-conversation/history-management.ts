@@ -15,6 +15,7 @@ type ManagementContext = Parameters<typeof applyHistoryRecord>[0] &
   Pick<
     AgentConversationContext,
     | "history"
+    | "followUps"
     | "nextConversationTimestamp"
     | "emitPersistenceSnapshot"
     | "deferredPersistenceSessions"
@@ -68,6 +69,9 @@ export function createHistoryManagement(
           conversationRole: ctx.conversationRole.value,
           messages: ctx.messages.value,
           draft: ctx.draft.value,
+          ...(ctx.draftFusionScope.value
+            ? { draftFusionScope: ctx.draftFusionScope.value }
+            : {}),
           approvalMode: ctx.approvalMode.value,
           temperature: ctx.temperature.value,
           createdAt: ctx.currentCreatedAt.value,
@@ -95,6 +99,7 @@ export function createHistoryManagement(
         (item) => item.sessionId !== sessionId
       );
       ctx.persistenceJournal.forgetSession(sessionId);
+      ctx.followUps.forgetSession(sessionId, replacement?.sessionId);
       if (active) {
         if (replacement) {
           // Transfer late edits to a fresh identity; never submit them to the deleted generation.

@@ -103,6 +103,16 @@ export function placeNode(
   );
 }
 
+// A local author note uses the same immutable text snapshot as a paste.
+// This marker only affects display and the initial skeleton, never access.
+export const authorEventPrefix = "author_event_";
+export function isAuthorEvent(block: PlotFusionBlock) {
+  return (
+    block.sourceRef.kind === "paste" &&
+    block.sourceRef.pasteId.startsWith(authorEventPrefix)
+  );
+}
+
 export function appendBlocks(
   current: BookPlotFusionState,
   input: readonly PlotFusionBlock[],
@@ -121,7 +131,9 @@ export function appendBlocks(
     if (used.has(block.blockId)) continue;
     used.add(block.blockId);
     if (mainSourceId === undefined)
-      mainSourceId = plotFusionSourceId(block.sourceRef);
+      mainSourceId = isAuthorEvent(block)
+        ? null
+        : plotFusionSourceId(block.sourceRef);
     blocks[block.blockId] = block;
     tree.push(makeNode(block.blockId, next++, link));
   }

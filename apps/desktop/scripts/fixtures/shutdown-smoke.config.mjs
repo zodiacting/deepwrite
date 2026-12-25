@@ -9,7 +9,7 @@ export default {
     plugins: [
       ...config.renderer.plugins,
       {
-        name: "shutdown-smoke-pending-workspace",
+        name: "shutdown-smoke-pending-renderer",
         configureServer(server) {
           console.log(
             `DEEPWRITE_SHUTDOWN_SMOKE ${JSON.stringify({ type: "dev-group", pid: process.pid })}`
@@ -19,7 +19,9 @@ export default {
             if (
               process.env.DEEPWRITE_SHUTDOWN_SMOKE_SCENARIO === "startup" &&
               !delayed &&
-              request.url?.split("?")[0] === "/src/WorkspaceShell.vue"
+              // An isolated profile mounts the login root. App.vue is loaded
+              // before the auth check; WorkspaceShell only loads after login.
+              request.url?.split("?")[0] === "/src/App.vue"
             ) {
               delayed = true;
               console.log('DEEPWRITE_SHUTDOWN_SMOKE {"type":"module-pending"}');

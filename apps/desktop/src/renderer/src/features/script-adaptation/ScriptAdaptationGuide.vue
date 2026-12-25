@@ -21,7 +21,8 @@ const props = defineProps<{
   refresh: () => Promise<unknown>;
 }>();
 const emit = defineEmits<{
-  prompt: [value: string];
+  openDrafting: [];
+  prompt: [value: string, role: "planning" | "drafting" | "review"];
   document: [documentId: string];
   source: [];
   restoreSource: [];
@@ -102,7 +103,14 @@ const action = computed(
       }) as const
     )[phase.value]
 );
-const steps = ["source", "plan", "write", "save", "trial"] as const;
+const steps = computed(() =>
+  props.book.adaptationSource
+    ? (["source", "plan", "write", "save", "trial"] as const)
+    : (["plan", "write", "save", "trial"] as const)
+);
+const heading = computed(() =>
+  t(props.book.adaptationSource ? "title" : "original")
+);
 const wholePrompt = computed(() =>
   t(
     !props.book.adaptationSource?"freePlan":props.book.adaptationSource.storyBlockPackId
@@ -126,7 +134,7 @@ const files = computed(() =>
 );
 const helpKey = computed(() => `${phase.value}Help` as const);
 function prepare(kind: "plan" | "write" | "continue" | "states") {
-  emit("prompt", t(`${kind}Prompt`));
+  emit("prompt", t(`${kind}Prompt`), kind === "plan" ? "planning" : "drafting");
 }
 function primary() {
   switch (phase.value) {
@@ -149,7 +157,7 @@ function primary() {
       void guide.refresh();
       break;
     case "plan":
-      emit("prompt", wholePrompt.value);
+      emit("prompt", wholePrompt.value, "planning");
       break;
     case "planChanged":
       prepare("plan");
@@ -174,14 +182,15 @@ function primary() {
 </script>
 
 <template>
-  <section
-    class="adaptation-guide"
-    :aria-label="t('title')"
-    :data-phase="phase"
-  >
+  <section class="adaptation-guide" :aria-label="heading" :data-phase="phase">
     <div class="adaptation-guide-heading">
       <div>
-        <strong>{{ t("title") }} · {{ t(phase) }}</strong>
+        <strong
+          >{{ heading }} ·
+          {{
+            !book.adaptationSource && phase === "plan" ? t("outline") : t(phase)
+          }}</strong
+        >
         <p>
           {{
             t("summary", {
@@ -197,7 +206,11 @@ function primary() {
         :disabled="saving || loading"
         @click="primary"
       >
-        {{ t(action) }}
+        {{
+          !book.adaptationSource && phase === "plan"
+            ? t("planEpisodes")
+            : t(action)
+        }}
       </button>
     </div>
     <p class="adaptation-guide-next" aria-live="polite">
@@ -211,10 +224,16 @@ function primary() {
         type="button"
         :disabled="loading || saving"
         @click="
-          phase === 'plan' ? prepare('plan') : emit('prompt', wholePrompt)
+          phase === 'plan'
+            ? prepare('plan')
+            : emit('prompt', wholePrompt, 'planning')
         "
       >
-        {{ phase === "plan" ? t("planAction") : t("wholeAction") }}
+        {{
+          phase === "plan"
+            ? t("planAction")
+            : t(book.adaptationSource ? "wholeAction" : "planEpisodes")
+        }}
       </button>
       <template v-if="state.hasPlan">
         <button type="button" @click="emit('document', 'outline')">
@@ -228,7 +247,7 @@ function primary() {
           {{ t("confirmPlan") }}
         </button>
       </template>
-      <p>{{ t("wholeHelp") }}</p>
+      <p v-if="book.adaptationSource">{{ t("wholeHelp") }}</p>
     </div>
     <button
       v-if="phase === 'trial'"
@@ -241,6 +260,7 @@ function primary() {
     <ProductionSettings
       v-if="state.prepared && !unavailable && !loading"
       :current="production"
+      :original="!book.adaptationSource"
       :disabled="
         blocked() || saving || Boolean(controller.pendingUserInput.value)
       "
@@ -248,6 +268,7 @@ function primary() {
     />
     <AdaptationBatch
       :book="book"
+      @open-drafting="emit('openDrafting')"
       :controller="controller"
       :dirty="dirty"
       :source-available="sourceAvailable"
@@ -270,7 +291,7 @@ function primary() {
       :book="book"
       :read-body="guide.readSaved"
       :blocked="blocked() || loading || saving"
-      @prompt="emit('prompt', $event)"
+      @prompt="emit('prompt', $event, 'review')"
       @document="emit('document', $event)"
     />
     <details>
@@ -308,7 +329,7 @@ function primary() {
                   saving ||
                   unavailable
                 "
-                @click="emit('prompt', wholePrompt)"
+                @click="emit('prompt', wholePrompt, 'planning')"
               >
                 {{ t("wholeAction") }}
               </button>

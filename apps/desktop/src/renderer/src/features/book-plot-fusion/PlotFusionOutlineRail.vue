@@ -20,13 +20,21 @@ import {
   readFusionDragPayload,
   computeDropPlacement
 } from "./plotFusionDrag";
-import { outlineRows, type FusionDropTarget } from "./plotFusionTree";
+import PlotFusionPasteForm from "./PlotFusionPasteForm.vue";
+import {
+  isAuthorEvent,
+  outlineRows,
+  type FusionDropTarget
+} from "./plotFusionTree";
 const t = createScopedTranslator("components.bookPlotFusion");
 const props = defineProps<{
   state: BookPlotFusionState;
+  addBlocks?: (blocks: readonly PlotFusionBlock[]) => Promise<boolean>;
   selectedNodeId: string | null;
   targets: readonly FusionTargetOption[];
   legacySessions: readonly PlotFusionSessionSummary[];
+  legacyLoading?: boolean;
+  legacyLoadFailed?: boolean;
   legacyMigratingSessionId: string | null;
 }>();
 const emit = defineEmits<{
@@ -39,6 +47,7 @@ const emit = defineEmits<{
     placement: "before" | "child" | "after" | "root_end"
   ];
   openTarget: [target: FusionTargetOption];
+  loadLegacy: [];
   migrateLegacy: [sessionId: string];
 }>();
 const rows = computed(() => outlineRows(props.state.tree));
@@ -134,7 +143,14 @@ function flags(node: BookPlotFusionNode) {
 }
 function linkedTarget(link: BookPlotFusionNode["targetLinks"][number]) {
   return props.targets.find(
-    (target) => target.kind === link.kind && target.targetId === link.targetId
+    (target) =>
+      (target.kind === link.kind &&
+        (target.targetId === link.targetId ||
+          (link.kind === "long_outline" && link.targetId === "outline"))) ||
+      (link.kind === "catalog_stage_doc" &&
+        link.targetId === "character_design" &&
+        target.kind === "catalog_character" &&
+        target.targetId === link.targetId)
   );
 }
 function openLinkedTarget(link: BookPlotFusionNode["targetLinks"][number]) {
@@ -160,6 +176,7 @@ function relationLabel(relation: BookPlotFusionNode["relation"]): string {
 function sourceLabel(node: BookPlotFusionNode): string {
   const block = props.state.blocks[node.blockId];
   if (!block) return "";
+  if (isAuthorEvent(block)) return t("authorEvent");
   const sourceId = plotFusionSourceId(block.sourceRef);
   const scopeLink = node.targetLinks.find(
     (link) => link.kind === "long_volume" || link.kind === "script_season"
@@ -179,6 +196,10 @@ function sourceLabel(node: BookPlotFusionNode): string {
 
 <template>
   <section class="fusion-outline-scroll" :aria-label="t('outline')">
+    <details v-if="addBlocks" class="fusion-author-event">
+      <summary>{{ t("writeEvent") }}</summary>
+      <PlotFusionPasteForm own-event :add-blocks="addBlocks" />
+    </details>
     <div
       v-if="rows.length === 0"
       class="fusion-empty-state"
@@ -189,15 +210,35 @@ function sourceLabel(node: BookPlotFusionNode): string {
     >
       <strong>{{ t("emptyTitle") }}</strong>
       <p>{{ t("emptyBody") }}</p>
-      <div v-if="legacySessions.length" class="fusion-legacy-import">
+      <div class="fusion-legacy-import">
         <button
           class="fusion-secondary-button"
           type="button"
-          @click="legacyExpanded = !legacyExpanded"
+          :aria-expanded="legacyExpanded"
+          @click="
+            legacyExpanded = !legacyExpanded;
+            if (legacyExpanded && !legacySessions.length) emit('loadLegacy');
+          "
         >
-          {{ t("importLegacySessions", { count: legacySessions.length }) }}
+          {{
+            legacySessions.length
+              ? t("importLegacySessions", { count: legacySessions.length })
+              : t("showLegacySessions")
+          }}
         </button>
         <div v-if="legacyExpanded" class="fusion-legacy-session-list">
+          <span v-if="legacyLoading" role="status">{{
+            t("legacySessionsLoading")
+          }}</span>
+          <span v-else-if="legacyLoadFailed" role="status"
+            >{{ t("legacyLoadFailed") }}
+            <button type="button" @click="emit('loadLegacy')">
+              {{ t("retry") }}
+            </button></span
+          >
+          <span v-else-if="!legacySessions.length" role="status">{{
+            t("noLegacySessions")
+          }}</span>
           <button
             v-for="session in legacySessions"
             :key="session.sessionId"
@@ -275,9 +316,10 @@ function sourceLabel(node: BookPlotFusionNode): string {
             v-for="link in node.targetLinks"
             :key="`${link.kind}:${link.targetId}`"
             type="button"
+            :disabled="!linkedTarget(link)"
             @click="openLinkedTarget(link)"
           >
-            ↗ {{ linkedTarget(link)?.title ?? t("workCards") }}
+            ↗ {{ linkedTarget(link)?.title ?? t("missingTarget") }}
           </button>
           <small v-for="label in flags(node)" :key="String(label)">{{
             label

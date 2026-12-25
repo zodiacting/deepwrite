@@ -1,4 +1,7 @@
-import type { BookPlotFusionFocus } from "@maomaoxiezuo/contracts/renderer";
+import type {
+  BookPlotFusionFocus,
+  FusionDraftScope
+} from "@maomaoxiezuo/contracts/renderer";
 import type { FollowUpQueueController } from "./follow-up-queue";
 import type { WriteApprovalItem } from "./write-approval";
 import type { ConversationPersistenceChanges } from "./persistence-changes";
@@ -85,6 +88,7 @@ export interface AgentConversationPersistenceRecord {
   selectedCloudSkillIds?: string[];
   messages: ChatMessage[];
   draft: string;
+  draftFusionScope?: FusionDraftScope;
   approvalMode: AgentApprovalMode;
   createdAt: string;
   updatedAt: string;
@@ -163,6 +167,7 @@ export interface AgentConversationController {
   activeRunId: Readonly<Ref<string | null>>;
   messages: Ref<ChatMessage[]>;
   draft: Ref<string>;
+  draftFusionScope: Ref<FusionDraftScope | undefined>;
   sessionId: Ref<string>;
   conversationRole: Ref<LongConversationRole>;
   approvalMode: Ref<AgentApprovalMode>;

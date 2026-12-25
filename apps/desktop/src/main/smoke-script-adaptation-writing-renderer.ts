@@ -19,7 +19,14 @@ export async function scriptAdaptationWritingUiSmoke(input: {
     label: string
   ): Promise<NonNullable<T>> {
     const deadline = Date.now() + 30000;
+    const feedback = new Set<string>();
     while (Date.now() < deadline) {
+      if (label === "reject proposal") {
+        for (const toast of document.querySelectorAll(
+          ".toast-message:not(.is-success) .toast-message__content"
+        ))
+          if (toast.textContent) feedback.add(toast.textContent);
+      }
       const failure = events.find(
         (event) =>
           event.type === "agent.error" ||
@@ -45,7 +52,7 @@ export async function scriptAdaptationWritingUiSmoke(input: {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
     throw new Error(
-      `Adaptation writing: ${label}; ${document.querySelector(".conversation-panel")?.textContent?.slice(-1800) ?? document.body.textContent?.slice(-1200)}`
+      `Adaptation writing: ${label}; ${[...feedback].join(" | ")}; ${document.querySelector(".conversation-panel")?.textContent?.slice(-1800) ?? document.body.textContent?.slice(-1200)}`
     );
   }
   async function send(content: string, scope = "") {
@@ -65,6 +72,39 @@ export async function scriptAdaptationWritingUiSmoke(input: {
       return node && !node.disabled ? node : undefined;
     }, "send enabled");
     button.click();
+  }
+  async function editCandidate(expected: string, text: string) {
+    const edit = await until(() => {
+      for (const node of document.querySelectorAll<HTMLButtonElement>(
+        '.file-change-row-toggle[aria-expanded="false"]'
+      ))
+        node.click();
+      return [
+        ...document.querySelectorAll<HTMLButtonElement>(".edit-review-button")
+      ].find((node) => node.textContent?.trim() === "修改" && !node.disabled);
+    }, "author can edit proposed action");
+    edit.click();
+    const editor = await until(
+      () =>
+        document.querySelector<HTMLTextAreaElement>(".edit-proposal-textarea"),
+      "editable proposal"
+    );
+    if (!editor.value.includes(expected))
+      throw new Error("Unexpected base proposal");
+    editor.value = text;
+    editor.dispatchEvent(new Event("input", { bubbles: true }));
+    const fold = await until(
+      () =>
+        document.querySelector<HTMLButtonElement>(
+          ".edit-proposal-actions .edit-review-button:not(.is-accept):not(.is-reject)"
+        ),
+      "keep candidate"
+    );
+    fold.click();
+    await until(
+      () => document.querySelector(".review-draft")?.textContent === text,
+      "author's draft preview"
+    );
   }
   async function review(decision: "accept" | "reject") {
     const button = await until(() => {
@@ -110,7 +150,7 @@ export async function scriptAdaptationWritingUiSmoke(input: {
     maxCharacters: 12000
   });
   const first = "1-1 外景 雨巷 夜\n△铜铃响了。\n少女：你终于回来了。";
-  const revised = `${first}\n△她握紧铜铃。`;
+  const revised = `${first}\n△她把铜铃藏进袖口。`;
   try {
     if (input.sectionId) {
       const target = await book();
@@ -124,11 +164,79 @@ export async function scriptAdaptationWritingUiSmoke(input: {
       )
         throw new Error("Reopen lost the accepted screenplay");
       if (input.phase === "edit") {
-        await send("先提议修改少女对白，等我审阅。");
+        const note = "这句先留在输入框不发送";
+        const composer = await until(
+          () =>
+            document.querySelector<HTMLTextAreaElement>(".composer textarea"),
+          "draft before screenplay polish"
+        );
+        composer.value = note;
+        composer.dispatchEvent(new Event("input", { bubbles: true }));
+        const editor = await until(() => {
+          const field = document.querySelector<HTMLTextAreaElement>(
+            "textarea.document-editor"
+          );
+          return field?.value === first ? field : undefined;
+        }, "created episode opened for polish");
+        editor.focus();
+        editor.setSelectionRange(first.indexOf("少女："), first.length);
+        const close = document.querySelector<HTMLButtonElement>(
+          ".editor-pane .editor-pane-toggle"
+        );
+        if (!close) throw new Error("Missing editor toggle");
+        close.click();
+        const reopen = await until(
+          () =>
+            editor.getClientRects().length
+              ? undefined
+              : document.querySelector<HTMLButtonElement>(
+                  '.conversation-pane [aria-label="展开文本内容栏"]'
+                ),
+          "collapse screenplay editor"
+        );
+        reopen.click();
+        await until(
+          () => editor.getClientRects().length,
+          "same editor reopened"
+        );
+        if (
+          editor.value.slice(editor.selectionStart, editor.selectionEnd) !==
+          "少女：你终于回来了。"
+        )
+          throw new Error("Editor collapse lost the selected dialogue");
+        const trigger = await until(
+          () =>
+            document.querySelector<HTMLButtonElement>(
+              '.webnovel-polish-menu [aria-label="剧本精修"]:not(:disabled)'
+            ),
+          "polish saved screenplay selection"
+        );
+        trigger.dispatchEvent(
+          new MouseEvent("mousedown", { bubbles: true, cancelable: true })
+        );
+        trigger.click();
+        const dialogue = await until(
+          () =>
+            [
+              ...document.querySelectorAll<HTMLButtonElement>(
+                '.popup-select-option[role="option"]'
+              )
+            ].find((node) => node.textContent?.includes("强化对白")),
+          "dialogue action"
+        );
+        dialogue.click();
         await review("reject");
+        if (
+          document.querySelector<HTMLTextAreaElement>(".composer textarea")
+            ?.value !== note
+        )
+          throw new Error("Screenplay polish displaced the unsent draft");
         if ((await body(section.body.id)) !== first)
           throw new Error("Rejected edit changed saved screenplay");
         await send("保留少女对白，补上握铃动作，交我审阅。");
+        await editCandidate("她握紧铜铃", revised);
+        if ((await body(section.body.id)) !== first)
+          throw new Error("Editing a candidate changed the saved episode");
         await review("accept");
         await until(
           async () => (await body(section.body.id)) === revised,
@@ -137,6 +245,9 @@ export async function scriptAdaptationWritingUiSmoke(input: {
         return {
           status: "ok",
           rejectionPreserved: true,
+          polishKeptDraft: true,
+          editorSelectionReturned: true,
+          editedDraftAdopted: true,
           editSaved: true,
           sectionId: section.id
         };
@@ -174,6 +285,20 @@ export async function scriptAdaptationWritingUiSmoke(input: {
         "saved episode tree"
       );
       row.click();
+      await until(
+        () =>
+          [...document.querySelectorAll(".section-tab")].some((node) =>
+            node.textContent?.includes("第一集（空白稿）")
+          ),
+        "empty default episode remains distinguishable"
+      );
+      await until(
+        () =>
+          document.querySelector(
+            '.webnovel-polish-menu [aria-label="剧本精修"]'
+          ),
+        "screenplay editing actions"
+      );
       await send("继续第一集，保留已保存正文，补来客的回应。");
       await review("accept");
       await until(
@@ -227,6 +352,13 @@ export async function scriptAdaptationWritingUiSmoke(input: {
       "automatic writing after handoff"
     );
     if (
+      !document
+        .querySelector(".long-conversation-tabs .mode-option.is-active")
+        ?.textContent?.includes("正文栏")
+    )
+      throw new Error("Explicit screenplay task did not enter drafting");
+    await editCandidate("铜铃响了一声", first);
+    if (
       (await book()).draft.sections.some(
         (section) => section.title === "第1集 雨夜铜铃"
       )
@@ -245,6 +377,7 @@ export async function scriptAdaptationWritingUiSmoke(input: {
     return {
       status: "ok",
       explicitTaskContinued: true,
+      inDraftingConversation: true,
       creationReviewed: true,
       sectionId: section.id
     };

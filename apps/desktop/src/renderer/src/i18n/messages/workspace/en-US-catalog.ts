@@ -32,6 +32,7 @@ export default {
     startWith: "Start with {replace}"
   },
   catalogWorkspace: {
+    emptyStarter: "{title} (empty draft)",
     season: "Season {season}",
     unbound: "Unbound",
     mixed: "Mixed",

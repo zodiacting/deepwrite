@@ -22,6 +22,7 @@ export default {
     "Browser previews cannot create local groups. Use the desktop app.",
   thisResourceActionIsTemporarilyUnavailable:
     "This resource action is temporarily unavailable.",
+  fusionUnavailable: "Plot tree unavailable. Refresh the book list and try again.",
   theTargetEntryNoLongerExists: "The target entry no longer exists.",
   theTargetEntryCannotBeOpenedRightNow:
     "The target entry cannot be opened right now.",

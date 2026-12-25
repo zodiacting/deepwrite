@@ -1173,6 +1173,12 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
           ) {
             continue;
           }
+          if (!proposal.libraryTarget && !proposal.libraryStructureTarget) {
+            conversation.updateEditProposal(proposal.runId, proposal.id, {
+              approvalMode: "request-approval"
+            });
+            continue;
+          }
           queueAgentEdit(
             conversation,
             conversation.sessionId.value,
@@ -1194,6 +1200,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       conversation.acceptsRunEvent(event.payload.sessionId, event.payload.runId)
     );
     if (!sourceConversation) return;
+    // Legacy flags may explain a conflict warning, never authorize a manuscript write.
     const runApprovalMode =
       sourceConversation.approvalModeForRun(
         event.payload.sessionId,
@@ -1205,7 +1212,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       plotStructureProposalLane.stage(
         event,
         sourceConversation,
-        runApprovalMode
+        "request-approval"
       )
     ) {
       return;
@@ -1250,7 +1257,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         id: proposalId,
         laneId: proposalId,
         generation: 1,
-        approvalMode: runApprovalMode,
+        approvalMode: "request-approval",
         sourceBaseRevision: event.payload.baseRevision,
         runId: event.payload.runId,
         workspaceId: event.payload.workspaceId,
@@ -1281,16 +1288,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         ...proposal,
         ...fusionProposalMetadata(event.payload)
       });
-      if (runApprovalMode === "auto-approve") {
-        queueAgentEdit(
-          sourceConversation,
-          event.payload.sessionId,
-          event.payload.runId,
-          proposalId,
-          true,
-          true
-        );
-      }
       return;
     }
     if (mutationTarget?.kind === "character-structure") {
@@ -1359,7 +1356,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         id: proposalId,
         laneId: proposalId,
         generation: 1,
-        approvalMode: runApprovalMode,
+        approvalMode: "request-approval",
         sourceBaseRevision: event.payload.baseRevision,
         runId: event.payload.runId,
         workspaceId: event.payload.workspaceId,
@@ -1417,16 +1414,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         ...proposal,
         ...fusionProposalMetadata(event.payload)
       });
-      if (runApprovalMode === "auto-approve") {
-        queueAgentEdit(
-          sourceConversation,
-          event.payload.sessionId,
-          event.payload.runId,
-          proposalId,
-          true,
-          true
-        );
-      }
       return;
     }
     if (mutationTarget?.kind === "expert-draft-section-creation") {
@@ -1460,39 +1447,58 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       );
       if (existing?.toolCallIds.includes(event.payload.toolCallId)) return;
 
-      const proposedText = mutationTarget.sections.some(
-        (section) => section.bodyContent || section.characterStateContent
-      )
-        ? mutationTarget.sections
-            .map((section) =>
-              [
-                section.title,
-                section.wordCountRequirement &&
-                  `${t("proposalCoordinator.lengthTarget")} · ${section.wordCountRequirement}`,
-                section.bodyContent &&
-                  `${t("catalogWorkspace.manuscript")}\n${section.bodyContent}`,
-                section.characterStateContent &&
-                  `${t("catalogWorkspace.characterState")}\n${section.characterStateContent}`
-              ]
-                .filter(Boolean)
-                .join("\n")
-            )
-            .join("\n\n")
-        : event.payload.text;
+      // A single new body is editable as prose, never as a serialized directory.
+      const single =
+        mutationTarget.sections.length === 1
+          ? mutationTarget.sections[0]
+          : undefined;
+      const bodyOnly =
+        single?.bodyContent && !single.characterStateContent
+          ? single
+          : undefined;
+      const proposedText =
+        bodyOnly?.bodyContent ??
+        (mutationTarget.sections.some(
+          (section) => section.bodyContent || section.characterStateContent
+        )
+          ? mutationTarget.sections
+              .map((section) =>
+                [
+                  section.title,
+                  section.wordCountRequirement &&
+                    `${t("proposalCoordinator.lengthTarget")} · ${section.wordCountRequirement}`,
+                  section.bodyContent &&
+                    `${t("catalogWorkspace.manuscript")}\n${section.bodyContent}`,
+                  section.characterStateContent &&
+                    `${t("catalogWorkspace.characterState")}\n${section.characterStateContent}`
+                ]
+                  .filter(Boolean)
+                  .join("\n")
+              )
+              .join("\n\n")
+          : event.payload.text);
       const diff = buildAgentTextDiff("", proposedText);
       const proposal: AgentEditProposal = {
         id: proposalId,
         laneId: proposalId,
         generation: 1,
-        approvalMode: runApprovalMode,
+        approvalMode: "request-approval",
         sourceBaseRevision: event.payload.baseRevision,
         runId: event.payload.runId,
         workspaceId: event.payload.workspaceId,
         stageId: "draft",
         documentId,
-        title: t("proposalCoordinator.createBlankChapters", {
-          length: mutationTarget.sections.length
-        }),
+        title: bodyOnly
+          ? [
+              bodyOnly.title,
+              bodyOnly.wordCountRequirement &&
+                `${t("proposalCoordinator.lengthTarget")} · ${bodyOnly.wordCountRequirement}`
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : t("proposalCoordinator.createBlankChapters", {
+              length: mutationTarget.sections.length
+            }),
         summary: event.payload.summary,
         status: "pending",
         baseRevision: event.payload.baseRevision,
@@ -1527,16 +1533,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         ...proposal,
         ...fusionProposalMetadata(event.payload)
       });
-      if (runApprovalMode === "auto-approve") {
-        queueAgentEdit(
-          sourceConversation,
-          event.payload.sessionId,
-          event.payload.runId,
-          proposalId,
-          true,
-          true
-        );
-      }
       return;
     }
 
@@ -1615,7 +1611,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         id: proposalId,
         laneId: proposalId,
         generation: 1,
-        approvalMode: runApprovalMode,
+        approvalMode: "request-approval",
         sourceBaseRevision: event.payload.baseRevision,
         runId: event.payload.runId,
         workspaceId: event.payload.workspaceId,
@@ -1650,16 +1646,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         ...proposal,
         ...fusionProposalMetadata(event.payload)
       });
-      if (runApprovalMode === "auto-approve") {
-        queueAgentEdit(
-          sourceConversation,
-          event.payload.sessionId,
-          event.payload.runId,
-          proposalId,
-          true,
-          true
-        );
-      }
       return;
     }
 
@@ -1707,7 +1693,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         id: proposalId,
         laneId: proposalId,
         generation: 1,
-        approvalMode: runApprovalMode,
+        approvalMode: "request-approval",
         sourceBaseRevision: event.payload.baseRevision,
         runId: event.payload.runId,
         workspaceId: event.payload.workspaceId,
@@ -1738,16 +1724,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         ...proposal,
         ...fusionProposalMetadata(event.payload)
       });
-      if (runApprovalMode === "auto-approve") {
-        queueAgentEdit(
-          sourceConversation,
-          event.payload.sessionId,
-          event.payload.runId,
-          proposalId,
-          true,
-          true
-        );
-      }
       return;
     }
 
@@ -1927,7 +1903,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
           id: identity.id,
           laneId,
           generation: identity.generation,
-          approvalMode: staleBase ? "request-approval" : runApprovalMode,
+          approvalMode: "request-approval",
           ...(staleBase ? { staleBase } : {}),
           sourceBaseRevision: event.payload.baseRevision,
           ...(identity.predecessorProposalId
@@ -1984,15 +1960,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
             existing,
             runApprovalMode,
             realTarget.title
-          );
-        } else if (!noChanges && runApprovalMode === "auto-approve") {
-          queueAgentEdit(
-            sourceConversation,
-            event.payload.sessionId,
-            event.payload.runId,
-            proposal.id,
-            true,
-            true
           );
         }
         return;
@@ -2085,7 +2052,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         id: identity.id,
         laneId,
         generation: identity.generation,
-        approvalMode: runApprovalMode,
+        approvalMode: "request-approval",
         sourceBaseRevision: event.payload.baseRevision,
         ...(identity.predecessorProposalId
           ? { predecessorProposalId: identity.predecessorProposalId }
@@ -2130,16 +2097,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         ...proposal,
         ...fusionProposalMetadata(event.payload)
       });
-      if (!noChanges && runApprovalMode === "auto-approve") {
-        queueAgentEdit(
-          sourceConversation,
-          event.payload.sessionId,
-          event.payload.runId,
-          proposal.id,
-          true,
-          true
-        );
-      }
       return;
     }
 
@@ -2219,7 +2176,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         id: identity.id,
         laneId,
         generation: identity.generation,
-        approvalMode: runApprovalMode,
+        approvalMode: "request-approval",
         sourceBaseRevision: event.payload.baseRevision,
         ...(identity.predecessorProposalId
           ? { predecessorProposalId: identity.predecessorProposalId }
@@ -2265,16 +2222,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
         ...proposal,
         ...fusionProposalMetadata(event.payload)
       });
-      if (runApprovalMode === "auto-approve") {
-        queueAgentEdit(
-          sourceConversation,
-          event.payload.sessionId,
-          event.payload.runId,
-          proposal.id,
-          true,
-          true
-        );
-      }
       return;
     }
 
@@ -2372,7 +2319,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       id: identity.id,
       laneId,
       generation: identity.generation,
-      approvalMode: staleBase ? "request-approval" : runApprovalMode,
+      approvalMode: "request-approval",
       ...(staleBase ? { staleBase } : {}),
       sourceBaseRevision: event.payload.baseRevision,
       ...(identity.predecessorProposalId
@@ -2423,15 +2370,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
     });
     if (staleBase) {
       notifyAutomaticEditPaused(existing, runApprovalMode, target.title);
-    } else if (!noChanges && runApprovalMode === "auto-approve") {
-      queueAgentEdit(
-        sourceConversation,
-        event.payload.sessionId,
-        event.payload.runId,
-        proposal.id,
-        true,
-        true
-      );
     }
   }
 
@@ -2454,11 +2392,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
     if (!rememberWorkspaceMutationEvent(event.id)) return;
     const sourceConversation = longConversationForProposalEvent(event);
     if (!sourceConversation) return;
-    const runApprovalMode =
-      sourceConversation.approvalModeForRun(
-        event.payload.sessionId,
-        event.payload.runId
-      ) ?? "request-approval";
     const workspaceId = `long:${event.payload.bookId}`;
     const laneId = agentEditProposalId(
       event.payload.runId,
@@ -2493,7 +2426,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       id: proposalId,
       laneId,
       generation,
-      approvalMode: runApprovalMode,
+      approvalMode: "request-approval",
       ...(existing ? { predecessorProposalId: existing.id } : {}),
       runId: event.payload.runId,
       workspaceId,
@@ -2522,16 +2455,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       ...proposal,
       ...fusionProposalMetadata(event.payload)
     });
-    if (runApprovalMode === "auto-approve") {
-      queueAgentEdit(
-        sourceConversation,
-        event.payload.sessionId,
-        event.payload.runId,
-        proposal.id,
-        true,
-        true
-      );
-    }
   }
 
   function stageLongWorldbuildingEditProposal(
@@ -2554,11 +2477,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       uiMessage.warning(message);
       return;
     }
-    const runApprovalMode =
-      sourceConversation.approvalModeForRun(
-        event.payload.sessionId,
-        event.payload.runId
-      ) ?? "request-approval";
     const workspaceId = `long:${event.payload.bookId}`;
     const laneDocumentId =
       file.operation === "create" ? `create:${file.fileId}` : file.fileId;
@@ -2605,7 +2523,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       id: proposalId,
       laneId,
       generation,
-      approvalMode: runApprovalMode,
+      approvalMode: "request-approval",
       ...(predecessorProposalId ? { predecessorProposalId } : {}),
       runId: event.payload.runId,
       workspaceId,
@@ -2639,16 +2557,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       ...proposal,
       ...fusionProposalMetadata(event.payload)
     });
-    if (!noChanges && runApprovalMode === "auto-approve") {
-      queueAgentEdit(
-        sourceConversation,
-        event.payload.sessionId,
-        event.payload.runId,
-        proposal.id,
-        true,
-        true
-      );
-    }
   }
 
   function stageLongCharacterEditProposal(
@@ -2673,11 +2581,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
     }
     const isCreation = files.every(({ operation }) => operation === "create");
     const primaryFile = files[0]!;
-    const runApprovalMode =
-      sourceConversation.approvalModeForRun(
-        event.payload.sessionId,
-        event.payload.runId
-      ) ?? "request-approval";
     const workspaceId = `long:${event.payload.bookId}`;
     const laneDocumentId = isCreation
       ? `create:${primaryFile.characterId}`
@@ -2730,7 +2633,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       id: proposalId,
       laneId,
       generation,
-      approvalMode: runApprovalMode,
+      approvalMode: "request-approval",
       ...(predecessorProposalId ? { predecessorProposalId } : {}),
       runId: event.payload.runId,
       workspaceId,
@@ -2768,16 +2671,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       ...proposal,
       ...fusionProposalMetadata(event.payload)
     });
-    if (!noChanges && runApprovalMode === "auto-approve") {
-      queueAgentEdit(
-        sourceConversation,
-        event.payload.sessionId,
-        event.payload.runId,
-        proposal.id,
-        true,
-        true
-      );
-    }
   }
 
   function stageLongDraftEditProposal(event: LongDraftMutationEvent): void {
@@ -2785,11 +2678,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
     const sourceConversation = longConversationForProposalEvent(event);
     if (!sourceConversation) return;
     const file = event.payload.file;
-    const runApprovalMode =
-      sourceConversation.approvalModeForRun(
-        event.payload.sessionId,
-        event.payload.runId
-      ) ?? "request-approval";
     const workspaceId = `long:${event.payload.bookId}`;
     const laneId = agentEditProposalId(
       event.payload.runId,
@@ -2820,7 +2708,7 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       id: proposalId,
       laneId,
       generation,
-      approvalMode: runApprovalMode,
+      approvalMode: "request-approval",
       ...(existing ? { predecessorProposalId: existing.id } : {}),
       runId: event.payload.runId,
       workspaceId,
@@ -2856,16 +2744,6 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
       ...proposal,
       ...fusionProposalMetadata(event.payload)
     });
-    if (!noChanges && runApprovalMode === "auto-approve") {
-      queueAgentEdit(
-        sourceConversation,
-        event.payload.sessionId,
-        event.payload.runId,
-        proposal.id,
-        true,
-        true
-      );
-    }
   }
 
   const stageLibraryEditProposal = createLibraryProposalStager(
@@ -5373,13 +5251,14 @@ export function useProposalCoordinator(context: ProposalCoordinatorContext) {
     conversation: AgentConversationController,
     request: AgentEditReviewRequest
   ): boolean {
-    if (request.editedText === undefined || request.decision !== "accept")
-      return true;
+    if (request.decision !== "accept") return true;
     const proposal = conversation.getEditProposal(
       request.runId,
       request.proposalId
     );
-    const patch = proposal && editedProposalPatch(proposal, request.editedText);
+    const text = request.editedText ?? proposal?.reviewDraft;
+    if (text === undefined) return true;
+    const patch = proposal && editedProposalPatch(proposal, text);
     if (!patch) {
       uiMessage.warning(t("proposalCoordinator.proposalNoLongerEditable"));
       return false;

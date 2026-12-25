@@ -1,5 +1,5 @@
 export default {
-  plotFusion: "融梗编排",
+  plotFusion: "剧情树",
   plotFusionDescription: "在作品内组织参考剧情、文风基准与卡片关联。",
 
   longWorldbuildingSync: {
@@ -180,10 +180,23 @@ export default {
       "该条目及其正文文件将被删除，分类内容与连续性投影会同步更新。"
   },
   longEditorRecovery: {
+    anotherCopy: "另有未存稿",
+    compare: "对比",
+    current: "当前稿",
+    unsaved: "未存稿",
+    separate:
+      "两份稿件都已保留。可复制片段，或将未存稿整篇替换到编辑器，按当前保存设置保存。请先保存对当前稿的修改。",
+    later: "稍后再看",
+    useCopy: "用未存稿替换当前稿",
+    discard: "删除未存稿",
+    confirmDiscard: "只删除这份未存稿？当前稿不会改变。",
+
     thisNovelFileIsTooLargeToSaveA:
       "当前长篇文件过大，无法写入本机崩溃恢复副本；请立即手动保存。",
     localStorageIsUnavailableANovelRecoveryCopyCannot:
       "本机存储当前不可用，无法保存长篇崩溃恢复副本；请立即手动保存。",
+    otherWindowRecovery:
+      "另一窗口有新的未存稿，已保留那份副本。请立即手动保存当前文件。",
     failedToSaveTheNovelRecoveryCopySaveThe:
       "长篇崩溃恢复副本写入失败，请立即手动保存当前文件。"
   },

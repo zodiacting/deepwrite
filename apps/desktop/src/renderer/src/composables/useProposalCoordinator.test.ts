@@ -46,7 +46,7 @@ describe("useProposalCoordinator extraction boundary", () => {
       "const result = invocationTail.then(async () =>"
     );
     expect(lazySource).toContain("invocationTail = result.then(");
-    expect(lazySource).toContain("pendingInvocationCount > 0");
+    expect(lazySource).toContain("pendingInvocationCount.value > 0");
     expect(appSource).not.toContain(
       "function resumeRecoveredAutomaticAgentEditsIfNeeded("
     );
@@ -105,10 +105,10 @@ describe("useProposalCoordinator extraction boundary", () => {
   it("keeps proposal decisions private and workspace writes ordered", () => {
     expect(source).toContain("const proposalQueue = createProposalQueue({");
     expect(queueSource).toContain(
-      "const queuedAgentEdits = new Map<string, QueuedAgentEdit>()"
+      "const queuedAgentEdits = shallowReactive(new Map<string, QueuedAgentEdit>())"
     );
     expect(queueSource).toContain(
-      "const deferredAgentEditKeys = new Set<string>()"
+      "const deferredAgentEditKeys = shallowReactive(new Set<string>())"
     );
     expect(queueSource).toContain(
       "const agentEditCommitQueue = createKeyedSerialTaskQueue<string>()"

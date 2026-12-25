@@ -1,33 +1,67 @@
 import type { TransformationTarget } from "@maomaoxiezuo/contracts/renderer";
-import type { ResourceTreeNode } from "../types/workspace";
+import type { DraftFileKind, ResourceTreeNode } from "../types/workspace";
 
 /** Opens a transformed screenplay or long book in its existing workspace. */
 export function createTransformationWorkspaceBridge(ports: {
-  loadCatalog(): Promise<unknown>;
+  reserveNavigation(): () => boolean;
+  loadCatalog(): Promise<boolean>;
   loadLongBooks(): Promise<unknown>;
   find(
     predicate: (node: ResourceTreeNode) => boolean
   ): ResourceTreeNode | undefined;
-  select(node: ResourceTreeNode): Promise<unknown>;
-  documentForResourceId(id: string): unknown;
+  select(node: ResourceTreeNode, fileKind?: DraftFileKind): Promise<boolean>;
+  previous?: (
+    bookId: string
+  ) => { id: string; fileKind?: DraftFileKind | undefined } | undefined;
+  documentForResourceId(id: string):
+    | {
+        id: string;
+        catalogDocumentId?: string | undefined;
+        bookPlotFusionView?: boolean | undefined;
+      }
+    | undefined;
   unavailable(): void;
 }) {
-  function firstReadableDocument(
-    node: ResourceTreeNode | undefined
-  ): ResourceTreeNode | undefined {
-    if (!node || node.unavailable || node.missing) return undefined;
-    if (ports.documentForResourceId(node.id)) return node;
-    for (const child of node.children ?? []) {
-      const found = firstReadableDocument(child);
-      if (found) return found;
+  function screenplayDocument(
+    root: ResourceTreeNode | undefined,
+    preferOutline: boolean,
+    preferredId?: string
+  ) {
+    let previous: ResourceTreeNode | undefined;
+    let episode: ResourceTreeNode | undefined;
+    let outline: ResourceTreeNode | undefined;
+    let fallback: ResourceTreeNode | undefined;
+    function visit(node: ResourceTreeNode) {
+      if (
+        (preferOutline ? outline : previous) ||
+        node.unavailable ||
+        node.missing ||
+        node.bookPlotFusionView
+      )
+        return;
+      const doc = ports.documentForResourceId(node.id);
+      if (doc && !doc.bookPlotFusionView) {
+        if (node.id === preferredId) previous = node;
+        if (node.expertSectionId && !node.emptyStarter) episode ??= node;
+        if (doc.catalogDocumentId === "outline") outline ??= node;
+        fallback ??= node;
+      }
+      node.children?.forEach(visit);
     }
-    return undefined;
+    if (root) visit(root);
+    if (preferOutline && outline) return outline;
+    return previous ?? episode ?? outline ?? fallback;
   }
 
   return {
-    async openTarget(target: TransformationTarget): Promise<boolean> {
+    async openTarget(
+      target: TransformationTarget,
+      preferred?: "outline"
+    ): Promise<boolean> {
+      const current = ports.reserveNavigation();
       if (target.kind === "long") {
         await ports.loadLongBooks();
+        if (!current()) return false;
         const node = ports.find(
           (candidate) =>
             candidate.catalogNodeType === "long-book" &&
@@ -39,22 +73,29 @@ export function createTransformationWorkspaceBridge(ports: {
           ports.unavailable();
           return false;
         }
-        return (await ports.select(node)) !== false;
+        return ports.select(node);
       }
 
-      await ports.loadCatalog();
+      if (!(await ports.loadCatalog()) || !current()) return false;
       const root = ports.find(
         (candidate) =>
           candidate.catalogNodeType === "book" &&
           candidate.workspaceType === "script" &&
           candidate.id === target.bookId
       );
-      const node = firstReadableDocument(root);
+      const previous = ports.previous?.(target.bookId);
+      const node = screenplayDocument(
+        root,
+        preferred === "outline",
+        previous?.id
+      );
       if (!node) {
         ports.unavailable();
         return false;
       }
-      return (await ports.select(node)) !== false;
+      if (previous?.id === node.id && previous.fileKind)
+        return ports.select(node, previous.fileKind);
+      return ports.select(node);
     }
   };
 }

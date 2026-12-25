@@ -51,12 +51,17 @@ export function fusionWidths(
   };
 }
 
-export function useFusionColumns() {
+export function useFusionColumns(
+  treeVisit: () => { bookId: string } | undefined,
+  editorOpen: () => boolean
+) {
   const body = ref<HTMLElement | null>(null);
   const viewport = ref(window.innerWidth);
   const width = ref(viewport.value);
   const narrow = computed(() => viewport.value < 960);
-  const collapsed = ref(narrow.value);
+  const collapsed = ref(Boolean(treeVisit()) || narrow.value);
+  watch(treeVisit, (visit) => (collapsed.value = !!visit || narrow.value));
+  const folded = computed(() => collapsed.value && !editorOpen());
   const shelf = ref<number>();
   const tree = ref<number>();
   const foldedTree = ref<number>();
@@ -64,9 +69,9 @@ export function useFusionColumns() {
     fusionWidths(
       width.value,
       viewport.value,
-      collapsed.value,
-      shelf.value,
-      collapsed.value ? foldedTree.value : tree.value
+      folded.value,
+      shelf.value ?? (editorOpen() ? 350 : undefined),
+      folded.value ? foldedTree.value : tree.value
     )
   );
   function resizeShelf(value: number) {
@@ -74,7 +79,7 @@ export function useFusionColumns() {
     shelf.value = value;
   }
   function resizeTree(value: number) {
-    if (collapsed.value) foldedTree.value = value;
+    if (folded.value) foldedTree.value = value;
     else {
       shelf.value = widths.value.shelf;
       tree.value = value;
@@ -85,7 +90,9 @@ export function useFusionColumns() {
     viewport.value = window.innerWidth;
     width.value = body.value?.clientWidth || viewport.value;
   }
-  watch(narrow, (value) => (collapsed.value = value));
+  watch(narrow, (value) => {
+    if (value || !treeVisit()) collapsed.value = value;
+  });
   onMounted(() => {
     measure();
     window.addEventListener("resize", measure);
@@ -99,7 +106,7 @@ export function useFusionColumns() {
     observer?.disconnect();
   });
   const grid = computed(() => ({
-    gridTemplateColumns: `minmax(0,1fr) 6px ${widths.value.shelf}px ${collapsed.value ? 0 : 6}px ${widths.value.tree}px`
+    gridTemplateColumns: `minmax(0,1fr) 6px ${widths.value.shelf}px ${folded.value ? 0 : 6}px ${widths.value.tree}px`
   }));
   return { body, collapsed, widths, grid, resizeShelf, resizeTree };
 }

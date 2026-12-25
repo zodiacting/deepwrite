@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { onScopeDispose, ref, shallowRef, watch } from "vue";
-import type { AdaptationGuideBook } from "@maomaoxiezuo/contracts/renderer";
+import {
+  scriptEpisodeOffset,
+  type AdaptationGuideBook
+} from "@maomaoxiezuo/contracts/renderer";
 import { adaptationGuideT as t } from "./labels";
 import { checkScreenplay } from "./screenplayCheck";
 
@@ -54,7 +57,8 @@ async function scan() {
   let gap = false;
   scanning.value = true;
   try {
-    for (const section of book.draft.sections) {
+    const offset = scriptEpisodeOffset(book.draft.sections);
+    for (const section of book.draft.sections.slice(offset)) {
       if (!section.body.contentBytes) {
         gap = true;
         continue;

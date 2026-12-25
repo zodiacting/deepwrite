@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { computed } from "vue";
 import type {
   ProposalCoordinator,
   ProposalCoordinatorContext
@@ -58,6 +59,25 @@ function context(): ProposalCoordinatorContext {
 }
 
 describe("useLazyProposalCoordinator lifecycle", () => {
+  it("unlocks cached editor actions when approval settles without another user event", async () => {
+    const proposal = deferred();
+    coordinatorModule.create.mockReturnValue(
+      fakeCoordinator({ reviewAgentEdit: () => proposal.promise })
+    );
+    const coordinator = useLazyProposalCoordinator(context());
+    const locked = computed(() => coordinator.hasQueuedAgentEdits());
+    expect(locked.value).toBe(false);
+    const review = coordinator.reviewAgentEdit({
+      runId: "run-test",
+      proposalId: "proposal-test",
+      decision: "accept"
+    });
+    expect(locked.value).toBe(true);
+    proposal.resolve();
+    await review;
+    expect(locked.value).toBe(false);
+    await coordinator.dispose();
+  });
   it("drains deferred invocations before waiting for coordinator commits", async () => {
     const proposal = deferred();
     const commit = deferred();

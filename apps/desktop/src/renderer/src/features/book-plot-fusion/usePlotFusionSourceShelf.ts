@@ -8,7 +8,12 @@ import { createScopedTranslator } from "../../i18n";
 import { uiMessage } from "../../ui-feedback";
 import { createPlotFusionSourcePresentation } from "./source-presentation";
 import { useSourceDrawerFocus } from "./useSourceDrawerFocus";
-import { chapterRangePreviewRequest } from "./source-import";
+import {
+  chapterRangePreviewRequest,
+  listScriptSources,
+  scriptRangePreviewRequest,
+  type ShelfSource
+} from "./source-import";
 import type { FusionBook } from "./types";
 
 type Source = PlotFusionResponse<"listSources">[number];
@@ -23,7 +28,8 @@ const t = createScopedTranslator("components.bookPlotFusion");
 export function usePlotFusionSourceShelf(props: ShelfProps) {
   const api = window.maomaoxiezuo?.bookPlotFusion;
   const sources = shallowRef<Source[]>([]);
-  const selectedSource = shallowRef<Source | null>(null);
+  const scripts = shallowRef<ShelfSource[]>([]);
+  const selectedSource = shallowRef<ShelfSource | null>(null);
   const catalog = shallowRef<Catalog | null>(null);
   const directBlocks = computed(() => catalog.value?.blocks ?? []);
   const search = ref("");
@@ -41,7 +47,7 @@ export function usePlotFusionSourceShelf(props: ShelfProps) {
   let sourceRequest = 0;
   let previewRequest = 0;
   const presentation = createPlotFusionSourcePresentation({
-    sources,
+    sources: computed(() => [...scripts.value, ...sources.value]),
     selectedSource,
     directBlocks,
     search,
@@ -54,6 +60,7 @@ export function usePlotFusionSourceShelf(props: ShelfProps) {
       saved: t("sourceKind_saved"),
       decomposition: t("sourceKind_decomposition"),
       long: t("sourceKind_long"),
+      script: t("sourceKind_script"),
       shelf: t("sourceKind_shelf")
     }
   });
@@ -67,17 +74,37 @@ export function usePlotFusionSourceShelf(props: ShelfProps) {
   useSourceDrawerFocus(open, closeButton, () => (open.value = false));
   watch(
     () => props.collapsed,
-    () => (open.value = false)
+    (collapsed) => {
+      open.value = false;
+      if (!collapsed && !sourceRequest) void loadSources();
+    },
+    { immediate: true }
   );
   watch(presentation.existingIds, (ids) => {
     selected.value = selected.value.filter((id) => !ids.has(id));
+  });
+  watch(open, async (visible, _, onCleanup) => {
+    const reader = window.maomaoxiezuo?.catalog;
+    if (!visible || !reader || props.book.projectType !== "script") return;
+    const targetId = props.book.projectId;
+    let current = true;
+    onCleanup(() => {
+      current = false;
+    });
+    scripts.value = [];
+    try {
+      const choices = await listScriptSources(reader, targetId);
+      if (current && props.book.projectId === targetId) scripts.value = choices;
+    } catch {
+      if (current) uiMessage.error(t("scriptListFailed"));
+    }
   });
   function closePreview() {
     previewRequest++;
     preview.value = null;
     reading.value = false;
   }
-  async function choose(source: Source, automatic = false) {
+  async function choose(source: ShelfSource, automatic = false) {
     if (!api) return;
     const request = ++sourceRequest;
     if (!automatic) open.value = false;
@@ -90,6 +117,10 @@ export function usePlotFusionSourceShelf(props: ShelfProps) {
     closePreview();
     busy.value = true;
     try {
+      if (source.kind === "script") {
+        catalog.value = { chapters: source.chapters };
+        return;
+      }
       const result: Catalog =
         source.kind === "decomposition"
           ? {
@@ -183,8 +214,40 @@ export function usePlotFusionSourceShelf(props: ShelfProps) {
     const { sourceRef, title, summary } = block;
     return read({ sourceRef, title, summary }, block);
   }
+  async function previewScript(
+    source: Extract<ShelfSource, { kind: "script" }>
+  ) {
+    const reader = window.maomaoxiezuo?.catalog;
+    const target = props.book.projectId;
+    if (!reader || target === source.id || props.book.projectType !== "script")
+      return;
+    const request = ++previewRequest;
+    const current = () =>
+      request === previewRequest && target === props.book.projectId;
+    reading.value = true;
+    preview.value = { block: null, text: "" };
+    try {
+      const input = await scriptRangePreviewRequest(
+        reader,
+        source,
+        chapterIds.value,
+        current
+      );
+      if (!current()) return;
+      if (input) await read(input);
+      else closePreview();
+    } catch (error) {
+      if (!current()) return;
+      closePreview();
+      uiMessage.error(
+        error instanceof Error ? error.message : t("sourceFailed")
+      );
+    }
+  }
   function readChapters(add = false) {
     if (!catalog.value || !selectedSource.value) return;
+    if (selectedSource.value.kind === "script")
+      return previewScript(selectedSource.value);
     try {
       const input = chapterRangePreviewRequest(
         selectedSource.value,
@@ -200,7 +263,6 @@ export function usePlotFusionSourceShelf(props: ShelfProps) {
     }
   }
   watch(chapterIds, closePreview);
-  void loadSources();
   onBeforeUnmount(() => {
     sourceRequest++;
     previewRequest++;

@@ -10,6 +10,7 @@ import {
 } from "vue";
 import type {
   BookPlotFusionBookRef,
+  FusionDraftScope,
   PlotFusionBlock
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../../i18n";
@@ -29,7 +30,9 @@ import PlotFusionOutlineRail from "./PlotFusionOutlineRail.vue";
 import PlotFusionNodeInspector from "./PlotFusionNodeInspector.vue";
 import PlotFusionCardComparePane from "./PlotFusionCardComparePane.vue";
 import PlotFusionSourceShelf from "./PlotFusionSourceShelf.vue";
-import PlotFusionQuickActions from "./PlotFusionQuickActions.vue";
+import PlotFusionQuickActions, {
+  type PlotFusionWorkflowAction
+} from "./PlotFusionQuickActions.vue";
 import PlotFusionLegacyDraftArchive from "./PlotFusionLegacyDraftArchive.vue";
 import PlotFusionDivider from "./PlotFusionDivider.vue";
 import PlotFusionStepRoadmap from "./PlotFusionStepRoadmap.vue";
@@ -47,6 +50,9 @@ import "./book-plot-fusion-cards.css";
 const t = createScopedTranslator("components.bookPlotFusion");
 const props = defineProps<{
   book: FusionBook;
+  treeVisit?: { bookId: string } | undefined;
+  draftScope?: import("vue").Ref<FusionDraftScope | undefined> | undefined;
+  sessionId?: string | undefined;
   targets: readonly FusionTargetOption[];
   leftCollapsed: boolean;
   editorOpen?: boolean;
@@ -64,6 +70,7 @@ const emit = defineEmits<{
       prompt: string;
       role: "planning" | "drafting" | "review";
       sendImmediately: false;
+      prepareScope: () => boolean;
     }
   ];
   migrated: [book: BookPlotFusionBookRef];
@@ -72,36 +79,73 @@ const fusion = useBookPlotFusion(() => props.book);
 const { state, nodes, selectedNodeId, selectedNode, selectedBlock, loading } =
   fusion;
 const { body, grid, widths, collapsed, resizeShelf, resizeTree } =
-  useFusionColumns();
+  useFusionColumns(() =>
+    props.treeVisit?.bookId === props.book.projectId
+      ? props.treeVisit
+      : undefined,
+    () => !!props.editorOpen
+  );
+const treeOnly = computed(
+  () =>
+    props.treeVisit?.bookId === props.book.projectId &&
+    collapsed.value &&
+    !props.editorOpen
+);
 const rail = ref<InstanceType<typeof PlotFusionOutlineRail>>();
 const conversation = ref<HTMLElement>();
 const compare = ref(false);
 const inspecting = ref(false);
 const prefixWarning = ref<string | undefined>();
 const reference = shallowRef<PlotFusionBlock | null>(null);
-const fullTree = ref(false);
-const drawerTarget = shallowRef<FusionTargetOption | null>(null);
+const manualFullTree = ref(false);
+const pinned = computed(() => {
+  const scope = props.draftScope?.value;
+  return scope?.book.projectId === props.book.projectId &&
+    scope.book.projectType === props.book.projectType
+    ? scope
+    : undefined;
+});
+const fullTree = computed(() => pinned.value?.fullTree ?? manualFullTree.value);
+const continuationIds = computed(() => pinned.value?.nodeIds ?? []);
+watch(
+  () => props.sessionId,
+  () => {
+    manualFullTree.value = false;
+  }
+);
+function pinScope(ids: string[], all: boolean) {
+  if (!props.draftScope || !state.value || !ids.length) return;
+  const { projectId, projectType } = props.book;
+  props.draftScope.value = {
+    book: { projectId, projectType },
+    revision: state.value.revision,
+    nodeIds: [...ids],
+    fullTree: all
+  };
+}
+function enabledIds() {
+  return nodes.value.filter((node) => node.enabled).map((node) => node.nodeId);
+}
+function toggleScope() {
+  const next = !fullTree.value;
+  if (pinned.value && props.draftScope) {
+    if (next) pinScope(enabledIds(), true);
+    else props.draftScope.value = undefined;
+  } else manualFullTree.value = next;
+}
+const drawerTarget = computed(() =>
+  props.editorOpen ? (props.editorTarget ?? null) : null
+);
 const blockIds = computed(() => nodes.value.map((node) => node.blockId));
 const index = computed(() =>
   nodes.value.findIndex((n) => n.nodeId === selectedNodeId.value)
 );
 const workspaceGrid = computed(() => {
-  if (!props.editorOpen) return grid.value;
-  const width = body.value?.clientWidth || window.innerWidth;
-  if (width < 960)
+  if (treeOnly.value)
     return {
-      gridTemplateColumns:
-        "minmax(0,1fr) 6px minmax(240px,0.4fr) 6px minmax(240px,0.4fr)"
+      gridTemplateColumns: `minmax(0,1fr) 6px 0 0 ${widths.value.tree}px`
     };
-  const treeWidth = Math.min(520, Math.max(300, widths.value.tree));
-  const conversationWidth = Math.min(
-    520,
-    Math.max(300, Math.round(width * 0.32))
-  );
-  const drawerWidth = Math.max(320, width - conversationWidth - treeWidth - 12);
-  return {
-    gridTemplateColumns: `minmax(0,1fr) 6px minmax(320px,${drawerWidth}px) 6px ${treeWidth}px`
-  };
+  return grid.value;
 });
 function showMapping(value: boolean) {
   compare.value = value;
@@ -119,25 +163,30 @@ function selectNode(id: string) {
   void nextTick(() => rail.value?.locate(id));
 }
 function openTarget(target: FusionTargetOption) {
-  drawerTarget.value = target;
   emit("openTarget", target);
 }
 function showEditor() {
   if (props.editorAvailable) emit("openEditor");
 }
-function handleWorkflowAction(action: {
-  prompt: string;
-  role: "planning" | "drafting" | "review";
-  fullTree: boolean;
-}) {
-  fullTree.value = action.fullTree;
-  if (props.book.projectType === "long")
-    emit("workflowPrompt", {
-      prompt: action.prompt,
-      role: action.role,
-      sendImmediately: false
-    });
-  else emit("quickPrompt", action.prompt);
+function handleWorkflowAction(action: PlotFusionWorkflowAction) {
+  const source = state.value;
+  emit("workflowPrompt", {
+    prompt: action.prompt,
+    role: action.role,
+    sendImmediately: false,
+    // A role switch can await history. Do not retarget an occupied draft,
+    // a different tree or a conversation that has left this workspace.
+    prepareScope() {
+      if (!conversation.value || source !== state.value) return false;
+      manualFullTree.value = false;
+      const ids = action.fullTree ? enabledIds() : action.focusedNodeIds;
+      if (ids?.length) pinScope(ids, action.fullTree);
+      void nextTick(() =>
+        conversation.value?.querySelector("textarea")?.focus()
+      );
+      return true;
+    }
+  });
 }
 function locate(blockId: string, open = false) {
   const node = nodes.value.find((n) => n.blockId === blockId);
@@ -174,14 +223,17 @@ watch(
   () => [props.book.projectType, props.book.projectId] as const,
   ([type, id], [oldType, oldId]) => {
     if (type !== oldType || id !== oldId) {
+      clearBookPlotFusionFocusIntent({
+        projectType: oldType,
+        projectId: oldId
+      });
+      manualFullTree.value = false;
+      prefixWarning.value = undefined;
       showMapping(false);
       endDrag();
     }
   }
 );
-watch(fusion.legacyLoadFailed, (failed) => {
-  if (failed) uiMessage.error(t("legacyLoadFailed"));
-});
 onMounted(() => window.addEventListener("keydown", escape));
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", escape);
@@ -195,40 +247,36 @@ watch(
     nodes,
     selectedNodeId,
     fullTree,
-    () => props.editorTarget?.kind,
-    () => props.editorTarget?.targetId
+    continuationIds,
+    drawerTarget
   ],
   () => {
-    const targetFocus = props.editorTarget
+    const targetFocus = drawerTarget.value
       ? nodes.value
           .filter((node) =>
             node.targetLinks.some(
               (link) =>
-                link.kind === props.editorTarget?.kind &&
-                link.targetId === props.editorTarget.targetId
+                link.kind === drawerTarget.value?.kind &&
+                link.targetId === drawerTarget.value.targetId
             )
           )
           .map((node) => node.nodeId)
       : [];
+    const enabledNodeIds = enabledIds();
+    const remaining = continuationIds.value;
     setBookPlotFusionFocusIntent(props.book, {
       fullTree: fullTree.value,
-      ...(targetFocus.length
-        ? { focusedNodeIds: targetFocus }
-        : selectedNodeId.value
-          ? { focusedNodeId: selectedNodeId.value }
-          : {}),
-      enabledNodeIds: nodes.value
-        .filter((node) => node.enabled)
-        .map((node) => node.nodeId)
+      ...(remaining.length
+        ? { focusedNodeIds: remaining }
+        : targetFocus.length
+          ? { focusedNodeIds: targetFocus }
+          : selectedNodeId.value
+            ? { focusedNodeId: selectedNodeId.value }
+            : {}),
+      enabledNodeIds
     });
   },
   { immediate: true }
-);
-watch(
-  () => props.editorOpen,
-  (open) => {
-    if (!open) drawerTarget.value = null;
-  }
 );
 const stopPrefixWarning = onBookPlotFusionPrefixWarning(({ book, warning }) => {
   if (
@@ -361,7 +409,7 @@ async function migrateLegacySession(sessionId: string) {
 <template>
   <WorkspaceFeatureFrame
     class="book-plot-fusion-workspace"
-    :label="t('title')"
+    :label="treeOnly ? t('outline') : t('title')"
     :left-collapsed="leftCollapsed"
     expand-button-class="fusion-expand-sidebar"
     @expand-left="emit('expandLeft')"
@@ -371,9 +419,14 @@ async function migrateLegacySession(sessionId: string) {
       :state="state"
       :targets="targets"
       :state-loading="loading"
-      :collapsed="collapsed"
+      :collapsed="collapsed && !editorOpen"
+      :tree-only="treeOnly"
+      :editor-open="!!editorOpen"
       :warning="prefixWarning"
-      @toggle="collapsed = !collapsed"
+      @toggle="
+        if (editorOpen) emit('closeEditor');
+        collapsed = editorOpen || !collapsed;
+      "
       @update:style-node="setStyleAnchor"
       @update:main-source="setMainSource"
       @update:include-raw-text="fusion.setIncludeRawText"
@@ -417,9 +470,15 @@ async function migrateLegacySession(sessionId: string) {
             type="button"
             role="switch"
             :aria-checked="fullTree"
-            @click="fullTree = !fullTree"
+            @click="toggleScope"
           >
-            {{ fullTree ? t("sendFullTreeOn") : t("sendFullTreeOff") }}
+            {{
+              continuationIds.length && !fullTree
+                ? t("continueScope", { count: continuationIds.length })
+                : fullTree
+                  ? t("sendFullTreeOn")
+                  : t("sendFullTreeOff")
+            }}
           </button>
         </div>
         <slot name="conversation"
@@ -432,7 +491,7 @@ async function migrateLegacySession(sessionId: string) {
         </div>
       </section>
       <PlotFusionDivider
-        v-if="!collapsed"
+        v-if="!collapsed || editorOpen"
         :label="t('resizeShelf')"
         controls="fusion-shelf"
         :width="widths.shelf"
@@ -440,12 +499,24 @@ async function migrateLegacySession(sessionId: string) {
         :max="widths.shelfMax"
         @resize="resizeShelf"
       />
-      <section id="fusion-shelf" class="fusion-middle-panel">
-        <nav class="fusion-middle-tabs" :aria-label="t('editorDrawer')">
+      <section
+        v-show="!treeOnly"
+        id="fusion-shelf"
+        class="fusion-middle-panel"
+        :class="{ folded: collapsed && !editorOpen }"
+      >
+        <nav
+          v-if="!collapsed || editorOpen"
+          class="fusion-middle-tabs"
+          :aria-label="t('editorDrawer')"
+        >
           <button
             type="button"
             :aria-pressed="!editorOpen"
-            @click="emit('closeEditor')"
+            @click="
+              collapsed = false;
+              emit('closeEditor');
+            "
           >
             {{ t("sourceShelfTab") }}
           </button>
@@ -476,6 +547,7 @@ async function migrateLegacySession(sessionId: string) {
         />
       </section>
       <PlotFusionDivider
+        :class="{ 'beside-middle': !collapsed || editorOpen }"
         :label="t('resizeTree')"
         controls="fusion-tree"
         :width="widths.tree"
@@ -506,11 +578,16 @@ async function migrateLegacySession(sessionId: string) {
           <PlotFusionOutlineRail
             ref="rail"
             v-show="!compare"
+            :add-blocks="addBlocks"
             :inert="inspecting && !!selectedNode"
             :state="state"
             :selected-node-id="selectedNodeId"
             :targets="targets"
+            :key="`${book.projectType}:${book.projectId}`"
             :legacy-sessions="fusion.legacySessions.value"
+            :legacy-loading="fusion.legacyLoading.value"
+            :legacy-load-failed="fusion.legacyLoadFailed.value"
+            @load-legacy="fusion.refreshLegacySessions"
             :legacy-migrating-session-id="fusion.legacyMigratingSessionId.value"
             @select="selectNode"
             @insert-block="insertBlock"

@@ -8,6 +8,7 @@ import {
 } from "@maomaoxiezuo/contracts";
 import { buildDecompositionBrief, type BriefContext } from "./briefs";
 import { briefTokens } from "./brief-text";
+import { resolveChronicleEventRefs } from "./chronicle-event-refs";
 import { queryDecomposition } from "./query";
 import { decompositionFixture } from "./test-support";
 import { cleanupDecompositionRoots } from "./fixture-cleanup.test-support";
@@ -95,6 +96,144 @@ function unit(
 }
 
 describe("decomposition evidence packs", () => {
+  it("groups actual beats before chapter digests and keeps all references when compressing across gaps", async () => {
+    const { job, source, root } = await decompositionFixture(
+      "materials",
+      9,
+      () => "铜铃落水。铜铃落水。船夫救人，船夫救人。"
+    );
+    roots.push(root);
+    const id = "chronicle:1";
+    unit(job, id);
+    job.chronicleSegments = [{ id, chunkIds: job.chunks.map((c) => c.id) }];
+    const records: Record<string, DecompositionRecord> = {};
+    for (const order of [2, 3, 4, 6, 7, 8, 9]) {
+      const reading = card(order, []);
+      const chapter = reading.chapters[0]!;
+      const unitId = `reading:${chapter.chapterId}`;
+      job.units[unitId]!.status = "done";
+      chapter.chapterEvents = [
+        {
+          localId: "a",
+          title: "施救",
+          eventThread: "落水救人",
+          summary: "拖绳".repeat(600),
+          hookOrPayoff: `进展${order}`
+        }
+      ];
+      reading.plot.events = [
+        { chapterOrder: order, text: "抛绳救人", cause: "孩子落水" }
+      ];
+      reading.plot.foreshadowing = [
+        { chapterOrder: order, text: "旧铃", label: "铃铛", action: "plant" }
+      ];
+      records[unitId] = { unitId, data: { kind: "reading", card: reading } };
+    }
+    const ctx = { ...context(job, [], {}, records), chapters: source.chapters };
+    const brief = await buildDecompositionBrief(ctx, [id], 4000);
+    expect(briefTokens(brief)).toBeLessThanOrEqual(4000);
+    expect(brief).toContain("候选：落水救人");
+    expect(brief).toContain("↳ 第3章");
+    expect(brief).not.toContain("↳ 第6章");
+    expect(brief).toContain("2–4、6–9");
+    expect(brief).toContain("起因：孩子落水");
+    expect(brief).toContain("【伏笔动作】");
+    for (const n of [2, 3, 4, 6, 7, 8, 9]) {
+      expect(brief).toContain(`[source_chapter_${n}:a]`);
+      expect(brief).toContain(`进展${n}`);
+    }
+    const full = await buildDecompositionBrief(ctx, [id], 50_000);
+    expect(full.indexOf("候选：落水救人")).toBeLessThan(
+      full.indexOf("【章节备查】")
+    );
+  });
+
+  it("detects explicit holes at final light submission without demanding a story for front matter or skipped readings", async () => {
+    const { job, root } = await decompositionFixture("story-blocks", 5);
+    roots.push(root);
+    const id = "chronicle:1";
+    job.chronicleSegments = [{ id, chunkIds: job.chunks.map((c) => c.id) }];
+    const records: Record<string, DecompositionRecord> = {};
+    for (const order of [1, 2, 3, 4]) {
+      const reading = card(order, []);
+      if (order === 1) reading.chapters[0]!.chapterEvents = [];
+      const unitId = `reading:source_chapter_${order}`;
+      job.units[unitId]!.status = "done";
+      records[unitId] = { unitId, data: { kind: "reading", card: reading } };
+    }
+    job.units["reading:source_chapter_5"]!.status = "skipped";
+    const point = {
+      title: "救人",
+      summary: "抛绳",
+      startOrder: 2,
+      endOrder: 4
+    };
+    const read = async (key: string) => records[key];
+    const gap = { ...point, chapterOrders: [2, 4] };
+    await expect(
+      resolveChronicleEventRefs(job, id, [gap], read, true)
+    ).rejects.toThrow("遗漏已通读章节：第3章");
+    await expect(
+      resolveChronicleEventRefs(job, id, [gap], read)
+    ).resolves.toEqual([[]]);
+    await expect(
+      resolveChronicleEventRefs(job, id, [point], read, true)
+    ).resolves.toEqual([[]]);
+    for (const widened of [
+      { ...point, startOrder: 1 },
+      { ...point, endOrder: 5 }
+    ]) {
+      await expect(
+        resolveChronicleEventRefs(job, id, [widened], read, true)
+      ).rejects.toThrow("没有可用的情节记录");
+    }
+  });
+
+  it("requires distinct evidence for independent events in one chapter only on final light submission", async () => {
+    const { job, root } = await decompositionFixture("story-blocks", 1);
+    roots.push(root);
+    const id = "chronicle:1";
+    job.chronicleSegments = [{ id, chunkIds: job.chunks.map((c) => c.id) }];
+    const unitId = "reading:source_chapter_1";
+    job.units[unitId]!.status = "done";
+    const reading = card(1, []);
+    reading.chapters[0]!.chapterEvents = ["修表", "寄信"].map((title, i) => ({
+      title,
+      summary: title,
+      localId: `e${i}`
+    }));
+    // A legacy multi-chapter card must not grant another chapter to this unit.
+    reading.chapters.unshift(card(2, []).chapters[0]!);
+    const read = async (): Promise<DecompositionRecord> => ({
+      unitId,
+      data: { kind: "reading", card: reading }
+    });
+    const point = {
+      title: "修表",
+      summary: "秒针动了",
+      startOrder: 1,
+      endOrder: 1
+    };
+    const first = { ...point, sourceEventRefs: ["source_chapter_1:e0"] };
+    for (const other of [point, first]) {
+      await expect(
+        resolveChronicleEventRefs(job, id, [first, other], read, true)
+      ).rejects.toThrow("分别引用");
+      await expect(
+        resolveChronicleEventRefs(job, id, [first, other], read)
+      ).resolves.toEqual([[], []]);
+    }
+    await expect(
+      resolveChronicleEventRefs(
+        job,
+        id,
+        [first, { ...point, sourceEventRefs: ["source_chapter_1:e1"] }],
+        read,
+        true
+      )
+    ).resolves.toEqual([[], []]);
+  });
+
   it("hands a reader its unsaved chapters with their checkpoint ids", async () => {
     const { job, root, service } = await decompositionFixture("materials", 3);
     roots.push(root);

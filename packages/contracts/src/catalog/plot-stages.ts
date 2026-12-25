@@ -126,12 +126,16 @@ export const BUILTIN_CREATIVE_PLOT_STAGE_IDS = new Set<string>(
   DEFAULT_CREATIVE_PLOT_STAGES.map((stage) => stage.id)
 );
 
-/** Newly created short/script books enable only these three by default. */
-export const DEFAULT_NEW_BOOK_ENABLED_PLOT_STAGE_IDS = new Set<string>([
+/** Only a fresh book without a saved choice uses these defaults. */
+export const NEW_BOOK_PLOT_STAGE_IDS = [
   "plot_design",
   "intro_design",
-  "plot_refine"
-]);
+  "plot_refine",
+  "outline"
+] as const;
+export const DEFAULT_NEW_BOOK_ENABLED_PLOT_STAGE_IDS = new Set<string>(
+  NEW_BOOK_PLOT_STAGE_IDS
+);
 
 export function isBuiltinCreativePlotStageId(stageId: string): boolean {
   return BUILTIN_CREATIVE_PLOT_STAGE_IDS.has(stageId);

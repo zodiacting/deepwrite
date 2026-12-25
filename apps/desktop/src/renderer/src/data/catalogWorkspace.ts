@@ -1,7 +1,10 @@
 import { orderLibraryNodes } from "./libraryOrganizationProjection";
 import { plotStageLabel } from "../i18n/plotStageLabels";
 import { createScopedTranslator } from "../i18n";
-import { MATERIAL_STAGE_KINDS } from "@maomaoxiezuo/contracts/renderer";
+import {
+  MATERIAL_STAGE_KINDS,
+  scriptEpisodeOffset
+} from "@maomaoxiezuo/contracts/renderer";
 import {
   MATERIAL_KINDS,
   SKILL_KINDS,
@@ -176,6 +179,8 @@ export interface CatalogWorkspaceProjectionIndex {
 
 export interface DraftSectionProjection {
   id: string;
+  emptyStarter?: boolean;
+  displayTitle?: string;
   title: string;
   wordCountRequirement: string;
   bodyDocumentId: string;
@@ -269,6 +274,7 @@ export function resolveDraftSectionProjection(
     (nodeSectionId
       ? directory.sections.find((section) => section.id === nodeSectionId)
       : undefined) ??
+    directory.sections.find((section) => !section.emptyStarter) ??
     directory.sections[0]
   );
 }
@@ -358,8 +364,9 @@ function createCatalogWorkspaceProjectionIndex(
       const targetDocumentId =
         node.targetDocumentId ??
         (node.stageCategoryId === "draft"
-          ? node.children?.find((child) => child.targetDocumentId)
-              ?.targetDocumentId
+          ? node.children?.find(
+              (child) => !child.emptyStarter && child.targetDocumentId
+            )?.targetDocumentId
           : undefined) ??
         node.id;
       setIndexValueIfAbsent(
@@ -777,6 +784,8 @@ function createBookProjection(book: Book): {
       createDraftFileDocument(book, section, sectionOrder, "character-state")
     ]
   );
+  const start =
+    book.bookType === "script" ? scriptEpisodeOffset(book.draft.sections) : 0;
   const draftDirectory: DraftDirectoryProjection = {
     id: draftDirectoryId,
     workspaceId: book.id,
@@ -784,8 +793,14 @@ function createBookProjection(book: Book): {
     get title() {
       return book.draft.title;
     },
-    sections: book.draft.sections.map((section) => ({
+    sections: book.draft.sections.map((section, index) => ({
       id: section.id,
+      ...(index < start ? { emptyStarter: true } : {}),
+      get displayTitle() {
+        return index < start
+          ? t("catalogWorkspace.emptyStarter", { title: section.title })
+          : section.title;
+      },
       get title() {
         return section.title;
       },
@@ -819,12 +834,13 @@ function createBookProjection(book: Book): {
         section.id
       ),
       get label() {
-        return section.title;
+        return section.displayTitle ?? section.title;
       },
       icon: "file",
       catalogNodeType: "document",
       stageCategoryId: "draft",
       targetDocumentId: section.bodyDocumentId,
+      ...(section.emptyStarter ? { emptyStarter: true } : {}),
       characterStateDocumentId: section.characterStateDocumentId,
       shortAgentId: book.bookType === "short" ? "short" : "script",
       expertSectionId: section.id,

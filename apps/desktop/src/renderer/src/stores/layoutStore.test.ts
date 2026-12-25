@@ -134,6 +134,14 @@ describe("layout store", () => {
     expect(isReactive(refs.rightPanePreferences.value)).toBe(false);
   });
 
+  it("starts with 20/45/35 columns on a wide window and keeps minimums on narrow windows", () => {
+    const left = defaultLeftPaneWidth(1440);
+    const right = defaultRightPaneWidth(1440);
+    expect([left, 1440 - left - right, right]).toEqual([288, 648, 504]);
+    expect(defaultLeftPaneWidth(840)).toBe(220);
+    expect(defaultRightPaneWidth(840)).toBe(320);
+  });
+
   it("clamps panes against their own limits and the remaining center width", () => {
     installRuntime(1200);
     const store = useLayoutStore();

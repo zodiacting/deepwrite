@@ -15,7 +15,9 @@ function record(type, details = {}) {
   );
 }
 
+process.on("uncaughtExceptionMonitor", () => record("main-exception"));
 app.on("browser-window-created", (_event, window) => {
+  window.once("closed", () => record("window-closed"));
   window.webContents.on("console-message", (event, _level, message) => {
     const text = event.message ?? message ?? "";
     if (/Failed to fetch dynamically imported module/.test(text))
@@ -39,10 +41,15 @@ const fork = utilityProcess.fork.bind(utilityProcess);
 utilityProcess.fork = (...args) => {
   const child = fork(...args);
   forks += 1;
+  let worker;
+  child.once("exit", (code) => record("worker-exit", { worker, code }));
   child.on("message", (message) => {
     if (message.kind === "utility.ready") {
+      worker = message.worker;
       readyWorkers.add(message.worker);
       announceReady();
+    } else if (message.kind === "utility.shutdown_ack") {
+      record("worker-shutdown-ack", { worker });
     }
   });
   return child;
@@ -74,6 +81,8 @@ ipcMain.handle = (channel, listener) =>
       record("flush", { ok: command.payload.ok });
     }
     const result = await listener(event, command, ...rest);
+    if (command?.type === "rendererState.flushCompleted")
+      record("flush-result", { status: result.status });
     if (
       command?.type === "rendererState.flushReady" &&
       command.payload.enabled &&
@@ -86,5 +95,6 @@ ipcMain.handle = (channel, listener) =>
   });
 
 app.on("before-quit", () => record("before-quit"));
+app.on("will-quit", () => record("will-quit"));
 app.on("quit", (_event, code) => record("quit", { code, forks }));
 await import(pathToFileURL(join(root, "apps/desktop/out/main/index.js")).href);

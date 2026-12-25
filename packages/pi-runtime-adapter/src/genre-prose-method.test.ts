@@ -66,21 +66,38 @@ it("uses the same method boundary for explicit tool reads and streaming previews
   expect(JSON.stringify(result)).toContain("PURE_METHOD");
   expect(JSON.stringify(result)).not.toContain("OUTSIDE_PLOT");
 });
-it("ships a pure method block for all seven genre cards without importing their plot engines", () => {
-  const directory = new URL(
-    "../../../resources/cloud-writing/webnovel-long/maomao-webnovel-long-market/references/",
-    import.meta.url
-  );
-  const names = readdirSync(directory).filter((name) =>
-    /^genre-.*\.md$/.test(name)
-  );
-  expect(names).toHaveLength(7);
-  for (const name of names) {
-    const raw = readFileSync(new URL(name, directory), "utf8");
-    const method = genreProseMethod(raw)!;
-    expect(method).toContain("正文题材方法");
-    expect(method).toContain("suite-keywords");
-    expect(method).not.toMatch(/## (?:一|二)|引擎|固定.{0,3}比例/);
-    expect(genreProseMethod(method)).toBe(method);
+it.each([
+  ["long", "market", 7],
+  ["short", "structure", 4]
+] as const)(
+  "ships a separate prose method for every %s genre without its planning examples",
+  (kind, skill, count) => {
+    const directory = new URL(
+      `../../../resources/cloud-writing/webnovel-${kind}/maomao-webnovel-${kind}-${skill}/references/`,
+      import.meta.url
+    );
+    const names = readdirSync(directory).filter((name) =>
+      /^genre-.*\.md$/.test(name)
+    );
+    expect(names).toHaveLength(count);
+    const planning = new Set<string>();
+    for (const name of names) {
+      const raw = readFileSync(new URL(name, directory), "utf8");
+      const method = genreProseMethod(raw)!;
+      expect(method).toContain("正文题材方法");
+      if (kind === "long") expect(method).toContain("suite-keywords");
+      const plan = raw
+        .split("<!-- maomao:prose-method:end -->")[1]!
+        .split(
+          kind === "long" ? "## 二、引擎（可选故事驱动）" : "## 规划时看什么"
+        )[1]!
+        .split("## 三、")[0]!
+        .trim();
+      expect(method).not.toContain(plan);
+      planning.add(plan);
+      expect(method).not.toMatch(/## (?:一|二)|引擎|固定.{0,3}比例/);
+      expect(genreProseMethod(method)).toBe(method);
+    }
+    expect(planning.size).toBe(count);
   }
-});
+);

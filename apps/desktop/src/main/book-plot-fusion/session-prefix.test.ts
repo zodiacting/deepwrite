@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { longFocusTargets } from "./session-prefix";
+import { createDefaultBookPlotFusionState } from "@maomaoxiezuo/contracts";
+import {
+  longFocusTargets,
+  prepareBookPlotFusionPrompt
+} from "./session-prefix";
 
 type LongContext = Parameters<typeof longFocusTargets>[0];
 
@@ -28,6 +32,33 @@ function context(overrides: Partial<LongContext>): LongContext {
 }
 
 describe("long plot-fusion target identity", () => {
+  it.each([0, 1])(
+    "does not broaden a stale or missing event selection at revision %s",
+    async (expectedRevision) => {
+      const state = createDefaultBookPlotFusionState(
+        "2026-12-22T00:00:00.000Z"
+      );
+      await expect(
+        prepareBookPlotFusionPrompt({
+          sessionId: "stale",
+          budgetTokens: 1000,
+          workspaceContext: {
+            longWorkspace: context({}),
+            bookPlotFusionFocus: {
+              view: "fusion",
+              expectedRevision,
+              focusedNodeIds: ["removed"]
+            }
+          } as never,
+          coreRequest: async () =>
+            ({ status: "accepted", payload: state }) as never,
+          previewBlock: async () => {
+            throw new Error("Do not read material");
+          }
+        })
+      ).rejects.toThrow("剧情树已变化");
+    }
+  );
   it("uses the book id for the outline target", () => {
     expect(
       longFocusTargets(context({ activeRoot: "plot_design" })).targetIds

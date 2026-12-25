@@ -313,6 +313,8 @@ export default {
       "Web access is off: this model does not support web search"
   },
   followUpQueue: {
+    waitForScopedDraft:
+      "Messages with a plot tree reference cannot be queued. Your draft and reference are intact. Send after this reply finishes.",
     steerFailed: "Could not add it; it is queued again.",
     queueIsFull: "Up to {count} queued messages."
   },
@@ -355,6 +357,8 @@ export default {
       "The agent stopped before tool calls returned their final state."
   },
   sendMessage: {
+    fusionScopeMismatch:
+      "These events belong to another work. Remove the reference or return to that work before sending.",
     acceptStalled: "Applying the change timed out. Try again.",
     messageExceedsContextBudget:
       "The message and attachments need about {used} tokens, above the available {limit} tokens. A 10% reserve is kept within your {budget}-token compaction budget. Shorten the content or adjust the setting.",

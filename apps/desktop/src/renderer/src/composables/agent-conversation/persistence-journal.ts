@@ -19,6 +19,7 @@ type JournalContext = Pick<
   | "conversationRole"
   | "sessionId"
   | "draft"
+  | "draftFusionScope"
   | "approvalMode"
   | "currentCreatedAt"
   | "currentUpdatedAt"
@@ -72,6 +73,9 @@ export function createPersistenceJournal(ctx: JournalContext) {
         selectedCloudSkillIds: [...selectedCloudSkillIds(sessionId)],
         messages: ctx.messages.value,
         draft: ctx.draft.value,
+        ...(ctx.draftFusionScope.value && ctx.draft.value.trim()
+          ? { draftFusionScope: ctx.draftFusionScope.value }
+          : {}),
         approvalMode: ctx.approvalMode.value,
         createdAt: ctx.currentCreatedAt.value,
         updatedAt: ctx.currentUpdatedAt.value,
@@ -123,7 +127,9 @@ export function createPersistenceJournal(ctx: JournalContext) {
       // Ordinary empty chats keep their existing no-history behavior.
       if (
         !conversation ||
-        (conversation.messages.length === 0 &&
+        (state.baseline &&
+          !conversation.draft?.trim() &&
+          conversation.messages.length === 0 &&
           state.order.size === 0 &&
           !isLongConversationArea(conversation.conversationRole))
       )

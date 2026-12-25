@@ -1,5 +1,6 @@
 import {
   BUILTIN_AGENT_SYSTEM_PROMPTS,
+  FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR,
   NOVEL_NARRATIVE_PRIORITY,
   LONG_ROLLING_PLAN_RULES,
   scriptScreenplayFormatRequirements
@@ -61,6 +62,28 @@ function longWorkspace(): LongWorkspaceRuntimeContext {
 }
 
 describe("system prompt language", () => {
+  it.each(["zh-CN", "en-US"] as const)(
+    "keeps the full screenplay exemplar in drafting, not planning (%s)",
+    (promptLocale) => {
+      const prompt = (conversationRole: "planning" | "drafting") =>
+        buildEffectiveSystemPrompt(undefined, {
+          runId: "run_role",
+          sessionId: "session_role",
+          prompt: "沟通",
+          promptLocale,
+          conversationRole,
+          scriptAgentProfile: scriptAgentProfile(),
+          workspaceContext: { scriptWorkspace: screenplayWorkspace() }
+        });
+      expect(prompt("drafting")).toContain(
+        FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR
+      );
+      expect(prompt("planning")).not.toContain(
+        FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR
+      );
+      expect(prompt("planning")).toContain("场1-1");
+    }
+  );
   it("localizes screenplay guidance while preserving the Chinese AI-drama syntax for en-US", () => {
     const workspace = screenplayWorkspace();
     const profile = {

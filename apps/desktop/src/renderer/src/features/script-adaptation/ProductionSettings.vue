@@ -9,6 +9,7 @@ import { adaptationGuideT as t } from "./labels";
 const props = defineProps<{
   current: AdaptationProduction;
   disabled: boolean;
+  original: boolean;
 }>();
 const emit = defineEmits<{ save: [settings: AdaptationProduction] }>();
 const options = {
@@ -38,20 +39,29 @@ const changed = computed(() =>
 <template>
   <details class="adaptation-production">
     <summary>
-      {{ t("production") }} · {{ t(current.mode) }} · {{ t(current.format) }}
+      {{ t("production") }} ·
+      {{
+        t(original && current.mode === "auto" ? "originalAuto" : current.mode)
+      }}
+      · {{ t(current.format) }}
     </summary>
     <label v-for="(choices, key) in options" :key="key"
       >{{ t(key) }}
       <PopupSelect
         :model-value="draft[key]"
         :accessible-label="t(key)"
-        :options="choices.map((value) => ({ value, label: t(value) }))"
+        :options="
+          choices.map((value) => ({
+            value,
+            label: t(original && value === 'auto' ? 'originalAuto' : value)
+          }))
+        "
         :disabled="disabled"
         size="small"
         @change="choose(key, $event)"
       />
     </label>
-    <p>{{ t("commercialHelp") }}</p>
+    <p v-if="!original">{{ t("commercialHelp") }}</p>
     <template v-if="draft.format === 'studio'">
       <p>{{ t("studioExamplesHelp") }}</p>
       <details v-for="example in STUDIO_SCENE_EXAMPLES" :key="example.key">

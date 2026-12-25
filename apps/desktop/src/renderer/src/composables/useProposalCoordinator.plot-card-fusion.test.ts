@@ -228,7 +228,8 @@ describe.each(["short", "script"] as const)(
         await fixture.coordinator.stageAgentEditProposal(
           creationEvent(bookType, bookType === "short" ? 1 : 2)
         );
-        if (approvalMode === "request-approval") {
+        {
+          await fixture.coordinator.drain();
           const proposal = fixture.conversation.listEditProposals(RUN_ID)[0];
           expect(proposal?.status).toBe("pending");
           expect(mutateBookPlotStructure).not.toHaveBeenCalled();
@@ -238,8 +239,6 @@ describe.each(["short", "script"] as const)(
             proposalId: proposal!.id,
             decision: "accept"
           });
-          await fixture.coordinator.drain();
-        } else {
           await fixture.coordinator.drain();
         }
 

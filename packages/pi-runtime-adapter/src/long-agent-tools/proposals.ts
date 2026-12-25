@@ -267,7 +267,9 @@ export function formLongProposal(
     longProposalResultSummary(ctx.input, input.message),
     input.contentTargets ?? longFileContentTargets(input.changes)
   );
-  const fusionSourceNodeIds = ctx.input.bookPlotFusionRun?.activeNodeIds;
+  const fusionSourceNodeIds =
+    ctx.input.bookPlotFusionRun?.linkNodeIds ??
+    ctx.input.bookPlotFusionRun?.activeNodeIds;
   const fusionTargetLinks = fusionTargetsForBatch(
     ctx.workspace.bookId,
     input.operations,

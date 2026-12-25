@@ -29,6 +29,9 @@ export async function createDecompositionJob(
     current.fingerprint !== job.source.fingerprint
   )
     throw new Error("来源已经重新校对，请确认新版本后建任务。");
+  // Never use a caller-provided or reused task's origin instead of this snapshot.
+  if (source.origin) job.source.origin = source.origin;
+  else delete job.source.origin;
   initializeDecompositionReading(job);
   const reused = new Map<string, DecompositionSubmissionData>();
   if (job.reusedFromJobId) {

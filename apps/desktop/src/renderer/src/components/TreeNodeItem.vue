@@ -218,6 +218,19 @@ const isDropTarget = ref(false);
 const draftUnitLabel = computed(() =>
   props.node.workspaceType === "script" ? t("episode") : t("section")
 );
+// Use the original child, including its book, selection and file IDs. A shortcut
+// must not create another draggable row or expose a disabled outline stage.
+const outlineTarget = computed(() => {
+  if (props.resourceDomain !== "creation") return undefined;
+  const parent = props.node;
+  if (parent.stageCategoryId === "plot")
+    return parent.children?.find((child) => child.plotStageId === "outline");
+  if (parent.longWorkspaceSelection?.key === "root:plot_design")
+    return parent.children?.find(
+      (child) => child.longWorkspaceSelection?.key === "plot-design:book-line"
+    );
+  return undefined;
+});
 const longTreeItemBoundaries = computed(() =>
   createLongTreeItemBoundaries(props.node.children ?? [])
 );
@@ -490,7 +503,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <li class="tree-node">
+  <li class="tree-node" :class="{ 'has-outline-jump': outlineTarget }">
     <button
       class="tree-row"
       :class="{
@@ -555,6 +568,16 @@ onBeforeUnmount(() => {
       >
         <AppIcon name="chevron" :size="13" />
       </span>
+    </button>
+    <button
+      v-if="outlineTarget"
+      type="button"
+      class="tree-outline-jump"
+      :title="outlineTarget.label"
+      :data-outline-target="outlineTarget.id"
+      @click.stop="emit('select', outlineTarget)"
+    >
+      {{ translate("components.catalogLabels.plotOutline") }}
     </button>
 
     <div

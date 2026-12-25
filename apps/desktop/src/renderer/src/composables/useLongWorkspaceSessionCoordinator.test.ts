@@ -202,7 +202,7 @@ describe("long workspace session coordinator", () => {
     );
   });
 
-  it("saves before switching and publishes the requested selection before open settles", async () => {
+  it("preserves the current editor until a saved switch has a valid destination", async () => {
     const pendingIndex = deferred<{
       bookId: string;
       workspaceIndex: LongWorkspaceIndexSnapshot;
@@ -229,20 +229,65 @@ describe("long workspace session coordinator", () => {
       requestedSelection
     );
     await flushMicrotasks();
-    expect(harness.refs.activeBookId.value).toBe("longbook_b");
-    expect(harness.refs.selection.value).toBe(requestedSelection);
-    expect(harness.activateProposalBook).toHaveBeenCalledWith("longbook_b");
+    expect(harness.refs.activeBookId.value).toBe("longbook_a");
+    expect(harness.activateProposalBook).not.toHaveBeenCalled();
 
     pendingIndex.resolve({
       bookId: "longbook_b",
       workspaceIndex: index("longbook_b", 2)
     });
     await opening;
+    expect(harness.refs.activeBookId.value).toBe("longbook_b");
+    expect(harness.activateProposalBook).toHaveBeenCalledWith("longbook_b");
     expect(harness.refs.workspaceIndex.value?.updatedAt).toBe(
       "2026-08-14T08:00:02.000Z"
     );
     expect(harness.prepareOpenDependencies).toHaveBeenCalledOnce();
     expect(harness.api.open).not.toHaveBeenCalled();
+  });
+
+  it("checks the target metadata before releasing the live chapter", async () => {
+    const { navigation: _nav, ...metadata } = summary("longbook_b", 1);
+    const h = createHarness({
+      getWorkspaceIndex: vi.fn(async () => ({
+        bookId: "longbook_b",
+        workspaceIndex: index("longbook_b", 2),
+        metadata
+      }))
+    });
+    h.store.publishBook(summary("longbook_a"), index("longbook_a"));
+    h.store.publishSelection("longbook_a", selection("chapter:68"));
+    await h.coordinator.openBook("longbook_b");
+    expect(h.refs.activeBookId.value).toBe("longbook_a");
+    expect(h.refs.selection.value?.key).toBe("chapter:68");
+    expect(h.activateProposalBook).not.toHaveBeenCalled();
+    expect(h.notifications.error).toHaveBeenCalledOnce();
+  });
+  it("does not replace a live chapter with an unavailable or superseded book", async () => {
+    const harness = createHarness({
+      getWorkspaceIndex: vi
+        .fn()
+        .mockRejectedValueOnce(new Error("unavailable"))
+        .mockResolvedValue({
+          bookId: "longbook_b",
+          workspaceIndex: index("longbook_b")
+        })
+    });
+    harness.store.publishBook(summary("longbook_a"), index("longbook_a"));
+    harness.store.publishSelection("longbook_a", selection("chapter:68"));
+    await harness.coordinator.openBook("longbook_b");
+    expect(harness.notifications.error).toHaveBeenCalledOnce();
+    let current = true;
+    const opening = harness.coordinator.openBook(
+      "longbook_b",
+      null,
+      () => current
+    );
+    current = false;
+    await opening;
+    expect(harness.refs.activeBookId.value).toBe("longbook_a");
+    expect(harness.refs.selection.value?.key).toBe("chapter:68");
+    expect(harness.activateProposalBook).not.toHaveBeenCalled();
   });
 
   it("publishes only the latest refresh request and synchronizes layout", async () => {
@@ -293,6 +338,37 @@ describe("long workspace session coordinator", () => {
     expect(harness.refs.workspaceIndex.value?.updatedAt).toBe(
       "2026-08-14T08:00:02.000Z"
     );
+  });
+
+  it("keeps the selected chapter after failed preload or a superseded selection", async () => {
+    const harness = createHarness();
+    harness.store.publishBook(summary("longbook_a"), index("longbook_a"));
+    harness.store.publishSelection("longbook_a", selection("old"));
+    const waiting = deferred<boolean>();
+    const port = editorPort({
+      ensureDocumentsLoaded: vi
+        .fn()
+        .mockResolvedValueOnce(false)
+        .mockImplementationOnce(() => waiting.promise)
+    });
+    harness.coordinator.editor.value = port;
+    const outline = selection("outline", [
+      {
+        role: "content",
+        label: "纲",
+        file: { id: "file_a" as LongFileId, path: "outline.md", updatedAt: NOW }
+      }
+    ]);
+    await expect(
+      harness.coordinator.selectWorkspaceFile(outline)
+    ).resolves.toBe(false);
+    expect(harness.refs.selection.value?.key).toBe("old");
+    const stale = harness.coordinator.selectWorkspaceFile(outline);
+    await flushMicrotasks();
+    await harness.coordinator.selectWorkspaceFile(selection("fusion"));
+    waiting.resolve(true);
+    await expect(stale).resolves.toBe(false);
+    expect(harness.refs.selection.value?.key).toBe("fusion");
   });
 
   it("saves and preloads the preferred file before publishing a new selection", async () => {

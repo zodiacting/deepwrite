@@ -73,7 +73,11 @@ export function useBookPlotFusion(source: MaybeRefOrGetter<FusionBook>) {
     loading.value = true;
     try {
       const result = await api.getState({ book: bookRef() });
-      if (request === generation) state.value = result;
+      if (
+        request === generation &&
+        (!state.value || result.revision >= state.value.revision)
+      )
+        state.value = result;
     } catch {
       if (request === generation) uiMessage.error(t("loadFailed"));
     } finally {
@@ -82,15 +86,18 @@ export function useBookPlotFusion(source: MaybeRefOrGetter<FusionBook>) {
   }
 
   async function refreshLegacySessions(): Promise<void> {
-    if (!api || disposed) return;
+    if (!api || disposed || legacyLoading.value) return;
+    const request = generation;
     legacyLoading.value = true;
+    legacyLoadFailed.value = false;
+    legacySessions.value = [];
     try {
-      legacySessions.value = (await api.listLegacySessions()).sessions;
-      legacyLoadFailed.value = false;
+      const result = await api.listLegacySessions();
+      if (request === generation) legacySessions.value = result.sessions;
     } catch {
-      legacyLoadFailed.value = true;
+      if (request === generation) legacyLoadFailed.value = true;
     } finally {
-      legacyLoading.value = false;
+      if (request === generation) legacyLoading.value = false;
     }
   }
 
@@ -102,6 +109,7 @@ export function useBookPlotFusion(source: MaybeRefOrGetter<FusionBook>) {
     );
     if (!api || !session || legacyMigratingSessionId.value || disposed)
       return null;
+    const request = generation;
     legacyMigratingSessionId.value = sessionId;
     try {
       const result = await api.migrateLegacySession({
@@ -110,6 +118,7 @@ export function useBookPlotFusion(source: MaybeRefOrGetter<FusionBook>) {
         title: session.title,
         genre: "其他"
       });
+      if (request !== generation) return null;
       legacySessions.value = legacySessions.value.filter(
         ({ sessionId: currentId }) => currentId !== sessionId
       );
@@ -315,6 +324,9 @@ export function useBookPlotFusion(source: MaybeRefOrGetter<FusionBook>) {
     () => {
       generation++;
       state.value = null;
+      legacySessions.value = [];
+      legacyLoading.value = false;
+      legacyLoadFailed.value = false;
       selectedNodeId.value = null;
       void refresh();
     },
@@ -328,7 +340,7 @@ export function useBookPlotFusion(source: MaybeRefOrGetter<FusionBook>) {
     )
       void refresh();
   });
-  void refreshLegacySessions();
+
   onBeforeUnmount(() => {
     disposed = true;
     generation++;

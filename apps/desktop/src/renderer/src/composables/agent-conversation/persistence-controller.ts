@@ -203,6 +203,7 @@ export async function restorePersistenceSnapshot(
       (active?.messages ?? []).map(cloneMessage)
     );
     ctx.draft.value = active?.draft ?? "";
+    ctx.draftFusionScope.value = active?.draftFusionScope;
     ctx.approvalMode.value = active?.approvalMode ?? "auto-approve";
     ctx.temperature.value = active?.temperature ?? 0.7;
     ctx.currentCreatedAt.value = active?.createdAt ?? restoredTimestamp;

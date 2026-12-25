@@ -1,6 +1,5 @@
 import type { Ref } from "vue";
 import type { AgentTeamRunMode, ScriptBook } from "@maomaoxiezuo/contracts";
-import type { ChatMessage } from "../types/conversation";
 import {
   activeAgentTeams,
   createShortWorkspaceContentRevision
@@ -14,36 +13,32 @@ import type {
 
 const t = createScopedTranslator("workspace.scriptAdaptation");
 
-export function adaptationPlanningNotes(
-  title: string,
-  messages: readonly ChatMessage[]
-): string {
-  return [
-    t("handoffTitle", { title }),
-    t("handoffBoundary"),
-    ...messages.flatMap((message) => [
-      ...(message.content
-        ? [
-            `## ${message.role === "user" ? t("author") : t("studio")} · ${message.createdAt}`,
-            message.content
-          ]
-        : []),
-      ...(message.subagentRuns ?? []).flatMap((run) => [
-        `### ${run.name} · ${run.subagentRunId} · ${run.status}`,
-        run.task,
-        run.output || run.summary || "",
-        ...(!run.result?.complete && run.resultSections
-          ? Object.entries(run.resultSections).map(
-              ([id, content]) => `#### ${id}\n\n${content}`
-            )
-          : [])
-      ]),
-      ...(message.subagentDraws ?? []).map(
-        (draw) =>
-          `${draw.name}: selected=${draw.selectedSubagentRunId ?? "pending"}; ${draw.reason ?? ""}`
-      )
-    ])
-  ].join("\n\n");
+// Only an explicit legacy transformation handoff supplies a document. Ordinary
+// discussions stay in their source session, accessible through its existing ID.
+async function retainPlanningReference(
+  api: NonNullable<ReturnType<ScriptAdaptationHandoffPorts["api"]>>,
+  book: ScriptBook,
+  notes: string,
+  current: () => boolean
+) {
+  const marker = `<!-- adaptation-reference:${createShortWorkspaceContentRevision(notes)} -->`;
+  const records = await api.catalog.readDocument({
+    projectId: book.id,
+    target: "document",
+    documentId: "adaptation_sources"
+  });
+  if (!current() || records.content.includes(marker))
+    return records.projectRevision;
+  const result = await api.catalog.saveDocument({
+    bookId: book.id,
+    documentId: "adaptation_sources",
+    content: [records.content, marker, t("legacyReference"), notes].join(
+      "\n\n"
+    ),
+    baseRevision: records.revision,
+    baseProjectRevision: records.projectRevision
+  });
+  return result.projectRevision;
 }
 
 export async function executeScriptAdaptationHandoff(
@@ -59,12 +54,6 @@ export async function executeScriptAdaptationHandoff(
     return ports.warn(t("finishRun"));
   const source = ports.source(bookId);
   if (!source) return ports.warn(t("sourceUnavailable"));
-  const notes =
-    adaptationPlanningNotes(source.title, conversation?.messages ?? []) +
-    (options.planningNotes ? `\n\n${options.planningNotes}` : "");
-  const marker = `<!-- adaptation-handoff:${encodeURIComponent(conversation?.sessionId ?? bookId)}:${encodeURIComponent(options.handoffId ?? createShortWorkspaceContentRevision(notes))} -->`;
-  const snapshotMarker = `<!-- adaptation-plan:${encodeURIComponent(conversation?.sessionId ?? bookId)}:${createShortWorkspaceContentRevision(notes)} -->`;
-  const planningNotes = `${marker}\n${snapshotMarker}\n\n${notes}`;
   let created: ScriptBook | null = null;
   const isCurrent = () => options.isCurrent?.() ?? true;
   try {
@@ -87,30 +76,13 @@ export async function executeScriptAdaptationHandoff(
         throw new Error(t("sourceUnavailable"));
       const existing = prepared;
       let projectRevision = existing.projectRevision;
-      if (conversation?.messages.length || options.planningNotes) {
-        const outline = await api.catalog.readDocument({
-          projectId: existing.id,
-          target: "document",
-          documentId: "outline"
-        });
-        if (!isCurrent()) return;
-        projectRevision = outline.projectRevision;
-        if (
-          !outline.content.includes(marker) &&
-          !outline.content.includes(snapshotMarker)
-        ) {
-          const saved = await api.catalog.saveDocument({
-            bookId: existing.id,
-            documentId: "outline",
-            content: [outline.content, planningNotes]
-              .filter(Boolean)
-              .join("\n\n"),
-            baseRevision: outline.revision,
-            baseProjectRevision: outline.projectRevision
-          });
-          projectRevision = saved?.projectRevision ?? projectRevision;
-        }
-      }
+      if (options.planningNotes)
+        projectRevision = await retainPlanningReference(
+          api,
+          existing,
+          options.planningNotes,
+          isCurrent
+        );
       if (!isCurrent()) return;
       if (
         conversation &&
@@ -137,9 +109,10 @@ export async function executeScriptAdaptationHandoff(
       if (isCurrent()) {
         const targetMode: AgentTeamRunMode =
           options.teamMode ?? conversation?.teamMode ?? "team";
-        await ports.open(existing, targetMode);
+        if (!(await ports.open(existing, targetMode)))
+          return ports.warn(t("openPaused"));
         if (options.writingTask)
-          ports.resume?.(existing.id, options.writingTask);
+          await ports.resume?.(existing.id, options.writingTask);
       }
       return;
     }
@@ -170,10 +143,23 @@ export async function executeScriptAdaptationHandoff(
           title: source.title,
           ...(conversation ? { sessionId: conversation.sessionId } : {})
         },
-        planningNotes
+        planningNotes: ""
       }
     });
     if (!created) return;
+    if (options.planningNotes && isCurrent()) {
+      const prepared = await api.catalog.prepareScriptAdaptation({
+        bookId: created.id
+      });
+      if (prepared.bookType !== "script" || prepared.id !== created.id)
+        throw new Error(t("sourceUnavailable"));
+      await retainPlanningReference(
+        api,
+        prepared,
+        options.planningNotes,
+        isCurrent
+      );
+    }
     if (teamIds.length) {
       try {
         ports.teamCatalogChanged(
@@ -190,8 +176,10 @@ export async function executeScriptAdaptationHandoff(
     if (!isCurrent()) return;
     const targetMode: AgentTeamRunMode =
       options.teamMode ?? conversation?.teamMode ?? "team";
-    await ports.open(created, targetMode);
-    if (options.writingTask) ports.resume?.(created.id, options.writingTask);
+    if (!(await ports.open(created, targetMode)))
+      return ports.warn(t("openPaused"));
+    if (options.writingTask)
+      await ports.resume?.(created.id, options.writingTask);
     ports.success(t("created"));
   } catch (error) {
     const message = formatError(

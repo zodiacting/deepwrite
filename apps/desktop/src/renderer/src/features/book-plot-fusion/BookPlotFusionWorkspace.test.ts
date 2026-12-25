@@ -9,7 +9,7 @@ import {
   settleBindings,
   useBindingInteractions
 } from "../../components/bookBindings.test-support";
-import { block, state } from "./fusion.test-support";
+import { block, node, state } from "./fusion.test-support";
 import { getActiveFusionDrag } from "./plotFusionDrag";
 import { getBookPlotFusionFocus } from "./focus";
 import { fusionWidths } from "./useFusionColumns";
@@ -24,7 +24,8 @@ const source = block("new", "归途");
 async function workspace(
   projectType: "long" | "short" | "script" = "long",
   withLinkedTarget = false,
-  withEditorSlot = false
+  withEditorSlot = false,
+  fromTree = false
 ) {
   let current = structuredClone(state);
   current.tree[0]!.styleAnchor = true;
@@ -53,9 +54,9 @@ async function workspace(
     getState: vi.fn(async () => current),
     updateState,
     listLegacySessions: async () => ({ sessions: [] }),
-    listSources: async () => [
+    listSources: vi.fn(async () => [
       { kind: "decomposition", id: "job", title: "事件集" }
-    ],
+    ]),
     listDecompositionBlocks: async () => [source, current.blocks.a],
     previewBlock: async () => ({ text: "只读原文" })
   };
@@ -63,11 +64,20 @@ async function workspace(
   vi.stubGlobal("Document", EventTarget);
   const onExpandLeft = vi.fn();
   const draft = ref("未发送");
+  const draftScope =
+    shallowRef<import("@maomaoxiezuo/contracts/renderer").FusionDraftScope>();
   const onQuickPrompt = vi.fn(
     (value: string) => (draft.value += `\n\n${value}`)
   );
+  const onWorkflowPrompt = vi.fn(
+    (action: { prompt: string; prepareScope: () => boolean }) => {
+      if (action.prepareScope()) draft.value = action.prompt;
+    }
+  );
   const editorOpen = ref(false);
   const selectedResourceId = ref("fusion-root");
+  const projectId = ref("sandbox");
+  const treeVisit = shallowRef(fromTree ? { bookId: "sandbox" } : undefined);
   const editorTarget = shallowRef<FusionTargetOption | null>(null);
   const onOpenTarget = vi.fn((target: FusionTargetOption) => {
     editorTarget.value = target;
@@ -82,7 +92,9 @@ async function workspace(
           h(
             BookPlotFusionWorkspace,
             {
-              book: { projectType, projectId: "sandbox", title: "测试" },
+              book: { projectType, projectId: projectId.value, title: "测试" },
+              treeVisit: treeVisit.value,
+              draftScope,
               targets: [mappedTarget],
               leftCollapsed: true,
               editorOpen: editorOpen.value,
@@ -90,6 +102,7 @@ async function workspace(
               editorTarget: editorTarget.value,
               onExpandLeft,
               onQuickPrompt,
+              onWorkflowPrompt,
               onOpenTarget,
               onOpenEditor,
               onCloseEditor
@@ -117,6 +130,9 @@ async function workspace(
   Object.assign(chat, { querySelector: () => input });
   return {
     ...view,
+    projectId,
+    treeVisit,
+    draftScope,
     api,
     one,
     all,
@@ -131,23 +147,125 @@ async function workspace(
     onCloseEditor,
     onExpandLeft,
     onQuickPrompt,
+    onWorkflowPrompt,
     current: () => current
   };
 }
 
 describe("persistent three-column workspace", () => {
+  it.each(["short", "script", "long"] as const)(
+    "opens the %s tree without loading sources and expands the shelf in the same workspace",
+    async (kind) => {
+      const { api, one, all, treeVisit, chat, input } = await workspace(
+        kind,
+        false,
+        false,
+        true
+      );
+      const tree = one("fusion-tree");
+      expect(api.listSources).not.toHaveBeenCalled();
+      expect(all("fusion-panel-resizer")).toHaveLength(1);
+      expect(bindingText(one("fusion-shelf-toggle"))).toContain("打开智能融梗");
+      await activate(one("fusion-shelf-toggle"));
+      await settleBindings();
+      expect(api.listSources).toHaveBeenCalledOnce();
+      expect(all("fusion-panel-resizer")).toHaveLength(2);
+      expect(one("fusion-tree")).toBe(tree);
+      treeVisit.value = { bookId: "sandbox" };
+      await settleBindings();
+      expect(all("fusion-panel-resizer")).toHaveLength(1);
+      expect(one("fusion-conversation-panel")).toBe(chat);
+      expect(input.props.value).toBe("未发送");
+      expect(api.getState).toHaveBeenCalledOnce();
+      expect(api.updateState).not.toHaveBeenCalled();
+    }
+  );
+  it("offers unlinked events as an editable continuation, without treating style, reference or disabled nodes as progress", async () => {
+    const ui = await workspace("script");
+    const current = ui.current();
+    current.tree = [];
+    for (let i = 1; i <= 13; i++) {
+      const id = `id_${i}`;
+      current.blocks[id] = block(id, `事件${i}`);
+      const event = node(`node_${i}`, id, null, i - 1);
+      if (i <= 8)
+        event.targetLinks = [
+          { kind: "catalog_stage_doc", targetId: "outline", relation: "source" }
+        ];
+      if (i === 9)
+        event.targetLinks = [
+          { kind: "catalog_stage_doc", targetId: "outline", relation: "style" }
+        ];
+      if (i === 12) event.enabled = false;
+      if (i === 13) event.relation = "reference";
+      current.tree.push(event);
+    }
+    ui.api.getState.mockResolvedValue({ ...current, revision: 2 });
+    ui.projectId.value = "continued";
+    await settleBindings();
+    const action = ui
+      .nodes()
+      .find(
+        (n) => n.tag === "button" && bindingText(n).includes("续纲与设定（3）")
+      );
+    expect(action).toBeDefined();
+    await activate(action!);
+    await settleBindings();
+    expect(ui.api.updateState).not.toHaveBeenCalled();
+    expect(ui.onQuickPrompt).not.toHaveBeenCalled();
+    expect(ui.onWorkflowPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({ role: "planning", sendImmediately: false })
+    );
+    const { prompt } = ui.onWorkflowPrompt.mock.calls[0]![0];
+    expect(ui.input.props.value).toBe(prompt);
+    expect(prompt).toMatch(/事件9.*事件10.*事件11/u);
+    expect(prompt).not.toMatch(/事件8|事件12|事件13|Diff|Core/u);
+    const book = { projectType: "script" as const, projectId: "continued" };
+    expect(getBookPlotFusionFocus(book)?.focusedNodeIds).toEqual([
+      "node_9",
+      "node_10",
+      "node_11"
+    ]);
+    await activate(ui.one("fusion-focus-toggle"));
+    await settleBindings();
+    expect(getBookPlotFusionFocus(book)?.focusedNodeIds).toHaveLength(12);
+  });
+
+  it("drops the former book’s full-tree scope when the same workspace switches books", async () => {
+    const ui = await workspace("script");
+    const old = { projectType: "script" as const, projectId: "sandbox" };
+    await activate(
+      ui
+        .nodes()
+        .find(
+          (n) =>
+            n.props.role === "switch" &&
+            String(n.props.class).includes("fusion") &&
+            bindingText(n).includes("聚焦")
+        )!
+    );
+    await settleBindings();
+    expect(getBookPlotFusionFocus(old)?.focusedNodeIds?.length).toBeGreaterThan(
+      0
+    );
+    ui.projectId.value = "next";
+    await settleBindings();
+    expect(getBookPlotFusionFocus(old)).toBeUndefined();
+    expect(getBookPlotFusionFocus({ ...old, projectId: "next" })).toEqual({
+      view: "fusion"
+    });
+  });
   it("forwards collapsed-left state and the expand action through the fusion conversation", () => {
+    expect(longConversationSource).toContain(':left-collapsed="leftCollapsed"');
+    expect(longConversationSource).toContain(':left-collapsed="leftCollapsed"');
     expect(longConversationSource).toContain(
-      ':left-collapsed="leftCollapsed"'
-    );
-    expect(longConversationSource).toContain(
-      '@toggle-left="emit(\'toggleLeft\')"'
+      "@toggle-left=\"emit('toggleLeft')\""
     );
     expect(longWorkspaceModuleSource).toContain(
       ':left-collapsed="leftCollapsed"'
     );
     expect(longWorkspaceModuleSource).toContain(
-      '@toggle-left="emit(\'toggleLeft\')"'
+      "@toggle-left=\"emit('toggleLeft')\""
     );
   });
 
@@ -206,8 +324,37 @@ describe("persistent three-column workspace", () => {
         view: "fusion",
         focusedNodeIds: ["n-a"]
       });
+      await activate(
+        one("fusion-middle-tabs").children.find((n) => n.tag === "button")!
+      );
+      await settleBindings();
+      expect(all("fusion-editor-drawer")).toHaveLength(0);
+      expect(
+        getBookPlotFusionFocus({ projectType, projectId: "sandbox" })
+      ).toEqual({ view: "fusion" });
     }
   );
+
+  it("keeps an explicit draft reference when inspecting and closing a different target", async () => {
+    const ui = await workspace("script", true, true);
+    const book = { projectType: "script" as const, projectId: "sandbox" };
+    ui.draftScope.value = {
+      book,
+      nodeIds: ["n-b"],
+      revision: ui.current().revision,
+      fullTree: false
+    };
+    await activate(
+      ui
+        .nodes()
+        .find((n) => n.tag === "button" && bindingText(n).trim() === "↗ 转折")!
+    );
+    await settleBindings();
+    expect(getBookPlotFusionFocus(book)?.focusedNodeIds).toEqual(["n-b"]);
+    await activate(bindingButton(ui.root, "剧情块素材架"));
+    await settleBindings();
+    expect(getBookPlotFusionFocus(book)?.focusedNodeIds).toEqual(["n-b"]);
+  });
 
   it.each(["short", "script", "long"] as const)(
     "keeps conversation, shelf and tree in order for %s, with a single restore control",

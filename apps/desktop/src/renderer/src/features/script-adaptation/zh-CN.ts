@@ -1,10 +1,13 @@
 export default {
+  original: "原创剧本",
+  planEpisodes: "规划分集",
+  batchDrafting: "到正文栏设置批量续写",
   batchCount: "本批集数",
   batchStart: "启动批量续写",
   batchStop: "不再发送下一集",
   batchRunning: "正在处理第 {episode} 集 · 本批至第 {end} 集",
   batchHelp:
-    "每集独立调用模型，消耗额度。沿用当前审批设置。停止接续后，当前集仍可在输入区停止。",
+    "每集独立调用模型，消耗额度。你确认并保存本集后才接续。停止接续后，当前集仍可在输入区停止。",
   batchStopped: "已停止接续，请查看当前回合和提案。",
   batchEvidence:
     "保存范围或确认版本发生变化，请检查大纲、剧集顺序、正文和集末状态。",
@@ -18,6 +21,7 @@ export default {
   mode: "制作方式",
   strategy: "改编尺度",
   format: "正文格式",
+  originalAuto: "按作品推荐",
   auto: "按原著推荐",
   motion: "AI 动态漫",
   narrated: "解说漫剧",

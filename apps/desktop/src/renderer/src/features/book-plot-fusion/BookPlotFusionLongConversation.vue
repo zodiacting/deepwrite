@@ -130,6 +130,7 @@ function switchRole(value: string) {
     :can-rewrite-history="false"
     :can-stop="controller.canStop.value"
     :follow-ups="controller.followUps"
+    :draft-scope="controller.draftFusionScope"
     :runtime-available="runtimeAvailable"
     :models="controller.configuredModels.value"
     :selected-model-id="controller.selectedModelId.value"

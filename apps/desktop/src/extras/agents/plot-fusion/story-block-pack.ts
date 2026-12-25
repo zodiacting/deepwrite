@@ -1,4 +1,5 @@
 import type {
+  LongBookDecompositionJob,
   PlotFusionReferenceRange,
   PlotFusionResponse,
   PlotFusionSourceRef,
@@ -20,10 +21,21 @@ function rangeOf({
 
 export async function listPackBlocks(
   core: FusionCore,
-  packId: string
+  packId: string,
+  job?: LongBookDecompositionJob
 ): Promise<PlotFusionResponse<"listChapters">> {
   const pack = await core.storyBlockPack(packId);
   if (pack.packId !== packId) throw new Error("剧情块集标识不匹配。");
+  if (
+    job &&
+    (pack.source.decompositionJobId !== job.id ||
+      pack.source.fingerprint !== job.source.fingerprint ||
+      pack.source.sourceRevision !== job.source.sourceRevision ||
+      pack.source.sourceId !== job.source.sourceId ||
+      pack.source.range.start !== job.source.range.start ||
+      pack.source.range.end !== job.source.range.end)
+  )
+    throw new Error("拆书关联的剧情块集已更换来源，请从剧情块库选择当前版本。");
   return {
     chapters: pack.chapters.map((chapter, index) => ({
       id: chapter.chapterId,

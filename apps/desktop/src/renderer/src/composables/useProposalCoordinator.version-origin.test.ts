@@ -24,8 +24,11 @@ describe("proposal persistence version origin", () => {
           1
         )
       );
-      if (approvalMode === "request-approval") {
+      {
         const proposal = fixture.conversation.listEditProposals(RUN_ID)[0]!;
+        await fixture.coordinator.drain();
+        expect(proposal.approvalMode).toBe("request-approval");
+        expect(fixture.saveDocument).not.toHaveBeenCalled();
         await fixture.coordinator.reviewAgentEdit({
           runId: RUN_ID,
           proposalId: proposal.id,

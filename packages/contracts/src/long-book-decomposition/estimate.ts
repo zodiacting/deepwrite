@@ -58,10 +58,18 @@ export function estimateDecomposition(
   const stitches = Math.ceil(
     Math.max(0, chronicleSegments - 1) / stitchBoundariesPerUnit
   );
+  // Only consecutive single-chapter points trigger an extra in-segment
+  // check. Each edge needs two excerpts instead of the four at a volume cut.
+  const possibleChecks = Math.ceil(
+    Math.max(0, chapters - chronicleSegments) / (2 * stitchBoundariesPerUnit)
+  );
   const chronicleUnits = chronicleSegments + stitches;
   const units = light
-    ? pair(chronicleUnits, chronicleUnits)
-    : pair(chapters * 0.5 + 15 + stitches, chapters * 1.6 + 30 + stitches);
+    ? pair(chronicleUnits, chronicleUnits + possibleChecks)
+    : pair(
+        chapters * 0.5 + 15 + stitches,
+        chapters * 1.6 + 30 + stitches + possibleChecks
+      );
   const tasks = light ? units : pair(units[0] * 0.4, units[1]);
   const integrateOutput = pair(units[0] * 1500, units[1] * 4000);
   const evidence = light

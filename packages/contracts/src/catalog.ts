@@ -21,6 +21,7 @@ import {
 
 import { LibraryManagementScopeSchema } from "./library-management-scope";
 import { z } from "zod";
+import { DEFAULT_NEW_BOOK_ENABLED_PLOT_STAGE_IDS } from "./catalog/plot-stages";
 import {
   LibraryOrganizationSchema,
   CatalogReorderLibraryCommandEnvelopeSchema
@@ -287,12 +288,7 @@ export const BUILTIN_CREATIVE_PLOT_STAGE_IDS = new Set<string>(
   DEFAULT_CREATIVE_PLOT_STAGES.map((stage) => stage.id)
 );
 
-/** Newly created short/script books enable only these three by default. */
-export const DEFAULT_NEW_BOOK_ENABLED_PLOT_STAGE_IDS = new Set<string>([
-  "plot_design",
-  "intro_design",
-  "plot_refine"
-]);
+export { DEFAULT_NEW_BOOK_ENABLED_PLOT_STAGE_IDS };
 
 export function isBuiltinCreativePlotStageId(stageId: string): boolean {
   return BUILTIN_CREATIVE_PLOT_STAGE_IDS.has(stageId);

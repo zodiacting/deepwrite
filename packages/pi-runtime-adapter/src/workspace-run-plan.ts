@@ -48,11 +48,8 @@ import {
   fusionUserMessage,
   protectFusionPrefix
 } from "./book-plot-fusion-runtime";
-import {
-  isPlanningHandbook,
-  isTeamOrchestrationSkill,
-  selectedSkillPreparation
-} from "./workspace-selected-skills";
+import { selectedSkillPreparation } from "./workspace-selected-skills";
+import { projectWritingSkills } from "./workspace-skill-references";
 
 export interface WorkspaceRunPlanOptions {
   /** Overrides the localized ground rules; normally omitted. */
@@ -82,24 +79,7 @@ export function planWorkspaceRun(
   const input = applyWritingContextPolicy(unscopedInput);
   const promptInput = draftingBookFacts(input);
   const continuity = continuityGuidePreparation(input);
-  const skills = input.workspaceContext?.attachedSkills;
-  const drafting =
-    isNovelWritingContext(input) && writingContextRole(input) === "drafting";
-  const visibleSkills = skills?.filter(
-    (skill) =>
-      !isTeamOrchestrationSkill(skill) &&
-      !(drafting && isPlanningHandbook(skill))
-  );
-  const displayInput =
-    visibleSkills && visibleSkills.length !== skills?.length
-      ? {
-          ...promptInput,
-          workspaceContext: {
-            ...promptInput.workspaceContext,
-            attachedSkills: visibleSkills
-          }
-        }
-      : promptInput;
+  const displayInput = projectWritingSkills(promptInput);
   const shortWorkspace = input.workspaceContext?.shortWorkspace;
   const scriptWorkspace = input.workspaceContext?.scriptWorkspace;
   const contextPolicy = protectFusionPrefix(
@@ -118,7 +98,7 @@ export function planWorkspaceRun(
     agentKey:
       conversationAgentKey(input) +
       (continuity ? ":saved-continuity" : "") +
-      (isNovelWritingContext(input)
+      (isNovelWritingContext(input) || scriptWorkspace
         ? `:context:${writingContextRole(input)}:channel:${input.conversationRole ?? "auto"}:real-style-anchor-v4`
         : ""),
     portableToolSchemaProfile,

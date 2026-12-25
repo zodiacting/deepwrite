@@ -28,6 +28,7 @@ import {
 } from "./script-workspace";
 import { DEFAULT_SHORT_SYSTEM_PROMPT } from "./writing-agent-prompts";
 import { WRITING_CONTEXT_MAX_CHARACTERS } from "./writing-context";
+import { NEW_BOOK_PLOT_STAGE_IDS } from "./catalog/plot-stages";
 import { BookPlotStructureSchema } from "./catalog/plot-structure";
 
 export { DEFAULT_SHORT_SYSTEM_PROMPT } from "./writing-agent-prompts";
@@ -43,11 +44,7 @@ export const SHORT_WORKSPACE_STAGE_IDS = [
   "draft"
 ] as const;
 
-export const SHORT_DEFAULT_PLOT_STAGE_IDS = [
-  "plot_design",
-  "intro_design",
-  "plot_refine"
-] as const;
+export const SHORT_DEFAULT_PLOT_STAGE_IDS = NEW_BOOK_PLOT_STAGE_IDS;
 export const ShortDefaultPlotStageIdSchema = CreativePlotStageIdSchema;
 export const ShortDefaultPlotStageIdsSchema = z
   .array(ShortDefaultPlotStageIdSchema)

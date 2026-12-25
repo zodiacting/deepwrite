@@ -85,8 +85,9 @@ export function recoverDevelopmentRenderer(
         recovering = false;
       });
   };
-  window.webContents.on("did-fail-load", failed);
-  window.once("closed", () =>
-    window.webContents.removeListener("did-fail-load", failed)
-  );
+  // The BrowserWindow accessor throws once the native window has closed.
+  if (window.isDestroyed()) return;
+  const contents = window.webContents;
+  contents.on("did-fail-load", failed);
+  window.once("closed", () => contents.removeListener("did-fail-load", failed));
 }

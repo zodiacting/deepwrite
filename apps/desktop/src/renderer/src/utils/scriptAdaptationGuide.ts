@@ -1,6 +1,7 @@
 import {
   adaptationPlanEvidence,
   adaptationTrialEvidence,
+  scriptEpisodeOffset,
   sameAdaptationEvidence,
   type AdaptationCheckpoint,
   type AdaptationGuideBook
@@ -12,6 +13,7 @@ export function scriptAdaptationGuideState(
 ) {
   const saved = book.draft.sections.filter(({ body }) => body.contentBytes > 0);
   const trial = adaptationTrialEvidence(book);
+  const start = scriptEpisodeOffset(book.draft.sections);
   return {
     prepared: book.adaptationSource ? Boolean(book.adaptationSource.preparedAt) : book.documents.some(d=>d.id==="adaptation_progress"),
     hasPlan: book.documents.some(
@@ -34,7 +36,7 @@ export function scriptAdaptationGuideState(
     ),
     saved,
     trialCount: Object.keys(trial).length / 2,
-    next: book.draft.sections.find(({ body }) => !body.contentBytes),
+    next: book.draft.sections.find(({ body }, i) => i >= start && !body.contentBytes),
     missingStates: saved.filter(
       ({ characterState }) => !characterState.contentBytes
     ).length

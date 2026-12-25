@@ -5,6 +5,7 @@ import {
   preserveAdaptationCheckpoint,
   adaptationPlanEvidence,
   adaptationTrialEvidence,
+  scriptEpisodeOffset,
   sameAdaptationEvidence
 } from "./script-adaptation-progress";
 import { guideAt, guideBook } from "./script-adaptation-progress.test-support";
@@ -78,6 +79,27 @@ describe("author adaptation confirmations in the existing progress document", ()
     expect(sameAdaptationEvidence(evidence, adaptationPlanEvidence(book))).toBe(
       false
     );
+  });
+  it("skips only an untouched starter followed by an actual first episode, never a gap", () => {
+    const book = guideBook();
+    const [starter, saved] = book.draft.sections;
+    Object.assign(starter!, { id: "episode-1", title: "第一集" });
+    saved!.body.contentBytes = 70;
+    expect(scriptEpisodeOffset(book.draft.sections)).toBe(0);
+    saved!.title = "第1集 雨巷";
+    expect(scriptEpisodeOffset(book.draft.sections)).toBe(1);
+    expect(adaptationTrialEvidence(book)).toEqual({
+      [saved!.body.id]: saved!.body.contentStamp,
+      [saved!.characterState.id]: saved!.characterState.contentStamp
+    });
+    starter!.characterState.contentBytes = 1;
+    expect(scriptEpisodeOffset(book.draft.sections)).toBe(0);
+    starter!.characterState.contentBytes = 0;
+    starter!.wordCountRequirement = "保留原稿";
+    expect(scriptEpisodeOffset(book.draft.sections)).toBe(0);
+    starter!.wordCountRequirement = "";
+    starter!.body.contentBytes = 1;
+    expect(scriptEpisodeOffset(book.draft.sections)).toBe(0);
   });
   it("records consecutive trial episodes and invalidates a read-through after text/state changes", () => {
     const book = guideBook();

@@ -123,7 +123,7 @@ export function createNewScriptBook(
         ? { format: "list", items: [] }
         : createDefaultBookCharacterStructure(),
     plotStructure: createDefaultBookPlotStructure(),
-    plotStages: createDefaultBookPlotStages().map(s=>s.id==="outline"?{...s,enabled:true}:s),
+    plotStages: createDefaultBookPlotStages(),
     documents: DEFAULT_SCRIPT_DOCUMENTS.map(([id, title]) => ({
       id,
       title:

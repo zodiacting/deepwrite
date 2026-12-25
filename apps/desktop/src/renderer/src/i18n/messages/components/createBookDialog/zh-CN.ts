@@ -33,5 +33,5 @@ export default {
   creationMode: "创建方式",
   standardCreation: "常规开书",
   fusionCreation: "融梗开书",
-  fusionCreationHint: "创建后直接进入融梗编排。"
+  fusionCreationHint: "创建后直接进入智能融梗。"
 };

@@ -259,6 +259,8 @@ export interface ResourceTreeNode {
   shortAgentId?: WorkspaceAgentId;
   /** Identifies the expert-draft section selected by this navigation node. */
   expertSectionId?: string;
+  /** An untouched script starter before a separate saved first episode. */
+  emptyStarter?: boolean;
   /** Identifies a short/script character item represented by this node. */
   characterItemId?: string;
   /** Identifies an independent short/script plot card. */

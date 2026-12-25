@@ -221,11 +221,12 @@ describe("bounded skill reference selection", () => {
     (prompt) => {
       const run = draftingRun(prompt);
       expect(selectRelevantSkillReferences(run, draftingEntries)).toEqual([
-        pacing,
         proseCraft
       ]);
       const methods = selectedSkillMethods(run);
       expect(methods).toContain(proseCraft.content);
+      expect(methods).not.toContain(pacing.id);
+      expect(methods).not.toContain(pacingEntry.id);
       expect(methods).not.toContain(matchedExemplar.content);
       expect(methods).not.toContain(genre.content);
     }
@@ -258,13 +259,17 @@ describe("bounded skill reference selection", () => {
     expect(methods).not.toContain(proseCraft.content);
   });
 
-  it("keeps the genre and exemplar when the prose craft card exceeds the remaining budget", () => {
+  it("filters planning cards before spending the 8,000-character writing budget", () => {
     const craft = { ...proseCraft, content: "文".repeat(8_000) };
     const run = draftingRun("先写第一章", craft);
     expect(selectRelevantSkillReferences(run, draftingEntries)).toEqual([
-      pacing
+      craft
     ]);
-    expect(selectedSkillMethods(run)).not.toContain(craft.content);
+    expect(selectedSkillMethods(run)).toContain(craft.content);
+    const oversized = { ...craft, content: craft.content + "文" };
+    const next = draftingRun("先写第一章", oversized);
+    expect(selectRelevantSkillReferences(next, draftingEntries)).toEqual([]);
+    expect(selectedSkillMethods(next)).not.toContain(oversized.content);
   });
 
   it("requires the prose craft parent to be selected before preloading", () => {
@@ -274,7 +279,7 @@ describe("bounded skill reference selection", () => {
       run.workspaceContext!.attachedSkills!.filter(
         (skill) => skill !== proseEntry
       );
-    expect(selectRelevantSkillReferences(run, entries)).toEqual([pacing]);
+    expect(selectRelevantSkillReferences(run, entries)).toEqual([]);
     expect(selectedSkillMethods(run)).not.toContain(proseCraft.content);
   });
 

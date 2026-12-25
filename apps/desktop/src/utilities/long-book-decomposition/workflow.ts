@@ -229,7 +229,7 @@ export async function prepareChronicleStitchBatches(
   if (job.phase !== "integrate" && job.phase !== "review") return false;
   const chronicles = job.chronicleSegments.map(({ id }) => id);
   if (
-    chronicles.length < 2 ||
+    !chronicles.length ||
     chronicles.some(
       (id) => !["done", "skipped"].includes(job.units[id]?.status ?? "")
     )
@@ -252,6 +252,7 @@ export async function prepareChronicleStitchBatches(
     return data.kind === "asset" ? data.asset : undefined;
   });
   const batches = planChronicleStitchBatches(job, segments);
+  if (!batches.length && !existing.length) return false;
   const next = new Set<string>();
   for (const [index, batch] of batches.entries()) {
     const id =

@@ -31,6 +31,9 @@ export default {
     chapterAnchorRetry: "重新读取",
 
     menu: "网文精修",
+    screenplayMenu: "剧本精修",
+    episodeEnding: "重写集末悬念",
+    useDrafting: "请切到正文栏再精修。当前对话和未发内容已保留。",
     de_ai_voice: "去 AI 味口语化",
     de_ai_voiceHelp: "删套词和心理总结，保留剧情",
     sharpen_dialogue: "强化对白与情绪张力",

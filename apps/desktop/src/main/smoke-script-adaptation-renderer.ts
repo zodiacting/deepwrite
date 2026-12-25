@@ -24,7 +24,7 @@ export async function scriptAdaptationUiSmoke(sourceBookId: string) {
       `Adaptation UI: ${label}; ${[...document.querySelectorAll(".toast-message__content")].map((item) => item.textContent).join("; ")}`
     );
   }
-  async function original() {
+  async function original(checkOutline = false) {
     const root = await until(
       () =>
         document.querySelector<HTMLButtonElement>(
@@ -33,6 +33,36 @@ export async function scriptAdaptationUiSmoke(sourceBookId: string) {
       "original tree"
     );
     if (root.getAttribute("aria-expanded") !== "true") root.click();
+    if (checkOutline) {
+      const target = `long-book:${sourceBookId}:plot-design:book-line`;
+      const shortcut = await until(
+        () =>
+          document.querySelector<HTMLButtonElement>(
+            `[data-outline-target="${target}"]`
+          ),
+        "long outline shortcut"
+      );
+      shortcut.scrollIntoView({ block: "nearest" });
+      await until(() => {
+        const box = shortcut.getBoundingClientRect();
+        return (
+          box.width &&
+          box.height &&
+          shortcut.contains(
+            document.elementFromPoint(
+              box.x + box.width / 2,
+              box.y + box.height / 2
+            )
+          )
+        );
+      }, "clickable long outline shortcut");
+      shortcut.click();
+      await until(
+        () =>
+          document.querySelector(`[data-resource-id="${target}"].is-selected`),
+        "selected full book outline"
+      );
+    }
     const draft = await until(
       () =>
         document.querySelector<HTMLButtonElement>(
@@ -94,7 +124,7 @@ export async function scriptAdaptationUiSmoke(sourceBookId: string) {
     return round;
   }
   try {
-    await original();
+    await original(true);
     await send(
       "先确认改编规划：保留铜铃对白，第1集雨夜开场，暂不写正文。",
       ".long-agent-column"
@@ -201,10 +231,12 @@ export async function scriptAdaptationUiSmoke(sourceBookId: string) {
       documentId: "outline"
     });
     if (
-      !outline.content.includes("已确认规划：保留原著铜铃对白") ||
-      !outline.content.includes("先进入关联剧本，等我命令")
+      outline.content.includes("已确认规划：保留原著铜铃对白") ||
+      outline.content.includes("先进入关联剧本，等我命令")
     )
-      throw new Error("Adaptation UI: planning transcript missing");
+      throw new Error(
+        "Adaptation UI: discussion silently adopted as an outline"
+      );
     const readback = await send("回读关联原书规划，暂不写正文。", "");
     if (
       !readback.some(
@@ -254,6 +286,16 @@ export async function scriptAdaptationUiSmoke(sourceBookId: string) {
         "inactive original menu"
       );
       menu.click();
+      const existing = await until(
+        () =>
+          [
+            ...document.querySelectorAll<HTMLButtonElement>(
+              ".creation-actions dialog[open] section button"
+            )
+          ].find((button) => button.textContent?.includes(script.title)),
+        "choose an existing screenplay"
+      );
+      existing.click();
       await until(
         () =>
           restoredOriginal &&
@@ -276,6 +318,118 @@ export async function scriptAdaptationUiSmoke(sourceBookId: string) {
       ).content !== beforeMenu
     )
       throw new Error("Menu duplicated the same planning snapshot");
+    const action = (label: string) =>
+      until(
+        () =>
+          [
+            ...document.querySelectorAll<HTMLButtonElement>(
+              ".creation-actions > button"
+            )
+          ].find(
+            (button) =>
+              button.textContent?.trim() === label &&
+              button.getBoundingClientRect().width > 0
+          ),
+        label
+      );
+    const guide = await action("改编方案");
+    const guideRect = guide.getBoundingClientRect();
+    if (
+      guideRect.right > window.innerWidth ||
+      !guide.contains(
+        document.elementFromPoint(
+          guideRect.left + guideRect.width / 2,
+          guideRect.top + guideRect.height / 2
+        )
+      )
+    )
+      throw new Error("Adaptation guide is offscreen or obscured");
+    guide.click();
+    const opened = await until(() => {
+      const element = document.querySelector<HTMLElement>(".adaptation-guide");
+      return element?.getBoundingClientRect().height ? element : null;
+    }, "visible adaptation guide");
+    guide.click();
+    await until(
+      () => opened.isConnected && !opened.getBoundingClientRect().height,
+      "guide folded in place"
+    );
+    const scriptDocument = document
+      .querySelector(".tree-row.is-selected")
+      ?.getAttribute("data-resource-id");
+    (await action("智能融梗")).click();
+    await until(
+      () => document.querySelector("#fusion-tree .fusion-empty-state"),
+      "associated screenplay plot tree"
+    );
+    (
+      await until(
+        () =>
+          document.querySelector<HTMLButtonElement>(".creation-actions .back"),
+        "return to screenplay"
+      )
+    ).click();
+    await until(
+      () =>
+        scriptDocument &&
+        document
+          .querySelector(".tree-row.is-selected")
+          ?.getAttribute("data-resource-id") === scriptDocument &&
+        !document.querySelector("#fusion-tree"),
+      "same screenplay document after tree"
+    );
+    const back = await until(
+      () =>
+        document.querySelector<HTMLButtonElement>(".creation-actions .back"),
+      "return to novel"
+    );
+    back.click();
+    await until(
+      () => document.querySelector(".long-agent-column .composer textarea"),
+      "returned to original"
+    );
+    await original();
+    const chapter = source.book.workspaceIndex.chapters[0]!;
+    const rowId = `long-book:${sourceBookId}:chapter:${chapter.chapterCardId}`;
+    const chapterRow = await until(() => {
+      const row = document.querySelector<HTMLButtonElement>(
+        `[data-resource-id="${rowId}"]`
+      );
+      if (row) return row;
+      const volume = document.querySelector<HTMLButtonElement>(
+        `[data-resource-id^="long-book:${sourceBookId}:volume:"][aria-expanded="false"]`
+      );
+      if (volume) volume.click();
+      else
+        document
+          .querySelector<HTMLButtonElement>(
+            `[data-resource-id="long-book:${sourceBookId}:root:draft"][aria-expanded="false"]`
+          )
+          ?.click();
+      return null;
+    }, "open chapter before fusion");
+    chapterRow.click();
+    const activeChapter = () =>
+      document.querySelector(`[data-resource-id="${rowId}"].is-selected`);
+    await until(activeChapter, "chapter selected");
+    (await action("智能融梗")).click();
+    await until(
+      () => document.querySelector(".book-plot-fusion-workspace"),
+      "fusion workspace"
+    );
+    (
+      await until(
+        () =>
+          document.querySelector<HTMLButtonElement>(".creation-actions .back"),
+        "return to chapter"
+      )
+    ).click();
+    await until(
+      () =>
+        activeChapter() &&
+        !document.querySelector(".book-plot-fusion-workspace"),
+      "same chapter after fusion"
+    );
     const scripts = (await api.catalog.index()).books.filter(
       (book) =>
         book.bookType === "script" &&
@@ -310,10 +464,452 @@ export async function scriptAdaptationUiSmoke(sourceBookId: string) {
       nativeSourceCardsVisible: true,
       repeatReused: true,
       inactiveMenuReused: true,
+      guideKeptMounted: true,
+      returnedToChapter: true,
       originalPreserved: true,
       waitsWithoutWriting: true
     };
   } finally {
     unsubscribe();
   }
+}
+
+/** Exercise both non-linked entry points with the optional analysis page hidden. */
+export async function writingEntrySmoke(input: {
+  reference: string;
+  short: string;
+  script: string;
+}) {
+  const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
+    .maomaoxiezuo;
+  async function wait<T>(
+    label: string,
+    read: () => T
+  ): Promise<NonNullable<T>> {
+    const deadline = Date.now() + 12000;
+    while (Date.now() < deadline) {
+      document
+        .querySelector<HTMLButtonElement>(".startup-alert-close")
+        ?.click();
+      const candidate = read();
+      if (candidate) return candidate as NonNullable<T>;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error(
+      `Writing entry: ${label}; selected=${document.querySelector(".is-selected[data-resource-id]")?.getAttribute("data-resource-id")}`
+    );
+  }
+  const row = (id: string) =>
+    wait(id, () =>
+      document.querySelector<HTMLButtonElement>(`[data-resource-id="${id}"]`)
+    );
+  const click = async (
+    label: string,
+    selector = ".creation-actions > button"
+  ) => {
+    const button = await wait(label, () =>
+      [...document.querySelectorAll<HTMLButtonElement>(selector)].find((el) => {
+        const r = el.getBoundingClientRect();
+        return (
+          el.textContent?.includes(label) &&
+          !el.disabled &&
+          r.width &&
+          r.right <= innerWidth &&
+          r.left >= 0 &&
+          el.contains(
+            document.elementFromPoint(
+              r.left + r.width / 2,
+              r.top + r.height / 2
+            )
+          )
+        );
+      })
+    );
+    button.click();
+  };
+  const book = { projectType: "script" as const, projectId: input.script };
+  const episode = (await api.catalog.index()).books.find(
+    (item) => item.id === input.script
+  )?.draft.sections[0];
+  if (!episode) throw new Error("Missing screenplay starting episode");
+  const add = async (start: number, end: number) => {
+    const current = await api.bookPlotFusion.getState({ book });
+    const blocks = { ...current.blocks };
+    const tree = [...current.tree];
+    for (let i = start; i <= end; i++) {
+      const blockId = `event_${i}`;
+      const title = `事件${i}`;
+      blocks[blockId] = {
+        blockId,
+        title,
+        summary: title,
+        charCount: title.length,
+        estimatedTokens: 4,
+        sourceRef: {
+          kind: "paste",
+          pasteId: blockId,
+          title,
+          chapterLabel: "第一章",
+          text: title
+        }
+      };
+      tree.push({
+        nodeId: `node_${i}`,
+        blockId,
+        parentId: null,
+        order: i - 1,
+        enabled: true,
+        relation: "sequence",
+        rawTextOverride: "inherit",
+        instruction: "",
+        styleAnchor: false,
+        targetLinks:
+          i <= 8
+            ? [
+                {
+                  kind: "catalog_stage_doc",
+                  targetId: "outline",
+                  relation: "source"
+                },
+                ...(i === 1
+                  ? [
+                      {
+                        kind: "catalog_draft_section" as const,
+                        targetId: episode.id
+                      }
+                    ]
+                  : [])
+              ]
+            : []
+      });
+    }
+    return api.bookPlotFusion.updateState({
+      book,
+      expectedRevision: current.revision,
+      patch: { tree, blocks }
+    });
+  };
+  const composer = () =>
+    [
+      ...document.querySelectorAll<HTMLTextAreaElement>(
+        ".conversation-pane .composer textarea"
+      )
+    ].find((input) => {
+      const r = input.getBoundingClientRect();
+      return (
+        r.height &&
+        r.width &&
+        r.bottom <= innerHeight + 1 &&
+        input ===
+          document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+      );
+    });
+  const switchRole = async (label: string, expected: string) => {
+    await click(label, ".long-conversation-tabs .mode-option");
+    await wait(
+      `restore ${label}`,
+      () =>
+        [
+          ...document.querySelectorAll(
+            ".long-conversation-tabs .mode-option.is-active"
+          )
+        ].some((el) => el.textContent?.includes(label)) &&
+        composer()?.value === expected
+    );
+  };
+  const writeDraft = async (value: string) => {
+    const input = await wait("visible composer", composer);
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  };
+  const plan = await add(1, 8);
+  const extended = await add(9, 11);
+  if (JSON.stringify(plan.tree) !== JSON.stringify(extended.tree.slice(0, 8)))
+    throw new Error("Changed first eight events");
+  const count = (await api.catalog.index()).books.length;
+  for (const kind of ["short", "script"] as const) {
+    const id = input[kind];
+    const parent = await row(id);
+    if (parent.getAttribute("aria-expanded") !== "true") parent.click();
+    const group = await row(`catalog:book-category:${id}:plot`);
+    if (group.getAttribute("aria-expanded") === "true") group.click();
+    const outline = `catalog:book-document:${id}:outline`;
+    const shortcut = await wait("outline shortcut", () =>
+      document.querySelector<HTMLButtonElement>(`[data-outline-target="${outline}"]`)
+    );
+    shortcut.scrollIntoView({ block: "nearest" });
+    await click("大纲", `[data-outline-target="${outline}"]`);
+    await wait("same book outline selected", () =>
+      document.querySelector(`[data-resource-id="${outline}"].is-selected`)
+    );
+    const doc = `catalog:book-document:${id}:plot_design`;
+    // New books use a plot-card directory; older text-only books expose the overview directly.
+    const cards = `catalog:book-plot-cards:${id}`;
+    const overview = await wait("plot overview or card directory", () =>
+      document.querySelector<HTMLButtonElement>(
+        `[data-resource-id="${cards}"], [data-resource-id="${doc}"]`
+      )
+    );
+    if (
+      overview.dataset.resourceId === cards &&
+      overview.getAttribute("aria-expanded") !== "true"
+    )
+      overview.click();
+    (await row(doc)).click();
+    const selected = () =>
+      document.querySelector(`[data-resource-id="${doc}"].is-selected`);
+    await wait("writing document", selected);
+    await switchRole("规划栏", "");
+    await writeDraft(`规划原话-${kind}`);
+    await switchRole("正文栏", "");
+    await writeDraft(`正文原话-${kind}`);
+    await switchRole("规划栏", `规划原话-${kind}`);
+    await writeDraft("");
+    await switchRole("正文栏", `正文原话-${kind}`);
+    if (kind === "script") {
+      await click("剧本创作");
+      await wait(
+        "original screenplay guide",
+        () =>
+          document.querySelector(".adaptation-guide")?.getBoundingClientRect()
+            .height
+      );
+      await click("剧本创作");
+    }
+    await click(kind === "script" ? "从小说改编" : "改编为剧本");
+    await click(
+      kind === "script" ? "选择小说或导入原文" : "先分析小说，再另建剧本",
+      ".creation-actions dialog[open] button"
+    );
+    await wait("analysis opened", () =>
+      document.querySelector(".adaptation-import")
+    );
+    await click("返回");
+    await wait(
+      "restored document after analysis",
+      () => selected() && !document.querySelector(".adaptation-import")
+    );
+    const entry = await row(`catalog:book-fusion-view:${id}`);
+    if (!entry.textContent?.includes("剧情树"))
+      throw new Error("Missing sidebar tree");
+    entry.click();
+    const treeElement = await wait("tree without sources", () => {
+      const shelf = document.querySelector<HTMLElement>("#fusion-shelf");
+      return shelf && !shelf.getClientRects().length
+        ? document.querySelector<HTMLElement>("#fusion-tree")
+        : null;
+    });
+    if (kind === "short") {
+      await wait("empty tree", () =>
+        document.querySelector("#fusion-tree .fusion-empty-state")
+      );
+      const shortBook = { projectType: "short" as const, projectId: id };
+      const before = await api.bookPlotFusion.getState({ book: shortBook });
+      await click("写事件", ".fusion-author-event summary");
+      const field = await wait("author event input", () =>
+        document.querySelector<HTMLTextAreaElement>(
+          ".fusion-author-event textarea"
+        )
+      );
+      const eventText = "雨停了，她在门口捡到一封写给自己的信。";
+      field.value = eventText;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      if (
+        (await api.bookPlotFusion.getState({ book: shortBook })).revision !==
+        before.revision
+      )
+        throw new Error("Typing saved an unconfirmed event");
+      await click("加入树尾", ".fusion-author-event button");
+      await wait("author event visible", () =>
+        treeElement
+          .querySelector(".fusion-outline-row")
+          ?.textContent?.includes(eventText)
+      );
+      const afterEvent = await api.bookPlotFusion.getState({ book: shortBook });
+      const event = afterEvent.blocks[afterEvent.tree[0]!.blockId]?.sourceRef;
+      if (
+        afterEvent.tree.length !== 1 ||
+        event?.kind !== "paste" ||
+        event.text !== eventText ||
+        afterEvent.mainSourceId != null
+      )
+        throw new Error("An original event was not saved independently");
+      await click("打开智能融梗", ".fusion-shelf-toggle");
+      await wait("separate resize handles", () => {
+        const [a, b] = [
+          ...document.querySelectorAll<HTMLElement>(".fusion-panel-resizer")
+        ].map((el) => el.getBoundingClientRect());
+        const shelf = document
+          .querySelector<HTMLElement>("#fusion-shelf")
+          ?.getBoundingClientRect();
+        return (
+          a &&
+          b &&
+          shelf &&
+          shelf.width > 0 &&
+          a.right <= shelf.left + 1 &&
+          b.left >= shelf.right - 1 &&
+          b.right <= treeElement.getBoundingClientRect().left + 1
+        );
+      });
+      if (
+        document.querySelector("#fusion-tree") !== treeElement ||
+        (await api.bookPlotFusion.getState({ book: shortBook })).revision !==
+          afterEvent.revision
+      )
+        throw new Error("Switching entry rebuilt or mutated the tree");
+    } else {
+      await wait(
+        "eleven tree events",
+        () =>
+          document.querySelectorAll("#fusion-tree .fusion-outline-row")
+            .length === 11
+      );
+      await click(episode.title, "#fusion-tree .fusion-linked-chips button");
+      await wait("linked episode body in the tree", () => {
+        const title = document.querySelector<HTMLInputElement>(
+          ".fusion-editor-drawer .document-title-input"
+        );
+        return title?.value === episode.title && title.getClientRects().length;
+      });
+      if (
+        document.querySelector("#fusion-tree") !== treeElement ||
+        composer()?.value !== `正文原话-${kind}`
+      )
+        throw new Error("Linked document replaced the tree or composer");
+      await click("返回剧情树", ".fusion-shelf-toggle");
+      await wait(
+        "return from linked episode",
+        () => !document.querySelector(".fusion-editor-drawer")
+      );
+      await click("续纲与设定（3）", ".fusion-quick-actions > button");
+      const draft = await wait("continue only unlinked events", () => {
+        const text = document.querySelector<HTMLTextAreaElement>(
+          ".fusion-conversation-panel .composer textarea"
+        )?.value;
+        return text?.includes("事件11") ? text : null;
+      });
+      if (
+        !document
+          .querySelector(".fusion-conversation-panel .mode-option.is-active")
+          ?.textContent?.includes("规划栏") ||
+        draft.includes("正文原话") ||
+        !draft.includes("事件9") ||
+        !draft.includes("事件10") ||
+        draft.includes("事件8") ||
+        (await api.bookPlotFusion.getState({ book })).revision !==
+          extended.revision
+      )
+        throw new Error("Unexpected tree continuation");
+    }
+    if (document.body.innerText.includes("历史融梗会话列表读取失败"))
+      throw new Error("Legacy session read failed while loading an empty tree");
+    await click("返回");
+    await wait(
+      "restored document after fusion",
+      () => selected() && !document.querySelector(".book-plot-fusion-workspace")
+    );
+    if (kind === "script") {
+      const scope = () =>
+        document.querySelector<HTMLButtonElement>(".draft-fusion-scope");
+      await wait("reference after leaving fusion", () =>
+        scope()?.textContent?.includes("3 件事件")
+      );
+      const planned = composer()?.value;
+      if (!planned?.includes("事件11"))
+        throw new Error("Continuation draft lost after return");
+      await switchRole("正文栏", `正文原话-${kind}`);
+      if (scope()) throw new Error("Scope went to drafting");
+      await switchRole("规划栏", planned);
+      await click("移除引用", ".draft-fusion-scope");
+      await wait(
+        "remove scope only",
+        () => !scope() && composer()?.value === planned
+      );
+    }
+    await switchRole("正文栏", `正文原话-${kind}`);
+  }
+  // Use the saved, author-edited screenplay from the preceding smoke as
+  // reference material, without turning it into the new script's original.
+  const reference = (await api.catalog.index()).books.find(
+    (item) => item.id === input.reference
+  );
+  if (reference?.bookType !== "script")
+    throw new Error("Missing reference screenplay");
+  const bodyId = reference.draft.sections.find((item) => item.body.contentBytes)
+    ?.body.id;
+  if (!bodyId) throw new Error("No saved episode to preview");
+  const readOriginal = () =>
+    api.catalog.readDocument({
+      projectId: reference.id,
+      target: "document",
+      documentId: bodyId
+    });
+  const original = await readOriginal();
+  await click("智能融梗");
+  await wait("script material shelf", () =>
+    document.querySelector(".fusion-shelf")
+  );
+  document.querySelector<HTMLButtonElement>(".fusion-ear")?.click();
+  await click("", ".fusion-book-pill");
+  await click(reference.title, ".fusion-books nav button");
+  await click("全选有正文的剧集", ".fusion-source-list button");
+  await click("预览原文", ".fusion-shelf-tools button");
+  await wait("saved episode in preview", () =>
+    document
+      .querySelector(".fusion-source-preview .reader-text")
+      ?.textContent?.includes(original.content.trim())
+  );
+  if (
+    (await api.bookPlotFusion.getState({ book })).revision !== extended.revision
+  )
+    throw new Error("Preview wrote a tree change");
+  await click("加入树尾", ".fusion-source-preview button");
+  await wait(
+    "one new reference",
+    () =>
+      document.querySelectorAll("#fusion-tree .fusion-outline-row").length ===
+      12
+  );
+  const after = await api.bookPlotFusion.getState({ book });
+  const snapshot = after.blocks[after.tree.at(-1)!.blockId]?.sourceRef;
+  if (
+    snapshot?.kind !== "paste" ||
+    !snapshot.text.includes(original.content) ||
+    (await readOriginal()).content !== original.content ||
+    JSON.stringify(after.tree.slice(0, 11)) !== JSON.stringify(extended.tree)
+  )
+    throw new Error("Script reference changed prior work");
+  await click("返回");
+  await wait(
+    "return after old screenplay snapshot",
+    () =>
+      !document.querySelector(".book-plot-fusion-workspace") &&
+      composer()?.value === "正文原话-script"
+  );
+  const books = (await api.catalog.index()).books;
+  const script = books.find((b) => b.id === input.script);
+  if (
+    books.length !== count ||
+    script?.bookType !== "script" ||
+    script.adaptationSource
+  )
+    throw new Error("Inspection created or relinked a script");
+  return {
+    status: "ok",
+    short: true,
+    originalScreenplay: true,
+    returns: 5,
+    treeToFusion: true,
+    outlineShortcuts: true,
+    originalEventSaved: true,
+    distinctDividers: true,
+    linkedEpisodeOpened: true,
+    oldScriptReference: true,
+    noNewScript: true,
+    roleDraftsRestored: true,
+    scopedDraftReturned: true,
+    continuationDraft: 3
+  };
 }

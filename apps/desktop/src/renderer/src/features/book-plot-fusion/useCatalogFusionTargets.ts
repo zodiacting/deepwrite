@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, shallowRef, watch } from "vue";
 import type {
-  Book,
+  CatalogIndexSnapshot,
   BookPlotFusionTargetLink
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../../i18n";
@@ -21,7 +21,9 @@ export function useCatalogFusionTargets(document: () => WorkspaceDocument) {
       title: doc.workspaceTitle ?? doc.title
     };
   });
-  const currentBook = shallowRef<Book | null>(null);
+  const currentBook = shallowRef<CatalogIndexSnapshot["books"][number] | null>(
+    null
+  );
   const fusionTargets = computed(() =>
     currentBook.value ? catalogFusionTargets(currentBook.value) : []
   );
@@ -36,42 +38,50 @@ export function useCatalogFusionTargets(document: () => WorkspaceDocument) {
         return [
           { kind: "catalog_draft_section", targetId: doc.expertSectionId }
         ];
-      if (doc.stageId)
+      if (doc.characterFileKind === "overview")
+        return [
+          { kind: "catalog_character", targetId: "character_design" },
+          { kind: "catalog_stage_doc", targetId: "character_design" }
+        ];
+      if (doc.stageId && !doc.bookPlotFusionView)
         return [{ kind: "catalog_stage_doc", targetId: doc.stageId }];
       return [];
     }
   );
   const fusionView = computed(() => document().bookPlotFusionView === true);
-  async function refreshBook(id: string, active: () => boolean) {
+  let request = 0;
+  async function refreshBook(id: string) {
+    const ticket = ++request;
+    const current = () =>
+      ticket === request && fusionView.value && document().workspaceId === id;
     try {
-      const snapshot = await window.maomaoxiezuo?.catalog?.snapshot();
-      if (active())
-        currentBook.value =
-          snapshot?.books.find((book) => book.id === id) ?? null;
+      const index = await window.maomaoxiezuo?.catalog?.index();
+      if (current())
+        currentBook.value = index?.books.find((book) => book.id === id) ?? null;
     } catch {
-      if (active()) uiMessage.error(t("cardsFailed"));
+      if (current()) uiMessage.error(t("cardsFailed"));
     }
   }
   watch(
     [() => document().workspaceId, fusionView],
-    async ([id, open], _, onCleanup) => {
+    ([id, open]) => {
+      request++;
       currentBook.value = null;
-      if (!id || !open) return;
-      let active = true;
-      onCleanup(() => (active = false));
-      await refreshBook(id, () => active);
+      if (id && open) void refreshBook(id);
     },
     { immediate: true }
   );
   const stopTargetRefresh = onBookPlotFusionTargetsChanged((book) => {
-    if (book.projectType !== "short" && book.projectType !== "script") return;
-    const current = document();
-    if (current.workspaceId === book.projectId && fusionView.value)
-      void refreshBook(
-        book.projectId,
-        () => document().workspaceId === book.projectId
-      );
+    if (
+      document().workspaceType === book.projectType &&
+      document().workspaceId === book.projectId &&
+      fusionView.value
+    )
+      void refreshBook(book.projectId);
   });
-  onBeforeUnmount(stopTargetRefresh);
+  onBeforeUnmount(() => {
+    request++;
+    stopTargetRefresh();
+  });
   return { fusionBook, fusionTargets, activeDocumentFusionTargets, fusionView };
 }

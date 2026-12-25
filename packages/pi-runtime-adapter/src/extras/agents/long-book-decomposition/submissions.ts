@@ -217,6 +217,18 @@ export function decompositionSubmissionTools(
               throw new Error(
                 `格式校验失败：${describeSubmissionIssues(checked.error.issues, data)}${staged && !partial ? `；若本批只是中间批次，将 batch_mode=partial 放在 unitId、data 同级；若要完成单元，补齐必填文字字段并省略 batch_mode。${stagedCompletionNotes[name]}` : ""}`
               );
+            if (
+              task.input.mode === "story-blocks" &&
+              checked.data.kind === "reading" &&
+              checked.data.card.chapters.some(
+                (c) =>
+                  !c.chapterEvents ||
+                  (!c.chapterEvents.length && c.events.length)
+              )
+            )
+              throw new Error(
+                "请用 chapterEvents 提交本章事件或跨章进展（localId、title、summary），仅无情节内容可将 events 和 chapterEvents 均填 []。"
+              );
             const result = await saveDecompositionSubmission(
               task,
               services,

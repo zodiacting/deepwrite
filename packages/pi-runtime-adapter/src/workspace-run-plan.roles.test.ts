@@ -1,4 +1,19 @@
-import { expect, it } from "vitest";
+import {
+  FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR,
+  upsertStyleAnchorInAgentsMd
+} from "@maomaoxiezuo/contracts";
+import { PiAgentRuntimeAdapter } from "./adapter";
+import { emptyContextRefs } from "./kernel/context";
+import { screenplayWorkspace, scriptAgentProfile } from "./index.test-support";
+import {
+  shortProfile,
+  shortWorkspace,
+  toolByName,
+  resultText
+} from "./short-agent-tools.test-support";
+import { writingContextRole } from "./writing-context-policy";
+import { selectedSkillMethodsForChild } from "./workspace-selected-skills";
+import { expect, it, describe } from "vitest";
 import { planWorkspaceRun } from "./workspace-run-plan";
 import { buildRunTools } from "./run-tools";
 import { buildLongConversationRoleRules } from "./prompts-long";
@@ -179,4 +194,264 @@ it("requires a nonempty write for the same book and chapter file before counting
     } as never);
     expect(watch.status()).toBe(false);
   }
+});
+
+describe("one selected-skill boundary through a writing conversation", () => {
+  const anchor = upsertStyleAnchorInAgentsMd(
+    "",
+    "她把门闩插回去，听着那阵脚步声走远。",
+    "author_prose"
+  );
+  if (!anchor.ok) throw new Error("fixture");
+  const agentsMd = anchor.content;
+  const skill = (key: string, name: string, path = "") => ({
+    id: `cloud:maomao-${key}${path ? ":ref:deadbeef1234" : ""}`,
+    title: `云端技能 · ${name}${path ? ` / references/${path}.md` : ""}`,
+    content: `PRIVATE_${name}_BODY`,
+    source: "attached-skill" as const,
+    kind: "other" as const
+  });
+  const custom = skill("my-story-design", "作者自选");
+  function fixture(type: "short" | "long" | "script") {
+    const script = type === "script";
+    const planKey = script
+      ? "drama-story-design"
+      : type === "long"
+        ? "webnovel-long-pacing"
+        : "webnovel-short-structure";
+    const writingKey = script ? "drama-screenplay" : `webnovel-${type}-prose`;
+    const planning = skill(planKey, "人物动机");
+    const writing = skill(writingKey, "对话语气");
+    const review = script
+      ? skill("drama-quality-review", "观众知情")
+      : skill(
+          writingKey,
+          "读者知情",
+          `anti-ai-review${type === "short" ? "-short" : ""}`
+        );
+    const handbook =
+      type === "short"
+        ? {
+            ...skill(writingKey, "标题", "title-and-opening-templates"),
+            id: `${writing.id}:ref:aabbccddeeff`
+          }
+        : skill(
+            planKey,
+            "因果衔接",
+            script ? "adaptation-craft" : "volume-arc-design"
+          );
+    const market =
+      type === "short"
+        ? []
+        : [
+            skill(
+              script ? "drama-market-radar" : "webnovel-long-market",
+              "读者市场"
+            )
+          ];
+    const cards = [planning, ...market, handbook, writing, review];
+    const attachedSkills = [...cards, custom].map((card) =>
+      card !== writing
+        ? card
+        : {
+            ...card,
+            content: `${card.content}\n\n【可按任务通过 load_skill 读取以下附带内容，资源名对应原技能中的文件引用】\n- ${review.title}（ID：${review.id}）`
+          }
+    );
+    const profiles = script
+      ? { scriptAgentProfile: scriptAgentProfile() }
+      : type === "short"
+        ? { agentProfile: shortProfile() }
+        : { longAgentProfile: profile("long") };
+    const book = script
+      ? { scriptWorkspace: screenplayWorkspace() }
+      : type === "short"
+        ? {
+            shortWorkspace: {
+              ...shortWorkspace("draft"),
+              agentsMd
+            }
+          }
+        : {
+            longWorkspace: {
+              ...workspace("long", "draft", "chapter_one"),
+              agentsMd
+            }
+          };
+    const run: AgentRunInput = {
+      runId: "method-check",
+      sessionId: "shared",
+      prompt: "继续",
+      ...profiles,
+      contextCompactionSettings: { enabled: true, budgetTokens: 160_000 },
+      workspaceContext: { ...book, attachedSkills }
+    };
+    return {
+      run,
+      cards,
+      expected: {
+        planning: [planning, ...market, handbook],
+        drafting: [writing],
+        review: [review]
+      }
+    };
+  }
+  function assemble(run: AgentRunInput) {
+    const plan = planWorkspaceRun(run, { toolExecutionHooks: {} });
+    const assembly = plan.build({
+      runtime: new PiAgentRuntimeAdapter().describe(),
+      requestUserInput: () => {
+        throw Error("unexpected question");
+      },
+      parentSignal: new AbortController().signal
+    } as unknown as Parameters<typeof plan.build>[0]);
+    return {
+      plan,
+      assembly,
+      prepare: () =>
+        assembly.prepareInstructions?.({
+          signal: new AbortController().signal,
+          emit: () => {}
+        })
+    };
+  }
+  for (const type of ["short", "long", "script"] as const) {
+    it.each(["planning", "drafting", "review"] as const)(
+      `${type} %s: first turn, named reads, summary restore and channel change`,
+      async (stage) => {
+        const { run, cards, expected } = fixture(type);
+        run.conversationRole = stage === "review" ? "drafting" : stage;
+        run.prompt =
+          stage === "review"
+            ? "只审稿，不改。她不愿开门的动机要藏住。"
+            : stage === "planning"
+              ? "只做规划，接在前八件事后面"
+              : "继续，保留心理，安静收尾。";
+        const { plan, assembly, prepare } = assemble(run);
+        const before = JSON.stringify(run.workspaceContext?.attachedSkills);
+        const instructions = await prepare();
+        const initial = [
+          instructions,
+          assembly.systemPrompt,
+          JSON.stringify(plan.userMessageContent(true))
+        ].join("\n");
+        expect(initial).toContain(custom.content);
+        if (type === "script")
+          expect(initial.includes(FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR)).toBe(
+            stage === "drafting"
+          );
+        else
+          expect(initial.includes("她把门闩插回去")).toBe(stage === "drafting");
+        const loader = toolByName(assembly.tools, "load_skill");
+        const restored = await plan.contextPolicy?.rehydrate?.(
+          { ...emptyContextRefs(), skills: cards.map((c) => c.title) },
+          5_000
+        );
+        expect(restored).toBeTruthy();
+        for (const card of cards) {
+          const visible = expected[stage].includes(card);
+          if (!visible) {
+            expect(initial).not.toContain(card.content);
+            expect(initial).not.toContain(card.id + "）");
+            expect(initial).not.toContain(card.title);
+          } else if (!card.id.includes(":ref:") || stage === "review")
+            expect(instructions).toContain(card.content);
+          expect(restored!.includes(card.content)).toBe(visible);
+          for (const name of [
+            card.id,
+            card.title,
+            card.title.split(" · ")[1]!
+          ]) {
+            const body = resultText(await loader.execute("test", { name }));
+            expect(body.includes(card.content), name).toBe(visible);
+            expect(body).not.toContain(
+              "可按任务通过 load_skill 读取以下附带内容"
+            );
+          }
+        }
+        expect(JSON.stringify(run.workspaceContext?.attachedSkills)).toBe(
+          before
+        );
+        if (stage === "review") {
+          expect(plan.agentKey).not.toBe(
+            assemble({ ...run, prompt: "继续" }).plan.agentKey
+          );
+          expect(
+            assemble({ ...run, conversationRole: "planning" }).plan.agentKey
+          ).not.toBe(plan.agentKey);
+        }
+      }
+    );
+  }
+  it.each(["short", "long", "script"] as const)(
+    "%s local changes keep author text with or without methods",
+    async (type) => {
+      const { run, expected } = fixture(type);
+      run.conversationRole = "drafting";
+      run.prompt = "只改这句台词，保留原句‘你别等我了’和安静的结尾。";
+      const attached = assemble(run);
+      const instructions = await attached.prepare();
+      expect(instructions).toContain(expected.drafting[0]!.content);
+      expect(instructions).not.toContain(expected.review[0]!.content);
+      expect(JSON.stringify(attached.plan.userMessageContent(true))).toContain(
+        "你别等我了"
+      );
+      run.workspaceContext!.attachedSkills = [];
+      const unbound = assemble(run);
+      expect((await unbound.prepare()) ?? "").not.toContain("PRIVATE_");
+      expect(JSON.stringify(unbound.plan.userMessageContent(true))).toContain(
+        "你别等我了"
+      );
+      const review = assemble({
+        ...run,
+        conversationRole: "planning",
+        prompt: "只审稿，不改"
+      });
+      expect(review.assembly.systemPrompt).not.toContain(
+        FULL_EPISODE_SCREENPLAY_STYLE_ANCHOR
+      );
+    }
+  );
+  it("validates hidden entries before writing, but never falls back to their methods", async () => {
+    const { run, expected } = fixture("script");
+    run.conversationRole = "drafting";
+    run.workspaceContext!.attachedSkills = [expected.planning[0]!];
+    expect(
+      selectedSkillMethodsForChild(run, { id: "prose_writer", name: "writer" })
+    ).toBe("");
+    expect(await assemble(run).prepare()).not.toContain("人物动机");
+    run.workspaceContext!.attachedSkills = [
+      {
+        ...expected.planning[0]!,
+        content:
+          " \n\n【可按任务通过 load_skill 读取以下附带内容，资源名对应原技能中的文件引用】\n- 空入口"
+      }
+    ];
+    await expect(assemble(run).prepare()).rejects.toThrow("未能加载");
+    run.workspaceContext!.attachedSkills = [];
+    expect(assemble(run).prepare()).toBeUndefined();
+  });
+  it.each(["这部小说怎么改编成剧本？", "先写分集大纲", "只谈改编，不写剧本"])(
+    "does not select screenplay examples for %s",
+    (prompt) => {
+      const { run } = fixture("script");
+      expect(writingContextRole({ ...run, prompt })).toBe("planning");
+    }
+  );
+  it.each([
+    "按原著写第一场",
+    "写第一集",
+    "Continue episode one",
+    "继续",
+    "只改这一句台词"
+  ])("recognizes legacy script drafting: %s", (prompt) => {
+    const { run } = fixture("script");
+    expect(writingContextRole({ ...run, prompt })).toBe("drafting");
+    expect(writingContextRole({ ...run, prompt: prompt + "，只给大纲" })).toBe(
+      "planning"
+    );
+    expect(
+      writingContextRole({ ...run, prompt, conversationRole: "planning" })
+    ).toBe("planning");
+  });
 });

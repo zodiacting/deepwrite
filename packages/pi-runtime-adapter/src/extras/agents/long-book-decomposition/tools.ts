@@ -80,7 +80,7 @@ const purposes: Record<string, string> = {
 const roleQueries: Record<DecompositionRole, string[]> = {
   reader: [],
   registrar: ["search_source"],
-  chronicler: ["search_source"],
+  chronicler: ["read_cards", "search_source"],
   stitcher: [],
   plot_architect: ["read_cards", "search_source"],
   character_archivist: ["read_character_mentions", "search_source"],
@@ -144,6 +144,9 @@ export function decompositionQueryTools(
           ...(name === "get_decomposition_status" &&
           !params.unitId &&
           task.input.unitIds.length === 1
+            ? { unitId: task.input.unitIds[0] }
+            : {}),
+          ...(role === "chronicler" && name === "read_cards"
             ? { unitId: task.input.unitIds[0] }
             : {}),
           kind: queries[name]

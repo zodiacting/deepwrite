@@ -106,15 +106,15 @@ watch(
       </div>
       <p v-if="job.storyBlockPackId" class="analysis-help">
         {{ t("storyBlocksSaved") }}
-      </p>
-      <div class="analysis-run-actions">
         <button
-          v-if="job.status === 'completed' && job.storyBlockPackId"
+          v-if="job.status === 'completed'"
           type="button"
           @click="emit('openStoryBlockPack', job.storyBlockPackId)"
         >
           {{ t("openStoryBlockPack") }}
         </button>
+      </p>
+      <div class="analysis-run-actions">
         <button
           v-if="job.target && job.target.kind !== 'story-blocks'"
           type="button"
@@ -165,7 +165,10 @@ watch(
       </div>
     </header>
     <p v-if="writingPending" role="status">{{ t("preparingWriting") }}</p>
-    <p v-if="job.status === 'completed'" class="decomposition-destination">
+    <p
+      v-if="job.status === 'completed' && job.target?.kind !== 'story-blocks'"
+      class="decomposition-destination"
+    >
       {{
         t(
           job.writingIntent === "screenplay_adaptation"

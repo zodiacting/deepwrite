@@ -45,6 +45,8 @@ export function useConversationComposer(options: {
   readingAttachments: Ref<boolean>;
   emitDraft: (value: string) => void;
   emitSend: (attachments: UserPromptAttachment[]) => void;
+  acceptedReferences?: () => readonly string[] | undefined;
+  removeReference?: (id: string) => void;
   /** False when the queue could not take the message. */
   emitQueue?: (attachments: UserPromptAttachment[]) => boolean;
   emitClearEditorReferences: () => void;
@@ -223,6 +225,21 @@ export function useConversationComposer(options: {
     });
   }
 
+  // A receipt is scoped to the sending controller and session. Only remove the
+  // submitted selections, not new ones the author added while waiting.
+  if (options.acceptedReferences)
+    watch(
+      options.acceptedReferences,
+      (ids) => {
+        if (!ids?.length) return;
+        for (const ref of options.editorReferences()) {
+          if (ids.includes(`editor_reference_${ref.id}`.slice(0, 120)))
+            options.removeReference?.(ref.id);
+        }
+      },
+      { immediate: true }
+    );
+
   function submitMessage(): void {
     if (!canSubmit.value) return;
     const attachments = options.pendingAttachments.value.map((attachment) => ({
@@ -273,8 +290,9 @@ export function useConversationComposer(options: {
       if (!options.emitQueue?.(attachments)) return;
       options.pendingAttachments.value = [];
     } else {
-      options.pendingAttachments.value = [];
       options.emitSend(attachments);
+      if (options.acceptedReferences?.() !== undefined) return;
+      options.pendingAttachments.value = [];
     }
     if (options.editorReferences().length) options.emitClearEditorReferences();
   }

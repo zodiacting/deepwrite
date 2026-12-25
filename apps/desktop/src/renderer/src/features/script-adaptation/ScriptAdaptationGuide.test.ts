@@ -128,7 +128,7 @@ async function mount(saved = false, packBound = false) {
 it("offers commercial whole-book planning without a coverage panel", async () => {
   const f = await mount();
   f.press("整书改漫剧");
-  expect(f.onPrompt).toHaveBeenCalledWith(zh.wholeLongPrompt);
+  expect(f.onPrompt).toHaveBeenCalledWith(zh.wholeLongPrompt, "planning");
   expect(f.getWorkspaceIndex).not.toHaveBeenCalled();
   expect(f.content()).not.toMatch(/17号|配置团队/u);
   expect(f.content()).not.toMatch(/覆盖率|原著章序/u);
@@ -144,7 +144,7 @@ it("offers commercial whole-book planning without a coverage panel", async () =>
 it("uses the story-block planning prompt for a pack-bound screenplay", async () => {
   const f = await mount(false, true);
   f.press("整书改漫剧");
-  expect(f.onPrompt).toHaveBeenCalledWith(zh.wholePrompt);
+  expect(f.onPrompt).toHaveBeenCalledWith(zh.wholePrompt, "planning");
   expect(f.getWorkspaceIndex).not.toHaveBeenCalled();
 });
 it("reports the exact saved episode and line without sending a model request or editing text", async () => {
@@ -159,7 +159,7 @@ it("reports the exact saved episode and line without sending a model request or 
   f.press("第3集");
   expect(f.onDocument).toHaveBeenCalledWith("section_3_body");
   f.press(zh.auditAction);
-  expect(f.onPrompt).toHaveBeenCalledWith(zh.auditPrompt);
+  expect(f.onPrompt).toHaveBeenCalledWith(zh.auditPrompt, "review");
   expect(f.saveDocument).not.toHaveBeenCalled();
   f.book.projectRevision = 5;
   await nextTick();

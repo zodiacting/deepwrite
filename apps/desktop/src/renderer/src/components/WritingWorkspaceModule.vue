@@ -4,7 +4,6 @@ import type {
   AdaptationGuideBook,
   BookPlotFusionBookRef
 } from "@maomaoxiezuo/contracts/renderer";
-import { appendAdaptationPrompt } from "../utils/appendAdaptationPrompt";
 import { provideBookImageContext } from "../composables/bookImageContext";
 import type {
   ThinkingLevel,
@@ -101,6 +100,7 @@ const props = defineProps<{
   conversationContext: WritingConversationContext;
   editor: WritingEditorViewModel;
   paneLayout: WorkspacePaneLayout;
+  guideOpen?: boolean;
   adaptationBook?: AdaptationGuideBook | undefined;
   adaptationSourceAvailable?: boolean;
   adaptationSourceChanged?: boolean;
@@ -109,6 +109,7 @@ const props = defineProps<{
   rightCollapsed: boolean;
   polishBusy?: boolean;
   fusionEditor?: WritingEditorViewModel | null | undefined;
+  treeVisit?: { bookId: string } | undefined;
   fusionEditorTarget?: FusionTargetOption | null | undefined;
 }>();
 const rightPane = computed(() => ({ collapsed: props.rightCollapsed }));
@@ -145,6 +146,15 @@ const emit = defineEmits<{
   removeEditorReference: [referenceId: string];
   locateEditorReference: [reference: EditorTextReference];
   newConversation: [];
+  openRoleConversation: [role: "planning" | "drafting"];
+  workflowPrompt: [
+    payload: {
+      prompt: string;
+      role: "planning" | "drafting" | "review";
+      prepareScope?: () => boolean;
+      appendToActiveDraft?: boolean;
+    }
+  ];
   selectConversation: [sessionId: string];
   send: [attachments: UserPromptAttachment[]];
   stop: [];
@@ -191,11 +201,11 @@ const emit = defineEmits<{
   plotFusionMigrated: [book: BookPlotFusionBookRef];
 }>();
 
-async function prepareAdaptationPrompt(value: string): Promise<void> {
-  emit(
-    "update:draft",
-    appendAdaptationPrompt(props.conversationController.draft.value, value)
-  );
+async function prepareAdaptationPrompt(
+  prompt: string,
+  role: "planning" | "drafting" | "review"
+): Promise<void> {
+  emit("workflowPrompt", { prompt, role, appendToActiveDraft: true });
   await nextTick();
   conversationView.value?.focusWorkflowTarget();
 }
@@ -206,6 +216,9 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     v-if="fusionWorkspaceVisible && fusionBook"
     :key="fusionBook.projectId"
     :book="fusionBook"
+    :tree-visit="treeVisit"
+    :draft-scope="conversationController.draftFusionScope"
+    :session-id="conversationController.sessionId.value"
     :targets="fusionTargets"
     :left-collapsed="conversationContext.leftCollapsed"
     :editor-open="Boolean(fusionEditor)"
@@ -213,6 +226,7 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     :editor-target="fusionEditorTarget"
     @expand-left="emit('toggleLeft')"
     @quick-prompt="prepareFusionPrompt"
+    @workflow-prompt="emit('workflowPrompt', $event)"
     @open-target="
       fusionBook && emit('openPlotFusionTarget', fusionBook.projectId, $event)
     "
@@ -230,12 +244,16 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
         :messages="conversationController.messages.value"
         :conversation-history="conversationController.history.value"
         :current-session-id="conversationController.sessionId.value"
+        :conversation-role="conversationController.conversationRole.value"
+        @open-role-conversation="emit('openRoleConversation', $event)"
+        @workflow-prompt="emit('workflowPrompt', $event)"
         :draft="conversationController.draft.value"
         :responding="conversationController.isBusy.value"
         :can-send="conversationController.canSend.value"
         :can-send-attachments="conversationController.canSendAttachments.value"
         :can-stop="conversationController.canStop.value"
         :follow-ups="conversationController.followUps"
+        :draft-scope="conversationController.draftFusionScope"
         :models="conversationController.configuredModels.value"
         :selected-model-id="conversationController.selectedModelId.value"
         :thinking-level="conversationController.thinkingLevel.value"
@@ -311,18 +329,22 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
   <template v-else>
     <AgentConversation
       ref="conversationView"
-      v-if="paneLayout === 'agent-editor' || !rightCollapsed"
+      v-show="paneLayout === 'agent-editor' || !rightCollapsed"
       v-bind="conversationContext"
       :right-pane="paneLayout === 'editor-agent'"
       :messages="conversationController.messages.value"
       :conversation-history="conversationController.history.value"
       :current-session-id="conversationController.sessionId.value"
+      :conversation-role="conversationController.conversationRole.value"
+      @open-role-conversation="emit('openRoleConversation', $event)"
+      @workflow-prompt="emit('workflowPrompt', $event)"
       :draft="conversationController.draft.value"
       :responding="conversationController.isBusy.value"
       :can-send="conversationController.canSend.value"
       :can-send-attachments="conversationController.canSendAttachments.value"
       :can-stop="conversationController.canStop.value"
       :follow-ups="conversationController.followUps"
+      :draft-scope="conversationController.draftFusionScope"
       :models="conversationController.configuredModels.value"
       :selected-model-id="conversationController.selectedModelId.value"
       :thinking-level="conversationController.thinkingLevel.value"
@@ -360,6 +382,7 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     >
       <template v-if="adaptationBook && refreshAdaptation" #workflow>
         <ScriptAdaptationGuide
+          v-show="guideOpen"
           :key="adaptationBook.id"
           :book="adaptationBook"
           :controller="conversationController"
@@ -368,6 +391,7 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
           :dirty="Boolean(adaptationDirty)"
           :refresh="refreshAdaptation"
           @prompt="prepareAdaptationPrompt"
+          @open-drafting="emit('openRoleConversation', 'drafting')"
           @document="emit('adaptationDocument', $event)"
           @source="emit('adaptationSource')"
           @restore-source="emit('restoreAdaptationSource')"
@@ -379,7 +403,6 @@ async function prepareAdaptationPrompt(value: string): Promise<void> {
     </AgentConversation>
 
     <RightEditorPane
-      v-if="paneLayout === 'editor-agent' || !rightCollapsed"
       v-bind="editor"
       :fusion-book="fusionBook ?? undefined"
       :polish-busy="polishBusy || conversationController.isBusy.value"

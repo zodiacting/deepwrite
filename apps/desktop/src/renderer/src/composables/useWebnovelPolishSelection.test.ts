@@ -57,6 +57,7 @@ describe("polish selection capture", () => {
     f.select("de_ai_voice");
     expect(f.dispatch).toHaveBeenCalledWith({
       action: "de_ai_voice",
+      isCurrent: expect.any(Function),
       reference: expect.objectContaining({
         documentId: "body",
         text: "Selected",
@@ -65,6 +66,10 @@ describe("polish selection capture", () => {
         startLine: 2
       })
     });
+    const { isCurrent } = f.dispatch.mock.calls[0]![0];
+    expect(isCurrent()).toBe(true);
+    f.source.document.content += "changed during preflight";
+    expect(isCurrent()).toBe(false);
   });
   it("uses the rich preview's exact source range for repeated formatted text", () => {
     const f = fixture("**Selected**\n\n**Selected**");

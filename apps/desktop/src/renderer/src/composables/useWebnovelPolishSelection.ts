@@ -1,4 +1,5 @@
 import { randomHex8 } from "@maomaoxiezuo/shared";
+import { getCurrentScope, onScopeDispose } from "vue";
 import { createScopedTranslator } from "../i18n";
 import { uiMessage } from "../ui-feedback";
 import {
@@ -16,6 +17,7 @@ import {
 export interface WebnovelPolishRequest {
   action: WebnovelPolishAction;
   reference: EditorTextReference;
+  isCurrent(): boolean;
 }
 const t = createScopedTranslator("extras.webnovelPolish");
 
@@ -26,6 +28,11 @@ export function useWebnovelPolishSelection(options: {
   disabled(): boolean;
   dispatch(request: WebnovelPolishRequest): void;
 }) {
+  let disposed = false;
+  if (getCurrentScope())
+    onScopeDispose(() => {
+      disposed = true;
+    });
   let captured:
     | {
         source: EditorSelectionReferenceSource;
@@ -115,7 +122,19 @@ export function useWebnovelPolishSelection(options: {
       );
       return;
     }
-    options.dispatch({ action, reference });
+    options.dispatch({
+      action,
+      reference,
+      isCurrent() {
+        if (disposed) return false;
+        const live = options.source();
+        return (
+          live?.resourceId === snapshot.source.resourceId &&
+          live.document.id === snapshot.source.document.id &&
+          live.document.content === snapshot.source.document.content
+        );
+      }
+    });
   }
   return { capture, select };
 }

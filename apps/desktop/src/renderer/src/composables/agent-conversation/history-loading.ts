@@ -21,6 +21,7 @@ type HistoryLoadingContext = Pick<
   | "sessionId"
   | "messages"
   | "draft"
+  | "draftFusionScope"
   | "epoch"
   | "persistenceNotificationsEnabled"
   | "persistenceMutationRevision"
@@ -59,6 +60,7 @@ export function applyHistoryRecord(
   ctx.sessionId.value = record.sessionId;
   ctx.messageMutations.replaceLoaded(record.messages.map(cloneMessage));
   ctx.draft.value = record.draft;
+  ctx.draftFusionScope.value = record.draftFusionScope;
   ctx.approvalMode.value = record.approvalMode;
   ctx.temperature.value = record.temperature;
   ctx.currentCreatedAt.value = record.createdAt;

@@ -79,6 +79,8 @@ export interface AgentEditProposal {
   /** Short-form/editor checksum. Long-form proposals use generation + predecessor. */
   proposedRevision?: string;
   proposedText?: string | undefined;
+  /** Local candidate only; never a write receipt or approved text. */
+  reviewDraft?: string | undefined;
   toolCallIds: string[];
   additions: number;
   deletions: number;

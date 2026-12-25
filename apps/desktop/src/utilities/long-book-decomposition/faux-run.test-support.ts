@@ -43,6 +43,9 @@ export async function runDecompositionFaux(
       attemptId
     );
     const errors: string[] = [];
+    // The faux coordinator can finish without forwarding a failed child tool.
+    // Keep its actual rejection if the unit is still missing after retries.
+    const rejected = new Map<string, string>();
     for await (const event of adapter.startExtras({
       runId: `run_${packageIndex}`,
       spec: {
@@ -63,7 +66,12 @@ export async function runDecompositionFaux(
           )
         ),
       decompositionSubmit: (input) =>
-        bridge(() => service.submit(transform(input))),
+        bridge(() => service.submit(transform(input))).catch(
+          (error: unknown) => {
+            rejected.set(input.unitId, String(error));
+            throw error;
+          }
+        ),
       decompositionPlanTopic: (input) =>
         bridge(() => planDecompositionTopic(service.state, input))
     })) {
@@ -80,7 +88,13 @@ export async function runDecompositionFaux(
     const missing = ids.filter((id) => job.units[id]?.status !== "done");
     if (missing.length)
       throw new Error(
-        JSON.stringify(missing.map((id) => ({ id, unit: job.units[id] })))
+        JSON.stringify(
+          missing.map((id) => ({
+            id,
+            unit: job.units[id],
+            rejection: rejected.get(id)
+          }))
+        )
       );
     job = await service.advance(job);
   }
