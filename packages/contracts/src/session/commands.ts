@@ -93,6 +93,15 @@ export const SessionPromptCommandPayloadSchema = z
     /** Explicit function of this long-form conversation; auto keeps legacy routing. */
     conversationRole: LongConversationRoleSchema.optional(),
     conversationHistory: SessionConversationHistorySchema.optional(),
+    // Previous exchange from this session's other-role work, never its entire transcript.
+    writingHandoffHistory: z
+      .array(
+        SessionConversationHistoryMessageSchema.extend({
+          content: z.string().trim().min(1).max(24000)
+        })
+      )
+      .max(2)
+      .optional(),
     conversationHistoryMode: z.literal("replace").optional(),
     /** Summary of turns older than `conversationHistory`, if any. */
     conversationCheckpoint: ConversationCheckpointSchema.optional(),

@@ -5,6 +5,7 @@ import {
   type LongConversationRole
 } from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../i18n";
+import AppIcon from "./AppIcon.vue";
 import PopupSelect from "./PopupSelect.vue";
 const emit = defineEmits<{ create: [role: LongConversationRole] }>();
 const t = createScopedTranslator("components.agentConversation");
@@ -28,6 +29,9 @@ function create(value: unknown) {
     variant="menu"
     size="small"
     align="end"
+    :title="t('newConversation')"
     @change="create"
-  />
+  >
+    <template #prefix><AppIcon name="plus" :size="16" /></template>
+  </PopupSelect>
 </template>

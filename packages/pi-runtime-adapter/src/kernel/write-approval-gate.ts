@@ -14,17 +14,18 @@ import type {
 import { renderWriteApprovalResults } from "../write-approval";
 
 /** Runtime events that put an agent write in front of the user for review. */
-const PROPOSAL_EVENT_TYPES: ReadonlySet<AgentRuntimeEvent["type"]> = new Set([
-  "workspace.editor_mutation",
-  "library.structure_proposal",
-  "library.editor_mutation",
-  "long.mutation_proposal",
-  "long.worldbuilding_file_proposal",
-  "long.character_file_proposal",
-  "long.continuity_file_proposal",
-  "long.chapter_write_proposal",
-  "long.ledger_commit_proposal"
-]);
+export const PROPOSAL_EVENT_TYPES: ReadonlySet<AgentRuntimeEvent["type"]> =
+  new Set([
+    "workspace.editor_mutation",
+    "library.structure_proposal",
+    "library.editor_mutation",
+    "long.mutation_proposal",
+    "long.worldbuilding_file_proposal",
+    "long.character_file_proposal",
+    "long.continuity_file_proposal",
+    "long.chapter_write_proposal",
+    "long.ledger_commit_proposal"
+  ]);
 
 export interface WriteApprovalGate {
   /** Records the tool call behind a proposal event of this agent. */
@@ -106,7 +107,10 @@ export function createWriteApprovalGate(options: {
         role: "user",
         content: renderWriteApprovalResults(
           response.writeApproval,
-          options.locale
+          options.locale,
+          response.answers.find(
+            (answer) => answer.id === WRITE_APPROVAL_QUESTION_ID
+          )?.text
         ),
         timestamp: Date.now()
       };

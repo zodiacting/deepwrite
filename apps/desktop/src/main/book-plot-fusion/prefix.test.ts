@@ -97,6 +97,24 @@ function plannerInput(
 }
 
 describe("Main book fusion hot-prefix planner", () => {
+  it("provides a full handoff snapshot without repeating the cached main prefix", async () => {
+    const block = makeBlock("block_a", 90);
+    const state = makeState(
+      [block],
+      [{ nodeId: "node_a", blockId: block.blockId, targetId: "chapter-1" }]
+    );
+    const original = await planBookPlotFusionPrefix(plannerInput(state));
+    const reused = await planBookPlotFusionPrefix({
+      ...plannerInput(state, { previous: original.nextState }),
+      prepareHandoff: true
+    });
+    expect(reused.payload.corpusMode).toBe("none");
+    expect(reused.payload.treeMessage).toBeUndefined();
+    expect(reused.payload.handoffPrefix).toEqual({
+      corpusMessage: original.payload.corpusMessage,
+      treeMessage: original.payload.treeMessage
+    });
+  });
   it("labels source book, chapter, and main/supporting role in both prefix sections", async () => {
     const main = makeBlock("block_main", 30);
     const supporting = makeBlock("block_support", 30);
@@ -129,6 +147,53 @@ describe("Main book fusion hot-prefix planner", () => {
     expect(plan.payload.treeMessage).toContain('"role":"main"');
     expect(plan.payload.treeMessage).toContain('"role":"supporting"');
     expect(plan.payload.treeMessage).toContain('"chapterLabel":"第一章"');
+  });
+  it("refreshes source roles when a novel changes its spine during planning", async () => {
+    const blocks = [makeBlock("first", 30), makeBlock("second", 30)];
+    const state = makeState(
+      blocks,
+      blocks.map(({ blockId }) => ({
+        nodeId: blockId,
+        blockId,
+        targetId: "chapter-1"
+      }))
+    );
+    state.includeRawText = false;
+    const input = plannerInput(state, {
+      fusionView: true,
+      focusedNodeIds: ["first", "second"]
+    });
+    state.mainSourceId = plotFusionSourceId(blocks[0]!.sourceRef);
+    const first = await planBookPlotFusionPrefix(input);
+    state.mainSourceId = plotFusionSourceId(blocks[1]!.sourceRef);
+    const switched = await planBookPlotFusionPrefix({
+      ...input,
+      previous: first.nextState
+    });
+    expect(switched.payload.treeMessage).toMatch(
+      /"role":"supporting".*"role":"main"/u
+    );
+    expect(switched.payload.corpusMode).toBe("base");
+    expect(switched.payload.corpusMessage).toMatch(
+      /来源 first · 第一章\n来源角色：配书/u
+    );
+    expect(switched.payload.corpusMessage).toMatch(
+      /来源 second · 第一章\n来源角色：主书/u
+    );
+    state.mainSourceId = null;
+    const original = await planBookPlotFusionPrefix({
+      ...input,
+      previous: switched.nextState
+    });
+    expect(
+      original.payload.corpusMessage?.match(/来源角色：配书/gu)
+    ).toHaveLength(2);
+    expect(original.payload.treeMessage).not.toContain('"role":"main"');
+    const unchanged = await planBookPlotFusionPrefix({
+      ...input,
+      previous: original.nextState
+    });
+    expect(unchanged.payload.corpusMode).toBe("none");
   });
   it("focuses bound nodes with immediate neighbors and always retains style anchors", async () => {
     const blocks = [

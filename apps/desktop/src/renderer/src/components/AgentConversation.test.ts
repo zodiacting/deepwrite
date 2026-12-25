@@ -86,15 +86,62 @@ describe("AgentConversation edit proposal placement", () => {
     );
   });
 
+  it("keeps approval review and a direct revision composer available together", () => {
+    expect(conversationSource).toContain(
+      '<div v-if="userInputRequest" class="composer-stack">'
+    );
+    expect(conversationSource).toContain(
+      'v-if="!userInputRequest || waitingForWriteApproval"'
+    );
+    expect(conversationSource).toContain(
+      ':approval-feedback="waitingForWriteApproval"'
+    );
+    expect(conversationSource).toContain('emit("requestApprovalChanges"');
+    expect(composerSource).toContain("approvalFeedbackPlaceholder");
+    expect(composerSource).toContain("requestAgentRevision");
+    expect(processingItemSource).toContain("expand-pending-diff");
+    expect(proposalCardViewSource).toContain(':expand="expandPendingDiff');
+  });
+
   it("moves right-pane collapse controls with the selected layout", () => {
     expect(conversationSource).toContain("rightPane?: boolean");
     expect(conversationSource).toContain("collapseAgentPane");
     expect(conversationSource).toContain("rightCollapsed && !rightPane");
+    expect(conversationSource).toContain(':aria-expanded="!rightCollapsed"');
+    expect(conversationSource).toContain(":title=\"t('expandTextPane')\"");
     expect(writingWorkspaceSource).toContain(
       ":right-pane=\"paneLayout === 'editor-agent'\""
     );
     expect(writingWorkspaceSource).toContain(
       ':right-pane-collapsed="rightPane.collapsed"'
+    );
+  });
+
+  it("keeps work-area switching in the shared header before conversation history", () => {
+    const headerStart = conversationSource.indexOf(
+      'class="conversation-header-actions"'
+    );
+    const tabsIndex = conversationSource.indexOf(
+      "<LongConversationTabs",
+      headerStart
+    );
+    const historyIndex = conversationSource.indexOf(
+      "<ConversationHistoryMenu",
+      headerStart
+    );
+    const headerEnd = conversationSource.indexOf("</header>", headerStart);
+
+    expect(headerStart).toBeGreaterThan(-1);
+    expect(tabsIndex).toBeGreaterThan(headerStart);
+    expect(historyIndex).toBeGreaterThan(tabsIndex);
+    expect(headerEnd).toBeGreaterThan(historyIndex);
+    // Width adaptation belongs to the header, never another pane/grid row.
+    const header = conversationSource.indexOf("<header");
+    expect(conversationSource.slice(0, header)).not.toContain(
+      "'has-role-tabs'"
+    );
+    expect(conversationSource.slice(header, headerStart)).toContain(
+      "'has-role-tabs': showRoleTabs"
     );
   });
 

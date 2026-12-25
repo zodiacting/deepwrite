@@ -34,6 +34,13 @@ export const BookPlotFusionRunPayloadSchema = z.strictObject({
   corpusRootHash: z.string().regex(/^[a-f0-9]{64}$/u),
   corpusMode: z.enum(["base", "append", "none"]),
   corpusMessage: z.string().max(8_000_000).optional(),
+  // A fresh agent cannot use the originating agent's incremental prefix.
+  handoffPrefix: z
+    .strictObject({
+      corpusMessage: z.string().max(8_000_000),
+      treeMessage: z.string().max(512_000)
+    })
+    .optional(),
   treeHash: z.string().regex(/^[a-f0-9]{64}$/u),
   treeMessage: z.string().max(512_000).optional(),
   warning: z.string().max(2_000).optional(),

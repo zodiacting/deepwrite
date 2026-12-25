@@ -300,3 +300,47 @@ describe("conversation composer team member references", () => {
     }
   });
 });
+
+describe("approval feedback composer routing", () => {
+  it("sends approval instructions directly while a run is paused, not to the follow-up queue", () => {
+    const scope = effectScope();
+    const draft = ref("");
+    const emitSend = vi.fn();
+    const emitQueue = vi.fn(() => true);
+    const composer = scope.run(() =>
+      useConversationComposer({
+        draft: () => draft.value,
+        canSend: () => false,
+        canSendAttachments: () => false,
+        approvalFeedback: () => true,
+        responding: () => true,
+        canQueue: () => false,
+        runtimeAvailable: () => true,
+        libraryDomain: () => undefined,
+        availableSkills: () => [],
+        availableMaterials: () => [],
+        availableTeamMembers: () => null,
+        editorReferences: () => [],
+        textAttachmentMaxCharacters: () => 50_000,
+        textAttachmentsTotalMaxCharacters: () => 57_600,
+        pendingAttachments: ref<UserPromptAttachment[]>([]),
+        readingAttachments: ref(false),
+        emitDraft: vi.fn(),
+        emitSend,
+        emitQueue,
+        emitClearEditorReferences: vi.fn()
+      })
+    )!;
+
+    try {
+      expect(composer.canSubmit.value).toBe(false);
+      draft.value = "让人物的动机更清楚";
+      expect(composer.canSubmit.value).toBe(true);
+      composer.submitMessage();
+      expect(emitSend).toHaveBeenCalledWith([]);
+      expect(emitQueue).not.toHaveBeenCalled();
+    } finally {
+      scope.stop();
+    }
+  });
+});

@@ -68,6 +68,7 @@ const props = defineProps<{
   thinkingLevel: ThinkingLevel;
   temperature: number;
   approvalMode: AgentApprovalMode;
+  approvalFeedback?: boolean;
   agentId: WorkspaceAgentId | LongAgentId | undefined;
   agentBookId?: string | undefined;
   libraryDomain: LibraryAgentDomain | undefined;
@@ -152,6 +153,7 @@ const {
   draft: () => props.draft,
   canSend: () => props.canSend,
   canSendAttachments: () => props.canSendAttachments,
+  approvalFeedback: () => Boolean(props.approvalFeedback),
   responding: () => props.responding,
   canQueue: () => props.followUps?.canQueue.value ?? false,
   onSubmitBlocked: () => {
@@ -209,6 +211,7 @@ const {
   canReceive: () =>
     props.runtimeAvailable &&
     !readingAttachments.value &&
+    !props.approvalFeedback &&
     !(props.responding && !props.followUps),
   addFiles: (files) => addAttachmentFiles(files),
   closeReferenceMenu
@@ -246,13 +249,16 @@ const voice = useVoiceInput({
   input: composerInput,
   updateDraft: (value) => emit("update:draft", value),
   canStart: () =>
-    props.runtimeAvailable && !(props.responding && !props.followUps),
+    props.runtimeAvailable &&
+    !(props.responding && !props.followUps && !props.approvalFeedback),
   canSend: () => canSubmit.value && props.runtimeAvailable,
   send: submitMessage
 });
 
 // Without a queue the composer keeps waiting for the run, as before.
-const lockedWhileRunning = computed(() => props.responding && !props.followUps);
+const lockedWhileRunning = computed(
+  () => props.responding && !props.followUps && !props.approvalFeedback
+);
 const queue = useComposerQueue({
   draft: () => props.draft,
   emitDraft: (value) => emit("update:draft", value),
@@ -449,8 +455,15 @@ defineExpose({ focusInput });
             ref="composerInput"
             :value="draft"
             rows="1"
-            :placeholder="composerPlaceholder"
-            :aria-label="t('agentMessage')"
+            :placeholder="
+              approvalFeedback
+                ? t('approvalFeedbackPlaceholder')
+                : composerPlaceholder
+            "
+            :maxlength="approvalFeedback ? 4000 : undefined"
+            :aria-label="
+              approvalFeedback ? t('approvalFeedback') : t('agentMessage')
+            "
             aria-autocomplete="list"
             :aria-expanded="Boolean(activeReference)"
             :aria-controls="
@@ -494,7 +507,10 @@ defineExpose({ focusInput });
                 :aria-label="t('uploadAttachment')"
                 :title="t('uploadTXTMDPDFWordDocxOrImages')"
                 :disabled="
-                  !runtimeAvailable || readingAttachments || lockedWhileRunning
+                  !runtimeAvailable ||
+                  readingAttachments ||
+                  lockedWhileRunning ||
+                  approvalFeedback
                 "
                 @click="openAttachmentPicker"
               >
@@ -560,18 +576,31 @@ defineExpose({ focusInput });
                 <AppIcon name="mic" :size="18" />
               </button>
               <button
-                v-if="!responding || (followUps && hasContent)"
+                v-if="
+                  approvalFeedback || !responding || (followUps && hasContent)
+                "
                 class="send-button"
                 type="button"
-                :class="{ 'is-blocked': blockedByReview }"
-                :aria-label="responding ? t('queueMessage') : t('sendMessage')"
-                :aria-disabled="!canSubmit"
-                :title="
-                  blockedByReview
-                    ? reviewBlockedText
+                :class="{
+                  'is-blocked': blockedByReview,
+                  'is-revision': approvalFeedback
+                }"
+                :aria-label="
+                  approvalFeedback
+                    ? t('requestAgentRevision')
                     : responding
                       ? t('queueMessage')
-                      : undefined
+                      : t('sendMessage')
+                "
+                :aria-disabled="!canSubmit"
+                :title="
+                  approvalFeedback
+                    ? t('requestAgentRevision')
+                    : blockedByReview
+                      ? reviewBlockedText
+                      : responding
+                        ? t('queueMessage')
+                        : undefined
                 "
                 :disabled="!canSubmit && !blockedByReview"
                 @click="
@@ -579,6 +608,9 @@ defineExpose({ focusInput });
                 "
               >
                 <AppIcon name="arrow-up" :size="18" />
+                <span v-if="approvalFeedback">{{
+                  t("requestAgentRevision")
+                }}</span>
               </button>
               <button
                 v-else

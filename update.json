@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.3.3",
-  "title": "毛毛写作 2.3.3",
-  "publishedAt": "2026-12-25T03:03:01.411Z",
+  "version": "2.3.4",
+  "title": "毛毛写作 2.3.4",
+  "publishedAt": "2026-12-25T05:39:22.813Z",
   "releaseNotes": [
-    "长篇拆书新增事件时间线与段内误切复核，并按最终剧情块回读来源。",
-    "写作技能按当前创作任务筛选，保持作者手选授权与既有审批边界。",
-    "增强创作入口、角色会话、候选审阅、恢复冲突与退出保护，并改进相关剧本和剧情树定位。"
+    "融梗工作台支持将选定剧情块整理为成书方案，并复用现有提案审批与来源回读。",
+    "支持同书大纲、正文与分栏之间的写作交接，保留目标、上下文和回看入口。",
+    "写入审批期间可查看提案、保留对话输入并要求 AI 修改，完善写作交接与会话状态。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.3",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.4",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }

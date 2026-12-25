@@ -34,5 +34,11 @@ export default {
   imageNeedsNextTurn: "Images go in the next turn",
   reviewFirst: "Review changes first",
   withdrawTooManyAttachments: "Too many attachments to move back.",
+  approvalFeedback: "Revision instructions",
+  approvalFeedbackPlaceholder:
+    "Tell the agent how to revise the current proposal…",
+  requestAgentRevision: "Ask agent to revise",
+  approvalFeedbackDoesNotSupportAttachments:
+    "Attachments are not supported for approval feedback. Remove them before sending.",
   openWebnovelOnboarding: "Open novel setup"
 };

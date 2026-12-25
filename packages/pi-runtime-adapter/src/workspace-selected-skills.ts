@@ -315,7 +315,8 @@ export function selectedSkillMethodsForChild(
 export function selectedSkillPreparation(
   input: AgentRunInput,
   tools: AgentTool[],
-  runtime: AgentRuntimeRef
+  runtime: AgentRuntimeRef,
+  turnNamespace = input.runId
 ): AgentRunAssembly["prepareInstructions"] {
   input = applyWritingContextPolicy(input);
   const entries = selectedEntries(input);
@@ -347,7 +348,7 @@ export function selectedSkillPreparation(
     const bodies: string[] = [];
     for (const [index, skill] of required.entries()) {
       signal.throwIfAborted();
-      const toolCallId = `${input.runId}:selected-skill:${index + 1}`;
+      const toolCallId = `${turnNamespace}:selected-skill:${index + 1}`;
       const args = { name: skill.id };
       const forward = (event: Parameters<typeof toRuntimeEvents>[0]) => {
         for (const mapped of toRuntimeEvents(

@@ -3,7 +3,7 @@ export default {
   paused:
     "The agent is paused and continues once this step's changes are handled.",
   progress: "{done}/{total} handled",
-  hint: "Accept or reject each change above, or choose Edit and save your version.",
+  hint: "Review the pending content above, or enter revision instructions below. Submitting instructions rejects the current version.",
   loading: "Loading this step's changes…",
   resuming: "Resuming the run…",
   submitFailed: "The outcome could not be passed to the agent.",

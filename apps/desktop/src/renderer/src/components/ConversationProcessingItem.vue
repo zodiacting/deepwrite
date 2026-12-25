@@ -170,6 +170,11 @@ function detailId(id: string): string {
     :proposal="item.proposal"
     :message-status="messageStatus"
     :allow-live-edit-review="allowLiveEditReview"
+    :expand-pending-diff="
+      messageStatus === 'streaming' &&
+      item.proposal.status === 'pending' &&
+      item.proposal.approvalMode === 'request-approval'
+    "
     :discardable="item.canDiscard"
     :remote-device="item.remoteDevice"
     @review="emit('reviewEdit', $event)"

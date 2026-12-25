@@ -107,8 +107,15 @@ export function renderProposalSettlements(
  */
 export function renderWriteApprovalResults(
   response: AgentWriteApprovalResponse | undefined,
-  locale?: PromptLocale
+  locale?: PromptLocale,
+  userFeedback?: string
 ): string {
+  // Automatic approval acknowledgements carry the sentinel, not an author instruction.
+  const feedback = userFeedback?.trim();
+  const revise =
+    feedback &&
+    feedback !== "settled" &&
+    response?.items.some((item) => item.status === "rejected");
   if (locale === "en-US") {
     if (!response?.items.length)
       return "[Review results] No saved outcome was reported. Read the target before proceeding.";
@@ -130,7 +137,13 @@ export function renderWriteApprovalResults(
       ...(response.omittedCount
         ? [`${response.omittedCount} further outcomes omitted.`]
         : []),
-      "Use the reported outcomes. Do not resubmit saved or rejected changes. Read the latest version after a conflict."
+      ...(revise
+        ? [
+            "The user explicitly requests revisions. Treat rejected proposals as not written, reread the latest targets, and create new proposals that follow this feedback:",
+            feedback
+          ]
+        : []),
+      "Use the reported outcomes. Do not resubmit saved changes. Read the latest version after a conflict."
     ].join("\n");
   }
   if (!response) {
@@ -171,6 +184,12 @@ export function renderWriteApprovalResults(
     WRITE_APPROVAL_RESULTS_HEADING,
     "运行在这一步暂停，等待用户审批了你提交的修改。以下是用户的处理结果，以此为准，继续完成任务：",
     ...lines,
+    ...(revise
+      ? [
+          "用户已明确要求修改被拒绝的提案。不要保存旧版提案，核对最新稿后按以下意见重新提案：",
+          feedback
+        ]
+      : []),
     "已保存的不要重复提交；被拒绝的不要原样重提，除非用户再次要求；用户修改后保存的以用户版本为准；冲突或失败的如仍需要，先重新读取最新内容再提交。"
   ].join("\n");
 }

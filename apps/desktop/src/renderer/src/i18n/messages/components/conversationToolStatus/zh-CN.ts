@@ -1,4 +1,6 @@
 export default {
+  handoffDrafting: "交给正文执笔",
+  handoffPlanning: "交给规划梳理",
   listWritingProjects: "列出创作项目",
   viewProjectSummary: "查看项目摘要",
   listMaterialLibraries: "列出素材库",

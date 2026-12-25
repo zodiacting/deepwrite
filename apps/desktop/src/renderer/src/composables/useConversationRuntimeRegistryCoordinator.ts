@@ -241,7 +241,7 @@ export function useConversationRuntimeRegistryCoordinator(
         )
       : undefined;
     const created = options.createController({
-      ...(/^long:[^:]+$/u.test(scope)
+      ...(/^(?:long|book):[^:]+$/u.test(scope)
         ? { conversationRole: "planning" as const }
         : {}),
       ...history?.hooks,

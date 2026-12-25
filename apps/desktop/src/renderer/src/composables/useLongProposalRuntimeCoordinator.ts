@@ -112,7 +112,8 @@ export function useLongProposalRuntimeCoordinator(
           result: {
             title: clipWriteApprovalTitle(item.event.payload.summary),
             toolCallIds: [item.event.payload.toolCallId]
-          }
+          },
+          target: { kind: "long-proposal", eventId: item.event.id }
         }));
     }
   );

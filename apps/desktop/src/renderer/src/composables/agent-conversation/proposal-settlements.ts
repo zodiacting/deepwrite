@@ -8,6 +8,7 @@ import {
   PROPOSAL_SETTLEMENT_TEXT_MAX_LENGTH,
   PROPOSAL_SETTLEMENT_TITLE_MAX_LENGTH
 } from "@maomaoxiezuo/contracts/renderer";
+import { writingHandoff } from "../../utils/writingHandoff";
 import type { AgentEditProposal, ChatMessage } from "../../types/conversation";
 
 export function settlementStatus(
@@ -100,7 +101,7 @@ export function collectProposalSettlements(
   const items: ProposalSettlement[] = [];
   let total = 0;
   for (const message of messages) {
-    if (message.role !== "assistant") continue;
+    if (message.role !== "assistant" || writingHandoff(message)) continue;
     for (const proposal of message.editProposals ?? []) {
       const status = settlementStatus(proposal);
       const settledAt = Math.max(

@@ -11,6 +11,7 @@ import {
 } from "@maomaoxiezuo/contracts/renderer";
 import type { ChatMessage } from "../../types/conversation";
 import { latestConversationCheckpoint } from "./context-compaction";
+import { writingHandoff } from "../../utils/writingHandoff";
 import { steeringNotes } from "./steering-notes";
 
 const t = createScopedTranslator("workspace.history");
@@ -47,16 +48,28 @@ export function buildConversationRestore(
 
   for (let index = messages.length - 1; index >= start; index -= 1) {
     const message = messages[index];
-    if (!message || message.activityOnly || !message.content.trim()) continue;
+    if (!message || message.activityOnly) continue;
+    const handoff = writingHandoff(message);
+    if (!message.content.trim() && !handoff) continue;
     if (!Number.isFinite(Date.parse(message.createdAt))) continue;
-    const base = message.attachments?.length
-      ? t("historicalAttachmentNoteOnlyAttachmentNamesWereRestoredOriginal", {
-          content: message.content,
-          map: message.attachments
-            .map((attachment) => attachment.name)
-            .join("、")
-        })
-      : message.content;
+    const base = handoff
+      ? handoff.role === "drafting"
+        ? t("sentToDrafting")
+        : t("sentToPlanning")
+      : message.writingRecord === "proposal" ||
+          (message.writingRecord && message.content.length > 24000)
+        ? t("checkSavedWork")
+        : message.attachments?.length
+          ? t(
+              "historicalAttachmentNoteOnlyAttachmentNamesWereRestoredOriginal",
+              {
+                content: message.content,
+                map: message.attachments
+                  .map((attachment) => attachment.name)
+                  .join("、")
+              }
+            )
+          : message.content;
     // A restored transcript carries only final texts, so additions made
     // during the reply belong with the request they amended, before it.
     const notes =

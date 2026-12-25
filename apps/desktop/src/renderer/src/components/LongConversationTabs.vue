@@ -7,6 +7,7 @@ defineProps<{
   role: LongConversationRole;
   disabled?: boolean;
   screenplay?: boolean;
+  compact?: boolean;
 }>();
 const emit = defineEmits<{ select: [role: "planning" | "drafting"] }>();
 const t = createScopedTranslator("components.agentConversation");
@@ -17,9 +18,17 @@ const areas = [
 </script>
 
 <template>
-  <nav class="long-conversation-tabs" :aria-label="t('conversationAreas')">
+  <nav
+    class="long-conversation-tabs"
+    :class="{ 'is-compact': compact }"
+    :aria-label="t('conversationAreas')"
+  >
     <span class="mode-label">{{ t("conversationModeLabel") }}</span>
-    <div class="mode-switch" role="group" :aria-label="t('conversationAreas')">
+    <div
+      class="mode-switch"
+      role="group"
+      :aria-label="t('conversationModeLabel')"
+    >
       <button
         v-for="area in areas"
         :key="area.id"
@@ -27,6 +36,10 @@ const areas = [
         class="mode-option"
         :class="{ 'is-active': role === area.id }"
         :aria-pressed="role === area.id"
+        :aria-label="
+          t(area.id === 'planning' ? 'planningArea' : 'draftingArea')
+        "
+        :title="t(area.id === 'planning' ? 'planningArea' : 'draftingArea')"
         :disabled="disabled"
         @click="!disabled && emit('select', area.id)"
       >
@@ -67,6 +80,46 @@ const areas = [
   padding: 8px 16px;
   border-bottom: 1px solid var(--theme-line-soft);
   background: var(--surface-main);
+}
+.long-conversation-tabs.is-compact {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  gap: 7px;
+  width: clamp(max(126px, 9rem), 38cqi, 260px);
+  max-width: 260px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.is-compact .mode-label {
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+.is-compact .mode-switch {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  gap: 2px;
+  padding: 2px;
+}
+.is-compact .mode-option {
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 2px 6px;
+}
+.is-compact .mode-icon {
+  flex-basis: 19px;
+  width: 19px;
+  height: 19px;
+  background: transparent;
+}
+.is-compact .mode-copy strong {
+  font-size: 0.76rem;
+}
+.is-compact .mode-copy small,
+.is-compact .active-indicator {
+  display: none;
 }
 .mode-label {
   flex: 0 0 auto;
@@ -168,27 +221,40 @@ const areas = [
   opacity: 0.65;
 }
 @container (max-width: 38rem) {
-  .mode-label {
+  .long-conversation-tabs:not(.is-compact) .mode-label {
     display: none;
   }
-  .mode-switch {
+  .long-conversation-tabs:not(.is-compact) .mode-switch {
     width: 100%;
   }
-  .mode-option {
+  .long-conversation-tabs:not(.is-compact) .mode-option {
     min-height: 36px;
     padding-inline: 6px;
     gap: 6px;
   }
 }
-@container (max-width:28rem) {
-  .mode-copy small,
-  .active-indicator {
+@container (max-width: 16rem) {
+  .is-compact .mode-label {
     display: none;
   }
-  .mode-option {
+}
+@container (max-width: max(160px, 12rem)) {
+  .is-compact .mode-icon {
+    display: none;
+  }
+  .is-compact .mode-option {
+    padding-inline: 3px;
+  }
+}
+@container (max-width: 28rem) {
+  .long-conversation-tabs:not(.is-compact) .mode-copy small,
+  .long-conversation-tabs:not(.is-compact) .active-indicator {
+    display: none;
+  }
+  .long-conversation-tabs:not(.is-compact) .mode-option {
     justify-content: center;
   }
-  .mode-icon {
+  .long-conversation-tabs:not(.is-compact) .mode-icon {
     background: none;
     width: 20px;
     flex-basis: 20px;

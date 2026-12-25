@@ -7,6 +7,8 @@ const t = createScopedTranslator("components.conversationToolStatus");
 
 export function workspaceToolLabel(name: string): string {
   const labels: Record<string, string> = {
+    handoff_to_drafting: t("handoffDrafting"),
+    handoff_to_planning: t("handoffPlanning"),
     library_list: t("listScopeDetails"),
     library_read: t("readObjectContent"),
     library_search: t("readObjectContent"),

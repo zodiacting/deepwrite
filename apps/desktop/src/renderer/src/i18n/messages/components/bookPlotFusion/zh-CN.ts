@@ -102,6 +102,16 @@ export default {
   cancel: "取消",
   showLegacySessions: "查看历史融梗会话",
   noLegacySessions: "没有可导入的历史会话。",
+  quickBookPlan: "融梗成书方案",
+  bookPlanHint:
+    "在规划栏预填讨论请求，引用全树已启用的剧情块。可修改后再发送。",
+  bookPlanEmptyGuide:
+    "把不同书的剧情块放进同一棵树，排好顺序，就可以聊成书方案。已有剧情块时，请至少启用一个。",
+  promptBookPlan:
+    "请根据当前剧情树，和我聊聊融梗成书方案：这本新小说讲什么，主角要争取什么，读者为什么想追下去？按我排的顺序和改写备注，把不同来源的事件串成有因果的主线。指定了主书就借它的骨架，没指定就以我的编排为准。哪些戏能合并，哪些接不上、需要改造，请直说。尊重本书已有的正文、大纲和设定。剧情只排了一段就先谈这一段，别定死结局。先给我看方案，不写正文，不修改作品。",
+  quickNovelOutline: "生成大纲与设定",
+  promptNovelOutline:
+    "请按当前剧情树拟一段大纲和剧情卡，补充必要的人物与设定。如果我们已经敲定了成书方案，就按那个方向展开；否则直接从树上的事件开始。接着本书已有的正文和规划写，先给我看草稿。",
   quickContinue: "续纲与设定（{count}）",
   continueScope: "聚焦 {count} 件",
   promptContinue:
@@ -120,7 +130,8 @@ export default {
   stateLoading: "正在加载融梗状态…",
   writeEvent: "写事件",
   authorEvent: "本书原创事件",
-  eventPlaceholder: "写一件发生的事，例如：雨停后，她在门口捡到一封寄给自己的信。",
+  eventPlaceholder:
+    "写一件发生的事，例如：雨停后，她在门口捡到一封寄给自己的信。",
   eventUnsaved: "尚未保存。点「加入树尾」后才会保留。",
   eventTooLong: "单件事件不能超过 32,000 字符，请分成几件再添加。",
   emptyTitle: "从一件事开始",
@@ -214,7 +225,7 @@ export default {
   showRoadmap: "展开步骤",
   hideRoadmap: "收起步骤",
   roadmapChooseSources: "选主书与配块",
-  roadmapOutlineCheck: "体检与大纲",
+  roadmapOutlineCheck: "成书方案与大纲",
   roadmapCharactersCards: "人物与章卡",
   roadmapDraftScan: "逐章写稿与本地速扫",
   roadmapProduction: "制作设置",

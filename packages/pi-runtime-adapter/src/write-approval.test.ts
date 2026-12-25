@@ -80,6 +80,30 @@ describe("write approval semantics", () => {
     ]);
   });
 
+  it("does not treat a plain rejection acknowledgement as a revision request", () => {
+    const report = {
+      items: [{ title: "人物卡", status: "rejected" as const }]
+    };
+    for (const locale of ["en-US", "zh-CN"] as const)
+      expect(renderWriteApprovalResults(report, locale, "settled")).toEqual(
+        renderWriteApprovalResults(report, locale)
+      );
+  });
+
+  it("passes explicit revision instructions into the resumed model context", () => {
+    const text = renderWriteApprovalResults(
+      {
+        items: [{ title: "人物卡", status: "rejected" }]
+      },
+      undefined,
+      "让人物的动机更清晰"
+    );
+    expect(text).toContain("用户已拒绝，未写入");
+    expect(text).toContain("用户已明确要求修改被拒绝的提案");
+    expect(text).toContain("让人物的动机更清晰");
+    expect(text).toContain("不要保存旧版提案");
+  });
+
   it("never lets a missing or empty report read as saved", () => {
     expect(renderWriteApprovalResults(undefined)).toContain(
       "不要假定这些修改已写入作品"

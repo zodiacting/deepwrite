@@ -40,11 +40,13 @@ const props = withDefaults(
     remoteDevice?: string | undefined;
     /** `row`: body of a file-change summary row, whose header shows the title. */
     variant?: "card" | "row";
+    expandPendingDiff?: boolean;
   }>(),
   {
     allowLiveEditReview: false,
     discardable: false,
-    variant: "card"
+    variant: "card",
+    expandPendingDiff: false
   }
 );
 
@@ -280,6 +282,7 @@ function discard(): void {
       v-else
       :proposal="proposal"
       :inline="variant === 'row'"
+      :expand="expandPendingDiff && proposal.status === 'pending'"
     />
 
     <FusionLocalScanBadge

@@ -113,6 +113,16 @@ export default {
   cancel: "Cancel",
   showLegacySessions: "View past Plot Fusion chats",
   noLegacySessions: "No past chats to import.",
+  quickBookPlan: "Plan a novel from the tree",
+  bookPlanHint:
+    "Prepare an editable message in Planning using all enabled blocks. Send it when ready.",
+  bookPlanEmptyGuide:
+    "Arrange blocks from different books in one tree to discuss your novel. Enable at least one block to get started.",
+  promptBookPlan:
+    "Help me plan a new novel from this plot tree. What's the story, what does the protagonist want, and what keeps readers turning the pages? Follow my order and notes to connect events from different sources through cause and effect. Use the chosen main book as the spine where specified, otherwise follow my arrangement. Tell me which scenes could merge and which need reworking or a bridge. Respect the existing draft, outline, characters and setting. If the tree only covers part of the story, focus on that part and leave the ending open. Show me the plan first, without drafting prose or changing the book.",
+  quickNovelOutline: "Outline and setting",
+  promptNovelOutline:
+    "Draft an outline and plot cards for this part of the tree, adding any necessary character and setting details. Follow the book plan we agreed on, if any. Otherwise start directly from the events in the tree. Build on the existing manuscript and plans. Show me a draft first.",
   quickContinue: "Continue outline ({count})",
   continueScope: "Focus: {count}",
   promptContinue:
@@ -134,9 +144,11 @@ export default {
   stateLoading: "Loading Plot Fusion state…",
   writeEvent: "Write an event",
   authorEvent: "Original event",
-  eventPlaceholder: "What happens? For example: After the rain, she finds a letter addressed to her on the doorstep.",
+  eventPlaceholder:
+    "What happens? For example: After the rain, she finds a letter addressed to her on the doorstep.",
   eventUnsaved: "Not saved yet. Add this event to the tree to keep it.",
-  eventTooLong: "Split events longer than 32,000 characters before adding them.",
+  eventTooLong:
+    "Split events longer than 32,000 characters before adding them.",
   emptyTitle: "Start with one event",
   emptyBody: "Write an event above or drag a block from the Plot Fusion shelf.",
   importLegacySessions: "Import legacy Plot Fusion sessions ({count})",
@@ -232,7 +244,7 @@ export default {
   showRoadmap: "Show steps",
   hideRoadmap: "Hide steps",
   roadmapChooseSources: "Choose main source and blocks",
-  roadmapOutlineCheck: "Review and outline",
+  roadmapOutlineCheck: "Book plan and outline",
   roadmapCharactersCards: "Characters and chapter cards",
   roadmapDraftScan: "Draft chapters and scan locally",
   roadmapProduction: "Production settings",

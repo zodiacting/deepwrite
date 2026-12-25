@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { catalogFusionDocument, longFusionSelection } from "./features/book-plot-fusion/targets";
+import {
+  catalogFusionDocument,
+  longFusionSelection
+} from "./features/book-plot-fusion/targets";
 import { useRelatedScreenplays } from "./composables/relatedScreenplays";
 import { createDecompositionWritingContinuation } from "./composables/decompositionWritingContinuation";
 import { createScriptAdaptationHandoff } from "./composables/scriptAdaptationHandoff";
@@ -30,7 +33,7 @@ import {
 import { storeToRefs } from "pinia";
 import type { GeneralPermissionMode } from "@maomaoxiezuo/contracts";
 import { createShortWorkspaceContentRevision } from "@maomaoxiezuo/contracts";
-import type {LongWriteDocumentResult} from "@maomaoxiezuo/contracts/renderer";
+import type { LongWriteDocumentResult } from "@maomaoxiezuo/contracts/renderer";
 import type {
   BookTransferAction,
   BookTransferDialogMode
@@ -60,6 +63,10 @@ import {
   WorkspaceFeatureModules
 } from "./components/lazyAppComponents";
 import { useAgentConversation } from "./composables/useAgentConversation";
+import type {
+  WriteApprovalItem,
+  WriteApprovalRevisionRequest
+} from "./composables/agent-conversation/write-approval";
 import { useAppearance } from "./composables/useAppearance";
 import { useCatalogDocumentLoader } from "./composables/useCatalogDocumentLoader";
 import { useCatalogDocumentPersistence } from "./composables/useCatalogDocumentPersistence";
@@ -95,7 +102,10 @@ import {
 import { useSettingsFeatureCoordinator } from "./composables/useSettingsFeatureCoordinator";
 import { useShortConversationCoordinator } from "./composables/useShortConversationCoordinator";
 import { useShortWorkspaceStructureCoordinatorWithContext } from "./composables/useShortWorkspaceStructureCoordinatorWithContext";
-import { useWorkspaceResourceNavigation, useWritingReturn } from "./composables/useWorkspaceResourceNavigation";
+import {
+  useWorkspaceResourceNavigation,
+  useWritingReturn
+} from "./composables/useWorkspaceResourceNavigation";
 import { useWorkspaceResourceTreeCoordinator } from "./composables/useWorkspaceResourceTreeCoordinator";
 import { useWorkspaceStageNavigator } from "./composables/useWorkspaceStageNavigator";
 import { useWorkspaceDialogModuleCoordinator } from "./composables/useWorkspaceDialogModuleCoordinator";
@@ -315,7 +325,7 @@ const {
   },
   nextRecoveryTimestamp: nextDraftRecoveryTimestamp,
   scheduleAutoSave: (documentId) => scheduleEditorAutoSave(documentId),
-  onDocumentSaved: (...args)=>continuity.catalogSaved(...args),
+  onDocumentSaved: (...args) => continuity.catalogSaved(...args),
   notifications: uiMessage
 });
 const {
@@ -753,17 +763,35 @@ const {
   }
 });
 
-const continuity=useContinuityStateDrafts({
- active:()=>activeFeature.value==="long-workspace"?activeLongBookId.value:activeFeature.value==="conversation"?activeDocument.value.workspaceId:undefined,
- index:()=>activeLongWorkspaceIndex.value,documents:()=>documents.value,dirty:id=>Boolean(editorDrafts.value[id]?.dirty||savingDocumentIds.value.has(id)),
- settings:()=>modelSettings.value,model:()=>generalSettings.value.stateExtractionModelId,
- writer:type=>(type==="long"?activeLongConversation.value:activeConversation.value)?.selectedModelId.value??undefined,
- refresh:refreshLongWorkspaceAfterBackgroundWrite,reload:loadCatalogSnapshot,apply:(payload,revision)=>applyAcceptedAgentDocumentLocally(payload,revision,undefined)
+const continuity = useContinuityStateDrafts({
+  active: () =>
+    activeFeature.value === "long-workspace"
+      ? activeLongBookId.value
+      : activeFeature.value === "conversation"
+        ? activeDocument.value.workspaceId
+        : undefined,
+  index: () => activeLongWorkspaceIndex.value,
+  documents: () => documents.value,
+  dirty: (id) =>
+    Boolean(editorDrafts.value[id]?.dirty || savingDocumentIds.value.has(id)),
+  settings: () => modelSettings.value,
+  model: () => generalSettings.value.stateExtractionModelId,
+  writer: (type) =>
+    (type === "long" ? activeLongConversation.value : activeConversation.value)
+      ?.selectedModelId.value ?? undefined,
+  refresh: refreshLongWorkspaceAfterBackgroundWrite,
+  reload: loadCatalogSnapshot,
+  apply: (payload, revision) =>
+    applyAcceptedAgentDocumentLocally(payload, revision, undefined)
 });
 provide(CONTINUITY_DRAFT_CONTEXT_KEY, continuity);
 
-function handleLongDocumentSaved(result:LongWriteDocumentResult,content:string){
- continuity.longSaved(result.bookId,result.file.id,content);return refreshAfterLongDocumentSaved(result);
+function handleLongDocumentSaved(
+  result: LongWriteDocumentResult,
+  content: string
+) {
+  continuity.longSaved(result.bookId, result.file.id, content);
+  return refreshAfterLongDocumentSaved(result);
 }
 
 const {
@@ -1605,7 +1633,10 @@ async function createCreativeBook(
   if (id && pendingOfficialFusionBlock.value) {
     const block = pendingOfficialFusionBlock.value;
     pendingOfficialFusionBlock.value = undefined;
-    await addFusionBlocksToBook({ projectType: input.workspaceType, projectId: id }, [block]);
+    await addFusionBlocksToBook(
+      { projectType: input.workspaceType, projectId: id },
+      [block]
+    );
   }
   if (id && pendingFusionPack.value) {
     const projectType = input.workspaceType;
@@ -2619,15 +2650,21 @@ async function addFusionBlocksToBook(
     const current = await fusionApi.getState({ book });
     const blocks = { ...current.blocks };
     const existingIds = new Set(Object.keys(blocks));
-    const additions = selected.filter(({ blockId }) => !existingIds.has(blockId));
-    additions.forEach((block) => { blocks[block.blockId] = block; });
+    const additions = selected.filter(
+      ({ blockId }) => !existingIds.has(blockId)
+    );
+    additions.forEach((block) => {
+      blocks[block.blockId] = block;
+    });
     const tree = [
       ...current.tree,
       ...additions.map((block, index) => ({
         nodeId: `fusion_${crypto.randomUUID().replaceAll("-", "")}`,
         blockId: block.blockId,
         parentId: null,
-        order: current.tree.filter(({ parentId }) => parentId === null).length + index,
+        order:
+          current.tree.filter(({ parentId }) => parentId === null).length +
+          index,
         relation: "sequence" as const,
         enabled: true,
         rawTextOverride: "inherit" as const,
@@ -2636,7 +2673,12 @@ async function addFusionBlocksToBook(
         targetLinks: []
       }))
     ];
-    if (additions.length) await fusionApi.updateState({ book, expectedRevision: current.revision, patch: { blocks, tree } });
+    if (additions.length)
+      await fusionApi.updateState({
+        book,
+        expectedRevision: current.revision,
+        patch: { blocks, tree }
+      });
     await loadCatalogSnapshot();
     if (openFusion) await openBookPlotFusion(book.projectId);
     return true;
@@ -2655,8 +2697,13 @@ async function addStoryBlockPackToBook(
     return false;
   }
   try {
-    const result = await sourceApi.listChapters({ kind: "story_block_pack", packId: input.packId });
-    const selected = (result.blocks ?? []).filter(block => !input.blockIds || input.blockIds.includes(block.blockId));
+    const result = await sourceApi.listChapters({
+      kind: "story_block_pack",
+      packId: input.packId
+    });
+    const selected = (result.blocks ?? []).filter(
+      (block) => !input.blockIds || input.blockIds.includes(block.blockId)
+    );
     return await addFusionBlocksToBook(book, selected);
   } catch {
     uiMessage.error(storyBlockT("fusionUnavailable"));
@@ -2672,11 +2719,25 @@ async function adaptOfficialReferenceBlock(block: PlotFusionBlock) {
   if (!api || adaptationPackBusy.value) return;
   adaptationPackBusy.value = true;
   try {
-    const book = await api.catalog.createScriptBook({ title: `${block.title}剧本`.slice(0, 300), genre: "其他" });
+    const book = await api.catalog.createScriptBook({
+      title: `${block.title}剧本`.slice(0, 300),
+      genre: "其他"
+    });
     if (!book) return;
-    if (!(await addFusionBlocksToBook({ projectType: "script", projectId: book.id }, [block], false))) return;
+    if (
+      !(await addFusionBlocksToBook(
+        { projectType: "script", projectId: book.id },
+        [block],
+        false
+      ))
+    )
+      return;
     await api.catalog.prepareScriptAdaptation({ bookId: book.id });
-    await transformationWorkspace.openTarget({ kind: "script", bookId: book.id, title: book.title });
+    await transformationWorkspace.openTarget({
+      kind: "script",
+      bookId: book.id,
+      title: book.title
+    });
   } catch (error) {
     uiMessage.error(formatError(error, "创建改编剧本失败"));
   } finally {
@@ -2908,7 +2969,11 @@ function resumeScreenplay(id: string) {
   const script = relatedScripts.value.find((item) => item.id === id);
   if (!script) return uiMessage.warning(t("theTargetEntryNoLongerExists"));
   void openScreenplay(id, creationBook.value?.id, () =>
-    transformationWorkspace.openTarget({ kind: "script", bookId: id, title: script.title })
+    transformationWorkspace.openTarget({
+      kind: "script",
+      bookId: id,
+      title: script.title
+    })
   );
 }
 function openFusion() {
@@ -2982,16 +3047,22 @@ const scriptAdaptation = createScriptAdaptationHandoff({
   teamCatalogChanged: (catalog) =>
     settingsStore.markLoaded("agentTeams", catalog),
   open: async (book) => {
-    const opened = await openScreenplay(book.id, book.adaptationSource?.bookId, () =>
-      transformationWorkspace.openTarget(
-        { kind: "script", bookId: book.id, title: book.title },
-        "outline"
-      )
+    const opened = await openScreenplay(
+      book.id,
+      book.adaptationSource?.bookId,
+      () =>
+        transformationWorkspace.openTarget(
+          { kind: "script", bookId: book.id, title: book.title },
+          "outline"
+        )
     );
     if (!opened) return false;
     await nextTick();
     await conversationRuntimeRegistry.drain();
-    return !isLongWorkspaceActive.value && activeDocument.value.workspaceId === book.id;
+    return (
+      !isLongWorkspaceActive.value &&
+      activeDocument.value.workspaceId === book.id
+    );
   },
   resume: async (bookId, task) => {
     const conversation = activeConversation.value;
@@ -3310,6 +3381,115 @@ function attachWorkspaceExternalControlBridge(): void {
         );
       }
     });
+}
+
+async function requestApprovalChanges(
+  payload: WriteApprovalRevisionRequest
+): Promise<void> {
+  const longWorkspaceRequest = isLongWorkspaceActive.value;
+  const conversation = longWorkspaceRequest
+    ? activeLongConversation.value
+    : activeConversation.value;
+  const request = conversation?.pendingUserInput.value;
+  if (
+    !conversation ||
+    request?.source !== "write_approval" ||
+    !request.writeApproval ||
+    request.sessionId !== payload.sessionId ||
+    request.runId !== payload.runId ||
+    request.requestId !== payload.requestId
+  ) {
+    uiMessage.warning(
+      createScopedTranslator("workspace.userInput")(
+        "writeApprovalRevisionRequestNoLongerMatches"
+      )
+    );
+    return;
+  }
+  const feedback = payload.feedback.trim();
+  if (!feedback || feedback.length > 4_000) {
+    uiMessage.warning(
+      createScopedTranslator("workspace.userInput")(
+        "writeApprovalRevisionFeedbackRequired"
+      )
+    );
+    return;
+  }
+
+  const isCurrentRequest = () =>
+    (longWorkspaceRequest
+      ? activeLongConversation.value
+      : activeConversation.value) === conversation &&
+    conversation.pendingUserInput.value?.requestId === request.requestId;
+  let accepted: boolean;
+  try {
+    accepted = await conversation.requestWriteApprovalChanges(
+      feedback,
+      async (waitingItems: readonly WriteApprovalItem[]) => {
+        if (!isCurrentRequest()) return false;
+        for (const item of waitingItems) {
+          if (!isCurrentRequest()) return false;
+          const target = item.target;
+          if (!target) return false;
+          if (target.kind === "edit-proposal") {
+            if (target.runId !== request.runId) return false;
+            if (longWorkspaceRequest) {
+              await reviewLongAgentEdit({
+                runId: target.runId,
+                proposalId: target.proposalId,
+                decision: "reject"
+              });
+            } else {
+              await reviewAgentEdit({
+                runId: target.runId,
+                proposalId: target.proposalId,
+                decision: "reject"
+              });
+            }
+            if (!isCurrentRequest()) return false;
+            if (
+              conversation.getEditProposal(target.runId, target.proposalId)
+                ?.status !== "rejected"
+            )
+              return false;
+            continue;
+          }
+          if (!longWorkspaceRequest) return false;
+          if (
+            activeLongConversationProposalItems.value.some(
+              (candidate) => candidate.event.id === target.eventId
+            )
+          ) {
+            rejectLongProposal(target.eventId);
+          }
+          if (
+            activeLongConversationProposalItems.value.some(
+              (candidate) => candidate.event.id === target.eventId
+            )
+          )
+            return false;
+        }
+        return isCurrentRequest();
+      }
+    );
+  } catch {
+    accepted = false;
+  }
+  if (accepted) {
+    if (
+      (longWorkspaceRequest
+        ? activeLongConversation.value
+        : activeConversation.value) === conversation &&
+      conversation.draft.value === payload.feedback
+    )
+      conversation.draft.value = "";
+  } else if (isCurrentRequest()) {
+    uiMessage.warning(
+      createScopedTranslator("workspace.userInput")(
+        "writeApprovalRevisionCouldNotBeCompleted"
+      )
+    );
+  }
 }
 
 function setAgentEditDocumentAccepting(
@@ -3875,6 +4055,7 @@ onBeforeUnmount(() => {
         @workflow-prompt="dispatchLongWorkflowPrompt"
         @select-conversation="selectLongConversation"
         @send="sendLongMessage"
+        @request-approval-changes="requestApprovalChanges"
         @open-webnovel-onboarding="openWebnovelOnboarding"
         @stop="stopLongGeneration"
         @suggestion="useLongSuggestion"
@@ -3941,7 +4122,10 @@ onBeforeUnmount(() => {
         :conversation-controller="activeConversation"
         :conversation-context="writingConversationContext"
         :editor="writingEditorViewModel"
-        :polish-busy="shortPolishActions.pending.value || !writingConversationContext.canRewriteHistory"
+        :polish-busy="
+          shortPolishActions.pending.value ||
+          !writingConversationContext.canRewriteHistory
+        "
         @polish="shortPolishActions.dispatch"
         :right-collapsed="rightCollapsed"
         :pane-layout="generalSettings.workspacePaneLayout"
@@ -3978,6 +4162,7 @@ onBeforeUnmount(() => {
         @workflow-prompt="prepareShortWorkflowPrompt"
         @select-conversation="selectConversation"
         @send="sendMessage"
+        @request-approval-changes="requestApprovalChanges"
         @stop="stopGeneration"
         @suggestion="useSuggestion"
         @open-webnovel-onboarding="openWebnovelOnboarding"

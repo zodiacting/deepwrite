@@ -19,6 +19,7 @@ import type {
   UserPromptAttachment,
   WorkspacePaneLayout
 } from "@maomaoxiezuo/contracts";
+import type { WriteApprovalRevisionRequest } from "../composables/agent-conversation/write-approval";
 import type { AgentConversationController } from "../composables/useAgentConversation";
 import { useLongWorkspaceModuleEditorBridge } from "../composables/useLongWorkspaceModuleEditorBridge";
 import { usePendingEditorReferences } from "../composables/usePendingEditorReferences";
@@ -127,6 +128,7 @@ const emit = defineEmits<{
   selectTemperature: [temperature: number];
   selectApproval: [mode: AgentApprovalMode];
   openWebnovelOnboarding: [];
+  requestApprovalChanges: [payload: WriteApprovalRevisionRequest];
   reviewEdit: [
     payload: {
       runId: string;
@@ -457,6 +459,7 @@ function forwardPreviewMutation(
           @workflow-prompt="emit('workflowPrompt', $event)"
           @select-conversation="emit('selectConversation', $event)"
           @send="emit('send', $event)"
+          @request-approval-changes="emit('requestApprovalChanges', $event)"
           @stop="emit('stop')"
           @suggestion="emit('suggestion', $event)"
           @toggle-left="emit('toggleLeft')"
@@ -609,6 +612,7 @@ function forwardPreviewMutation(
           @workflow-prompt="emit('workflowPrompt', $event)"
           @select-conversation="emit('selectConversation', $event)"
           @send="emit('send', $event)"
+          @request-approval-changes="emit('requestApprovalChanges', $event)"
           @stop="emit('stop')"
           @suggestion="emit('suggestion', $event)"
           @toggle-left="emit('toggleLeft')"

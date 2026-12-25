@@ -38,6 +38,7 @@ export interface PlanBookPlotFusionPrefixInput {
   fusionView: boolean;
   budgetTokens: number;
   previous?: SessionFusionPrefixState;
+  prepareHandoff?: boolean;
   previewBlock(block: PlotFusionBlock): Promise<Preview>;
 }
 
@@ -136,9 +137,33 @@ function selectNodes(input: PlanBookPlotFusionPrefixInput) {
   return enabled.filter((node) => activeIds.has(node.nodeId));
 }
 
+// Keep both representations in sync when the author changes the story spine.
+function sourceMetadata(
+  state: BookPlotFusionState,
+  node: BookPlotFusionState["tree"][number],
+  block: PlotFusionBlock
+) {
+  const sourceId = plotFusionSourceId(block.sourceRef);
+  let scope;
+  for (const { kind, targetId } of node.targetLinks) {
+    if (kind === "long_volume" || kind === "script_season") {
+      scope = { kind, id: targetId } as const;
+      break;
+    }
+  }
+  const main = resolvePlotFusionMainSourceId(state, scope);
+  return {
+    sourceId,
+    title: plotFusionSourceTitle(block.sourceRef),
+    chapterLabel: block.sourceRef.chapterLabel,
+    role: main === sourceId ? "main" : "supporting"
+  };
+}
+
 function blockFingerprint(
   block: PlotFusionBlock,
   node: BookPlotFusionState["tree"][number],
+  source: ReturnType<typeof sourceMetadata>,
   raw: boolean,
   rawContentHash?: string
 ): string {
@@ -146,6 +171,7 @@ function blockFingerprint(
     JSON.stringify([
       block.title,
       block.summary,
+      source,
       node.relation,
       node.instruction,
       node.styleAnchor,
@@ -160,19 +186,6 @@ function treeMessage(state: BookPlotFusionState, generation: number): string {
   const tree = state.tree.map((node) => {
     const block = state.blocks[node.blockId];
     if (!block) throw new Error("剧情树引用的剧情块不存在，请重新载入。");
-    const blockSourceId = plotFusionSourceId(block.sourceRef);
-    const scopeLink = node.targetLinks.find(
-      (link) => link.kind === "long_volume" || link.kind === "script_season"
-    );
-    const mainSourceId = resolvePlotFusionMainSourceId(
-      state,
-      scopeLink
-        ? {
-            kind: scopeLink.kind as "long_volume" | "script_season",
-            id: scopeLink.targetId
-          }
-        : undefined
-    );
     return {
       nodeId: node.nodeId,
       blockId: node.blockId,
@@ -183,12 +196,7 @@ function treeMessage(state: BookPlotFusionState, generation: number): string {
       styleAnchor: node.styleAnchor,
       instruction: node.instruction,
       targetLinks: node.targetLinks,
-      source: {
-        sourceId: blockSourceId,
-        title: plotFusionSourceTitle(block.sourceRef),
-        chapterLabel: block.sourceRef.chapterLabel,
-        role: mainSourceId === blockSourceId ? "main" : "supporting"
-      }
+      source: sourceMetadata(state, node, block)
     };
   });
   return `<plot_tree_state generation="${generation}">\n${safeFusionWireText(
@@ -256,24 +264,11 @@ export async function planBookPlotFusionPrefix(
       rawCharacters = unique.charCount;
       rawContentHash = preview.contentHash;
     }
-    const scopeLink = node.targetLinks.find(
-      (link) => link.kind === "long_volume" || link.kind === "script_season"
-    );
-    const mainSourceId = resolvePlotFusionMainSourceId(
-      input.state,
-      scopeLink
-        ? {
-            kind: scopeLink.kind as "long_volume" | "script_season",
-            id: scopeLink.targetId
-          }
-        : undefined
-    );
-    const sourceRole =
-      mainSourceId === plotFusionSourceId(block.sourceRef) ? "主书" : "配书";
+    const source = sourceMetadata(input.state, node, block);
     const content = [
       `【${safeFusionWireText(block.title)} · ${block.blockId}】`,
-      `来源：${safeFusionWireText(plotFusionSourceTitle(block.sourceRef))} · ${safeFusionWireText(block.sourceRef.chapterLabel)}`,
-      `来源角色：${sourceRole}`,
+      `来源：${safeFusionWireText(source.title)} · ${safeFusionWireText(source.chapterLabel)}`,
+      `来源角色：${source.role === "main" ? "主书" : "配书"}`,
       `梗概：${safeFusionWireText(block.summary)}`,
       node.instruction
         ? `编排指示：${safeFusionWireText(node.instruction)}`
@@ -284,7 +279,7 @@ export async function planBookPlotFusionPrefix(
       .filter(Boolean)
       .join("\n");
     renderedByNode.set(node.nodeId, {
-      fingerprint: blockFingerprint(block, node, raw, rawContentHash),
+      fingerprint: blockFingerprint(block, node, source, raw, rawContentHash),
       rawCharacters,
       rendered: content
     });
@@ -362,6 +357,14 @@ export async function planBookPlotFusionPrefix(
     ...(corpusMessage ? { corpusMessage } : {}),
     treeHash,
     ...(treeChanged ? { treeMessage: tree } : {}),
+    ...(input.prepareHandoff && !rotate
+      ? {
+          handoffPrefix: {
+            corpusMessage: `<fusion_source_corpus generation="${generation}" pack_hash="${corpusRootHash}">\n${[...nextSelection.values()].map(({ rendered }) => rendered).join("\n\n")}\n</fusion_source_corpus>`,
+            treeMessage: tree
+          }
+        }
+      : {}),
     ...(warning ? { warning } : {}),
     cacheRetention: input.state.cacheRetention
   };

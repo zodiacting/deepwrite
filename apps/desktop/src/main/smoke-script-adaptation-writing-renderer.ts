@@ -8,7 +8,7 @@ export async function scriptAdaptationWritingUiSmoke(input: {
   sourceBookId: string;
   scriptBookId: string;
   sectionId?: string;
-  phase?: "edit" | "reopen";
+  phase?: "edit" | "reopen" | "records";
 }) {
   const api = (globalThis as unknown as { maomaoxiezuo: MaomaoxiezuoApi })
     .maomaoxiezuo;
@@ -160,7 +160,11 @@ export async function scriptAdaptationWritingUiSmoke(input: {
       if (
         !section ||
         (await body(section.body.id)) !==
-          (input.phase === "edit" ? first : revised)
+          (input.phase === "edit"
+            ? first
+            : input.phase === "records"
+              ? `${revised}\n来客：我没有忘记约定。`
+              : revised)
       )
         throw new Error("Reopen lost the accepted screenplay");
       if (input.phase === "edit") {
@@ -299,6 +303,72 @@ export async function scriptAdaptationWritingUiSmoke(input: {
           ),
         "screenplay editing actions"
       );
+      async function area(name: string) {
+        const tab = await until(
+          () =>
+            [
+              ...document.querySelectorAll<HTMLButtonElement>(
+                ".long-conversation-tabs .mode-option"
+              )
+            ].find(
+              (node) => !node.disabled && node.textContent?.includes(name)
+            ),
+          name
+        );
+        if (!tab.classList.contains("is-active")) tab.click();
+        await until(() => tab.classList.contains("is-active"), `open ${name}`);
+      }
+      if (input.phase === "records") {
+        const header = await until(
+          () =>
+            document.querySelector<HTMLElement>(
+              ".conversation-header.has-role-tabs"
+            ),
+          "writing record controls"
+        );
+        for (const width of [320, 480]) {
+          header.style.maxWidth = `${width}px`;
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          const bounds = header.getBoundingClientRect();
+          const labels = [
+            ...header.querySelectorAll<HTMLElement>(".mode-copy strong")
+          ];
+          const actions = [
+            ...header.querySelectorAll<HTMLElement>(".header-text-button")
+          ];
+          if (
+            labels.length !== 2 ||
+            labels.some(
+              (label) =>
+                !label.offsetWidth || label.scrollWidth > label.clientWidth
+            ) ||
+            actions.some(
+              (action) =>
+                action.offsetHeight > bounds.height ||
+                action.getBoundingClientRect().right > bounds.right + 1
+            )
+          )
+            throw new Error(
+              `Writing tabs or actions clipped at ${width}: ${JSON.stringify({ width: bounds.width, labels: labels.map((label) => [label.clientWidth, label.scrollWidth]), buttons: actions.map((action) => [action.offsetHeight, action.getBoundingClientRect().right - bounds.right]) })}`
+            );
+        }
+        header.style.removeProperty("max-width");
+        await area("规划栏");
+        await until(
+          () => document.body.innerText.includes("来客的动机是找回姐姐"),
+          "restored planning record"
+        );
+        await area("正文栏");
+        await until(
+          () =>
+            document.body.innerText.includes("三集候选对白4") &&
+            document.body.innerText.includes("未采纳的草稿"),
+          "restored manuscript record"
+        );
+        if (document.querySelector(".edit-review-button"))
+          throw new Error("Reopened record contains live approvals");
+        return { recordsRestored: true };
+      }
       await send("继续第一集，保留已保存正文，补来客的回应。");
       await review("accept");
       await until(
@@ -306,6 +376,59 @@ export async function scriptAdaptationWritingUiSmoke(input: {
           (await body(section.body.id)) ===
           `${revised}\n来客：我没有忘记约定。`,
         "continued episode saved"
+      );
+      await area("正文栏");
+      const composer =
+        document.querySelector<HTMLTextAreaElement>(".composer textarea")!;
+      const note = "留在正文输入框，不要发送";
+      composer.value = note;
+      composer.dispatchEvent(new Event("input", { bubbles: true }));
+      await area("规划栏");
+      await send("再帮我写三集剧本，我先看草稿。");
+      await until(
+        () =>
+          document
+            .querySelector(".writing-transfer")
+            ?.textContent?.includes("正文") &&
+          document.querySelector(".edit-review-button.is-reject"),
+        "manuscript proposal in planning"
+      );
+      const count = target.draft.sections.length;
+      if (
+        (await book()).draft.sections.length !== count ||
+        !document
+          .querySelector(".long-conversation-tabs .mode-option.is-active")
+          ?.textContent?.includes("规划栏")
+      )
+        throw new Error("Transfer changed tab or saved before approval");
+      await review("reject");
+      await until(
+        () => document.body.innerText.includes("三集提案已拒绝"),
+        "declined in planning"
+      );
+      await area("正文栏");
+      await until(
+        () =>
+          document.body.innerText.includes("三集候选对白4") &&
+          document.body.innerText.includes("未采纳的草稿"),
+        "three episode record in manuscript"
+      );
+      if (
+        document.querySelector<HTMLTextAreaElement>(".composer textarea")
+          ?.value !== note ||
+        document.querySelector(".edit-review-button") ||
+        (await book()).draft.sections.length !== count
+      )
+        throw new Error("Duplicate approval, draft loss or rejected write");
+      await send("只讨论来客的动机，先不要执笔。");
+      await until(
+        () => document.body.innerText.includes("来客的动机是找回姐姐"),
+        "planning reply in manuscript"
+      );
+      await area("规划栏");
+      await until(
+        () => document.body.innerText.includes("来客的动机是找回姐姐"),
+        "planning record"
       );
       const after = await api.long.readDocument({
         bookId: input.sourceBookId,
@@ -318,6 +441,7 @@ export async function scriptAdaptationWritingUiSmoke(input: {
       return {
         status: "ok",
         reopenedAndContinued: true,
+        twoWayWritingHandoff: true,
         originalPreserved: true,
         sectionId: section.id
       };

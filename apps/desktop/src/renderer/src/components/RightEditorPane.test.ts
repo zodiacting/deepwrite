@@ -43,6 +43,8 @@ describe("RightEditorPane expert draft navigation", () => {
     expect(writingWorkspaceSource).toContain(
       "@toggle-right=\"emit('toggleRight')\""
     );
+    expect(toggleSource).toContain(":title=\"t('collapseTextPane')\"");
+    expect(toggleSource).toContain(':aria-expanded="!rightPaneCollapsed"');
   });
 
   it("removes the separate header while preserving the footer save action", () => {

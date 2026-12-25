@@ -33,5 +33,10 @@ export default {
   imageNeedsNextTurn: "含图片，只能下一轮发送",
   reviewFirst: "先审阅修改",
   withdrawTooManyAttachments: "附件过多，无法放回输入框。",
+  approvalFeedback: "修改意见",
+  approvalFeedbackPlaceholder: "告诉 AI 当前提案要怎么改…",
+  requestAgentRevision: "要求 AI 修改",
+  approvalFeedbackDoesNotSupportAttachments:
+    "审批修改意见暂不支持附件，请移除附件后再发送。",
   openWebnovelOnboarding: "打开网文配置"
 };

@@ -1,3 +1,4 @@
+import { createWritingArchive } from "./agent-conversation/writing-record";
 import {
   countPendingEditReviews,
   createAcceptingWatchdog
@@ -110,6 +111,7 @@ export function useAgentConversation(
   });
   ctx.persistenceJournal = createPersistenceJournal(ctx);
   const historyLoader = createHistoryLoader(ctx);
+  ctx.archiveWritingHandoff = createWritingArchive(ctx, historyLoader);
   const historyManagement = createHistoryManagement(ctx, historyLoader);
   const stopDraftScope = watch(
     ctx.draft,
@@ -200,6 +202,8 @@ export function useAgentConversation(
     updateEditProposal: ctx.updateEditProposal,
     handleEvent: ctx.handleEvent,
     submitUserInput: ctx.userInput.submit,
+    requestWriteApprovalChanges: (feedback, settlePending) =>
+      writeApproval.requestChanges(feedback, settlePending),
     sendMessage: ctx.sendMessage,
     resendMessage: ctx.resendMessage,
     sendAssistantMessage: ctx.sendAssistantMessage,

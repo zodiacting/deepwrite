@@ -116,6 +116,7 @@ export interface AgentConversationState {
 
 export type AgentConversationContext = AgentConversationState &
   AgentConversationOperations & {
+    archiveWritingHandoff(message: ChatMessage): Promise<void>;
     userInput: AgentUserInputController;
     followUps: FollowUpQueueController;
     persistenceJournal: ConversationPersistenceJournal;

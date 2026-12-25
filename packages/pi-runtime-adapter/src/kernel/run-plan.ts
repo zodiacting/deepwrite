@@ -123,6 +123,8 @@ export interface AgentRunPlan {
   eventSource: AgentRunEventSource;
   /** Reuses the cached conversation agent under this key; omit for one-shot runs. */
   agentKey?: string;
+  /** Unique turn and tool namespace when multiple phases share a single run. */
+  turnNamespace?: string;
   /** Allows routine tool continuations to use a lower reasoning level. */
   fastToolContinuation?: boolean | "dispatch" | "creative";
   /** Execution budget including private preparation, excluding waits for human input. */

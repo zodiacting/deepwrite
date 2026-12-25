@@ -21,11 +21,19 @@ it("shows one selected work mode and emits the requested role", async () => {
   const view = renderBindings(LongConversationTabs, {
     role: "planning",
     disabled: false,
+    compact: true,
     onSelect: emit
   });
   clean.push(() => view.app.unmount());
   await nextTick();
   const buttons = view.nodes().filter((node) => node.tagName === "BUTTON");
+  expect(
+    view
+      .nodes()
+      .map((node) => JSON.stringify(node.props.class))
+      .join(" ")
+  ).toContain("is-compact");
+  expect(view.nodes().some((node) => node.text === "创作记录")).toBe(true);
   expect(buttons).toHaveLength(2);
   expect(buttons.map((button) => button.props["aria-pressed"])).toEqual([
     true,

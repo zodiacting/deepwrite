@@ -1,55 +1,22 @@
 // @vitest-environment deepwrite-renderer
 import { expect, it, vi } from "vitest";
-import type {
-  BookPlotFusionNode,
-  BookPlotFusionState,
-  PlotFusionBlock
-} from "@maomaoxiezuo/contracts/renderer";
 import {
   activate,
+  bindingButton,
   bindingText,
   useBindingInteractions
 } from "../../components/bookBindings.test-support";
+import { state } from "./fusion.test-support";
 import PlotFusionQuickActions from "./PlotFusionQuickActions.vue";
 
 const renderBindings = useBindingInteractions();
 
-function block(): PlotFusionBlock {
-  return {
-    blockId: "source-1",
-    sourceRef: {
-      kind: "paste",
-      pasteId: "source-1",
-      title: "原始事件",
-      chapterLabel: "第一章",
-      text: "作者提供的参考事件。"
-    },
-    title: "原始事件",
-    summary: "人物因选择而承担后果。",
-    charCount: 12,
-    estimatedTokens: 4,
-    meta: { characters: [], tags: [] }
-  };
-}
-
-function state(tree: BookPlotFusionNode[] = []): BookPlotFusionState {
-  return {
-    version: 1,
-    revision: 1,
-    includeRawText: true,
-    blockedNames: [],
-    mainSourceOverrides: [],
-    cacheRetention: "long",
-    blocks: tree.length ? { "source-1": block() } : {},
-    tree,
-    legacyDrafts: [],
-    activeLegacyDraftId: null,
-    updatedAt: "2026-12-22T00:00:00.000Z"
-  };
-}
-
 it("keeps contextual actions visible but disabled before a source node exists", () => {
-  const view = renderBindings(PlotFusionQuickActions, { state: state() });
+  const view = renderBindings(PlotFusionQuickActions, {
+    projectType: "short",
+    state: { ...state, blocks: {}, tree: [] }
+  });
+  expect(bindingText(view.root)).not.toContain("融梗成书方案");
   const buttons = view.nodes().filter((node) => node.tagName === "BUTTON");
   expect(buttons.filter((node) => node.props.role !== "combobox")).toHaveLength(
     6
@@ -59,29 +26,17 @@ it("keeps contextual actions visible but disabled before a source node exists", 
 });
 
 it("dispatches the selected native creation action for a non-empty fusion tree", async () => {
-  const fusionState = state([
-    {
-      nodeId: "node-1",
-      blockId: "source-1",
-      parentId: null,
-      order: 0,
-      relation: "sequence",
-      enabled: true,
-      rawTextOverride: "inherit",
-      styleAnchor: false,
-      instruction: "",
-      targetLinks: []
-    }
-  ]);
   vi.stubGlobal("Document", EventTarget);
   const onPrompt = vi.fn();
   const view = renderBindings(PlotFusionQuickActions, {
-    state: fusionState,
+    projectType: "script",
+    state,
     onPrompt
   });
   const buttons = view.nodes().filter((node) => node.tagName === "BUTTON");
   const actions = buttons.filter((button) => button.props.role !== "combobox");
   expect(actions).toHaveLength(6);
+  expect(bindingText(view.root)).not.toContain("融梗成书方案");
   expect(
     buttons.some((button) => button.props["aria-label"] === "更多动作")
   ).toBe(true);
@@ -117,6 +72,66 @@ it("dispatches the selected native creation action for a non-empty fusion tree",
   expect(audit).toBeDefined();
   await activate(audit!);
   expect(onPrompt.mock.calls[3]?.[0]).toMatchObject({
+    role: "review",
+    fullTree: true
+  });
+});
+
+it.each(["empty", "disabled"])(
+  "does not start a novel plan for an %s tree",
+  async (kind) => {
+    const onPrompt = vi.fn();
+    const view = renderBindings(PlotFusionQuickActions, {
+      projectType: "long",
+      state: {
+        ...state,
+        tree:
+          kind === "empty"
+            ? []
+            : state.tree.map((node) => ({ ...node, enabled: false }))
+      },
+      onPrompt
+    });
+    const plan = bindingButton(view.root, "融梗成书方案");
+    expect(plan.props.disabled).toBe(true);
+    expect(bindingText(view.root)).toContain("至少启用一个");
+    await activate(plan);
+    expect(onPrompt).not.toHaveBeenCalled();
+  }
+);
+
+it("offers a novel plan and a direct outline without requiring a plan first", async () => {
+  vi.stubGlobal("Document", EventTarget);
+  const onPrompt = vi.fn();
+  const view = renderBindings(PlotFusionQuickActions, {
+    projectType: "long",
+    state: { ...state, mainSourceId: null },
+    onPrompt
+  });
+  const primary = view
+    .nodes()
+    .filter((node) => String(node.props.class).includes("is-primary-action"));
+  expect(primary.map((node) => bindingText(node).trim())).toEqual([
+    "融梗成书方案",
+    "生成大纲与设定"
+  ]);
+  await activate(primary[1]!);
+  expect(onPrompt.mock.calls[0]?.[0]).toMatchObject({
+    role: "planning",
+    fullTree: true,
+    prompt: expect.stringMatching(/剧情卡.*人物与设定.*成书方案.*草稿/u)
+  });
+  await activate(primary[0]!);
+  expect(onPrompt.mock.calls[1]?.[0]).toMatchObject({
+    role: "planning",
+    fullTree: true,
+    prompt: expect.stringMatching(
+      /成书方案.*主角.*改写备注.*主书.*结局.*不修改作品/u
+    )
+  });
+  expect(onPrompt.mock.calls[1]?.[0].prompt).not.toContain("原文");
+  await view.choose(view.root, "更多动作", "因果与爽点审计");
+  expect(onPrompt.mock.calls[2]?.[0]).toMatchObject({
     role: "review",
     fullTree: true
   });

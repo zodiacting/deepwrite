@@ -10,7 +10,7 @@ export default {
   review: "审稿 / 质检",
   openDrafting: "章卡已保存，进入正文写作",
   conversationAreas: "切换对话栏",
-  conversationModeLabel: "工作模式",
+  conversationModeLabel: "创作记录",
   planningArea: "规划栏",
   draftingArea: "正文栏",
   planningAreaHint: "大纲 · 人设 · 章卡",
@@ -25,5 +25,6 @@ export default {
   collapseAgentActivityList: "收起智能体执行列表",
   newConversation: "新建对话",
   expandTextPane: "展开文本内容栏",
+  expandAgentPane: "展开智能体栏",
   collapseAgentPane: "收起智能体栏"
 };

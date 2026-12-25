@@ -1,5 +1,6 @@
 import { createScopedTranslator } from "../../i18n";
 import { formatModelProviderError } from "../../i18n/errors";
+import { writingHandoff } from "../../utils/writingHandoff";
 import { handleToolEvent } from "./tool-events";
 import type { AgentConversationContext } from "./context";
 import type { SystemEventEnvelope } from "@maomaoxiezuo/contracts";
@@ -51,6 +52,8 @@ type EventsContext = Pick<
   | "queueAgentTextDelta"
   | "finalizeRunningSubagents"
   | "finishRun"
+  | "archiveWritingHandoff"
+  | "sessionsRequiringHistoryReplacement"
   | "markRunStopped"
   | "conversationError"
   | "markRunError"
@@ -348,6 +351,10 @@ export function handleEvent(
         completedIdleCompactionTokens(message) ??
         contextTokensFromUsage(event.payload.usage) ??
         0;
+    }
+    if (writingHandoff(message)) {
+      ctx.sessionsRequiringHistoryReplacement.add(ctx.sessionId.value);
+      void ctx.archiveWritingHandoff(message);
     }
     ctx.finishRun(runId);
     return;

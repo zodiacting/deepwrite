@@ -92,6 +92,9 @@ export function createAgentRunInput(
     ...(payload.conversationRole
       ? { conversationRole: payload.conversationRole }
       : {}),
+    ...(payload.writingHandoffHistory?.length
+      ? { writingHandoffHistory: payload.writingHandoffHistory }
+      : {}),
     ...(payload.conversationHistory?.length
       ? { conversationHistory: payload.conversationHistory }
       : {}),

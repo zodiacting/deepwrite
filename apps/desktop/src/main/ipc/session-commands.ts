@@ -215,6 +215,11 @@ export async function handleSessionCommands(
         );
         const bookPlotFusionPlan = ctx.previewBookPlotFusionBlock
           ? await prepareBookPlotFusionPrompt({
+              prepareHandoff:
+                command.payload.conversationRole === "planning" ||
+                command.payload.conversationRole === "drafting",
+              replaceHistory:
+                command.payload.conversationHistoryMode === "replace",
               sessionId: command.payload.sessionId,
               budgetTokens: compaction.contextCompactionSettings.budgetTokens,
               coreRequest,

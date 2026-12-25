@@ -180,6 +180,39 @@ describe("persistent three-column workspace", () => {
       expect(api.updateState).not.toHaveBeenCalled();
     }
   );
+  it("keeps a novel plan scoped to both sources and a continuation scoped only to new events", async () => {
+    const ui = await workspace("long", true);
+    const current = ui.current();
+    current.mainSourceId = "paste:a";
+    current.blocks.off = block("off", "停用的参考");
+    current.tree.push({ ...node("off", "off", null, 1), enabled: false });
+    ui.api.getState.mockResolvedValue({ ...current, revision: 7 });
+    ui.projectId.value = "novel";
+    await settleBindings();
+    const book = { projectType: "long" as const, projectId: "novel" };
+    for (const [label, fullTree, nodeIds] of [
+      ["续纲与设定（1）", false, ["n-b"]],
+      ["融梗成书方案", true, ["n-a", "n-b"]]
+    ] as const) {
+      await activate(bindingButton(ui.root, label));
+      await settleBindings();
+      expect(ui.onWorkflowPrompt).toHaveBeenLastCalledWith(
+        expect.objectContaining({ role: "planning", sendImmediately: false })
+      );
+      expect(ui.draftScope.value).toEqual({
+        book,
+        revision: 7,
+        nodeIds,
+        fullTree
+      });
+      expect(getBookPlotFusionFocus(book)?.focusedNodeIds).toEqual(nodeIds);
+      expect(ui.input.props.value).toContain(fullTree ? "成书方案" : "子节点");
+      ui.draftScope.value = undefined;
+    }
+    expect(ui.onQuickPrompt).not.toHaveBeenCalled();
+    expect(ui.api.updateState).not.toHaveBeenCalled();
+  });
+
   it("offers unlinked events as an editable continuation, without treating style, reference or disabled nodes as progress", async () => {
     const ui = await workspace("script");
     const current = ui.current();

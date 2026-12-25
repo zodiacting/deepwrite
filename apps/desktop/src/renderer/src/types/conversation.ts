@@ -430,6 +430,8 @@ export interface ChatContextCompaction {
 }
 
 export interface ChatMessage {
+  /** Read-only copy in the receiving writing area, never an approval owner. */
+  writingRecord?: "task" | "reply" | "proposal";
   id: string;
   role: "user" | "assistant";
   content: string;

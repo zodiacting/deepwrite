@@ -27,7 +27,10 @@ import { resolveAgentWelcome } from "../data/agentWelcome";
 import { useConversationTextReferences } from "../composables/useConversationTextReferences";
 import type { LongWorkspaceProposalItem } from "../composables/useLongWorkspaceProposals";
 import type { FollowUpQueueController } from "../composables/agent-conversation/follow-up-queue";
-import type { WriteApprovalItem } from "../composables/agent-conversation/write-approval";
+import type {
+  WriteApprovalItem,
+  WriteApprovalRevisionRequest
+} from "../composables/agent-conversation/write-approval";
 import type {
   AgentApprovalMode,
   ChatMessage,
@@ -212,6 +215,7 @@ const emit = defineEmits<{
   locateLongProposal: [eventId: string];
   submitUserInput: [answers: AgentUserInputAnswer[]];
   retryWriteApproval: [];
+  requestApprovalChanges: [payload: WriteApprovalRevisionRequest];
 }>();
 
 provide(proposalDraftKey, (proposal, text) =>
@@ -223,6 +227,22 @@ provide(proposalDraftKey, (proposal, text) =>
 const waitingForWriteApproval = computed(
   () => props.userInputRequest?.source === "write_approval"
 );
+
+function handleComposerSend(attachments: UserPromptAttachment[]): void {
+  if (!waitingForWriteApproval.value) {
+    emit("send", attachments);
+    return;
+  }
+  if (attachments.length) return;
+  const request = props.userInputRequest;
+  if (request?.source !== "write_approval") return;
+  emit("requestApprovalChanges", {
+    sessionId: request.sessionId,
+    runId: request.runId,
+    requestId: request.requestId,
+    feedback: props.draft
+  });
+}
 
 const {
   scroller,
@@ -466,12 +486,14 @@ const {
     ref="pane"
     class="conversation-pane"
     :class="{
-      'has-workflow': Boolean($slots.workflow),
-      'has-role-tabs': showRoleTabs
+      'has-workflow': Boolean($slots.workflow)
     }"
     :aria-label="t('agentConversation')"
   >
-    <header class="conversation-header">
+    <header
+      class="conversation-header"
+      :class="{ 'has-role-tabs': showRoleTabs }"
+    >
       <div class="conversation-heading-start">
         <button
           v-if="leftCollapsed"
@@ -530,6 +552,14 @@ const {
         </div>
       </div>
       <div class="conversation-header-actions">
+        <LongConversationTabs
+          v-if="showRoleTabs"
+          compact
+          :role="conversationRole ?? 'auto'"
+          :screenplay="agentWorkspaceType === 'script'"
+          :disabled="responding"
+          @select="emit('openRoleConversation', $event)"
+        />
         <ConversationHistoryMenu
           :conversation-history="conversationHistory"
           :current-session-id="currentSessionId"
@@ -546,16 +576,20 @@ const {
           v-else
           class="header-text-button"
           type="button"
+          :aria-label="t('newConversation')"
+          :title="t('newConversation')"
           @click="emit('newConversation')"
         >
           <AppIcon name="plus" :size="16" />
-          {{ t("newConversation") }}
+          <span>{{ t("newConversation") }}</span>
         </button>
         <button
           v-if="rightCollapsed && !rightPane"
           class="icon-button"
           type="button"
           :aria-label="t('expandTextPane')"
+          :title="t('expandTextPane')"
+          :aria-expanded="!rightCollapsed"
           @click="emit('toggleRight')"
         >
           <AppIcon name="panel-right" :size="18" />
@@ -564,21 +598,19 @@ const {
           v-if="rightPane"
           class="icon-button"
           type="button"
-          :aria-label="t('collapseAgentPane')"
+          :aria-label="
+            rightCollapsed ? t('expandAgentPane') : t('collapseAgentPane')
+          "
+          :title="
+            rightCollapsed ? t('expandAgentPane') : t('collapseAgentPane')
+          "
+          :aria-expanded="!rightCollapsed"
           @click="emit('toggleRight')"
         >
           <AppIcon name="panel-right" :size="18" />
         </button>
       </div>
     </header>
-
-    <LongConversationTabs
-      v-if="showRoleTabs"
-      :role="conversationRole ?? 'auto'"
-      :screenplay="agentWorkspaceType === 'script'"
-      :disabled="responding"
-      @select="emit('openRoleConversation', $event)"
-    />
 
     <slot name="workflow" />
 
@@ -798,7 +830,7 @@ const {
           />
         </div>
         <ConversationComposer
-          v-else
+          v-if="!userInputRequest || waitingForWriteApproval"
           ref="composer"
           @vue:mounted="emit('composerReady')"
           :draft="draft"
@@ -807,6 +839,7 @@ const {
             canSend && (agentWorkspaceType !== 'long' || !!selectedModel)
           "
           :can-send-attachments="
+            !waitingForWriteApproval &&
             canSendAttachments &&
             (agentWorkspaceType !== 'long' || !!selectedModel)
           "
@@ -826,6 +859,7 @@ const {
           :web-search-disabled-reason="WORKSPACE_WEB_SEARCH_DISABLED_REASON"
           :temperature="temperature"
           :approval-mode="approvalMode"
+          :approval-feedback="waitingForWriteApproval"
           :agent-id="agentId"
           :agent-book-id="agentBookId"
           :library-domain="libraryDomain"
@@ -839,7 +873,7 @@ const {
           :approval-options="approvalOptions"
           :approval-mode-icon="approvalModeIcon"
           @update:draft="emit('update:draft', $event)"
-          @send="emit('send', $event)"
+          @send="handleComposerSend"
           @review-pending="focusWorkflowTarget('review')"
           @stop="emit('stop')"
           @clear-editor-references="clearComposerReferences"
@@ -870,14 +904,6 @@ html[data-platform="darwin"] .conversation-pane {
 }
 html[data-platform="darwin"] .conversation-pane.has-workflow {
   grid-template-rows: 52px auto minmax(0, 1fr);
-}
-.conversation-pane.has-role-tabs,
-html[data-platform="darwin"] .conversation-pane.has-role-tabs {
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
-.conversation-pane.has-role-tabs.has-workflow,
-html[data-platform="darwin"] .conversation-pane.has-role-tabs.has-workflow {
-  grid-template-rows: auto auto auto minmax(0, 1fr);
 }
 .has-workflow > .conversation-body {
   grid-row: -2 / -1;
@@ -986,7 +1012,33 @@ html[data-platform="darwin"] .conversation-pane.has-role-tabs.has-workflow {
 }
 
 .conversation-header-actions {
-  flex-shrink: 0;
+  flex-shrink: 1;
+}
+
+/* Keep both writing areas legible while resizing either neighboring pane. */
+.conversation-header.has-role-tabs {
+  container: writing-header / inline-size;
+}
+.has-role-tabs .conversation-header-actions {
+  min-width: max-content;
+  gap: 4px;
+}
+.has-role-tabs .conversation-header-actions :deep(.header-text-button) {
+  white-space: nowrap;
+}
+@container writing-header (max-width: max(530px, 42rem)) {
+  .conversation-header-actions :deep(.header-text-button > span),
+  .conversation-header-actions :deep(.popup-select.is-menu .popup-select-label),
+  .conversation-heading-start :deep(.long-conversation-role) {
+    display: none;
+  }
+  .conversation-header-actions :deep(.header-text-button),
+  .conversation-header-actions
+    :deep(.popup-select.is-menu .popup-select-trigger) {
+    justify-content: center;
+    width: 30px;
+    padding-inline: 0;
+  }
 }
 
 .webnovel-starter-empty {

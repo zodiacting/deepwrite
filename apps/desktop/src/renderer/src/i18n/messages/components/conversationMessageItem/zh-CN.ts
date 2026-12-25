@@ -1,4 +1,9 @@
 export default {
+  transferredTask: "转入的创作任务",
+  draftingNow: "正文 · 正在执笔",
+  planningNow: "规划 · 正在梳理",
+  drafting: "由正文执笔",
+  planning: "由规划梳理",
   replyCopied: "已复制回复",
   messageCopied: "已复制消息",
   copyFailedTryAgainLater: "复制失败，请稍后重试。",

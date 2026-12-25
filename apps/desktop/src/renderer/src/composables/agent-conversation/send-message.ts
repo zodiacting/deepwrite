@@ -16,6 +16,8 @@ import type {
 import type { WorkspaceDocument } from "../../types/workspace";
 import { conversationPromptError } from "../../utils/conversationPromptBudget";
 import { workspaceWebSearchPromptFields } from "./web-search";
+import { writingHandoff } from "../../utils/writingHandoff";
+import { lastWritingExchange } from "./writing-record";
 import { buildConversationRestore } from "./history";
 import {
   cancelContextCompaction,
@@ -168,10 +170,16 @@ export async function sendMessage(
     );
     return;
   }
+  const writingHandoffHistory = chatTask
+    ? []
+    : lastWritingExchange(priorMessages);
+  const previousReply = priorMessages.at(-1);
   const sendEpoch = ctx.epoch;
   const sendSessionId = ctx.sessionId.value;
   const replaceConversationHistory = Boolean(
     preparedRewrite ||
+    (previousReply &&
+      (previousReply.writingRecord || writingHandoff(previousReply))) ||
     ctx.sessionsRequiringHistoryReplacement.has(sendSessionId)
   );
   const attemptId = ++ctx.attemptSequence;
@@ -326,6 +334,7 @@ export async function sendMessage(
       conversationRole: ctx.conversationRole.value,
       message: content,
       history: conversationRestore.history,
+      writingHandoffHistory,
       ...(conversationRestore.checkpoint
         ? { checkpoint: conversationRestore.checkpoint }
         : {}),

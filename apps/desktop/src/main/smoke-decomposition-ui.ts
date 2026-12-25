@@ -165,8 +165,16 @@ export async function runDecompositionUiSmoke(window: BrowserWindow) {
     adaptationReopen = await window.webContents.executeJavaScript(
       `(${scriptAdaptationWritingUiSmoke.toString()})(${JSON.stringify({ sourceBookId, scriptBookId: target.scriptBookId, sectionId: (adaptationWriting as { sectionId: string }).sectionId })})`
     );
+    await new Promise<void>((resolve) => {
+      window.webContents.once("did-finish-load", resolve);
+      window.reload();
+    });
+    const records = await window.webContents.executeJavaScript(
+      `(${scriptAdaptationWritingUiSmoke.toString()})(${JSON.stringify({ sourceBookId, scriptBookId: target.scriptBookId, sectionId: (adaptationWriting as { sectionId: string }).sectionId, phase: "records" })})`
+    );
+    adaptationReopen = { ...(adaptationReopen as object), ...records };
     if (
-      provider.requests() !== 18 ||
+      provider.requests() !== 23 ||
       !provider.stateDrafts() ||
       provider.failures().length
     )
@@ -184,20 +192,22 @@ export async function runDecompositionUiSmoke(window: BrowserWindow) {
     );
     const entryBooks = await window.webContents.executeJavaScript(`(async()=>{
       const api=window.maomaoxiezuo;
+      const novel=await api.long.create({title:"融梗成书入口样书",genre:"其他"});
       const short=await api.catalog.createShortBook({title:"短篇入口样书",genre:"其他"});
       const script=await api.catalog.createScriptBook({title:"原创剧本入口样书",genre:"其他"});
       const {settings}=await api.generalSettings.list();
       await api.generalSettings.save({...settings,moreFeatures:settings.moreFeatures.map(item=>item.id==="long-book-decomposition"?{...item,visible:false}:item)});
-      return {short:short.id,script:script.id};
+      return {novel:novel.book.id,short:short.id,script:script.id};
     })()`);
     await new Promise<void>((resolve) => {
       window.webContents.once("did-finish-load", resolve);
       window.reload();
     });
     writingEntries = await window.webContents.executeJavaScript(
-      `(${writingEntrySmoke.toString()})(${JSON.stringify({...entryBooks, reference: target.scriptBookId})})`
+      `(${writingEntrySmoke.toString()})(${JSON.stringify({ ...entryBooks, reference: target.scriptBookId })})`
     );
-    if (provider.requests() !== 18)
+    // Only the author's explicit send of the edited novel plan may add a turn.
+    if (provider.requests() !== 24 || provider.failures().length)
       throw new Error(
         "Opening a toolbar action dispatched an unrequested model turn"
       );

@@ -79,10 +79,11 @@ const fusion = useBookPlotFusion(() => props.book);
 const { state, nodes, selectedNodeId, selectedNode, selectedBlock, loading } =
   fusion;
 const { body, grid, widths, collapsed, resizeShelf, resizeTree } =
-  useFusionColumns(() =>
-    props.treeVisit?.bookId === props.book.projectId
-      ? props.treeVisit
-      : undefined,
+  useFusionColumns(
+    () =>
+      props.treeVisit?.bookId === props.book.projectId
+        ? props.treeVisit
+        : undefined,
     () => !!props.editorOpen
   );
 const treeOnly = computed(
@@ -462,6 +463,7 @@ async function migrateLegacySession(sessionId: string) {
       >
         <div class="fusion-conversation-tools">
           <PlotFusionQuickActions
+            :project-type="book.projectType"
             :state="state"
             @prompt="handleWorkflowAction"
           />

@@ -2,8 +2,11 @@
 import { outlineRows } from "./plotFusionTree";
 import PopupSelect from "../../components/PopupSelect.vue";
 import { computed } from "vue";
-import type { BookPlotFusionState } from "@maomaoxiezuo/contracts/renderer";
-import type { LongConversationRole } from "@maomaoxiezuo/contracts";
+import type {
+  BookPlotFusionBookRef,
+  BookPlotFusionState,
+  LongConversationRole
+} from "@maomaoxiezuo/contracts/renderer";
 import { createScopedTranslator } from "../../i18n";
 
 export interface PlotFusionWorkflowAction {
@@ -14,8 +17,12 @@ export interface PlotFusionWorkflowAction {
 }
 
 const t = createScopedTranslator("components.bookPlotFusion");
-const props = defineProps<{ state: BookPlotFusionState | null }>();
+const props = defineProps<{
+  projectType: BookPlotFusionBookRef["projectType"];
+  state: BookPlotFusionState | null;
+}>();
 const emit = defineEmits<{ prompt: [action: PlotFusionWorkflowAction] }>();
+const isNovel = computed(() => props.projectType === "long");
 // A planning link is a navigation hint, not proof the scene has been written.
 // Never infer a chapter number or a timeline from the last linked node.
 const continuation = computed(() => {
@@ -53,20 +60,38 @@ const continuation = computed(() => {
     names: names + (unlinked.length > 6 ? " …" : "")
   };
 });
-const actions = computed<
-  Array<PlotFusionWorkflowAction & { label: string; key: string }>
->(() => [
+interface QuickAction extends PlotFusionWorkflowAction {
+  label: string;
+  key: string;
+  primary?: boolean;
+  hint?: string;
+}
+const actions = computed<QuickAction[]>(() => [
+  ...(isNovel.value
+    ? [
+        {
+          key: "quickBookPlan",
+          label: t("quickBookPlan"),
+          hint: t("bookPlanHint"),
+          prompt: t("promptBookPlan"),
+          role: "planning" as const,
+          fullTree: true,
+          primary: true
+        }
+      ]
+    : []),
   {
     label: continuation.value
       ? t("quickContinue", { count: continuation.value.ids.length })
-      : t("quickOutline"),
+      : t(isNovel.value ? "quickNovelOutline" : "quickOutline"),
     key: "quickOutline",
+    primary: true,
     prompt: continuation.value
       ? t("promptContinue", {
           count: continuation.value.ids.length,
           events: continuation.value.names
         })
-      : t("promptOutline"),
+      : t(isNovel.value ? "promptNovelOutline" : "promptOutline"),
     role: "planning",
     fullTree: !continuation.value,
     ...(continuation.value ? { focusedNodeIds: continuation.value.ids } : {})
@@ -108,14 +133,16 @@ const actions = computed<
   }
 ]);
 const more = computed(() =>
-  actions.value.slice(1).map(({ label, prompt }) => ({ label, value: prompt }))
+  actions.value
+    .filter((action) => !action.primary)
+    .map(({ label, key }) => ({ label, value: key }))
 );
 const hasTree = computed(() =>
   Boolean(props.state?.tree.some((node) => node.enabled))
 );
-function activate(prompt: string) {
+function activate(key: string) {
   if (!hasTree.value) return;
-  const action = actions.value.find((candidate) => candidate.prompt === prompt);
+  const action = actions.value.find((candidate) => candidate.key === key);
   if (action) emit("prompt", action);
 }
 </script>
@@ -126,9 +153,11 @@ function activate(prompt: string) {
       <button
         v-for="action in actions"
         :key="action.key"
+        :class="{ 'is-primary-action': action.primary }"
+        :title="action.hint"
         type="button"
         :disabled="!hasTree"
-        @click="activate(action.prompt)"
+        @click="activate(action.key)"
       >
         {{ action.label }}
       </button>
@@ -144,7 +173,7 @@ function activate(prompt: string) {
       />
     </div>
     <p v-if="!hasTree" class="fusion-quick-action-guidance">
-      {{ t("quickActionsEmptyGuide") }}
+      {{ t(isNovel ? "bookPlanEmptyGuide" : "quickActionsEmptyGuide") }}
     </p>
   </div>
 </template>

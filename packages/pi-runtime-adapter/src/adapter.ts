@@ -29,10 +29,8 @@ import type {
 } from "./runtime-types";
 import type { AgentToolExecutionHooks } from "./subagent-runtime";
 import { AgentUserInputBroker } from "./user-input-broker";
-import {
-  planWorkspaceRun,
-  type WorkspaceRunPlanOptions
-} from "./workspace-run-plan";
+import type { WorkspaceRunPlanOptions } from "./workspace-run-plan";
+import { runWritingWorkspace } from "./writing-handoff-run";
 
 export class PiAgentRuntimeAdapter implements AgentRuntime {
   private readonly conversationAgents = new Map<string, Agent>();
@@ -159,11 +157,10 @@ export class PiAgentRuntimeAdapter implements AgentRuntime {
 
   /** Runs a creation-space or library agent from a `session.prompt` request. */
   async *start(input: AgentRunInput): AsyncIterable<AgentRuntimeEvent> {
-    yield* this.kernel.run(
-      planWorkspaceRun(
-        { ...input, antiAiMode: this.antiAiMode },
-        this.workspacePlanOptions
-      )
+    yield* runWritingWorkspace(
+      this.kernel,
+      { ...input, antiAiMode: this.antiAiMode },
+      this.workspacePlanOptions
     );
   }
 

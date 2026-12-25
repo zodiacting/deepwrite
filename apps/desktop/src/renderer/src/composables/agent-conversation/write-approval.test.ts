@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref, shallowRef } from "vue";
-import type {
-  AgentUserInputRequestedPayload,
-  AgentWriteApprovalResponse
+import {
+  WRITE_APPROVAL_QUESTION_ID,
+  type AgentUserInputRequestedPayload,
+  type AgentWriteApprovalResponse
 } from "@maomaoxiezuo/contracts";
 import type { AgentEditProposal, ChatMessage } from "../../types/conversation";
 import type { AgentUserInputController } from "./user-input";
@@ -154,6 +155,56 @@ describe("write approval watcher", () => {
     expect(submit).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(submit.mock.calls[0]![1]).toEqual({ items: [] });
+    watcher.stop();
+  });
+
+  it("rejects pending proposals and resumes with the user's revision instructions", async () => {
+    const { watcher, submit, update } = setup([
+      proposal("a", "call_1"),
+      proposal("b", "call_2")
+    ]);
+    const accepted = await watcher.requestChanges(
+      "把两项都改得更具体。",
+      async (items) => {
+        expect(items.map((item) => item.target)).toEqual([
+          { kind: "edit-proposal", runId: "run", proposalId: "a" },
+          { kind: "edit-proposal", runId: "run", proposalId: "b" }
+        ]);
+        for (const item of items) {
+          if (item.target?.kind !== "edit-proposal") return false;
+          update(item.target.proposalId, { status: "rejected" });
+        }
+        await nextTick();
+        return true;
+      }
+    );
+
+    expect(accepted).toBe(true);
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit.mock.calls[0]?.[0]).toEqual([
+      { id: WRITE_APPROVAL_QUESTION_ID, text: "把两项都改得更具体。" }
+    ]);
+    expect(submit.mock.calls[0]?.[1]?.items.map((item) => item.status)).toEqual(
+      ["rejected", "rejected"]
+    );
+    watcher.stop();
+  });
+
+  it("does not resume when a revision cannot settle every pending proposal", async () => {
+    const { watcher, submit, update } = setup([
+      proposal("a", "call_1"),
+      proposal("b", "call_2")
+    ]);
+    const accepted = await watcher.requestChanges("请重写。", async (items) => {
+      const first = items[0];
+      if (first?.target?.kind === "edit-proposal")
+        update(first.target.proposalId, { status: "rejected" });
+      await nextTick();
+      return false;
+    });
+
+    expect(accepted).toBe(false);
+    expect(submit).not.toHaveBeenCalled();
     watcher.stop();
   });
 

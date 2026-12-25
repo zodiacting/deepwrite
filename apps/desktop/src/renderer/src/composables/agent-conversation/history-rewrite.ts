@@ -28,6 +28,7 @@ export function prepareConversationMessageRewrite(
     targetIndex < 0 ||
     !target ||
     target.role !== "user" ||
+    target.writingRecord ||
     target.status === "streaming" ||
     target.attachments?.length ||
     !content ||

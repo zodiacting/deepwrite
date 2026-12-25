@@ -147,8 +147,10 @@ export default {
     noText: "No text"
   },
   longConversationCoordinator: {
-    workflowModelRequired: "Refresh cloud models in Settings and select an available model.",
-    workflowCardRequired: "Save and confirm a valid card for an unwritten chapter first.",
+    workflowModelRequired:
+      "Refresh cloud models in Settings and select an available model.",
+    workflowCardRequired:
+      "Save and confirm a valid card for an unwritten chapter first.",
     workflowDraftOccupied:
       "Your unsent draft was preserved. Finish it before selecting the task again.",
     workflowSourceChanged:
@@ -319,6 +321,17 @@ export default {
     queueIsFull: "Up to {count} queued messages."
   },
   history: {
+    sentToDrafting:
+      "Sent to Manuscript. Hand further drafting back to Manuscript. Check the work for saved text.",
+    sentToPlanning:
+      "Sent to Planning. Hand further planning back to Planning. Discussion is not settled fact.",
+    checkSavedWork:
+      "A prior candidate may not have been saved. Read the current work to verify.",
+    archiveFailed:
+      "Could not add this record to the other tab. The result is still in this conversation.",
+    savedAtTime: "Accepted at the time",
+    notAdopted: "Declined draft",
+    candidateOnly: "Candidate draft",
     historicalAttachmentNoteOnlyAttachmentNamesWereRestoredOriginal:
       "{content}\n\n[Historical attachment note] {map}. Only attachment names were restored. Original attachments were not saved in the conversation history. Ask the user to upload them again when checking or citing original text or images.",
     steeringNotes: "{content}\n\n[Added during the reply]\n{notes}",
@@ -440,6 +453,12 @@ export default {
   userInput: {
     theUserResponseResultDoesNotMatchTheCurrent:
       "The user response result does not match the current request.",
+    writeApprovalRevisionRequestNoLongerMatches:
+      "This approval request has changed. Review the current pending changes and try again.",
+    writeApprovalRevisionFeedbackRequired:
+      "Enter revision instructions of up to 4,000 characters.",
+    writeApprovalRevisionCouldNotBeCompleted:
+      "The revision request could not be submitted. The agent remains paused; review the proposal states and try again.",
     couldNotSubmitTheUserResponse: "Could not submit the user response."
   },
   idleTimeout: {

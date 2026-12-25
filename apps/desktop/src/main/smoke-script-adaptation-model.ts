@@ -64,8 +64,29 @@ export async function createScriptAdaptationSmokeModel() {
         throw new Error(
           "Polish must send the selection instead of the composer draft"
         );
+      const bridge =
+        step === 19
+          ? "handoff_to_drafting"
+          : step === 20
+            ? "create"
+            : step === 22
+              ? "handoff_to_planning"
+              : undefined;
+      if (
+        [20, 23].includes(step) &&
+        (body.tools?.some((item) =>
+          item.function.name.startsWith("handoff_to_")
+        ) ||
+          raw.includes("输入框不发送") ||
+          raw.includes("留在正文输入框") ||
+          !raw.includes("交接备注"))
+      )
+        throw new Error(`Cross-role context escaped at ${step}`);
+      if (step === 23 && raw.includes("三集候选对白"))
+        throw new Error("Declined manuscript entered planning");
       const tool =
-        step === 2 || step === 5 || step === 6
+        bridge ??
+        (step === 2 || step === 5 || step === 6
           ? "open_adaptation_workspace"
           : step === 3 || step === 7
             ? "read_adaptation_source"
@@ -75,58 +96,90 @@ export async function createScriptAdaptationSmokeModel() {
                 ? "read"
                 : [11, 14, 17].includes(step)
                   ? "edit"
-                  : undefined;
+                  : undefined);
       if (tool && !body.tools?.some((item) => item.function.name === tool))
-        throw new Error(`Missing actual tool at step ${step}: ${tool}`);
-      if (step > 18) throw new Error("Unexpected model call after handoff.");
+        throw new Error(
+          `Missing actual tool at step ${step}: ${tool}; offered ${body.tools?.map((item) => item.function.name).join(",")}`
+        );
+      if (
+        step === 24 &&
+        (!raw.includes("融梗成书方案") ||
+          !raw.includes("先聊这两件事。") ||
+          !raw.includes("甲书原文：去客栈讨债。") ||
+          !raw.includes("乙书原文：找失踪的伙计。") ||
+          !raw.includes("来源角色：主书") ||
+          !raw.includes("来源角色：配书") ||
+          raw.includes("保留我的正文草稿"))
+      )
+        throw new Error(
+          "The edited novel plan did not carry exactly the intended context"
+        );
+      if (step > 24) throw new Error("Unexpected model call after handoff.");
       const args =
-        step === 6
-          ? {
-              reason: "作者已要求开写第一集",
-              writing_task:
-                "按已确认方案和原著写第一集《雨夜铜铃》，生成提案供我审阅。"
-            }
-          : tool === "open_adaptation_workspace"
-            ? { reason: "进入关联剧本，等待作者命令" }
-            : step === 7
+        step === 19
+          ? { task: "根据铜铃线索写三集剧本正文，交作者看草稿。" }
+          : step === 22
+            ? { task: "仅讨论来客的动机，不执笔。" }
+            : step === 20
               ? {
-                  mode: "read",
-                  id: sourceFileId,
-                  offset: 0,
-                  max_characters: 12000
+                  kind: "draft_section",
+                  items: [2, 3, 4].map((n) => ({
+                    title: `第${n}集 雨夜续篇`,
+                    content: `${n}-1 内景 客栈 夜\n来客：三集候选对白${n}。`
+                  })),
+                  summary: "三集候选"
                 }
-              : tool === "read_adaptation_source"
-                ? { mode: "plan", offset: 0, max_characters: 12000 }
-                : tool === "create"
-                  ? {
-                      kind: "draft_section",
-                      meta: { title: "第1集 雨夜铜铃" },
-                      content:
-                        "1-1 外景 雨巷 夜\n△铜铃响了一声。\n少女：你终于回来了。",
-                      summary: "第一集完整候选稿"
-                    }
-                  : tool === "read"
-                    ? { kind: "draft_section", id: sectionId, document: "body" }
-                    : {
-                        kind: "draft_section",
-                        id: sectionId,
-                        document: "body",
-                        replacements: [
-                          {
-                            original_text:
-                              step === 17
-                                ? "少女：你终于回来了。\n△她把铜铃藏进袖口。"
-                                : "少女：你终于回来了。",
-                            new_text:
-                              step === 11
-                                ? "少女：这一稿应被拒绝。"
-                                : step === 14
-                                  ? "少女：你终于回来了。\n△她握紧铜铃。"
-                                  : "少女：你终于回来了。\n△她把铜铃藏进袖口。\n来客：我没有忘记约定。"
+              : step === 6
+                ? {
+                    reason: "作者已要求开写第一集",
+                    writing_task:
+                      "按已确认方案和原著写第一集《雨夜铜铃》，生成提案供我审阅。"
+                  }
+                : tool === "open_adaptation_workspace"
+                  ? { reason: "进入关联剧本，等待作者命令" }
+                  : step === 7
+                    ? {
+                        mode: "read",
+                        id: sourceFileId,
+                        offset: 0,
+                        max_characters: 12000
+                      }
+                    : tool === "read_adaptation_source"
+                      ? { mode: "plan", offset: 0, max_characters: 12000 }
+                      : tool === "create"
+                        ? {
+                            kind: "draft_section",
+                            meta: { title: "第1集 雨夜铜铃" },
+                            content:
+                              "1-1 外景 雨巷 夜\n△铜铃响了一声。\n少女：你终于回来了。",
+                            summary: "第一集完整候选稿"
                           }
-                        ],
-                        summary: "按作者反馈修改第一集"
-                      };
+                        : tool === "read"
+                          ? {
+                              kind: "draft_section",
+                              id: sectionId,
+                              document: "body"
+                            }
+                          : {
+                              kind: "draft_section",
+                              id: sectionId,
+                              document: "body",
+                              replacements: [
+                                {
+                                  original_text:
+                                    step === 17
+                                      ? "少女：你终于回来了。\n△她把铜铃藏进袖口。"
+                                      : "少女：你终于回来了。",
+                                  new_text:
+                                    step === 11
+                                      ? "少女：这一稿应被拒绝。"
+                                      : step === 14
+                                        ? "少女：你终于回来了。\n△她握紧铜铃。"
+                                        : "少女：你终于回来了。\n△她把铜铃藏进袖口。\n来客：我没有忘记约定。"
+                                }
+                              ],
+                              summary: "按作者反馈修改第一集"
+                            };
       const delta = tool
         ? {
             tool_calls: [
@@ -143,9 +196,15 @@ export async function createScriptAdaptationSmokeModel() {
           }
         : {
             content:
-              step === 1
-                ? "已确认规划：保留原著铜铃对白，第1集从雨夜开场。"
-                : "已查阅原书讨论，等待作者命令。"
+              step === 21
+                ? "三集提案已拒绝，未写入。"
+                : step === 23
+                  ? "来客的动机是找回姐姐留下的铜铃。"
+                  : step === 1
+                    ? "已确认规划：保留原著铜铃对白，第1集从雨夜开场。"
+                    : step === 24
+                      ? "成书方案草稿：讨债时发现欠条上有失踪伙计的签名。"
+                      : "已查阅原书讨论，等待作者命令。"
           };
       response.writeHead(200, { "content-type": "text/event-stream" });
       response.end(

@@ -28,6 +28,7 @@ export interface RunContextManagerOptions {
   model: Model<Api>;
   summaryModel: SummaryModel;
   runId: string;
+  turnNamespace?: string;
   sessionId: string;
   messageId: string;
   runtime: AgentRuntimeRef;
@@ -211,7 +212,7 @@ export class CompactionExecutor {
     const normalized = normalizeUsage(usage);
     if (!normalized) return;
     const { runId, sessionId, messageId } = this.options;
-    const turnId = `${runId}:compaction:${++this.sequence}`;
+    const turnId = `${this.options.turnNamespace ?? runId}:compaction:${++this.sequence}`;
     this.options.emit({
       type: "agent.usage_observed",
       runId,

@@ -26,6 +26,8 @@ export interface BookPlotFusionPromptPlan {
 
 export interface PrepareBookPlotFusionPromptInput {
   sessionId: string;
+  replaceHistory?: boolean;
+  prepareHandoff?: boolean;
   workspaceContext?: WorkspaceContext | undefined;
   budgetTokens: number;
   coreRequest(command: CommandEnvelope): Promise<CommandResult>;
@@ -174,7 +176,8 @@ export async function prepareBookPlotFusionPrompt(
     ...(target.focusedNodeIds ? { focusedNodeIds: target.focusedNodeIds } : {}),
     fusionView: target.fusionView,
     budgetTokens: input.budgetTokens,
-    ...(sessionPrefixStates.has(input.sessionId)
+    prepareHandoff: input.prepareHandoff === true,
+    ...(!input.replaceHistory && sessionPrefixStates.has(input.sessionId)
       ? { previous: sessionPrefixStates.get(input.sessionId)! }
       : {}),
     previewBlock: input.previewBlock

@@ -298,14 +298,20 @@ child.on("close", async (code) => {
           true ||
         summary.decompositionUi?.adaptationWriting?.creationReviewed !== true ||
         summary.decompositionUi?.adaptationWriting?.polishKeptDraft !== true ||
-        summary.decompositionUi?.adaptationWriting?.editorSelectionReturned !== true ||
-        summary.decompositionUi?.adaptationWriting?.editedDraftAdopted !== true ||
-        summary.decompositionUi?.adaptationWriting?.inDraftingConversation !== true ||
+        summary.decompositionUi?.adaptationWriting?.editorSelectionReturned !==
+          true ||
+        summary.decompositionUi?.adaptationWriting?.editedDraftAdopted !==
+          true ||
+        summary.decompositionUi?.adaptationWriting?.inDraftingConversation !==
+          true ||
         summary.decompositionUi?.adaptationWriting?.rejectionPreserved !==
           true ||
         summary.decompositionUi?.adaptationWriting?.editSaved !== true ||
         summary.decompositionUi?.adaptationReopen?.reopenedAndContinued !==
           true ||
+        summary.decompositionUi?.adaptationReopen?.twoWayWritingHandoff !==
+          true ||
+        summary.decompositionUi?.adaptationReopen?.recordsRestored !== true ||
         summary.decompositionUi?.adaptationReopen?.originalPreserved !== true ||
         summary.decompositionUi?.writingEntries?.short !== true ||
         summary.decompositionUi?.writingEntries?.originalScreenplay !== true ||
@@ -315,7 +321,10 @@ child.on("close", async (code) => {
         summary.decompositionUi?.writingEntries?.originalEventSaved !== true ||
         summary.decompositionUi?.writingEntries?.distinctDividers !== true ||
         summary.decompositionUi?.writingEntries?.linkedEpisodeOpened !== true ||
-        summary.decompositionUi?.writingEntries?.returns !== 5 ||
+        summary.decompositionUi?.writingEntries?.novelPlanSources !== 2 ||
+        summary.decompositionUi?.writingEntries?.novelContinuationEvents !==
+          1 ||
+        summary.decompositionUi?.writingEntries?.returns !== 7 ||
         summary.decompositionUi?.writingEntries?.roleDraftsRestored !== true ||
         summary.decompositionUi?.writingEntries?.scopedDraftReturned !== true ||
         summary.decompositionUi?.writingEntries?.continuationDraft !== 3 ||

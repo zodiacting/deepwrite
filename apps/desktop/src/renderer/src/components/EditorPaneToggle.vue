@@ -17,6 +17,8 @@ const emit = defineEmits<{ collapse: []; toggleRight: [] }>();
     class="icon-button editor-pane-toggle"
     type="button"
     :aria-label="t('collapseTextPane')"
+    :title="t('collapseTextPane')"
+    :aria-expanded="!rightPaneCollapsed"
     @click="emit('collapse')"
   >
     <AppIcon name="panel-right" :size="18" />
@@ -26,6 +28,8 @@ const emit = defineEmits<{ collapse: []; toggleRight: [] }>();
     class="icon-button editor-pane-toggle"
     type="button"
     :aria-label="t('expandAgentPane')"
+    :title="t('expandAgentPane')"
+    :aria-expanded="!rightPaneCollapsed"
     @click="emit('toggleRight')"
   >
     <AppIcon name="panel-right" :size="18" />

@@ -1,4 +1,9 @@
 export default {
+  transferredTask: "Transferred writing task",
+  draftingNow: "Manuscript · Drafting",
+  planningNow: "Planning · Working",
+  drafting: "Handled by Manuscript",
+  planning: "Handled by Planning",
   replyCopied: "Reply copied",
   messageCopied: "Message copied",
   copyFailedTryAgainLater: "Copy failed. Try again later.",

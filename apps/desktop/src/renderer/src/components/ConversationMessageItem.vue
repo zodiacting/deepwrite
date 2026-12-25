@@ -10,6 +10,7 @@ import type {
   ChatMessage,
   ConversationMessageRewriteRequest
 } from "../types/conversation";
+import { writingHandoff } from "../utils/writingHandoff";
 import { uiMessage } from "../ui-feedback";
 import {
   approvalItemsForMessage,
@@ -75,6 +76,24 @@ const hasApprovalCards = computed(
     props.message.status !== "streaming" &&
     approvalItems.value.length > 0
 );
+const transferLabel = computed(() => {
+  if (props.message.writingRecord === "task") return t("transferredTask");
+  const role = writingHandoff(props.message)?.role;
+  if (
+    !role ||
+    props.message.status === "stopped" ||
+    props.message.status === "error"
+  )
+    return "";
+  const streaming = props.message.status === "streaming";
+  return role === "drafting"
+    ? streaming
+      ? t("draftingNow")
+      : t("drafting")
+    : streaming
+      ? t("planningNow")
+      : t("planning");
+});
 const copied = ref(false);
 let copiedTimer: number | undefined;
 
@@ -119,6 +138,9 @@ onBeforeUnmount(() => {
     :class="[`is-${message.role}`, { 'is-editing': editing }]"
   >
     <div class="message-body">
+      <div v-if="transferLabel" class="writing-transfer" role="status">
+        {{ transferLabel }}
+      </div>
       <ConversationProcessingTimeline
         v-if="message.role === 'assistant'"
         :message="message"
@@ -215,7 +237,7 @@ onBeforeUnmount(() => {
           formatTime(message.createdAt)
         }}</span>
         <button
-          v-if="message.role === 'user' && editable"
+          v-if="message.role === 'user' && editable && !message.writingRecord"
           type="button"
           :aria-label="t('editAndResend')"
           @click="requestEdit"
@@ -259,6 +281,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.writing-transfer {
+  color: var(--text-secondary);
+  font-size: 0.857143rem;
+  line-height: 1.6;
+  margin-bottom: 4px;
+}
+
 .message.is-user.is-editing .message-body {
   width: 100%;
   max-width: 100%;

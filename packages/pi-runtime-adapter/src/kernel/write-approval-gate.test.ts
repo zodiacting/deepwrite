@@ -169,16 +169,11 @@ describe("write approval gate", () => {
             sessionId: "session",
             runId: "run",
             requestId: event.payload.requestId,
-            answers: [{ id: WRITE_APPROVAL_QUESTION_ID, text: "settled" }],
+            answers: [
+              { id: WRITE_APPROVAL_QUESTION_ID, text: "把性格改得更克制。" }
+            ],
             writeApproval: {
-              items: [
-                {
-                  title: "人物设计",
-                  status: "saved",
-                  edited: true,
-                  editedText: "林岚，二十八岁。"
-                }
-              ]
+              items: [{ title: "人物设计", status: "rejected" }]
             }
           })
         );
@@ -209,8 +204,9 @@ describe("write approval gate", () => {
     const outcome = seen[0]!.find((text) =>
       text.startsWith(WRITE_APPROVAL_RESULTS_HEADING)
     );
-    expect(outcome).toContain("用户修改后保存");
-    expect(outcome).toContain("林岚，二十八岁。");
+    expect(outcome).toContain("用户已拒绝，未写入");
+    expect(outcome).toContain("把性格改得更克制。");
+    expect(outcome).toContain("用户已明确要求修改被拒绝的提案");
     expect(events.at(-1)?.type).toBe("agent.completed");
   });
 

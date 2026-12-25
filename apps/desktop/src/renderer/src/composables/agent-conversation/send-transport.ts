@@ -16,6 +16,7 @@ export interface ConversationTurn {
   conversationRole?: LongConversationRole;
   message: string;
   history: SessionConversationHistoryMessage[];
+  writingHandoffHistory?: SessionConversationHistoryMessage[];
   /** Summary of the turns older than `history`, if any. */
   checkpoint?: ConversationCheckpoint;
   /** Compact the context before the reply. */
@@ -33,6 +34,7 @@ type WorkspaceTurnFields = Omit<
   | "sessionId"
   | "message"
   | "conversationHistory"
+  | "writingHandoffHistory"
   | "conversationHistoryMode"
   | "conversationCheckpoint"
   | "contextCompaction"
@@ -77,6 +79,11 @@ export function submitConversationTurn(
     sessionId: turn.sessionId,
     message: turn.message,
     ...(turn.history.length ? { conversationHistory: turn.history } : {}),
+    ...(turn.writingHandoffHistory?.length &&
+    (turn.conversationRole === "planning" ||
+      turn.conversationRole === "drafting")
+      ? { writingHandoffHistory: turn.writingHandoffHistory }
+      : {}),
     ...(turn.replaceHistory
       ? { conversationHistoryMode: "replace" as const }
       : {}),

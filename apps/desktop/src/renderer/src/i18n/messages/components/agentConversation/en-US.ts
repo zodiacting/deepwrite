@@ -10,7 +10,7 @@ export default {
   review: "Review / Quality",
   openDrafting: "Chapter cards saved · Open drafting",
   conversationAreas: "Switch conversation area",
-  conversationModeLabel: "WORK MODE",
+  conversationModeLabel: "HISTORY",
   planningArea: "Planning",
   draftingArea: "Drafting",
   planningAreaHint: "Outline · Characters · Chapter plans",
@@ -25,5 +25,6 @@ export default {
   collapseAgentActivityList: "Collapse agent activity list",
   newConversation: "New conversation",
   expandTextPane: "Expand text pane",
+  expandAgentPane: "Expand agent pane",
   collapseAgentPane: "Collapse agent pane"
 };

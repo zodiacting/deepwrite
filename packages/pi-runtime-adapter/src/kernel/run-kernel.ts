@@ -90,6 +90,7 @@ export class AgentRunKernel {
       : deadlineController.signal;
     const runtime = this.options.describe(target.runtimeConfig);
     const messageId = `${target.runId}_assistant`;
+    const turnNamespace = plan.turnNamespace ?? target.runId;
     const reusableConversationAgent = this.options.agents.select(plan);
     const lifecycle = new RunLifecycle();
     let userInputRequestSequence = 0;
@@ -109,7 +110,7 @@ export class AgentRunKernel {
       lifecycle.pauseDeadline();
       try {
         return await userInputTurns.run(async () => {
-          const requestId = `${target.runId}:user-input:${++userInputRequestSequence}`;
+          const requestId = `${turnNamespace}:user-input:${++userInputRequestSequence}`;
           const response = userInputBroker.wait(
             {
               sessionId: target.sessionId,
@@ -410,7 +411,7 @@ export class AgentRunKernel {
           event,
           eventSource,
           runtime,
-          messageId,
+          `${turnNamespace}_assistant`,
           assistantTurnIndex
         )
       );
@@ -522,6 +523,7 @@ export class AgentRunKernel {
           sessionId: target.sessionId,
           messageId,
           runtime,
+          turnNamespace,
           fixedTokens: estimateRunFixedTokens(systemPrompt, tools),
           signal: lifecycle.signal,
           emit: (event) => emit(event),
@@ -630,7 +632,7 @@ export class AgentRunKernel {
       await runAgentWithTurnRetries({
         agent,
         initialPrompt: runtimeUserMessage,
-        runId: target.runId,
+        runId: turnNamespace,
         rejectEmptyResponse: () => !resultDelivered && !outputGuard,
         signal: retryWaitController.signal,
         ...(this.options.retryPolicy

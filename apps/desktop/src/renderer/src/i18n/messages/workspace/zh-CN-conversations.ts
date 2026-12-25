@@ -296,6 +296,15 @@ export default {
     queueIsFull: "最多排队 {count} 条。"
   },
   history: {
+    sentToDrafting:
+      "这次任务已转给正文。继续执笔请再交正文，是否保存以作品为准。",
+    sentToPlanning:
+      "这次任务已转给规划。继续梳理请再交规划，讨论不等于已定事实。",
+    checkSavedWork: "此前有创作记录。不要把候选当成定稿，请读取当前作品核对。",
+    archiveFailed: "未能将本轮记录追加到另一栏。结果仍在当前对话中。",
+    savedAtTime: "当时已采纳",
+    notAdopted: "未采纳的草稿",
+    candidateOnly: "候选草稿",
     historicalAttachmentNoteOnlyAttachmentNamesWereRestoredOriginal:
       "{content}\n\n【历史附件说明】{map}。本条只恢复了附件名称，原始附件未在会话记录中保存；需要核对或引用原文、图片时，请用户重新上传。",
     steeringNotes: "{content}\n\n【运行中补充】\n{notes}",
@@ -411,6 +420,11 @@ export default {
   userInput: {
     theUserResponseResultDoesNotMatchTheCurrent:
       "用户回答结果与当前请求不一致。",
+    writeApprovalRevisionRequestNoLongerMatches:
+      "这条审批请求已变化，请检查当前待审批内容后重试。",
+    writeApprovalRevisionFeedbackRequired: "请填写不超过 4000 字的修改意见。",
+    writeApprovalRevisionCouldNotBeCompleted:
+      "修改请求未能提交，智能体仍保持暂停；请检查提案状态后重试。",
     couldNotSubmitTheUserResponse: "提交用户回答失败。"
   },
   idleTimeout: {

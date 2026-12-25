@@ -14,6 +14,7 @@ import type {
   AgentApprovalMode,
   EditorTextReference
 } from "../types/conversation";
+import type { WriteApprovalRevisionRequest } from "../composables/agent-conversation/write-approval";
 import type { AgentConversationController } from "../composables/useAgentConversation";
 import { AgentConversation } from "./lazyAppComponents";
 import type { WebnovelPolishRequest } from "../composables/useWebnovelPolishSelection";
@@ -157,6 +158,7 @@ const emit = defineEmits<{
   ];
   selectConversation: [sessionId: string];
   send: [attachments: UserPromptAttachment[]];
+  requestApprovalChanges: [payload: WriteApprovalRevisionRequest];
   stop: [];
   suggestion: [value: string];
   toggleLeft: [];
@@ -272,6 +274,7 @@ async function prepareAdaptationPrompt(
         @new-conversation="emit('newConversation')"
         @select-conversation="emit('selectConversation', $event)"
         @send="emit('send', $event)"
+        @request-approval-changes="emit('requestApprovalChanges', $event)"
         @stop="emit('stop')"
         @suggestion="emit('suggestion', $event)"
         @toggle-right="emit('toggleRight')"
@@ -361,6 +364,7 @@ async function prepareAdaptationPrompt(
       @new-conversation="emit('newConversation')"
       @select-conversation="emit('selectConversation', $event)"
       @send="emit('send', $event)"
+      @request-approval-changes="emit('requestApprovalChanges', $event)"
       @stop="emit('stop')"
       @suggestion="emit('suggestion', $event)"
       @toggle-left="emit('toggleLeft')"

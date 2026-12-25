@@ -70,6 +70,12 @@ export function parseStoredMessage(value: unknown): ChatMessage | undefined {
     createdAt: value.createdAt,
     ...(status ? { status: status === "streaming" ? "stopped" : status } : {})
   };
+  if (
+    value.writingRecord === "task" ||
+    value.writingRecord === "reply" ||
+    value.writingRecord === "proposal"
+  )
+    message.writingRecord = value.writingRecord;
   const runtime = parseStoredRuntime(value.runtime);
   const usage = parseStoredUsage(value.usage);
   if (runtime) message.runtime = runtime;

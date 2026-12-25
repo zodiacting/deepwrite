@@ -1,5 +1,20 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+## 2026-12-25 创作记录：规划与正文按任务交接、原处审稿（v2.3.3 后工作树，未发布）
+
+- **任务与取舍**：按[第 180 题](docs/写作写入审批与轻量化体验-执行规格.md#writing-area-transfer)保留两栏和各自记录，作者不负责手动调度。参考 LangChain JS handoffs / subagents 的选择性传递，复用现有 Pi 工具、角色计划、审稿与历史增量，不增加框架、关键词路由或每轮分类请求。不更换模型、不动拆书、云端资源、正式作品及安装包。
+- **实现**：`writing-handoff-run` 在来源完成后以原始授权重建目标角色；长短篇和剧本保持各自的写入限制，融梗使用当前树及所选参考，仍仅一处审批。`writing-record` 向同书接手栏追加只读任务与结果、保留未发草稿；来源下轮不自动回灌另一栏全文。窄栏保留两栏文字、收起次要动作文字。见 [Web 增量登记](docs/migration/web-migration-checklist.md)。
+- **验证边界**：桌面隔离样书与回环模型实测：原著进入关联剧本、首集审阅手改、重开后在规划栏要求写三集、正文环境提交一张提案、原处拒绝不改目录、正文回看三集、草稿保留、反向讨论动机、重载回看两栏。实际模型是否主动调用工具、语气和连续创作节奏仍须人工判断，不能用模拟模型冒充。
+- **本地证据**：定向 25 文件 266 项通过，含三文体真实 Pi 轮次与技能隔离、停止、旧记录加载失败、手改、审批回执及恢复。隔离 evaluation `electron-smoke.mjs --decomposition-only` 通过，补测 320 / 480 px 头部可见性；`typecheck`、定向 ESLint、`lint:boundary`、`lint:i18n`、普通 `build`、`smoke:renderer` 和 `git diff --check` 通过。审批回执区分明确修改意见与普通确认标记，不能把拒绝自动当作要求再写。
+- **回退**：只撤本次工作区交接、阶段标识、可选载荷、原处标识和归档增量及其回归，不清理已有会话或已采用文件，不撤同期其他审批与布局工作。
+
+## 2026-12-25 长篇智能融梗：从多书剧情树讨论成书方案（v2.3.3 后工作树，未发布）
+
+- **范围与取舍**：依据作者确认的[原生融梗规格 §10](docs/创作空间原生智能融梗-执行规格.md#fusion-continuation)，复用 `PlotFusionQuickActions`、`BookPlotFusionWorkspace` 和长篇规划会话。对照 Vue 组件事件与 MDN 容器查询，沿用已有事件、`PopupSelect` 和 CSS 换行，不另建向导、模型任务或方案库，不改拆书和剧本改编。只增加可编辑的讨论入口，不以点击代替发送或批准。
+- **实现与风险**：长篇对话区保留两个显式入口：全树讨论方案，与直接起纲或按关联续纲。按作品和树版本保留引用。复现了同会话换主书时树已变化但参考语料仍命中旧缓存（`corpusMode=none`）；`main/book-plot-fusion/prefix.ts` 统一两处来源描述，缓存标识包含主配角色。换主书、切原创或分卷角色实际变化后，下次发送可能重建参考材料、增加该次输入量；相同内容继续复用，不另发模型请求。无新存储或 IPC，见 [Web 基线](docs/migration/web-migration-checklist.md)。
+- **证据**：定向 Vitest 23 文件 208 项通过，含主书改选、改回原创及再次发送、空树和停用、两来源全树与续纲范围、旧草稿和树版本防护。隔离 evaluation 构建 `electron-smoke.mjs --decomposition-only`：在新长篇预览两份测试来源，检查 280px 栏的两主动作、更多及范围开关；手改方案消息后误点续纲不覆盖，返回原稿、切换正文与规划后，明确点击发送一次。本地模拟服务核对手改消息、两段原文和主配标记，不含正文栏草稿；仅讨论不改树，续纲聚焦剩余一件。定向 ESLint / Prettier、`typecheck`、`lint:boundary`、`lint:i18n`、恢复普通 `build`、`smoke:renderer`、`git diff --check` 通过。未用真实模型或用户书籍，连贯性与作者实际手感按 §10 人工验收。
+- **回退**：仅反向本轮融梗快捷条、双语资源、来源描述及对应测试差异。无需回写已有作品、剧情树或对话，不覆盖同期对话区布局改动。
+
 ## 2026-12-24 桌面整书拆解：按事件归并、按章节回查（v2.3.2 后工作树，未发布）
 
 - **范围与依据**：同一任务不应在剧情块库显示一件事、到智能融梗又拆回多张章卡。复用下方官方参考库 1.2.5 的 `generate-run-events.mjs` 纯分段能力，移入 `packages/shared/src/event-spans.mjs`；发布器原有默认行为不变。不照搬发布器对单章和长度的偏好作为成品条件，不引入外部模型服务、依赖或人工审批。产品细则与人工验收见[整书拆解计划书 §16.1](docs/长篇整书拆解计划书.md#library-and-decomposition)。
@@ -2353,3 +2368,10 @@ M vitest.config.ts
 - 工作树改动提交为本次发布：长篇拆书事件时间线与段内误切复核、按任务筛选写作技能、创作入口/角色会话/候选审阅/恢复退出保护及相关剧本与剧情树定位。类型检查、Renderer 边界、本地化检查通过；22 个定向测试文件共 381 项通过。
 - 生产构建与 Renderer 预算通过：strict initial 182,695 B raw / 70,149 B gzip；app-ready JS 1,425,953 B raw / 454,383 B gzip；语言数据 948,468 B raw / 287,745 B gzip。安装包内容 458 项审计通过，sourceDigest `0ea79e639012e9b09f036fcdd88c0622baf5f29e333ff80ff8d583f22c5cb345`。
 - Windows x64 NSIS 安装包 108,580,271 B，SHA-256 `32e191ad2fe1d4e43571be3aac9b8d5b77913f18583ec9faafc8c3bcdf3f4158`；安装包、blockmap、latest.yml、releases.json、update.json 已上传 COS，发布工具回读验证通过。macOS cross-build 不等于 Windows 实机安装验证，需人工连续体验 Gate。
+
+
+## 2026-12-25 Windows x64 stable `v2.3.4` 发布记录
+
+- 本次提交包含融梗成书方案、同书规划/正文交接、写入审批期间查看提案并要求 AI 修改，以及会话写作交接。类型检查、Renderer 边界、本地化检查通过；11 个定向测试文件共 121 项通过。
+- 生产构建与 Renderer 预算通过：strict initial 182,695 B raw / 70,148 B gzip；app-ready JS 1,432,223 B raw / 456,207 B gzip；语言数据 953,915 B raw / 289,688 B gzip；合计 2,386,138 B raw。安装包内容 458 项审计通过，sourceDigest `59275563cd524c93476d61cc8ef16f57d6c9b6244fefff78b86afa2d341870f6`。
+- Windows x64 NSIS 安装包 108,590,308 B，SHA-256 `da400b9313cd96a864c696563f2e525932c0b8af31abab834af7a71817b7142f`；安装包、blockmap、latest.yml、releases.json、update.json 已上传 COS，发布工具回读验证通过。macOS cross-build 不等于 Windows 实机安装验证，需人工连续体验 Gate。

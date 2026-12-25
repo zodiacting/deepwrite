@@ -26,6 +26,8 @@ export function useConversationComposer(options: {
   draft: () => string;
   canSend: () => boolean;
   canSendAttachments: () => boolean;
+  /** While a write approval is open, send is a direct revision request. */
+  approvalFeedback?: () => boolean;
   /** While the agent runs, submitting queues the message instead. */
   responding?: () => boolean;
   canQueue?: () => boolean;
@@ -62,16 +64,17 @@ export function useConversationComposer(options: {
       options.pendingAttachments.value.length > 0 ||
       options.editorReferences().length > 0
   );
-  const canSubmit = computed(
-    () =>
-      !options.readingAttachments.value &&
-      (responding()
-        ? (options.canQueue?.() ?? false) && hasContent.value
-        : options.canSend() ||
+  const canSubmit = computed(() => {
+    if (options.readingAttachments.value) return false;
+    if (options.approvalFeedback?.())
+      return options.runtimeAvailable() && options.draft().trim().length > 0;
+    return responding()
+      ? (options.canQueue?.() ?? false) && hasContent.value
+      : options.canSend() ||
           (options.canSendAttachments() &&
             (options.pendingAttachments.value.length > 0 ||
-              options.editorReferences().length > 0)))
-  );
+              options.editorReferences().length > 0));
+  });
 
   const referenceTriggers = computed<readonly ComposerReferenceTrigger[]>(() =>
     options.availableTeamMembers()
@@ -255,6 +258,18 @@ export function useConversationComposer(options: {
           )
         )
     );
+    if (options.approvalFeedback?.() && attachments.length) {
+      uiMessage.warning(
+        createScopedTranslator("components.conversationComposer")(
+          "approvalFeedbackDoesNotSupportAttachments"
+        )
+      );
+      return;
+    }
+    if (options.approvalFeedback?.()) {
+      options.emitSend(attachments);
+      return;
+    }
     if (attachments.length > PROMPT_ATTACHMENT_MAX_ITEMS) {
       uiMessage.warning(
         t("eachMessageCanIncludeUpToAttachmentsOrManuscript", {

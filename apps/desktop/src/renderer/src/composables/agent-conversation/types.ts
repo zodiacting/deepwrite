@@ -10,6 +10,7 @@ import type {
   AgentRuntimeRef,
   AgentUserInputAnswer,
   AgentUserInputRequestedPayload,
+  AgentWriteApprovalResponse,
   AgentTeamRunMode,
   ExtrasChatTask,
   MaomaoxiezuoApi,
@@ -215,7 +216,14 @@ export interface AgentConversationController {
     patch: Partial<AgentEditProposal>
   ): AgentEditProposal | undefined;
   handleEvent(event: SystemEventEnvelope): void;
-  submitUserInput(answers: AgentUserInputAnswer[]): Promise<boolean>;
+  submitUserInput(
+    answers: AgentUserInputAnswer[],
+    writeApproval?: AgentWriteApprovalResponse
+  ): Promise<boolean>;
+  requestWriteApprovalChanges(
+    feedback: string,
+    settlePending: (items: readonly WriteApprovalItem[]) => Promise<boolean>
+  ): Promise<boolean>;
   sendMessage(
     activeDocument: WorkspaceDocument,
     workspaceDocuments?: WorkspaceDocument[],

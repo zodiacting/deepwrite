@@ -1,4 +1,6 @@
 export default {
+  handoffDrafting: "Send to Manuscript",
+  handoffPlanning: "Send to Planning",
   listWritingProjects: "List writing projects",
   viewProjectSummary: "View project summary",
   listMaterialLibraries: "List material libraries",

@@ -67,6 +67,7 @@ export interface AgentRunInput {
   prompt: string;
   conversationRole?: LongConversationRole;
   conversationHistory?: SessionConversationHistoryMessage[];
+  writingHandoffHistory?: SessionConversationHistoryMessage[];
   conversationHistoryMode?: "replace";
   conversationCheckpoint?: ConversationCheckpoint;
   contextCompaction?: ContextCompactionRequest;

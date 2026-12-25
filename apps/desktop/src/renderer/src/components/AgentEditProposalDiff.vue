@@ -10,8 +10,9 @@ withDefaults(
     proposal: Pick<AgentEditProposal, "id" | "hunks" | "truncated">;
     /** Show the hunks directly, for a container that is itself a disclosure. */
     inline?: boolean;
+    expand?: boolean;
   }>(),
-  { inline: false }
+  { inline: false, expand: false }
 );
 
 function diffLineMark(type: "context" | "addition" | "deletion"): string {
@@ -25,7 +26,7 @@ function diffLineMark(type: "context" | "addition" | "deletion"): string {
   <component
     :is="inline ? 'div' : ConversationDetails"
     v-if="proposal.hunks.length"
-    v-bind="inline ? {} : { detailId: `${proposal.id}:diff` }"
+    v-bind="inline ? {} : { detailId: `${proposal.id}:diff`, open: expand }"
     class="edit-proposal-diff"
     :class="{ 'is-inline': inline }"
   >

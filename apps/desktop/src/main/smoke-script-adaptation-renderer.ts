@@ -474,9 +474,10 @@ export async function scriptAdaptationUiSmoke(sourceBookId: string) {
   }
 }
 
-/** Exercise both non-linked entry points with the optional analysis page hidden. */
+/** Exercise standalone writing entries with the optional analysis page hidden. */
 export async function writingEntrySmoke(input: {
   reference: string;
+  novel: string;
   short: string;
   script: string;
 }) {
@@ -623,6 +624,159 @@ export async function writingEntrySmoke(input: {
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await new Promise((resolve) => requestAnimationFrame(resolve));
   };
+  // Independent sources. The only model turn here is an explicit send to the loopback fixture.
+  const novel = { projectType: "long" as const, projectId: input.novel };
+  const empty = await api.bookPlotFusion.getState({ book: novel });
+  const blocks = await Promise.all(
+    ["甲书追债", "乙书寻人"].map(async (title, i) => {
+      const { block } = await api.bookPlotFusion.previewBlock({
+        title,
+        summary: title,
+        sourceRef: {
+          kind: "paste",
+          pasteId: `book_${i}`,
+          title,
+          chapterLabel: "第一章",
+          text: i ? "乙书原文：找失踪的伙计。" : "甲书原文：去客栈讨债。"
+        }
+      });
+      return block;
+    })
+  );
+  const seeded = await api.bookPlotFusion.updateState({
+    book: novel,
+    expectedRevision: empty.revision,
+    patch: {
+      mainSourceId: "paste:book_0",
+      blocks: Object.fromEntries(blocks.map((b) => [b.blockId, b])),
+      tree: blocks.map(({ blockId }, order) => ({
+        nodeId: `novel_${order}`,
+        blockId,
+        parentId: null,
+        order,
+        enabled: true,
+        relation: "sequence",
+        rawTextOverride: "inherit",
+        instruction: "",
+        styleAnchor: false,
+        targetLinks: order
+          ? []
+          : [{ kind: "long_outline", targetId: input.novel }]
+      }))
+    }
+  });
+  const novelRoot = await row(`long-book:${input.novel}`);
+  if (novelRoot.getAttribute("aria-expanded") !== "true") novelRoot.click();
+  const originalRow = await row(`long-book:${input.novel}:root:draft`);
+  originalRow.click();
+  await wait("novel composer", () =>
+    document.querySelector(".long-agent-column .composer textarea")
+  );
+  await switchRole("正文栏", "");
+  await writeDraft("保留我的正文草稿");
+  await click("智能融梗");
+  const actions = ".fusion-quick-actions > button";
+  const hasScope = (n: number) =>
+    document
+      .querySelector(".draft-fusion-scope")
+      ?.textContent?.includes(`${n} 件事件`);
+  await click("融梗成书方案", actions);
+  const panel = await wait("novel actions", () =>
+    document.querySelector<HTMLElement>(".fusion-conversation-panel")
+  );
+  // Test the actual container query, even on displays with a wide default column.
+  panel.style.maxWidth = "280px";
+  try {
+    const bounds = panel.getBoundingClientRect();
+    const controls = panel.querySelectorAll<HTMLButtonElement>(
+      ".fusion-quick-actions > .is-primary-action, .fusion-quick-actions .popup-select-trigger, .fusion-focus-toggle"
+    );
+    if (controls.length !== 4) throw new Error("Missing novel action");
+    for (const button of controls) {
+      const rect = button.getBoundingClientRect();
+      if (
+        !rect.width ||
+        rect.left < bounds.left ||
+        rect.right > bounds.right + 1 ||
+        !button.contains(
+          document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2
+          )
+        )
+      )
+        throw new Error(`Hidden novel action: ${button.textContent}`);
+    }
+  } finally {
+    panel.style.removeProperty("max-width");
+  }
+  const proposal = await wait("two-source planning request", () => {
+    const text = composer()?.value;
+    return text?.includes("成书方案") &&
+      hasScope(2) &&
+      document.querySelector('.fusion-focus-toggle[aria-checked="true"]') &&
+      document
+        .querySelector(".fusion-conversation-panel .mode-option.is-active")
+        ?.textContent?.includes("规划栏")
+      ? text
+      : null;
+  });
+  const edited = `${proposal}\n先聊这两件事。`;
+  await writeDraft(edited);
+  await click("续纲与设定（1）", actions);
+  await wait("occupied planning draft", () =>
+    document.body.innerText.includes("当前对话有未发送的草稿")
+  );
+  if (composer()?.value !== edited || !hasScope(2))
+    throw new Error(
+      "Continuation overwrote the novel plan or changed its scope"
+    );
+  await click("返回");
+  await wait(
+    "novel plan after returning",
+    () =>
+      !document.querySelector(".book-plot-fusion-workspace") &&
+      composer()?.value === edited &&
+      hasScope(2)
+  );
+  await switchRole("正文栏", "保留我的正文草稿");
+  if (document.querySelector(".draft-fusion-scope"))
+    throw new Error("Novel plan leaked to drafting");
+  await switchRole("规划栏", edited);
+  if (!hasScope(2)) throw new Error("Lost novel scope on role switch");
+  await click(
+    "",
+    ".long-agent-column .composer .send-button:not(.stop-button)"
+  );
+  await wait(
+    "edited plan sent after leaving fusion",
+    () =>
+      document
+        .querySelector(".long-agent-column")
+        ?.textContent?.includes("讨债时发现欠条上有失踪伙计的签名") &&
+      !document.querySelector(".long-agent-column .stop-button") &&
+      composer()?.value === "" &&
+      !hasScope(2)
+  );
+  await click("智能融梗");
+  await click("续纲与设定（1）", actions);
+  await wait(
+    "novel continuation only",
+    () =>
+      hasScope(1) &&
+      composer()?.value.includes("乙书寻人") &&
+      !composer()?.value.includes("甲书追债")
+  );
+  if (
+    (await api.bookPlotFusion.getState({ book: novel })).revision !==
+    seeded.revision
+  )
+    throw new Error("Planning changed the novel tree");
+  await click("返回");
+  await wait(
+    "back from novel continuation",
+    () => !document.querySelector(".book-plot-fusion-workspace") && hasScope(1)
+  );
   const plan = await add(1, 8);
   const extended = await add(9, 11);
   if (JSON.stringify(plan.tree) !== JSON.stringify(extended.tree.slice(0, 8)))
@@ -636,7 +790,9 @@ export async function writingEntrySmoke(input: {
     if (group.getAttribute("aria-expanded") === "true") group.click();
     const outline = `catalog:book-document:${id}:outline`;
     const shortcut = await wait("outline shortcut", () =>
-      document.querySelector<HTMLButtonElement>(`[data-outline-target="${outline}"]`)
+      document.querySelector<HTMLButtonElement>(
+        `[data-outline-target="${outline}"]`
+      )
     );
     shortcut.scrollIntoView({ block: "nearest" });
     await click("大纲", `[data-outline-target="${outline}"]`);
@@ -899,8 +1055,10 @@ export async function writingEntrySmoke(input: {
   return {
     status: "ok",
     short: true,
+    novelPlanSources: 2,
+    novelContinuationEvents: 1,
     originalScreenplay: true,
-    returns: 5,
+    returns: 7,
     treeToFusion: true,
     outlineShortcuts: true,
     originalEventSaved: true,

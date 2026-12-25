@@ -1,6 +1,7 @@
 import {
   computed,
   effectScope,
+  nextTick,
   shallowReactive,
   shallowRef,
   watch,
@@ -27,12 +28,22 @@ export interface WriteApprovalItem {
   state: "waiting" | ProposalSettlementStatus;
   result: Omit<AgentWriteApprovalResult, "status">;
   /** Conversation edit proposals, which the waiting card can review in bulk. */
+  target?:
+    | { kind: "edit-proposal"; runId: string; proposalId: string }
+    | { kind: "long-proposal"; eventId: string };
   review?: { runId: string; proposalId: string; reviewable: boolean };
 }
 
 export type WriteApprovalRequest = AgentUserInputRequestedPayload & {
   writeApproval: NonNullable<AgentUserInputRequestedPayload["writeApproval"]>;
 };
+
+export interface WriteApprovalRevisionRequest {
+  sessionId: string;
+  runId: string;
+  requestId: string;
+  feedback: string;
+}
 
 /**
  * Proposals outside conversation messages (the long-form review queue)
@@ -96,6 +107,11 @@ function proposalItems(
               }
             : {})
         },
+        target: {
+          kind: "edit-proposal",
+          runId: proposal.runId,
+          proposalId: proposal.id
+        },
         review: {
           runId: proposal.runId,
           proposalId: proposal.id,
@@ -146,6 +162,8 @@ export function createWriteApprovalWatcher(
   let graceTimer: ReturnType<typeof setTimeout> | undefined;
   // A failed submission restores the request before `submit` returns.
   let submitting = false;
+  let revisionRequesting = false;
+  let revisionPending = false;
 
   const request = computed((): WriteApprovalRequest | null => {
     const pending = options.userInput.request.value;
@@ -205,6 +223,7 @@ export function createWriteApprovalWatcher(
           seen = new Map();
           seenRequestId = pending.requestId;
           submitFailed.value = false;
+          revisionPending = false;
         }
         const present = new Set(list.map(({ key }) => key));
         for (const item of list) seen.set(item.key, item);
@@ -214,7 +233,13 @@ export function createWriteApprovalWatcher(
             : { ...item, state: "rejected" as const }
         );
         items.value = merged;
-        if (submitFailed.value || submitting) return;
+        if (
+          submitFailed.value ||
+          submitting ||
+          revisionRequesting ||
+          revisionPending
+        )
+          return;
         clearGrace();
         if (merged.some(isWaiting)) return;
         // A lazy proposal lane may arrive after an earlier write already settled.
@@ -245,6 +270,66 @@ export function createWriteApprovalWatcher(
     /** Retries reporting after a failed submission. */
     retry(): void {
       if (items.value && !items.value.some(isWaiting)) void submit(items.value);
+    },
+    /** Rejects the paused step's outstanding proposals, then resumes with feedback. */
+    async requestChanges(
+      feedback: string,
+      settlePending: (items: readonly WriteApprovalItem[]) => Promise<boolean>
+    ): Promise<boolean> {
+      const pending = request.value;
+      const currentItems = items.value;
+      const text = feedback.trim();
+      if (
+        !pending ||
+        !currentItems?.length ||
+        !text ||
+        text.length > 4_000 ||
+        revisionRequesting
+      )
+        return false;
+      const toolCallIds = new Set(pending.writeApproval.toolCallIds);
+      const reportedToolCallIds = new Set(
+        currentItems.flatMap((item) => item.result.toolCallIds ?? [])
+      );
+      if (
+        pending.writeApproval.toolCallIds.some(
+          (toolCallId) => !reportedToolCallIds.has(toolCallId)
+        ) ||
+        currentItems.some((item) => isWaiting(item) && !item.target)
+      )
+        return false;
+
+      revisionRequesting = true;
+      revisionPending = true;
+      try {
+        const waiting = currentItems.filter(isWaiting);
+        if (!(await settlePending(waiting))) {
+          await nextTick();
+          if ((items.value ?? []).some(isWaiting)) revisionPending = false;
+          return false;
+        }
+        await nextTick();
+        const settledItems = items.value;
+        if (
+          request.value !== pending ||
+          !settledItems?.length ||
+          settledItems.some(isWaiting) ||
+          settledItems.some((item) =>
+            (item.result.toolCallIds ?? []).some(
+              (toolCallId) => !toolCallIds.has(toolCallId)
+            )
+          )
+        )
+          return false;
+        const report = response(settledItems);
+        const accepted = await options.userInput.submit(
+          [{ id: WRITE_APPROVAL_QUESTION_ID, text }],
+          report
+        );
+        return accepted;
+      } finally {
+        revisionRequesting = false;
+      }
     },
     stop(): void {
       clearGrace();
