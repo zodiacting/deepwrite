@@ -1,5 +1,13 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+## 2026-12-26 聊天助手退出重进恢复（工作树，未发布）
+
+- **任务契约**：如果用户退出软件前聊天助手处于打开状态，下次启动自动回到聊天助手，并继续显示退出前的活动会话；不自动恢复正在运行的模型请求。用户主动最小化后记录为关闭，下次不强行打断。
+- **调研与取舍**：复用项目已有的 Electron 关闭前 flush、Renderer 对话历史持久化和 `localStorage` UI 偏好；官方 Electron 生命周期与 Web Storage 资料支持在现有关闭/存储边界内完成。不新增 IPC、数据库、依赖或第二套会话存储。
+- **实现与验证**：`useChatAssistant` 持久化打开状态；启动时恢复入口，已有 `conversationForKey` / `activeSessionId` hydrate 继续负责恢复消息。新增 3 项单测全部通过，`pnpm typecheck`、改动文件 ESLint/Prettier 与 `pnpm build`（Renderer smoke/性能预算）通过；构建相对 v2.3.8 基线仅增加 313 B Renderer app-ready JS。
+- **人工体验 Gate**：仍需在桌面客户端连续验证“发送消息 → 退出 → 重进 → 继续发送”，以及最小化后重进不自动弹出；代码测试不能替代该连续体验。
+- **回滚**：仅回退聊天助手打开状态 key、`useChatAssistant` 恢复逻辑和对应测试/记录；不删除已有对话历史或作品数据。
+
 ## 2026-12-25 写入审批减负与 AI/Renderer 诊断补强（工作树，未发布）
 
 - **任务契约**：作者确认后才写入作品；普通关联改动沿既有预览、revision 校验和一次接受流程完成，不再要求作者逐条核对几十项关联；删除、解绑及连续性账本调整保留二次确认，并说明具体对象/路径。帮助中可手动导出脱敏诊断，不自动上传；不记录正文、问答、提示词、工具参数/结果、凭据或路径。
@@ -2443,3 +2451,10 @@ M vitest.config.ts
 - **既有回归提示**：`useProposalCoordinator.long-recovery.test.ts` 的 6 项失败在改动前干净 `HEAD`（`083de617`）复跑同样出现，故判定为发布前已有基线失败，未由本次三文件提案展示改动引入。完整相关命令结果为 7 个测试文件 67 项通过、6 项失败；必须单独修复该基线问题，不把它们算作通过。
 - 生产构建与 Renderer 预算通过：strict initial 182,721 B raw / 70,168 B gzip；app-ready JS 1,439,460 B raw / 458,628 B gzip；语言数据 960,084 B raw / 291,887 B gzip；合计 2,399,544 B raw。包内 460 项校验通过，sourceDigest `18b13ce6515c00b3683bd8143959ac0f15df910f0356f7df487cfeff899d02ed`。
 - Windows x64 NSIS 安装包 108,601,192 B，SHA-256 `442468fab5f355bc3e12f5e21c552c51de58d6d8dde22731864b0e4da0365dee`；安装包、blockmap、latest.yml、releases.json、update.json 已上传并逐文件公网回读一致。macOS cross-build 不等于 Windows 实机安装验证。
+
+
+## 2026-12-26 Windows x64 stable `v2.3.9` 发布记录
+
+- 聊天助手记住上次打开状态；启动后恢复入口并沿用现有活动会话 hydrate；不恢复未完成模型请求；最小化记为关闭。复用 localStorage UI 偏好与已有会话持久化。类型、Renderer 边界、本地化检查通过；2 个相关测试文件共 17 项通过。
+- 生产构建与 Renderer 预算通过：strict initial 182,721 B raw / 70,167 B gzip；app-ready JS 1,439,773 B raw / 458,735 B gzip；语言数据 960,084 B raw / 291,887 B gzip；合计 2,399,857 B raw。包内 460 项校验通过，sourceDigest `83bd7c5fc3d5b07640f5bcb52fa9bfbf54c64427bd84ea85daf47e054287c663`。
+- Windows x64 NSIS 安装包 108,601,394 B，SHA-256 `5594432947c3f4f671628e132c42e5a21af736d5b0fde98721b66d2f058ab10b`；安装包、blockmap、latest.yml、releases.json、update.json 已上传并逐文件公网回读一致。macOS cross-build 不等于 Windows 实机安装验证；连续体验 Gate 待人工完成。

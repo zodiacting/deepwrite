@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.3.8",
-  "title": "毛毛写作 2.3.8",
-  "publishedAt": "2026-12-26T02:09:35.244Z",
+  "version": "2.3.9",
+  "title": "毛毛写作 2.3.9",
+  "publishedAt": "2026-12-26T02:35:58.414Z",
   "releaseNotes": [
-    "长篇剧情设计提案改为按结构化文档和操作逐项预览，不再把原始序列化内容作为主要阅读界面。",
-    "保留现有提案接受、拒绝、冲突检查与保存审批流程。",
-    "优化中英文提案说明和预览布局。"
+    "聊天助手会记住退出前是否打开；若打开，下次启动自动恢复聊天入口并继续显示活动会话。",
+    "不会自动恢复退出前正在运行的模型请求。",
+    "最小化会记录为用户主动关闭，下次启动不会强制弹出聊天助手。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.8",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.9",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
