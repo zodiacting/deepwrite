@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.3.7",
-  "title": "毛毛写作 2.3.7",
-  "publishedAt": "2026-12-26T00:53:03.632Z",
+  "version": "2.3.8",
+  "title": "毛毛写作 2.3.8",
+  "publishedAt": "2026-12-26T02:09:35.244Z",
   "releaseNotes": [
-    "新增 AI 诊断记录与导出能力，便于排查模型、会话和运行时问题。",
-    "提案影响摘要和审批卡可读性改进，帮助作者更快理解待写入内容。",
-    "优化窗口帮助入口、诊断信息展示和中英文提示。"
+    "长篇剧情设计提案改为按结构化文档和操作逐项预览，不再把原始序列化内容作为主要阅读界面。",
+    "保留现有提案接受、拒绝、冲突检查与保存审批流程。",
+    "优化中英文提案说明和预览布局。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.7",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.8",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }

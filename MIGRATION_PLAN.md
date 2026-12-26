@@ -2435,3 +2435,11 @@ M vitest.config.ts
 - AI 诊断记录与导出、提案影响摘要可读性、帮助对话框和诊断展示改进。类型、Renderer 边界、本地化检查通过；8 个定向测试文件共 45 项通过。
 - 生产构建与 Renderer 预算通过：strict initial 182,721 B raw / 70,167 B gzip；app-ready JS 1,439,460 B raw / 458,626 B gzip；语言数据 959,753 B raw / 291,781 B gzip；合计 2,399,213 B raw。包内 460 项校验通过，sourceDigest `dd3a4f43201d03d6b8f817ad21ae923e1ccdba9fc799ce3e62f0289b3b24765b`。
 - Windows x64 NSIS 安装包 108,600,579 B，SHA-256 `8750720a9b46b6a573a8c4525b8c4c26b39646f2497ef76d8c0f9087090cbf55`；安装包、blockmap、latest.yml、releases.json、update.json 已上传并逐文件公网回读一致。macOS cross-build 不等于 Windows 实机安装验证，需人工连续体验 Gate。
+
+
+## 2026-12-26 Windows x64 stable `v2.3.8` 发布记录
+
+- 长篇剧情设计提案按结构化文档/操作逐项预览，不以原始序列化内容作为主要界面；复用既有剧情设计批次、审批与冲突校验。类型、Renderer 边界、本地化检查通过；关联提案 UI 定向用例通过。
+- **既有回归提示**：`useProposalCoordinator.long-recovery.test.ts` 的 6 项失败在改动前干净 `HEAD`（`083de617`）复跑同样出现，故判定为发布前已有基线失败，未由本次三文件提案展示改动引入。完整相关命令结果为 7 个测试文件 67 项通过、6 项失败；必须单独修复该基线问题，不把它们算作通过。
+- 生产构建与 Renderer 预算通过：strict initial 182,721 B raw / 70,168 B gzip；app-ready JS 1,439,460 B raw / 458,628 B gzip；语言数据 960,084 B raw / 291,887 B gzip；合计 2,399,544 B raw。包内 460 项校验通过，sourceDigest `18b13ce6515c00b3683bd8143959ac0f15df910f0356f7df487cfeff899d02ed`。
+- Windows x64 NSIS 安装包 108,601,192 B，SHA-256 `442468fab5f355bc3e12f5e21c552c51de58d6d8dde22731864b0e4da0365dee`；安装包、blockmap、latest.yml、releases.json、update.json 已上传并逐文件公网回读一致。macOS cross-build 不等于 Windows 实机安装验证。

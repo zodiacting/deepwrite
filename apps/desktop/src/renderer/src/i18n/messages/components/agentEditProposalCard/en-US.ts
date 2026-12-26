@@ -23,6 +23,9 @@ export default {
   contentChanged: "Content changed",
   saveFailed: "Save failed",
   savingLabel: "Saving…",
+  reviewStructureProposal: "Review structure changes",
+  longPlotDesignBatchSummary:
+    "This plot structure change contains {arg0} structural operations and {arg1} document writes.",
   readProposal: "Read the proposed draft",
   confirmImpactAgain: "Confirm impact again and save",
   confirmImpactAndSave: "Confirm impact and save",

@@ -21,6 +21,9 @@ export default {
   contentChanged: "内容已变化",
   saveFailed: "保存失败",
   savingLabel: "保存中…",
+  reviewStructureProposal: "查看结构提案",
+  longPlotDesignBatchSummary:
+    "本次剧情结构包含 {arg0} 项结构操作、{arg1} 项文档写入。",
   readProposal: "阅读拟稿",
   confirmImpactAgain: "重新确认影响并保存",
   confirmImpactAndSave: "确认影响并保存",

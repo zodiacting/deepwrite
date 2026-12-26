@@ -70,6 +70,15 @@ const emit = defineEmits<{
 }>();
 
 const isStale = computed(() => isStaleProposal(props.proposal));
+const isStructuredLongPlotDesignProposal = computed(() => {
+  const target = props.proposal.longPlotDesignTarget;
+  if (!target) return false;
+  const proposedText = props.proposal.proposedText;
+  return (
+    proposedText === undefined ||
+    proposedText !== target.batch.documentWrites[0]?.content
+  );
+});
 const longExpectedImpact = computed(() =>
   proposalExpectedImpact(props.proposal)
 );
@@ -244,6 +253,7 @@ function discard(): void {
         <p>{{ proposal.summary }}</p>
       </div>
       <div
+        v-if="!isStructuredLongPlotDesignProposal"
         class="edit-proposal-stats"
         :aria-label="
           t('valueLinesAddedValueLinesRemoved', {
@@ -290,7 +300,7 @@ function discard(): void {
       :label="t('editProposalText', { title: proposal.title })"
     />
     <ConversationDetails
-      v-else-if="hasDraft"
+      v-else-if="hasDraft && !isStructuredLongPlotDesignProposal"
       :detail-id="`${proposal.id}:review-draft`"
       :open="proposal.status === 'pending'"
       class="edit-proposal-readable-preview"
@@ -299,7 +309,37 @@ function discard(): void {
       <MarkdownContent :content="proposal.reviewDraft ?? ''" />
     </ConversationDetails>
     <ConversationDetails
-      v-else-if="proposal.proposedText && proposal.status === 'pending'"
+      v-else-if="isStructuredLongPlotDesignProposal"
+      :detail-id="`${proposal.id}:structured-proposal`"
+      :open="proposal.approvalMode === 'request-approval'"
+      class="edit-proposal-readable-preview"
+    >
+      <template #summary>{{ t("reviewStructureProposal") }}</template>
+      <p class="long-plot-design-batch-summary">
+        {{
+          t("longPlotDesignBatchSummary", {
+            arg0: proposal.longPlotDesignTarget?.batch.operations.length ?? 0,
+            arg1:
+              proposal.longPlotDesignTarget?.batch.documentWrites.length ?? 0
+          })
+        }}
+      </p>
+      <section
+        v-for="write in proposal.longPlotDesignTarget?.batch.documentWrites ??
+        []"
+        :key="write.proposalId"
+        class="long-plot-design-write-preview"
+      >
+        <strong>{{ write.reason }}</strong>
+        <MarkdownContent :content="write.content" />
+      </section>
+    </ConversationDetails>
+    <ConversationDetails
+      v-else-if="
+        !isStructuredLongPlotDesignProposal &&
+        proposal.proposedText &&
+        proposal.status === 'pending'
+      "
       :detail-id="`${proposal.id}:readable-proposal`"
       :open="proposal.approvalMode === 'request-approval'"
       class="edit-proposal-readable-preview"
@@ -308,7 +348,7 @@ function discard(): void {
       <MarkdownContent :content="proposal.proposedText" />
     </ConversationDetails>
     <AgentEditProposalDiff
-      v-if="!editing"
+      v-if="!editing && !isStructuredLongPlotDesignProposal"
       :proposal="proposal"
       :inline="variant === 'row' && !proposal.proposedText"
       :expand="
@@ -421,6 +461,22 @@ function discard(): void {
 
 .edit-proposal-readable-preview :deep(.markdown-content > :first-child) {
   margin-top: 0;
+}
+
+.long-plot-design-batch-summary {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.long-plot-design-write-preview {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--theme-line-soft);
+}
+
+.long-plot-design-write-preview > strong {
+  display: block;
+  margin-bottom: 6px;
 }
 
 .edit-proposal-readable-preview :deep(.markdown-content > :last-child) {
