@@ -115,6 +115,103 @@ describe("AgentEditProposalCard after the user edited its target", () => {
     expect(html).toContain("用智能体版本覆盖");
   });
 
+  it("shows named destructive impacts in the author confirmation card", async () => {
+    const html = await render(
+      proposal({
+        workspaceId: "longbook_one",
+        stageId: "long-draft",
+        longDraftTarget: {
+          bookId: "longbook_one",
+          batch: {
+            updatedAt: "2026-10-19T01:00:00.000Z",
+            operations: [],
+            documentWrites: []
+          },
+          file: {
+            chapterCardId: "chapter_two",
+            chapterTitle: "第二章",
+            fileId: "file_body",
+            filePath: "chapters/0002/正文.md",
+            operation: "edit",
+            beforeText: "初稿",
+            afterText: "校对稿"
+          },
+          expectedImpact: {
+            impact: {
+              createdEntityIds: [],
+              updatedEntityIds: [],
+              deletedEntityIds: ["chapter_two"],
+              createdFileIds: [],
+              deletedFileIds: [],
+              documentWriteProposalIds: []
+            },
+            entityChanges: [
+              {
+                kind: "chapter-card",
+                id: "chapter_two",
+                action: "delete",
+                before: { title: "第二章" },
+                after: null
+              }
+            ],
+            relationshipChanges: [],
+            fileIntents: [],
+            ledgerRecordEdits: []
+          }
+        }
+      })
+    );
+
+    expect(html).toContain("确认影响并保存");
+    expect(html).toContain("这次需要确认的具体影响");
+    expect(html).toContain("删除章卡「第二章」");
+    expect(html).toContain("普通关联由系统自动核对");
+  });
+
+  it("does not ask for a second impact confirmation for safe related updates", async () => {
+    const html = await render(
+      proposal({
+        workspaceId: "longbook_one",
+        stageId: "long-plot-design",
+        longPlotDesignTarget: {
+          bookId: "longbook_one",
+          batch: {
+            updatedAt: "2026-10-19T01:00:00.000Z",
+            operations: [
+              { type: "arc.update", id: "arc_one", patch: { title: "新标题" } }
+            ],
+            documentWrites: []
+          },
+          expectedImpact: {
+            impact: {
+              createdEntityIds: [],
+              updatedEntityIds: ["arc_one"],
+              deletedEntityIds: [],
+              createdFileIds: [],
+              deletedFileIds: [],
+              documentWriteProposalIds: []
+            },
+            entityChanges: [
+              {
+                kind: "arc",
+                id: "arc_one",
+                action: "update",
+                before: { title: "旧标题" },
+                after: { title: "新标题" }
+              }
+            ],
+            relationshipChanges: [],
+            fileIntents: [],
+            ledgerRecordEdits: []
+          }
+        }
+      })
+    );
+
+    expect(html).toContain("接受并保存");
+    expect(html).not.toContain("确认影响并保存");
+  });
+
   it("shows the readable proposal first and leaves exact line changes collapsed", async () => {
     const html = await render(
       proposal({

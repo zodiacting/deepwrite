@@ -23,10 +23,9 @@ export default {
   contentChanged: "Content changed",
   saveFailed: "Save failed",
   savingLabel: "Saving…",
-  reviewImpact: "Review impact",
   readProposal: "Read the proposed draft",
-  confirmAgain: "Confirm again",
-  confirmAndSave: "Confirm and save",
+  confirmImpactAgain: "Confirm impact again and save",
+  confirmImpactAndSave: "Confirm impact and save",
   retryAcceptingAndSaving: "Retry accepting and saving",
   acceptAndSave: "Accept and save",
   savingThisNovelChange: "Saving this novel change…",
@@ -65,7 +64,10 @@ export default {
   acceptToWriteTheCharacterProfileAndSaveIt:
     "Accept to write the character profile and save it locally.",
   acceptToValidateStructuralImpactAndSaveThePlot:
-    "Accept to validate structural impact and save the plot design.",
+    "Accept to check related changes and save. Deletions and other high-impact changes will ask for confirmation first.",
+  highRiskImpactDetails: "Specific changes that need confirmation",
+  ordinaryRelatedChangesAreCheckedAutomatically:
+    "Only deletions, unlinks, and continuity-record adjustments are listed here. Ordinary related changes are checked automatically and do not need item-by-item review.",
   acceptToSaveTheCurrentChapterManuscriptToIts:
     "Accept to save the current chapter manuscript to its own Markdown file.",
   goToTargetFile: "Go to file",

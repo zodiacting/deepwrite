@@ -1,5 +1,13 @@
 # DeepWrite to 毛毛写作 Migration Plan
 
+## 2026-12-25 写入审批减负与 AI/Renderer 诊断补强（工作树，未发布）
+
+- **任务契约**：作者确认后才写入作品；普通关联改动沿既有预览、revision 校验和一次接受流程完成，不再要求作者逐条核对几十项关联；删除、解绑及连续性账本调整保留二次确认，并说明具体对象/路径。帮助中可手动导出脱敏诊断，不自动上传；不记录正文、问答、提示词、工具参数/结果、凭据或路径。
+- **复用与取舍**：复用当前 proposal/long-impact confirmation、`system.exportDiagnostics`、Main 端 ZIP 白名单和系统保存对话框，不新增审批框架、IPC 或依赖。对卡顿诊断复用 Electron `WebContents` 的 `unresponsive` / `responsive` 生命周期事件并写入既有本地 startup log；不加全局模型轮次硬上限，避免把未知长任务误判为循环并截断创作。
+- **作者提供的 2.3.6 日志证据（2026-12-25）**：有一条约 20 分钟运行记录 23 次模型轮次、113 次 `read` 与 40 次上下文整理，最后中止；另一个独立运行有 3 次 `create`，随后发出未细分来源的 `agent.user_input_requested`，最后也中止。旧导出未记录等待类型，且该版本未纳入 `session.user_input_response` 命令，因此不能断言这是写入审批、作者没响应、同一资源被重复读或云端 HTTP 重复/扣费；命令事件也不是服务端请求账单。旧 `startup.log` 没有 Renderer 无响应观测，无法从中判明“全软件点不了”的 UI 根因。
+- **实现与验证**：普通关联更新不增加审批轮次；高风险影响最多显示 8 条可读名称/路径，其余汇总。帮助 → 使用帮助与关于新增诊断导出入口。新日志白名单记录等待来源/数量、带哈希关联的输入回答命令起止、Renderer 无响应/恢复转变，不含用户内容。8 个定向测试文件 45/45 通过；`pnpm typecheck`、改动文件 ESLint/Prettier、Renderer boundary、i18n、`git diff --check`、`pnpm build` 及 Renderer 预算通过。构建仍有既有动态导入/大 chunk 非阻断警告。未打包/发布，源码验证不等同 Windows 实机连续操作验收；人工仍需确认审批卡连续操作自然，并用新版本日志复现/核对卡顿。
+- **回滚**：仅回退本轮审批 presentation/coordinator、Renderer 帮助入口、Main 诊断投影及对应测试/文档；不动用户作品、运行日志、配置或已发布包。
+
 ## 2026-12-25 规划与正文独立并行会话（v2.3.5 后本地工作树，未发布）
 
 - **任务契约**：让规划 AI 与正文 AI 在同一作品上下文中分别运行；用户生成期间可以切栏，第一章正文进行时可直接规划第五章。不改模型、作品写入审批或提案授权，不引入依赖。
@@ -2420,3 +2428,10 @@ M vitest.config.ts
 - 角色会话/历史隔离、审批候选可读与编辑、融梗回读/范围刷新、剧本改编分批续写。类型、Renderer 边界、本地化检查通过；24 个定向测试文件共 311 项通过。
 - 生产构建与 Renderer 预算通过：strict initial 182,721 B raw / 70,165 B gzip；app-ready JS 1,439,460 B raw / 458,626 B gzip；语言数据 958,264 B raw / 291,252 B gzip；合计 2,397,724 B raw。包内 459 项校验通过，sourceDigest `e7b3dd966924de6d16c2618353cd8a2c198d52bf64fbafc0924f2437c8f449c6`。
 - Windows x64 NSIS 安装包 108,598,780 B，SHA-256 `1f4cbca6f724b1e408a4798144d78babd1385f540b81bfd73b0000dc399173e6`；安装包、blockmap、latest.yml、releases.json、update.json 已上传并逐文件公网回读一致。macOS cross-build 不等于 Windows 实机安装验证，需人工连续体验 Gate。
+
+
+## 2026-12-26 Windows x64 stable `v2.3.7` 发布记录
+
+- AI 诊断记录与导出、提案影响摘要可读性、帮助对话框和诊断展示改进。类型、Renderer 边界、本地化检查通过；8 个定向测试文件共 45 项通过。
+- 生产构建与 Renderer 预算通过：strict initial 182,721 B raw / 70,167 B gzip；app-ready JS 1,439,460 B raw / 458,626 B gzip；语言数据 959,753 B raw / 291,781 B gzip；合计 2,399,213 B raw。包内 460 项校验通过，sourceDigest `dd3a4f43201d03d6b8f817ad21ae923e1ccdba9fc799ce3e62f0289b3b24765b`。
+- Windows x64 NSIS 安装包 108,600,579 B，SHA-256 `8750720a9b46b6a573a8c4525b8c4c26b39646f2497ef76d8c0f9087090cbf55`；安装包、blockmap、latest.yml、releases.json、update.json 已上传并逐文件公网回读一致。macOS cross-build 不等于 Windows 实机安装验证，需人工连续体验 Gate。

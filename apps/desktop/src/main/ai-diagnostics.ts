@@ -14,6 +14,7 @@ import {
 const COMMANDS = new Set([
   "session.prompt",
   "session.abort",
+  "session.user_input_response",
   "extrasAgent.run",
   "extrasAgent.abort"
 ]);
@@ -53,6 +54,10 @@ export function createAiDiagnostics(
         schemaVersion: 1,
         command: command.type,
         correlationId: diagnosticId(command.context.correlationId),
+        runId: diagnosticId(command.context.runId),
+        requestId: diagnosticId(
+          "requestId" in command.payload ? command.payload.requestId : undefined
+        ),
         sessionId: diagnosticId(
           "sessionId" in command.payload ? command.payload.sessionId : undefined
         )

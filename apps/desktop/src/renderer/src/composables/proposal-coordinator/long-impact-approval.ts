@@ -43,20 +43,19 @@ export function moveLongProposalToManualReview(input: ManualReviewInput): void {
 }
 
 /**
- * A newly previewed manual proposal and every destructive automatic proposal
- * must leave the queue. The next apply can only come from a fresh user approval
- * reservation, so system queue drains cannot silently reuse it.
+ * Ordinary related updates are checked by the same fresh preview and applied
+ * with the proposal the author already accepted. Only destructive outcomes
+ * need a separate confirmation; automatic runs must always stop for that gate.
  */
 export function holdLongProposalForManualReview(
   input: HoldForManualReviewInput
 ): boolean {
+  const requiresConfirmation = longWorkspaceOperationsRequireImpactConfirmation(
+    input.batch.operations,
+    input.confirmation
+  );
   const shouldHold =
-    (!input.hadExpectedImpact && !input.automatic) ||
-    (input.automatic &&
-      longWorkspaceOperationsRequireImpactConfirmation(
-        input.batch.operations,
-        input.confirmation
-      ));
+    requiresConfirmation && (input.automatic || !input.hadExpectedImpact);
   if (!shouldHold) return false;
   moveLongProposalToManualReview(input);
   return true;

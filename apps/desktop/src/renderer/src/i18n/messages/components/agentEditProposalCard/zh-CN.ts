@@ -21,10 +21,9 @@ export default {
   contentChanged: "内容已变化",
   saveFailed: "保存失败",
   savingLabel: "保存中…",
-  reviewImpact: "核对影响",
   readProposal: "阅读拟稿",
-  confirmAgain: "重新确认",
-  confirmAndSave: "确认并保存",
+  confirmImpactAgain: "重新确认影响并保存",
+  confirmImpactAndSave: "确认影响并保存",
   retryAcceptingAndSaving: "重试接受并保存",
   acceptAndSave: "接受并保存",
   savingThisNovelChange: "正在直接保存这项长篇修改……",
@@ -61,7 +60,10 @@ export default {
   acceptToWriteTheCharacterProfileAndSaveIt:
     "接受后将写入人物档案并保存到本机。",
   acceptToValidateStructuralImpactAndSaveThePlot:
-    "接受后将校验结构影响并保存剧情设计。",
+    "接受后会自动核对关联并保存；如涉及删除等高风险影响，会先请你确认。",
+  highRiskImpactDetails: "这次需要确认的具体影响",
+  ordinaryRelatedChangesAreCheckedAutomatically:
+    "这里只列删除、解除关联和连续性记录调整；普通关联由系统自动核对，不需要逐项审阅。",
   acceptToSaveTheCurrentChapterManuscriptToIts:
     "接受后将把当前章正文保存到该章节独立的 Markdown 文件。",
   goToTargetFile: "跳转文件",

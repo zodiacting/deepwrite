@@ -69,3 +69,21 @@ export function guardWindowStartup(
   contents.once("render-process-gone", rendererGone);
   return { fail };
 }
+
+/** Record actual Renderer responsiveness transitions without capturing content. */
+export function observeRendererResponsiveness(
+  contents: Pick<Electron.WebContents, "on" | "removeListener">,
+  log: Pick<StartupLog, "write">
+): () => void {
+  const unresponsive = (): void => log.write("renderer.unresponsive");
+  const responsive = (): void => log.write("renderer.responsive");
+  let observing = true;
+  contents.on("unresponsive", unresponsive);
+  contents.on("responsive", responsive);
+  return () => {
+    if (!observing) return;
+    observing = false;
+    contents.removeListener("unresponsive", unresponsive);
+    contents.removeListener("responsive", responsive);
+  };
+}

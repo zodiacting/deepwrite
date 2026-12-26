@@ -1,5 +1,6 @@
 import { createScopedTranslator } from "../i18n";
 import type { AgentEditProposal, ChatMessage } from "../types/conversation";
+import { longWorkspaceOperationsRequireImpactConfirmation } from "@maomaoxiezuo/contracts/renderer";
 import {
   approvalDiscardStatusLabel,
   approvalDiscardStatusMessage,
@@ -136,14 +137,32 @@ export function longExpectedImpact(proposal: AgentEditProposal) {
   );
 }
 
+function longImpactNeedsConfirmation(proposal: AgentEditProposal): boolean {
+  const target =
+    proposal.longWorldbuildingTarget ??
+    proposal.longCharacterTarget ??
+    proposal.longPlotDesignTarget ??
+    proposal.longDraftTarget;
+  return Boolean(
+    target?.expectedImpact &&
+    longWorkspaceOperationsRequireImpactConfirmation(
+      target.batch.operations,
+      target.expectedImpact
+    )
+  );
+}
+
 export function proposalAcceptLabel(proposal: AgentEditProposal): string {
   if (proposal.status === "accepting") return t("savingLabel");
   if (isStaleProposal(proposal)) return t("overwriteWithAgentVersion");
   if (isLongProposal(proposal)) {
-    if (!longExpectedImpact(proposal)) return t("reviewImpact");
+    if (longImpactNeedsConfirmation(proposal))
+      return proposal.status === "error"
+        ? t("confirmImpactAgain")
+        : t("confirmImpactAndSave");
     return proposal.status === "error"
-      ? t("confirmAgain")
-      : t("confirmAndSave");
+      ? t("retryAcceptingAndSaving")
+      : t("acceptAndSave");
   }
   return proposal.status === "error"
     ? t("retryAcceptingAndSaving")

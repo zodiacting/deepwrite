@@ -22,7 +22,9 @@ const NUMBERS = new Set([
   "outputTokens",
   "cacheReadTokens",
   "cacheWriteTokens",
-  "totalTokens"
+  "totalTokens",
+  "questionCount",
+  "writeApprovalItemCount"
 ]);
 const LABELS = new Set([
   "activity",
@@ -30,7 +32,8 @@ const LABELS = new Set([
   "model",
   "tool",
   "code",
-  "worker"
+  "worker",
+  "inputSource"
 ]);
 const FAILURES = new Set([
   "empty_response",
@@ -82,6 +85,7 @@ export function exportDiagnosticRecord(
       ![
         "session.prompt",
         "session.abort",
+        "session.user_input_response",
         "extrasAgent.run",
         "extrasAgent.abort"
       ].includes(String(command))

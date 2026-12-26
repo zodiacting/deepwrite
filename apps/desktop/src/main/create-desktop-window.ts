@@ -12,7 +12,10 @@ import {
 } from "./window-renderer";
 import { nativeText } from "./native-i18n";
 import { installTextContextMenu } from "./text-context-menu";
-import { guardWindowStartup } from "./window-startup";
+import {
+  guardWindowStartup,
+  observeRendererResponsiveness
+} from "./window-startup";
 import { resolveStartupWindowSize } from "./startup-window-size";
 import type { StartupLog } from "./startup-log";
 
@@ -71,6 +74,11 @@ export function createDesktopWindow(
       webviewTag: true
     }
   });
+  const stopObservingRenderer = observeRendererResponsiveness(
+    window.webContents,
+    startup.log
+  );
+  window.once("closed", stopObservingRenderer);
   installTextContextMenu(window);
   installWindowFrame(window);
 

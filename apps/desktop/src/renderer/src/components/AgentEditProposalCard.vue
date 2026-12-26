@@ -2,7 +2,10 @@
 import { createScopedTranslator } from "../i18n";
 import { computed, inject, ref, watch } from "vue";
 import type { AgentEditProposal, ChatMessage } from "../types/conversation";
-import { longImpactSummary } from "../utils/longImpactSummary";
+import {
+  longDestructiveImpactDetails,
+  longImpactSummary
+} from "../utils/longImpactSummary";
 import { useLongWorkspaceStore } from "../stores/longWorkspaceStore";
 import AppIcon from "./AppIcon.vue";
 import AgentEditProposalDiff from "./AgentEditProposalDiff.vue";
@@ -87,6 +90,15 @@ const longExpectedImpactSummary = computed(() =>
       )
     : ""
 );
+const longDestructiveDetails = computed(() => {
+  const confirmation = longExpectedImpact.value;
+  if (!confirmation) return [];
+  const index =
+    longWorkspace.workspaceIndex?.bookId === props.proposal.workspaceId
+      ? longWorkspace.workspaceIndex
+      : undefined;
+  return longDestructiveImpactDetails(confirmation, index);
+});
 const canLocate = computed(
   () => props.proposal.status === "accepted" && !props.remoteDevice
 );
@@ -321,6 +333,15 @@ function discard(): void {
     >
       <strong>{{ t("structuralAndLinkChanges") }}</strong>
       <p>{{ longExpectedImpactSummary }}</p>
+      <div v-if="longDestructiveDetails.length" class="long-impact-review">
+        <strong>{{ t("highRiskImpactDetails") }}</strong>
+        <ul>
+          <li v-for="(detail, index) in longDestructiveDetails" :key="index">
+            {{ detail }}
+          </li>
+        </ul>
+        <small>{{ t("ordinaryRelatedChangesAreCheckedAutomatically") }}</small>
+      </div>
     </section>
 
     <footer v-if="showFooter" class="edit-proposal-footer">
@@ -425,5 +446,24 @@ function discard(): void {
 
 .long-proposal-impact p {
   margin: 0;
+}
+
+.long-impact-review {
+  display: grid;
+  gap: 4px;
+  margin-top: 3px;
+  padding-top: 7px;
+  border-top: 1px solid var(--theme-line-soft);
+}
+
+.long-impact-review ul {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.long-impact-review small {
+  color: var(--text-secondary);
 }
 </style>

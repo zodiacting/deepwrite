@@ -6,7 +6,29 @@ import type {
 } from "@maomaoxiezuo/contracts";
 import { holdLongProposalForManualReview } from "./long-impact-approval";
 
-function holdInput(automatic: boolean, hadExpectedImpact: boolean) {
+const emptyImpact: LongWorkspaceImpactConfirmation = {
+  impact: {
+    createdEntityIds: [],
+    updatedEntityIds: [],
+    deletedEntityIds: [],
+    createdFileIds: [],
+    deletedFileIds: [],
+    documentWriteProposalIds: []
+  },
+  entityChanges: [],
+  relationshipChanges: [],
+  fileIntents: [],
+  ledgerRecordEdits: []
+};
+
+function holdInput(
+  automatic: boolean,
+  hadExpectedImpact: boolean,
+  options: {
+    operationType?: string;
+    confirmation?: LongWorkspaceImpactConfirmation;
+  } = {}
+) {
   const updateEditProposal = vi.fn();
   const removeQueued = vi.fn();
   const notify = vi.fn();
@@ -23,10 +45,12 @@ function holdInput(automatic: boolean, hadExpectedImpact: boolean) {
     notificationMessage: "review impact",
     batch: {
       updatedAt: "2026-11-13T00:00:00.000Z",
-      operations: [{ type: "volume.delete", id: "volume_one" }],
+      operations: [
+        { type: options.operationType ?? "volume.delete", id: "volume_one" }
+      ],
       documentWrites: []
     } as LongWorkspaceOperationBatch,
-    confirmation: {} as LongWorkspaceImpactConfirmation,
+    confirmation: options.confirmation ?? emptyImpact,
     removeQueued,
     notify
   });
@@ -48,7 +72,14 @@ describe("holdLongProposalForManualReview", () => {
     );
   });
 
-  it("shows a manual proposal's impact once before confirmation", () => {
+  it("does not add an impact-confirmation step to accepted safe changes", () => {
+    const result = holdInput(false, false, { operationType: "arc.update" });
+    expect(result.held).toBe(false);
+    expect(result.removeQueued).not.toHaveBeenCalled();
+    expect(result.updateEditProposal).not.toHaveBeenCalled();
+  });
+
+  it("asks once for destructive impact, then allows the confirmed save", () => {
     const first = holdInput(false, false);
     expect(first.held).toBe(true);
     expect(first.removeQueued).toHaveBeenCalledOnce();
@@ -63,5 +94,41 @@ describe("holdLongProposalForManualReview", () => {
 
     const confirmed = holdInput(false, true);
     expect(confirmed.held).toBe(false);
+  });
+
+  it("gates destructive outcomes even when the operation itself is an update", () => {
+    const destructiveImpact: LongWorkspaceImpactConfirmation = {
+      ...emptyImpact,
+      impact: {
+        ...emptyImpact.impact,
+        deletedEntityIds: ["arc_one"]
+      },
+      entityChanges: [
+        {
+          kind: "arc",
+          id: "arc_one",
+          action: "delete",
+          before: { title: "旧剧情线" },
+          after: null
+        }
+      ]
+    };
+    const first = holdInput(false, false, {
+      operationType: "arc.update",
+      confirmation: destructiveImpact
+    });
+    expect(first.held).toBe(true);
+
+    const confirmed = holdInput(false, true, {
+      operationType: "arc.update",
+      confirmation: destructiveImpact
+    });
+    expect(confirmed.held).toBe(false);
+  });
+
+  it("does not gate a safe automatic proposal on unrelated-impact review", () => {
+    const result = holdInput(true, false, { operationType: "arc.update" });
+    expect(result.held).toBe(false);
+    expect(result.removeQueued).not.toHaveBeenCalled();
   });
 });

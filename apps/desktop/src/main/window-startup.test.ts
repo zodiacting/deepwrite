@@ -1,7 +1,10 @@
 import { EventEmitter } from "node:events";
 import type { BrowserWindow } from "electron";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { guardWindowStartup } from "./window-startup";
+import {
+  guardWindowStartup,
+  observeRendererResponsiveness
+} from "./window-startup";
 
 function setup(show = true) {
   const window = Object.assign(new EventEmitter(), {
@@ -116,5 +119,30 @@ describe("window startup", () => {
     expect(onFailure).toHaveBeenCalledExactlyOnceWith(error);
     expect(window.show).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("renderer responsiveness diagnostics", () => {
+  it("records unresponsive and recovered transitions without retaining listeners", () => {
+    const contents = new EventEmitter();
+    const log = { write: vi.fn() };
+    const stop = observeRendererResponsiveness(
+      contents as unknown as Electron.WebContents,
+      log
+    );
+
+    contents.emit("unresponsive");
+    contents.emit("responsive");
+    expect(log.write.mock.calls).toEqual([
+      ["renderer.unresponsive"],
+      ["renderer.responsive"]
+    ]);
+
+    stop();
+    stop();
+    contents.emit("unresponsive");
+    expect(log.write).toHaveBeenCalledTimes(2);
+    expect(contents.listenerCount("unresponsive")).toBe(0);
+    expect(contents.listenerCount("responsive")).toBe(0);
   });
 });

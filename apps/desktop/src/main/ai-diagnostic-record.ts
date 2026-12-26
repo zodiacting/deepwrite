@@ -57,7 +57,9 @@ const NUMBERS = [
   "nextAttempt",
   "delayMs",
   "durationMs",
-  "sequence"
+  "sequence",
+  "questionCount",
+  "writeApprovalItemCount"
 ];
 const IDS = [
   "sessionId",
@@ -75,6 +77,14 @@ const USAGE = [
   "cacheWriteTokens",
   "totalTokens"
 ];
+const USER_INPUT_SOURCES = new Set([
+  "ask_user_question",
+  "plot_structure_change",
+  "cross_stage_write",
+  "subagent_draw",
+  "agent_team_prompt",
+  "write_approval"
+]);
 const object = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === "object"
     ? (value as Record<string, unknown>)
@@ -143,6 +153,18 @@ export function projectAiDiagnostic(
   }
   const usage = object(payload.usage);
   for (const key of USAGE) if (finite(usage[key])) result[key] = usage[key];
+  if (event.type === "agent.user_input_requested") {
+    if (USER_INPUT_SOURCES.has(String(payload.source)))
+      result.inputSource = payload.source;
+    if (Array.isArray(payload.questions))
+      result.questionCount = payload.questions.length;
+    const approval = object(payload.writeApproval);
+    if (
+      payload.source === "write_approval" &&
+      Array.isArray(approval.toolCallIds)
+    )
+      result.writeApprovalItemCount = approval.toolCallIds.length;
+  }
   if (activity.type === "model_call")
     result.requestId = diagnosticId(call.requestId);
   return result;

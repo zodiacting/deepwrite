@@ -3,30 +3,55 @@ import { projectAiDiagnostic } from "./ai-diagnostic-record";
 import { exportDiagnosticRecord } from "./diagnostic-export-records";
 
 describe("AI diagnostic projection", () => {
-  it("records a pending question identifier without questions, choices or approvals", () => {
+  it("records the kind and size of a pending approval without its content", () => {
     const projected = projectAiDiagnostic({
       type: "agent.user_input_requested",
       payload: {
         runId: "run",
         requestId: "question",
         toolCallId: "call",
+        source: "write_approval",
         questions: [
           {
             question: "private manuscript direction",
             options: [{ label: "private choice" }]
           }
         ],
-        writeApproval: { text: "private proposal" }
+        writeApproval: { toolCallIds: ["call", "call_two"] }
       }
     });
     expect(projected).toMatchObject({
       type: "agent.user_input_requested",
-      requestId: expect.stringMatching(/^[a-f0-9]{24}$/)
+      requestId: expect.stringMatching(/^[a-f0-9]{24}$/),
+      inputSource: "write_approval",
+      questionCount: 1,
+      writeApprovalItemCount: 2
     });
     expect(exportDiagnosticRecord("ai-runtime.jsonl", projected)).toMatchObject(
       { type: "agent.user_input_requested", requestId: projected?.requestId }
     );
     expect(JSON.stringify(projected)).not.toContain("private");
+  });
+  it("records response command outcomes without answers", () => {
+    const response = exportDiagnosticRecord("ai-runtime.jsonl", {
+      schemaVersion: 1,
+      type: "command.finished",
+      command: "session.user_input_response",
+      status: "accepted",
+      sessionId: "a".repeat(24),
+      runId: "b".repeat(24),
+      requestId: "c".repeat(24),
+      answer: "private manuscript"
+    });
+    expect(response).toMatchObject({
+      type: "command.finished",
+      command: "session.user_input_response",
+      status: "accepted",
+      sessionId: "a".repeat(24),
+      runId: "b".repeat(24),
+      requestId: "c".repeat(24)
+    });
+    expect(JSON.stringify(response)).not.toContain("private manuscript");
   });
   it.each([
     ["模型线路返回了空回复", "empty_response"],

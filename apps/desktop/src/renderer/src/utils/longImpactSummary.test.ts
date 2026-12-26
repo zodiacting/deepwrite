@@ -1,6 +1,12 @@
-import type { LongWorkspaceImpactConfirmation } from "@maomaoxiezuo/contracts";
+import type {
+  LongWorkspaceImpactConfirmation,
+  LongWorkspaceIndexSnapshot
+} from "@maomaoxiezuo/contracts";
 import { describe, expect, it } from "vitest";
-import { longImpactSummary } from "./longImpactSummary";
+import {
+  longDestructiveImpactDetails,
+  longImpactSummary
+} from "./longImpactSummary";
 
 const titles = {
   plot: {
@@ -89,5 +95,68 @@ describe("concise long impact summaries", () => {
     const summary = longImpactSummary(confirmation, titles);
     expect(summary).toBe("更新 1 项内容，删除 1 个文档。");
     expect(summary).not.toMatch(/file_internal|internal\.md|chapter_|arc_/u);
+  });
+
+  it("shows only destructive effects with readable names and paths", () => {
+    const confirmation: LongWorkspaceImpactConfirmation = {
+      impact: {
+        createdEntityIds: [],
+        updatedEntityIds: [],
+        deletedEntityIds: ["character_one"],
+        createdFileIds: [],
+        deletedFileIds: ["file_private"],
+        documentWriteProposalIds: []
+      },
+      entityChanges: [
+        {
+          kind: "character",
+          id: "character_one",
+          action: "delete",
+          before: { id: "character_one", name: "林月" },
+          after: null
+        }
+      ],
+      relationshipChanges: [
+        {
+          kind: "story-event-character",
+          id: "relation_character_event",
+          action: "delete",
+          before: { sourceId: "event_one", targetId: "character_one" },
+          after: null
+        }
+      ],
+      fileIntents: [
+        {
+          action: "delete",
+          reason: "remove old profile",
+          file: {
+            id: "file_private",
+            path: "characters/林月.md",
+            updatedAt: "2026-10-12T00:00:00.000Z"
+          }
+        }
+      ],
+      ledgerRecordEdits: []
+    };
+    const index = {
+      worldbuilding: [],
+      characters: [{ id: "character_one", name: "林月" }],
+      plot: {
+        volumes: [],
+        arcs: [],
+        chapterCards: [],
+        storyEvents: [{ id: "event_one", title: "渡口相认" }],
+        storyPlots: [],
+        eventConnections: [],
+        narrativePlacements: [],
+        foreshadowing: []
+      }
+    } as unknown as LongWorkspaceIndexSnapshot;
+
+    expect(longDestructiveImpactDetails(confirmation, index)).toEqual([
+      "删除人物「林月」",
+      "解除「渡口相认」与「林月」之间的关联",
+      "删除文件「characters/林月.md」"
+    ]);
   });
 });

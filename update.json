@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "enabled": true,
   "channel": "stable",
-  "version": "2.3.6",
-  "title": "毛毛写作 2.3.6",
-  "publishedAt": "2026-12-25T13:54:08.425Z",
+  "version": "2.3.7",
+  "title": "毛毛写作 2.3.7",
+  "publishedAt": "2026-12-26T00:53:03.632Z",
   "releaseNotes": [
-    "规划、正文及短篇/剧本角色会话与历史相互隔离，生成中切换角色不串稿。",
-    "写入审批卡可阅读并编辑候选文本；融梗范围刷新和运行中原文回读更可靠。",
-    "剧本改编支持对已有手写集分批续写，每批经审批、保存、回读与格式校验后再继续。"
+    "新增 AI 诊断记录与导出能力，便于排查模型、会话和运行时问题。",
+    "提案影响摘要和审批卡可读性改进，帮助作者更快理解待写入内容。",
+    "优化窗口帮助入口、诊断信息展示和中英文提示。"
   ],
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
-  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.6",
+  "releasePage": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo/v2.3.7",
   "feedUrl": "https://baobaomiao-1393578722.cos.ap-guangzhou.myqcloud.com/updates/maomaoxiezuo"
 }
